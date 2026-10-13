@@ -186,7 +186,7 @@ def summarize(tile: TileMap) -> str:
     names = {10: "tree", 20: "shrub", 30: "grass", 40: "crop", 50: "built", 60: "bare", 80: "water"}
     shares = ", ".join(
         f"{names.get(int(c), int(c))} {100 * n / total:.0f}%"
-        for c, n in zip(*np.unique(tile.landcover, return_counts=True))
+        for c, n in zip(*np.unique(tile.landcover, return_counts=True), strict=True)
     )
     return (
         f"{tile.tile_id}: elevation {tile.elevation.min():.0f}–{tile.elevation.max():.0f} m · {shares} · "

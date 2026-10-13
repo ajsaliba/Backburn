@@ -1,0 +1,163 @@
+"""Shared pieces of the unit scripts: the world context, movement and the Unit base class.
+
+Units are scripts, not learners (PROJECT.md §5.4). The commander gives each unit a
+(sector, mode) order; every physics minute the env calls `unit.tick(ctx)` and the script
+reads the world and acts. Time is spent honestly: a unit has a 1-minute budget per tick and
+travel, filling, refuelling, cutting and spraying all consume it.
+
+Positions are metres from the window's top-left corner (x east, y south), the same as the
+episode file. Off-map points (helibase, far dip site) simply have x/y outside 0..3840.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from src.contract import CELL_SIZE_M, MAP_CELLS, UNIT_TYPE_NAMES, UnitStatus, UnitType
+from src.fire.spread import FireGrid
+from src.fire.terrain import bearing_to_vector
+
+
+@dataclass
+class WorldContext:
+    """Everything a unit script may read (and the fire grid it may change) during one tick."""
+
+    fire: FireGrid
+    elevation: np.ndarray
+    tan_slope: np.ndarray
+    upslope_deg: np.ndarray
+    fuel_category: np.ndarray  # str array [H, W] ("grass", "shrub", "forest", "village", "")
+    value: np.ndarray
+    threat: np.ndarray  # 0–1, higher = fire arrives sooner (refreshed every decision)
+    wind_speed_mps: float
+    wind_from_deg: float
+    hour: float  # local time of day, 0–24
+    t_min: int  # minutes since episode start
+    staging_xy: tuple[float, float]
+    heli_base_xy: tuple[float, float]
+    dip_sites_xy: np.ndarray  # [N, 2]
+    water_points_xy: np.ndarray  # [N, 2]
+    rng: np.random.Generator
+    events: list[dict] = field(default_factory=list)
+    water_used_L: float = 0.0
+
+
+def cell_of(x: float, y: float) -> tuple[int, int]:
+    """(row, col) of the cell containing (x, y), clipped to the map."""
+    col = int(np.clip(x // CELL_SIZE_M, 0, MAP_CELLS - 1))
+    row = int(np.clip(y // CELL_SIZE_M, 0, MAP_CELLS - 1))
+    return row, col
+
+
+def cell_center(row: int, col: int) -> tuple[float, float]:
+    return (col + 0.5) * CELL_SIZE_M, (row + 0.5) * CELL_SIZE_M
+
+
+def on_map(x: float, y: float) -> bool:
+    size = MAP_CELLS * CELL_SIZE_M
+    return 0.0 <= x < size and 0.0 <= y < size
+
+
+def tobler_factor(ctx: WorldContext, x: float, y: float, heading_deg: float) -> float:
+    """Walking/driving speed factor from Tobler's hiking function, normalised to 1 on flat ground.
+
+    v ∝ exp(−3.5·|s + 0.05|) where s = signed slope along the direction of travel (Tobler 1993).
+    Uphill and steep downhill are both slower.
+    """
+    if not on_map(x, y):
+        return 1.0
+    row, col = cell_of(x, y)
+    slope_along = ctx.tan_slope[row, col] * np.cos(np.radians(heading_deg - ctx.upslope_deg[row, col]))
+    return float(np.exp(-3.5 * abs(slope_along + 0.05)) / np.exp(-3.5 * 0.05))
+
+
+class Unit:
+    """Common state of every unit slot."""
+
+    unit_type: UnitType = UnitType.HELI
+    n_modes: int = 3
+
+    def __init__(self, slot: int, index_of_type: int, cfg: dict, arrive_min: float, x: float, y: float):
+        self.slot = slot
+        self.uid = f"{UNIT_TYPE_NAMES[self.unit_type]}_{index_of_type}"
+        self.cfg = cfg
+        self.arrive_min = arrive_min  # dispatch delay: unit is not available before this
+        self.x, self.y = x, y
+        self.status = UnitStatus.IDLE
+        self.order_sector = 0
+        self.order_mode = self.default_mode()
+        self.order_changed = True
+        self.injured = False
+        self.water_L = 0.0
+        self.capacity_L = 0.0
+        self.busy_min = 0.0  # minutes spent not idle (crew_min / flight bookkeeping)
+
+    # ------------------------------------------------------------ orders
+    def default_mode(self) -> int:
+        """The 'stand down' mode used before the first order."""
+        raise NotImplementedError
+
+    def set_order(self, sector: int, mode: int) -> None:
+        """New order from the commander. Repeating the same order means 'keep doing it'."""
+        if (sector, mode) != (self.order_sector, self.order_mode):
+            self.order_changed = True
+        self.order_sector, self.order_mode = int(sector), int(mode)
+
+    def available(self, t_min: float) -> bool:
+        return t_min >= self.arrive_min and not self.injured
+
+    # ------------------------------------------------------------ movement
+    def move_towards(self, tx: float, ty: float, speed_m_min: float, budget_min: float) -> tuple[bool, float]:
+        """Straight-line move. Returns (arrived, minutes left in the budget)."""
+        dist = float(np.hypot(tx - self.x, ty - self.y))
+        if dist <= 1e-6:
+            return True, budget_min
+        reach = speed_m_min * budget_min
+        if reach >= dist:
+            self.x, self.y = tx, ty
+            return True, budget_min - dist / speed_m_min
+        self.x += (tx - self.x) / dist * reach
+        self.y += (ty - self.y) / dist * reach
+        return False, 0.0
+
+    def heading_to(self, tx: float, ty: float) -> float:
+        """Compass bearing from the unit to (tx, ty)."""
+        return float(np.degrees(np.arctan2(tx - self.x, -(ty - self.y))) % 360.0)
+
+    # ------------------------------------------------------------ reporting
+    def water_fraction(self) -> float:
+        return self.water_L / self.capacity_L if self.capacity_L > 0 else 0.0
+
+    def fuel_fraction(self) -> float:
+        """Fuel (helicopter) or battery (drone) fraction; crews report 1."""
+        return 1.0
+
+    def to_frame(self, mode_names: list[str]) -> dict:
+        """Unit entry of an episode frame (PROJECT.md §10.2)."""
+        return {
+            "id": self.uid,
+            "type": UNIT_TYPE_NAMES[self.unit_type],
+            "x": round(self.x, 1),
+            "y": round(self.y, 1),
+            "status": self.status.name.lower(),
+            "water": round(self.water_L, 1),
+            "order": [self.order_sector, mode_names[self.order_mode]],
+        }
+
+    def tick(self, ctx: WorldContext, dt_min: float = 1.0) -> None:
+        raise NotImplementedError
+
+
+def nearest_point(points: np.ndarray, x: float, y: float) -> tuple[float, float]:
+    """The point in `points` [N, 2] closest to (x, y)."""
+    d = np.hypot(points[:, 0] - x, points[:, 1] - y)
+    i = int(np.argmin(d))
+    return float(points[i, 0]), float(points[i, 1])
+
+
+def offset_point(x: float, y: float, bearing_deg: float, dist_m: float) -> tuple[float, float]:
+    """Point `dist_m` from (x, y) along a compass bearing (y grows south)."""
+    east, north = bearing_to_vector(bearing_deg)
+    return float(x + east * dist_m), float(y - north * dist_m)

@@ -1,0 +1,158 @@
+"""Unit scripts (PROJECT.md §5.4) — timing, water, safety. Uses a bare fire grid, no env."""
+
+import numpy as np
+import pytest
+
+from src.config import load_config
+from src.contract import CellState, CrewMode, DroneMode, HeliMode, UnitStatus, sector_bounds, sector_of_cell
+from src.units.base import WorldContext, cell_center
+from src.units.crew import Crew
+from src.units.drone import Drone
+from src.units.helicopter import Helicopter
+from tests.fire_helpers import make_fire
+
+
+def make_ctx(grid, hour=10.0, dip=(0.0, -6000.0), base=(0.0, -12000.0), staging=(300.0, 300.0)):
+    size = grid.state.shape[0]
+    return WorldContext(
+        fire=grid,
+        elevation=np.zeros((size, size), dtype=np.float32),
+        tan_slope=np.zeros((size, size), dtype=np.float32),
+        upslope_deg=np.zeros((size, size), dtype=np.float32),
+        fuel_category=np.full((size, size), "grass"),
+        value=np.ones((size, size), dtype=np.float32),
+        threat=np.zeros((size, size), dtype=np.float32),
+        wind_speed_mps=0.0,
+        wind_from_deg=270.0,
+        hour=hour,
+        t_min=0,
+        staging_xy=staging,
+        heli_base_xy=base,
+        dip_sites_xy=np.array([dip]),
+        water_points_xy=np.array([staging]),
+        rng=np.random.default_rng(0),
+    )
+
+
+def run_minutes(units, ctx, minutes, fire_steps=False):
+    for _ in range(minutes):
+        for unit in units:
+            unit.tick(ctx, 1.0)
+        if fire_steps:
+            ctx.fire.step(1.0)
+        ctx.t_min += 1
+        ctx.hour = (ctx.hour + 1 / 60) % 24
+
+
+@pytest.fixture
+def units_cfg():
+    return load_config()["units"]
+
+
+def test_helicopter_refill_cycle_time(units_cfg):
+    """Helicopter refill cycle time = 2 × distance / speed + fill time (+ drop time)."""
+    grid, _ = make_fire(size=128, overrides={"fire": {"burn_minutes": {"grass": 600}}})
+    grid.ignite(np.arange(16, 32), np.full(16, 8))  # a long-burning column inside one sector
+    target_x, target_y = cell_center(24, 8)
+    ctx = make_ctx(grid, dip=(target_x, target_y - 6000.0))  # dip site 6 km north
+    heli = Helicopter(0, 1, units_cfg["helicopter"], 0.0, (target_x, target_y))
+    heli.set_order(sector_of_cell(24, 8), HeliMode.DROP)
+    drop_minutes = []
+    for minute in range(1, 61):
+        n_before = len(ctx.events)
+        run_minutes([heli], ctx, 1)
+        if any(e["type"] == "drop" for e in ctx.events[n_before:]):
+            drop_minutes.append(minute)
+    cfg = units_cfg["helicopter"]
+    expected = 2 * 6000.0 / (cfg["speed_km_per_min"] * 1000) + cfg["fill_min"] + cfg["drop_min"]  # 8 min
+    assert len(drop_minutes) >= 5
+    assert np.mean(np.diff(drop_minutes)) == pytest.approx(expected, abs=0.6)
+    assert heli.airborne_min > 50  # flew the whole time (a cost in the reward)
+
+
+def test_helicopter_is_grounded_at_night(units_cfg):
+    grid, _ = make_fire(size=128)
+    grid.ignite(np.array([64]), np.array([64]))
+    ctx = make_ctx(grid, hour=18.5, base=(1920.0, -6000.0))
+    heli = Helicopter(0, 1, units_cfg["helicopter"], 0.0, (1920.0, 1920.0))
+    heli.set_order(sector_of_cell(64, 64), HeliMode.DROP)
+    run_minutes([heli], ctx, 30)
+    assert heli.status == UnitStatus.GROUNDED
+    assert (heli.x, heli.y) == (1920.0, -6000.0)
+    assert not any(e["type"] == "drop" for e in ctx.events)
+
+
+def test_helicopter_returns_to_refuel(units_cfg):
+    cfg = dict(units_cfg["helicopter"], endurance_min=30)
+    grid, _ = make_fire(size=128, overrides={"fire": {"burn_minutes": {"grass": 600}}})
+    grid.ignite(np.arange(16, 32), np.full(16, 8))
+    ctx = make_ctx(grid, base=(240.0, -4000.0))
+    heli = Helicopter(0, 1, cfg, 0.0, (240.0, 720.0))
+    heli.set_order(sector_of_cell(24, 8), HeliMode.DROP)
+    statuses = []
+    for _ in range(40):
+        run_minutes([heli], ctx, 1)
+        statuses.append((heli.phase, heli.fuel_min))
+    assert any(phase == "refueling" for phase, _ in statuses)
+    assert min(fuel for _, fuel in statuses) > 0  # never ran dry
+
+
+def test_crew_line_cuts_firebreak_on_edge_facing_fire(units_cfg):
+    grid, _ = make_fire(size=128, overrides={"fire": {"spotting": {"enabled": False}}})
+    grid.ignite(np.array([10]), np.array([40]))  # fire north of sector (row 2, col 2) = 18
+    sector = 2 * 8 + 2
+    r0, r1, c0, c1 = sector_bounds(sector)
+    ctx = make_ctx(grid, staging=cell_center(r1 - 1, c0))
+    crew = Crew(2, 1, units_cfg["crew"], 0.0, ctx.staging_xy)
+    crew.set_order(sector, CrewMode.LINE)
+    run_minutes([crew], ctx, 90)
+    cut = np.argwhere(grid.state == CellState.FIREBREAK)
+    assert len(cut) >= 5
+    assert np.all(cut[:, 0] == r0)  # the north edge of the sector, facing the fire
+    # grass line rate 4 m/min → ≤ one 30 m cell per 7.5 min (plus travel)
+    assert len(cut) <= 90 / (30 / units_cfg["crew"]["line_rate_m_per_min"]["grass"]) + 1
+
+
+def test_crew_attack_uses_tank_then_refills(units_cfg):
+    grid, _ = make_fire(
+        size=128, overrides={"fire": {"burn_minutes": {"grass": 600}, "spotting": {"enabled": False}}}
+    )
+    grid.ignite(np.arange(40, 56), np.full(16, 40))
+    ctx = make_ctx(grid, staging=cell_center(48, 30))
+    crew = Crew(2, 1, units_cfg["crew"], 0.0, ctx.staging_xy)
+    crew.set_order(sector_of_cell(48, 40), CrewMode.ATTACK)
+    run_minutes([crew], ctx, 40)
+    sprays = [e for e in ctx.events if e["type"] == "spray"]
+    tank, per_cell = units_cfg["crew"]["tank_L"], units_cfg["crew"]["water_per_cell_L"]
+    assert len(sprays) >= tank // per_cell  # emptied at least one tank (7 cells)
+    assert ctx.water_used_L == pytest.approx(len(sprays) * per_cell)
+    assert crew.water_L <= tank
+
+
+def test_crew_retreats_when_fire_is_close(units_cfg):
+    grid, _ = make_fire(size=128)
+    grid.ignite(np.array([64]), np.array([65]))
+    ctx = make_ctx(grid, staging=cell_center(64, 30))
+    crew = Crew(2, 1, units_cfg["crew"], 0.0, cell_center(64, 64))
+    crew.set_order(sector_of_cell(64, 64), CrewMode.LINE)
+    run_minutes([crew], ctx, 3)
+    r, c = int(crew.y // 30), int(crew.x // 30)
+    assert max(abs(r - 64), abs(c - 65)) > units_cfg["crew"]["safety_radius_cells"]
+
+
+def test_drone_scan_reveals_sector_and_swaps_battery(units_cfg):
+    cfg = dict(units_cfg["drone"], endurance_min=10)
+    grid, _ = make_fire(size=128)
+    ctx = make_ctx(grid, staging=(100.0, 100.0))
+    drone = Drone(4, 1, cfg, 0.0, ctx.staging_xy)
+    drone.set_order(sector_of_cell(40, 40), DroneMode.SCAN)
+    seen = np.zeros((128, 128), dtype=bool)
+    phases = []
+    for _ in range(30):
+        run_minutes([drone], ctx, 1)
+        seen |= drone.revealed
+        phases.append(drone.status)
+    r0, r1, c0, c1 = sector_bounds(sector_of_cell(40, 40))
+    assert seen[r0:r1, c0:c1].mean() > 0.9
+    assert UnitStatus.REFILLING in phases  # battery swap happened
+    assert drone.battery_min > 0

@@ -11,7 +11,9 @@ Automatic, whatever the order:
   - safety: if fire is within 2 cells, move away until it is ≥ 5 cells away, then resume
   - works at night
 Movement is terrain-limited: truck speed (driving to the sector) or walking speed (along the
-line), both multiplied by Tobler's slope factor.
+line), both multiplied by Tobler's slope factor. The truck follows an A* route over passable
+terrain (no water, cliffs, village cores or burning cells — src/units/pathing.py); the crew walks
+the last few cells where the truck cannot go.
 """
 
 from __future__ import annotations
@@ -42,6 +44,9 @@ class Crew(Unit):
         self.refilling = False  # True while on an (auto-)refill trip
         self.retreating = False
         self.caught = False
+        self.waypoints: list[tuple[float, float]] = []  # remaining truck route (cell centres)
+        self.route_goal: tuple[int, int] | None = None  # goal cell the route was planned for
+        self.route_reaches = True  # False if the truck cannot reach the goal cell
 
     def default_mode(self) -> int:
         return int(CrewMode.RETREAT)
@@ -61,15 +66,52 @@ class Crew(Unit):
         a burning cell, they stop where they are and wait (unless they are escaping).
         """
         far = np.hypot(tx - self.x, ty - self.y) > 3 * CELL_SIZE_M
-        speed = (self.drive if far else self.walk) * tobler_factor(
-            ctx, self.x, self.y, self.heading_to(tx, ty)
-        )
         old = (self.x, self.y)
-        arrived, left = self.move_towards(tx, ty, speed, budget)
+        if far and not escaping and ctx.router is not None and on_map(self.x, self.y) and on_map(tx, ty):
+            arrived, left = self._drive_route(ctx, tx, ty, budget)
+        else:
+            self.route_goal = None  # walking / escaping moves the crew off any planned route
+            speed = (self.drive if far else self.walk) * tobler_factor(
+                ctx, self.x, self.y, self.heading_to(tx, ty)
+            )
+            arrived, left = self.move_towards(tx, ty, speed, budget)
         if not escaping and self._fire_distance_cells(ctx) <= self.cfg["safety_radius_cells"]:
             self.x, self.y = old
             return False, 0.0
         return arrived, left
+
+    def _drive_route(self, ctx: WorldContext, tx: float, ty: float, budget: float) -> tuple[bool, float]:
+        """Drive the truck along an A* route over passable terrain (src/units/pathing.py).
+
+        The route is planned once per goal cell and re-planned only if fire now blocks it. If the
+        goal cannot be reached by truck (cliff, water, village core), the truck parks at the closest
+        reachable cell and the crew walks the rest, up to `max_walk_cells`; further than that the
+        order cannot be carried out and the crew waits there.
+        """
+        router = ctx.router
+        burning = ctx.fire.state == BURNING
+        goal_cell = router.cell_of(tx, ty)
+        blocked = any(burning[router.cell_of(*w)] for w in self.waypoints)
+        if goal_cell != self.route_goal or blocked:
+            self.waypoints, self.route_reaches = router.route((self.x, self.y), (tx, ty), burning)
+            self.route_goal = goal_cell
+        while self.waypoints and budget > 1e-9:
+            wx, wy = self.waypoints[0]
+            a, b = router.cell_of(self.x, self.y), router.cell_of(wx, wy)
+            length = max(float(np.hypot(wx - self.x, wy - self.y)), 1.0)
+            factor = router.step_speed(a, b, length) if a != b else float(router.factor[b])
+            arrived, budget = self.move_towards(wx, wy, self.drive * max(factor, 0.05), budget)
+            if arrived:
+                self.waypoints.pop(0)
+        if self.waypoints:
+            return False, 0.0
+        if self.route_reaches:
+            return True, budget
+        # Truck parked as close as it can get: walk the rest if it is close enough.
+        if np.hypot(tx - self.x, ty - self.y) <= self.cfg["max_walk_cells"] * CELL_SIZE_M:
+            speed = self.walk * tobler_factor(ctx, self.x, self.y, self.heading_to(tx, ty))
+            return self.move_towards(tx, ty, speed, budget)
+        return False, 0.0
 
     def _fire_distance_cells(self, ctx: WorldContext) -> float:
         """Chebyshev distance (cells) from the crew to the nearest burning cell (inf if none/off-map)."""

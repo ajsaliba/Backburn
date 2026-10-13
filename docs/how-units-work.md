@@ -35,6 +35,22 @@ event `caught`, crew out for the rest of the episode.
 **Speed:** truck 15 km/h when > 3 cells away, walking 3 km/h near the work, both × Tobler's slope factor
 `exp(−3.5·|s + 0.05|) / exp(−0.175)` (s = slope along the direction of travel).
 
+**Routing (`pathing.py`).** The truck does not drive in a straight line: it follows the quickest route over
+cells a fire engine can actually cross. Each step to a neighbouring cell (8 directions) costs
+`length / (land-cover factor × Tobler(grade))`, so forest (×0.35) and maquis (×0.5) are slow and grass is fast.
+A step is **impassable** if the target cell is water/wetland, a **village core** (a built-up cell whose 8
+neighbours are all built-up: lanes too narrow for the engine — it can use the streets at the village edge),
+**burning**, or steeper than **35 %**; a diagonal step is refused if either cell beside it is impassable (no
+squeezing past a corner). All steps are precomputed once per episode as a graph and SciPy's Dijkstra finds the
+route (Dijkstra = A* without a heuristic; the pure-Python A* we tried first was ~40× too slow for training).
+The route is re-planned only when the goal cell changes or fire now blocks it. If the goal can't be reached by
+truck, the truck parks at the closest reachable cell and the crew walks the last ≤ 6 cells; further than that the
+crew waits (the order was impossible). Staging and water points are moved to the nearest drivable cell when the
+episode starts. Worked example: to reach a point 1.2 km east across a long lake, the truck drives round the end
+of the lake (≈1.9 km) — at 15 km/h on grass that is ~7.5 min instead of ~5 min straight through the water.
+Numbers: `configs/units.yaml → crew.routing` (all 🔴). Cost: the env runs at ~64 instead of ~89 decisions/s.
+Tests: `tests/test_pathing.py`.
+
 ## Drone (`drone.py`) — 10 m/s, 7×7-cell camera footprint, 30 min battery
 SCAN flies serpentine lanes 7 cells apart over the sector and loops; HOLD hovers over the sector centre;
 RETURN lands at staging. It flies in 3-cell hops and marks every footprint it passes in `revealed`
@@ -49,5 +65,8 @@ Helicopters at night → only HOLD. Caught crews → only RETREAT. Disabled dron
    each order debuggable and keep the action space at 64 × modes per unit.
 2. *Where does refill timing enter the decision?* The status vector shows water/fuel fractions and statuses, so
    the commander can learn that a helicopter just sent to refill is unavailable for ~8 min.
-3. *Can a crew be trapped?* Yes, by fast wind-driven spread or spotting: the safety rule can be outrun, and that
+3. *Why did routing make the `nearest` baseline worse (seed 8: 207 → 229 ha)?* Engines now lose time on
+   detours around villages, water and steep ground — closer to reality, and a reason for the commander to learn
+   *which* crew to send, not only where.
+4. *Can a crew be trapped?* Yes, by fast wind-driven spread or spotting: the safety rule can be outrun, and that
    costs −10.

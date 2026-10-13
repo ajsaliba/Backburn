@@ -35,9 +35,25 @@ file shown; change it there, never in code.
 | Hose reach | 3 cells (90 m) | 🔴 | hose lay from the truck |
 | Crew refill | travel + 10 min | 🔴 | §5.8 |
 | Walk / drive speed | 3 / 15 km/h × Tobler slope factor | 🔴 | §5.8; Tobler (1993) hiking function |
+| Truck routing speed factor | grass 1 · crop 0.9 · bare 0.8 · built 0.6 · shrub 0.5 · forest 0.35 · snow 0.2 · water/wetland 0 (impassable) | 🔴 | forest tracks / maquis are slow; only the village *edge* streets are drivable (`crew.routing`) |
+| Max drivable grade | 35 % (≈19°) on a 30 m step | 🔴 | 4×4 wildland engines manage ~30–40 % off-road; the 30 m DEM already smooths the steepest bits |
+| Village core | built-up cell with 8 built-up neighbours → no truck | 🔴 | old Lebanese village cores have lanes narrower than an engine (~2.5 m) |
+| Crew walks from the parked truck | ≤ 6 cells (180 m) | 🔴 | beyond that the order can't be carried out and the crew waits |
 | Line production | grass 4 · shrub 1.5 · forest 2 · village 1 m/min | 🔴 | order of magnitude of NWCG hand-crew tables — replace with the table values |
 | Safety | retreat if fire ≤ 2 cells, until ≥ 5 cells | 🔴 | §5.4 |
 | Drone | 10 m/s · 7×7 cells · 30 min + 10 min swap | 🔴 | §5.8 |
+
+## Viewer flight rules (`web/src/lib/tracks.ts`, visual only — the physics has no altitude)
+| Parameter | Helicopter | Drone | Conf. | Reasoning |
+|---|---|---|---|---|
+| Cruise height above ground | 150 m | 90 m | 🔴 | typical transit height for firefighting helicopters / small UAS |
+| Minimum height (terrain ahead) | 60 m | 40 m | 🔴 | clears the next 30 s of terrain |
+| Clearance above burning terrain (smoke column) | 110 m | 70 m | 🔴 | flames + hot gases; higher fire ⇒ higher flight |
+| Drop height above target | 35 m | — | 🟡 | Bambi-bucket drops are made ~30–50 m above the canopy |
+| Hover above water while filling | 18 m | — | 🟡 | bucket on a ~15 m long line |
+| Climb / descent rate | 7.5 / 6 m/s | 5 / 4 m/s | 🔴 | |
+| Max bank | 29° | 20° | 🔴 | coordinated turn: tan(bank) = v·ω/g |
+| Reservoir radius / depth | 260 m / 14 m | | 🔴 | drawn at the scenario's off-map dip site |
 
 ## Scenario (`configs/scenario.yaml`) and reward (`configs/reward.yaml`)
 | Parameter | Value | Conf. |

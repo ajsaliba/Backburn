@@ -1,0 +1,187 @@
+"""Ground routing for the engine crews: the truck follows passable terrain, not a straight line.
+
+A fire engine cannot drive through a lake, up a cliff or down the narrow lanes of an old village
+core, and it is slow in forest and maquis. This module turns the map into a grid of "how fast can a
+truck cross this 30 m cell" and finds the quickest route with Dijkstra's shortest-path algorithm
+(SciPy's compiled version; a pure-Python search was ~40× too slow for training).
+
+Rules (numbers in configs/units.yaml → crew.routing, all 🔴 assumptions):
+- Land cover sets a speed factor (grass 1.0 … forest 0.35); 0 means impassable (water, wetland).
+- A step whose grade |Δh / distance| is above `max_grade` is impassable (too steep for a truck).
+- A built-up cell surrounded by `village_core_neighbours` built-up cells is a village core: lanes
+  between the houses are too narrow for the engine (it can still use the streets at the village edge).
+- Burning cells are passed in as `blocked` (no driving through the flames).
+- A diagonal step is only allowed if both cells beside it are passable, so the truck never squeezes
+  through the corner between two blocked cells.
+- Speed on a step = drive speed × land-cover factor × Tobler's slope factor of that step's grade,
+  the same slope rule the crews already use (src/units/base.py).
+
+How: every possible step between neighbouring cells becomes an edge of a graph, weighted by its
+travel cost in "flat open-ground metres" = metres / (factor × Tobler); divide by the drive speed
+(m/min) to get minutes. The edges are computed once per map; per route we only drop the edges that
+touch burning cells and run Dijkstra from the truck's cell. The viewer (web/src/lib/tracks.ts) mirrors these rules to draw the
+truck between the 1-minute samples of the episode file.
+"""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import dijkstra
+
+from src.contract import CELL_SIZE_M
+
+# ESA WorldCover class codes → names used as keys of crew.routing.speed_factor.
+WORLDCOVER_NAMES = {
+    10: "tree",
+    20: "shrub",
+    30: "grass",
+    40: "crop",
+    50: "built",
+    60: "bare",
+    70: "snow",
+    80: "water",
+    90: "wetland",
+    95: "wetland",  # mangroves
+    100: "grass",  # moss & lichen
+}
+BUILT = 50
+
+# 8-connected neighbours: (d_row, d_col, length in cells).
+STEPS = [(-1, 0, 1.0), (1, 0, 1.0), (0, -1, 1.0), (0, 1, 1.0)] + [
+    (dr, dc, math.sqrt(2.0)) for dr in (-1, 1) for dc in (-1, 1)
+]
+
+
+def tobler_grade(grade: float) -> float:
+    """Tobler's hiking function for a signed grade (rise/run), normalised to 1 on flat ground."""
+    return math.exp(-3.5 * abs(grade + 0.05)) / math.exp(-3.5 * 0.05)
+
+
+def speed_factor_grid(landcover: np.ndarray, routing_cfg: dict) -> np.ndarray:
+    """Truck speed factor per cell (0 = impassable), from land cover and the village-core rule."""
+    factors = routing_cfg["speed_factor"]
+    grid = np.zeros(landcover.shape, dtype=np.float32)
+    for code, name in WORLDCOVER_NAMES.items():
+        grid[landcover == code] = factors.get(name, 0.0)
+    # Village cores: count built-up neighbours (cells outside the map count as not built).
+    built = np.pad(landcover == BUILT, 1)
+    neighbours = sum(
+        built[1 + dr : built.shape[0] - 1 + dr, 1 + dc : built.shape[1] - 1 + dc]
+        for dr in (-1, 0, 1)
+        for dc in (-1, 0, 1)
+        if (dr, dc) != (0, 0)
+    )
+    grid[(landcover == BUILT) & (neighbours >= routing_cfg["village_core_neighbours"])] = 0.0
+    return grid
+
+
+class GroundRouter:
+    """Quickest truck routes over one map window (graph built once per episode)."""
+
+    def __init__(self, elevation: np.ndarray, landcover: np.ndarray, routing_cfg: dict):
+        self.h = np.asarray(elevation, dtype=np.float64)
+        self.factor = speed_factor_grid(landcover, routing_cfg)
+        self.max_grade = float(routing_cfg["max_grade"])
+        self.rows, self.cols = self.factor.shape
+        self._build_edges()
+
+    def _build_edges(self) -> None:
+        """All drivable steps: source/target cell index, the two side cells, and the cost in metres."""
+        rows, cols = np.mgrid[0 : self.rows, 0 : self.cols]
+        src, dst, side_a, side_b, cost = [], [], [], [], []
+        for dr, dc, steps in STEPS:
+            r2, c2 = rows + dr, cols + dc
+            inside = (r2 >= 0) & (r2 < self.rows) & (c2 >= 0) & (c2 < self.cols)
+            r1, c1, r2, c2 = rows[inside], cols[inside], r2[inside], c2[inside]
+            length = steps * CELL_SIZE_M
+            grade = (self.h[r2, c2] - self.h[r1, c1]) / length
+            # The start cell may be impassable (e.g. the truck escaped into it): then use the target's factor.
+            f1, f2 = self.factor[r1, c1], self.factor[r2, c2]
+            f = np.where(f1 > 0, 0.5 * (f1 + f2), f2)
+            ok = (f2 > 0) & (np.abs(grade) <= self.max_grade)
+            # Diagonal: both cells beside the step must be passable (no squeezing past a corner).
+            sa, sb = r1 * self.cols + c2, r2 * self.cols + c1
+            if dr and dc:
+                ok &= (self.factor.ravel()[sa] > 0) & (self.factor.ravel()[sb] > 0)
+            tobler = np.exp(-3.5 * np.abs(grade + 0.05)) / math.exp(-3.5 * 0.05)
+            src.append((r1 * self.cols + c1)[ok])
+            dst.append((r2 * self.cols + c2)[ok])
+            side_a.append(sa[ok])
+            side_b.append(sb[ok])
+            cost.append(length / (f[ok] * tobler[ok]))
+        self.e_src, self.e_dst = np.concatenate(src), np.concatenate(dst)
+        self.e_side_a, self.e_side_b = np.concatenate(side_a), np.concatenate(side_b)
+        self.e_cost = np.concatenate(cost)
+
+    # ------------------------------------------------------------ cells
+    def cell_of(self, x: float, y: float) -> tuple[int, int]:
+        col = int(np.clip(x // CELL_SIZE_M, 0, self.cols - 1))
+        row = int(np.clip(y // CELL_SIZE_M, 0, self.rows - 1))
+        return row, col
+
+    @staticmethod
+    def center(row: int, col: int) -> tuple[float, float]:
+        return (col + 0.5) * CELL_SIZE_M, (row + 0.5) * CELL_SIZE_M
+
+    def step_speed(self, a: tuple[int, int], b: tuple[int, int], length_m: float) -> float:
+        """Speed factor (× drive speed) for driving from cell a to cell b; 0 = cannot drive it."""
+        if self.factor[b] <= 0:
+            return 0.0
+        grade = (self.h[b] - self.h[a]) / length_m
+        if abs(grade) > self.max_grade:
+            return 0.0
+        f = 0.5 * (self.factor[a] + self.factor[b]) if self.factor[a] > 0 else self.factor[b]
+        return float(f * tobler_grade(grade))
+
+    def nearest_passable(self, x: float, y: float) -> tuple[float, float]:
+        """Centre of the passable cell closest to (x, y) — where a truck can actually park."""
+        r, c = self.cell_of(x, y)
+        if self.factor[r, c] > 0:
+            return float(x), float(y)
+        rows, cols = np.nonzero(self.factor > 0)
+        if rows.size == 0:
+            return float(x), float(y)
+        i = int(np.argmin((rows - r) ** 2 + (cols - c) ** 2))
+        return self.center(int(rows[i]), int(cols[i]))
+
+    # ------------------------------------------------------------ routing
+    def route(
+        self, start: tuple[float, float], goal: tuple[float, float], blocked: np.ndarray | None = None
+    ) -> tuple[list[tuple[float, float]], bool]:
+        """Quickest route from `start` to `goal` (metres). Returns (waypoints, reaches_goal).
+
+        Waypoints are cell centres after the start cell; if the goal cell is reachable the last
+        waypoint is the exact goal point. If it is not (cut off by cliffs, water or fire), the route
+        ends at the reachable cell closest to the goal and `reaches_goal` is False.
+        """
+        sr, sc = self.cell_of(*start)
+        gr, gc = self.cell_of(*goal)
+        s, g = sr * self.cols + sc, gr * self.cols + gc
+        if s == g:
+            return [goal], True
+        keep = slice(None)
+        if blocked is not None and blocked.any():
+            b = blocked.ravel()
+            keep = ~(b[self.e_dst] | b[self.e_side_a] | b[self.e_side_b])
+        n = self.rows * self.cols
+        graph = csr_matrix((self.e_cost[keep], (self.e_src[keep], self.e_dst[keep])), shape=(n, n))
+        dist, parent = dijkstra(graph, indices=s, return_predecessors=True)
+        end = g
+        if not np.isfinite(dist[g]):
+            # Unreachable: stop at the reachable cell closest (straight line) to the goal.
+            reach = np.flatnonzero(np.isfinite(dist))
+            d2 = (reach // self.cols - gr) ** 2 + (reach % self.cols - gc) ** 2
+            end = int(reach[np.argmin(d2)])
+        cells = []
+        while end != s:
+            cells.append(end)
+            end = int(parent[end])
+        cells.reverse()
+        waypoints = [self.center(i // self.cols, i % self.cols) for i in cells]
+        reached = bool(cells) and cells[-1] == g
+        if reached:
+            waypoints[-1] = goal
+        return waypoints, reached

@@ -1,0 +1,38 @@
+{
+  "name": "Damour / Mechref (Oct 2019 fires) \u2014 HELD OUT",
+  "split": "test",
+  "center_latlon": [
+    33.715,
+    35.48
+  ],
+  "crs": "EPSG:32636",
+  "transform": [
+    30.0,
+    0.0,
+    725972.4022803113,
+    0.0,
+    -30.0,
+    3737158.180644702
+  ],
+  "cell_m": 30.0,
+  "sources": {
+    "dem": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N33_00_E035_00_DEM/Copernicus_DSM_COG_10_N33_00_E035_00_DEM.tif",
+    "worldcover": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N33E033_Map.tif"
+  },
+  "canopy_source": "fixed fraction per WorldCover class (fallback, \u00a75.2)",
+  "cedar_cells": 0,
+  "built": "2026-10-13",
+  "tile_id": "damour_test",
+  "fuel_keys": [
+    "FM1",
+    "FM2",
+    "FM4",
+    "FM6",
+    "FM9",
+    "FM10"
+  ],
+  "shape": [
+    256,
+    256
+  ]
+}

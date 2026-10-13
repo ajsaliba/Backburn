@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root { height: 100%; margin: 0; }
+body { color: #e8e6e3; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+.uplot, .uplot * { color: #c9c6c1; }
+.u-legend { font-size: 11px; }
+input[type="range"] { accent-color: #ff6a1a; }

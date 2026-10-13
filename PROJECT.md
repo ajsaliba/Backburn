@@ -432,17 +432,17 @@ wildfire-rl/
 
 ## 15. Simulator sanity tests (must pass before freezing)
 
-- [ ] No wind, flat, uniform fuel → roughly symmetric spread
-- [ ] Wind → fire elongates downwind
-- [ ] Upslope faster than downslope
-- [ ] Firebreak stops spread at low wind (spotting off)
-- [ ] `WET` cells don't ignite for _k_ min, then can
-- [ ] `NONFUEL` never burns
-- [ ] Spread rates in range of `pyretechnics` reference values
-- [ ] Dry afternoon spreads faster than humid night
-- [ ] Helicopter refill cycle time = 2 × distance / speed + fill time
-- [ ] Same seed → identical episode
-- [ ] Speed: ≥ 1,000 physics steps/s on 128×128 (_adjust after measuring_)
+- [x] No wind, flat, uniform fuel → roughly symmetric spread — `test_no_wind_flat_uniform_is_roughly_symmetric`
+- [x] Wind → fire elongates downwind — `test_wind_elongates_fire_downwind`
+- [x] Upslope faster than downslope — `test_upslope_faster_than_downslope`
+- [x] Firebreak stops spread at low wind (spotting off) — `test_firebreak_stops_spread_at_low_wind_without_spotting`
+- [x] `WET` cells don't ignite for _k_ min, then can — `test_wet_cells_do_not_ignite_for_k_minutes_then_can`
+- [x] `NONFUEL` never burns — `test_nonfuel_never_burns`
+- [x] Spread rates in range of reference values — checked against Anderson (1982) published ROS (±15 %, actual ≤ 8 %), not `pyretechnics` (see docs/knowledge/implementation-decisions.md D1) — `tests/test_rothermel.py`
+- [x] Dry afternoon spreads faster than humid night — `test_dry_afternoon_spreads_faster_than_humid_night`
+- [x] Helicopter refill cycle time = 2 × distance / speed + fill time (+ 0.5 min drop) — `test_helicopter_refill_cycle_time`
+- [x] Same seed → identical episode — `test_same_seed_gives_identical_fire`, `test_same_seed_gives_identical_episode`
+- [x] Speed: ≥ 1,000 physics steps/s on 128×128 — measured ≈ 1,100–1,180 fire-only (large fire), full env ≈ 89 decisions/s (`scripts/benchmark.py`, 2026-10-13)
 
 ---
 

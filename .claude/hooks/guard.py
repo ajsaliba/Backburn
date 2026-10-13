@@ -1,0 +1,93 @@
+"""PreToolUse hook: protect tokens, the frozen test set and the contract.
+
+Reads the hook JSON from stdin and answers with a JSON decision on stdout.
+1. Deny reading big/binary/generated files (rasters, .npz, episode .json.gz,
+   checkpoints, node_modules) - they waste context. Suggest the inspect script.
+2. Deny any edit inside data/test_set/ once data/test_set/FROZEN exists.
+3. Ask the human before editing the contract files (src/contract.py,
+   web/src/contract.ts) - contract v1 is frozen (PROJECT.md §5, §10, §16).
+Stdlib only.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+HEAVY_PATTERNS = [
+    r"(^|/)data/raw/",
+    r"\.npz$",
+    r"\.npy$",
+    r"\.tif{1,2}$",
+    r"\.json\.gz$",
+    r"(^|/)node_modules/",
+    r"(^|/)web/dist/",
+    r"(^|/)experiments/.+/(checkpoints|tb)/",
+    r"events\.out\.tfevents",
+    r"\.zip$",
+    r"\.pt$",
+    r"(^|/)web/public/data/.+\.json$",
+]
+CONTRACT_FILES = ("src/contract.py", "web/src/contract.ts")
+INSPECT_HINT = (
+    "This file is large/binary and would waste context. Summarize it instead: "
+    "`uv run python scripts/inspect_artifact.py <path>` prints shapes, keys and stats."
+)
+
+
+def rel(path_str: str) -> str:
+    """Return a forward-slash path relative to the repo root when possible."""
+    path = Path(path_str)
+    try:
+        path = path.resolve().relative_to(ROOT)
+    except (ValueError, OSError):
+        pass
+    return str(path).replace("\\", "/")
+
+
+def decide(decision: str, reason: str) -> None:
+    """Print a PreToolUse decision and exit."""
+    print(json.dumps({
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": decision,
+            "permissionDecisionReason": reason,
+        }
+    }))
+    sys.exit(0)
+
+
+def main() -> None:
+    try:
+        data = json.load(sys.stdin)
+    except json.JSONDecodeError:
+        sys.exit(0)
+    tool = data.get("tool_name", "")
+    tool_input = data.get("tool_input", {}) or {}
+    path = rel(tool_input.get("file_path", "") or tool_input.get("notebook_path", ""))
+
+    if tool == "Read" and path and any(re.search(p, path) for p in HEAVY_PATTERNS):
+        decide("deny", INSPECT_HINT)
+
+    if tool in ("Edit", "Write", "MultiEdit", "NotebookEdit") and path:
+        if path.startswith("data/test_set/") and (ROOT / "data/test_set/FROZEN").exists():
+            decide("deny", "The test set is frozen (PROJECT.md §7, CLAUDE.md rule 2). Never edit it.")
+        if path in CONTRACT_FILES and (ROOT / path).exists():  # first creation is not a change
+            decide("ask", "Contract v1 is FROZEN. Editing it needs: both sides (contract.py + contract.ts), "
+                          "CONTRACT_VERSION + 1, and a PROJECT.md §16 decision-log row. See /contract-change.")
+
+    if tool == "Bash":
+        cmd = tool_input.get("command", "")
+        if re.search(r"\b(cat|type|head|tail|less|more)\b[^|;&]*\.(npz|npy|tif|tiff|json\.gz|zip|pt)\b", cmd):
+            decide("deny", INSPECT_HINT)
+        if re.search(r"(>|rm|mv|cp)\s+[^|;&]*data/test_set/", cmd) and (ROOT / "data/test_set/FROZEN").exists():
+            decide("deny", "The test set is frozen. Never modify data/test_set/.")
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()

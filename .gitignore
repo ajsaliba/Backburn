@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Data (raw rasters are large; built tiles in data/maps are small and committed)
+data/raw/
+data/cache/
+
+# Experiments: keep config/seed/commit/metrics, ignore heavy outputs
+experiments/**/checkpoints/
+experiments/**/tb/
+*.pt
+*.zip
+
+# Web
+web/node_modules/
+web/dist/
+web/.vite/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Claude Code: local, per-person settings stay out of git
+.claude/settings.local.json

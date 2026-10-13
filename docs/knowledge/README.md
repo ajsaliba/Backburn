@@ -1,0 +1,27 @@
+# Project knowledge — start here
+
+This folder is the long-term memory of the project for humans **and** Claude sessions.
+Read the one note you need; don't read everything.
+
+| Note | Read it when |
+|---|---|
+| [`../../PROJECT.md`](../../PROJECT.md) | the spec / plan / decision log (source of truth) |
+| [`assumptions.md`](assumptions.md) | you need a number's value, source and confidence (🔴/🟡), or you add one |
+| [`implementation-decisions.md`](implementation-decisions.md) | you wonder *why* the code does X where the spec was silent or ambiguous |
+| [`../how-fire-works.md`](../how-fire-works.md) | Rothermel, moisture, directional spread, spotting, wet/firebreak cells |
+| [`../how-maps-work.md`](../how-maps-work.md) | DEM + WorldCover → tiles, synthetic maps, map variation, train/test split |
+| [`../how-units-work.md`](../how-units-work.md) | helicopter / crew / drone state machines and timing |
+| [`../how-env-works.md`](../how-env-works.md) | `WildfireEnv` step loop, observation, masks, reward, threat map, recorder |
+| [`../how-viewer-works.md`](../how-viewer-works.md) | the 2.5D React Three Fiber viewer |
+
+## Module dependency graph
+```
+configs/*.yaml ─► src/config.py ─┬─► src/fire/      (physics, no knowledge of units or RL)
+                                 ├─► src/mapprep/   (static layers → TileMap)
+src/contract.py ◄────────────────┼─► src/units/     (scripts; read FireGrid + TileMap, write water/firebreaks)
+                                 └─► src/env/       (glues everything, Gymnasium API, recorder → web/)
+                                          ▲
+                     src/baselines/ ──────┘ (same action interface as the agent)
+```
+Rule of thumb: `fire` never imports `units` or `env`; `units` never imports `env`. That keeps each layer
+testable alone and explainable alone.

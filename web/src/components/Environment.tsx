@@ -1,6 +1,15 @@
-// Sun, sky, fog and water — driven by the episode's clock, so night looks like night
+// Sun, sky, haze, stars and water — driven by the episode's clock, so night looks like night
 // (helicopters are grounded then, and the fire glow dominates the scene).
+//
+// The sky is a large sphere seen from inside, coloured by a tiny shader: a gradient from the horizon
+// colour to the zenith colour plus a glow around the sun. Colours blend from day to dusk to night
+// with the sim clock; stars fade in after sunset. The fog uses the same horizon colour, so distant
+// terrain melts into the haze like on a hot Lebanese summer day. The world has no edge (World.tsx):
+// sky, stars and the sun's shadow box travel with the camera, and the haze closes in before the
+// streamed terrain ends. (drei's physical <Sky> was tried
+// first, but it is far brighter than 1.0 and the bloom pass turned the whole picture white.)
 
+import { Stars } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -9,50 +18,116 @@ import type { Replay } from "../lib/replay";
 import { type TerrainInfo } from "../lib/terrain";
 import type { Playhead } from "./Director";
 
-const DAY_SKY = new THREE.Color("#9ec5e8");
-const DUSK_SKY = new THREE.Color("#e39a6b");
-const NIGHT_SKY = new THREE.Color("#0b1022");
+const DAY_HAZE = new THREE.Color("#c3d3e0");
+const DUSK_HAZE = new THREE.Color("#d9a07a");
+const NIGHT_HAZE = new THREE.Color("#0a0f1e");
+const DAY_ZENITH = new THREE.Color("#3f7fc4");
+const DUSK_ZENITH = new THREE.Color("#4a5a8a");
+const NIGHT_ZENITH = new THREE.Color("#02040b");
+
+const SKY_VERT = /* glsl */ `
+  varying vec3 vDir;
+  void main() {
+    vDir = normalize(position);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const SKY_FRAG = /* glsl */ `
+  uniform vec3 uHorizon;
+  uniform vec3 uZenith;
+  uniform vec3 uSunDir;
+  uniform float uSunGlow; // 0 at night
+  varying vec3 vDir;
+  void main() {
+    vec3 dir = normalize(vDir);
+    float up = clamp(dir.y, 0.0, 1.0);
+    vec3 col = mix(uHorizon, uZenith, pow(up, 0.45));
+    float toSun = max(dot(dir, normalize(uSunDir)), 0.0);
+    col += vec3(1.0, 0.85, 0.6) * (pow(toSun, 12.0) * 0.25 + pow(toSun, 900.0) * 1.5) * uSunGlow;
+    gl_FragColor = vec4(col, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
 
 /** Sun elevation factor: 1 at noon, 0 at 06:00/18:00, negative at night (matches 18:00–06:00 grounding). */
 export const sunHeight = (hour: number) => Math.sin((Math.PI * (hour - 6)) / 12);
 
 export default function Environment({ replay, playhead, info, map }: { replay: Replay; playhead: React.MutableRefObject<Playhead>; info: TerrainInfo; map: MapFile }) {
   const sun = useRef<THREE.DirectionalLight>(null);
+  const sky = useRef<THREE.Mesh>(null);
+  const { camera, controls } = useThree();
+  const sunTarget = useMemo(() => new THREE.Object3D(), []);
   const hemi = useRef<THREE.HemisphereLight>(null);
+  const zenith = useMemo(() => new THREE.Color(), []);
+  const stars = useRef<THREE.Points>(null);
   const { scene } = useThree();
-  const sky = useMemo(() => new THREE.Color(), []);
+  const haze = useMemo(() => new THREE.Color(), []);
+  const sunDir = useMemo(() => new THREE.Vector3(), []);
+  const skyMaterial = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: SKY_VERT,
+        fragmentShader: SKY_FRAG,
+        uniforms: { uHorizon: { value: new THREE.Color() }, uZenith: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3() }, uSunGlow: { value: 1 } },
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false,
+      }),
+    [],
+  );
 
   // Sea / reservoir plane: only if the window contains water near sea level.
   const water = useMemo(() => {
     const cells = map.layers.landcover.map((lc, i) => (lc === 80 ? info.heights[i] : NaN)).filter((h) => !Number.isNaN(h));
     if (cells.length < 30) return null;
     const level = Math.min(...cells);
-    return ((level - info.minElev) * info.exaggeration) + 0.8;
+    return (level - info.minElev) * info.exaggeration + 0.8;
   }, [map, info]);
 
   useFrame(() => {
+    // Sky and stars are centred on the camera; the sun (and its shadow box) on the point looked at.
+    sky.current?.position.copy(camera.position);
+    stars.current?.position.copy(camera.position);
+    const focus = (controls as unknown as { target?: THREE.Vector3 } | null)?.target;
+    if (focus) sunTarget.position.copy(focus);
+    sunTarget.updateMatrixWorld();
     const hour = replay.hourAt(playhead.current.position);
     const h = sunHeight(hour);
     const day = THREE.MathUtils.clamp(h * 2.5, 0, 1);
     const dusk = THREE.MathUtils.clamp(1 - Math.abs(h) * 4, 0, 1);
-    sky.copy(NIGHT_SKY).lerp(DAY_SKY, day).lerp(DUSK_SKY, dusk * 0.5);
-    scene.background = sky;
-    if (scene.fog) (scene.fog as THREE.Fog).color.copy(sky);
+    // Sun moves east → south → west through the day (X = east, Z = south).
+    const az = (Math.PI * (hour - 6)) / 12;
+    sunDir.set(-Math.cos(az), h, 0.4).normalize();
+
+    haze.copy(NIGHT_HAZE).lerp(DAY_HAZE, day).lerp(DUSK_HAZE, dusk * 0.6);
+    scene.background = haze;
+    if (scene.fog) (scene.fog as THREE.Fog).color.copy(haze);
+    zenith.copy(NIGHT_ZENITH).lerp(DAY_ZENITH, day).lerp(DUSK_ZENITH, dusk * 0.5);
+    skyMaterial.uniforms.uHorizon.value.copy(haze);
+    skyMaterial.uniforms.uZenith.value.copy(zenith);
+    skyMaterial.uniforms.uSunDir.value.copy(sunDir);
+    skyMaterial.uniforms.uSunGlow.value = THREE.MathUtils.clamp(h * 4 + 0.3, 0, 1);
+    if (stars.current) stars.current.visible = h < 0.05;
     if (sun.current) {
-      // Sun moves east → south → west through the day.
-      const az = (Math.PI * (hour - 6)) / 12;
-      sun.current.position.set(-Math.cos(az) * 3000, Math.max(h, 0.05) * 3000, 1200);
-      sun.current.intensity = 0.15 + 2.2 * day;
-      sun.current.color.set(dusk > 0.3 ? "#ffc58f" : "#fff6e8");
+      sun.current.position.copy(sunDir).multiplyScalar(3000).setY(Math.max(h, 0.05) * 3000).add(sunTarget.position);
+      sun.current.intensity = 0.1 + 2.6 * day;
+      sun.current.color.set(dusk > 0.3 ? "#ffbf85" : "#fff4e2");
     }
-    if (hemi.current) hemi.current.intensity = 0.12 + 0.55 * day;
+    if (hemi.current) hemi.current.intensity = 0.1 + 0.6 * day;
   });
 
   return (
     <>
-      <fog attach="fog" args={["#9ec5e8", info.half * 2.2, info.half * 6]} />
-      <hemisphereLight ref={hemi} args={["#cfe3ff", "#3a3328", 0.6]} />
-      <directionalLight ref={sun} castShadow intensity={2} shadow-mapSize={[2048, 2048]}>
+      <fog attach="fog" args={["#c3d3e0", info.half * 2.2, 14000]} />
+      <mesh ref={sky} material={skyMaterial} renderOrder={-1}>
+        <sphereGeometry args={[30000, 32, 16]} />
+      </mesh>
+      <primitive object={sunTarget} />
+      <Stars ref={stars} radius={9000} depth={3000} count={5000} factor={250} saturation={0} fade />
+      <hemisphereLight ref={hemi} args={["#cfe3ff", "#4a3f30", 0.6]} />
+      <directionalLight ref={sun} target={sunTarget} castShadow intensity={2} shadow-mapSize={[4096, 4096]} shadow-bias={-0.0004} shadow-normalBias={1.5}>
         <orthographicCamera attach="shadow-camera" args={[-2200, 2200, 2200, -2200, 10, 9000]} />
       </directionalLight>
       {water !== null && (

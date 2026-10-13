@@ -52,13 +52,24 @@ class Crew(Unit):
             self.line_cells = []
 
     # ------------------------------------------------------------ movement
-    def _go(self, ctx: WorldContext, tx: float, ty: float, budget: float) -> tuple[bool, float]:
-        """Drive (far) or walk (within 3 cells), slowed by slope along the direction of travel."""
+    def _go(
+        self, ctx: WorldContext, tx: float, ty: float, budget: float, escaping: bool = False
+    ) -> tuple[bool, float]:
+        """Drive (far) or walk (within 3 cells), slowed by slope along the direction of travel.
+
+        Crews never move *into* the safety zone: if a move would end within the safety radius of
+        a burning cell, they stop where they are and wait (unless they are escaping).
+        """
         far = np.hypot(tx - self.x, ty - self.y) > 3 * CELL_SIZE_M
         speed = (self.drive if far else self.walk) * tobler_factor(
             ctx, self.x, self.y, self.heading_to(tx, ty)
         )
-        return self.move_towards(tx, ty, speed, budget)
+        old = (self.x, self.y)
+        arrived, left = self.move_towards(tx, ty, speed, budget)
+        if not escaping and self._fire_distance_cells(ctx) <= self.cfg["safety_radius_cells"]:
+            self.x, self.y = old
+            return False, 0.0
+        return arrived, left
 
     def _fire_distance_cells(self, ctx: WorldContext) -> float:
         """Chebyshev distance (cells) from the crew to the nearest burning cell (inf if none/off-map)."""
@@ -151,6 +162,26 @@ class Crew(Unit):
         i = int(np.argmin((rows - r) ** 2 + (cols - c) ** 2))
         return int(rows[i]), int(cols[i])
 
+    def _standoff_cell(self, ctx: WorldContext, target: tuple[int, int]) -> tuple[int, int] | None:
+        """Closest cell exactly `hose_reach` cells from the target that is outside the safety zone."""
+        reach, safety = self.cfg["hose_reach_cells"], self.cfg["safety_radius_cells"]
+        burning = np.argwhere(ctx.fire.state == BURNING)
+        r, c = cell_of(self.x, self.y)
+        best, best_d = None, np.inf
+        for dr in range(-reach, reach + 1):
+            for dc in range(-reach, reach + 1):
+                if max(abs(dr), abs(dc)) != reach:
+                    continue  # only the ring at hose reach
+                cr, cc = target[0] + dr, target[1] + dc
+                if not (0 <= cr < ctx.fire.h and 0 <= cc < ctx.fire.w):
+                    continue
+                if np.max(np.abs(burning - (cr, cc)), axis=1).min() <= safety:
+                    continue  # too close to some other burning cell
+                d = (cr - r) ** 2 + (cc - c) ** 2
+                if d < best_d:
+                    best, best_d = (cr, cc), d
+        return best
+
     def _work_attack(self, ctx: WorldContext, budget: float) -> float:
         target = self._attack_target(ctx)
         if target is None:
@@ -160,12 +191,9 @@ class Crew(Unit):
         r, c = cell_of(self.x, self.y)
         reach = self.cfg["hose_reach_cells"]
         if max(abs(target[0] - r), abs(target[1] - c)) > reach or not on_map(self.x, self.y):
-            # Drive to a stand-off point at hose reach on our side of the target, not into the fire.
-            tx, ty = cell_center(*target)
-            dx, dy = self.x - tx, self.y - ty
-            norm = max(float(np.hypot(dx, dy)), 1e-6)
-            standoff = 0.95 * reach * CELL_SIZE_M
-            self._go(ctx, tx + dx / norm * standoff, ty + dy / norm * standoff, budget)
+            standoff = self._standoff_cell(ctx, target)
+            if standoff is not None:
+                self._go(ctx, *cell_center(*standoff), budget)
             self.status = UnitStatus.TRAVELING
             return 0.0
         self.status = UnitStatus.WORKING
@@ -225,7 +253,7 @@ class Crew(Unit):
             if dist >= self.cfg["retreat_clearance_cells"]:
                 self.retreating = False
             else:
-                self._go(ctx, *self._escape_point(ctx), budget)
+                self._go(ctx, *self._escape_point(ctx), budget, escaping=True)
                 self.status = UnitStatus.TRAVELING
                 self.busy_min += dt_min
                 return

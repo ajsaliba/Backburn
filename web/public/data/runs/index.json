@@ -1,0 +1,50 @@
+[
+ {
+  "id": "chouf_01_r42c82k0f_nearest_s8",
+  "map": "chouf_01_r42c82k0f",
+  "policy": "nearest",
+  "seed": 8,
+  "metrics": {
+   "burned_ha": 207.18,
+   "value_lost": 48503.6,
+   "water_used_L": 71400,
+   "flight_min": 580,
+   "crews_caught": 0,
+   "fire_out": false,
+   "return": -4850.94,
+   "minutes": 360
+  }
+ },
+ {
+  "id": "chouf_01_r42c82k0f_do_nothing_s8",
+  "map": "chouf_01_r42c82k0f",
+  "policy": "do_nothing",
+  "seed": 8,
+  "metrics": {
+   "burned_ha": 336.51,
+   "value_lost": 79153.2,
+   "water_used_L": 0,
+   "flight_min": 0,
+   "crews_caught": 0,
+   "fire_out": false,
+   "return": -7915.32,
+   "minutes": 360
+  }
+ },
+ {
+  "id": "chouf_01_r10c24k1_nearest_s3",
+  "map": "chouf_01_r10c24k1",
+  "policy": "nearest",
+  "seed": 3,
+  "metrics": {
+   "burned_ha": 1.62,
+   "value_lost": 5.4,
+   "water_used_L": 2600,
+   "flight_min": 0,
+   "crews_caught": 0,
+   "fire_out": true,
+   "return": 4.46,
+   "minutes": 55
+  }
+ }
+]

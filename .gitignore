@@ -30,3 +30,6 @@ Thumbs.db
 
 # Claude Code: local, per-person settings stay out of git
 .claude/settings.local.json
+
+# Debug animations are regenerated on demand
+docs/figures/debug_*.gif

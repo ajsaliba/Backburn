@@ -1,0 +1,445 @@
+"""WildfireEnv — the Gymnasium environment the commander trains in (PROJECT.md §5).
+
+One `step(action)` = one decision = 5 physics minutes:
+
+    orders → for each minute: units.tick → fire.step → crews caught? → metrics → frame
+           → threat map → reward → observation → masks
+
+Observation: Dict(grid=float32[14,128,128], vec=float32[13 + 12·slots]).
+Action: MultiDiscrete([64, n_modes] per slot). Masks for MaskablePPO via `action_masks()`.
+Info: burned_ha, value_lost, water_used_L, flight_min, crew_min, fire_out, units (+ reward_terms).
+
+Example:
+    env = WildfireEnv()                       # real tiles if built, else procedural ones
+    obs, info = env.reset(seed=0)
+    obs, r, terminated, truncated, info = env.step(env.action_space.sample(mask=...))
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import gymnasium as gym
+import numpy as np
+from gymnasium import spaces
+
+from src.config import load_config
+from src.contract import (
+    CELL_AREA_HA,
+    CELL_SIZE_M,
+    DECISION_EVERY_MIN,
+    EPISODE_MAX_MIN,
+    MAP_CELLS,
+    MODES,
+    N_CHANNELS,
+    N_SECTORS,
+    UNIT_TYPE_NAMES,
+    CellState,
+    CrewMode,
+    DroneMode,
+    HeliMode,
+    UnitType,
+    action_nvec,
+    vec_size,
+)
+from src.env.observation import build_grid, build_vec, static_channels
+from src.env.recorder import EpisodeRecorder
+from src.env.reward import decision_reward
+from src.env.scenario import Scenario, load_tiles, sample_scenario
+from src.env.threat import threat_map
+from src.fire.moisture import class_at, class_index, in_hours
+from src.fire.ros_field import RosTable, directional_ros
+from src.fire.spread import FireGrid
+from src.fire.terrain import slope_and_upslope
+from src.mapprep.tilemap import TileMap
+from src.units.base import Unit, WorldContext, cell_center, offset_point
+from src.units.crew import Crew
+from src.units.drone import Drone
+from src.units.helicopter import Helicopter
+
+TYPE_BY_NAME = {name: UnitType(i) for i, name in enumerate(UNIT_TYPE_NAMES)}
+MAP_SIZE_M = MAP_CELLS * CELL_SIZE_M
+
+
+class WildfireEnv(gym.Env):
+    metadata = {"render_modes": ["rgb_array"], "render_fps": 4}
+
+    def __init__(
+        self,
+        config_overrides: dict | None = None,
+        map_source: str = "auto",
+        split: str = "train",
+        record: bool = False,
+        policy_name: str = "unknown",
+        render_mode: str | None = None,
+        seed: int | None = None,
+    ):
+        """
+        map_source: "auto" (built tiles, else procedural) · "tiles" (built tiles only) · "synthetic"
+        split: "train" or "test" — the held-out tiles are only ever used with split="test"
+        record: keep an EpisodeRecorder (env.recorder) for the 2.5D viewer
+        """
+        super().__init__()
+        self.cfg = load_config(config_overrides)
+        self.split = split
+        self.record = record
+        self.policy_name = policy_name
+        self.render_mode = render_mode
+        self.fleet = [TYPE_BY_NAME[name] for name in self.cfg["units"]["fleet"]]
+        self.nvec = action_nvec(self.fleet)
+        self.table = RosTable(self.cfg["fire"])
+        self.tiles = load_tiles(split, self.cfg, map_source)
+        self.observation_space = spaces.Dict(
+            {
+                "grid": spaces.Box(0.0, 1.0, (N_CHANNELS, MAP_CELLS, MAP_CELLS), dtype=np.float32),
+                "vec": spaces.Box(-5.0, 5.0, (vec_size(len(self.fleet)),), dtype=np.float32),
+            }
+        )
+        self.action_space = spaces.MultiDiscrete(self.nvec)
+        self.recorder: EpisodeRecorder | None = None
+        self._seed = seed
+        if seed is not None:
+            self.reset(seed=seed)
+
+    # ================================================================ reset
+    def reset(self, *, seed: int | None = None, options: dict | None = None):
+        super().reset(seed=seed)
+        options = options or {}
+        self.episode_seed = seed if seed is not None else int(self.np_random.integers(2**31))
+        if "scenario" in options:  # a fixed (e.g. test-set) scenario; options["tile_id"] restricts the tile
+            self.scenario, self.window = options["scenario"], options["window"]
+        else:
+            tiles = (
+                [t for t in self.tiles if t.tile_id == options["tile_id"]]
+                if "tile_id" in options
+                else self.tiles
+            )
+            if not tiles:
+                raise ValueError(f"tile {options['tile_id']!r} is not in the '{self.split}' split")
+            self.scenario, self.window = sample_scenario(self.np_random, self.cfg, tiles)
+        self._setup_world(self.window, self.scenario)
+        return self._observation(), self._info({})
+
+    def _setup_world(self, window: TileMap, sc: Scenario) -> None:
+        fire_cfg, units_cfg = self.cfg["fire"], self.cfg["units"]
+        rng = self.np_random
+        self.t = 0
+        self.wind_speed, self.wind_from = sc.wind_speed_mps, sc.wind_from_deg
+        self.base_moisture = class_index(sc.moisture, fire_cfg)
+        self.tan_slope, self.upslope = slope_and_upslope(window.elevation, CELL_SIZE_M)
+        categories = np.array(self.table.categories + [""])  # index −1 → "" (non-fuel)
+        self.fuel_category = categories[window.fuel]
+        burn_minutes = np.where(window.fuel >= 0, self.table.burn_minutes[np.maximum(window.fuel, 0)], 0.0)
+        spot_source = np.isin(self.fuel_category, fire_cfg["spotting"]["source_categories"])
+        self.fire = FireGrid(window.burnable, burn_minutes, spot_source, fire_cfg, rng)
+        self.moisture_class = -1
+        self._update_conditions(force=True)
+        for r, c in sc.ignitions:
+            self.fire.ignite(np.array([r]), np.array([c]))
+
+        # Logistics points (metres in the window frame; may be off-map).
+        ir, ic = sc.ignitions[0]
+        fx, fy = cell_center(ir, ic)
+        staging_dist = units_cfg["crew"]["staging_distance_cells"] * CELL_SIZE_M
+        sx, sy = offset_point(fx, fy, self.wind_from, staging_dist)  # upwind of the fire = safer
+        self.staging = (float(np.clip(sx, 60, MAP_SIZE_M - 60)), float(np.clip(sy, 60, MAP_SIZE_M - 60)))
+        center = MAP_SIZE_M / 2
+        self.heli_base = offset_point(
+            center, center, float(rng.uniform(0, 360)), units_cfg["helicopter"]["base_distance_km"] * 1000
+        )
+        dips = np.argwhere(window.dip_site)
+        if dips.size and self.cfg["scenario"]["prefer_real_dip_sites"]:
+            self.dip_sites = np.array([cell_center(r, c) for r, c in dips[:: max(1, len(dips) // 200)]])
+        else:
+            self.dip_sites = np.array(
+                [offset_point(center, center, float(rng.uniform(0, 360)), sc.dip_distance_km * 1000)]
+            )
+        wps = np.argwhere(window.water_point)
+        if wps.size:
+            self.water_points = np.array([cell_center(r, c) for r, c in wps])
+        else:
+            away = (self.wind_from + 180.0 + 180.0) % 360  # further upwind, away from the fire
+            self.water_points = np.array(
+                [offset_point(*self.staging, away, units_cfg["crew"]["offmap_water_point_km"] * 1000)]
+            )
+
+        # Units (fixed slots), all arriving after the dispatch delay.
+        self.units: list[Unit] = []
+        counts = {t: 0 for t in UnitType}
+        for slot, unit_type in enumerate(self.fleet):
+            counts[unit_type] += 1
+            n, delay = counts[unit_type], sc.dispatch_delay_min
+            if unit_type == UnitType.HELI:
+                self.units.append(Helicopter(slot, n, units_cfg["helicopter"], delay, self.heli_base))
+            elif unit_type == UnitType.CREW:
+                self.units.append(Crew(slot, n, units_cfg["crew"], delay, self.staging))
+            else:
+                self.units.append(Drone(slot, n, units_cfg["drone"], delay, self.staging))
+
+        # Bookkeeping
+        self.value_lost = 0.0
+        self.water_used = 0.0
+        self.crews_caught = 0
+        self.terminal_value_counted = False
+        self.threat = threat_map(self.fire.state, self.fire.ros, self.fire.wet_left)
+        self.static = static_channels(window.elevation, self.tan_slope, window.value, ~window.burnable)
+        self.partial = self.cfg["scenario"]["partial_observability"]
+        self.seen_now = np.ones((MAP_CELLS, MAP_CELLS), dtype=np.float32)
+        self.belief = self.fire.state.copy()
+        self.forecast = self._forecast()
+        if self.record:
+            self.recorder = EpisodeRecorder(
+                map_id=window.tile_id,
+                policy=self.policy_name,
+                seed=self.episode_seed,
+                config={"scenario": sc.to_dict(), "fleet": self.cfg["units"]["fleet"]},
+                start_hour=sc.start_hour,
+                initial=self.fire.state,
+            )
+            self._record_frame([])
+
+    # ================================================================ time & weather
+    @property
+    def hour(self) -> float:
+        return (self.scenario.start_hour + self.t / 60.0) % 24.0
+
+    def is_night(self) -> bool:
+        return in_hours(self.hour, self.cfg["units"]["helicopter"]["night_hours"])
+
+    def _update_conditions(self, force: bool = False) -> bool:
+        """Recompute the ROS field when the moisture class (daily cycle) or the wind changed."""
+        shift = self.scenario.wind_shift
+        wind_changed = False
+        if shift and self.t == shift["t_min"]:
+            self.wind_from = shift["new_from_deg"]
+            wind_changed = True
+        m_class = class_at(self.base_moisture, self.hour, self.cfg["fire"])
+        if force or wind_changed or m_class != self.moisture_class:
+            self.moisture_class = m_class
+            ros = directional_ros(
+                self.table, self.window.fuel, self.window.load_mult, m_class,
+                self.wind_speed, self.wind_from, self.tan_slope, self.upslope,
+            )  # fmt: skip
+            self.fire.set_conditions(ros, self.wind_speed, self.wind_from)
+        return wind_changed
+
+    def _forecast(self) -> tuple[float, float]:
+        """Noisy 1-hour-ahead wind forecast (includes a scheduled shift)."""
+        noise = self.cfg["scenario"]["wind"]["forecast_noise"]
+        wind_from = self.wind_from
+        shift = self.scenario.wind_shift
+        if shift and self.t < shift["t_min"] <= self.t + 60:
+            wind_from = shift["new_from_deg"]
+        speed = max(self.wind_speed + self.np_random.normal(0, noise["speed_sigma_mps"]), 0.0)
+        return float(speed), float((wind_from + self.np_random.normal(0, noise["dir_sigma_deg"])) % 360)
+
+    # ================================================================ step
+    def step(self, action):
+        action = np.asarray(action, dtype=np.int64).reshape(-1)
+        masks = self._mode_masks()
+        for unit in self.units:
+            sector, mode = int(action[2 * unit.slot]), int(action[2 * unit.slot + 1])
+            if not masks[unit.slot][mode]:
+                mode = unit.default_mode()  # baselines may send masked actions; fall back safely
+            unit.set_order(sector % N_SECTORS, mode)
+
+        flight_before = self._flight_min()
+        value_before, caught_before = self.value_lost, self.crews_caught
+        terminated = False
+        for _ in range(DECISION_EVERY_MIN):
+            terminated = self._physics_minute()
+            if terminated:
+                break
+        truncated = not terminated and self.t >= EPISODE_MAX_MIN
+        if (
+            truncated
+            and self.cfg["reward"]["count_burning_at_truncation"]
+            and not self.terminal_value_counted
+        ):
+            self.value_lost += float(self.window.value[self.fire.state == CellState.BURNING].sum())
+            self.terminal_value_counted = True
+
+        self.threat = threat_map(self._known_state(), self.fire.ros, self.fire.wet_left)
+        self.forecast = self._forecast()
+        reward, terms = decision_reward(
+            self.value_lost - value_before,
+            self._flight_min() - flight_before,
+            self.crews_caught - caught_before,
+            terminated,
+            self.cfg["reward"],
+        )
+        info = self._info(terms)
+        return self._observation(), reward, terminated, truncated, info
+
+    def _physics_minute(self) -> bool:
+        """One sim-minute: weather update → units act → fire spreads → crews safe? → frame."""
+        wind_shifted = self._update_conditions()
+        ctx = self._context()
+        if wind_shifted:
+            ctx.events.append(
+                {"type": "wind_shift", "x": MAP_SIZE_M / 2, "y": MAP_SIZE_M / 2, "dir": self.wind_from}
+            )
+        seen = np.zeros((MAP_CELLS, MAP_CELLS), dtype=bool)
+        for unit in self.units:
+            unit.tick(ctx, 1.0)
+            if isinstance(unit, Drone) and unit.revealed is not None:
+                seen |= unit.revealed
+        result = self.fire.step(1.0)
+        for spot in result.spot_cells:
+            r, c = divmod(int(spot), MAP_CELLS)
+            ctx.events.append({"type": "spot", "x": (c + 0.5) * CELL_SIZE_M, "y": (r + 0.5) * CELL_SIZE_M})
+        for unit in self.units:
+            if isinstance(unit, Crew) and unit.check_caught(ctx):
+                self.crews_caught += 1
+        self.value_lost += float(self.window.value.ravel()[result.newly_burned].sum())
+        self.water_used += ctx.water_used_L
+        self.t += 1
+        self._update_belief(seen)
+        if self.record:
+            self._record_frame(ctx.events)
+        return self.fire.is_out()
+
+    def _context(self) -> WorldContext:
+        return WorldContext(
+            fire=self.fire,
+            elevation=self.window.elevation,
+            tan_slope=self.tan_slope,
+            upslope_deg=self.upslope,
+            fuel_category=self.fuel_category,
+            value=self.window.value,
+            threat=self.threat,
+            wind_speed_mps=self.wind_speed,
+            wind_from_deg=self.wind_from,
+            hour=self.hour,
+            t_min=self.t,
+            staging_xy=self.staging,
+            heli_base_xy=self.heli_base,
+            dip_sites_xy=self.dip_sites,
+            water_points_xy=self.water_points,
+            rng=self.np_random,
+        )
+
+    # ================================================================ partial observability (v2)
+    def _update_belief(self, seen_by_drones: np.ndarray) -> None:
+        """v1: everything is seen. v2: only drone footprints + 3 cells around crews are seen this step."""
+        if not self.partial:
+            self.seen_now = np.ones((MAP_CELLS, MAP_CELLS), dtype=np.float32)
+            return
+        seen = seen_by_drones.copy()
+        for unit in self.units:
+            if isinstance(unit, Crew) and unit.available(self.t):
+                r, c = (
+                    int(np.clip(unit.y // CELL_SIZE_M, 0, MAP_CELLS - 1)),
+                    int(np.clip(unit.x // CELL_SIZE_M, 0, MAP_CELLS - 1)),
+                )
+                seen[max(r - 3, 0) : r + 4, max(c - 3, 0) : c + 4] = True
+        self.belief[seen] = self.fire.state[seen]
+        own = np.isin(
+            self.fire.state, [CellState.WET, CellState.FIREBREAK]
+        )  # our own actions are always known
+        self.belief[own] = self.fire.state[own]
+        self.seen_now = seen.astype(np.float32)
+
+    def _known_state(self) -> np.ndarray:
+        return self.belief if self.partial else self.fire.state
+
+    # ================================================================ observation, masks, info
+    def _observation(self) -> dict:
+        grid = build_grid(
+            self._known_state(), self.fire.wet_left, self.cfg["fire"]["wet"]["duration_min"],
+            self.fire.ros, self.cfg["fire"]["spread"]["ros_norm_m_min"], self.threat, self.static,
+            self.units, self.seen_now,
+        )  # fmt: skip
+        vec = build_vec(
+            self.hour, self.cfg["units"]["helicopter"]["night_hours"], self.wind_speed, self.wind_from,
+            *self.forecast, self.scenario.moisture, self.units, self.t, self.is_night(),
+        )  # fmt: skip
+        return {"grid": grid, "vec": np.clip(vec, -5.0, 5.0)}
+
+    def _mode_masks(self) -> list[np.ndarray]:
+        """Allowed modes per slot. Impossible actions are masked (§5.6)."""
+        masks = []
+        night = self.is_night()
+        for unit in self.units:
+            m = np.ones(len(MODES[unit.unit_type]), dtype=bool)
+            if unit.unit_type == UnitType.HELI and night:
+                m[:] = False
+                m[HeliMode.HOLD] = True  # grounded: no DROP / REFILL after dark
+            elif unit.unit_type == UnitType.CREW and unit.injured:
+                m[:] = False
+                m[CrewMode.RETREAT] = True
+            elif unit.unit_type == UnitType.DRONE and not self.cfg["units"]["drone"]["enabled"]:
+                m[:] = False
+                m[DroneMode.RETURN] = True
+            masks.append(m)
+        return masks
+
+    def action_masks(self) -> np.ndarray:
+        """Flat boolean mask over all MultiDiscrete choices — the format sb3-contrib MaskablePPO expects."""
+        parts = []
+        for m in self._mode_masks():
+            parts += [np.ones(N_SECTORS, dtype=bool), m]
+        return np.concatenate(parts)
+
+    def _flight_min(self) -> float:
+        return float(sum(u.airborne_min for u in self.units if isinstance(u, Helicopter)))
+
+    def _info(self, reward_terms: dict) -> dict:
+        state = self.fire.state
+        affected = int(np.isin(state, [CellState.BURNING, CellState.BURNED]).sum())
+        return {
+            "burned_ha": affected * CELL_AREA_HA,
+            "value_lost": self.value_lost,
+            "water_used_L": self.water_used,
+            "flight_min": self._flight_min(),
+            "crew_min": float(sum(u.busy_min for u in self.units if isinstance(u, Crew))),
+            "fire_out": self.fire.is_out(),
+            "units": [
+                dict(
+                    u.to_frame([m.name for m in MODES[u.unit_type]]),
+                    fuel=round(u.fuel_fraction(), 3),
+                    available=u.available(self.t),
+                )
+                for u in self.units
+            ],  # fmt: skip
+            "crews_caught": self.crews_caught,
+            "t_min": self.t,
+            "reward_terms": reward_terms,
+        }
+
+    # ================================================================ recording & rendering
+    def _record_frame(self, events: list[dict]) -> None:
+        affected = int(np.isin(self.fire.state, [CellState.BURNING, CellState.BURNED]).sum())
+        self.recorder.record(
+            t=self.t,
+            state=self.fire.state,
+            units=[u.to_frame([m.name for m in MODES[u.unit_type]]) for u in self.units],
+            events=events,
+            wind={"speed": round(self.wind_speed, 2), "dir": round(self.wind_from, 1)},
+            metrics={
+                "burned_ha": round(affected * CELL_AREA_HA, 2),
+                "value_lost": round(self.value_lost, 2),
+                "water_used_L": round(self.water_used, 1),
+                "flight_min": round(self._flight_min(), 1),
+                "hour": round(self.hour, 3),
+            },
+        )
+
+    def save_recording(self, out_dir: Path, run_id: str) -> tuple[Path, Path]:
+        """Write runs/<run_id>.json.gz and maps/<map_id>.json for the viewer."""
+        from src.env.recorder import save_map_json
+
+        map_path = save_map_json(
+            self.window, self.window.tile_id, out_dir / "maps" / f"{self.window.tile_id}.json",
+            extra={"staging": list(self.staging), "heli_base": list(self.heli_base),
+                   "dip_sites": self.dip_sites[:20].round(1).tolist(), "water_points": self.water_points[:50].round(1).tolist()},
+        )  # fmt: skip
+        run_path = self.recorder.save(out_dir / "runs" / f"{run_id}.json.gz")
+        return map_path, run_path
+
+    def render(self):
+        if self.render_mode != "rgb_array":
+            return None
+        from src.env.debug_view import state_to_rgb
+
+        return state_to_rgb(self.fire.state, self.window)

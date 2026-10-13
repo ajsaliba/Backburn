@@ -32,15 +32,16 @@ def bench_fire(minutes: int = 300) -> float:
 def bench_env(decisions: int = 72) -> float | None:
     """Decision steps per second of the full Gymnasium env (None if the env isn't built yet)."""
     try:
-        from src.baselines.simple import nearest_flames_policy
+        from src.baselines.simple import nearest_flames
         from src.env.wildfire_env import WildfireEnv
     except ImportError:
         return None
-    env = WildfireEnv(map_source="synthetic", seed=0)
+    env = WildfireEnv(map_source="auto")
     obs, _ = env.reset(seed=0)
+    rng = np.random.default_rng(0)
     start, n = time.perf_counter(), 0
     for _ in range(decisions):
-        obs, _, terminated, truncated, _ = env.step(nearest_flames_policy(env))
+        obs, _, terminated, truncated, _ = env.step(nearest_flames(obs, env.action_masks(), env.fleet, rng))
         n += 1
         if terminated or truncated:
             obs, _ = env.reset()

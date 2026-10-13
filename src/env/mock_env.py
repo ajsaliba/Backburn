@@ -1,0 +1,96 @@
+"""MockWildfireEnv — same spaces and API as WildfireEnv, no physics (PROJECT.md §11 "mocks on day 1").
+
+For Person B to develop baselines, evaluation and the server without waiting for the engine:
+a blob of fire grows randomly, units teleport to their ordered sectors, and the reward uses the
+real formula. Obs/action/info shapes are identical to the contract.
+"""
+
+from __future__ import annotations
+
+import gymnasium as gym
+import numpy as np
+from gymnasium import spaces
+from scipy.ndimage import binary_dilation
+
+from src.contract import (
+    CELL_AREA_HA,
+    EPISODE_MAX_DECISIONS,
+    MAP_CELLS,
+    N_CHANNELS,
+    V1_FLEET,
+    Channel,
+    action_nvec,
+    sector_center_m,
+    vec_size,
+)
+
+
+class MockWildfireEnv(gym.Env):
+    metadata = {"render_modes": []}
+
+    def __init__(self):
+        super().__init__()
+        self.fleet = list(V1_FLEET)
+        self.observation_space = spaces.Dict(
+            {
+                "grid": spaces.Box(0.0, 1.0, (N_CHANNELS, MAP_CELLS, MAP_CELLS), dtype=np.float32),
+                "vec": spaces.Box(-5.0, 5.0, (vec_size(len(self.fleet)),), dtype=np.float32),
+            }
+        )
+        self.action_space = spaces.MultiDiscrete(action_nvec(self.fleet))
+
+    def reset(self, *, seed=None, options=None):
+        super().reset(seed=seed)
+        self.burning = np.zeros((MAP_CELLS, MAP_CELLS), dtype=bool)
+        self.burned = np.zeros_like(self.burning)
+        self.burning[64, 64] = True
+        self.value = self.np_random.choice(
+            [0.3, 1.0, 20.0, 100.0], size=self.burning.shape, p=[0.4, 0.5, 0.07, 0.03]
+        )
+        self.k = 0
+        self.positions = np.zeros((len(self.fleet), 2))
+        return self._obs(), self._info(0.0)
+
+    def step(self, action):
+        action = np.asarray(action).reshape(-1)
+        for slot in range(len(self.fleet)):
+            self.positions[slot] = sector_center_m(int(action[2 * slot]))
+        grow = (
+            binary_dilation(self.burning) & ~self.burned & (self.np_random.random(self.burning.shape) < 0.3)
+        )
+        newly_burned = self.burning & (self.np_random.random(self.burning.shape) < 0.2)
+        self.burned |= newly_burned
+        self.burning = (self.burning | grow) & ~self.burned
+        self.k += 1
+        lost = float(self.value[newly_burned].sum())
+        terminated = not self.burning.any()
+        truncated = self.k >= EPISODE_MAX_DECISIONS
+        return (
+            self._obs(),
+            -lost / 10.0 + (5.0 if terminated else 0.0),
+            terminated,
+            truncated,
+            self._info(lost),
+        )
+
+    def action_masks(self) -> np.ndarray:
+        return np.ones(int(np.sum(self.action_space.nvec)), dtype=bool)
+
+    def _obs(self):
+        grid = np.zeros((N_CHANNELS, MAP_CELLS, MAP_CELLS), dtype=np.float32)
+        grid[Channel.BURNING] = self.burning
+        grid[Channel.BURNED] = self.burned
+        grid[Channel.VALUE] = np.log1p(self.value) / np.log1p(100.0)
+        grid[Channel.SEEN] = 1.0
+        return {"grid": grid, "vec": np.zeros(vec_size(len(self.fleet)), dtype=np.float32)}
+
+    def _info(self, lost: float):
+        return {
+            "burned_ha": float((self.burning | self.burned).sum() * CELL_AREA_HA),
+            "value_lost": lost,
+            "water_used_L": 0.0,
+            "flight_min": 0.0,
+            "crew_min": 0.0,
+            "fire_out": not self.burning.any(),
+            "units": [],
+        }

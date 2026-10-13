@@ -1,0 +1,10 @@
+# src/units — notes for Claude (loads only when working here)
+
+- Units are scripts; never add learning here unless the humans ask (CLAUDE.md rule 6).
+- Every tick has a 1-minute budget; any new phase must consume budget (travel, fill, work) — that is
+  what makes cycle times physically right. Keep `tests/test_units.py::test_helicopter_refill_cycle_time` green.
+- Read the world only through `WorldContext`; change it only via `ctx.fire.apply_water()` /
+  `make_firebreak()` and by appending events (types from `contract.EVENT_TYPES`).
+- Never import from `src.env` (the env imports units, not the other way round).
+- New parameter → `configs/units.yaml` (+ 🔴/🟡 in `docs/knowledge/assumptions.md`).
+- Human explanation: `docs/how-units-work.md`. Tests: `uv run pytest tests/test_units.py -q`.

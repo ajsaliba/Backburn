@@ -1,0 +1,141 @@
+# Fire physics parameters (PROJECT.md §5.3, §5.8). Every number is sourced or flagged:
+#   🟡 = published source, approximate for Lebanon · 🔴 = our assumption → sensitivity analysis.
+# Full list with sources: docs/knowledge/assumptions.md
+
+# ---------------------------------------------------------------- fuel models
+# Anderson (1982) 13 standard fire behaviour fuel models, as used by Rothermel (1972) / BEHAVE.
+# Loads in US short tons/acre, surface-area-to-volume (SAV) in 1/ft, depth in ft, Mx in %.
+# 10-h SAV = 109 /ft and 100-h SAV = 30 /ft for every model (Anderson 1982).
+fuel_models:
+  FM1:   # short grass (dry Lebanese grassland / fallow)            🟡
+    name: short grass
+    category: grass
+    load_1h: 0.74
+    load_10h: 0.0
+    load_100h: 0.0
+    load_live: 0.0
+    sav_1h: 3500
+    sav_live: 1500
+    depth_ft: 1.0
+    mx_dead: 12
+  FM2:   # timber (grass and understory) — open pine with grass      🟡
+    name: timber grass and understory
+    category: forest
+    load_1h: 2.0
+    load_10h: 1.0
+    load_100h: 0.5
+    load_live: 0.5
+    sav_1h: 3000
+    sav_live: 1500
+    depth_ft: 1.0
+    mx_dead: 15
+  FM4:   # chaparral — the usual analogue for dense Mediterranean maquis 🟡
+    name: chaparral / maquis
+    category: shrub
+    load_1h: 5.01
+    load_10h: 4.01
+    load_100h: 2.0
+    load_live: 5.01
+    sav_1h: 2000
+    sav_live: 1500
+    depth_ft: 6.0
+    mx_dead: 20
+  FM6:   # dormant brush — lower, more open garrigue                  🟡
+    name: dormant brush / garrigue
+    category: shrub
+    load_1h: 1.5
+    load_10h: 2.5
+    load_100h: 2.0
+    load_live: 0.0
+    sav_1h: 1750
+    sav_live: 1500
+    depth_ft: 2.5
+    mx_dead: 25
+  FM9:   # hardwood litter — gardens/orchards around houses (village cells) 🔴
+    name: hardwood litter (village gardens)
+    category: village
+    load_1h: 2.92
+    load_10h: 0.41
+    load_100h: 0.15
+    load_live: 0.0
+    sav_1h: 2500
+    sav_live: 1500
+    depth_ft: 0.2
+    mx_dead: 25
+  FM10:  # timber (litter and understory) — pine/oak forest           🟡
+    name: timber litter and understory
+    category: forest
+    load_1h: 3.01
+    load_10h: 2.0
+    load_100h: 5.01
+    load_live: 2.0
+    sav_1h: 2000
+    sav_live: 1500
+    depth_ft: 1.0
+    mx_dead: 25
+
+# Rothermel constants (Rothermel 1972; Albini 1976) — same for all Anderson models.
+rothermel:
+  particle_density_lb_ft3: 32.0
+  heat_content_btu_lb: 8000.0
+  total_mineral: 0.0555
+  effective_mineral: 0.010
+  sav_10h: 109
+  sav_100h: 30
+  max_length_to_breadth: 8.0  # cap on Anderson (1983) L/B ellipse ratio 🔴
+
+# Fuel-load multipliers precomputed in the ROS table (map variation scales per-cell load).
+load_multipliers: [0.7, 0.85, 1.0, 1.15, 1.3]
+
+# Wind adjustment factor: 10-m wind → midflame wind (Andrews 2012, RMRS-GTR-266).
+# Unsheltered values by fuel depth; FM10/FM2 forest is sheltered by the canopy.   🟡
+wind_adjustment:
+  FM1: 0.36
+  FM2: 0.2
+  FM4: 0.55
+  FM6: 0.44
+  FM9: 0.2
+  FM10: 0.2
+
+# Minutes a cell keeps burning before it becomes BURNED (PROJECT.md §5.8).        🔴
+burn_minutes:
+  grass: 2
+  shrub: 8
+  forest: 20
+  village: 30
+
+# ---------------------------------------------------------------- moisture (§5.3)
+# Scott & Burgan (2005) dead-fuel moisture scenarios D1..D4 (1h/10h/100h %) and live
+# scenarios L1..L4 (herb/woody %). Index order = dry → wet. The daily cycle shifts the
+# episode's class one step drier in the afternoon and one step wetter at night.
+moisture_classes:
+  - {name: extreme,   dead: [2, 3, 4],    live: 60}    # 🔴 extra class for very-dry afternoons
+  - {name: very_dry,  dead: [3, 4, 5],    live: 60}    # D1L1 🟡
+  - {name: dry,       dead: [6, 7, 8],    live: 90}    # D2L2 🟡
+  - {name: moderate,  dead: [9, 10, 11],  live: 120}   # D3L3 🟡
+  - {name: humid,     dead: [12, 13, 14], live: 150}   # D4L4 🟡
+daily_cycle:
+  afternoon_hours: [12, 18]   # one class drier, [start, end) local time   🔴
+  night_hours: [20, 6]        # one class wetter (wraps midnight)          🔴
+
+# ---------------------------------------------------------------- spread (§5.3)
+spread:
+  # Sub-steps per physics minute so that ROS·dt/d stays below this (a CA cell can only
+  # pass fire once per sub-step). Keeps fast grass fires from being capped at 30 m/min.
+  max_courant: 0.5
+  max_substeps: 6
+  ros_norm_m_min: 30.0        # spread-potential channel = ROS / this, clipped to 1
+
+wet:
+  duration_min: 30            # k: a WET cell resists ignition this long        🔴
+  extinguish_burning: true    # water on a BURNING cell puts it out (→ WET)      🔴
+
+spotting:
+  enabled: true
+  wind_threshold_mps: 6.0     # no spotting below this 10-m wind speed          🔴
+  prob_per_min_at_max: 0.004  # per burning cell per minute at 12 m/s           🔴
+  max_wind_mps: 12.0
+  min_cells: 2                # landing distance downwind, cells (§5.3)
+  max_cells: 5
+  lateral_sigma_cells: 0.7    # sideways scatter                                🔴
+  source_categories: [shrub, forest, village]   # grass embers burn out too fast 🔴

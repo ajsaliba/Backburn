@@ -1,0 +1,43 @@
+# Unit scripts parameters (PROJECT.md §5.4, §5.8). 🟡 sourced/approximate · 🔴 assumption.
+
+fleet: [heli, heli, crew, crew, drone, drone]   # v1 fixed slot order (contract V1_FLEET)
+
+helicopter:
+  bucket_L: 700                 # Huey II / AB 212 Bambi bucket (news/interviews)     🟡
+  fill_min: 1.5                 # hover-fill at the dip site                          🟡
+  speed_km_per_min: 2.0         # ≈120 km/h loaded cruise (check Huey II spec)         🔴
+  drop_min: 0.5                 # time over the target for one drop                   🔴
+  coverage_L_per_m2: 1.0        # ≈1 L/m² → one 700 L drop wets ≈ one 900 m² cell     🟡
+  aim_error_sigma_m: 12.0       # random drop error after drift compensation          🔴
+  drift_m_per_mps: 3.0          # water drift downwind per m/s of wind (script aims upwind) 🔴
+  endurance_min: 120            # fuel endurance                                       🔴
+  refuel_min: 20                # turnaround at base                                   🔴
+  fuel_reserve_min: 10          # return to base when fuel left < time-to-base + reserve 🔴
+  night_hours: [18, 6]          # grounded 18:00–06:00 (§5.8, simplified)             🟡
+  base_distance_km: 12.0        # helibase distance from the fire (off-map)           🔴
+
+crew:
+  tank_L: 1500                  # light wildland engine (check Civil Defense trucks)  🔴
+  water_per_cell_L: 200         # water to wet one cell in ATTACK                      🔴
+  spray_cells_per_min: 1        # ≈1 cell/min → ~7 min of attack per tank              🔴
+  hose_reach_cells: 3           # hose lay reach from the truck/nozzle                 🔴
+  fill_min: 10                  # refill at a water point                              🔴
+  walk_speed_kmh: 3.0           # on foot along the line (flat); Tobler slope factor  🔴
+  drive_speed_kmh: 15.0         # truck off-road/track speed (flat); Tobler slope factor 🔴
+  safety_radius_cells: 2        # auto-retreat if fire is within 2 cells (§5.4)
+  retreat_clearance_cells: 5    # retreat until fire is at least this far             🔴
+  # Hand-line production (m of line per minute) by fuel category, NWCG-style.        🟡/🔴
+  line_rate_m_per_min:
+    grass: 4.0
+    shrub: 1.5
+    forest: 2.0
+    village: 1.0
+  staging_distance_cells: 50    # staging point distance from the ignition (on-map)  🔴
+  offmap_water_point_km: 3.0    # used only if the window has no water point          🔴
+
+drone:
+  speed_mps: 10.0               # 🔴
+  footprint_cells: 7            # reveals 7×7 cells around itself                      🔴
+  endurance_min: 30             # 🔴
+  swap_min: 10                  # battery swap at the staging point                    🔴
+  enabled: true                 # v1: drones fly but the fire is fully visible anyway

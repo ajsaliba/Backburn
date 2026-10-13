@@ -124,6 +124,9 @@ spread:
   # pass fire once per sub-step). Keeps fast grass fires from being capped at 30 m/min.
   max_courant: 0.5
   max_substeps: 6
+  # Residence time = flaming time + time for the front to cross the cell (see spread.py).
+  add_crossing_time: true
+  max_crossing_min: 60        # cap for very slow (backing / wet) spread              🔴
   ros_norm_m_min: 30.0        # spread-potential channel = ROS / this, clipped to 1
 
 wet:

@@ -12,10 +12,13 @@ export const STATE_CODE: Record<string, number> = Object.fromEntries(CELL_STATES
 export class Replay {
   readonly frames: EpisodeFrame[];
   readonly startHour: number;
+  readonly config: Record<string, unknown>; // episode header config (scenario, fleet, crew routing)
   readonly state = new Uint8Array(MAP_CELLS * MAP_CELLS); // current cell states
   /** Cells changed by the last seek (for incremental tree updates); null = everything changed. */
   changed: number[] | null = null;
   version = 0; // bumps whenever `state` changes
+  /** Number of BURNING cells at each frame (for the side panel; independent of `state`). */
+  readonly burningAt: Int32Array;
   private current = -1;
   private keyframes = new Map<number, Uint8Array>();
   private base: Uint8Array;
@@ -23,12 +26,20 @@ export class Replay {
   constructor(episode: EpisodeFile, nonfuel: Uint8Array) {
     this.frames = episode.frames;
     this.startHour = episode.header.start_hour;
+    this.config = episode.header.config ?? {};
     this.base = new Uint8Array(MAP_CELLS * MAP_CELLS);
     for (let i = 0; i < nonfuel.length; i++) this.base[i] = nonfuel[i] ? STATE_CODE.NONFUEL : STATE_CODE.UNBURNED;
     // Build keyframes once (cheap: ~360 frames × a few dozen diffs).
     const s = this.base.slice();
+    this.burningAt = new Int32Array(this.frames.length);
+    let burning = 0;
     this.frames.forEach((frame, i) => {
-      for (const [idx, name] of frame.fire) s[idx] = STATE_CODE[name];
+      for (const [idx, name] of frame.fire) {
+        const code = STATE_CODE[name];
+        burning += (code === STATE_CODE.BURNING ? 1 : 0) - (s[idx] === STATE_CODE.BURNING ? 1 : 0);
+        s[idx] = code;
+      }
+      this.burningAt[i] = burning;
       if (i % KEYFRAME_EVERY === 0) this.keyframes.set(i, s.slice());
     });
     this.seek(0);
@@ -36,6 +47,11 @@ export class Replay {
 
   get length(): number {
     return this.frames.length;
+  }
+
+  /** Integer frame that `state` currently shows. */
+  get frame(): number {
+    return this.current;
   }
 
   /** Bring `state` to frame `index` (integer). Returns true if anything changed. */

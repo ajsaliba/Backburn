@@ -3,7 +3,66 @@
 @tailwind utilities;
 
 html, body, #root { height: 100%; margin: 0; }
-body { color: #e8e6e3; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
-.uplot, .uplot * { color: #c9c6c1; }
-.u-legend { font-size: 11px; }
+body {
+  color: #e6e8eb;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer components {
+  /* Floating card over the 3D view */
+  .glass { @apply rounded-xl border border-white/[0.07] bg-[#0e1116]/80 shadow-float backdrop-blur-md; }
+  /* Small uppercase section label */
+  .eyebrow { @apply text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted; }
+  /* Square icon button */
+  .icon-btn {
+    @apply inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted transition-colors
+      hover:bg-white/[0.07] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember/60;
+  }
+  .icon-btn[aria-pressed="true"] { @apply bg-ember/15 text-ember; }
+  .btn {
+    @apply inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 text-[12.5px]
+      font-medium text-ink transition-colors hover:bg-white/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember/60;
+  }
+  .kbd { @apply inline-flex min-w-[1.5rem] items-center justify-center rounded border border-white/15 bg-white/[0.06] px-1.5 py-px font-mono text-[11px] text-ink; }
+}
+
+/* Tooltips from data-tip (pure CSS) */
+[data-tip] { position: relative; }
+[data-tip]:hover::after {
+  content: attr(data-tip);
+  position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%);
+  white-space: nowrap; pointer-events: none; z-index: 50;
+  background: #1b2027; color: #e6e8eb; font-size: 11.5px; font-weight: 500;
+  padding: 4px 8px; border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.08);
+}
+[data-tip-pos="top"]:hover::after { right: auto; left: 50%; top: auto; bottom: calc(100% + 8px); transform: translateX(-50%); }
+
+/* Labels drawn over the 3D view (drei <Html>) */
+.unit-label {
+  white-space: nowrap; border-left: 3px solid; border-radius: 6px;
+  background: rgba(10, 12, 15, 0.82); color: #f1f2f4; backdrop-filter: blur(6px);
+  padding: 2px 7px; font: 500 10.5px/1.5 "JetBrains Mono", ui-monospace, monospace;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+}
+.place-label {
+  display: flex; flex-direction: column; align-items: center; white-space: nowrap;
+  background: rgba(10, 12, 15, 0.78); backdrop-filter: blur(6px); border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.1); padding: 3px 9px; color: #f1f2f4;
+  font: 600 11.5px/1.35 Inter, system-ui, sans-serif;
+}
+.place-label-sub { font-weight: 400; font-size: 10px; color: #9aa3ae; }
+
+/* Thin scrollbars in panels */
+.scroll-thin { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.12) transparent; }
+
+/* Range inputs (relief slider) */
 input[type="range"] { accent-color: #ff6a1a; }
+
+/* uPlot in the dark theme */
+.uplot, .uplot * { color: #8a93a0; font-family: Inter, system-ui, sans-serif; }
+.u-legend { display: none; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner { animation: spin 0.9s linear infinite; }

@@ -32,6 +32,21 @@ crew:
     shrub: 1.5
     forest: 2.0
     village: 1.0
+  max_walk_cells: 6             # crew walks from the parked truck at most this far   🔴
+  # Ground routing: the truck follows passable terrain (src/units/pathing.py, A*).
+  routing:
+    max_grade: 0.35             # steeper than 35 % (≈19°) on a 30 m step: no truck   🔴
+    village_core_neighbours: 8  # built-up cell with 8 built-up neighbours = lanes too narrow 🔴
+    speed_factor:               # × drive speed by land cover; 0 = impassable         🔴
+      tree: 0.35                # forest tracks
+      shrub: 0.5                # maquis
+      grass: 1.0
+      crop: 0.9                 # farm tracks, terraces
+      built: 0.6                # village streets (edge of the village)
+      bare: 0.8
+      snow: 0.2
+      water: 0.0
+      wetland: 0.0
   staging_distance_cells: 50    # staging point distance from the ignition (on-map)  🔴
   offmap_water_point_km: 3.0    # used only if the window has no water point          🔴
 

@@ -1,0 +1,24 @@
+// Shared camera "mailbox" between the scene, the UI buttons and the camera rig.
+// Anyone can post a request (fly somewhere, follow a unit, a preset view); CameraRig reads it in
+// useFrame and moves the camera smoothly. Plain mutable object, not React state: nothing re-renders.
+
+import type * as THREE from "three";
+
+export type CameraPreset = "overview" | "fire" | "north" | "helibase" | "reservoir";
+
+export interface CameraBus {
+  /** Unit the camera tracks (click a unit or a roster card to set, Esc / drag the map to release). */
+  follow: THREE.Object3D | null;
+  /** Smooth fly-to in progress: orbit point and camera distance to reach. */
+  goal: { target: THREE.Vector3; distance: number } | null;
+  /** Preset view requested by a UI button; the rig turns it into a goal. */
+  preset: CameraPreset | null;
+  /** Every unit's scene object by id (registered by Units.tsx), so the UI can follow one. */
+  units: Map<string, THREE.Object3D>;
+  /** Jump straight to the next goal instead of flying (deep links, screenshots). */
+  snap: boolean;
+  /** Compass needle in the UI, rotated by the rig to the camera's heading (no React render). */
+  compass: HTMLElement | null;
+}
+
+export const makeCameraBus = (): CameraBus => ({ follow: null, goal: null, preset: null, units: new Map(), snap: false, compass: null });

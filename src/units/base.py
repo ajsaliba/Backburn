@@ -18,6 +18,7 @@ import numpy as np
 from src.contract import CELL_SIZE_M, MAP_CELLS, UNIT_TYPE_NAMES, UnitStatus, UnitType
 from src.fire.spread import FireGrid
 from src.fire.terrain import bearing_to_vector
+from src.units.pathing import GroundRouter
 
 
 @dataclass
@@ -42,6 +43,9 @@ class WorldContext:
     rng: np.random.Generator
     events: list[dict] = field(default_factory=list)
     water_used_L: float = 0.0
+    # Truck routes over passable terrain (src/units/pathing.py). None = open flat ground everywhere,
+    # crews then drive straight lines (used by the small unit tests).
+    router: GroundRouter | None = None
 
 
 def cell_of(x: float, y: float) -> tuple[int, int]:

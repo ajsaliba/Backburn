@@ -56,6 +56,7 @@ from src.units.base import Unit, WorldContext, cell_center, offset_point
 from src.units.crew import Crew
 from src.units.drone import Drone
 from src.units.helicopter import Helicopter
+from src.units.pathing import GroundRouter
 
 TYPE_BY_NAME = {name: UnitType(i) for i, name in enumerate(UNIT_TYPE_NAMES)}
 MAP_SIZE_M = MAP_CELLS * CELL_SIZE_M
@@ -143,6 +144,9 @@ class WildfireEnv(gym.Env):
         staging_dist = units_cfg["crew"]["staging_distance_cells"] * CELL_SIZE_M
         sx, sy = offset_point(fx, fy, self.wind_from, staging_dist)  # upwind of the fire = safer
         self.staging = (float(np.clip(sx, 60, MAP_SIZE_M - 60)), float(np.clip(sy, 60, MAP_SIZE_M - 60)))
+        # Trucks follow passable terrain; staging and water points sit where a truck can park.
+        self.router = GroundRouter(window.elevation, window.landcover, units_cfg["crew"]["routing"])
+        self.staging = self.router.nearest_passable(*self.staging)
         center = MAP_SIZE_M / 2
         self.heli_base = offset_point(
             center, center, float(rng.uniform(0, 360)), units_cfg["helicopter"]["base_distance_km"] * 1000
@@ -156,7 +160,7 @@ class WildfireEnv(gym.Env):
             )
         wps = np.argwhere(window.water_point)
         if wps.size:
-            self.water_points = np.array([cell_center(r, c) for r, c in wps])
+            self.water_points = np.array([self.router.nearest_passable(*cell_center(r, c)) for r, c in wps])
         else:
             away = (self.wind_from + 180.0 + 180.0) % 360  # further upwind, away from the fire
             self.water_points = np.array(
@@ -192,7 +196,12 @@ class WildfireEnv(gym.Env):
                 map_id=window.tile_id,
                 policy=self.policy_name,
                 seed=self.episode_seed,
-                config={"scenario": sc.to_dict(), "fleet": self.cfg["units"]["fleet"]},
+                config={
+                    "scenario": sc.to_dict(),
+                    "fleet": self.cfg["units"]["fleet"],
+                    # Lets the viewer draw trucks between 1-minute samples with the same routing rules.
+                    "crew_routing": self.cfg["units"]["crew"]["routing"],
+                },
                 start_hour=sc.start_hour,
                 initial=self.fire.state,
             )
@@ -317,6 +326,7 @@ class WildfireEnv(gym.Env):
             dip_sites_xy=self.dip_sites,
             water_points_xy=self.water_points,
             rng=self.np_random,
+            router=self.router,
         )
 
     # ================================================================ partial observability (v2)

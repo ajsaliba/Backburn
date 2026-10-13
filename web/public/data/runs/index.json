@@ -5,13 +5,13 @@
   "policy": "nearest",
   "seed": 8,
   "metrics": {
-   "burned_ha": 207.18,
-   "value_lost": 48503.6,
-   "water_used_L": 71400,
+   "burned_ha": 228.6,
+   "value_lost": 56614.8,
+   "water_used_L": 84200,
    "flight_min": 580,
    "crews_caught": 0,
    "fire_out": false,
-   "return": -4850.94,
+   "return": -5662.06,
    "minutes": 360
   }
  },
@@ -37,14 +37,14 @@
   "policy": "nearest",
   "seed": 3,
   "metrics": {
-   "burned_ha": 1.62,
-   "value_lost": 5.4,
-   "water_used_L": 2600,
-   "flight_min": 0,
+   "burned_ha": 29.52,
+   "value_lost": 262.9,
+   "water_used_L": 35000,
+   "flight_min": 410,
    "crews_caught": 0,
-   "fire_out": true,
-   "return": 4.46,
-   "minutes": 55
+   "fire_out": false,
+   "return": -26.7,
+   "minutes": 360
   }
  }
 ]

@@ -22,6 +22,7 @@ landcover:
   100: {name: moss,     fuel: null, value_class: null,   canopy: 0.0}
 
 value_weights: {village: 100.0, cedar: 50.0, farm: 20.0, forest: 1.0, shrub: 0.5, grass: 0.3}  # 🔴 draft
+village_min_cells: 6            # villages this big get a hydrant / tanker point 🔴
 water_point_min_cells: 2        # water bodies at least this big are crew water points
 dip_site_min_cells: 30          # sea / large reservoir (≥ 2.7 ha) → helicopter dip site 🔴
 

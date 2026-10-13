@@ -94,9 +94,8 @@ def test_nonfuel_never_burns():
 
 def test_dry_afternoon_spreads_faster_than_humid_night():
     """Dry afternoon spreads faster than humid night."""
-    import yaml  # noqa: F401  (config already loaded by make_fire)
 
-    grid0, cfg = make_fire(size=3)
+    _, cfg = make_fire(size=3)
     dry = class_index("dry", cfg["fire"])
     burned = {}
     for label, hour in (("afternoon", 15.0), ("night", 2.0)):

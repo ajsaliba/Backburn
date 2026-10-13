@@ -1,0 +1,8 @@
+# Reward weights (PROJECT.md §5.6). The TERMS are contract; these weights are the v1 draft.
+# Outcomes only — never reward activity (drops, line length).
+value_norm: 10.0              # V_norm: value lost is divided by this                🔴
+heli_flight_min_cost: 0.001   # per helicopter flight minute
+crew_caught_penalty: 10.0     # per crew caught by fire
+fire_out_bonus: 5.0           # once, when no cell burns before the 6 h limit
+# At truncation, cells still burning count as lost (they will burn out anyway).
+count_burning_at_truncation: true

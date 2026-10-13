@@ -1,0 +1,53 @@
+# Per-episode scenario sampling (PROJECT.md §5.7). 🔴 = draft ranges.
+
+tiles_split: train              # which tiles to sample from (train | test); test = held out
+
+ignition:
+  n_fires: 1                    # v1: 1 · W4: 2 · W5: up to 3
+  near_value_boost: 4.0         # weight multiplier for cells within 1 km of village/farm 🔴
+  near_value_radius_m: 1000
+  use_fire_history: true        # weight by NASA FIRMS density layer when the tile has it
+  min_separation_cells: 20      # between simultaneous fires
+
+window:
+  cells: 128                    # contract MAP_CELLS — the window is centred on the fire
+
+variation:                      # §5.7 map variation (training only)
+  enabled: true
+  rotate_flip: true             # random rot90 × flip; wind rotated to match
+  fuel_load_sigma: 0.10         # log-normal per-cell load noise, smoothed            🔴
+  canopy_sigma: 0.05            # absolute canopy-fraction noise                       🔴
+  noise_smooth_cells: 4
+  terrain_exaggeration: [0.85, 1.15]   # vertical scale                               🔴
+  terrain_noise_m: 5.0          # smooth elevation noise amplitude                     🔴
+
+wind:
+  speed_mps: [2.0, 12.0]        # 10-m wind, uniform
+  # Fire-season direction climatology (meteorological "from", degrees), mixture of
+  # sea breeze (W/SW) and the dry easterly "sharqiyeh" seen in Oct 2019.                 🔴
+  directions:
+    - {weight: 0.6, mean_deg: 250, std_deg: 30}
+    - {weight: 0.4, mean_deg: 90,  std_deg: 35}
+  hot_dry_wind:                 # "Oct 2019" scenario
+    prob: 0.2
+    speed_mps: [8.0, 12.0]
+    mean_deg: 90
+    std_deg: 20
+    moisture: very_dry
+  forecast_noise:
+    speed_sigma_mps: 1.0
+    dir_sigma_deg: 15.0
+  shift:                        # v2 (W4): one random wind shift mid-episode
+    enabled: false
+    time_min: [60, 300]
+    delta_deg: [45, 135]
+
+moisture:
+  probs: {very_dry: 0.3, dry: 0.4, moderate: 0.3}
+
+start_hour: [0.0, 24.0]         # uniform, local time
+dispatch_delay_min: [15, 30]    # minutes before units arrive
+dip_site_distance_km: [5.0, 15.0]
+prefer_real_dip_sites: true     # use sea/large-reservoir cells of the tile when present
+
+partial_observability: false    # v1 false (fire fully visible); v2 true (drones reveal)

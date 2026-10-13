@@ -1,0 +1,48 @@
+# Terrain tiles (PROJECT.md §5.2, §18). Each tile is a square cut from real data around a
+# centre point, reprojected to 30 m cells in UTM zone 36N (EPSG:32636), larger than the
+# 128-cell window so episodes can crop a window centred on the fire.
+crs: EPSG:32636
+tile_cells: 256                 # 256 × 30 m = 7.68 km square
+sources:
+  dem: https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N{lat:02d}_00_E{lon:03d}_00_DEM/Copernicus_DSM_COG_10_N{lat:02d}_00_E{lon:03d}_00_DEM.tif
+  worldcover: https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N{lat3:02d}E{lon3:03d}_Map.tif
+
+# ESA WorldCover class → our land use. fuel = key in configs/fire.yaml fuel_models, or null (NONFUEL).
+landcover:
+  10: {name: tree,      fuel: FM10, value_class: forest, canopy: 0.6}
+  20: {name: shrubland, fuel: FM4,  value_class: shrub,  canopy: 0.15}
+  30: {name: grassland, fuel: FM1,  value_class: grass,  canopy: 0.0}
+  40: {name: cropland,  fuel: FM1,  value_class: farm,   canopy: 0.05}
+  50: {name: built-up,  fuel: FM9,  value_class: village, canopy: 0.1}   # burnable gardens, see implementation-decisions.md
+  60: {name: bare,      fuel: null, value_class: null,   canopy: 0.0}
+  70: {name: snow,      fuel: null, value_class: null,   canopy: 0.0}
+  80: {name: water,     fuel: null, value_class: null,   canopy: 0.0}
+  90: {name: wetland,   fuel: null, value_class: null,   canopy: 0.0}
+  95: {name: mangrove,  fuel: null, value_class: null,   canopy: 0.0}
+  100: {name: moss,     fuel: null, value_class: null,   canopy: 0.0}
+
+value_weights: {village: 100.0, cedar: 50.0, farm: 20.0, forest: 1.0, shrub: 0.5, grass: 0.3}  # 🔴 draft
+water_point_min_cells: 2        # water bodies at least this big are crew water points
+dip_site_min_cells: 30          # sea / large reservoir (≥ 2.7 ha) → helicopter dip site 🔴
+
+tiles:
+  chouf_01:
+    name: Chouf — Barouk / Shouf Biosphere Reserve edge
+    center: [33.690, 35.640]    # lat, lon
+    split: train
+    # Shouf Biosphere Reserve cedar stands (approx. boxes, lat/lon); tree cells above
+    # min_elev_m inside a box get the cedar value.                                   🔴
+    cedar_boxes:
+      - {lat: [33.655, 33.720], lon: [35.655, 35.700], min_elev_m: 1400}
+  bentael_01:
+    name: Bentael (Byblos)
+    center: [34.130, 35.690]
+    split: train
+  akkar_01:
+    name: Akkar — Qobayat
+    center: [34.565, 36.270]
+    split: train
+  damour_test:
+    name: Damour / Mechref (Oct 2019 fires) — HELD OUT
+    center: [33.715, 35.480]
+    split: test

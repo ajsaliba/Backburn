@@ -5,7 +5,8 @@
   clean edit costs zero tokens.
 - contract.py / contract.ts: run scripts/check_contract_sync.py and report
   any mismatch between the Python and TypeScript mirrors.
-Silently does nothing if uv/ruff are not installed yet.
+If uv is not on PATH it prints a one-line warning (non-blocking) instead of skipping silently,
+so nobody believes lint/contract checks ran when they did not.
 """
 
 from __future__ import annotations
@@ -30,7 +31,11 @@ def main() -> None:
     except json.JSONDecodeError:
         sys.exit(0)
     file_path = (data.get("tool_input") or {}).get("file_path", "")
-    if not file_path or shutil.which("uv") is None:
+    if not file_path:
+        sys.exit(0)
+    if shutil.which("uv") is None:
+        warning = "post_edit hook: `uv` not on PATH - ruff and the contract-sync check were NOT run."
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": warning}}))
         sys.exit(0)
     path = Path(file_path)
     try:

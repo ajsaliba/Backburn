@@ -16,3 +16,19 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
 - 2026-10-14 · Claude · Roadblock · `git push -u origin work` blocked by Claude Code's permission classifier
   (outward action not approved in-session). Work stays local; Charbel pushes or allows `git push`.
 - 2026-10-14 · Charbel · Decision · MCP: Playwright only (no chrome-devtools-mcp). GPU PPO smoke (≤ 3 min) approved.
+- 2026-10-14 · Claude · Work · Phase 0: branch `work`, briefs committed (cd05b99), Playwright MCP 0.0.83 pinned in
+  `.mcp.json` (7421578).
+- 2026-10-14 · Claude · Work · Phase 1: CUDA torch 2.14.1+cu130 via uv index, verified on RTX 4050 (e0565b3); README
+  one-command sync; post_edit hook warns when uv missing (e60d3e0); drei 9.122.0 → 0 production npm advisories (2b53f8d).
+- 2026-10-14 · Claude · Learned · `uv sync --extra rl` alone uninstalled rasterio (each sync is exact) — use one sync
+  with all extras. Also: Claude Code started before uv existed, so the post-edit hook can't see uv; ruff run by hand.
+- 2026-10-14 · Claude · Fix · Phase 2 sim-v1 physics (7b276c5): deterministic accumulator, per-direction fronts, lead,
+  noise σ 0.15, caps (tan ≤ 1, 120 m/min), adaptive sub-steps ≤ 8, crown proxy (U20), dynamic burn-out. Head/back speed
+  now within ±1 % of Rothermel (was 4.2× / 4–5×). physics-reviewer: FIX FIRST (residence kept cells burning ~6 h) → fixed → COMMIT.
+- 2026-10-14 · Claude · Learned · A shared progress value per cell over-predicts off-axis spread (+29 % area); one value
+  per incoming direction = exact minimum-travel-time (area 0.900 πR², octagon theory 0.9003).
+- 2026-10-14 · Claude · Roadblock · Brief contradiction: crown rule (3.34 × FM10 at 0.4·U20) gives ≈ 8× our sheltered
+  surface run, not "3–4×". Kept the literature rule; §16 proposed row; team to confirm.
+- 2026-10-14 · Claude · Work · Phase 3 (309c2d4): single-divisor reward, D10 cutoff metrics, D4 effective water
+  (nearest-flames value lost +19 %, burned +51 %, fires out 12→6/20), drones masked, villages FM8, fuel from land cover at
+  load, bases (helibase 8–25 km, Civil Defense station, alarm 10–20 + turnout 5–10). 81 tests pass.

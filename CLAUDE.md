@@ -41,9 +41,15 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 - Action: MultiDiscrete, per unit slot = (sector 0–63, mode)
   - helicopter modes: DROP, REFILL, HOLD · crew modes: LINE, ATTACK, REFILL, RETREAT · drone modes: SCAN, HOLD, RETURN
   - v1 fleet 2·2·2 → `[64,3, 64,3, 64,4, 64,4, 64,3, 64,3]`; impossible actions masked
-- Reward per decision: − Σ value(newly burned) / V_norm − 0.001·heli flight min
-  − 10·(crew caught by fire) + 5·(fire out before limit). γ = 0.99. **Outcomes only.**
-- Value weights: village 100 · cedar reserve 50 · farm 20 · forest 1 · shrub 0.5 · grass 0.3
+- Reward per decision (terms frozen, numbers in `configs/reward.yaml`), all in **value units**, one divisor:
+  `r = −(Σ value(newly burned) + C_crew·crews_caught + c_fly·heli_flight_min − B_out·fire_out) / V_norm`, γ = 0.99.
+  Decided 2026-10-14 (`PROJECT.md` §5.6): V_norm 1,000 · C_crew 5,000 · c_fly 1/min · B_out 500.
+  **Outcomes only.** 6 h limit → `truncated=True` (never `terminated`), so PPO bootstraps future losses;
+  `terminated=True` only when no cell is burning.
+- Value weights (config): village 100 · cedar reserve 50 · farm 20 · forest 1 · shrub 0.5 · grass 0.3.
+  Villages are **burnable** (low-spread urban-interface fuel, D6); non-fuel = water, rock, road, bare.
+- "Frozen" = shapes, channel order, slots, modes, reward terms, episode format. Numbers live in
+  `configs/*.yaml`: tune freely, but log every change in `PROJECT.md` §16.
 - `env.step` returns `obs, reward, terminated, truncated, info`
   (info: burned_ha, value_lost, water_used_L, flight_min, crew_min, fire_out, units)
 - Episode file for the viewer: format in `PROJECT.md` §10.2 (positions in meters, sparse cell diffs)
@@ -52,12 +58,27 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 1. Never change the contract above without telling the humans to log it in `PROJECT.md` §16
    and bump `CONTRACT_VERSION` on both sides.
 2. Never report an RL result without baselines next to it. Never train on the test tiles or
-   touch the frozen test set (frozen end of W2).
+   touch the frozen test set (frozen once tiles are chosen: target Oct 16, latest Oct 25).
 3. Every experiment saves: config YAML + seed + git commit hash → `experiments/<run_id>/`.
 4. Flag every number that is an assumption (bucket size, speeds, tank, line rates...).
    Put it in a config file, never hard-coded in logic.
 5. Be honest when RL isn't beating the rules. Small or negative results are reported, not hidden.
 6. Units are **scripts**; only the commander learns. Don't add learning to units unless asked.
+7. **No silent decisions.** Any choice you make while coding (new assumption, changed number, dropped
+   library, changed behavior) gets a `proposed` row in `PROJECT.md` §16 in the same PR, plus detail in
+   `docs/knowledge/implementation-decisions.md`. If code and `PROJECT.md` disagree, stop and ask.
+8. Only the repo-root `PROJECT.md` / `CLAUDE.md` are real. Ignore any copy outside the repo.
+
+## Fixed numbers you must not re-invent
+- Performance budget (`PROJECT.md` §15): fire only ≥ 1,000 physics steps/s · full env ≥ 50 decisions/s
+  per process · training ≥ 300 decisions/s aggregate (~10 `SubprocVecEnv`). Report every benchmark
+  with date + machine. Any other budget number in nested docs is outdated.
+- Fire physics: in-house Rothermel (1972), validated vs Anderson (1982), e.g. FM10 ≈ 7.9 ch/h at
+  Anderson's reference conditions. No `pyretechnics` in the core path (D1, accepted).
+- Crown-fire proxy (accepted, W3): conifer cell + very dry + 10-m wind ≥ 7 m/s → ROS = 3.34 × FM10 ROS
+  (Rothermel 1991), 2× spotting. Thresholds in `configs/fire.yaml` (🔴).
+- Test set: tile ids + seeds in a committed file, frozen as soon as tiles are chosen (target Oct 16).
+  Never train or tune on it.
 
 ## Code map (where things are — don't explore, look here first)
 | Path | What |
@@ -104,4 +125,5 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
    have artifact tools).
 3. Work in small steps on a feature branch; explain each step; run the tests (via `test-runner`).
 4. Before ending, write a short **log entry** for the human to paste into the tracker
-   (template in `/session-ritual`): date · role (A/B) · type · what · why/result · tasks done.
+   (template in `/session-ritual`): date · role (A/B) · type · what · why/result · **tracker task ids done**
+   (e.g. `w2-01`). Also list any `proposed` decisions you added to §16.

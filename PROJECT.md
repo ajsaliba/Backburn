@@ -11,8 +11,8 @@
 | **Instructor approval** | ✅ Direction accepted. Deliverable dates + module 3 exam date: expected next week |
 | **Tracker** | [Wildfire RL Command Board](https://claude.ai/artifact/AdnwnqpiFXV5EaT57Heu6G): overview · plan + checklist · work log (shared, live) |
 | **Hard deadline** | Build done **Sun Nov 22** · Nov 23–29 = debug, verify, optimize, rehearse |
-| **Spec status** | 🟢 **v1 spec FROZEN** (contract v1, 2026-10-13). Changes go through §16 |
-| **Last updated** | 2026-10-13 by Charbel |
+| **Spec status** | 🟢 **v1 spec FROZEN** (contract v1, 2026-10-13). Changes go through §16. Reward numbers decided and crown-fire proxy accepted on 2026-10-14 (§5.6, §5.3) |
+| **Last updated** | 2026-10-14 by Charbel (doc audit: fixed internal contradictions, logged implementation decisions) |
 | **Repo** | https://github.com/ajsaliba/Wildfire-Multi-Agent |
 
 ---
@@ -77,6 +77,8 @@ We build a simulated wildfire on a real Lebanese terrain map and train an RL **c
 ## 5. 🧩 v1 SPEC: the environment (the contract both of us build against)
 
 > 🟢 FROZEN as contract v1 on 2026-10-13. **Any change** = PR touching both sides + Decision Log entry + bump `CONTRACT_VERSION`.
+>
+> **What "frozen" covers:** shapes, channel order, unit slots, modes, reward *terms*, episode-file format. **What it does not cover:** numbers (value weights, speeds, tank sizes, `V_norm`, penalties). Numbers live in `configs/*.yaml`, can be tuned without a version bump, but every change still gets a §16 row.
 
 ### 5.1 Space & time
 
@@ -101,7 +103,8 @@ We build a simulated wildfire on a real Lebanese terrain map and train an RL **c
 | Value weight | Village 100 · cedar reserve 50 · farm 20 · forest 1 · shrub 0.5 · grass 0.3 (🔴 draft, tune) |
 | Road / track flag *(Could)* | OpenStreetMap roads, for faster crew-truck travel |
 | Water point flag | Reservoirs, hydrants, tanker meeting points where crews refill (sea/large reservoirs also serve helicopters) |
-| Non-fuel flag | Water, rock, road, bare, built-up |
+| Non-fuel flag | Water, rock, road, bare |
+| Built-up / village cells | **Burnable**, with a low-spread "urban interface" fuel: fire can reach and destroy them (value 100 per cell) but they don't drive spread. *(D6, accepted 2026-10-14. Before this, the spec said built-up = non-fuel, which made the village value impossible to lose.)* |
 | Dip-site flag | Large water body / sea edge |
 
 **Dynamic (changes during the episode):**
@@ -116,12 +119,13 @@ We build a simulated wildfire on a real Lebanese terrain map and train an RL **c
 
 ### 5.3 Fire physics
 
-- **Spread speed (ROS)** from the **Rothermel** model, precomputed offline with `pyretechnics` into a lookup table: `(fuel model, moisture scenario, slope component, wind component) → m/min`.
+- **Spread speed (ROS)** from the **Rothermel (1972)** surface-fire model, **implemented in-house in NumPy** and precomputed into a lookup table: `(fuel model, moisture scenario, slope component, wind component) → m/min`. Validated against Anderson (1982) published spread rates (error ≤ 8 %, test `tests/test_rothermel.py`). *(D1, accepted 2026-10-14: replaces the planned `pyretechnics` dependency; `pyretechnics` stays an optional cross-check, Could.)*
 - **Spread rule:** each physics minute, a burning cell ignites neighbor _j_ with `p = 1 − exp(−ROS_ij · Δt / d_ij)` (8 neighbors, direction-aware wind + slope).
 - **Moisture:** per episode, pick a standard dead-fuel moisture scenario (very dry / dry / moderate). **Daily cycle:** one class drier in the afternoon, one class wetter at night. Temperature, humidity, sun, and season all act **through moisture**.
 - **Spotting (surprise):** under strong wind, a burning cell can ignite a cell 2–5 cells downwind with small probability.
 - **Wind:** speed + direction sampled per episode; **v2:** one random wind shift mid-episode.
-- **Out of scope:** rain, crown-fire physics, smoke.
+- **Crown-fire proxy** *(✅ accepted 2026-10-14 · Should · W3 · owner A)*: surface-only Rothermel makes pine forest fires slow (fuel model 10 ≈ 7.9 ch/h ≈ 2.6 m/min), so grass and maquis dominate learning, while real Lebanese pine fires (Oct 2019) run through the crowns. Proposal: in conifer cells (pine, cedar), when wind ≥ threshold **and** moisture = very dry, switch to crown spread using **Rothermel (1991): ROS_crown ≈ 3.34 × ROS of fuel model 10** (with a 0.4 wind reduction) and raise spotting probability. Default trigger (🔴, in `configs/fire.yaml`): conifer cell **and** moisture = very dry **and** 10-m wind ≥ 7 m/s. Crown cells also get 2× spotting probability. Validation: a test that a crown run is ≈ 3–4× faster than the surface run on the same cell. If it can't be finished in W3, it stays limitation **L1** (§8.1).
+- **Out of scope:** rain, full crown-fire physics (initiation/transition models), smoke.
 
 ### 5.4 Units: scripted, reactive, not learning
 
@@ -131,7 +135,7 @@ The commander gives each unit a **sector + mode**. The unit's script then reads 
 |---|---|---|
 | 🚁 **Helicopter** ×2 | `DROP` · `REFILL` · `HOLD` | Fly to sector → **on arrival** pick the burning cell closest to the most-threatened asset, aiming slightly **ahead of the front** (threat map) and **upwind** (water drift) → drop 700 L (≈ wets 1 cell) → auto-refill when empty (fly to dip site, fill, fly back) → **auto-refuel** at base when fuel is low → **grounded at night**, returns to base |
 | 👷 **Crew** ×2 (engine crew: people + truck with water tank) | `LINE` (indirect: cut firebreak along the sector edge facing the fire) · `ATTACK` (direct: **spray water** on the fire edge from the tank) · `REFILL` (drive to nearest water point and fill) · `RETREAT` | Move to sector at terrain-limited speed → `LINE` converts cells to firebreak at production rate · `ATTACK` wets burning/edge cells and drains the tank → **auto-refill** when the tank is empty (travel + fill time count) → **auto-retreat** if fire is within 2 cells (safety) → works at night |
-| 🛸 **Drone** ×2 *(W5, Should)* | `SCAN` · `HOLD` · `RETURN` | Lawnmower pattern over sector, reveals ~7×7 cells around it → battery swap when low → flies at night (thermal) |
+| 🛸 **Drone** ×2 *(slots exist in the v1 contract; behavior enabled W5, Should. Until then the drone slots are masked and the seen mask is all 1s)* | `SCAN` · `HOLD` · `RETURN` | Lawnmower pattern over sector, reveals ~7×7 cells around it → battery swap when low → flies at night (thermal) |
 
 **"Reporting back" = the observation:** positions, status, water, crew progress, and the drone-revealed fire map all appear in what the commander sees next step.
 
@@ -167,7 +171,7 @@ The commander gives each unit a **sector + mode**. The unit's script then reads 
 | 5 | spread potential (ROS now, normalized) | 12 | drone positions |
 | 6 | elevation (normalized) | 13 | seen mask (all 1s in v1; drones in v2) |
 
-**Status vector**: `float32[~40]`
+**Status vector**: `float32[VEC_DIM]` (exact size defined in `src/contract.py`; it grows with the number of unit slots)
 - time of day (sin, cos), night flag, minutes until dark (normalized)
 - wind speed, wind direction (sin, cos)
 - **noisy forecast** for the next hour: wind speed, direction (sin, cos)
@@ -187,14 +191,20 @@ The commander gives each unit a **sector + mode**. The unit's script then reads 
 **`env.step(action)` returns:** `obs, reward, terminated, truncated, info`
 - `info`: `burned_ha`, `value_lost`, `water_used_L`, `flight_min`, `crew_min`, `fire_out` (bool), per-unit status
 
-**Reward per decision step (draft):**
+**Reward per decision step.** Terms frozen in contract v1; numbers ✅ **decided 2026-10-14**, stored in `configs/reward.yaml`.
+
+All terms are first expressed in **value units** (1 = one forest cell), then divided by **one** constant, so their relative sizes are explicit and can't silently drift:
 ```
-r = − Σ value(cells newly burned) / V_norm      # main signal: what we lost, weighted
-    − 0.001 · helicopter flight minutes         # small cost: don't waste flights
-    − 10 · (crew caught by fire)                # safety: never trap a crew
-    + 5 · (fire out before time limit)          # containment bonus
+loss_t = Σ value(cells newly burned)            # village 100 · cedar 50 · farm 20 · forest 1 · shrub 0.5 · grass 0.3
+       + C_crew · (crews caught by fire)         # C_crew = 5,000 (= 50 village cells: people first, a crew is never worth trading)
+       + c_fly  · (helicopter flight minutes)    # c_fly = 1 per heli-minute (≈ 1 forest cell; stops pointless flying, never stops a useful drop)
+       − B_out  · (fire out before time limit)   # B_out = 500 (= 5 village cells: a clear bonus for finishing the job)
+r_t = − loss_t / V_norm                          # V_norm = 1,000
 γ = 0.99 per decision step (≈ 8 h horizon)
 ```
+Why: with the first draft (`V_norm` undefined, then set to 10 in code), a do-nothing episode returned ≈ −7,900 while the crew penalty (−10) and fire-out bonus (+5) were invisible, and one village cell cost the same as a trapped crew. With these numbers: do-nothing ≈ −79 per episode, one village cell = −0.1, a trapped crew = −5, and per-decision rewards mostly in [−5, 0], a range PPO handles well. Priority order the agent sees: crews (5,000) ≫ village cell (100) > cedar (50) > farm (20) > forest (1).
+
+**Time limit = truncation, not termination.** When the 6 h limit hits with fire still burning, `step` must return `truncated=True, terminated=False`. Stable-Baselines3 then bootstraps from the critic's value, so the agent still "feels" the losses the fire will cause after the cutoff. Returning `terminated=True` there would teach it that unfinished fires are free. `terminated=True` only when no cell is burning.
 **Never reward activity** (drops made, lines cut). The agent would farm it. Reward **outcomes** only.
 
 **Episode ends:** `terminated` = no burning cells · `truncated` = 6 h limit.
@@ -232,7 +242,7 @@ r = − Σ value(cells newly burned) / V_norm      # main signal: what we lost, 
 | Drone speed / footprint / endurance | 10 m/s · 7×7 cells · 30 min + 10 min swap | 🔴 |
 | Burn duration per cell | grass 2 · shrub 8 · forest 20 min | 🔴 |
 | Night (helicopters grounded) | 18:00–06:00 | 🟡 simplified |
-| WorldCover → fuel model | tree→timber litter/understory · shrub→shrub (maquis) · grass→grass · crop→low grass · built/bare/water→non-fuel | 🟡 our mapping, verify with fuel-model guide |
+| WorldCover → fuel model | tree→timber litter/understory · shrub→shrub (maquis) · grass→grass · crop→low grass · built-up→low-spread urban-interface fuel (burnable, D6) · bare/water→non-fuel | 🟡 our mapping, verify with fuel-model guide |
 
 ---
 
@@ -256,7 +266,9 @@ r = − Σ value(cells newly burned) / V_norm      # main signal: what we lost, 
 
 **Metrics:** hectares burned · value lost · time to fire-out · water used / flight minutes · crew safety violations.
 **Success:** beats baselines 4–6 on **held-out tiles + ignitions + winds**, ≥5 seeds, mean ± 95% CI.
-**Protocol:** test set frozen in W2 · every result = config + seed + git commit · every plot shows baselines next to RL.
+**Protocol:** test set frozen early (target Oct 16) · every result = config + seed + git commit · every plot shows baselines next to RL.
+
+**What "frozen test set" means:** a committed file (e.g. `configs/test_set.yaml`) listing the held-out tile(s), ignition points and seeds we will report results on. Like a final exam: the agent never trains on it, we never tune while looking at it, and Claude Code hooks block edits to it. Training and tuning use separate validation seeds on training tiles.
 
 ---
 
@@ -264,8 +276,8 @@ r = − Σ value(cells newly burned) / V_norm      # main signal: what we lost, 
 
 | | Items |
 |---|---|
-| 🟢 **Must** | Real terrain tiles · fire engine (Rothermel table, moisture, wind) · helicopters + crews (scripts) · **crew water + refill trips** · **value-weighted priorities (value + threat maps)** · **map variation** · baselines 1–5 · abstract MDP DP + Q-learning · PPO commander · held-out evaluation · **2.5D replay viewer** |
-| 🟡 **Should** | Night grounding · threat map · spotting · wind forecast + shift · drones (POMDP) · baseline 6 (optimization) · live mode with click-to-ignite · behavior-cloning warm start · helicopter fuel · **variable fleet + unit-unavailable events** · **1–3 simultaneous fires** |
+| 🟢 **Must** | Real terrain tiles · fire engine (Rothermel table, moisture, wind) · helicopters + crews (scripts) · **crew water + refill trips** · **helicopter fuel + night grounding** (both in the v1 contract) · **value-weighted priorities (value + threat maps)** · **map variation** · **2 simultaneous fires (W4)** · baselines 1–5 · abstract MDP DP + Q-learning · PPO commander · held-out evaluation · **2.5D replay viewer** |
+| 🟡 **Should** | Spotting · wind forecast + shift · crown-fire proxy (W3) · drones (POMDP) · baseline 6 (optimization) · live mode with click-to-ignite · behavior-cloning warm start · **variable fleet + unit-unavailable events** · **3 simultaneous fires** |
 | 🔵 **Could** | Heavy-sim validation (ForeFire/ELMFIRE) · wind particles · satellite texture · RL helicopter pilot · more tiles · crew fatigue · reinforcements |
 | ⚪ **Won't (this semester)** | Unity · decentralized multi-agent · full 3D fire · launching training from the UI · crew truck fuel · shift changes |
 
@@ -276,6 +288,7 @@ r = − Σ value(cells newly burned) / V_norm      # main signal: what we lost, 
 | **Fuel data** | No Lebanese fire-behavior fuel map (FireLab / CNRS-L not contacted). We map public land cover (ESA WorldCover) to standard fuel models. **Stated limitation.** |
 | **Parameters** | Bucket size, speeds, line rates, wet duration come from news, industry, or US tables → sensitivity analysis |
 | **Water effect** | Simplified (wet cells resist ignition for _k_ min), like every paper |
+| **L1: crown fire** | Rothermel is a surface-fire model; our crown fire is a simple proxy (Rothermel 1991 rule + trigger thresholds), not a full crown-fire initiation model. Stated in the report |
 | **Compute** | Assume **no LAU GPU**: CPU (14 cores) + RTX 4050 laptops, Colab backup. Code runs on any CUDA GPU if LAU grants access |
 | **Risk: schedule** | 6 build weeks. Week-4 checkpoint cuts Should items if PPO isn't beating baselines |
 | **Risk: RL vs rules** | RL may beat strong rules by only a little (firebreak paper: ~1.6%). Report honestly |
@@ -312,7 +325,7 @@ r = − Σ value(cells newly burned) / V_norm      # main signal: what we lost, 
 |---|---|---|
 | Simulation | Python 3.11 · NumPy (+ Numba if too slow) | Fast, readable |
 | GIS prep | `rasterio`, `numpy` | Load DEM/WorldCover once → `.npz` |
-| Fire physics (offline) | `pyretechnics` | Rothermel lookup table |
+| Fire physics (offline) | In-house Rothermel (1972) in NumPy, validated against Anderson (1982) (D1) · `pyretechnics` optional cross-check | Rothermel lookup table, no heavy dependency |
 | RL | `gymnasium` · `stable-baselines3` + `sb3-contrib` (MaskablePPO) · PyTorch | Standard, documented |
 | Optimization baseline | `scipy.optimize.linear_sum_assignment` / OR-Tools | Simple assignment |
 | Tracking | TensorBoard | Free, local |
@@ -365,6 +378,9 @@ This is how multi-person full-stack teams avoid mismatches:
 4. **GitHub:** protected `main` · one branch per feature · PR reviewed by the other person within 24 h · PRs under ~400 lines · tasks as Issues on a **GitHub Projects board** (closing a PR auto-closes its issue, so the board updates itself).
 5. **Rhythm:** Monday 30-min plan · Thursday 15-min check-in · Sunday: show each other something running.
 6. **Both understand everything:** reviewing each other's PRs is how. Each module gets a short `docs/how-<module>-works.md`.
+7. **No silent decisions:** any decision made while coding (a new assumption, a changed number, a dropped library) gets a §16 row **in the same PR**, status `proposed`. The other person accepts or rejects it within 48 h. Details may live in `docs/knowledge/implementation-decisions.md`, but §16 is the index.
+8. **One copy of the truth:** `PROJECT.md` and `CLAUDE.md` live only in the repo root. Delete or rename any older copies outside the repo (e.g. `OLD_PROJECT.md`) so nobody edits the wrong file.
+9. **Tracker stays current:** whoever merges a PR ticks its tasks and adds a log entry the same day.
 
 ---
 
@@ -390,7 +406,7 @@ This is how multi-person full-stack teams avoid mismatches:
 | **0** | Mon Oct 12 – Tue Oct 13 | Meeting: freeze §5 + §10 · repo setup | Mock env + sample episode file | Contract 🟢 FROZEN |
 | **1** | Oct 12 – 18 | Map pipeline (1 Chouf tile) · fire engine v0 (spread + wind + slope) · matplotlib debug view | Viewer: terrain + trees from mock · baselines 1–3 on mock | Fire spreads on real terrain; viewer shows a forest |
 | **2** | Oct 19 – 25 | Rothermel table + moisture cycle · heli + crew scripts (incl. crew water + refill) · value map · map variation generator · env API · sanity tests · **freeze sim + test set** | Abstract MDP + **value iteration** · baselines 4–5 · viewer plays real episodes | Sanity tests pass; DP optimum found |
-| **3** | Oct 26 – Nov 1 | PPO, helicopter only · threat map · night grounding · helicopter fuel | **Q-learning** vs DP · eval harness · FastAPI server | PPO beats baseline 3 on held-out seeds |
+| **3** | Oct 26 – Nov 1 | PPO, helicopter only · threat map · night grounding · helicopter fuel | **Q-learning** vs DP · eval harness · FastAPI server | PPO beats baseline 3 on held-out seeds; crown-fire proxy in (A) |
 | **4** | Nov 2 – 8 | PPO with crews · **2 simultaneous fires** (priority conflicts) · behavior-cloning warm start · spotting + wind shift | Live mode (click to ignite) · side-by-side view · baseline 6 (optimization) | Commander with heli + crews beats baselines 4–5 |
 | **5** | Nov 9 – 15 | Drones + POMDP · Phase 2: variable fleet, unit-unavailable events, up to 3 fires · more tiles | Ablations runner · fleet picker in the viewer · P2 visuals if time | Drones work; agent handles different fleets; ablation results |
 | **6** | Nov 16 – 22 | Final training runs · (Could: ForeFire validation) | Final eval tables + plots · demo build (static deploy) | **All results + demo done** |
@@ -404,10 +420,12 @@ This is how multi-person full-stack teams avoid mismatches:
 ## 14. Repo structure
 
 ```
-wildfire-rl/
+Wildfire-Multi-Agent/          ← GitHub repo
 ├── PROJECT.md                 ← this file (full spec)
 ├── CLAUDE.md                  ← short rules + contract for Claude Code
 ├── README.md                  ← install + run
+├── .claude/                   ← skills, subagents, hooks, settings for Claude Code
+├── scripts/                   ← benchmark, sample episode, contract sync check, artifact inspector
 ├── configs/                   ← YAML: scenarios, units, reward, training
 ├── data/
 │   ├── raw/                   ← DEM, WorldCover, (gitignored)
@@ -426,6 +444,7 @@ wildfire-rl/
 ├── tests/                     ← sanity tests (§15)
 ├── experiments/               ← one folder per run: config + seed + commit + logs
 └── docs/                      ← proposal, research report, how-it-works notes, figures
+    └── knowledge/             ← module map, assumptions.md, implementation-decisions.md
 ```
 
 ---
@@ -442,7 +461,9 @@ wildfire-rl/
 - [x] Dry afternoon spreads faster than humid night — `test_dry_afternoon_spreads_faster_than_humid_night`
 - [x] Helicopter refill cycle time = 2 × distance / speed + fill time (+ 0.5 min drop) — `test_helicopter_refill_cycle_time`
 - [x] Same seed → identical episode — `test_same_seed_gives_identical_fire`, `test_same_seed_gives_identical_episode`
-- [x] Speed: ≥ 1,000 physics steps/s on 128×128 — measured ≈ 1,100–1,180 fire-only (large fire), full env ≈ 89 decisions/s (`scripts/benchmark.py`, 2026-10-13)
+- [x] Speed, fire only: ≥ 1,000 physics steps/s on 128×128 — measured ≈ 1,100–1,180 (large fire, `scripts/benchmark.py`, 2026-10-13)
+- [x] Speed, full env (single process): ≥ **50 decisions/s** — measured ≈ 89 before crew routing (2026-10-13), ≈ 64 after (2026-10-14). **This is the only per-env budget**; any other number in the repo (e.g. 80 in `src/env/CLAUDE.md`) is superseded.
+- [ ] Speed, training throughput: ≥ **300 decisions/s aggregate** with ~10 `SubprocVecEnv` workers on the i7-13650HX (→ 2 M decisions ≈ 2 h). Measure in W3 before the first PPO run. Always record date + machine with a benchmark number.
 
 ---
 
@@ -450,19 +471,27 @@ wildfire-rl/
 
 | Date | Decision | Why | Status |
 |---|---|---|---|
+| 2026-10-14 | Doc audit: fixed contradictions inside PROJECT.md (village burnability, crew water listed as Won't, threat map/night/fuel listed as Should while in the v1 contract, mode counts, status-vector size, perf numbers) | Claude Code flagged drift between docs and code | ✅ team |
+| 2026-10-14 | **Reward scale:** all terms in value units, one `V_norm`; proposed `V_norm`=1,000, `C_crew`=5,000, `c_fly`=1/min, `B_out`=500 (§5.6) | `V_norm`=10 made bonus/penalty invisible and equated a village cell with a trapped crew | ✅ team |
+| 2026-10-14 | **Crown-fire proxy** for conifer cells under very dry + strong wind, Rothermel (1991) 3.34 × FM10 (§5.3) | Surface-only forest fires too slow vs real pine fires (L1) | ✅ team (Should, W3) |
+| 2026-10-14 | **D1:** in-house Rothermel (NumPy) instead of `pyretechnics`; validated against Anderson (1982), ≤ 8 % error | Fewer dependencies, same physics, test exists | ✅ team |
+| 2026-10-14 | **D6:** villages are burnable (low-spread urban-interface fuel) | Otherwise village value can never be lost and priorities can't be learned | ✅ team |
+| 2026-10-14 | Performance budget: ≥ 50 decisions/s per env, ≥ 300 aggregate (§15); supersedes the 80 in `src/env/CLAUDE.md` | Training-time math, not an arbitrary number | ✅ team |
+| 2026-10-14 | Implementation decisions **D2–D5, D7–D14** (`docs/knowledge/implementation-decisions.md`) still `proposed`: each must be accepted or rejected here, one row each | Rule §11.7: no silent decisions | 🟡 **review this week** |
+| 2026-10-14 | Test set freeze moved earlier: freeze as soon as tiles are chosen (target **Fri Oct 16**, latest Oct 25), recorded in a committed file (tile ids + seeds) that hooks block from editing | Code already exists; every day unfrozen risks tuning on the test tile | 🟡 team |
 | 2026-10-13 | **v1 spec frozen** as contract v1 | Start building | ✅ team |
 | 2026-10-13 | Priorities learned from v1: value map + threat map + value-weighted reward + per-unit sector/mode; 2 fires from W4, 3 in W5 | Team wants priority learning from the start | ✅ team |
 | 2026-10-13 | Crews = engine crews with a water tank: new `ATTACK` (spray) + `REFILL` modes; refill travel + fill time count | Refill timing for crews enters the decision, like helicopters | ✅ team |
 | 2026-10-13 | Map variation per episode (crop, rotate/flip, fuel/canopy noise, terrain warp) | Avoid memorizing one map | ✅ team |
 | 2026-10-13 | Cedar reserves added: Shouf Biosphere Reserve (in the Chouf tile) + Tannourine / Horsh Ehden / Bsharri as candidates; cedar value weight 50 | Team request; high-value asset to protect | ✅ team |
-| 2026-10-13 | Fleet & logistics phased: fixed fleet in v1; variable fleet (max slots + masking), unit-unavailable events, 1–3 simultaneous fires in Phase 2; helicopter fuel added; crew fatigue/reinforcements = Could; crew water/fuel + shifts = Won't | Keep v1 learnable; add realism once the pipeline works | ✅ team |
+| 2026-10-13 | Fleet & logistics phased: fixed fleet in v1; variable fleet (max slots + masking), unit-unavailable events, 1–3 simultaneous fires in Phase 2; helicopter fuel added; crew fatigue/reinforcements = Could; crew truck fuel + shifts = Won't (crew **water** was promoted to Must the same day) | Keep v1 learnable; add realism once the pipeline works | ✅ team |
 | 2026-10-13 | Frontend: React + TypeScript + Tailwind + React Three Fiber | Team's web skills; smooth 2.5D | ✅ team |
 | 2026-10-13 | Assume no LAU GPU; public data only; fuel map = stated limitation | Not yet requested / no contact | ✅ team |
 | 2026-10-13 | Map tiles chosen from NASA FIRMS fire history + known events; Chouf 2019 area held out for testing | Data-driven, lets us compare with a real fire | ✅ team |
 | 2026-10-11 | Deadline: build by Nov 22, buffer Nov 23–29 → 6-week plan + MoSCoW scope | Time | ✅ team |
 | 2026-10-11 | Web 2.5D viewer (Three.js) instead of Unity; Unity → Won't | Faster, our skills, no C# rewrite | ✅ team |
 | 2026-10-11 | Units = scripted reactive behaviors; only the commander learns | Debuggable; hierarchical RL | ✅ team |
-| 2026-10-11 | Commands at **sector** level (64 sectors × 3 modes per unit) | Learnable action space | ✅ team |
+| 2026-10-11 | Commands at **sector** level (64 sectors × 3–4 modes per unit type) | Learnable action space | ✅ team |
 | 2026-10-11 | DP/Q-learning on **abstract sector MDP**, not the cell grid | Cell-grid state space is astronomically large | ✅ team |
 | 2026-10-11 | Weather enters physics via **fuel moisture** + daily cycle | Rothermel uses moisture, not temperature | ✅ team |
 | 2026-10-11 | No database, no auth; files + localhost FastAPI. Generated maps stored as **seed + parameters**, not data. Optional SQLite file later to index experiment results | A DB doesn't speed up training (everything runs in RAM); adds setup + failure points | ✅ team |
@@ -483,12 +512,13 @@ wildfire-rl/
 - **Session start ritual:** (1) read this file, (2) read open tasks for the current week from the tracker, (3) work, (4) tick tasks + add a log entry (what, why, result) before ending.
 
 **Rules for Claude on this project:**
-1. Read this whole file first.
+1. Read `CLAUDE.md`, then only the section of this file you need (it is long). If code and this file disagree, **stop and ask**; don't pick one silently.
 2. Never change §5 or §10 (the contract) without telling us to log it in §16 and bump `CONTRACT_VERSION`.
 3. Never report an RL result without baselines next to it. Never touch the frozen test set.
 4. Simple, readable NumPy over clever code. We must explain every line.
 5. Teach step by step; explain *why*.
 6. Flag every assumption. Be honest when RL isn't winning.
+7. Any decision you make while coding gets a `proposed` row in §16 in the same PR.
 
 ---
 
@@ -501,6 +531,10 @@ wildfire-rl/
 - [x] LAU GPU: assume none
 - [x] FireLab / CNRS-L: not contacted → public data only (limitation)
 - [x] UI framework: React + TypeScript + Tailwind + React Three Fiber
+- [x] **Reward numbers** (§5.6): decided 2026-10-14
+- [x] **Crown-fire proxy** (§5.3): accepted, Should, W3
+- [ ] **D2–D5, D7–D14**: accept/reject each in §16
+- [ ] **Test set**: choose test tile + seeds and freeze (target Oct 16)
 
 ---
 
@@ -558,5 +592,8 @@ wildfire-rl/
 6. *Cooperative Drone and Water Supply Truck Scheduling Using DRL*, Drones 9(7):464, 2025
 7. Alvelos et al., *Dispatching, Positioning and Routing Resources for Wildfire Initial Attack*, Networks, 2025
 8. Donovan & Rideout, *An Integer Programming Model to Optimize Resource Allocation for Wildfire Containment*, Forest Science, 2003
-9. Tools: [pyretechnics](https://github.com/pyregence/pyretechnics) · [ForeFire](https://github.com/forefireAPI/forefire) · [ELMFIRE](https://elmfire.io) · [Stable-Baselines3](https://stable-baselines3.readthedocs.io) · [sb3-contrib](https://sb3-contrib.readthedocs.io) · [Three.js](https://threejs.org) · [FastAPI](https://fastapi.tiangolo.com)
-10. Data: Copernicus DEM GLO-30 · ESA WorldCover · Sentinel-2 · ERA5 · NASA FIRMS · Hansen Global Forest Change · NWCG fireline production tables
+9. Rothermel, *A Mathematical Model for Predicting Fire Spread in Wildland Fuels*, USDA Forest Service INT-115, 1972
+10. Anderson, *Aids to Determining Fuel Models for Estimating Fire Behavior*, USDA Forest Service INT-122, 1982
+11. Rothermel, *Predicting Behavior and Size of Crown Fires in the Northern Rocky Mountains*, USDA Forest Service INT-438, 1991
+12. Tools: [pyretechnics](https://github.com/pyregence/pyretechnics) · [ForeFire](https://github.com/forefireAPI/forefire) · [ELMFIRE](https://elmfire.io) · [Stable-Baselines3](https://stable-baselines3.readthedocs.io) · [sb3-contrib](https://sb3-contrib.readthedocs.io) · [Three.js](https://threejs.org) · [FastAPI](https://fastapi.tiangolo.com)
+13. Data: Copernicus DEM GLO-30 · ESA WorldCover · Sentinel-2 · ERA5 · NASA FIRMS · Hansen Global Forest Change · NWCG fireline production tables

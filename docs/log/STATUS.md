@@ -18,7 +18,9 @@ cd05b99 briefs · 7421578 Playwright MCP · 3679312 work log · e60d3e0 hook war
 - [x] 4 Tile bank (60 tiles, gitignored, `scripts/build_tile_bank.py --build`), Ehden test tile, Bentael val
       — FIRMS skipped (no key)
 - [x] 5 test_set.yaml / val_set.yaml frozen, guard + settings, tag test-set-v1
-- [ ] 6 **NEXT**: benchmarks (fire / env / 10 workers), ROS stats over 300 scenarios, baselines 1–3 on the
+- [~] 6 **IN PROGRESS** (2026-10-15): benchmark found sim-v1 slow (170 steps/s, 26 dec/s); 3 bit-identical
+      speed-ups on disk, uncommitted (355 / ~32); **waiting for Charbel: Numba for spread (recommended)?**
+      Progress report for review: docs/audit/2026-10-15-progress-report.md. Remaining: benchmarks (fire / env / 10 workers), ROS stats over 300 scenarios, baselines 1–3 on the
       validation set (`python -m src.eval.run_set --set val`, ~3 min), **GPU PPO smoke ≤ 3 min (approved by Charbel)**,
       then tag `sim-v1` (configs/sim.yaml exists, sim_version 1, config_hash c5379d78a354 at time of writing),
       regenerate viewer sample runs (≥ 4 tiles incl. 1 val tile, no test tiles) + runs/index.json

@@ -39,3 +39,12 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
   guard/settings protect them. Eval harness + experiment folders (ffd0eb2). 100 tests pass.
 - 2026-10-14 · Claude · Learned · My first guard regex spanned newlines and blocked my own commit; narrowed + 13 tests.
 - 2026-10-14 · Charbel · Decision · Pause before compaction; resume at Phase 6 (see docs/log/STATUS.md).
+- 2026-10-15 · Claude · Roadblock · Phase 6 benchmark: sim-v1 is slow — fire-only 170 steps/s (budget 1,000), env 26
+  dec/s (budget 50). Cause: ~5 Courant sub-steps per minute × 8 directional layers (accuracy cost of Phase 2).
+- 2026-10-15 · Claude · Work · Three speed-ups, proven bit-identical (recorded 4 fire + 4 env runs before; np.array_equal
+  after; side-by-side sub-step check over 400 min): front-ring + batched 8-direction spread, routing graph built once
+  (blocked edges = ∞), threat-graph structure cached. Now 355 steps/s, ~32 dec/s. 100 tests pass. NOT committed yet.
+- 2026-10-15 · Claude · Learned · `NEIGHBOR_DIST_CELLS` is float64 → `rate` is float64; the old code compared the
+  float32-stored progress. A speed-up must round the same way or ignition times drift by ~1e-6 min.
+- 2026-10-15 · Charbel · Decision (pending) · Numba for the spread sub-step (recommended) vs relax Courant vs accept.
+- 2026-10-15 · Claude · Work · Progress report for external review: `docs/audit/2026-10-15-progress-report.md`.

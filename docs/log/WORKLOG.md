@@ -32,3 +32,10 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
 - 2026-10-14 · Claude · Work · Phase 3 (309c2d4): single-divisor reward, D10 cutoff metrics, D4 effective water
   (nearest-flames value lost +19 %, burned +51 %, fires out 12→6/20), drones masked, villages FM8, fuel from land cover at
   load, bases (helibase 8–25 km, Civil Defense station, alarm 10–20 + turnout 5–10). 81 tests pass.
+- 2026-10-14 · Claude · Fix · build_tile read only one DEM/WorldCover source tile → Horsh Ehden (crosses lon 36°) got
+  38 % fake sea; now mosaics all source tiles. PostGIS PROJ_LIB broke rasterio → bundled PROJ data.
+- 2026-10-14 · Claude · Work · Phases 4–5 (1cbf82e, tag test-set-v1): 60-tile Lebanon bank (5.4 min build), Ehden test
+  tile (58 % forest, cedar box), Bentael → val, regional 3 km hold-out test, frozen test_set.yaml (60) + val_set.yaml (60),
+  guard/settings protect them. Eval harness + experiment folders (ffd0eb2). 100 tests pass.
+- 2026-10-14 · Claude · Learned · My first guard regex spanned newlines and blocked my own commit; narrowed + 13 tests.
+- 2026-10-14 · Charbel · Decision · Pause before compaction; resume at Phase 6 (see docs/log/STATUS.md).

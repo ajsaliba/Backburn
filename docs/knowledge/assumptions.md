@@ -7,13 +7,19 @@ file shown; change it there, never in code.
 ## Fire (`configs/fire.yaml`)
 | Parameter | Value | Conf. | Source / reasoning |
 |---|---|---|---|
-| Fuel models | Anderson FM1, FM2, FM4, FM6, FM9, FM10 | 🟡 | Anderson (1982) GTR-INT-122 |
-| WorldCover → fuel | tree→FM10 · shrub→FM4 · grass→FM1 · crop→FM1 · built-up→FM9 | 🟡/🔴 | FM4 (chaparral) is the usual analogue of Mediterranean maquis; FM9 for village gardens is ours (D-M1) |
+| Fuel models | Anderson FM1, FM2, FM4, FM6, FM8, FM9, FM10 | 🟡 | Anderson (1982) GTR-INT-122 |
+| WorldCover → fuel | tree→FM10 · shrub→FM4 · grass→FM1 · crop→FM1 · built-up→**FM8** (since 2026-10-14; was FM9) | 🟡/🔴 | FM4 (chaparral) is the usual analogue of Mediterranean maquis; FM8 closed timber litter = burnable but low-spread village/urban interface (team decision) |
 | Moisture classes | D1L1 / D2L2 / D3L3 (+ extreme 2/3/4 %, humid D4L4) | 🟡 | Scott & Burgan (2005) GTR-153 |
 | Daily cycle | afternoon 12–18 h drier, night 20–06 h wetter | 🔴 | simplification of diurnal RH cycle |
-| Wind adjustment factor | 0.2 forest / village · 0.36 grass · 0.55 maquis | 🟡 | Andrews (2012) RMRS-GTR-266 |
+| Wind adjustment factor | 0.2 forest / village (FM8, FM9, FM10) · 0.36 grass · 0.55 maquis · 0.44 garrigue | 🟡/🔴 | Andrews (2012) RMRS-GTR-266; FM8 village 0.2 is ours (houses shelter like a canopy) |
 | Flaming time per cell | grass 2 · shrub 8 · forest 20 · village 30 min | 🔴 | PROJECT.md §5.8 (village ours) |
-| Crossing-time cap | 60 min | 🔴 | D2 |
+| Spread rule | deterministic arrival-time accumulator, one front per incoming direction, ignite at progress 1 | – | Fix A (team 2026-10-14); per-direction fronts proposed 2026-10-14 |
+| Burn-out | flaming time, then keep burning while an UNBURNED neighbour is still being reached; cap `max_edge_burn_min` 360 min after flaming | 🔴 | D2 amended 2026-10-14 (proposed): fronts slower than 30 m per 6 h stop |
+| Per-cell ROS noise | lognormal, median 1, σ = 0.15, once per episode | 🔴 | team 2026-10-14; avoids identical octagon fronts |
+| Sub-steps | adaptive, Courant ≤ 0.5, max 8 per minute, "active" = within 2 cells of fire | – | team 2026-10-14 (Q5) |
+| Slope cap | tan θ ≤ 1.0 (45°) in the slope factor | 🔴 | team 2026-10-14 (Q5); Rothermel's lab slopes were gentle |
+| ROS cap | 120 m/min (head capped before the ellipse) | 🔴 | team 2026-10-14 (Q5); Cruz & Alexander rule of thumb ≈ 10–20 % of the 10-m wind |
+| Crown-fire proxy | forest cells, current moisture ≤ very dry, 10-m wind ≥ 7 m/s → head ≥ 3.34 × FM10 ROS at midflame 0.4 × U20 (U20 = U10 / 1.15); spotting × 2 | 🟡/🔴 | Rothermel (1991) INT-438 (3.34, 0.4 🟡); thresholds and ×2 ours 🔴; 10-m→20-ft factor 1.15 (Lawson & Armitage 2008) 🟡 |
 | Max L/B ratio | 8 | 🔴 | common cap in FARSITE-type models |
 | Wet duration k | 30 min | 🔴 | §5.8 |
 | Spotting | > 6 m/s, 0.004 /cell/min at 12 m/s, 2–5 cells, σ 0.7 cells sideways | 🔴 | §5.3 "small probability" |

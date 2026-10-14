@@ -1,22 +1,46 @@
 """FireGrid: the cellular fire-spread engine (PROJECT.md §5.2–5.3).
 
-Each physics minute:
-1. Spread: an UNBURNED cell next to burning cells ignites with probability
-       p = 1 − exp(−Σ_k ROS_k · Δt / d_k)
-   summed over its burning neighbours k (ROS towards this cell, d_k = 30 m or 42.4 m).
-   This is the spec's p = 1 − exp(−ROS·Δt/d) combined for several neighbours (independent
-   chances multiply their "no ignition" probabilities). The minute is split into sub-steps
-   when ROS is high so fire can cross more than one cell per minute (grass at 60 m/min).
-2. Burn-out: a BURNING cell becomes BURNED after its residence time
-       T = flaming time of the fuel (grass 2, shrub 8, forest 20 min, §5.8)
-         + time for the front to cross the 30 m cell (30 m / mean ROS of the cell, capped).
-   Why the crossing term: a real flame front keeps burning inside a 30 m cell until it has
-   crossed it. Without it, a slow no-wind grass fire (1.4 m/min) would burn out in 2 min with
-   only ~9 % chance of lighting each neighbour and die by chance, which real fires don't do.
-3. WET cells count down and return to UNBURNED.
-4. Spotting: under strong wind, burning shrub/forest cells can throw embers 2–5 cells downwind
-   (this can jump firebreaks).
-Only the bounding box around the fire (+1 cell) is computed, which keeps the step fast.
+Each physics minute (split into sub-steps, see 3):
+1. Spread = deterministic arrival-time accumulator (team decision 2026-10-14, "Fix A").
+   Every UNBURNED cell keeps one progress value per incoming direction k (8 per cell, in [0, 1)).
+   On each sub-step of length dt, every burning neighbour k advances ITS OWN front towards the cell:
+       edge_progress[k] += ROS_k · dt / d_k      (d_k = 30 m or 42.4 m, ROS_k = speed into this cell)
+   and the cell ignites when the largest of them reaches 1 — "max over neighbours" (`progress`).
+   So the front needs exactly d / ROS minutes to cross from one cell to the next — the Rothermel speed —
+   which is the minimum-travel-time model (Finney 2002) on the 8-neighbour grid. "Each neighbour runs
+   its own clock; the first one to finish lights the cell."
+   Why not a sum or a probability: the old rule p = 1 − exp(−Σ ROS·dt/d) added the pushes of 3+ burning
+   neighbours of a flat front and let ignitions fill in sideways, so fronts ran 4× too fast with no wind
+   and backing fire 4–5× too fast (audit 2026-10-14, §5 item 4).
+   Why one value per direction (proposed 2026-10-14): with a single shared progress value, a slow
+   diagonal push banked progress that a later straight push then "finished", so off-axis cells lit
+   earlier than any real path allows (point fires came out ~29 % too big). Separate fronts fix that.
+   Known limit of any 8-neighbour grid: heads running ~22.5° off a grid axis are up to ~7.6 % slow and
+   a no-wind fire is an octagon (area 2√2/π ≈ 0.90 of the circle). The per-cell noise hides most of it.
+   Progress persists across steps (also while the wind changes). WET, FIREBREAK and NONFUEL cells never
+   accumulate; wetting a cell resets its progress to 0.
+   "Lead": a cell usually reaches progress 1 part-way through a sub-step. The overshoot is the time it
+   has already been burning when the sub-step ends; its neighbours get that head start on its first
+   sub-step as a source, so discrete sub-steps don't slow the front down.
+2. Randomness: a per-cell lognormal ROS factor (σ = spread.ros_noise_sigma, median 1, drawn once per
+   episode from the episode's Generator) — without it fronts are perfect octagons and episodes look alike.
+   Spotting (6) stays random.
+3. Sub-steps: n = clamp(ceil(max ROS near the fire · 1 min / (max_courant · 30 m)), 1, max_substeps),
+   where "near" = within `active_radius_cells` of a burning cell. With the 120 m/min ROS cap and
+   max_courant 0.5 this needs at most 8 sub-steps.
+4. Burn-out (D2, amended 2026-10-14): a BURNING cell becomes BURNED when
+       its flaming time is over (grass 2, shrub 8, forest 20, village 30 min, §5.8)
+       AND it has no UNBURNED neighbour left that its front is still advancing into (ROS > 0),
+   or, at the latest, `max_edge_burn_min` minutes after its flaming time (safety cap).
+   Why: with an accumulator a neighbour only ignites if its source keeps burning d/ROS minutes, so a
+   cell on the edge of the fire must keep burning until its slow (backing, village, grass→forest) fronts
+   arrive — otherwise those fronts stall. A cell in the interior (all neighbours burning, burned, wet,
+   cut or non-fuel) has nothing left to light and goes out after its flaming time, so fires can end.
+   WET neighbours do not keep a cell burning: wetting the unburned cells around a fire starves it.
+5. WET cells count down and return to UNBURNED.
+6. Spotting: under strong wind, burning shrub/forest/village cells can throw embers 2–5 cells
+   downwind (this can jump firebreaks); crown-fire cells throw them `crown.spot_multiplier` × as often.
+Only the bounding box around the fire is computed, which keeps the step fast.
 """
 
 from __future__ import annotations
@@ -24,6 +48,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from scipy.ndimage import maximum_filter
 
 from src.contract import CELL_SIZE_M, CellState
 from src.fire.terrain import NEIGHBOR_DIST_CELLS, NEIGHBORS, bearing_to_vector
@@ -55,28 +80,50 @@ class FireGrid:
         self.cfg = fire_cfg
         self.rng = rng
         self.state = np.where(burnable, UNBURNED, NONFUEL).astype(np.uint8)
-        self.burn_minutes = burn_minutes.astype(np.float32)
+        self.burn_minutes = burn_minutes.astype(np.float32)  # flaming time per cell
         self.spot_source = spot_source.astype(bool)  # fuel categories that can throw embers
-        self.burn_left = np.zeros((self.h, self.w), dtype=np.float32)
+        self.burn_age = np.zeros((self.h, self.w), dtype=np.float32)  # minutes since the cell ignited
         self.wet_left = np.zeros((self.h, self.w), dtype=np.float32)
+        self.edge_progress = np.zeros((8, self.h, self.w), dtype=np.float32)  # per incoming direction, 0..1
+        self.lead = np.zeros((self.h, self.w), dtype=np.float32)  # minutes already burning when lit
         self.ros = np.zeros((8, self.h, self.w), dtype=np.float32)
-        self.residence = self.burn_minutes.copy()  # minutes a cell burns (set_conditions updates it)
+        self.crown = np.zeros((self.h, self.w), dtype=bool)  # crown-fire proxy active (debug, spotting)
         self.wind_speed_mps = 0.0
         self.wind_from_deg = 0.0
+        # Per-cell ROS factor, lognormal with median 1, drawn once per episode (seeded).
+        sigma = float(fire_cfg["spread"].get("ros_noise_sigma", 0.0))
+        self.ros_factor = (
+            np.exp(sigma * rng.standard_normal((self.h, self.w))).astype(np.float32)
+            if sigma > 0
+            else np.ones((self.h, self.w), dtype=np.float32)
+        )
 
     # ------------------------------------------------------------ inputs from outside
-    def set_conditions(self, ros: np.ndarray, wind_speed_mps: float, wind_from_deg: float) -> None:
-        """Install a new directional ROS field (after a wind or moisture change)."""
-        self.ros = ros
-        spread_cfg = self.cfg["spread"]
-        if spread_cfg["add_crossing_time"]:
-            mean_ros = ros.mean(axis=0)
-            crossing = CELL_SIZE_M / np.maximum(mean_ros, 1e-6)
-            self.residence = self.burn_minutes + np.minimum(crossing, spread_cfg["max_crossing_min"])
-        else:
-            self.residence = self.burn_minutes.copy()
+    def set_conditions(
+        self,
+        ros: np.ndarray,
+        wind_speed_mps: float,
+        wind_from_deg: float,
+        crown: np.ndarray | None = None,
+    ) -> None:
+        """Install a new directional ROS field (after a wind or moisture change).
+
+        Applies the per-cell noise factor and re-applies the ROS cap (noise may push a cell above it).
+        """
+        cap = self.cfg["caps"]["max_ros_m_min"]
+        self.ros = np.minimum(ros * self.ros_factor[None], cap).astype(np.float32)
+        self.crown = np.zeros((self.h, self.w), dtype=bool) if crown is None else crown.astype(bool)
         self.wind_speed_mps = wind_speed_mps
         self.wind_from_deg = wind_from_deg
+
+    @property
+    def progress(self) -> np.ndarray:
+        """Arrival progress per cell, 0..1 = the most advanced of the 8 incoming fronts (for tests/debug)."""
+        return self.edge_progress.max(axis=0)
+
+    def _reset_progress(self, rows, cols) -> None:
+        """Forget all incoming fronts of these cells (ignited, wetted or cut)."""
+        self.edge_progress[:, rows, cols] = 0.0
 
     def ignite(self, rows: np.ndarray, cols: np.ndarray) -> np.ndarray:
         """Set UNBURNED cells to BURNING; returns the flat indices that actually ignited."""
@@ -84,7 +131,9 @@ class FireGrid:
         ok = self.state[rows, cols] == UNBURNED
         rows, cols = rows[ok], cols[ok]
         self.state[rows, cols] = BURNING
-        self.burn_left[rows, cols] = self.residence[rows, cols]
+        self.burn_age[rows, cols] = 0.0
+        self._reset_progress(rows, cols)
+        self.lead[rows, cols] = 0.0
         return rows * self.w + cols
 
     def apply_water(self, row: int, col: int, minutes: float | None = None) -> bool:
@@ -94,7 +143,8 @@ class FireGrid:
         if state == UNBURNED or state == WET or (state == BURNING and self.cfg["wet"]["extinguish_burning"]):
             self.state[row, col] = WET
             self.wet_left[row, col] = max(self.wet_left[row, col], wet_min)
-            self.burn_left[row, col] = 0.0
+            self.burn_age[row, col] = 0.0
+            self._reset_progress(row, col)  # the front has to start over once the cell dries
             return True
         return False
 
@@ -103,27 +153,30 @@ class FireGrid:
         if self.state[row, col] in (UNBURNED, WET):
             self.state[row, col] = FIREBREAK
             self.wet_left[row, col] = 0.0
+            self._reset_progress(row, col)
             return True
         return False
 
     # ------------------------------------------------------------ queries
     def burning_mask(self) -> np.ndarray:
+        """Boolean [H, W] of BURNING cells."""
         return self.state == BURNING
 
     def is_out(self) -> bool:
+        """True when no cell is burning."""
         return not np.any(self.state == BURNING)
 
-    def _fire_bbox(self) -> tuple[int, int, int, int] | None:
-        """Bounding box of burning cells grown by one cell (clipped), or None."""
+    def _fire_bbox(self, margin: int = 1) -> tuple[int, int, int, int] | None:
+        """Bounding box of burning cells grown by `margin` cells (clipped), or None."""
         rows = np.flatnonzero(np.any(self.state == BURNING, axis=1))
         if rows.size == 0:
             return None
         cols = np.flatnonzero(np.any(self.state == BURNING, axis=0))
         return (
-            max(rows[0] - 1, 0),
-            min(rows[-1] + 2, self.h),
-            max(cols[0] - 1, 0),
-            min(cols[-1] + 2, self.w),
+            max(rows[0] - margin, 0),
+            min(rows[-1] + margin + 1, self.h),
+            max(cols[0] - margin, 0),
+            min(cols[-1] + margin + 1, self.w),
         )
 
     # ------------------------------------------------------------ physics
@@ -131,10 +184,8 @@ class FireGrid:
         """Advance the fire by `dt_min` minutes (one physics step)."""
         before = self.state.copy()
         spot_cells = np.empty(0, dtype=np.int64)
-        bbox = self._fire_bbox()
-        if bbox is not None:
-            r0, r1, c0, c1 = bbox
-            n_sub = self._n_substeps(r0, r1, c0, c1, dt_min)
+        if self._fire_bbox() is not None:
+            n_sub = self.n_substeps(dt_min)
             for _ in range(n_sub):
                 bbox = self._fire_bbox()
                 if bbox is None:
@@ -146,32 +197,59 @@ class FireGrid:
         newly_burned = np.flatnonzero((self.state == BURNED) & (before != BURNED))
         return StepResult(newly_burning, newly_burned, spot_cells)
 
-    def _n_substeps(self, r0: int, r1: int, c0: int, c1: int, dt_min: float) -> int:
-        """Sub-steps so that max ROS · Δt_sub / cell ≤ max_courant (capped)."""
-        max_ros = float(self.ros[:, r0:r1, c0:c1].max(initial=0.0))
+    def n_substeps(self, dt_min: float = 1.0) -> int:
+        """Adaptive sub-steps: the fastest ROS near the fire may move at most max_courant cells per sub-step."""
         spread_cfg = self.cfg["spread"]
-        n = int(np.ceil(max_ros * dt_min / (CELL_SIZE_M * spread_cfg["max_courant"])))
+        radius = int(spread_cfg["active_radius_cells"])
+        bbox = self._fire_bbox(margin=radius)
+        if bbox is None:
+            return 1
+        r0, r1, c0, c1 = bbox
+        burning = self.state[r0:r1, c0:c1] == BURNING
+        active = maximum_filter(burning, size=2 * radius + 1)  # cells within `radius` of a burning cell
+        max_ros = float(self.ros[:, r0:r1, c0:c1].max(axis=0)[active].max(initial=0.0))
+        n = int(np.ceil(max_ros * dt_min / (spread_cfg["max_courant"] * CELL_SIZE_M)))
         return int(np.clip(n, 1, spread_cfg["max_substeps"]))
 
     def _spread_substep(self, r0: int, r1: int, c0: int, c1: int, dt: float) -> None:
-        """One spread + burn-out update inside the box rows r0:r1, cols c0:c1."""
-        state = self.state[r0:r1, c0:c1]  # a view: writing to it writes self.state
+        """One accumulator + burn-out update inside the box rows r0:r1, cols c0:c1."""
+        state = self.state[r0:r1, c0:c1]  # views: writing to them writes the full arrays
+        edge = self.edge_progress[:, r0:r1, c0:c1]
+        lead = self.lead[r0:r1, c0:c1]
+        age = self.burn_age[r0:r1, c0:c1]
         burning = state == BURNING
+        receptive = state == UNBURNED
         h, w = burning.shape
-        padded = np.pad(burning, 1)
-        hazard = np.zeros((h, w), dtype=np.float32)  # ignition rate, 1/min
+        src_burning = np.pad(burning, 1)
+        src_lead = np.pad(lead, 1)
+        still_spreading = np.zeros((h, w), dtype=bool)  # source has an unburned neighbour it pushes into
+        overshoot = np.full((h, w), -1.0, dtype=np.float32)  # minutes since the earliest front arrived
         for k, (dr, dc) in enumerate(NEIGHBORS):
             # A source at (i − dr, j − dc) spreads in direction k into target (i, j).
-            source_burning = padded[1 - dr : 1 - dr + h, 1 - dc : 1 - dc + w]
-            hazard += source_burning * self.ros[k, r0:r1, c0:c1] / (NEIGHBOR_DIST_CELLS[k] * CELL_SIZE_M)
-        p_ignite = 1.0 - np.exp(-hazard * dt)
-        new_fire = (state == UNBURNED) & (self.rng.random((h, w)) < p_ignite)
+            sl = (slice(1 - dr, 1 - dr + h), slice(1 - dc, 1 - dc + w))
+            rate = self.ros[k, r0:r1, c0:c1] / (NEIGHBOR_DIST_CELLS[k] * CELL_SIZE_M)  # progress per minute
+            pushed = src_burning[sl] & receptive & (rate > 0)
+            edge[k][pushed] += rate[pushed] * (dt + src_lead[sl][pushed])
+            arrived = pushed & (edge[k] >= 1.0)
+            late = (edge[k][arrived] - 1.0) / np.maximum(rate[arrived], 1e-9)
+            overshoot[arrived] = np.maximum(overshoot[arrived], late)
+            # Mark the SOURCE of every target that was pushed and has not ignited yet (shift back by k).
+            waiting = np.pad(pushed & ~arrived, 1)
+            still_spreading |= waiting[1 + dr : 1 + dr + h, 1 + dc : 1 + dc + w]
 
-        burn_left = self.burn_left[r0:r1, c0:c1]
-        burn_left[burning] -= dt
-        state[burning & (burn_left <= 0)] = BURNED
+        new_fire = overshoot >= 0.0
+        new_lead = np.minimum(overshoot[new_fire], dt)  # head start of the new cells, at most one sub-step
+
+        lead[burning] = 0.0  # a source's head start is used once
+        # A source that burns out during this sub-step still pushed for the whole sub-step (≤ 1/8 min error).
+        age[burning] += dt
+        flaming_over = age >= self.burn_minutes[r0:r1, c0:c1]
+        capped = age >= self.burn_minutes[r0:r1, c0:c1] + self.cfg["spread"]["max_edge_burn_min"]
+        state[burning & flaming_over & (~still_spreading | capped)] = BURNED
         state[new_fire] = BURNING
-        burn_left[new_fire] = self.residence[r0:r1, c0:c1][new_fire]
+        age[new_fire] = new_lead
+        lead[new_fire] = new_lead
+        edge[:, new_fire] = 0.0
 
     def _spotting(self, dt_min: float) -> np.ndarray:
         """Embers: each eligible burning cell may ignite one cell 2–5 cells downwind."""
@@ -183,7 +261,8 @@ class FireGrid:
         )
         p = min(strength, 1.0) * cfg["prob_per_min_at_max"] * dt_min
         rows, cols = np.nonzero((self.state == BURNING) & self.spot_source)
-        throws = self.rng.random(rows.size) < p
+        p_cell = np.where(self.crown[rows, cols], p * self.cfg["crown"]["spot_multiplier"], p)
+        throws = self.rng.random(rows.size) < p_cell
         rows, cols = rows[throws], cols[throws]
         if rows.size == 0:
             return np.empty(0, dtype=np.int64)

@@ -12,7 +12,7 @@ from src.fire.moisture import class_at, class_index, moisture_fractions
 from src.fire.ros_field import RosTable
 from src.fire.rothermel import fuel_model_from_config, ros_m_per_min, rothermel
 
-ANDERSON_1982_CH_PER_H = {"FM1": 78, "FM2": 35, "FM4": 75, "FM6": 32, "FM9": 7.5, "FM10": 7.9}
+ANDERSON_1982_CH_PER_H = {"FM1": 78, "FM2": 35, "FM4": 75, "FM6": 32, "FM8": 1.6, "FM9": 7.5, "FM10": 7.9}
 CHAIN_M = 20.1168
 
 

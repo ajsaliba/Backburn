@@ -11,6 +11,14 @@ Two stages:
    (Anderson 1983 length-to-breadth ratio):
 
        R(θ) = R_head · (1 − e) / (1 − e·cos θ),   e = sqrt(LB² − 1) / LB
+
+Two additions from the 2026-10-14 fix round (all numbers in configs/fire.yaml, 🔴):
+- caps: tan(slope) is clipped to `caps.max_tan_slope` before the slope factor, and every ROS is clipped
+  to `caps.max_ros_m_min` at the end (after the crown rule). Rothermel's equations were fitted on gentle
+  lab slopes; tan² on 50°+ DEM slopes produced 300+ m/min runs.
+- crown-fire proxy (Rothermel 1991): in conifer-eligible cells, when the current moisture class is very
+  dry (or drier) and the 10-m wind ≥ `crown.min_wind_mps`, the head ROS becomes at least
+  3.34 × the FM10 surface ROS computed with midflame wind = 0.4 × the 10-m wind (flat ground).
 """
 
 from __future__ import annotations
@@ -43,6 +51,11 @@ class RosTable:
         self.slope_k = np.zeros(n_fuel)  # at load multiplier 1
         self.waf = np.array([fire_cfg["wind_adjustment"][k] for k in self.fuel_keys])
         self.burn_minutes = np.array([fire_cfg["burn_minutes"][c] for c in self.categories], dtype=np.float32)
+        self.moisture_names = [c["name"] for c in fire_cfg["moisture_classes"]]
+        self.caps = fire_cfg["caps"]
+        self.crown = fire_cfg["crown"]
+        # Fuels that can carry a crown fire (by category, e.g. forest) and the reference model (FM10).
+        self.crown_eligible = np.array([c in self.crown["categories"] for c in self.categories])
 
         for f, key in enumerate(self.fuel_keys):
             fuel = fuel_model_from_config(key, fire_cfg["fuel_models"][key], constants)
@@ -55,7 +68,27 @@ class RosTable:
             self.beta_ratio[f], self.slope_k[f] = base.beta_ratio, base.slope_k
 
     def fuel_index(self, key: str) -> int:
+        """Position of a fuel model (e.g. "FM10") in the table."""
         return self.fuel_keys.index(key)
+
+    def crown_ros(self, moisture_class: int, wind_speed_mps: float) -> float:
+        """Rothermel (1991) crown ROS proxy in m/min: ros_factor × FM10 surface ROS on flat ground
+        with midflame wind = midflame_factor × the 20-ft wind (= 10-m wind / wind_10m_to_20ft),
+        standard fuel load (multiplier 1)."""
+        f = self.fuel_index(self.crown["reference_fuel"])
+        load_1 = int(np.argmin(np.abs(self.load_bins - 1.0)))
+        wind_20ft = wind_speed_mps / self.crown["wind_10m_to_20ft"]
+        midflame = self.crown["midflame_factor"] * wind_20ft * MPS_TO_FT_PER_MIN
+        phi_w = self.wind_c[f] * midflame ** self.wind_b[f] * self.beta_ratio[f] ** (-self.wind_e[f])
+        return float(self.crown["ros_factor"] * self.r0[f, moisture_class, load_1] * (1.0 + phi_w))
+
+    def crown_active(self, fuel: np.ndarray, moisture_class: int, wind_speed_mps: float) -> np.ndarray:
+        """Boolean [H, W]: cells where the crown-fire proxy applies right now."""
+        cfg = self.crown
+        dry_enough = moisture_class <= self.moisture_names.index(cfg["max_moisture_class"])
+        if not (cfg["enabled"] and dry_enough and wind_speed_mps >= cfg["min_wind_mps"]):
+            return np.zeros(fuel.shape, dtype=bool)
+        return (fuel >= 0) & self.crown_eligible[np.maximum(fuel, 0)]
 
 
 def directional_ros(
@@ -67,11 +100,13 @@ def directional_ros(
     wind_from_deg: float,
     tan_slope: np.ndarray,
     upslope_deg: np.ndarray,
-) -> np.ndarray:
+    return_crown: bool = False,
+) -> np.ndarray | tuple[np.ndarray, np.ndarray]:
     """ROS (m/min) towards each of the 8 neighbour directions: array [8, H, W].
 
     `fuel` holds fuel-model indices (−1 = non-fuel → ROS 0). `ros[k, r, c]` is the speed at
     which fire *entering* cell (r, c) travels in direction k (bearing NEIGHBOR_BEARINGS[k]).
+    With `return_crown=True` also returns the boolean crown-proxy mask (debug / viewer tint / spotting).
     """
     burnable = fuel >= 0
     f = np.where(burnable, fuel, 0)
@@ -91,8 +126,9 @@ def directional_ros(
     beta_ratio = table.beta_ratio[f] * lm
     midflame = wind_speed_mps * table.waf[f] * MPS_TO_FT_PER_MIN
     phi_w = table.wind_c[f] * np.power(midflame, table.wind_b[f]) * beta_ratio ** (-table.wind_e[f])
-    # Slope factor (eq. 51)
-    phi_s = table.slope_k[f] * lm**-0.3 * tan_slope.astype(np.float64) ** 2
+    # Slope factor (eq. 51), with tan θ capped (caps.max_tan_slope).
+    tan_capped = np.minimum(tan_slope.astype(np.float64), table.caps["max_tan_slope"])
+    phi_s = table.slope_k[f] * lm**-0.3 * tan_capped**2
 
     # Add wind and slope as vectors. Wind blows TOWARDS wind_from + 180°.
     wind_e, wind_n = bearing_to_vector(wind_from_deg + 180.0)
@@ -110,7 +146,16 @@ def directional_ros(
     lb = np.clip(lb, 1.0, table.max_lb)
     ecc = np.sqrt(lb**2 - 1.0) / lb
 
+    # Crown-fire proxy: the head runs at least at the crown rate; the ellipse shape is kept.
+    crown = table.crown_active(fuel, moisture_class, wind_speed_mps)
+    if crown.any():
+        r_head = np.where(crown, np.maximum(r_head, table.crown_ros(moisture_class, wind_speed_mps)), r_head)
+    # Cap the HEAD before the ellipse, so a capped fire's flanks and back are scaled down with it.
+    r_head = np.minimum(r_head, table.caps["max_ros_m_min"])
+
     theta = np.radians(NEIGHBOR_BEARINGS[:, None, None] - head_bearing[None])
     ros = r_head[None] * (1.0 - ecc[None]) / (1.0 - ecc[None] * np.cos(theta))
+    ros = np.minimum(ros, table.caps["max_ros_m_min"])  # guard (the head cap above already holds)
     ros[:, ~burnable] = 0.0
-    return ros.astype(np.float32)
+    ros = ros.astype(np.float32)
+    return (ros, crown) if return_crown else ros

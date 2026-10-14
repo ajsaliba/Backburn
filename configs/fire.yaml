@@ -51,8 +51,20 @@ fuel_models:
     sav_live: 1500
     depth_ft: 2.5
     mx_dead: 25
-  FM9:   # hardwood litter — gardens/orchards around houses (village cells) 🔴
-    name: hardwood litter (village gardens)
+  FM8:   # closed timber litter — village cells since 2026-10-14: burnable but LOW spread  🔴
+    # (team decision: villages = low-spread urban-interface fuel; Anderson 1982 ROS 1.6 ch/h at reference)
+    name: closed timber litter (village / urban interface)
+    category: village
+    load_1h: 1.5
+    load_10h: 1.0
+    load_100h: 2.5
+    load_live: 0.0
+    sav_1h: 2000
+    sav_live: 1500
+    depth_ft: 0.2
+    mx_dead: 30
+  FM9:   # hardwood litter — spare model (was the village fuel until 2026-10-14)          🔴
+    name: hardwood litter
     category: village
     load_1h: 2.92
     load_10h: 0.41
@@ -94,6 +106,7 @@ wind_adjustment:
   FM2: 0.2
   FM4: 0.55
   FM6: 0.44
+  FM8: 0.2                    # houses + gardens shelter the surface like a canopy  🔴
   FM9: 0.2
   FM10: 0.2
 
@@ -120,14 +133,33 @@ daily_cycle:
 
 # ---------------------------------------------------------------- spread (§5.3)
 spread:
-  # Sub-steps per physics minute so that ROS·dt/d stays below this (a CA cell can only
-  # pass fire once per sub-step). Keeps fast grass fires from being capped at 30 m/min.
+  # Deterministic arrival-time accumulator (Fix A, team decision 2026-10-14): each unburned cell
+  # gains progress += max_k ROS_k·dt/d_k per sub-step and ignites at 1 (see spread.py).
+  # Adaptive sub-steps keep ROS·dt/d ≤ max_courant for the fastest cell near the fire.
   max_courant: 0.5
-  max_substeps: 6
-  # Residence time = flaming time + time for the front to cross the cell (see spread.py).
-  add_crossing_time: true
-  max_crossing_min: 60        # cap for very slow (backing / wet) spread              🔴
+  max_substeps: 8             # = ceil(120 m/min cap / (0.5 × 30 m)), so the cap always fits
+  active_radius_cells: 2      # "active" cells for the sub-step count: within 2 cells of a burning cell
+  # Burn-out (D2, amended): a cell burns out after its flaming time once it has no UNBURNED neighbour
+  # left that its front is still advancing into — so backing / village / grass→forest fronts don't stall,
+  # yet interior cells go out. Safety cap on that extra edge burning:
+  max_edge_burn_min: 360      # minutes after the flaming time; fronts slower than 30 m per 6 h stop 🔴
   ros_norm_m_min: 30.0        # spread-potential channel = ROS / this, clipped to 1
+  ros_noise_sigma: 0.15       # per-cell lognormal ROS factor, drawn once per episode   🔴
+
+caps:                         # Q5, team decision 2026-10-14
+  max_tan_slope: 1.0          # slope factor uses tan θ ≤ 1 (45°); Rothermel's lab data never went steeper 🔴
+  max_ros_m_min: 120.0        # no cell spreads faster than this, applied after crown + noise          🔴
+
+crown:                        # crown-fire proxy (Rothermel 1991), accepted 2026-10-14
+  enabled: true
+  categories: [forest]        # conifer-eligible cells (forest incl. cedar)            🔴
+  max_moisture_class: very_dry  # active when the CURRENT class is this dry or drier   🔴
+  min_wind_mps: 7.0           # 10-m wind at or above this                             🔴
+  reference_fuel: FM10
+  ros_factor: 3.34            # crown ROS = 3.34 × FM10 surface ROS (Rothermel 1991)  🟡
+  midflame_factor: 0.4        # FM10 evaluated at midflame wind = 0.4 × 20-ft wind (Rothermel 1991) 🟡
+  wind_10m_to_20ft: 1.15      # 20-ft (6.1 m) wind = 10-m wind / 1.15 (Lawson & Armitage 2008)         🟡
+  spot_multiplier: 2.0        # crown cells throw embers twice as often               🔴
 
 wet:
   duration_min: 30            # k: a WET cell resists ignition this long        🔴

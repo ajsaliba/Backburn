@@ -36,9 +36,9 @@ tiles:
     cedar_boxes:
       - {lat: [33.655, 33.720], lon: [35.655, 35.700], min_elev_m: 1400}
   bentael_01:
-    name: Bentael (Byblos)
+    name: Bentael (Byblos) — VALIDATION region
     center: [34.130, 35.690]
-    split: train
+    split: val                  # team decision 2026-10-14: tuning / early stopping only
   akkar_01:
     name: Akkar — Qobayat
     center: [34.565, 36.270]
@@ -47,3 +47,10 @@ tiles:
     name: Damour / Mechref (Oct 2019 fires) — HELD OUT
     center: [33.715, 35.480]
     split: test
+  horsh_ehden_test:
+    name: Horsh Ehden (northern high-altitude mixed forest) — HELD OUT
+    center: [34.315, 35.975]    # brief ≈ 34.30 N 35.99 E → moved 2 km NW: centre-window forest 35 % → 58 % (probe 2026-10-14)
+    split: test
+    # Horsh Ehden reserve cedar / fir stands (approx. box, ~1,300–1,950 m; PROJECT.md §18 cedar asset).   🔴
+    cedar_boxes:
+      - {lat: [34.295, 34.325], lon: [35.955, 35.995], min_elev_m: 1400}

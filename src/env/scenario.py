@@ -44,10 +44,11 @@ class Scenario:
     flip: bool = False
     variation_seed: int = 0
     hot_dry_wind: bool = False
-    wind_shift: dict | None = None  # {"t_min": int, "new_from_deg": float}
+    wind_shift: dict | None = None  # {"t_min": int, "new_from_deg": float, optional "new_speed_mps": float}
     helibase: dict = field(default_factory=dict)  # {"dist_km", "bearing_deg"} from the window centre
     station_xy: tuple[float, float] | None = None  # Civil Defense station, metres in the (varied) window
     turnout_min: list[float] = field(default_factory=list)  # per unit slot, after the alarm
+    ignition_times: list[int] = field(default_factory=list)  # minute each ignition starts (default all 0)
     extras: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
@@ -61,7 +62,7 @@ def load_tiles(split: str, cfg: dict, source: str = "auto") -> list[TileMap]:
         for directory in sorted(MAPS_DIR.iterdir()):
             if (directory / "meta.json").exists():
                 tile = TileMap.load(directory)
-                if tile.meta.get("split") == split:
+                if tile_split(tile, cfg) == split:
                     tiles.append(tile)
     if source == "tiles" and not tiles:
         raise FileNotFoundError(f"no built '{split}' tiles in {MAPS_DIR}; run src.mapprep.build_tile")
@@ -74,6 +75,18 @@ def load_tiles(split: str, cfg: dict, source: str = "auto") -> list[TileMap]:
     for tile in tiles:
         refresh_fuel(tile, cfg)
     return tiles
+
+
+def tile_split(tile: TileMap, cfg: dict) -> str:
+    """train | val | test. The CONFIG is authoritative (configs/tiles.yaml, then configs/tile_bank.yaml),
+    not the meta.json written at build time — so moving a region to val/test can't be undone by a stale file."""
+    named = cfg["tiles"]["tiles"].get(tile.tile_id)
+    if named is not None:
+        return named["split"]
+    bank = cfg.get("tile_bank") or {}
+    if tile.tile_id in (bank.get("tiles") or {}):
+        return "train"
+    return tile.meta.get("split", "train")
 
 
 def refresh_fuel(tile: TileMap, cfg: dict) -> None:
@@ -100,6 +113,43 @@ def _ignition_weights(tile: TileMap, scen_cfg: dict) -> np.ndarray:
         weights *= np.where(dist_m <= ign["near_value_radius_m"], ign["near_value_boost"], 1.0)
     weights[tile.value >= 20.0] *= 0.25  # start next to, not inside, the asset
     return weights
+
+
+def scenario_from_spec(spec: dict, cfg: dict) -> tuple[Scenario, TileMap]:
+    """Build the exact Scenario + window of one entry of configs/test_set.yaml / val_set.yaml.
+
+    Nothing is sampled here: every number comes from the file, so later changes to the sampler can never
+    silently change a frozen set. Variation is always "none" for evaluation sets.
+    """
+    tile = TileMap.load(MAPS_DIR / spec["tile"])
+    refresh_fuel(tile, cfg)
+    half = MAP_CELLS // 2
+    wr, wc = spec["window_center"]
+    window = tile.crop(wr - half, wc - half, MAP_CELLS, suffix="")
+    window.tile_id = f"{spec['tile']}_{spec['id']}"
+    window.meta["split"] = tile_split(tile, cfg)
+    shift = spec.get("wind_shift")
+    scenario = Scenario(
+        tile_id=spec["tile"],
+        window_origin=(wr - half, wc - half),
+        ignitions=[(int(r), int(c)) for r, c, _ in spec["ignitions"]],
+        ignition_times=[int(t) for _, _, t in spec["ignitions"]],
+        wind_speed_mps=float(spec["wind"]["speed"]),
+        wind_from_deg=float(spec["wind"]["dir_deg"]),
+        moisture=spec["moisture"],
+        start_hour=float(spec["start_hour"]),
+        alarm_delay_min=float(spec["alarm_delay_min"]),
+        dip_distance_km=float(spec["dip_distance_km"]),
+        wind_shift=None if shift is None else {
+            "t_min": int(shift["t_min"]), "new_from_deg": float(shift["dir_deg"]),
+            "new_speed_mps": float(shift["speed"]),
+        },
+        helibase=dict(spec["helibase"]),
+        station_xy=tuple(spec["station"]),
+        turnout_min=[float(v) for v in spec["turnout_min"]],
+        extras={"set_id": spec["id"], "sim_seed": int(spec["sim_seed"])},
+    )  # fmt: skip
+    return scenario, window
 
 
 def _station_cell(tile: TileMap, ignition_rc: tuple[int, int], min_cells: int) -> tuple[int, int] | None:

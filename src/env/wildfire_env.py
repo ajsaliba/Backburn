@@ -23,7 +23,7 @@ import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
 
-from src.config import load_config
+from src.config import config_hash, load_config
 from src.contract import (
     CELL_AREA_HA,
     CELL_SIZE_M,
@@ -45,7 +45,7 @@ from src.contract import (
 from src.env.observation import build_grid, build_vec, static_channels
 from src.env.recorder import EpisodeRecorder
 from src.env.reward import decision_reward
-from src.env.scenario import Scenario, load_tiles, sample_scenario
+from src.env.scenario import Scenario, load_tiles, sample_scenario, scenario_from_spec
 from src.env.threat import threat_map
 from src.fire.moisture import class_at, class_index, in_hours
 from src.fire.ros_field import RosTable, directional_ros
@@ -107,7 +107,14 @@ class WildfireEnv(gym.Env):
         super().reset(seed=seed)
         options = options or {}
         self.episode_seed = seed if seed is not None else int(self.np_random.integers(2**31))
-        if "scenario" in options:  # a fixed (e.g. test-set) scenario; options["tile_id"] restricts the tile
+        if "spec" in options:  # one explicit entry of configs/test_set.yaml / val_set.yaml
+            self.scenario, self.window = scenario_from_spec(options["spec"], self.cfg)
+            if self.window.meta["split"] != self.split:  # a train env can never open a test/val tile
+                raise ValueError(
+                    f"scenario tile {self.scenario.tile_id!r} is split {self.window.meta['split']!r}, "
+                    f"env split is {self.split!r}"
+                )
+        elif "scenario" in options:  # a fixed scenario object; options["tile_id"] restricts the tile
             self.scenario, self.window = options["scenario"], options["window"]
         else:
             tiles = (
@@ -141,8 +148,10 @@ class WildfireEnv(gym.Env):
         )
         self.moisture_class = -1
         self._update_conditions(force=True)
-        for r, c in sc.ignitions:
-            self.fire.ignite(np.array([r]), np.array([c]))
+        self.ignition_times = sc.ignition_times or [0] * len(sc.ignitions)
+        for (r, c), t0 in zip(sc.ignitions, self.ignition_times, strict=True):
+            if t0 <= 0:  # later ignitions start in _physics_minute
+                self.fire.ignite(np.array([r]), np.array([c]))
 
         # Logistics points (metres in the window frame; may be off-map).
         ir, ic = sc.ignitions[0]
@@ -209,6 +218,8 @@ class WildfireEnv(gym.Env):
                 policy=self.policy_name,
                 seed=self.episode_seed,
                 config={
+                    "sim_version": self.cfg["sim"]["sim_version"],
+                    "config_hash": config_hash(self.cfg),
                     "scenario": sc.to_dict(),
                     "fleet": self.cfg["units"]["fleet"],
                     # Lets the viewer draw trucks between 1-minute samples with the same routing rules.
@@ -239,6 +250,7 @@ class WildfireEnv(gym.Env):
         wind_changed = False
         if shift and self.t == shift["t_min"]:
             self.wind_from = shift["new_from_deg"]
+            self.wind_speed = shift.get("new_speed_mps", self.wind_speed)
             wind_changed = True
         m_class = class_at(self.base_moisture, self.hour, self.cfg["fire"])
         if force or wind_changed or m_class != self.moisture_class:
@@ -253,11 +265,12 @@ class WildfireEnv(gym.Env):
     def _forecast(self) -> tuple[float, float]:
         """Noisy 1-hour-ahead wind forecast (includes a scheduled shift)."""
         noise = self.cfg["scenario"]["wind"]["forecast_noise"]
-        wind_from = self.wind_from
+        wind_from, wind_speed = self.wind_from, self.wind_speed
         shift = self.scenario.wind_shift
         if shift and self.t < shift["t_min"] <= self.t + 60:
             wind_from = shift["new_from_deg"]
-        speed = max(self.wind_speed + self.np_random.normal(0, noise["speed_sigma_mps"]), 0.0)
+            wind_speed = shift.get("new_speed_mps", wind_speed)
+        speed = max(wind_speed + self.np_random.normal(0, noise["speed_sigma_mps"]), 0.0)
         return float(speed), float((wind_from + self.np_random.normal(0, noise["dir_sigma_deg"])) % 360)
 
     # ================================================================ step
@@ -325,10 +338,19 @@ class WildfireEnv(gym.Env):
         self.value_lost += float(self.window.value.ravel()[result.newly_burned].sum())
         self.water_used += ctx.water_used_L
         self.t += 1
+        # A delayed ignition (e.g. the second fire of a test scenario) is lit once t0 minutes have passed,
+        # just as the first fire is lit before minute 0.
+        for (r, c), t0 in zip(self.scenario.ignitions, self.ignition_times, strict=True):
+            if t0 > 0 and self.t == t0:
+                self.fire.ignite(np.array([r]), np.array([c]))
+                ctx.events.append(
+                    {"type": "ignite", "x": (c + 0.5) * CELL_SIZE_M, "y": (r + 0.5) * CELL_SIZE_M}
+                )
         self._update_belief(seen)
         if self.record:
             self._record_frame(ctx.events)
-        return self.fire.is_out()
+        pending = any(t0 > self.t for t0 in self.ignition_times)  # a later fire is still to come
+        return self.fire.is_out() and not pending
 
     def _context(self) -> WorldContext:
         return WorldContext(
@@ -437,6 +459,7 @@ class WildfireEnv(gym.Env):
             "crews_caught": self.crews_caught,
             **self.cutoff,
             "crown_cells": int(self.fire.crown.sum()),
+            "sim_version": self.cfg["sim"]["sim_version"],
             "t_min": self.t,
             "reward_terms": reward_terms,
         }

@@ -57,12 +57,12 @@ def main() -> None:
     today = dt.date.today()
     branch = git("rev-parse", "--abbrev-ref", "HEAD") or "?"
     dirty = [line for line in git("status", "--porcelain").splitlines() if line]
-    frozen = (ROOT / "data" / "test_set" / "FROZEN").exists()
+    frozen = (ROOT / "configs" / "test_set.yaml").exists()
     print("[wildfire-rl session context]")
     print(f"date {today} · branch {branch} · uncommitted files {len(dirty)}")
     print(f"contract v{contract_version()} (FROZEN; change only via the contract-change skill)")
     print(f"roadmap {roadmap_line(today)}")
-    print(f"test set frozen: {'yes - never edit data/test_set/' if frozen else 'not yet (freeze end of W2)'}")
+    print(f"test/val sets frozen: {'yes (configs/test_set.yaml, val_set.yaml, tag test-set-v1) - never edit' if frozen else 'NOT YET'}")
     print("skills: /session-ritual /env-dev /fire-physics /map-tiles /viewer-dev /experiment-run /contract-change /feature-branch /sanity-check")
 
 

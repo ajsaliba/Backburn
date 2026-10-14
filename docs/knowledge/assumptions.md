@@ -74,6 +74,10 @@ file shown; change it there, never in code.
 | Hot dry wind (Oct 2019-like) | 20 %: 8–12 m/s from the east, very dry | 🔴 |
 | Moisture probabilities | 0.3 / 0.4 / 0.3 | 🔴 |
 | Alarm delay (replaces dispatch delay, counted once) | 10–20 min from ignition | 🔴 team 2026-10-14 |
+| Tile bank | 60 tiles, 4 km stride, ≥ 6 km apart, central window ≥ 35 % burnable / ≥ 1 asset cell / ≤ 30 % water, ≥ 3 km from test/val tiles | 🔴 team 2026-10-14 (spacing ours) |
+| Lebanon border for the bank | hand-drawn 21-vertex polygon, ±~2 km | 🔴 ours |
+| Horsh Ehden cedar box | lat 34.295–34.325, lon 35.955–35.995, ≥ 1,400 m | 🔴 ours (approximate reserve outline) |
+| Test-set second fire | starts 0 / 10 / 20 min after the first | 🔴 ours |
 | Dip-site distance | 5–15 km (unless a real sea/reservoir is in the window) | 🔴 §5.7 |
 | Value weights | village 100 · cedar 50 · farm 20 · forest 1 · shrub 0.5 · grass 0.3 | 🔴 §5.2 |
 | Reward (single divisor) | V_norm 1,000 · C_crew 5,000 · c_fly 1 / heli-min · B_out 500 (value units) | 🔴 team 2026-10-14 (Q2) |

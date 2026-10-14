@@ -30,8 +30,10 @@
       "Read(./**/*.npz)",
       "Read(./**/*.json.gz)",
       "Read(./**/*.tif)",
-      "Edit(./data/test_set/**)",
-      "Write(./data/test_set/**)"
+      "Edit(./configs/test_set.yaml)",
+      "Write(./configs/test_set.yaml)",
+      "Edit(./configs/val_set.yaml)",
+      "Write(./configs/val_set.yaml)"
     ]
   },
   "hooks": {

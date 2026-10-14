@@ -1,0 +1,2319 @@
+# FROZEN test set v1 (2026-10-14). Do not edit; the guard hook blocks changes.
+frozen: true
+set: test
+version: 1
+created: '2026-10-14'
+generator: scripts/make_scenario_set.py --set test --seed 20261014
+note: 'Explicit scenarios. Replay: WildfireEnv(split=...).reset(seed=e[''sim_seed''],
+  options={''spec'': e}). NEVER train or tune on this set.'
+scenarios:
+- id: test_damour_test_00
+  tile: damour_test
+  window_center:
+  - 127
+  - 82
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 9.45
+  wind:
+    speed: 4.04
+    dir_deg: 96.4
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 23.22
+    bearing_deg: 217.4
+  station:
+  - 2085.0
+  - 1995.0
+  alarm_delay_min: 18
+  turnout_min:
+  - 7
+  - 10
+  - 10
+  - 6
+  - 10
+  - 10
+  dip_distance_km: 11.57
+  variation: none
+  near_asset: true
+  sim_seed: 1855040334
+- id: test_damour_test_01
+  tile: damour_test
+  window_center:
+  - 92
+  - 186
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 18.35
+  wind:
+    speed: 10.64
+    dir_deg: 43.9
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 12.69
+    bearing_deg: 65.7
+  station:
+  - 945.0
+  - 2595.0
+  alarm_delay_min: 14
+  turnout_min:
+  - 10
+  - 10
+  - 8
+  - 9
+  - 8
+  - 8
+  dip_distance_km: 7.08
+  variation: none
+  near_asset: false
+  sim_seed: 1800409894
+- id: test_damour_test_02
+  tile: damour_test
+  window_center:
+  - 93
+  - 80
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 3.87
+  wind:
+    speed: 3.84
+    dir_deg: 207.1
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 23.72
+    bearing_deg: 210.3
+  station:
+  - 1245.0
+  - 1935.0
+  alarm_delay_min: 14
+  turnout_min:
+  - 9
+  - 5
+  - 6
+  - 6
+  - 6
+  - 9
+  dip_distance_km: 13.16
+  variation: none
+  near_asset: true
+  sim_seed: 1508817513
+- id: test_damour_test_03
+  tile: damour_test
+  window_center:
+  - 106
+  - 189
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  - - 127
+    - 9
+    - 0
+  start_hour: 10.96
+  wind:
+    speed: 5.06
+    dir_deg: 197.5
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 13.57
+    bearing_deg: 324.8
+  station:
+  - 855.0
+  - 2175.0
+  alarm_delay_min: 17
+  turnout_min:
+  - 9
+  - 6
+  - 9
+  - 8
+  - 7
+  - 7
+  dip_distance_km: 9.73
+  variation: none
+  near_asset: false
+  sim_seed: 62469964
+- id: test_damour_test_04
+  tile: damour_test
+  window_center:
+  - 149
+  - 90
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  - - 83
+    - 102
+    - 10
+  start_hour: 19.33
+  wind:
+    speed: 8.93
+    dir_deg: 118.5
+  wind_shift:
+    t_min: 148
+    speed: 12.0
+    dir_deg: 199.0
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 23.48
+    bearing_deg: 98.3
+  station:
+  - 1905.0
+  - 2025.0
+  alarm_delay_min: 10
+  turnout_min:
+  - 8
+  - 6
+  - 6
+  - 6
+  - 8
+  - 8
+  dip_distance_km: 6.21
+  variation: none
+  near_asset: true
+  sim_seed: 1251563701
+- id: test_damour_test_05
+  tile: damour_test
+  window_center:
+  - 133
+  - 188
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 5.07
+  wind:
+    speed: 10.15
+    dir_deg: 71.2
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 13.18
+    bearing_deg: 143.9
+  station:
+  - 885.0
+  - 1365.0
+  alarm_delay_min: 19
+  turnout_min:
+  - 6
+  - 9
+  - 8
+  - 10
+  - 5
+  - 10
+  dip_distance_km: 6.65
+  variation: none
+  near_asset: false
+  sim_seed: 660833062
+- id: test_damour_test_06
+  tile: damour_test
+  window_center:
+  - 164
+  - 182
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 7.71
+  wind:
+    speed: 6.08
+    dir_deg: 158.1
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 17.07
+    bearing_deg: 135.6
+  station:
+  - 2145.0
+  - 3015.0
+  alarm_delay_min: 15
+  turnout_min:
+  - 9
+  - 8
+  - 9
+  - 7
+  - 9
+  - 7
+  dip_distance_km: 5.57
+  variation: none
+  near_asset: true
+  sim_seed: 1405663531
+- id: test_damour_test_07
+  tile: damour_test
+  window_center:
+  - 95
+  - 190
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 17.16
+  wind:
+    speed: 9.63
+    dir_deg: 83.0
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 18.2
+    bearing_deg: 24.0
+  station:
+  - 3135.0
+  - 1575.0
+  alarm_delay_min: 14
+  turnout_min:
+  - 6
+  - 5
+  - 8
+  - 8
+  - 9
+  - 8
+  dip_distance_km: 6.93
+  variation: none
+  near_asset: false
+  sim_seed: 57726699
+- id: test_damour_test_08
+  tile: damour_test
+  window_center:
+  - 78
+  - 124
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 1.83
+  wind:
+    speed: 11.04
+    dir_deg: 129.6
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 10.86
+    bearing_deg: 321.3
+  station:
+  - 1725.0
+  - 1395.0
+  alarm_delay_min: 11
+  turnout_min:
+  - 10
+  - 8
+  - 7
+  - 5
+  - 7
+  - 9
+  dip_distance_km: 7.44
+  variation: none
+  near_asset: true
+  sim_seed: 312718229
+- id: test_damour_test_09
+  tile: damour_test
+  window_center:
+  - 85
+  - 190
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 12.94
+  wind:
+    speed: 2.05
+    dir_deg: 247.4
+  wind_shift:
+    t_min: 205
+    speed: 2.0
+    dir_deg: 176.4
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 24.88
+    bearing_deg: 109.9
+  station:
+  - 1875.0
+  - 825.0
+  alarm_delay_min: 16
+  turnout_min:
+  - 10
+  - 5
+  - 10
+  - 6
+  - 5
+  - 10
+  dip_distance_km: 5.21
+  variation: none
+  near_asset: false
+  sim_seed: 1255313695
+- id: test_damour_test_10
+  tile: damour_test
+  window_center:
+  - 148
+  - 69
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 17.23
+  wind:
+    speed: 11.37
+    dir_deg: 52.2
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 21.34
+    bearing_deg: 1.5
+  station:
+  - 1665.0
+  - 1935.0
+  alarm_delay_min: 17
+  turnout_min:
+  - 9
+  - 6
+  - 9
+  - 8
+  - 8
+  - 5
+  dip_distance_km: 13.39
+  variation: none
+  near_asset: true
+  sim_seed: 2111606387
+- id: test_damour_test_11
+  tile: damour_test
+  window_center:
+  - 156
+  - 192
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  - - 11
+    - 31
+    - 20
+  start_hour: 1.05
+  wind:
+    speed: 7.63
+    dir_deg: 244.1
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 9.36
+    bearing_deg: 110.9
+  station:
+  - 1845.0
+  - 3255.0
+  alarm_delay_min: 11
+  turnout_min:
+  - 5
+  - 8
+  - 5
+  - 5
+  - 7
+  - 5
+  dip_distance_km: 5.8
+  variation: none
+  near_asset: false
+  sim_seed: 1586211455
+- id: test_damour_test_12
+  tile: damour_test
+  window_center:
+  - 184
+  - 181
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 14.66
+  wind:
+    speed: 3.59
+    dir_deg: 277.4
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 10.71
+    bearing_deg: 250.6
+  station:
+  - 2175.0
+  - 2415.0
+  alarm_delay_min: 14
+  turnout_min:
+  - 7
+  - 5
+  - 8
+  - 6
+  - 8
+  - 10
+  dip_distance_km: 11.6
+  variation: none
+  near_asset: true
+  sim_seed: 521760104
+- id: test_damour_test_13
+  tile: damour_test
+  window_center:
+  - 113
+  - 192
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  - - 120
+    - 57
+    - 20
+  start_hour: 17.58
+  wind:
+    speed: 2.73
+    dir_deg: 253.5
+  wind_shift:
+    t_min: 137
+    speed: 4.09
+    dir_deg: 326.9
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 12.71
+    bearing_deg: 112.5
+  station:
+  - 765.0
+  - 1965.0
+  alarm_delay_min: 15
+  turnout_min:
+  - 6
+  - 9
+  - 5
+  - 9
+  - 6
+  - 8
+  dip_distance_km: 6.3
+  variation: none
+  near_asset: false
+  sim_seed: 1704510385
+- id: test_damour_test_14
+  tile: damour_test
+  window_center:
+  - 132
+  - 170
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  - - 40
+    - 113
+    - 10
+  start_hour: 5.3
+  wind:
+    speed: 3.51
+    dir_deg: 262.0
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 9.5
+    bearing_deg: 179.0
+  station:
+  - 1425.0
+  - 1395.0
+  alarm_delay_min: 11
+  turnout_min:
+  - 5
+  - 5
+  - 5
+  - 6
+  - 7
+  - 7
+  dip_distance_km: 5.4
+  variation: none
+  near_asset: true
+  sim_seed: 219675992
+- id: test_damour_test_15
+  tile: damour_test
+  window_center:
+  - 125
+  - 191
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 7.42
+  wind:
+    speed: 7.47
+    dir_deg: 268.3
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 20.69
+    bearing_deg: 310.9
+  station:
+  - 795.0
+  - 1605.0
+  alarm_delay_min: 20
+  turnout_min:
+  - 9
+  - 10
+  - 6
+  - 10
+  - 8
+  - 9
+  dip_distance_km: 14.12
+  variation: none
+  near_asset: false
+  sim_seed: 600668217
+- id: test_damour_test_16
+  tile: damour_test
+  window_center:
+  - 128
+  - 128
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 18.35
+  wind:
+    speed: 4.49
+    dir_deg: 95.3
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 23.92
+    bearing_deg: 38.2
+  station:
+  - 1695.0
+  - 2115.0
+  alarm_delay_min: 12
+  turnout_min:
+  - 7
+  - 6
+  - 6
+  - 5
+  - 5
+  - 7
+  dip_distance_km: 10.77
+  variation: none
+  near_asset: true
+  sim_seed: 56771575
+- id: test_damour_test_17
+  tile: damour_test
+  window_center:
+  - 91
+  - 189
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  - - 38
+    - 89
+    - 0
+  start_hour: 1.13
+  wind:
+    speed: 10.8
+    dir_deg: 130.6
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 15.33
+    bearing_deg: 219.3
+  station:
+  - 3165.0
+  - 1695.0
+  alarm_delay_min: 18
+  turnout_min:
+  - 6
+  - 6
+  - 10
+  - 10
+  - 9
+  - 9
+  dip_distance_km: 14.37
+  variation: none
+  near_asset: false
+  sim_seed: 1719076332
+- id: test_damour_test_18
+  tile: damour_test
+  window_center:
+  - 142
+  - 173
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  - - 45
+    - 27
+    - 0
+  start_hour: 10.01
+  wind:
+    speed: 4.38
+    dir_deg: 262.5
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 24.79
+    bearing_deg: 54.3
+  station:
+  - 945.0
+  - 1665.0
+  alarm_delay_min: 18
+  turnout_min:
+  - 6
+  - 10
+  - 10
+  - 5
+  - 10
+  - 6
+  dip_distance_km: 13.92
+  variation: none
+  near_asset: true
+  sim_seed: 1917451277
+- id: test_damour_test_19
+  tile: damour_test
+  window_center:
+  - 129
+  - 190
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 17.96
+  wind:
+    speed: 7.26
+    dir_deg: 280.4
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 9.9
+    bearing_deg: 65.2
+  station:
+  - 825.0
+  - 1485.0
+  alarm_delay_min: 16
+  turnout_min:
+  - 6
+  - 6
+  - 7
+  - 8
+  - 10
+  - 7
+  dip_distance_km: 7.17
+  variation: none
+  near_asset: false
+  sim_seed: 259699110
+- id: test_damour_test_20
+  tile: damour_test
+  window_center:
+  - 147
+  - 121
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 3.77
+  wind:
+    speed: 2.62
+    dir_deg: 256.0
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 8.92
+    bearing_deg: 305.0
+  station:
+  - 1725.0
+  - 1875.0
+  alarm_delay_min: 13
+  turnout_min:
+  - 8
+  - 10
+  - 5
+  - 9
+  - 8
+  - 7
+  dip_distance_km: 7.13
+  variation: none
+  near_asset: true
+  sim_seed: 1356980803
+- id: test_damour_test_21
+  tile: damour_test
+  window_center:
+  - 107
+  - 187
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 9.25
+  wind:
+    speed: 7.39
+    dir_deg: 108.2
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 20.39
+    bearing_deg: 95.8
+  station:
+  - 915.0
+  - 2145.0
+  alarm_delay_min: 20
+  turnout_min:
+  - 10
+  - 6
+  - 8
+  - 9
+  - 8
+  - 9
+  dip_distance_km: 7.8
+  variation: none
+  near_asset: false
+  sim_seed: 1227553584
+- id: test_damour_test_22
+  tile: damour_test
+  window_center:
+  - 110
+  - 72
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 16.95
+  wind:
+    speed: 10.38
+    dir_deg: 137.8
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 22.4
+    bearing_deg: 218.6
+  station:
+  - 1455.0
+  - 2055.0
+  alarm_delay_min: 10
+  turnout_min:
+  - 6
+  - 8
+  - 9
+  - 9
+  - 5
+  - 9
+  dip_distance_km: 7.88
+  variation: none
+  near_asset: true
+  sim_seed: 1157897440
+- id: test_damour_test_23
+  tile: damour_test
+  window_center:
+  - 97
+  - 186
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 23.69
+  wind:
+    speed: 7.53
+    dir_deg: 195.8
+  wind_shift:
+    t_min: 172
+    speed: 4.64
+    dir_deg: 82.0
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 20.51
+    bearing_deg: 111.0
+  station:
+  - 945.0
+  - 2445.0
+  alarm_delay_min: 20
+  turnout_min:
+  - 6
+  - 7
+  - 5
+  - 8
+  - 9
+  - 8
+  dip_distance_km: 14.49
+  variation: none
+  near_asset: false
+  sim_seed: 2119362427
+- id: test_damour_test_24
+  tile: damour_test
+  window_center:
+  - 130
+  - 169
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  - - 116
+    - 82
+    - 0
+  start_hour: 14.89
+  wind:
+    speed: 3.81
+    dir_deg: 227.0
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 22.4
+    bearing_deg: 187.5
+  station:
+  - 1455.0
+  - 1455.0
+  alarm_delay_min: 14
+  turnout_min:
+  - 7
+  - 8
+  - 10
+  - 8
+  - 7
+  - 7
+  dip_distance_km: 9.21
+  variation: none
+  near_asset: true
+  sim_seed: 911782964
+- id: test_damour_test_25
+  tile: damour_test
+  window_center:
+  - 105
+  - 192
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  - - 99
+    - 110
+    - 0
+  start_hour: 19.47
+  wind:
+    speed: 11.08
+    dir_deg: 83.6
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 8.49
+    bearing_deg: 250.7
+  station:
+  - 765.0
+  - 2205.0
+  alarm_delay_min: 14
+  turnout_min:
+  - 9
+  - 5
+  - 6
+  - 10
+  - 6
+  - 10
+  dip_distance_km: 10.42
+  variation: none
+  near_asset: false
+  sim_seed: 60391869
+- id: test_damour_test_26
+  tile: damour_test
+  window_center:
+  - 72
+  - 107
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 1.39
+  wind:
+    speed: 10.59
+    dir_deg: 66.4
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 11.92
+    bearing_deg: 331.8
+  station:
+  - 1965.0
+  - 1605.0
+  alarm_delay_min: 12
+  turnout_min:
+  - 7
+  - 6
+  - 9
+  - 10
+  - 7
+  - 9
+  dip_distance_km: 14.56
+  variation: none
+  near_asset: true
+  sim_seed: 1926409001
+- id: test_damour_test_27
+  tile: damour_test
+  window_center:
+  - 105
+  - 192
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 11.82
+  wind:
+    speed: 8.5
+    dir_deg: 69.3
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 14.57
+    bearing_deg: 118.3
+  station:
+  - 765.0
+  - 2205.0
+  alarm_delay_min: 10
+  turnout_min:
+  - 8
+  - 7
+  - 7
+  - 8
+  - 7
+  - 7
+  dip_distance_km: 6.78
+  variation: none
+  near_asset: false
+  sim_seed: 301804963
+- id: test_damour_test_28
+  tile: damour_test
+  window_center:
+  - 189
+  - 174
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 17.65
+  wind:
+    speed: 7.59
+    dir_deg: 201.2
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 21.14
+    bearing_deg: 243.5
+  station:
+  - 2385.0
+  - 2265.0
+  alarm_delay_min: 10
+  turnout_min:
+  - 7
+  - 9
+  - 7
+  - 7
+  - 5
+  - 5
+  dip_distance_km: 11.04
+  variation: none
+  near_asset: true
+  sim_seed: 945799839
+- id: test_damour_test_29
+  tile: damour_test
+  window_center:
+  - 118
+  - 191
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  - - 107
+    - 55
+    - 20
+  start_hour: 4.5
+  wind:
+    speed: 6.58
+    dir_deg: 112.2
+  wind_shift:
+    t_min: 61
+    speed: 2.0
+    dir_deg: 350.0
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 24.51
+    bearing_deg: 303.7
+  station:
+  - 795.0
+  - 1815.0
+  alarm_delay_min: 12
+  turnout_min:
+  - 7
+  - 8
+  - 5
+  - 10
+  - 5
+  - 9
+  dip_distance_km: 5.83
+  variation: none
+  near_asset: false
+  sim_seed: 425118869
+- id: test_horsh_ehden_test_00
+  tile: horsh_ehden_test
+  window_center:
+  - 169
+  - 91
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  - - 79
+    - 25
+    - 10
+  start_hour: 10.45
+  wind:
+    speed: 7.06
+    dir_deg: 269.8
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 18.38
+    bearing_deg: 124.9
+  station:
+  - 2325.0
+  - 1485.0
+  alarm_delay_min: 10
+  turnout_min:
+  - 7
+  - 7
+  - 8
+  - 6
+  - 7
+  - 5
+  dip_distance_km: 14.72
+  variation: none
+  near_asset: true
+  sim_seed: 1980831138
+- id: test_horsh_ehden_test_01
+  tile: horsh_ehden_test
+  window_center:
+  - 111
+  - 158
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  - - 36
+    - 105
+    - 0
+  start_hour: 16.45
+  wind:
+    speed: 11.07
+    dir_deg: 232.5
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 8.97
+    bearing_deg: 285.5
+  station:
+  - 585.0
+  - 1575.0
+  alarm_delay_min: 15
+  turnout_min:
+  - 9
+  - 5
+  - 7
+  - 5
+  - 7
+  - 9
+  dip_distance_km: 13.03
+  variation: none
+  near_asset: false
+  sim_seed: 1251831879
+- id: test_horsh_ehden_test_02
+  tile: horsh_ehden_test
+  window_center:
+  - 192
+  - 138
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  - - 16
+    - 73
+    - 10
+  start_hour: 23.38
+  wind:
+    speed: 11.31
+    dir_deg: 84.4
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 10.05
+    bearing_deg: 82.9
+  station:
+  - 1635.0
+  - 2805.0
+  alarm_delay_min: 17
+  turnout_min:
+  - 6
+  - 10
+  - 10
+  - 8
+  - 6
+  - 5
+  dip_distance_km: 7.65
+  variation: none
+  near_asset: true
+  sim_seed: 220561368
+- id: test_horsh_ehden_test_03
+  tile: horsh_ehden_test
+  window_center:
+  - 172
+  - 153
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 15.43
+  wind:
+    speed: 7.73
+    dir_deg: 125.0
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 23.08
+    bearing_deg: 100.3
+  station:
+  - 465.0
+  - 1395.0
+  alarm_delay_min: 18
+  turnout_min:
+  - 9
+  - 7
+  - 5
+  - 6
+  - 10
+  - 10
+  dip_distance_km: 14.53
+  variation: none
+  near_asset: false
+  sim_seed: 2004099939
+- id: test_horsh_ehden_test_04
+  tile: horsh_ehden_test
+  window_center:
+  - 104
+  - 143
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 17.83
+  wind:
+    speed: 4.49
+    dir_deg: 266.5
+  wind_shift:
+    t_min: 114
+    speed: 6.09
+    dir_deg: 167.0
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 9.98
+    bearing_deg: 153.3
+  station:
+  - 1035.0
+  - 1785.0
+  alarm_delay_min: 17
+  turnout_min:
+  - 6
+  - 5
+  - 7
+  - 9
+  - 5
+  - 7
+  dip_distance_km: 14.29
+  variation: none
+  near_asset: true
+  sim_seed: 960865260
+- id: test_horsh_ehden_test_05
+  tile: horsh_ehden_test
+  window_center:
+  - 136
+  - 181
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 1.51
+  wind:
+    speed: 10.99
+    dir_deg: 75.8
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 22.62
+    bearing_deg: 100.9
+  station:
+  - -105.0
+  - 825.0
+  alarm_delay_min: 18
+  turnout_min:
+  - 10
+  - 7
+  - 7
+  - 9
+  - 6
+  - 9
+  dip_distance_km: 14.64
+  variation: none
+  near_asset: false
+  sim_seed: 56136850
+- id: test_horsh_ehden_test_06
+  tile: horsh_ehden_test
+  window_center:
+  - 109
+  - 93
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 10.36
+  wind:
+    speed: 5.57
+    dir_deg: 126.6
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 8.79
+    bearing_deg: 70.0
+  station:
+  - 2055.0
+  - 1965.0
+  alarm_delay_min: 14
+  turnout_min:
+  - 6
+  - 6
+  - 8
+  - 6
+  - 6
+  - 10
+  dip_distance_km: 11.84
+  variation: none
+  near_asset: true
+  sim_seed: 1998583746
+- id: test_horsh_ehden_test_07
+  tile: horsh_ehden_test
+  window_center:
+  - 109
+  - 182
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  - - 55
+    - 97
+    - 0
+  start_hour: 16.06
+  wind:
+    speed: 3.85
+    dir_deg: 283.0
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 13.34
+    bearing_deg: 51.2
+  station:
+  - 3495.0
+  - 765.0
+  alarm_delay_min: 19
+  turnout_min:
+  - 5
+  - 6
+  - 7
+  - 8
+  - 7
+  - 7
+  dip_distance_km: 7.33
+  variation: none
+  near_asset: false
+  sim_seed: 1493084399
+- id: test_horsh_ehden_test_08
+  tile: horsh_ehden_test
+  window_center:
+  - 173
+  - 115
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 22.03
+  wind:
+    speed: 9.98
+    dir_deg: 91.3
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 8.69
+    bearing_deg: 167.1
+  station:
+  - 1605.0
+  - 1365.0
+  alarm_delay_min: 11
+  turnout_min:
+  - 6
+  - 7
+  - 7
+  - 5
+  - 9
+  - 8
+  dip_distance_km: 14.73
+  variation: none
+  near_asset: true
+  sim_seed: 1803202292
+- id: test_horsh_ehden_test_09
+  tile: horsh_ehden_test
+  window_center:
+  - 118
+  - 181
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 15.21
+  wind:
+    speed: 8.69
+    dir_deg: 276.5
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 22.61
+    bearing_deg: 200.9
+  station:
+  - -105.0
+  - 1365.0
+  alarm_delay_min: 19
+  turnout_min:
+  - 10
+  - 5
+  - 6
+  - 8
+  - 10
+  - 7
+  dip_distance_km: 7.42
+  variation: none
+  near_asset: false
+  sim_seed: 1204990071
+- id: test_horsh_ehden_test_10
+  tile: horsh_ehden_test
+  window_center:
+  - 89
+  - 136
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  - - 26
+    - 55
+    - 0
+  start_hour: 16.97
+  wind:
+    speed: 2.02
+    dir_deg: 247.4
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 14.95
+    bearing_deg: 273.4
+  station:
+  - 1245.0
+  - 2235.0
+  alarm_delay_min: 11
+  turnout_min:
+  - 9
+  - 9
+  - 5
+  - 6
+  - 8
+  - 8
+  dip_distance_km: 13.15
+  variation: none
+  near_asset: true
+  sim_seed: 1151856290
+- id: test_horsh_ehden_test_11
+  tile: horsh_ehden_test
+  window_center:
+  - 87
+  - 152
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 1.03
+  wind:
+    speed: 11.44
+    dir_deg: 91.4
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 15.34
+    bearing_deg: 124.9
+  station:
+  - 765.0
+  - 2295.0
+  alarm_delay_min: 12
+  turnout_min:
+  - 6
+  - 6
+  - 5
+  - 7
+  - 5
+  - 8
+  dip_distance_km: 6.74
+  variation: none
+  near_asset: false
+  sim_seed: 1704618044
+- id: test_horsh_ehden_test_12
+  tile: horsh_ehden_test
+  window_center:
+  - 85
+  - 118
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  - - 57
+    - 127
+    - 0
+  start_hour: 15.79
+  wind:
+    speed: 4.43
+    dir_deg: 215.0
+  wind_shift:
+    t_min: 134
+    speed: 2.32
+    dir_deg: 333.6
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 18.5
+    bearing_deg: 189.7
+  station:
+  - 1785.0
+  - 2355.0
+  alarm_delay_min: 14
+  turnout_min:
+  - 5
+  - 5
+  - 5
+  - 8
+  - 7
+  - 8
+  dip_distance_km: 14.21
+  variation: none
+  near_asset: true
+  sim_seed: 607797472
+- id: test_horsh_ehden_test_13
+  tile: horsh_ehden_test
+  window_center:
+  - 140
+  - 162
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  - - 85
+    - 49
+    - 20
+  start_hour: 16.61
+  wind:
+    speed: 3.83
+    dir_deg: 271.3
+  wind_shift:
+    t_min: 177
+    speed: 2.96
+    dir_deg: 161.3
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 12.41
+    bearing_deg: 130.7
+  station:
+  - 195.0
+  - 2355.0
+  alarm_delay_min: 18
+  turnout_min:
+  - 6
+  - 7
+  - 10
+  - 8
+  - 6
+  - 8
+  dip_distance_km: 9.11
+  variation: none
+  near_asset: false
+  sim_seed: 155358399
+- id: test_horsh_ehden_test_14
+  tile: horsh_ehden_test
+  window_center:
+  - 78
+  - 126
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  - - 83
+    - 10
+    - 20
+  start_hour: 19.57
+  wind:
+    speed: 8.8
+    dir_deg: 270.1
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 19.99
+    bearing_deg: 124.6
+  station:
+  - 1545.0
+  - 2565.0
+  alarm_delay_min: 13
+  turnout_min:
+  - 9
+  - 5
+  - 10
+  - 8
+  - 5
+  - 8
+  dip_distance_km: 8.56
+  variation: none
+  near_asset: true
+  sim_seed: 767968498
+- id: test_horsh_ehden_test_15
+  tile: horsh_ehden_test
+  window_center:
+  - 91
+  - 171
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  - - 108
+    - 15
+    - 20
+  start_hour: 8.26
+  wind:
+    speed: 8.4
+    dir_deg: 108.9
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 17.56
+    bearing_deg: 51.4
+  station:
+  - 195.0
+  - 2175.0
+  alarm_delay_min: 11
+  turnout_min:
+  - 6
+  - 7
+  - 5
+  - 9
+  - 5
+  - 7
+  dip_distance_km: 7.45
+  variation: none
+  near_asset: false
+  sim_seed: 1049960219
+- id: test_horsh_ehden_test_16
+  tile: horsh_ehden_test
+  window_center:
+  - 127
+  - 74
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 18.71
+  wind:
+    speed: 5.91
+    dir_deg: 101.8
+  wind_shift:
+    t_min: 211
+    speed: 4.58
+    dir_deg: 152.5
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 23.34
+    bearing_deg: 332.9
+  station:
+  - 2505.0
+  - 1695.0
+  alarm_delay_min: 12
+  turnout_min:
+  - 8
+  - 5
+  - 9
+  - 7
+  - 5
+  - 10
+  dip_distance_km: 8.51
+  variation: none
+  near_asset: true
+  sim_seed: 1164114889
+- id: test_horsh_ehden_test_17
+  tile: horsh_ehden_test
+  window_center:
+  - 84
+  - 178
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 21.98
+  wind:
+    speed: 3.71
+    dir_deg: 66.9
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 10.8
+    bearing_deg: 84.4
+  station:
+  - 3615.0
+  - 1515.0
+  alarm_delay_min: 17
+  turnout_min:
+  - 8
+  - 8
+  - 8
+  - 5
+  - 8
+  - 8
+  dip_distance_km: 10.36
+  variation: none
+  near_asset: false
+  sim_seed: 317314513
+- id: test_horsh_ehden_test_18
+  tile: horsh_ehden_test
+  window_center:
+  - 98
+  - 91
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 12.14
+  wind:
+    speed: 9.82
+    dir_deg: 293.4
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 23.01
+    bearing_deg: 264.2
+  station:
+  - 1785.0
+  - 2265.0
+  alarm_delay_min: 16
+  turnout_min:
+  - 9
+  - 6
+  - 8
+  - 9
+  - 7
+  - 9
+  dip_distance_km: 5.55
+  variation: none
+  near_asset: true
+  sim_seed: 918541868
+- id: test_horsh_ehden_test_19
+  tile: horsh_ehden_test
+  window_center:
+  - 130
+  - 152
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 16.14
+  wind:
+    speed: 8.63
+    dir_deg: 72.5
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 14.18
+    bearing_deg: 152.5
+  station:
+  - 765.0
+  - 1005.0
+  alarm_delay_min: 12
+  turnout_min:
+  - 5
+  - 10
+  - 9
+  - 5
+  - 6
+  - 10
+  dip_distance_km: 5.84
+  variation: none
+  near_asset: false
+  sim_seed: 1727445076
+- id: test_horsh_ehden_test_20
+  tile: horsh_ehden_test
+  window_center:
+  - 70
+  - 137
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 21.43
+  wind:
+    speed: 11.9
+    dir_deg: 271.5
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 16.31
+    bearing_deg: 40.6
+  station:
+  - 1215.0
+  - 2805.0
+  alarm_delay_min: 10
+  turnout_min:
+  - 5
+  - 7
+  - 7
+  - 8
+  - 8
+  - 5
+  dip_distance_km: 13.2
+  variation: none
+  near_asset: true
+  sim_seed: 320222801
+- id: test_horsh_ehden_test_21
+  tile: horsh_ehden_test
+  window_center:
+  - 93
+  - 179
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 11.87
+  wind:
+    speed: 4.71
+    dir_deg: 79.5
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 11.04
+    bearing_deg: 255.1
+  station:
+  - 3585.0
+  - 1245.0
+  alarm_delay_min: 20
+  turnout_min:
+  - 9
+  - 9
+  - 10
+  - 6
+  - 5
+  - 6
+  dip_distance_km: 6.71
+  variation: none
+  near_asset: false
+  sim_seed: 1713844340
+- id: test_horsh_ehden_test_22
+  tile: horsh_ehden_test
+  window_center:
+  - 178
+  - 73
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 16.25
+  wind:
+    speed: 2.24
+    dir_deg: 86.7
+  wind_shift:
+    t_min: 269
+    speed: 2.0
+    dir_deg: 319.9
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 15.58
+    bearing_deg: 238.1
+  station:
+  - 2025.0
+  - 2205.0
+  alarm_delay_min: 16
+  turnout_min:
+  - 6
+  - 10
+  - 5
+  - 8
+  - 9
+  - 7
+  dip_distance_km: 6.89
+  variation: none
+  near_asset: true
+  sim_seed: 1445402599
+- id: test_horsh_ehden_test_23
+  tile: horsh_ehden_test
+  window_center:
+  - 139
+  - 151
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 1.86
+  wind:
+    speed: 6.11
+    dir_deg: 288.3
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 17.95
+    bearing_deg: 346.4
+  station:
+  - 525.0
+  - 2385.0
+  alarm_delay_min: 16
+  turnout_min:
+  - 8
+  - 7
+  - 8
+  - 5
+  - 8
+  - 5
+  dip_distance_km: 14.93
+  variation: none
+  near_asset: false
+  sim_seed: 312736659
+- id: test_horsh_ehden_test_24
+  tile: horsh_ehden_test
+  window_center:
+  - 173
+  - 185
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 15.53
+  wind:
+    speed: 10.12
+    dir_deg: 108.6
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 22.58
+    bearing_deg: 231.6
+  station:
+  - 1065.0
+  - 3555.0
+  alarm_delay_min: 14
+  turnout_min:
+  - 10
+  - 10
+  - 8
+  - 7
+  - 10
+  - 7
+  dip_distance_km: 13.23
+  variation: none
+  near_asset: true
+  sim_seed: 16742191
+- id: test_horsh_ehden_test_25
+  tile: horsh_ehden_test
+  window_center:
+  - 139
+  - 176
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 18.2
+  wind:
+    speed: 9.93
+    dir_deg: 235.3
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 10.05
+    bearing_deg: 194.9
+  station:
+  - -225.0
+  - 2385.0
+  alarm_delay_min: 18
+  turnout_min:
+  - 9
+  - 5
+  - 6
+  - 6
+  - 9
+  - 9
+  dip_distance_km: 10.6
+  variation: none
+  near_asset: false
+  sim_seed: 1803203264
+- id: test_horsh_ehden_test_26
+  tile: horsh_ehden_test
+  window_center:
+  - 141
+  - 87
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 4.49
+  wind:
+    speed: 8.4
+    dir_deg: 82.5
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 17.58
+    bearing_deg: 98.8
+  station:
+  - 2445.0
+  - 2325.0
+  alarm_delay_min: 18
+  turnout_min:
+  - 8
+  - 5
+  - 6
+  - 5
+  - 6
+  - 10
+  dip_distance_km: 14.4
+  variation: none
+  near_asset: true
+  sim_seed: 610071718
+- id: test_horsh_ehden_test_27
+  tile: horsh_ehden_test
+  window_center:
+  - 84
+  - 161
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 7.65
+  wind:
+    speed: 6.62
+    dir_deg: 35.1
+  wind_shift: null
+  moisture: very_dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 10.31
+    bearing_deg: 299.5
+  station:
+  - 495.0
+  - 2385.0
+  alarm_delay_min: 10
+  turnout_min:
+  - 7
+  - 8
+  - 10
+  - 6
+  - 9
+  - 6
+  dip_distance_km: 12.52
+  variation: none
+  near_asset: false
+  sim_seed: 83899800
+- id: test_horsh_ehden_test_28
+  tile: horsh_ehden_test
+  window_center:
+  - 177
+  - 87
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 16.48
+  wind:
+    speed: 10.56
+    dir_deg: 256.7
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 14.58
+    bearing_deg: 123.8
+  station:
+  - 1605.0
+  - 2235.0
+  alarm_delay_min: 11
+  turnout_min:
+  - 9
+  - 8
+  - 5
+  - 8
+  - 10
+  - 10
+  dip_distance_km: 11.69
+  variation: none
+  near_asset: true
+  sim_seed: 503080467
+- id: test_horsh_ehden_test_29
+  tile: horsh_ehden_test
+  window_center:
+  - 81
+  - 183
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  - - 116
+    - 40
+    - 20
+  start_hour: 1.25
+  wind:
+    speed: 4.18
+    dir_deg: 274.0
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 24.3
+    bearing_deg: 168.8
+  station:
+  - 3465.0
+  - 1605.0
+  alarm_delay_min: 16
+  turnout_min:
+  - 9
+  - 8
+  - 6
+  - 5
+  - 9
+  - 5
+  dip_distance_km: 8.96
+  variation: none
+  near_asset: false
+  sim_seed: 875619480

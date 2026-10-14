@@ -3,7 +3,8 @@
 Reads the hook JSON from stdin and answers with a JSON decision on stdout.
 1. Deny reading big/binary/generated files (rasters, .npz, episode .json.gz,
    checkpoints, node_modules) - they waste context. Suggest the inspect script.
-2. Deny any edit inside data/test_set/ once data/test_set/FROZEN exists.
+2. Deny any edit of the frozen evaluation sets configs/test_set.yaml and configs/val_set.yaml
+   (frozen 2026-10-14, git tag test-set-v1; PROJECT.md §7).
 3. Ask the human before editing the contract files (src/contract.py,
    web/src/contract.ts) - contract v1 is frozen (PROJECT.md §5, §10, §16).
 Stdlib only.
@@ -33,6 +34,11 @@ HEAVY_PATTERNS = [
     r"(^|/)web/public/data/.+\.json$",
 ]
 CONTRACT_FILES = ("src/contract.py", "web/src/contract.ts")
+FROZEN_SETS = ("configs/test_set.yaml", "configs/val_set.yaml")
+FROZEN_MSG = (
+    "The test and validation sets are FROZEN (configs/test_set.yaml, configs/val_set.yaml, tag test-set-v1; "
+    "PROJECT.md §7, CLAUDE.md rule 2). Never edit them; make a new versioned set if the team decides so."
+)
 INSPECT_HINT = (
     "This file is large/binary and would waste context. Summarize it instead: "
     "`uv run python scripts/inspect_artifact.py <path>` prints shapes, keys and stats."
@@ -74,8 +80,8 @@ def main() -> None:
         decide("deny", INSPECT_HINT)
 
     if tool in ("Edit", "Write", "MultiEdit", "NotebookEdit") and path:
-        if path.startswith("data/test_set/") and (ROOT / "data/test_set/FROZEN").exists():
-            decide("deny", "The test set is frozen (PROJECT.md §7, CLAUDE.md rule 2). Never edit it.")
+        if path in FROZEN_SETS and (ROOT / path).exists():
+            decide("deny", FROZEN_MSG)
         if path in CONTRACT_FILES and (ROOT / path).exists():  # first creation is not a change
             decide("ask", "Contract v1 is FROZEN. Editing it needs: both sides (contract.py + contract.ts), "
                           "CONTRACT_VERSION + 1, and a PROJECT.md §16 decision-log row. See /contract-change.")
@@ -84,8 +90,12 @@ def main() -> None:
         cmd = tool_input.get("command", "")
         if re.search(r"\b(cat|type|head|tail|less|more)\b[^|;&]*\.(npz|npy|tif|tiff|json\.gz|zip|pt)\b", cmd):
             decide("deny", INSPECT_HINT)
-        if re.search(r"(>|rm|mv|cp)\s+[^|;&]*data/test_set/", cmd) and (ROOT / "data/test_set/FROZEN").exists():
-            decide("deny", "The test set is frozen. Never modify data/test_set/.")
+        # Writes aimed at a frozen set on ONE command line: redirect, rm/mv/cp/truncate, or sed -i.
+        # (git add / commit / show only read them, so they stay allowed. A regex can't parse shell quoting,
+        #  so a quoted message that mentions a write command next to a frozen path is also denied: rephrase it.)
+        writes = r"(>>?\s*|\b(rm|mv|cp|truncate)\b[^|;&\n]*\s|\bsed\s+-i\b[^|;&\n]*\s)"
+        if re.search(writes + r"\S*configs/(test|val)_set\.yaml", cmd):
+            decide("deny", FROZEN_MSG)
     sys.exit(0)
 
 

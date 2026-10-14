@@ -7,6 +7,8 @@ experiment folder, and need no extra class to explain. Access is `cfg["units"]["
 from __future__ import annotations
 
 import copy
+import hashlib
+import json
 from pathlib import Path
 from typing import Any
 
@@ -14,7 +16,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_DIR = ROOT / "configs"
-SECTIONS = ["fire", "units", "scenario", "reward", "tiles"]
+SECTIONS = ["fire", "units", "scenario", "reward", "tiles", "tile_bank", "sim"]
+# Sections that define the simulator; their hash identifies a sim version (configs/sim.yaml).
+SIM_SECTIONS = ["fire", "units", "scenario", "reward", "tiles"]
 
 
 def deep_merge(base: dict, override: dict) -> dict:
@@ -38,3 +42,13 @@ def load_config(overrides: dict[str, Any] | None = None, config_dir: Path = CONF
         with open(config_dir / f"{section}.yaml", encoding="utf-8") as fh:
             cfg[section] = yaml.safe_load(fh)
     return deep_merge(cfg, overrides or {})
+
+
+def config_hash(cfg: dict) -> str:
+    """Short SHA-256 of the simulator-defining config sections (fire, units, scenario, reward, tiles).
+
+    Recorded with sim_version in every episode header and experiment folder: if two results have the same
+    sim_version but different hashes, someone changed a number without bumping the version.
+    """
+    blob = json.dumps({k: cfg[k] for k in SIM_SECTIONS}, sort_keys=True, default=str)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:12]

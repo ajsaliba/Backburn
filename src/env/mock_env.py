@@ -2,7 +2,7 @@
 
 For Person B to develop baselines, evaluation and the server without waiting for the engine:
 a blob of fire grows randomly, units teleport to their ordered sectors, and the reward uses the
-real formula. Obs/action/info shapes are identical to the contract.
+real formula (src/env/reward.py with configs/reward.yaml). Obs/action/info shapes are identical to the contract.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ import numpy as np
 from gymnasium import spaces
 from scipy.ndimage import binary_dilation
 
+from src.config import load_config
 from src.contract import (
     CELL_AREA_HA,
     EPISODE_MAX_DECISIONS,
@@ -23,6 +24,7 @@ from src.contract import (
     sector_center_m,
     vec_size,
 )
+from src.env.reward import decision_reward
 
 
 class MockWildfireEnv(gym.Env):
@@ -38,6 +40,7 @@ class MockWildfireEnv(gym.Env):
             }
         )
         self.action_space = spaces.MultiDiscrete(action_nvec(self.fleet))
+        self.reward_cfg = load_config()["reward"]
 
     def reset(self, *, seed=None, options=None):
         super().reset(seed=seed)
@@ -65,9 +68,10 @@ class MockWildfireEnv(gym.Env):
         lost = float(self.value[newly_burned].sum())
         terminated = not self.burning.any()
         truncated = self.k >= EPISODE_MAX_DECISIONS
+        reward, _ = decision_reward(lost, 0.0, 0, terminated, self.reward_cfg)
         return (
             self._obs(),
-            -lost / 10.0 + (5.0 if terminated else 0.0),
+            reward,
             terminated,
             truncated,
             self._info(lost),

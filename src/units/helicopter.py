@@ -112,12 +112,13 @@ class Helicopter(Unit):
         land_x = aim_x + east * drift + ctx.rng.normal(0.0, sigma)
         land_y = aim_y - north * drift + ctx.rng.normal(0.0, sigma)
         n_cells = max(1, int(round(self.water_L / self.cfg["coverage_L_per_m2"] / CELL_SIZE_M**2)))
+        # D4: only part of the drop reaches the fuel (drift, canopy interception) — effective litres.
+        effective_per_cell = self.water_L * self.cfg["delivery_efficiency"] / n_cells
         lr, lc = cell_of(land_x, land_y)
-        wetted = 0
         for dr, dc in [(0, 0), (0, 1), (1, 0), (0, -1), (-1, 0)][:n_cells]:
             r, c = lr + dr, lc + dc
-            if 0 <= r < ctx.fire.h and 0 <= c < ctx.fire.w and ctx.fire.apply_water(r, c):
-                wetted += 1
+            if 0 <= r < ctx.fire.h and 0 <= c < ctx.fire.w:
+                ctx.fire.apply_water(r, c, litres=effective_per_cell)
         ctx.events.append(
             {
                 "type": "drop",

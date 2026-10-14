@@ -38,7 +38,13 @@ class Drone(Unit):
         return int(DroneMode.RETURN)
 
     def fuel_fraction(self) -> float:
+        """Battery left, 0–1."""
         return self.battery_min / self.cfg["endurance_min"]
+
+    def available(self, t_min: float) -> bool:
+        """Disabled drones (v1: `drone.enabled: false`) are never available: their slot stays in the
+        contract's obs/action but is masked, shows available = 0 and is not drawn in channel 12."""
+        return bool(self.cfg["enabled"]) and super().available(t_min)
 
     def set_order(self, sector: int, mode: int) -> None:
         super().set_order(sector, mode)

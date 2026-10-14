@@ -13,7 +13,7 @@ landcover:
   20: {name: shrubland, fuel: FM4,  value_class: shrub,  canopy: 0.15}
   30: {name: grassland, fuel: FM1,  value_class: grass,  canopy: 0.0}
   40: {name: cropland,  fuel: FM1,  value_class: farm,   canopy: 0.05}
-  50: {name: built-up,  fuel: FM9,  value_class: village, canopy: 0.1}   # burnable gardens, see implementation-decisions.md
+  50: {name: built-up,  fuel: FM8,  value_class: village, canopy: 0.1}   # burnable, LOW spread (D6; FM8 since 2026-10-14)
   60: {name: bare,      fuel: null, value_class: null,   canopy: 0.0}
   70: {name: snow,      fuel: null, value_class: null,   canopy: 0.0}
   80: {name: water,     fuel: null, value_class: null,   canopy: 0.0}

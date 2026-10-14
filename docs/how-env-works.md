@@ -30,7 +30,7 @@ Earliest arrival time of the fire at every cell = shortest path where crossing t
 cells at once; `threat = 1 − minutes / 360`. Units (helicopter targeting) and the commander both use it.
 
 ## Reward — `reward.py`
-`r = −Δvalue_lost/10 − 0.001·Δflight_min − 10·Δcrews_caught + 5·[fire out]`; the per-term breakdown is in
+`r = −(Δvalue_lost + 5000·Δcrews_caught + 1·Δflight_min − 500·[fire out]) / 1000` (single divisor, all in value units, §5.6); the per-term breakdown is in
 `info["reward_terms"]`. Value is counted when a cell becomes BURNED (a cell put out by water is not lost).
 
 ## Masks — `WildfireEnv.action_masks()`

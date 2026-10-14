@@ -75,7 +75,9 @@ class FireGrid:
         spot_source: np.ndarray,
         fire_cfg: dict,
         rng: np.random.Generator,
+        extinguish_L: np.ndarray | None = None,
     ):
+        """`extinguish_L`: effective litres that put out a burning cell (D4); None = any water does."""
         self.h, self.w = burnable.shape
         self.cfg = fire_cfg
         self.rng = rng
@@ -84,6 +86,14 @@ class FireGrid:
         self.spot_source = spot_source.astype(bool)  # fuel categories that can throw embers
         self.burn_age = np.zeros((self.h, self.w), dtype=np.float32)  # minutes since the cell ignited
         self.wet_left = np.zeros((self.h, self.w), dtype=np.float32)
+        self.extinguish_L = (
+            np.zeros((self.h, self.w), dtype=np.float32)
+            if extinguish_L is None
+            else extinguish_L.astype(np.float32)
+        )
+        self.water_applied = np.zeros(
+            (self.h, self.w), dtype=np.float32
+        )  # effective litres on a burning cell
         self.edge_progress = np.zeros((8, self.h, self.w), dtype=np.float32)  # per incoming direction, 0..1
         self.lead = np.zeros((self.h, self.w), dtype=np.float32)  # minutes already burning when lit
         self.ros = np.zeros((8, self.h, self.w), dtype=np.float32)
@@ -132,15 +142,30 @@ class FireGrid:
         rows, cols = rows[ok], cols[ok]
         self.state[rows, cols] = BURNING
         self.burn_age[rows, cols] = 0.0
+        self.water_applied[rows, cols] = 0.0
         self._reset_progress(rows, cols)
         self.lead[rows, cols] = 0.0
         return rows * self.w + cols
 
-    def apply_water(self, row: int, col: int, minutes: float | None = None) -> bool:
-        """Wet one cell: UNBURNED → WET, BURNING → WET (extinguished, if enabled). True if wetted."""
+    def apply_water(
+        self, row: int, col: int, minutes: float | None = None, litres: float | None = None
+    ) -> bool:
+        """Put water on one cell. Returns True if the cell is WET afterwards.
+
+        UNBURNED / WET → WET (any amount pre-wets fuel). BURNING → water adds to `water_applied`
+        (effective litres, D4); the cell goes out (→ WET) once that reaches its `extinguish_L`.
+        `litres=None` means "enough" (old behaviour, used by fire-only tests).
+        """
         state = self.state[row, col]
         wet_min = self.cfg["wet"]["duration_min"] if minutes is None else minutes
-        if state == UNBURNED or state == WET or (state == BURNING and self.cfg["wet"]["extinguish_burning"]):
+        if state == BURNING:
+            if not self.cfg["wet"]["extinguish_burning"]:
+                return False
+            self.water_applied[row, col] += np.inf if litres is None else litres
+            if self.water_applied[row, col] < self.extinguish_L[row, col]:
+                return False  # not enough water yet: still burning, the water is remembered
+        if state in (UNBURNED, WET, BURNING):
+            self.water_applied[row, col] = 0.0
             self.state[row, col] = WET
             self.wet_left[row, col] = max(self.wet_left[row, col], wet_min)
             self.burn_age[row, col] = 0.0

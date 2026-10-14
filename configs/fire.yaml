@@ -163,7 +163,11 @@ crown:                        # crown-fire proxy (Rothermel 1991), accepted 2026
 
 wet:
   duration_min: 30            # k: a WET cell resists ignition this long        🔴
-  extinguish_burning: true    # water on a BURNING cell puts it out (→ WET)      🔴
+  extinguish_burning: true    # water on a BURNING cell can put it out (→ WET)   🔴
+  # D4 effective water (team decision Q6, 2026-10-14): a BURNING cell goes out once it has received this
+  # many EFFECTIVE litres (delivered × the unit's delivery_efficiency in units.yaml). Grass: one 700 L
+  # helicopter drop (× 0.5 = 350 L); forest/shrub/village: two drops, or ~700 L from a crew hose.
+  extinguish_L: {grass: 350, shrub: 700, forest: 700, village: 700}   # 🔴
 
 spotting:
   enabled: true

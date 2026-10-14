@@ -240,20 +240,15 @@ class Crew(Unit):
             return 0.0
         self.status = UnitStatus.WORKING
         sprayed = 0
-        while sprayed < self.cfg["spray_cells_per_min"] and self.water_L >= self.cfg["water_per_cell_L"]:
-            if ctx.fire.apply_water(*target):
-                x, y = cell_center(*target)
-                ctx.events.append(
-                    {
-                        "type": "spray",
-                        "x": x,
-                        "y": y,
-                        "liters": self.cfg["water_per_cell_L"],
-                        "unit": self.uid,
-                    }
-                )
-                self.water_L -= self.cfg["water_per_cell_L"]
-                ctx.water_used_L += self.cfg["water_per_cell_L"]
+        litres = self.cfg["water_per_cell_L"]
+        while sprayed < self.cfg["spray_cells_per_min"] and self.water_L >= litres:
+            # D4: the hose delivers effective litres; a burning forest cell needs ~700 L to go out,
+            # so the crew may spray the same cell for several minutes. Water is spent either way.
+            ctx.fire.apply_water(*target, litres=litres * self.cfg["delivery_efficiency"])
+            x, y = cell_center(*target)
+            ctx.events.append({"type": "spray", "x": x, "y": y, "liters": litres, "unit": self.uid})
+            self.water_L -= litres
+            ctx.water_used_L += litres
             sprayed += 1
             target = self._attack_target(ctx)
             if target is None or max(abs(target[0] - r), abs(target[1] - c)) > reach:

@@ -69,6 +69,8 @@ def build_grid(
         grid[channel] = layer
     grid[Channel.THREAT] = threat
     for unit in units:
+        if unit.unit_type == UnitType.DRONE and not unit.cfg.get("enabled", True):
+            continue  # disabled drones (v1) are masked and never drawn: channel 12 stays 0
         if on_map(unit.x, unit.y) and not unit.injured:
             grid[POS_CHANNEL[unit.unit_type]][cell_of(unit.x, unit.y)] = 1.0
     grid[Channel.SEEN] = seen

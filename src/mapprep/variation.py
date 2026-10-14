@@ -30,6 +30,20 @@ def rotate_bearing(bearing_deg: float, k_rot90: int, flip: bool) -> float:
     return out
 
 
+def transform_point(x: float, y: float, k_rot90: int, flip: bool, size_m: float) -> tuple[float, float]:
+    """Where a point (metres from the window's top-left, may lie outside it) goes under the same
+    rot90 (counter-clockwise) + left-right flip as the map.
+
+    One counter-clockwise quarter turn of a square of side S maps (x, y) → (y, S − x): the east edge
+    becomes the north edge. A left-right flip maps x → S − x.
+    """
+    for _ in range(k_rot90 % 4):
+        x, y = y, size_m - x
+    if flip:
+        x = size_m - x
+    return x, y
+
+
 def vary(tile: TileMap, var_cfg: dict, rng: np.random.Generator) -> tuple[TileMap, int, bool]:
     """Return (varied tile, k_rot90, flip). The caller rotates the wind with rotate_bearing()."""
     k_rot90, flip = 0, False

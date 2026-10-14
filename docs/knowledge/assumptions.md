@@ -21,7 +21,8 @@ file shown; change it there, never in code.
 | ROS cap | 120 m/min (head capped before the ellipse) | 🔴 | team 2026-10-14 (Q5); Cruz & Alexander rule of thumb ≈ 10–20 % of the 10-m wind |
 | Crown-fire proxy | forest cells, current moisture ≤ very dry, 10-m wind ≥ 7 m/s → head ≥ 3.34 × FM10 ROS at midflame 0.4 × U20 (U20 = U10 / 1.15); spotting × 2 | 🟡/🔴 | Rothermel (1991) INT-438 (3.34, 0.4 🟡); thresholds and ×2 ours 🔴; 10-m→20-ft factor 1.15 (Lawson & Armitage 2008) 🟡 |
 | Max L/B ratio | 8 | 🔴 | common cap in FARSITE-type models |
-| Wet duration k | 30 min | 🔴 | §5.8 |
+| Wet duration k | 30 min | 🔴 | §5.8 (re-check: a wet ring now stops a fire for good, see §16) |
+| Effective water to put out a burning cell (D4) | grass 350 · shrub 700 · forest 700 · village 700 L | 🔴 | team 2026-10-14 (Q6): one drop on grass, two on forest |
 | Spotting | > 6 m/s, 0.004 /cell/min at 12 m/s, 2–5 cells, σ 0.7 cells sideways | 🔴 | §5.3 "small probability" |
 
 ## Units (`configs/units.yaml`)
@@ -35,9 +36,13 @@ file shown; change it there, never in code.
 | Drop error σ / drift | 12 m / 3 m per m/s | 🔴 | |
 | Endurance / refuel / reserve | 120 / 20 / 10 min | 🔴 | §5.8 |
 | Night grounding | 18:00–06:00 | 🟡 | §5.8 simplified |
-| Helibase distance | 12 km | 🔴 | |
+| Helibase distance | 8–25 km from the window centre, random bearing (off-map) | 🔴 | team 2026-10-14 (bases, no patrol) |
+| Helicopter turnout | 5–10 min after the alarm | 🔴 | proposed 2026-10-14 (brief gave crew turnout only) |
+| Helicopter delivery efficiency | 0.5 (drift + canopy interception) → 350 effective L per drop | 🔴 | team 2026-10-14 (D4) |
+| One crew | one engine + ~15–20 people (Civil Defense + volunteers); sensitivity ÷4 later | 🔴 | team 2026-10-14 (Q6); line rates assume this size |
 | Truck tank | 1,500 L | 🔴 | light wildland engine |
-| Water per wetted cell | 200 L, 1 cell/min | 🔴 | §5.8 |
+| Hose spray | 200 L per minute on one target cell, delivery efficiency 1.0 (a forest cell takes ~4 min / 700–800 L) | 🔴 | §5.8; D4 team 2026-10-14 |
+| Civil Defense station | nearest village ≥ 6 built-up cells in the 256² tile (else off-map 5 km); turnout 5–10 min | 🔴 | team 2026-10-14 |
 | Hose reach | 3 cells (90 m) | 🔴 | hose lay from the truck |
 | Crew refill | travel + 10 min | 🔴 | §5.8 |
 | Walk / drive speed | 3 / 15 km/h × Tobler slope factor | 🔴 | §5.8; Tobler (1993) hiking function |
@@ -68,7 +73,8 @@ file shown; change it there, never in code.
 | Wind direction | 60 % from 250° ± 30° (sea breeze) · 40 % from 90° ± 35° (easterly) | 🔴 |
 | Hot dry wind (Oct 2019-like) | 20 %: 8–12 m/s from the east, very dry | 🔴 |
 | Moisture probabilities | 0.3 / 0.4 / 0.3 | 🔴 |
-| Dispatch delay | 15–30 min | 🔴 §5.7 |
+| Alarm delay (replaces dispatch delay, counted once) | 10–20 min from ignition | 🔴 team 2026-10-14 |
 | Dip-site distance | 5–15 km (unless a real sea/reservoir is in the window) | 🔴 §5.7 |
 | Value weights | village 100 · cedar 50 · farm 20 · forest 1 · shrub 0.5 · grass 0.3 | 🔴 §5.2 |
-| V_norm | 10 | 🔴 |
+| Reward (single divisor) | V_norm 1,000 · C_crew 5,000 · c_fly 1 / heli-min · B_out 500 (value units) | 🔴 team 2026-10-14 (Q2) |
+| Still-burning cells at cutoff | not in the training reward; reported as eval metrics | – team 2026-10-14 (Q7, D10) |

@@ -33,7 +33,7 @@ def test_writes_to_frozen_sets_are_denied(command):
 @pytest.mark.parametrize(
     "command",
     [f"git add {TEST_SET} {VAL_SET}", 'git commit -m "freeze the evaluation sets"',
-     f"git show HEAD:{TEST_SET}", f"python -m src.eval.run_set --set val", "rm -f /tmp/x.txt"],
+     f"git show HEAD:{TEST_SET}", "python -m src.eval.run_set --set val", "rm -f /tmp/x.txt"],
 )  # fmt: skip
 def test_reading_and_committing_frozen_sets_is_allowed(command):
     assert decision("Bash", {"command": command}) == "allow"

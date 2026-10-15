@@ -150,7 +150,10 @@ export default function CameraRig({ info, replay, bus }: Props) {
     // Camera azimuth (0 = looking north). North-up: rotate the offset until the camera looks north.
     const azimuth = Math.atan2(-offset.x, offset.z);
     if (north.current) {
-      offset.applyAxisAngle(up, -azimuth * Math.min(1, FLY_RATE * dt));
+      // Rotating the offset by +θ about +Y changes this azimuth to (azimuth − θ), so turn by +azimuth·k.
+      // (It was −azimuth·k: the camera turned AWAY from north, then shook around south forever — Charbel's
+      //  "jitter / direction confused" bug, 2026-10-15; measured compass −50° → −107° → ±180° oscillation.)
+      offset.applyAxisAngle(up, azimuth * Math.min(1, FLY_RATE * dt));
       if (Math.abs(azimuth) < 0.002) north.current = false;
     }
     if (bus.compass) bus.compass.style.transform = `rotate(${THREE.MathUtils.radToDeg(azimuth)}deg)`;

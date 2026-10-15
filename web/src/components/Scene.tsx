@@ -68,7 +68,7 @@ export default memo(function Scene({ map, replay, playhead, options, bus, hover,
     >
       <Director replay={replay} playhead={playhead} onTick={onTick} />
       <Environment replay={replay} playhead={playhead} info={info} map={map} />
-      <Terrain map={map} info={info} replay={replay} bus={bus} hover={hover} />
+      <Terrain map={map} info={info} replay={replay} bus={bus} hover={hover} playhead={playhead} />
       {onAuto && <PerformanceMonitor bounds={() => AUTO_BOUNDS} onDecline={onAuto.decline} onIncline={onAuto.incline} />}
       {FLAGS.world && <World map={map} info={info} trees={q.worldTrees} />}
       <Logistics map={map} info={info} replay={replay} playhead={playhead} showLabels={labels} />

@@ -1,10 +1,12 @@
 // Advances the playhead every rendered frame and moves the replay to the matching sim frame.
 // Runs first (priority −1) so every other component sees the updated state in the same frame.
 // React state is only touched through `onTick`, throttled to 4 Hz (timeline + metrics panel; Phase 7: HUD ≤ 4 Hz).
+// It only needs a FrameSource (lib/frameSource.ts: a replay now, a live WebSocket source later, V9). A live source
+// may grow: the playhead then waits at the newest frame instead of stopping.
 
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
-import type { Replay } from "../lib/replay";
+import type { FrameSource } from "../lib/frameSource";
 
 export interface Playhead {
   position: number; // fractional frame index (1 frame = 1 sim-minute)
@@ -13,7 +15,7 @@ export interface Playhead {
 }
 
 interface Props {
-  replay: Replay;
+  replay: FrameSource;
   playhead: React.MutableRefObject<Playhead>;
   onTick: (frame: number) => void;
 }
@@ -26,7 +28,7 @@ export default function Director({ replay, playhead, onTick }: Props) {
     const p = playhead.current;
     if (p.playing) {
       p.position = Math.min(p.position + p.speed * Math.min(delta, 0.1), replay.length - 1);
-      if (p.position >= replay.length - 1) p.playing = false;
+      if (p.position >= replay.length - 1 && replay.complete) p.playing = false;
     }
     replay.seek(p.position);
     if (clock.elapsedTime - lastReport.current > REPORT_EVERY_S) {

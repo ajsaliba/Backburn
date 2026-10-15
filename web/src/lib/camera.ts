@@ -21,6 +21,8 @@ export interface CameraBus {
   /** Compass needle in the UI, rotated by the rig to the camera's heading (no React render). */
   compass: HTMLElement | null;
   windDial: HTMLElement | null; // HUD wind dial: turns with the camera like the compass
+  /** Scale bar in the UI: CameraRig sets its width and text from the metres per pixel at the orbit point. */
+  scaleBar: HTMLElement | null;
 }
 
-export const makeCameraBus = (): CameraBus => ({ follow: null, goal: null, preset: null, units: new Map(), snap: false, compass: null, windDial: null });
+export const makeCameraBus = (): CameraBus => ({ follow: null, goal: null, preset: null, units: new Map(), snap: false, compass: null, windDial: null, scaleBar: null });

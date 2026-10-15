@@ -5,10 +5,11 @@
 // the fire's smoke column, dive to drop height, hover over the reservoir to fill the bucket and land
 // on the helipad. Units are drawn where they really are, even far outside the episode window.
 //
-// Making them easy to see without lying about where they are:
-// - Minimum screen size: real sizes (a 17 m helicopter, a 1.5 m drone) vanish on a 3.8 km map, so each
-//   model is scaled so it never looks smaller than MIN_PIXELS on screen. Zoom in and they shrink back
-//   towards (slightly enlarged) real size.
+// Making them easy to see without lying about where they are or how big they are (REALISM_BRIEF Part C):
+// - True size: every model is drawn 1:1 (a 17 m helicopter, a 9 m engine). Nothing is scaled up.
+// - Icon beyond ~1 km: a real 17 m helicopter is a few pixels from 4 km away, so a flat round icon of constant
+//   screen size (ICON_PX) fades in between ICON_NEAR and ICON_FAR metres of camera distance. The icon is a map
+//   symbol, not the object: it never pretends the helicopter is 150 m long (the old "minimum pixels" rule did).
 // - Ground marker: a ring in the unit's colour on the terrain under it, and for aircraft a thin line
 //   down to that ring, so you can read where an aircraft is over the map and how high it flies.
 // - Overlap: units of the same type often share exactly the same position (same base, same order).
@@ -32,12 +33,40 @@ import { groundY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import { buildTracks, makeSample, sampleTrack, type Track } from "../lib/tracks";
 import type { Playhead } from "./Director";
 
-const BASE_SCALE = 1.6; // close-up drawing exaggeration
-const MODEL_LENGTH = { heli: 17, crew: 9, drone: 1.6 } as const; // model size in metres at scale 1
-const MIN_PIXELS = { heli: 46, crew: 30, drone: 24 } as const;
+const MODEL_LENGTH = { heli: 17, crew: 9, drone: 1.6 } as const; // model size in metres (drawn 1:1)
+const ICON_PX = { heli: 26, crew: 22, drone: 18 } as const; // icon diameter on screen
+const ICON_GLYPH = { heli: "H", crew: "E", drone: "D" } as const;
+const ICON_NEAR = 800; // m camera distance: below this, only the true-size model
+const ICON_FAR = 1300; // m: above this, the icon is fully shown (the model stays, true size)
 const SPREAD_M = { heli: 45, crew: 14, drone: 12 } as const;
 const SKID = { heli: 2.0, crew: 0.2, drone: 0.2 } as const; // model origin above its skids/wheels (× scale)
 const OVERLAP_M = 5; // units closer than this are treated as "same spot"
+
+/** Round map-symbol texture for a unit type: coloured disc, white rim, one letter. Built once per type. */
+const iconTextures = new Map<string, THREE.CanvasTexture>();
+function iconTexture(type: UnitTypeName, color: string): THREE.CanvasTexture {
+  const cached = iconTextures.get(type);
+  if (cached) return cached;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = 64;
+  const ctx = cv.getContext("2d")!;
+  ctx.beginPath();
+  ctx.arc(32, 32, 28, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = "#ffffff";
+  ctx.stroke();
+  ctx.fillStyle = "#101214";
+  ctx.font = "bold 30px Inter, system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(ICON_GLYPH[type], 32, 34);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  iconTextures.set(type, tex);
+  return tex;
+}
 
 // ---------- models (nose points to −Z; lengths in metres at scale 1)
 
@@ -307,6 +336,7 @@ function Unit({ index, unit, tracks, siblings, replay, playhead, info, bus, show
   const bucket = useRef<THREE.Group>(null);
   const spin = useRef(0);
   const labelAnchor = useRef<THREE.Group>(null);
+  const icon = useRef<THREE.Sprite>(null);
   const label = useRef<HTMLDivElement>(null);
   const sample = useMemo(makeSample, []);
   const other = useMemo(makeSample, []);
@@ -344,13 +374,14 @@ function Unit({ index, unit, tracks, siblings, replay, playhead, info, bus, show
     const ground = groundY(info, x, y);
     const frame = replay.frames[Math.floor(pos)].units[index];
 
-    // Never smaller than MIN_PIXELS on screen: world metres per pixel at this distance × pixels wanted.
+    // True size always; far away a constant-size icon fades in (world metres per pixel × icon pixels).
     g.position.set(toWorldX(info, x), ground, toWorldZ(info, y));
     const cam = camera as THREE.PerspectiveCamera;
     const dist = cam.position.distanceTo(g.position);
     const metresPerPixel = (2 * dist * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))) / size.height;
-    const scale = Math.max(BASE_SCALE, (MIN_PIXELS[type] * metresPerPixel) / MODEL_LENGTH[type]);
-    model.current.scale.setScalar(scale);
+    const scale = 1;
+    const iconAmount = THREE.MathUtils.smoothstep(dist, ICON_NEAR, ICON_FAR);
+    const iconSize = metresPerPixel * ICON_PX[type];
 
     let pitch = sample.pitch;
     let bank = sample.bank;
@@ -375,7 +406,8 @@ function Unit({ index, unit, tracks, siblings, replay, playhead, info, bus, show
 
     if (marker.current) {
       marker.current.position.set(0, -altitude + 1.5, 0);
-      marker.current.scale.setScalar(scale * MODEL_LENGTH[type] * 0.05);
+      // Halo ring under the unit: real size close up (≈ the model's length), ≥ ~12 px wide far away.
+      marker.current.scale.setScalar(Math.max(MODEL_LENGTH[type] * 0.05, metresPerPixel * 1.2));
     }
     if (tether.current) {
       tether.current.visible = altitude > 8;
@@ -389,9 +421,15 @@ function Unit({ index, unit, tracks, siblings, replay, playhead, info, bus, show
       scan.current.scale.set(altitude * 0.7, altitude, altitude * 0.7);
     }
     if (crew.current) crew.current.visible = frame.status === "working";
-    if (labelAnchor.current) labelAnchor.current.position.y = scale * MODEL_LENGTH[type] * 0.45 + 4;
+    if (icon.current) {
+      icon.current.visible = iconAmount > 0.01;
+      icon.current.scale.setScalar(iconSize);
+      icon.current.position.y = iconSize * 0.6;
+      (icon.current.material as THREE.SpriteMaterial).opacity = iconAmount;
+    }
+    if (labelAnchor.current) labelAnchor.current.position.y = MODEL_LENGTH[type] * 0.45 + 4 + iconSize * 1.1 * iconAmount;
     if (label.current) {
-      label.current.style.transform = `translateY(${-rank * 22}px)`; // stacked units: stack the labels too
+      // Stacked units are merged by the label declutter (components/LabelDeclutter.tsx), not offset.
       // Compact: who · order · the one number that matters (water for engines, height for aircraft).
       const extra = type === "crew" ? `${Math.round(frame.water)} L` : landed ? "landed" : `${Math.round(sample.agl)} m`;
       label.current.textContent = `${frame.id.replace("_", " ")} · ${frame.order[1]} S${frame.order[0]} · ${extra}`;
@@ -416,6 +454,9 @@ function Unit({ index, unit, tracks, siblings, replay, playhead, info, bus, show
         {type === "crew" && <FireEngine crew={crew} />}
         {type === "drone" && <Drone color={color} spin={spin} />}
       </group>
+      <sprite ref={icon} onClick={follow} renderOrder={10} visible={false}>
+        <spriteMaterial map={iconTexture(type, color)} transparent depthTest={false} depthWrite={false} />
+      </sprite>
       <group ref={marker}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={5}>
           <ringGeometry args={[7, 10, 32]} />

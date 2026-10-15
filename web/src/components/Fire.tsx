@@ -1,7 +1,8 @@
 // Flames, smoke and fire light over the BURNING cells. Purely visual: it reads the replay state and
 // the wind, never changes anything.
 //
-// Flames — FLAMES_PER_CELL quads per burning cell, one InstancedMesh. A small shader turns each quad
+// Flames — FLAMES_PER_CELL quads per FLAMING cell (V5: a BURNING cell past its flaming time is smouldering and
+//   gets no tall flames; the terrain shader draws its embers), one InstancedMesh. A small shader turns each quad
 //   to face the camera (around the vertical axis only, so flames stay upright), draws a flickering
 //   teardrop with rising noise, and leans the tip downwind. Additive blending = they glow; with bloom
 //   on they also bleed light. Flame height depends on the fuel (crown fire in forest ≫ grass fire).
@@ -24,8 +25,9 @@ import { sunHeight } from "./Environment";
 const FLAMES_PER_CELL = 4;
 const MAX_FLAMES = 6000;
 const SMOKE_PARTICLES = 420;
-/** Visual flame height (m) by land cover — drawn larger than life like the trees. */
-const FLAME_HEIGHT_M: Record<number, number> = { 10: 26, 20: 12, 30: 6, 40: 6, 50: 16 };
+/** Visual flame height (m) by land cover, near real size (was 26/12/6/6/16, "larger than life"): an active forest front
+ * torches into the ~12 m crowns, maquis 3–10 m, grass 1–3 m, gardens/houses ~6 m. */
+const FLAME_HEIGHT_M: Record<number, number> = { 10: 14, 20: 7, 30: 2.5, 40: 2.5, 50: 7 };
 const SMOKE_RISE = 16; // m/s at birth, slowing with age
 const SMOKE_DRIFT = 2.5; // visual multiplier on the wind speed (m/s), so drift is visible at playback speed
 const FIRE_LIGHT = 2600; // point-light intensity at full fire
@@ -222,7 +224,8 @@ export default function Fire({ map, info, replay, playhead }: Props) {
     centre.current.set(0, 0, 0);
     for (let cell = 0; cell < replay.state.length; cell++) {
       if (replay.state[cell] !== STATE_CODE.BURNING) continue;
-      list.push(cell);
+      list.push(cell); // smoke rises from flaming and smouldering cells alike
+      if (replay.smouldering(cell)) continue;
       const r = Math.floor(cell / info.n);
       const c = cell % info.n;
       const baseH = FLAME_HEIGHT_M[map.layers.landcover[cell]] ?? 6;

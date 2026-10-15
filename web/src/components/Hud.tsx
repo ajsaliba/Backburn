@@ -456,8 +456,8 @@ export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePa
       <section className="rounded-lg border border-line bg-raised/60 p-3 text-[11.5px] leading-relaxed text-muted">
         <div className="mb-1 font-medium text-ink">{mapName}</div>
         Policy <span className="font-mono text-ink">{run.policy}</span> · seed <span className="font-mono text-ink">{run.seed}</span>. Physics runs on 30 m cells
-        inside the 3.84 km window; the land around it is generated for context only. Trees, houses, flames and units are drawn larger than life so they
-        stay visible.
+        inside the 3.84 km window; the land around it is generated for context only. Everything is drawn at true size; beyond ~1 km units also get a round
+        map icon (H helicopter, E engine) so they stay visible.
       </section>
     </div>
   );
@@ -468,9 +468,9 @@ export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePa
 export function Legend({ unitTypes }: { unitTypes?: UnitTypeName[] }) {
   const [open, setOpen] = useState(() => window.innerHeight > 820); // collapsed on short screens
   const groups: [string, [string, string, string?][]][] = [
-    ["Fire", [["#ff6010", "Burning"], ["#221e1c", "Burned"], ["#4682d2", "Wetted"], ["#805834", "Firebreak"]]],
+    ["Fire", [["#ff6010", "Flaming"], ["#7a2a08", "Smouldering"], ["#221e1c", "Burned"], ["#4682d2", "Wetted"], ["#805834", "Firebreak"]]],
     ["Land", [["#3a6034", "Forest"], ["#76803e", "Maquis"], ["#c4b870", "Grass"], ["#b0a096", "Village"]]],
-    ["Logistics", [["#56b0ff", "Water point", "ring"], ["#2c6690", "Reservoir"], ["#8f8e88", "Helibase"], ["#8a7b66", "Staging"]]],
+    ["Logistics", [["#56b0ff", "Water point", "ring"], ["#2c6690", "Dip site"], ["#8f8e88", "Helibase"], ["#8a7b66", "Staging"]]],
   ];
   return (
     <div className="glass w-56 overflow-hidden">

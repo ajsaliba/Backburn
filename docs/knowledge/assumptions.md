@@ -16,7 +16,7 @@ file shown; change it there, never in code.
 | Spread rule | deterministic arrival-time accumulator, one front per incoming direction, ignite at progress 1 | – | Fix A (team 2026-10-14); per-direction fronts proposed 2026-10-14 |
 | Burn-out | flaming time, then keep burning while an UNBURNED neighbour is still being reached; cap `max_edge_burn_min` 360 min after flaming | 🔴 | D2 amended 2026-10-14 (proposed): fronts slower than 30 m per 6 h stop |
 | Per-cell ROS noise | lognormal, median 1, σ = 0.15, once per episode | 🔴 | team 2026-10-14; avoids identical octagon fronts |
-| Sub-steps | adaptive, Courant ≤ 0.5, max 8 per minute, "active" = within 2 cells of fire | – | team 2026-10-14 (Q5) |
+| Sub-steps | adaptive, Courant ≤ 1.0, max 4 per minute, "active" = within 2 cells of fire | – | team 2026-10-14 (Q5: 0.5 / 8); 1.0 / 4 measured equally accurate 2026-10-15 (REVIEW_ROUND2 claim 3, §16) |
 | Slope cap | tan θ ≤ 1.0 (45°) in the slope factor | 🔴 | team 2026-10-14 (Q5); Rothermel's lab slopes were gentle |
 | ROS cap | 120 m/min (head capped before the ellipse) | 🔴 | team 2026-10-14 (Q5); Cruz & Alexander rule of thumb ≈ 10–20 % of the 10-m wind |
 | Crown-fire proxy | forest cells, current moisture ≤ very dry, 10-m wind ≥ 7 m/s → head ≥ 3.34 × FM10 ROS at midflame 0.4 × U20 (U20 = U10 / 1.15); spotting × 2 | 🟡/🔴 | Rothermel (1991) INT-438 (3.34, 0.4 🟡); thresholds and ×2 ours 🔴; 10-m→20-ft factor 1.15 (Lawson & Armitage 2008) 🟡 |

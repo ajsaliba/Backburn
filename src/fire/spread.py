@@ -27,7 +27,8 @@ Each physics minute (split into sub-steps, see 3):
    Spotting (6) stays random.
 3. Sub-steps: n = clamp(ceil(max ROS near the fire · 1 min / (max_courant · 30 m)), 1, max_substeps),
    where "near" = within `active_radius_cells` of a burning cell. With the 120 m/min ROS cap and
-   max_courant 0.5 this needs at most 8 sub-steps.
+   max_courant 1.0 this needs at most 4 sub-steps. Why 1.0 is enough: the lead carry-over makes the
+   accumulator exact as long as a front moves ≤ 1 cell per sub-step (measured 2026-10-15, see §16).
 4. Burn-out (D2, amended 2026-10-14): a BURNING cell becomes BURNED when
        its flaming time is over (grass 2, shrub 8, forest 20, village 30 min, §5.8)
        AND it has no UNBURNED neighbour left that its front is still advancing into (ROS > 0)

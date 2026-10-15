@@ -228,7 +228,7 @@ def test_crown_run_is_rothermel_1991_multiple_of_fm10():
 
 
 def test_caps_hold_under_the_most_extreme_conditions():
-    """Caps: no cell exceeds 120 m/min and the sub-step count stays ≤ 8 (extreme moisture, 12 m/s, 60° slopes)."""
+    """Caps: no cell exceeds 120 m/min and the sub-steps needed fit in max_substeps (extreme moisture, 12 m/s, 60° slopes)."""
     cfg = load_config()
     table = RosTable(cfg["fire"])
     for key in table.fuel_keys:
@@ -242,9 +242,9 @@ def test_caps_hold_under_the_most_extreme_conditions():
     )
     grid.ignite(np.arange(32), np.full(32, 2))
     assert grid.ros.max() <= 120.0 + 1e-4
-    # Not vacuous: the sub-steps NEEDED for Courant ≤ 0.5 must fit in the 8 allowed.
+    # Not vacuous: the sub-steps NEEDED for the configured Courant number must fit in the ones allowed.
     needed = int(np.ceil(grid.ros.max() / (cfg["fire"]["spread"]["max_courant"] * 30.0)))
-    assert needed <= cfg["fire"]["spread"]["max_substeps"] == 8
+    assert needed == cfg["fire"]["spread"]["max_substeps"]  # the cap needs exactly all of them
 
 
 def test_threat_map_arrival_time_on_a_strip_is_distance_over_ros():

@@ -136,8 +136,11 @@ spread:
   # Deterministic arrival-time accumulator (Fix A, team decision 2026-10-14): each unburned cell
   # gains progress += max_k ROS_k·dt/d_k per sub-step and ignites at 1 (see spread.py).
   # Adaptive sub-steps keep ROS·dt/d ≤ max_courant for the fastest cell near the fire.
-  max_courant: 0.5
-  max_substeps: 8             # = ceil(120 m/min cap / (0.5 × 30 m)), so the cap always fits
+  # Courant 1.0 (2026-10-15, was 0.5): with the lead carry-over the accumulator is exact while a front moves
+  # ≤ 1 cell per sub-step — planar/octagon/slow-front errors identical to 0.5 (worst 0.70 %), real-terrain
+  # runs identical with spotting off; only burn-out timing (≤ ½ min) differs. Half the sub-steps.
+  max_courant: 1.0
+  max_substeps: 4             # = ceil(120 m/min cap / (1.0 × 30 m)), so the cap always fits
   active_radius_cells: 2      # "active" cells for the sub-step count: within 2 cells of a burning cell
   # Burn-out (D2, amended): a cell burns out after its flaming time once it has no UNBURNED neighbour
   # left that its front is still advancing into — so backing / village / grass→forest fronts don't stall,

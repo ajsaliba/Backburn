@@ -211,7 +211,7 @@ export default function App() {
           {loaded && (
             <>
               <div className="pointer-events-none absolute left-3 top-3 z-10 [&>*]:pointer-events-auto">
-                <IncidentCard replay={loaded.replay} frame={frame} />
+                <IncidentCard replay={loaded.replay} frame={frame} bus={bus} />
               </div>
 
               <div className="glass absolute right-3 top-3 z-10 flex flex-col gap-0.5 p-1">
@@ -251,7 +251,7 @@ export default function App() {
 
               <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-col items-start gap-2 [&>*]:pointer-events-auto">
                 <div ref={hover} className="glass px-2.5 py-1 font-mono text-[11px] text-ink empty:hidden" />
-                <Legend />
+                <Legend unitTypes={loaded ? (["heli", "crew", "drone"] as const).filter((t) => loaded.replay.frames[0]?.units.some((u) => u.type === t)) : undefined} />
               </div>
             </>
           )}

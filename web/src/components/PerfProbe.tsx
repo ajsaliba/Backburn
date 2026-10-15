@@ -8,12 +8,14 @@
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
+import * as THREE from "three";
 import { reactCommits, type PerfStats } from "../lib/perf";
 
 const RING = 600; // frame times kept for the p95 (≈ 5–10 s)
 
 export default function PerfProbe({ level }: { level: string }) {
-  const { gl } = useThree();
+  const { gl, camera } = useThree();
+  const tmp = useRef({ a: new THREE.Vector3(), b: new THREE.Vector3() });
   const controls = useThree((st) => st.controls) as unknown as { target?: { x: number; z: number } } | null;
   const s = useRef({
     times: new Float32Array(RING),
@@ -71,6 +73,7 @@ export default function PerfProbe({ level }: { level: string }) {
       reactCommitsPerSec: import.meta.env.PROD ? NaN : ((reactCommits.count - st.commitsAtStart) * 1000) / elapsed,
       sceneCommitsPerSec: import.meta.env.PROD ? NaN : ((reactCommits.scene - st.sceneAtStart) * 1000) / elapsed,
       target: [controls?.target?.x ?? 0, controls?.target?.z ?? 0],
+      northOnScreenDeg: northOnScreen(camera, controls?.target ?? { x: 0, z: 0 }, tmp.current),
       gpu: gpu.current,
       flags: `${level} · ${window.location.search || "(no flags)"}`,
     };
@@ -90,4 +93,11 @@ export default function PerfProbe({ level }: { level: string }) {
   });
 
   return null;
+}
+
+/** Screen direction of world north (−Z) at the orbit point, degrees clockwise from screen-up. Called once a second. */
+function northOnScreen(camera: THREE.Camera, target: { x: number; z: number }, t: { a: THREE.Vector3; b: THREE.Vector3 }): number {
+  t.a.set(target.x, 0, target.z).project(camera);
+  t.b.set(target.x, 0, target.z - 100).project(camera); // 100 m north (Z points south)
+  return THREE.MathUtils.radToDeg(Math.atan2(t.b.x - t.a.x, t.b.y - t.a.y)); // NDC y points up
 }

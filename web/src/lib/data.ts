@@ -61,5 +61,18 @@ export async function loadEpisode(runId: string): Promise<EpisodeFile> {
   const text = isGzip
     ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text()
     : new TextDecoder().decode(bytes);
-  return JSON.parse(text) as EpisodeFile;
+  return hideDisabledDrones(JSON.parse(text) as EpisodeFile);
+}
+
+/** v1 masks the drones (configs/units.yaml drone.enabled = false). Episodes say so in header.config.drones_enabled;
+ * we drop their entries here, in one place, so the 3D scene, labels, roster and legend never show idle drones.
+ * Older episodes without the flag are left unchanged. */
+function hideDisabledDrones(ep: EpisodeFile): EpisodeFile {
+  const config = ep.header.config as { drones_enabled?: boolean } | undefined;
+  if (config?.drones_enabled !== false) return ep;
+  for (const frame of ep.frames) {
+    frame.units = frame.units.filter((u) => u.type !== "drone");
+    if (frame.events) frame.events = frame.events.filter((e) => !String((e as { unit?: string }).unit ?? "").startsWith("drone"));
+  }
+  return ep;
 }

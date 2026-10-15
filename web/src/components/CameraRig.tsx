@@ -192,7 +192,12 @@ export default function CameraRig({ info, replay, bus }: Props) {
       offset.applyAxisAngle(up, azimuth * Math.min(1, FLY_RATE * dt));
       if (Math.abs(azimuth) < 0.002) north.current = false;
     }
-    if (bus.compass) bus.compass.style.transform = `rotate(${THREE.MathUtils.radToDeg(azimuth)}deg)`;
+    // North arrows turn by −azimuth: facing east (azimuth +90°) north is on the screen's LEFT. (It was +azimuth —
+    // mirrored, right only when facing exactly north or south.) The wind dial turns with it, so the arrow on
+    // screen matches the 3D scene (VIEWER_BRIEF V8).
+    const northCss = `rotate(${-THREE.MathUtils.radToDeg(azimuth)}deg)`;
+    if (bus.compass) bus.compass.style.transform = northCss;
+    if (bus.windDial) bus.windDial.style.transform = northCss;
     const zoom = (k.has("f") || k.has("-") ? 1 : 0) - (k.has("r") || k.has("+") || k.has("=") ? 1 : 0);
     if (zoom) offset.multiplyScalar(Math.pow(KEY_ZOOM * fast, zoom * dt));
 

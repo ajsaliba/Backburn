@@ -36,7 +36,8 @@ export interface PerfStats {
   reactCommitsPerSec: number; // NaN in production builds (React's Profiler is dev-only)
   sceneCommitsPerSec: number; // renders of the 3D Scene (target 0 during playback; dev StrictMode doubles)
   flags: string;
-  target: [number, number]; // camera orbit point (x east, z south, m from the window centre) — for tests
+  target: [number, number];
+  northOnScreenDeg: number; // where world north points on screen, clockwise from up (tests compare the compass) // camera orbit point (x east, z south, m from the window centre) — for tests
   gpu: string; // WEBGL_debug_renderer_info: which GPU this measurement ran on (VIEWER_BRIEF V2)
 }
 

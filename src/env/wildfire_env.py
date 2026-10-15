@@ -222,6 +222,8 @@ class WildfireEnv(gym.Env):
                     "config_hash": config_hash(self.cfg),
                     "scenario": sc.to_dict(),
                     "fleet": self.cfg["units"]["fleet"],
+                    # v1: drones are masked; the viewer hides them instead of drawing idle drones (VIEWER_BRIEF V7).
+                    "drones_enabled": bool(self.cfg["units"]["drone"]["enabled"]),
                     # Lets the viewer draw trucks between 1-minute samples with the same routing rules.
                     "crew_routing": self.cfg["units"]["crew"]["routing"],
                     # Where units wait before the alarm (metres in the window frame, may be off-map).

@@ -205,7 +205,7 @@ function Timeline({ replay, playhead, onChange }: { replay: Replay; playhead: Re
 
 // ---------------------------------------------------------------- incident card (over the 3D view)
 
-export function IncidentCard({ replay, frame }: { replay: Replay; frame: number }) {
+export function IncidentCard({ replay, frame, bus }: { replay: Replay; frame: number; bus?: CameraBus }) {
   const f = replay.frames[frame];
   const hour = replay.hourAt(frame);
   const night = isNight(hour);
@@ -222,16 +222,17 @@ export function IncidentCard({ replay, frame }: { replay: Replay; frame: number 
         </div>
       </div>
       <div className="h-12 w-px bg-white/10" />
-      <WindCompass speed={f.wind.speed} dir={f.wind.dir} />
+      <WindCompass speed={f.wind.speed} dir={f.wind.dir} bus={bus} />
     </div>
   );
 }
 
-function WindCompass({ speed, dir }: { speed: number; dir: number }) {
-  // `dir` is the meteorological FROM direction; the arrow points where the wind blows TO.
+function WindCompass({ speed, dir, bus }: { speed: number; dir: number; bus?: CameraBus }) {
+  // `dir` is the meteorological FROM direction; the arrow points where the wind blows TO. The whole dial (with its N)
+  // turns with the camera (CameraRig writes the transform), so the arrow matches what you see in the 3D scene.
   return (
     <div className="flex items-center gap-2.5">
-      <svg width="46" height="46" viewBox="-23 -23 46 46" aria-label={`Wind from ${Math.round(dir)} degrees`}>
+      <svg ref={(el) => bus && (bus.windDial = el as unknown as HTMLElement | null)} width="46" height="46" viewBox="-23 -23 46 46" aria-label={`Wind from ${Math.round(dir)} degrees`}>
         <circle r="20" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.18)" />
         {[0, 90, 180, 270].map((a) => (
           <line key={a} y1="-20" y2="-16.5" stroke="rgba(255,255,255,0.35)" transform={`rotate(${a})`} />
@@ -247,7 +248,8 @@ function WindCompass({ speed, dir }: { speed: number; dir: number }) {
       <div className="leading-tight">
         <div className="eyebrow">Wind</div>
         <div className="font-mono text-[15px] tabular-nums text-ink">
-          {speed.toFixed(1)} <span className="text-[11px] text-muted">m/s</span>
+          {Math.round(speed * 3.6)} <span className="text-[11px] text-muted">km/h</span>
+          <span className="ml-1.5 text-[11px] text-muted">{speed.toFixed(1)} m/s</span>
         </div>
         <div className="text-[11px] text-muted">
           from {cardinal(dir)} ({Math.round(dir)}°)
@@ -463,7 +465,7 @@ export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePa
 
 // ---------------------------------------------------------------- legend
 
-export function Legend() {
+export function Legend({ unitTypes }: { unitTypes?: UnitTypeName[] }) {
   const [open, setOpen] = useState(() => window.innerHeight > 820); // collapsed on short screens
   const groups: [string, [string, string, string?][]][] = [
     ["Fire", [["#ff6010", "Burning"], ["#221e1c", "Burned"], ["#4682d2", "Wetted"], ["#805834", "Firebreak"]]],
@@ -494,7 +496,7 @@ export function Legend() {
           <div>
             <div className="mb-1 text-[10px] font-medium text-faint">Units</div>
             <div className="flex gap-3 text-[11px] text-muted">
-              {(Object.keys(UNIT_COLORS) as UnitTypeName[]).map((t) => (
+              {(unitTypes ?? (Object.keys(UNIT_COLORS) as UnitTypeName[])).map((t) => (
                 <span key={t} className="flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full" style={{ background: UNIT_COLORS[t] }} />
                   {{ heli: "Heli", crew: "Engine", drone: "Drone" }[t]}

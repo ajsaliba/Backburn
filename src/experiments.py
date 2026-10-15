@@ -26,9 +26,12 @@ def git_commit() -> str:
         head = subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True
         ).stdout.strip()
+        # experiments/ itself is excluded: other runs' output folders are not code changes (with it, parallel
+        # runs marked each other "+dirty").
         dirty = subprocess.run(
-            ["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True
-        ).stdout
+            ["git", "status", "--porcelain", "--", ".", ":(exclude)experiments"],
+            cwd=ROOT, capture_output=True, text=True,
+        ).stdout  # fmt: skip
         return head + ("+dirty" if dirty.strip() else "")
     except OSError:
         return "unknown"

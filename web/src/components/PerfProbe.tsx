@@ -1,0 +1,84 @@
+// ?perf=1 probe: measures every frame, publishes once per second (overlay text + window.__perf).
+//
+// three.js resets renderer.info at every render() call, and with bloom a frame has several passes, so the
+// default counters would show only the last pass. We switch the auto-reset off, read the totals once per
+// frame (this useFrame runs before the frame is drawn, so it sees the whole previous frame), then reset.
+// No allocation per frame: frame times go into a preallocated ring buffer; the overlay is written straight
+// into the DOM once per second, never through React state (that would itself cost commits).
+
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useRef } from "react";
+import { reactCommits, type PerfStats } from "../lib/perf";
+
+const RING = 600; // frame times kept for the p95 (≈ 5–10 s)
+
+export default function PerfProbe({ level }: { level: string }) {
+  const { gl } = useThree();
+  const s = useRef({
+    times: new Float32Array(RING),
+    sorted: new Float32Array(RING),
+    n: 0,
+    head: 0,
+    frames: 0,
+    windowStart: performance.now(),
+    commitsAtStart: 0,
+    sceneAtStart: 0,
+    calls: 0,
+    triangles: 0,
+  });
+
+  useEffect(() => {
+    gl.info.autoReset = false;
+    return () => {
+      gl.info.autoReset = true;
+    };
+  }, [gl]);
+
+  useFrame((_, delta) => {
+    const st = s.current;
+    st.times[st.head] = delta * 1000;
+    st.head = (st.head + 1) % RING;
+    st.n = Math.min(st.n + 1, RING);
+    st.frames += 1;
+    st.calls = gl.info.render.calls; // totals of the previous frame, all passes
+    st.triangles = gl.info.render.triangles;
+    gl.info.reset();
+
+    const now = performance.now();
+    const elapsed = now - st.windowStart;
+    if (elapsed < 1000) return;
+    st.sorted.set(st.times);
+    const sorted = st.sorted.subarray(0, st.n).sort();
+    const canvas = gl.domElement;
+    const memory = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
+    const stats: PerfStats = {
+      fps: (st.frames * 1000) / elapsed,
+      frameMsP95: sorted[Math.floor(0.95 * (st.n - 1))],
+      drawCalls: st.calls,
+      triangles: st.triangles,
+      geometries: gl.info.memory.geometries,
+      textures: gl.info.memory.textures,
+      canvas: `${canvas.clientWidth}×${canvas.clientHeight} @ ${gl.getPixelRatio().toFixed(2)}`,
+      heapMB: memory ? memory.usedJSHeapSize / 2 ** 20 : null,
+      // React's <Profiler> does nothing in production builds: count commits with `npm run dev`.
+      reactCommitsPerSec: import.meta.env.PROD ? NaN : ((reactCommits.count - st.commitsAtStart) * 1000) / elapsed,
+      sceneCommitsPerSec: import.meta.env.PROD ? NaN : ((reactCommits.scene - st.sceneAtStart) * 1000) / elapsed,
+      flags: `${level} · ${window.location.search || "(no flags)"}`,
+    };
+    window.__perf = stats;
+    const el = document.getElementById("perf-overlay");
+    if (el) {
+      el.textContent =
+        `${stats.fps.toFixed(0)} FPS · p95 ${stats.frameMsP95.toFixed(1)} ms · ${stats.drawCalls} calls · ` +
+        `${(stats.triangles / 1e6).toFixed(2)} M tris · ${stats.geometries} geo · ${stats.textures} tex · ` +
+        `${stats.canvas} · heap ${stats.heapMB?.toFixed(0) ?? "?"} MB · ` +
+        `${Number.isNaN(stats.reactCommitsPerSec) ? "commits n/a (prod)" : `${stats.reactCommitsPerSec.toFixed(1)} commits/s (scene ${stats.sceneCommitsPerSec.toFixed(1)})`} · ${level}`;
+    }
+    st.frames = 0;
+    st.windowStart = now;
+    st.commitsAtStart = reactCommits.count;
+    st.sceneAtStart = reactCommits.scene;
+  });
+
+  return null;
+}

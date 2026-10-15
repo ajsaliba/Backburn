@@ -213,8 +213,10 @@ function buildTrees(map: MapFile, info: TerrainInfo, x0: number, y0: number, geo
   return mesh;
 }
 
-export default function World({ map, info }: { map: MapFile; info: TerrainInfo }) {
+export default function World({ map, info, trees = true }: { map: MapFile; info: TerrainInfo; trees?: boolean }) {
   const group = useRef<THREE.Group>(null);
+  const showTrees = useRef(trees); // quality preset: forest clumps are hidden on Low (lib/quality.ts)
+  showTrees.current = trees;
   const controls = useThree((s) => s.controls) as unknown as MapControlsImpl | null;
   const material = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, map: grainTexture(), roughness: 0.97, metalness: 0, side: THREE.DoubleSide }), []);
   const treeGeo = useMemo(clumpGeometry, []);
@@ -235,6 +237,12 @@ export default function World({ map, info }: { map: MapFile; info: TerrainInfo }
     }
     chunks.delete(key);
   };
+
+  useEffect(() => {
+    chunks.forEach((c) => {
+      if (c.trees) c.trees.visible = trees;
+    });
+  }, [chunks, trees]);
 
   useEffect(() => {
     centre.current = ""; // force a new wanted-list for the new map / relief
@@ -285,7 +293,10 @@ export default function World({ map, info }: { map: MapFile; info: TerrainInfo }
       if (have) drop(w.key);
       const c = buildChunk(map, info, w.i, w.j, w.res, material, treeGeo, treeMat);
       group.current.add(c.ground);
-      if (c.trees) group.current.add(c.trees);
+      if (c.trees) {
+        c.trees.visible = showTrees.current;
+        group.current.add(c.trees);
+      }
       chunks.set(w.key, c);
     }
   });

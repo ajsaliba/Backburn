@@ -6,7 +6,7 @@
 // resources) · transport bar (play, step, timeline, speed).
 // Keyboard: Space play/pause · , / . step one minute · H help · (camera keys: see CameraRig.tsx).
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Playhead } from "./components/Director";
 import { IncidentCard, Legend, SidePanel, TransportBar } from "./components/Hud";
 import { IconClose, IconCompass, IconDroplet, IconFlame, IconHeli, IconHelp, IconLayers, IconMap, IconTarget } from "./components/icons";
@@ -14,12 +14,15 @@ import Scene, { type SceneOptions } from "./components/Scene";
 import { CONTRACT_VERSION, MAP_CELLS } from "./contract";
 import { makeCameraBus } from "./lib/camera";
 import { listRuns, loadEpisode, loadMap, type MapFile, type RunEntry } from "./lib/data";
+import { FLAGS } from "./lib/perf";
+import { higher, lower, QUALITY_LEVELS, type Quality } from "./lib/quality";
 import { Replay } from "./lib/replay";
 
-// Deep links for demos/screenshots: ?run=<id>&t=<minute>&paused=1&view=fire|helibase|reservoir&follow=heli_1
+// Deep links for demos/screenshots: ?run=<id>&t=<minute>&paused=1&view=fire|helibase|reservoir&follow=heli_1&quality=low|medium|high
 const params = new URLSearchParams(window.location.search);
 const START_T = Number(params.get("t") ?? 0);
 const START_PAUSED = params.get("paused") === "1";
+const START_QUALITY = (["auto", "low", "medium", "high"] as const).find((q) => q === params.get("quality")) ?? "auto"; // ?quality=low|medium|high
 
 interface Loaded {
   run: RunEntry;
@@ -42,7 +45,24 @@ export default function App() {
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [help, setHelp] = useState(false);
-  const [options, setOptions] = useState<SceneOptions>({ exaggeration: 1.5, showSectors: false, showLabels: true, showVegetation: true, bloom: true });
+  const [options, setOptions] = useState<SceneOptions>({ exaggeration: 1.5, showSectors: false, showLabels: true, showVegetation: true, bloom: true, quality: START_QUALITY });
+  // Auto quality: start at Medium; PerformanceMonitor steps down below 30 FPS, up above 58 FPS — but never up
+  // again after a step down, so it settles instead of oscillating (each step rebuilds the trees).
+  const [autoLevel, setAutoLevel] = useState<Quality>("medium");
+  const stepped = useRef(false);
+  const onAuto = useMemo(
+    () => ({
+      decline: () => {
+        stepped.current = true;
+        setAutoLevel(lower);
+      },
+      incline: () => {
+        if (!stepped.current) setAutoLevel(higher);
+      },
+    }),
+    [],
+  );
+  const level: Quality = options.quality === "auto" ? autoLevel : options.quality;
   const playhead = useRef<Playhead>({ position: 0, playing: true, speed: 5 });
   const bus = useRef(makeCameraBus()).current; // camera requests from buttons / clicks
   const hover = useRef<HTMLDivElement>(null); // "what's under the cursor" readout
@@ -155,7 +175,12 @@ export default function App() {
 
       <main className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <section className="relative min-h-[50vh] flex-1 overflow-hidden">
-          {loaded && <Scene map={loaded.map} replay={loaded.replay} playhead={playhead} options={options} bus={bus} hover={hover} onTick={onTick} />}
+          {loaded && <Scene map={loaded.map} replay={loaded.replay} playhead={playhead} options={options} bus={bus} hover={hover} onTick={onTick} level={level} onAuto={options.quality === "auto" ? onAuto : undefined} />}
+          {FLAGS.perf && (
+            <div id="perf-overlay" className="pointer-events-none absolute left-2 top-2 z-20 rounded bg-black/70 px-2 py-1 font-mono text-[11px] text-white">
+              measuring…
+            </div>
+          )}
 
           {loading && (
             <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-base/80 backdrop-blur-sm">
@@ -326,7 +351,22 @@ function DisplayMenu({ options, setOptions }: { options: SceneOptions; setOption
           <Switch label="Trees & houses" checked={options.showVegetation} onChange={() => toggle("showVegetation")} />
           <Switch label="Labels" checked={options.showLabels} onChange={() => toggle("showLabels")} />
           <Switch label="Sector grid (8×8)" checked={options.showSectors} onChange={() => toggle("showSectors")} />
-          <Switch label="Fire glow (bloom)" checked={options.bloom} onChange={() => toggle("bloom")} />
+          <Switch label="Fire glow (bloom, High only)" checked={options.bloom} onChange={() => toggle("bloom")} />
+          <div className="my-1.5 h-px bg-white/10" />
+          <div className="px-2 py-1">
+            <div className="text-[12.5px]">Quality</div>
+            <div className="mt-1.5 grid grid-cols-4 gap-1">
+              {(["auto", ...QUALITY_LEVELS] as const).map((qv) => (
+                <button
+                  key={qv}
+                  className={`rounded px-1 py-1 text-[11.5px] capitalize ${options.quality === qv ? "bg-white/20 text-ink" : "bg-white/5 text-muted hover:bg-white/10"}`}
+                  onClick={() => setOptions((o) => ({ ...o, quality: qv }))}
+                >
+                  {qv}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="my-1.5 h-px bg-white/10" />
           <label className="block px-2 py-1">
             <span className="flex items-center justify-between text-[12.5px]">

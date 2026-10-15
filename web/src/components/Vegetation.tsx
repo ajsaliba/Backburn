@@ -3,6 +3,8 @@
 // The physics stores one average per 30 m cell; here we draw individual objects so it looks like a
 // landscape. Tree count per cell comes from the canopy fraction, positions from a seeded PRNG, so
 // every load looks identical. One InstancedMesh per object type keeps it to ~10 draw calls.
+// Budget (Phase 7, measured): ≤ 300 triangles per tree (80-triangle crowns), at most `maxTrees` trees from the
+// quality preset (lib/quality.ts) — thinned evenly over the map — and trees cast shadows only on High.
 //
 // Species (visual only): Lebanese cedar where the map marks a cedar reserve (value weight 50) or above
 // CEDAR_ABOVE_M, otherwise a mix of umbrella pine and evergreen oak — the typical Chouf slopes.
@@ -25,7 +27,6 @@ import { groundY, inFlat, mulberry32, toWorldX, toWorldZ, type TerrainInfo } fro
 import { sunHeight } from "./Environment";
 
 const SIZE = 1.7; // drawing exaggeration so 10 m trees still read on a 3.8 km map
-const MAX_TREES = 50000;
 const CEDAR_ABOVE_M = 1500; // cedars grow ~1400–1900 m in the Chouf
 const TREE = 10;
 const SHRUB = 20;
@@ -44,13 +45,16 @@ interface Props {
   map: MapFile;
   info: TerrainInfo;
   replay: Replay;
+  maxTrees: number; // quality preset (lib/quality.ts)
+  treeShadows: boolean;
 }
 
 // ---------- geometry (built once, shared by every instance)
 
 /** A lumpy blob: an icosphere whose vertices are pushed in/out by noise, so crowns look organic. */
+/** detail 1 = 80 triangles (detail 2 = 320 made the trees 22 of the 24 M triangles per frame). */
 function blob(radius: number, lumpiness: number, seed: number): THREE.BufferGeometry {
-  let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(radius, 2);
+  let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(radius, 1);
   g.deleteAttribute("normal");
   g.deleteAttribute("uv");
   g = mergeVertices(g); // share vertices, so displacement doesn't tear the surface apart
@@ -67,11 +71,11 @@ function blob(radius: number, lumpiness: number, seed: number): THREE.BufferGeom
 }
 
 function makeGeometries() {
-  // Cedar of Lebanon: flat horizontal tiers of foliage, widest at the bottom.
-  const tiers = [0, 1, 2, 3].map((k) => {
-    const tier = blob(3.4 - k * 0.75, 0.18, k * 3.1);
-    tier.scale(1, 0.32, 1);
-    tier.translate(0, 3.6 + k * 1.9, 0);
+  // Cedar of Lebanon: flat horizontal tiers of foliage, widest at the bottom (3 tiers × 80 = 240 triangles).
+  const tiers = [0, 1, 2].map((k) => {
+    const tier = blob(3.4 - k * 0.95, 0.18, k * 3.1);
+    tier.scale(1, 0.34, 1);
+    tier.translate(0, 3.6 + k * 2.4, 0);
     return tier;
   });
   const cedar = mergeGeometries(tiers)!;
@@ -132,8 +136,15 @@ function facadeTextures(): { map: THREE.CanvasTexture; glow: THREE.CanvasTexture
 
 // ---------- layout (where every object goes)
 
-function layout(map: MapFile, info: TerrainInfo) {
+function layout(map: MapFile, info: TerrainInfo, maxTrees: number) {
   const rand = mulberry32(42);
+  // Thin the forest EVENLY to the budget: keep each tree with probability budget / expected count
+  // (a hard cap would fill the northern rows and leave the south of the map bare).
+  let expected = 0;
+  for (let cell = 0; cell < info.n * info.n; cell++) {
+    if (map.layers.landcover[cell] === TREE) expected += map.layers.canopy[cell] * 8 + 1;
+  }
+  const keep = Math.min(1, maxTrees / Math.max(expected, 1));
   const crowns: Record<Species, Instance[]> = { cedar: [], pine: [], oak: [] };
   const trunks: Instance[] = [];
   const shrubs: Instance[] = [];
@@ -162,10 +173,12 @@ function layout(map: MapFile, info: TerrainInfo) {
     if (inFlat(info, ((cell % info.n) + 0.5) * info.cell, (Math.floor(cell / info.n) + 0.5) * info.cell)) continue;
     const lc = map.layers.landcover[cell];
     const canopy = map.layers.canopy[cell];
-    if (lc === TREE && treeCount < MAX_TREES) {
+    if (lc === TREE && treeCount < maxTrees) {
       const cedarZone = map.layers.value[cell] === VALUE_WEIGHTS_V1.cedar || info.heights[cell] > CEDAR_ABOVE_M;
       const count = Math.round(canopy * 8 + rand() * 2);
-      for (let k = 0; k < count; k++, treeCount++) {
+      for (let k = 0; k < count; k++) {
+        if (rand() >= keep) continue;
+        treeCount++;
         const species: Species = cedarZone ? "cedar" : rand() < 0.6 ? "pine" : "oak";
         const p = place(cell);
         const s = SIZE * (0.7 + rand() * 0.6);
@@ -259,8 +272,8 @@ function styleFor(state: string, kind: Kind, inst: Instance): [THREE.Matrix4, TH
   return [inst.matrix, inst.color];
 }
 
-export default function Vegetation({ map, info, replay }: Props) {
-  const data = useMemo(() => layout(map, info), [map, info]);
+export default function Vegetation({ map, info, replay, maxTrees, treeShadows }: Props) {
+  const data = useMemo(() => layout(map, info, maxTrees), [map, info, maxTrees]);
   const groups: [ReturnType<typeof useInstanced>, Kind][] = [
     [useInstanced(data.crowns.cedar), "crown"],
     [useInstanced(data.crowns.pine), "crown"],
@@ -276,6 +289,10 @@ export default function Vegetation({ map, info, replay }: Props) {
   const facade = useMemo(facadeTextures, []);
   const houseMaterial = useRef<THREE.MeshStandardMaterial>(null);
   const lastVersion = useRef(-1);
+  const rebuilt = useRef(true);
+  useLayoutEffect(() => {
+    rebuilt.current = true; // instances were (re)built from `data`
+  }, [data]);
   const crownMeshes = { cedar: cedars, pine: pines, oak: oaks };
 
   /** Restyle all instances of one cell according to its state. */
@@ -301,20 +318,22 @@ export default function Vegetation({ map, info, replay }: Props) {
       const night = THREE.MathUtils.clamp(-sunHeight(replay.hourAt(replay.frame)) * 4 + 0.3, 0, 1);
       houseMaterial.current.emissiveIntensity = night * (1.6 + 0.1 * Math.sin(clock.elapsedTime * 3));
     }
-    if (replay.version === lastVersion.current) return;
+    if (replay.version === lastVersion.current && !rebuilt.current) return;
     lastVersion.current = replay.version;
-    if (replay.changed) replay.changed.forEach(styleCell);
+    // After a rebuild (new tree budget) every instance is fresh, so restyle ALL cells, not just the changed ones.
+    if (replay.changed && !rebuilt.current) replay.changed.forEach(styleCell);
     else for (let cell = 0; cell < info.n * info.n; cell++) styleCell(cell);
+    rebuilt.current = false;
   });
 
   return (
     <group>
       {SPECIES.map((s) => (
-        <instancedMesh key={s} ref={crownMeshes[s].ref} args={[geoms[s], undefined, data.crowns[s].length]} castShadow receiveShadow>
+        <instancedMesh key={s} ref={crownMeshes[s].ref} args={[geoms[s], undefined, data.crowns[s].length]} castShadow={treeShadows} receiveShadow>
           <meshStandardMaterial roughness={0.9} />
         </instancedMesh>
       ))}
-      <instancedMesh ref={trunks.ref} args={[geoms.trunk, undefined, data.trunks.length]} castShadow>
+      <instancedMesh ref={trunks.ref} args={[geoms.trunk, undefined, data.trunks.length]} castShadow={treeShadows}>
         <meshStandardMaterial roughness={1} />
       </instancedMesh>
       <instancedMesh ref={shrubs.ref} args={[geoms.shrub, undefined, data.shrubs.length]} receiveShadow>

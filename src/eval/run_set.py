@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import re
 from pathlib import Path
 
 import numpy as np
@@ -88,7 +89,11 @@ def evaluate(
     config_overrides = parse_overrides(overrides or [])  # sensitivity runs: the change is in the folder name
     cfg = load_config(config_overrides)
     specs = load_set(set_name)[:limit]
-    label = "".join(f"_{o.split('=')[0].split('.')[-1]}" for o in overrides or [])  # e.g. _duration_min
+    # Folder label from the overrides, letters and digits only (e.g. _duration_min15): safe on Windows, unique per value.
+    label = "".join(
+        "_" + re.sub(r"[^A-Za-z0-9_]", "", o.split("=")[0].split(".")[-1] + o.partition("=")[2])[:24]
+        for o in overrides or []
+    )
     run_dir = new_run_dir(f"eval_{set_name}{label}", cfg, seed=0)
     if overrides:  # the exact values, next to the merged config.yaml
         (run_dir / "overrides.txt").write_text("\n".join(overrides) + "\n", encoding="utf-8")

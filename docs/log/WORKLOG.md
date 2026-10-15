@@ -67,3 +67,14 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
   proves it's needed); revisit if the PPO throughput check drops below 300.
 - 2026-10-15 · Claude · Learned · The val set's 20 Chouf/Akkar scenarios are on TRAINING tiles (intentional, §16);
   report val results split held-out (Bentael) vs training-tile.
+- 2026-10-15 · Claude · Work · ROS stats, 300 training scenarios (bfc2198): max 120 (cap; audit 316), cell p90 29 m/min,
+  0.41 % cells capped (worst scenario 30 %), 27 % of steps use the max 4 sub-steps, crown in 28 %.
+- 2026-10-15 · Claude · Work · Val baselines 1–3 (pre-tag run): nearest − do-nothing paired value −1,369 [−2,160, −749],
+  better in 97 % of scenarios; random ≈ do-nothing. Harness now writes per-split/per-tile summaries + paired.csv (1ed013f).
+- 2026-10-15 · Claude · Roadblock → Fix · PPO throughput check died with ArrayMemoryError: NumPy+SciPy OpenBLAS commit
+  1,269 MiB per process (20 threads) vs 48 MiB single-threaded; 10 workers hit the Windows commit limit.
+  `src/parallel.single_threaded_workers()` → runs; aggregate env 372.8 → 415.5 dec/s.
+- 2026-10-15 · Claude · Learned · PPO with the default MultiInputPolicy (29.4 M params, grid flattened): 98.2 dec/s
+  INCLUDING learning, 927 MiB GPU → learning, not the env, is the bottleneck (2 M decisions ≈ 5.7 h). Rollout buffer
+  = 0.92 MB per obs (1.17 GB at n_steps 128 × 10; 18.8 GB at SB3's default 2048). For the training brief: CNN
+  extractor, small n_steps, compact obs storage. Nothing learned was kept (scope rule).

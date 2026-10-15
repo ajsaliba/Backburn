@@ -24,6 +24,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from src.parallel import single_threaded_workers  # noqa: E402
 from tests.fire_helpers import make_fire  # noqa: E402
 
 
@@ -83,6 +84,7 @@ def main() -> None:
     print(f"fire-only : {fire_rate:8.0f} physics steps/s (target >= 1000)")
     decisions, seconds = run_scenarios(list(range(args.scenarios)))
     print(f"full env  : {decisions / seconds:8.1f} decisions/s over {decisions} decisions (target >= 50)")
+    single_threaded_workers()  # 1 BLAS thread per worker, or 10 workers exhaust RAM on Windows
     if args.workers > 1:
         rate = bench_parallel(args.workers, args.scenarios)
         print(f"parallel  : {rate:8.1f} decisions/s aggregate with {args.workers} workers (target >= 300)")

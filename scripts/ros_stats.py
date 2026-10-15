@@ -14,6 +14,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from src.parallel import single_threaded_workers  # noqa: E402
+
 
 def one(seed: int) -> tuple:
     """One do-nothing episode: (max head ROS, p90, share at cap, sub-steps per minute, max_substeps, crown share, wind)."""
@@ -52,6 +54,7 @@ def main() -> None:
     parser.add_argument("--scenarios", type=int, default=300)
     parser.add_argument("--workers", type=int, default=10)
     args = parser.parse_args()
+    single_threaded_workers()  # 1 BLAS thread per worker, or 10 workers exhaust RAM on Windows
     with Pool(args.workers) as pool:
         res = pool.map(one, range(args.scenarios))
     mx = np.array([r[0] for r in res])

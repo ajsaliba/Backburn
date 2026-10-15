@@ -4,7 +4,8 @@
 
 import type * as THREE from "three";
 
-export type CameraPreset = "overview" | "fire" | "north" | "helibase" | "reservoir";
+// "top" = straight down on the window centre, north up (direction checks, REALISM_BRIEF A1 / VIEWER_BRIEF V8).
+export type CameraPreset = "overview" | "fire" | "north" | "helibase" | "reservoir" | "top";
 
 export interface CameraBus {
   /** Unit the camera tracks (click a unit or a roster card to set, Esc / drag the map to release). */

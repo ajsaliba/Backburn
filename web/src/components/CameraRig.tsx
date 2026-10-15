@@ -154,6 +154,16 @@ export default function CameraRig({ info, replay, bus }: Props) {
     if (bus.preset === "north") {
       north.current = true; // turn smoothly until the camera looks north
       bus.preset = null;
+    } else if (bus.preset === "top") {
+      // Straight down on the window centre, north at the top of the screen (world −Z = north): the camera sits
+      // above the orbit point, nudged a hair to the south so the view direction stays defined. Used by the
+      // direction check (?view=top): an east-running fire must then extend to the RIGHT.
+      c.target.set(0, groundY(info, info.half, info.half), 0);
+      camera.position.set(0, c.target.y + info.half * 2.1, 0.5);
+      north.current = false;
+      bus.goal = null;
+      bus.follow = null;
+      bus.preset = null;
     } else if (bus.preset) {
       bus.goal = presetGoal(bus.preset);
       bus.follow = null;

@@ -17,6 +17,9 @@ export default defineConfig({
     viewport: { width: 1707, height: 1067 }, // the 2560×1600 laptop screen at 150 % scaling
     deviceScaleFactor: 1.5,
     headless: false,
+    // PW_CHANNEL=chrome runs the installed Google Chrome instead of Playwright's own Chromium (useful when the
+    // Chromium download is missing or stale and the network is slow; same flags, same GPU choice).
+    channel: process.env.PW_CHANNEL || undefined,
     launchOptions: {
       args: [
         "--force_high_performance_gpu",

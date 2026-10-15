@@ -105,7 +105,7 @@ export default function App() {
         setPlaying(!START_PAUSED);
         setLoaded({ run, map, replay: new Replay(episode, nonfuel) });
         const view = params.get("view");
-        if (view === "fire" || view === "helibase" || view === "reservoir" || view === "overview") {
+        if (view === "fire" || view === "helibase" || view === "reservoir" || view === "overview" || view === "top") {
           bus.preset = view;
           bus.snap = true;
         }

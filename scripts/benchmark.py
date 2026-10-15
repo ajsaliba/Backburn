@@ -1,21 +1,30 @@
-"""Speed benchmark (PROJECT.md §15: ">= 1,000 physics steps/s on 128x128, adjust after measuring").
+"""Speed benchmark (PROJECT.md §15 budgets: fire ≥ 1,000 steps/s · env ≥ 50 decisions/s · ≥ 300 aggregate).
 
 Measures:
-  fire-only  — FireGrid.step on a 128x128 window with a large, wind-driven fire
-  full env   — WildfireEnv.step (5 physics minutes + units + threat map + observation), if available
-Run: uv run python scripts/benchmark.py
+  fire-only — FireGrid.step on a 128x128 window with a large, wind-driven fire (worst-case bounding box)
+  full env  — WildfireEnv.step (5 physics minutes + units + threat map + observation) with nearest-flames,
+              over the FROZEN validation scenarios, so the number does not depend on what a seed happens to
+              sample (resets included, like in training)
+  parallel  — the same with N worker processes (default 10); aggregate = all decisions / the slowest worker's
+              time. Process start-up and map loading are excluded. A plain process pool, so this is the env's
+              ceiling; the PPO smoke test measures the real SubprocVecEnv path with learning.
+Run: uv run python scripts/benchmark.py [--workers 10] [--scenarios 60]
+Always report the numbers with the date and the machine.
 """
 
 from __future__ import annotations
 
+import argparse
 import sys
 import time
+from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from src.parallel import single_threaded_workers  # noqa: E402
 from tests.fire_helpers import make_fire  # noqa: E402
 
 
@@ -29,34 +38,57 @@ def bench_fire(minutes: int = 300) -> float:
     return minutes / (time.perf_counter() - start)
 
 
-def bench_env(decisions: int = 72) -> float | None:
-    """Decision steps per second of the full Gymnasium env (None if the env isn't built yet)."""
-    try:
-        from src.baselines.simple import nearest_flames
-        from src.env.wildfire_env import WildfireEnv
-    except ImportError:
-        return None
-    env = WildfireEnv(map_source="auto")
-    obs, _ = env.reset(seed=0)
-    rng = np.random.default_rng(0)
-    start, n = time.perf_counter(), 0
-    for _ in range(decisions):
-        obs, _, terminated, truncated, _ = env.step(nearest_flames(obs, env.action_masks(), env.fleet, rng))
-        n += 1
-        if terminated or truncated:
-            obs, _ = env.reset()
-    return n / (time.perf_counter() - start)
+def run_scenarios(indices: list[int]) -> tuple[int, float]:
+    """Play nearest-flames on the given validation scenarios; return (decisions, seconds of play)."""
+    from src.baselines.simple import nearest_flames
+    from src.config import load_config
+    from src.env.scenario import MAPS_DIR, tile_split
+    from src.env.wildfire_env import WildfireEnv
+    from src.eval.run_set import load_set
+    from src.mapprep.tilemap import TileMap
+
+    specs, cfg = load_set("val"), load_config()
+    # The val set is 40 held-out Bentael scenarios + 20 on training tiles; the env replays a spec only in its
+    # tile's split, so build one env per split (set-up and map loading are not timed).
+    splits = {i: tile_split(TileMap.load(MAPS_DIR / specs[i]["tile"]), cfg) for i in indices}
+    envs = {split: WildfireEnv(map_source="auto", split=split) for split in set(splits.values())}
+    decisions, start = 0, time.perf_counter()
+    for i in indices:
+        spec, env = specs[i], envs[splits[i]]
+        obs, _ = env.reset(seed=spec["sim_seed"], options={"spec": spec})
+        rng = np.random.default_rng(spec["sim_seed"])
+        while True:
+            obs, _, terminated, truncated, _ = env.step(
+                nearest_flames(obs, env.action_masks(), env.fleet, rng)
+            )
+            decisions += 1
+            if terminated or truncated:
+                break
+    return decisions, time.perf_counter() - start
+
+
+def bench_parallel(workers: int, scenarios: int) -> float:
+    """Aggregate decisions/s of `workers` processes sharing `scenarios` validation scenarios."""
+    chunks = [list(range(w, scenarios, workers)) for w in range(workers)]
+    with Pool(workers) as pool:
+        results = pool.map(run_scenarios, chunks)
+    return sum(d for d, _ in results) / max(t for _, t in results)
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--workers", type=int, default=10)
+    parser.add_argument("--scenarios", type=int, default=60, help="how many validation scenarios (max 60)")
+    args = parser.parse_args()
     fire_rate = bench_fire()
     print(f"fire-only : {fire_rate:8.0f} physics steps/s (target >= 1000)")
-    env_rate = bench_env()
-    if env_rate is not None:
-        print(
-            f"full env  : {env_rate:8.1f} decisions/s = {env_rate * 5:.0f} physics min/s (incl. units, threat, obs)"
-        )
+    decisions, seconds = run_scenarios(list(range(args.scenarios)))
+    print(f"full env  : {decisions / seconds:8.1f} decisions/s over {decisions} decisions (target >= 50)")
+    single_threaded_workers()  # 1 BLAS thread per worker, or 10 workers exhaust RAM on Windows
+    if args.workers > 1:
+        rate = bench_parallel(args.workers, args.scenarios)
+        print(f"parallel  : {rate:8.1f} decisions/s aggregate with {args.workers} workers (target >= 300)")
 
 
-if __name__ == "__main__":
+if __name__ == "__main__":  # needed on Windows: worker processes re-import this file
     main()

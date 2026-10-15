@@ -127,7 +127,7 @@ export default function Environment({ replay, playhead, info, map }: { replay: R
       <primitive object={sunTarget} />
       <Stars ref={stars} radius={9000} depth={3000} count={5000} factor={250} saturation={0} fade />
       <hemisphereLight ref={hemi} args={["#cfe3ff", "#4a3f30", 0.6]} />
-      <directionalLight ref={sun} target={sunTarget} castShadow intensity={2} shadow-mapSize={[4096, 4096]} shadow-bias={-0.0004} shadow-normalBias={1.5}>
+      <directionalLight ref={sun} target={sunTarget} castShadow intensity={2} shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={1.5}>
         <orthographicCamera attach="shadow-camera" args={[-2200, 2200, 2200, -2200, 10, 9000]} />
       </directionalLight>
       {water !== null && (

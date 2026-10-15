@@ -1,6 +1,6 @@
 // Advances the playhead every rendered frame and moves the replay to the matching sim frame.
 // Runs first (priority −1) so every other component sees the updated state in the same frame.
-// React state is only touched through `onTick`, throttled to ~10 Hz (timeline + metrics panel).
+// React state is only touched through `onTick`, throttled to 4 Hz (timeline + metrics panel; Phase 7: HUD ≤ 4 Hz).
 
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
@@ -18,6 +18,8 @@ interface Props {
   onTick: (frame: number) => void;
 }
 
+const REPORT_EVERY_S = 0.25; // 4 Hz is enough for numbers and a timeline; the 3D scene updates every frame
+
 export default function Director({ replay, playhead, onTick }: Props) {
   const lastReport = useRef(0);
   useFrame(({ clock }, delta) => {
@@ -27,7 +29,7 @@ export default function Director({ replay, playhead, onTick }: Props) {
       if (p.position >= replay.length - 1) p.playing = false;
     }
     replay.seek(p.position);
-    if (clock.elapsedTime - lastReport.current > 0.1) {
+    if (clock.elapsedTime - lastReport.current > REPORT_EVERY_S) {
       lastReport.current = clock.elapsedTime;
       onTick(Math.floor(p.position));
     }

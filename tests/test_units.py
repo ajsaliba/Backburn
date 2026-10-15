@@ -140,8 +140,29 @@ def test_crew_retreats_when_fire_is_close(units_cfg):
     assert max(abs(r - 64), abs(c - 65)) > units_cfg["crew"]["safety_radius_cells"]
 
 
+def test_crew_never_retreats_into_another_part_of_the_fire(units_cfg):
+    """Regression (2026-10-15): fire 2 cells east, a second burning block 4–9 cells west. Running straight away
+    from the nearest fire (old rule) lands in the west block; the crew must pick a clear direction instead."""
+    grid, _ = make_fire(size=128)
+    grid.ignite(np.array([64]), np.array([66]))  # nearest fire: 2 cells east
+    block_r, block_c = np.meshgrid(np.arange(58, 71), np.arange(55, 61), indexing="ij")
+    grid.ignite(block_r.ravel(), block_c.ravel())  # second front to the west
+    ctx = make_ctx(grid, staging=cell_center(64, 30))
+    crew = Crew(2, 1, units_cfg["crew"], 0.0, cell_center(64, 64))
+    crew.set_order(sector_of_cell(64, 64), CrewMode.LINE)
+    rows, cols = np.nonzero(grid.state == CellState.BURNING)
+    old_x, old_y = crew._away_from_nearest(ctx, rows, cols)
+    assert grid.state[int(old_y // 30), int(old_x // 30)] == CellState.BURNING  # the trap is real
+    run_minutes([crew], ctx, 2)  # units only: the fire does not move
+    r, c = int(crew.y // 30), int(crew.x // 30)
+    assert grid.state[r, c] != CellState.BURNING
+    assert np.maximum(np.abs(rows - r), np.abs(cols - c)).min() > units_cfg["crew"]["safety_radius_cells"]
+
+
 def test_drone_scan_reveals_sector_and_swaps_battery(units_cfg):
-    cfg = dict(units_cfg["drone"], endurance_min=10)
+    cfg = dict(
+        units_cfg["drone"], endurance_min=10, enabled=True
+    )  # v1 config disables drones; test the script
     grid, _ = make_fire(size=128)
     ctx = make_ctx(grid, staging=(100.0, 100.0))
     drone = Drone(4, 1, cfg, 0.0, ctx.staging_xy)
@@ -156,3 +177,43 @@ def test_drone_scan_reveals_sector_and_swaps_battery(units_cfg):
     assert seen[r0:r1, c0:c1].mean() > 0.9
     assert UnitStatus.REFILLING in phases  # battery swap happened
     assert drone.battery_min > 0
+
+
+def test_effective_water_one_drop_puts_out_grass_two_for_forest(units_cfg):
+    """D4: a 700 L drop delivers 350 effective litres → enough for a burning grass cell, half of a forest cell."""
+    from src.fire.spread import FireGrid
+
+    cfg = units_cfg["helicopter"]
+    fire_cfg = load_config()["fire"]
+    effective = cfg["bucket_L"] * cfg["delivery_efficiency"]
+    for category, drops_needed in (("grass", 1), ("forest", 2)):
+        need = fire_cfg["wet"]["extinguish_L"][category]
+        grid = FireGrid(
+            np.ones((3, 3), bool),
+            np.full((3, 3), 20.0),
+            np.zeros((3, 3), bool),
+            fire_cfg,
+            np.random.default_rng(0),
+            extinguish_L=np.full((3, 3), need),
+        )
+        grid.ignite(np.array([1]), np.array([1]))
+        for drop in range(1, drops_needed + 1):
+            out = grid.apply_water(1, 1, litres=effective)
+            assert out == (drop == drops_needed)  # only the last drop puts it out
+        assert grid.state[1, 1] == CellState.WET
+
+
+def test_crew_cornered_at_the_window_edge_escapes_off_the_window(units_cfg):
+    """Regression (2026-10-15): fire west, north and south of a crew on the east edge. The terrain continues past
+    the 128×128 window, so the crew may leave it (off-window cells never burn) instead of waiting to be caught."""
+    grid, _ = make_fire(size=128)
+    grid.ignite(np.arange(55, 76), np.full(21, 124))  # wall of fire 3 cells west
+    grid.ignite(np.full(4, 61), np.arange(124, 128))  # and fire north and south along the edge
+    grid.ignite(np.full(4, 69), np.arange(124, 128))
+    ctx = make_ctx(grid, staging=cell_center(64, 30))
+    crew = Crew(2, 1, units_cfg["crew"], 0.0, cell_center(65, 127))
+    crew.set_order(sector_of_cell(65, 120), CrewMode.LINE)
+    grid.ignite(np.array([65]), np.array([125]))  # fire 2 cells away → retreat
+    run_minutes([crew], ctx, 3)  # units only
+    assert crew.x >= 128 * 30  # left the window to the east
+    assert not crew.caught

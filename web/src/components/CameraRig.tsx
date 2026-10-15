@@ -7,8 +7,9 @@
 //
 // drei's MapControls does the mouse part (pan/rotate/zoom-to-cursor, with damping). This component
 // adds the keyboard, the smooth fly-to (double-click, preset buttons), following a unit, a north-up
-// reset, the compass needle in the UI, and keeps the camera above the ground. The world has no edge,
-// so the orbit point may go anywhere (to the helibase, the reservoir, …).
+// reset, the compass needle in the UI, and keeps the camera above the ground. Free navigation keeps the orbit
+// point within the window + 2 km or near a logistics site (helibase, reservoirs, which may be 5–25 km away);
+// fly-to buttons and following a unit may go anywhere.
 
 import { MapControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -26,6 +27,39 @@ const FLY_RATE = 3.5; // 1/s — how quickly fly-to and follow converge (exponen
 const KEY_PAN = 0.9; // × camera distance per second
 const KEY_ROTATE = 1.4; // rad/s
 const KEY_ZOOM = 1.6; // zoom factor per second
+const ROAM_BEYOND_WINDOW = 2000; // m: free navigation may leave the 3.84 km window by this much (VIEWER_BRIEF V1)
+const ROAM_NEAR_SITE = 1500; // m: … or stay this close to the helibase / a reservoir
+const ROAM_SNAP_M = 500; // m: closer than this to the area's edge → stop at the edge, farther → ease back
+
+/** The areas free navigation may use: index 0 = the window + ROAM_BEYOND_WINDOW (a square), then one disc of
+ * ROAM_NEAR_SITE around the helibase and each reservoir. Centres in world metres. */
+function roamAreas(info: TerrainInfo): { x: number; z: number; square: boolean; size: number }[] {
+  const sites = [...(info.heliBase ? [info.heliBase] : []), ...info.lakes.map((l) => [l.x, l.y] as [number, number])];
+  return [
+    { x: 0, z: 0, square: true, size: info.half + ROAM_BEYOND_WINDOW },
+    ...sites.map(([x, y]) => ({ x: toWorldX(info, x), z: toWorldZ(info, y), square: false, size: ROAM_NEAR_SITE })),
+  ];
+}
+
+/** Is (x, z) inside the area? */
+const insideArea = (a: ReturnType<typeof roamAreas>[number], x: number, z: number) =>
+  a.square ? Math.abs(x - a.x) <= a.size && Math.abs(z - a.z) <= a.size : Math.hypot(x - a.x, z - a.z) <= a.size;
+
+/** Nearest point of the area to `target`, written into `out`. */
+function projectInto(a: ReturnType<typeof roamAreas>[number], target: THREE.Vector3, out: THREE.Vector3): THREE.Vector3 {
+  out.copy(target);
+  if (a.square) {
+    out.x = THREE.MathUtils.clamp(target.x, a.x - a.size, a.x + a.size);
+    out.z = THREE.MathUtils.clamp(target.z, a.z - a.size, a.z + a.size);
+  } else {
+    const d = Math.hypot(target.x - a.x, target.z - a.z);
+    if (d > a.size) {
+      out.x = a.x + ((target.x - a.x) * a.size) / d;
+      out.z = a.z + ((target.z - a.z) * a.size) / d;
+    }
+  }
+  return out;
+}
 
 interface Props {
   info: TerrainInfo;
@@ -42,9 +76,11 @@ const typing = () => {
 export default function CameraRig({ info, replay, bus }: Props) {
   const controls = useRef<MapControlsImpl>(null);
   const keys = useRef(new Set<string>());
+  const areas = useMemo(() => roamAreas(info), [info]);
+  const area = useRef(0); // which roam area the camera is in (0 = the window)
   const north = useRef(false);
   const camera = useThree((s) => s.camera);
-  const tmp = useMemo(() => ({ offset: new THREE.Vector3(), forward: new THREE.Vector3(), right: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0) }), []);
+  const tmp = useMemo(() => ({ offset: new THREE.Vector3(), forward: new THREE.Vector3(), right: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), roam: new THREE.Vector3() }), []);
 
   // Keyboard state: a set of keys currently held down.
   useEffect(() => {
@@ -150,10 +186,18 @@ export default function CameraRig({ info, replay, bus }: Props) {
     // Camera azimuth (0 = looking north). North-up: rotate the offset until the camera looks north.
     const azimuth = Math.atan2(-offset.x, offset.z);
     if (north.current) {
-      offset.applyAxisAngle(up, -azimuth * Math.min(1, FLY_RATE * dt));
+      // Rotating the offset by +θ about +Y changes this azimuth to (azimuth − θ), so turn by +azimuth·k.
+      // (It was −azimuth·k: the camera turned AWAY from north, then shook around south forever — Charbel's
+      //  "jitter / direction confused" bug, 2026-10-15; measured compass −50° → −107° → ±180° oscillation.)
+      offset.applyAxisAngle(up, azimuth * Math.min(1, FLY_RATE * dt));
       if (Math.abs(azimuth) < 0.002) north.current = false;
     }
-    if (bus.compass) bus.compass.style.transform = `rotate(${THREE.MathUtils.radToDeg(azimuth)}deg)`;
+    // North arrows turn by −azimuth: facing east (azimuth +90°) north is on the screen's LEFT. (It was +azimuth —
+    // mirrored, right only when facing exactly north or south.) The wind dial turns with it, so the arrow on
+    // screen matches the 3D scene (VIEWER_BRIEF V8).
+    const northCss = `rotate(${-THREE.MathUtils.radToDeg(azimuth)}deg)`;
+    if (bus.compass) bus.compass.style.transform = northCss;
+    if (bus.windDial) bus.windDial.style.transform = northCss;
     const zoom = (k.has("f") || k.has("-") ? 1 : 0) - (k.has("r") || k.has("+") || k.has("=") ? 1 : 0);
     if (zoom) offset.multiplyScalar(Math.pow(KEY_ZOOM * fast, zoom * dt));
 
@@ -167,6 +211,19 @@ export default function CameraRig({ info, replay, bus }: Props) {
     }
     // Follow: the orbit point chases the unit (the camera keeps its angle and distance).
     if (bus.follow) c.target.lerp(bus.follow.position, ease);
+    else if (!bus.goal) {
+      // Free navigation stays inside the area it is in (window + 2 km, or near a site reached by a button / follow):
+      // drifting out eases back to that area's edge — never a jump, never a slide to another, far-away site.
+      const inside = areas.findIndex((a) => insideArea(a, c.target.x, c.target.z));
+      if (inside >= 0) area.current = inside;
+      else {
+        // Just past the edge = the user is pushing (keys / drag): stop at the edge. Far outside = we arrive from a
+        // follow or fly-to that ended out there: ease back. (Easing alone loses against a held key: measured 3 km overshoot.)
+        const edge = projectInto(areas[area.current] ?? areas[0], c.target, tmp.roam);
+        if (edge.distanceTo(c.target) < ROAM_SNAP_M) c.target.copy(edge);
+        else c.target.lerp(edge, ease);
+      }
+    }
 
     // Keep the camera above the ground (the orbit point itself may go anywhere: the world is endless).
     offset.setLength(THREE.MathUtils.clamp(offset.length(), MIN_DISTANCE, MAX_DISTANCE));

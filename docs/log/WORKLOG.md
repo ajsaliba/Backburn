@@ -1,0 +1,117 @@
+# Work log (chronological, newest last)
+
+One entry per work batch: what was done, why, result, and the commit(s). Survives Claude context compaction and
+feeds the report's "method" and "challenges" sections. The shared tracker gets a copy-paste entry at the end of
+each session (Claude Code does not edit the tracker).
+
+Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) · what — why/result (commit)`
+
+---
+
+- 2026-10-14 · Charbel + Claude · Work · Cloned repo, read all docs — baseline understanding.
+- 2026-10-14 · Charbel + Claude · Work · Audit round 1 (verification only) — `docs/audit/2026-10-14-audit.md`
+  (commits 5700994, 7363fee). Top finding: CA front speed 4× Rothermel at no wind.
+- 2026-10-14 · Charbel + Claude · Work · Fix round 2 started from `docs/audit/FIX_BRIEF.md`. Branch renamed
+  `chore/audit-2026-10-14` → `work`; briefs committed (cd05b99).
+- 2026-10-14 · Claude · Roadblock · `git push -u origin work` blocked by Claude Code's permission classifier
+  (outward action not approved in-session). Work stays local; Charbel pushes or allows `git push`.
+- 2026-10-14 · Charbel · Decision · MCP: Playwright only (no chrome-devtools-mcp). GPU PPO smoke (≤ 3 min) approved.
+- 2026-10-14 · Claude · Work · Phase 0: branch `work`, briefs committed (cd05b99), Playwright MCP 0.0.83 pinned in
+  `.mcp.json` (7421578).
+- 2026-10-14 · Claude · Work · Phase 1: CUDA torch 2.14.1+cu130 via uv index, verified on RTX 4050 (e0565b3); README
+  one-command sync; post_edit hook warns when uv missing (e60d3e0); drei 9.122.0 → 0 production npm advisories (2b53f8d).
+- 2026-10-14 · Claude · Learned · `uv sync --extra rl` alone uninstalled rasterio (each sync is exact) — use one sync
+  with all extras. Also: Claude Code started before uv existed, so the post-edit hook can't see uv; ruff run by hand.
+- 2026-10-14 · Claude · Fix · Phase 2 sim-v1 physics (7b276c5): deterministic accumulator, per-direction fronts, lead,
+  noise σ 0.15, caps (tan ≤ 1, 120 m/min), adaptive sub-steps ≤ 8, crown proxy (U20), dynamic burn-out. Head/back speed
+  now within ±1 % of Rothermel (was 4.2× / 4–5×). physics-reviewer: FIX FIRST (residence kept cells burning ~6 h) → fixed → COMMIT.
+- 2026-10-14 · Claude · Learned · A shared progress value per cell over-predicts off-axis spread (+29 % area); one value
+  per incoming direction = exact minimum-travel-time (area 0.900 πR², octagon theory 0.9003).
+- 2026-10-14 · Claude · Roadblock · Brief contradiction: crown rule (3.34 × FM10 at 0.4·U20) gives ≈ 8× our sheltered
+  surface run, not "3–4×". Kept the literature rule; §16 proposed row; team to confirm.
+- 2026-10-14 · Claude · Work · Phase 3 (309c2d4): single-divisor reward, D10 cutoff metrics, D4 effective water
+  (nearest-flames value lost +19 %, burned +51 %, fires out 12→6/20), drones masked, villages FM8, fuel from land cover at
+  load, bases (helibase 8–25 km, Civil Defense station, alarm 10–20 + turnout 5–10). 81 tests pass.
+- 2026-10-14 · Claude · Fix · build_tile read only one DEM/WorldCover source tile → Horsh Ehden (crosses lon 36°) got
+  38 % fake sea; now mosaics all source tiles. PostGIS PROJ_LIB broke rasterio → bundled PROJ data.
+- 2026-10-14 · Claude · Work · Phases 4–5 (1cbf82e, tag test-set-v1): 60-tile Lebanon bank (5.4 min build), Ehden test
+  tile (58 % forest, cedar box), Bentael → val, regional 3 km hold-out test, frozen test_set.yaml (60) + val_set.yaml (60),
+  guard/settings protect them. Eval harness + experiment folders (ffd0eb2). 100 tests pass.
+- 2026-10-14 · Claude · Learned · My first guard regex spanned newlines and blocked my own commit; narrowed + 13 tests.
+- 2026-10-14 · Charbel · Decision · Pause before compaction; resume at Phase 6 (see docs/log/STATUS.md).
+- 2026-10-15 · Claude · Roadblock · Phase 6 benchmark: sim-v1 is slow — fire-only 170 steps/s (budget 1,000), env 26
+  dec/s (budget 50). Cause: ~5 Courant sub-steps per minute × 8 directional layers (accuracy cost of Phase 2).
+- 2026-10-15 · Claude · Work · Three speed-ups, proven bit-identical (recorded 4 fire + 4 env runs before; np.array_equal
+  after; side-by-side sub-step check over 400 min): front-ring + batched 8-direction spread, routing graph built once
+  (blocked edges = ∞), threat-graph structure cached. Now 355 steps/s, ~32 dec/s. 100 tests pass. NOT committed yet.
+- 2026-10-15 · Claude · Learned · `NEIGHBOR_DIST_CELLS` is float64 → `rate` is float64; the old code compared the
+  float32-stored progress. A speed-up must round the same way or ignition times drift by ~1e-6 min.
+- 2026-10-15 · Charbel · Decision (pending) · Numba for the spread sub-step (recommended) vs relax Courant vs accept.
+- 2026-10-15 · Claude · Work · Progress report for external review: `docs/audit/2026-10-15-progress-report.md`.
+- 2026-10-15 · Charbel · Decision · REVIEW_ROUND2.md: wet delays (D1), keep crown (D2), water + sensitivity (D3), accept
+  proposed rows (D4), Numba approved with conditions (D5). Scope: environment + scripts only, no learning this round.
+- 2026-10-15 · Claude · Work · Speed-ups committed (c11b2fa). D1 wet rule + 3 tests (a079195): nearest-flames value
+  +1.5 %, fires out 3/20 both, spot fires unchanged. Not comparable to the Phase-3 "+19 %" (old tiles).
+- 2026-10-15 · Claude · Fix · Crews retreated onto burning cells / were cornered at the window edge: 4 caught in 20
+  episodes → 0 (670b96e, D15/D16 proposed). Nearest-flames return −10.09 → −8.97 (do-nothing −9.26).
+- 2026-10-15 · Claude · Learned · 5/20 episodes with zero flight = night starts (uniform 0–24 h start, grounded
+  18–06). Correct per spec; ~half of scenarios start at night → question for the team.
+- 2026-10-15 · Charbel · Decision · Training start hours 75 % in 08:00–18:00 (🔴); test/val sets stay frozen (06bad28).
+- 2026-10-15 · Claude · Work · Courant 1.0 trial (review claim 3): identical planar/octagon/slow-front errors (worst
+  0.70 %), real terrain identical with spotting off → adopted 1.0 / 4 sub-steps (724c2b3, 🟡).
+- 2026-10-15 · Claude · Fix · Physics review of D1 + crews: COMMIT. Follow-ups applied (3324f7a): embers only from
+  flaming cells (spot fires 18.8 → 10.5 /episode, area −0.5 %), wet keeps a cell alive only if reachable. Open for
+  the team: per-fuel smoulder cap (conflicts with D1's 360 min cap and grass → forest spread).
+- 2026-10-15 · Claude · Work · Fixed benchmark on the 60 frozen val scenarios: fire 1,052 steps/s · env 87.7 dec/s ·
+  10 workers 372.8 dec/s (i7-13650HX) — all budgets met in NumPy → Numba held back (CLAUDE.md: only if a benchmark
+  proves it's needed); revisit if the PPO throughput check drops below 300.
+- 2026-10-15 · Claude · Learned · The val set's 20 Chouf/Akkar scenarios are on TRAINING tiles (intentional, §16);
+  report val results split held-out (Bentael) vs training-tile.
+- 2026-10-15 · Claude · Work · ROS stats, 300 training scenarios (bfc2198): max 120 (cap; audit 316), cell p90 29 m/min,
+  0.41 % cells capped (worst scenario 30 %), 27 % of steps use the max 4 sub-steps, crown in 28 %.
+- 2026-10-15 · Claude · Work · Val baselines 1–3 (pre-tag run): nearest − do-nothing paired value −1,369 [−2,160, −749],
+  better in 97 % of scenarios; random ≈ do-nothing. Harness now writes per-split/per-tile summaries + paired.csv (1ed013f).
+- 2026-10-15 · Claude · Roadblock → Fix · PPO throughput check died with ArrayMemoryError: NumPy+SciPy OpenBLAS commit
+  1,269 MiB per process (20 threads) vs 48 MiB single-threaded; 10 workers hit the Windows commit limit.
+  `src/parallel.single_threaded_workers()` → runs; aggregate env 372.8 → 415.5 dec/s.
+- 2026-10-15 · Claude · Learned · PPO with the default MultiInputPolicy (29.4 M params, grid flattened): 98.2 dec/s
+  INCLUDING learning, 927 MiB GPU → learning, not the env, is the bottleneck (2 M decisions ≈ 5.7 h). Rollout buffer
+  = 0.92 MB per obs (1.17 GB at n_steps 128 × 10; 18.8 GB at SB3's default 2048). For the training brief: CNN
+  extractor, small n_steps, compact obs storage. Nothing learned was kept (scope rule).
+- 2026-10-15 · Claude · Work · sim-v1 tagged (d1b2f72, config_hash 018aa74ef341). Val baselines + sensitivity on a clean
+  tree (87ee994): nearest − do-nothing value −1,369 [−2,114, −750]; wet 15/45 ≈ same; water 1,050/1,400 L halves the
+  benefit (−661 [−1,276, −217]) → the water amount is the sensitive assumption. Viewer samples regenerated (5737de1).
+- 2026-10-15 · Claude · Fix · eval harness: --config overrides, safe/unique run labels, experiments' own folders no longer
+  mark runs "+dirty". Trap: sed/heredoc turned "\n" into a real newline twice → use the Edit tool for code with escapes.
+- 2026-10-15 · Claude · Work · Phase 7a measured (prod build, Playwright Chromium = Intel UHD iGPU, 1339×951 @1):
+  24.2 M triangles/frame, ~22 M trees drawn twice (camera + shadow pass); shadows off → half the triangles, 2× FPS;
+  DPR/bloom/labels/flames ≈ no effect. Trap: Chromium throttles an occluded window to 1 FPS → only counts are reliable,
+  FPS indicative; React Profiler is dev-only.
+- 2026-10-15 · Claude · Work · Phase 7b (4bf17a0): ≤ 264 tris/tree, presets Low/Medium/High (budget 10k/25k/50k thinned
+  evenly, tree shadows High only, DPR caps, bloom High only), auto via PerformanceMonitor, shadow map 2048, Scene memo +
+  HUD 4 Hz (Scene renders 0/s). iGPU: Low 2.1 M tris ≈ 30 FPS (was 24.2 M ≈ 10). RTX/Chrome numbers need Charbel.
+- 2026-10-15 · Charbel · Decision · VIEWER_BRIEF.md replaces FIX_BRIEF Phases 7–8: V1 crash · V2 RTX + GPU string ·
+  V3 perf without losing quality (LOD/impostors, ≤ 150 calls) · V4 smooth Lebanese ground + no seam · V5 continuous fire ·
+  V6 villages · V7 unit animation · V8 HUD + direction check · V9 FrameSource. Then FIX_BRIEF 9–10, report, STOP.
+- 2026-10-15 · Claude · Learned · Brief review traps: Playwright's Chromium is a separate exe (Chrome's GPU setting doesn't
+  apply) → launch with --force_high_performance_gpu + no occlusion throttling; V5 depends on frame cadence (check first);
+  V4 outer terrain needs new data exports; V3 LOD must restore full-detail trees near the camera.
+- 2026-10-15 · Claude · Fix · V1 "crash" = North-up sign bug (f5a169a): rotate +θ about +Y gives azimuth − θ, code
+  turned by −azimuth·k → turned away from north, then shook around ±180° forever (compass −50 → −107 → ±180).
+  Charbel's hint (jitter after North up) found it; a 2-min north flight on the RTX showed no crash/errors at all.
+- 2026-10-15 · Claude · Work · V1/V2: camera areas (window + 2 km or near a site; stop at edge, ease back from far),
+  context-loss overlay, powerPreference high-performance, GPU name in ?perf=1; @playwright/test 1.61.1 with RTX flag
+  (Chromium: Intel without --force_high_performance_gpu, RTX with it); web/tests/smoke.spec.ts — load/play, North-up
+  from 3 angles (never turns away, arrives < 1°, stays), 4-direction flight (stops at an edge, no errors/context loss,
+  geometries bounded). 3/3 pass ×3 runs (one earlier North-up failure not reproduced).
+- 2026-10-15 · Claude · Learned · My first clamp eased only → lost against a held key (≈ 3 km overshoot); and "nearest
+  allowed point" would slide the camera to a far helibase → now "stay in your area".
+- 2026-10-15 · Claude · Work · V2 RTX baseline (fe9a504): web/scripts/viewer-report.mjs → docs/audit/screens/before-*.jpg
+  + before-perf.json. RTX, native 2008×1427: High 152 FPS p95 10.5 ms 208 calls 5.4 M tris; Medium 141/180; Low 192/62.
+  FPS target met ~2.5×; draw calls (≤ 150) not. Low/fire "1 FPS" was a one-off glitch (re-measured 240 = refresh cap).
+- 2026-10-15 · Claude · Fix · Compass needle was MIRRORED (+azimuth instead of −azimuth); wind dial now turns with the
+  camera; km/h first; drones hidden via header.config.drones_enabled (38df04a). Verified needle vs projected north 0–4°.
+- 2026-10-15 · Charbel · Decision · Pause for compaction. Next: V5 continuous fire (frames are every sim-minute →
+  arrival times from frames, no format change) → V4 ground/seam → V6 villages → V3 draw calls/LOD → V7 units → V8
+  direction check → V9 FrameSource → after-screens → report → FIX_BRIEF 9–10 → STOP.
+- 2026-10-15 · Charbel · Decision · Approved the push: branch `work` + tags `test-set-v1`, `sim-v1` pushed to origin (main untouched).

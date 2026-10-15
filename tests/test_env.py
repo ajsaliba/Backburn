@@ -82,12 +82,23 @@ def test_same_seed_gives_identical_episode():
 def test_reward_value_term_adds_up_to_value_lost():
     env = WildfireEnv(map_source="synthetic")
     info = run_episode(env, POLICIES["do_nothing"], seed=3)
-    # do-nothing: no flights, no crews caught; reward = −value_lost / V_norm (+ bonus if the fire died)
-    bonus = env.cfg["reward"]["fire_out_bonus"] if info["fire_out"] else 0.0
-    assert info["episode_return"] == pytest.approx(
-        -info["value_lost"] / env.cfg["reward"]["value_norm"] + bonus
-    )
+    # do-nothing: no flights, no crews caught; reward = −(value_lost − B_out·[fire out]) / V_norm
+    rcfg = env.cfg["reward"]
+    bonus = rcfg["fire_out_bonus"] if info["fire_out"] else 0.0
+    assert info["episode_return"] == pytest.approx(-(info["value_lost"] - bonus) / rcfg["value_norm"])
     assert info["flight_min"] == 0.0
+
+
+def test_reward_single_divisor_matches_project_examples():
+    """§5.6 worked examples: one village cell −0.1, one trapped crew −5, fire out +0.5, 10 flight-min −0.01."""
+    from src.config import load_config
+    from src.env.reward import decision_reward
+
+    rcfg = load_config()["reward"]
+    assert decision_reward(100.0, 0.0, 0, False, rcfg)[0] == pytest.approx(-0.1)
+    assert decision_reward(0.0, 0.0, 1, False, rcfg)[0] == pytest.approx(-5.0)
+    assert decision_reward(0.0, 0.0, 0, True, rcfg)[0] == pytest.approx(0.5)
+    assert decision_reward(0.0, 10.0, 0, False, rcfg)[0] == pytest.approx(-0.01)
 
 
 def test_episode_ends_by_truncation_or_fire_out():
@@ -119,6 +130,78 @@ def test_partial_observability_hides_unseen_cells():
     assert obs["grid"][Channel.SEEN].mean() < 1.0
 
 
+def test_wind_shift_changes_the_wind_and_is_recorded():
+    """Wind shift enabled: the wind turns at the scheduled minute and a wind_shift event is recorded."""
+    overrides = {
+        "scenario": {"wind": {"shift": {"enabled": True, "time_min": [7, 8], "delta_deg": [90, 91]}}}
+    }
+    env = WildfireEnv(map_source="synthetic", config_overrides=overrides, record=True)
+    obs, _ = env.reset(seed=4)
+    shift = env.scenario.wind_shift
+    assert shift is not None and shift["t_min"] == 7
+    before = env.wind_from
+    for _ in range(2):  # 10 minutes
+        obs, *_ = env.step(nearest_flames(obs, env.action_masks(), env.fleet, np.random.default_rng(0)))
+    assert env.wind_from == pytest.approx(shift["new_from_deg"]) and env.wind_from != pytest.approx(before)
+    events = [e for f in env.recorder.frames for e in f["events"] if e["type"] == "wind_shift"]
+    assert len(events) == 1
+
+
+def test_two_simultaneous_fires_start_apart():
+    """n_fires = 2: two ignitions, both burning at reset, at least min_separation_cells apart."""
+    env = WildfireEnv(map_source="synthetic", config_overrides={"scenario": {"ignition": {"n_fires": 2}}})
+    env.reset(seed=6)
+    (r1, c1), (r2, c2) = env.scenario.ignitions
+    assert max(abs(r1 - r2), abs(c1 - c2)) >= env.cfg["scenario"]["ignition"]["min_separation_cells"]
+    assert env.fire.state[r1, c1] == 1 and env.fire.state[r2, c2] == 1
+
+
+def test_drones_are_masked_to_a_single_option_in_v1():
+    """Drones enabled: false → every drone sub-action has exactly one valid mode, channel 12 stays 0."""
+    env = WildfireEnv(map_source="synthetic")
+    obs, _ = env.reset(seed=2)
+    masks = env._mode_masks()
+    for unit, m in zip(env.units, masks, strict=True):
+        if unit.unit_type.name == "DRONE":
+            assert m.sum() == 1
+    for _ in range(6):
+        obs, *_ = env.step(nearest_flames(obs, env.action_masks(), env.fleet, np.random.default_rng(0)))
+        assert obs["grid"][Channel.DRONE_POS].sum() == 0
+
+
+def test_units_start_at_their_bases_and_wait_for_the_alarm():
+    """Bases, no patrol: helicopters off-map 8–25 km away, crews at the station; nobody is available
+    before alarm + turnout."""
+    env = WildfireEnv(map_source="synthetic")
+    env.reset(seed=11)
+    sc, cfg = env.scenario, env.cfg
+    assert (
+        cfg["scenario"]["alarm_delay_min"][0] <= sc.alarm_delay_min <= cfg["scenario"]["alarm_delay_min"][1]
+    )
+    lo, hi = cfg["units"]["helicopter"]["base_distance_km"]
+    assert lo <= sc.helibase["dist_km"] <= hi
+    for unit in env.units:
+        assert unit.arrive_min == sc.alarm_delay_min + sc.turnout_min[unit.slot]
+        assert not unit.available(0)
+        if unit.unit_type.name == "CREW":
+            assert (unit.x, unit.y) == pytest.approx(env.station)
+        if unit.unit_type.name == "HELI":
+            assert (unit.x, unit.y) == pytest.approx(env.heli_base)
+            assert np.hypot(unit.x - 1920.0, unit.y - 1920.0) == pytest.approx(
+                sc.helibase["dist_km"] * 1000, rel=1e-6
+            )
+
+
+def test_cutoff_metrics_are_reported_but_not_in_the_reward():
+    """D10 (Q7): at truncation info reports burning_at_cutoff_ha / value_at_risk_at_cutoff; reward excludes it."""
+    env = WildfireEnv(map_source="synthetic")
+    info = run_episode(env, POLICIES["do_nothing"], seed=3)
+    assert "burning_at_cutoff_ha" in info and "value_at_risk_at_cutoff" in info
+    if not info["fire_out"]:
+        assert info["burning_at_cutoff_ha"] > 0
+    assert env.cfg["reward"]["count_burning_at_truncation"] is False
+
+
 def test_recorder_frames_rebuild_the_final_state(tmp_path):
     env = WildfireEnv(map_source="synthetic", record=True, policy_name="nearest")
     run_episode(env, nearest_flames, seed=2)
@@ -138,3 +221,73 @@ def test_recorder_frames_rebuild_the_final_state(tmp_path):
         for idx, name in f["fire"]:
             state[idx] = CELL_STATE_NAMES.index(name)
     assert np.array_equal(state, env.fire.state.ravel())
+
+
+# ---------------------------------------------------------------- time limit = truncation (review 2026-10-15, claim 6)
+def test_observation_has_no_episode_clock():
+    """The 6 h limit may be a truncation (PPO bootstraps) only if the agent cannot see how much episode time is
+    left (Pardo et al. 2018, "Time Limits in RL"). Same clock time, weather and units but 3 h more elapsed
+    episode time must give the same observation. Time of day and minutes to dark are real-world quantities."""
+    env = WildfireEnv(map_source="synthetic")
+    env.reset(seed=0)
+    for unit in env.units:
+        unit.arrive_min = 0.0  # all available in both moments
+    env.scenario.start_hour, env.t = 10.0, 0
+    early = env._observation()
+    env.scenario.start_hour, env.t = 7.0, 180  # also 10:00, but 3 h into the episode
+    late = env._observation()
+    assert np.array_equal(early["vec"], late["vec"])
+    assert np.array_equal(early["grid"], late["grid"])
+
+
+def test_six_hour_limit_reaches_sb3_as_a_truncation():
+    """After SB3's DummyVecEnv the 6 h step must carry info["TimeLimit.truncated"] = True, or collect_rollouts
+    would treat it as a real end and never bootstrap the losses still to come."""
+    pytest.importorskip("stable_baselines3")
+    from stable_baselines3.common.vec_env import DummyVecEnv
+
+    long_burn = {"fire": {"burn_minutes": {"grass": 600, "shrub": 600, "forest": 600, "village": 600}}}
+    venv = DummyVecEnv([lambda: WildfireEnv(config_overrides=long_burn, map_source="synthetic")])
+    venv.seed(0)
+    obs = venv.reset()
+    env = venv.envs[0]
+    rng = np.random.default_rng(0)
+    steps = 0
+    while True:
+        single = {k: v[0] for k, v in obs.items()}
+        obs, _, dones, infos = venv.step(
+            np.array([POLICIES["do_nothing"](single, env.action_masks(), env.fleet, rng)])
+        )
+        steps += 1
+        if dones[0]:
+            break
+    assert steps == EPISODE_MAX_DECISIONS  # the fire never goes out on its own here (cells burn 10 h)
+    assert infos[0]["TimeLimit.truncated"] is True
+
+
+# ---------------------------------------------------------------- no NaN graph weights (review 2026-10-15, claim 7)
+def test_graph_weights_are_never_nan(monkeypatch):
+    """Threat map and crew routing cut edges with weight ∞; a NaN (e.g. 0 × ∞) would silently corrupt Dijkstra.
+    Record every weight array built during a real episode (fire, crews driving, threat map) and check them."""
+    import src.env.threat as threat
+    import src.units.pathing as pathing
+
+    seen = []
+    real = threat.csr_matrix
+
+    def spy(arg, *args, **kwargs):
+        if isinstance(arg, tuple):
+            seen.append(np.asarray(arg[0], dtype=float))
+        return real(arg, *args, **kwargs)
+
+    monkeypatch.setattr(threat, "csr_matrix", spy)
+    monkeypatch.setattr(pathing, "csr_matrix", spy)
+    env = WildfireEnv(map_source="synthetic")
+    obs, _ = env.reset(seed=1)
+    rng = np.random.default_rng(1)
+    for _ in range(30):
+        obs, _, terminated, truncated, _ = env.step(nearest_flames(obs, env.action_masks(), env.fleet, rng))
+        if terminated or truncated:
+            break
+    assert len(seen) > 10
+    assert not any(np.isnan(w).any() for w in seen)

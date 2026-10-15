@@ -23,7 +23,7 @@ import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
 
-from src.config import load_config
+from src.config import config_hash, load_config
 from src.contract import (
     CELL_AREA_HA,
     CELL_SIZE_M,
@@ -45,7 +45,7 @@ from src.contract import (
 from src.env.observation import build_grid, build_vec, static_channels
 from src.env.recorder import EpisodeRecorder
 from src.env.reward import decision_reward
-from src.env.scenario import Scenario, load_tiles, sample_scenario
+from src.env.scenario import Scenario, load_tiles, sample_scenario, scenario_from_spec
 from src.env.threat import threat_map
 from src.fire.moisture import class_at, class_index, in_hours
 from src.fire.ros_field import RosTable, directional_ros
@@ -107,7 +107,14 @@ class WildfireEnv(gym.Env):
         super().reset(seed=seed)
         options = options or {}
         self.episode_seed = seed if seed is not None else int(self.np_random.integers(2**31))
-        if "scenario" in options:  # a fixed (e.g. test-set) scenario; options["tile_id"] restricts the tile
+        if "spec" in options:  # one explicit entry of configs/test_set.yaml / val_set.yaml
+            self.scenario, self.window = scenario_from_spec(options["spec"], self.cfg)
+            if self.window.meta["split"] != self.split:  # a train env can never open a test/val tile
+                raise ValueError(
+                    f"scenario tile {self.scenario.tile_id!r} is split {self.window.meta['split']!r}, "
+                    f"env split is {self.split!r}"
+                )
+        elif "scenario" in options:  # a fixed scenario object; options["tile_id"] restricts the tile
             self.scenario, self.window = options["scenario"], options["window"]
         else:
             tiles = (
@@ -132,11 +139,19 @@ class WildfireEnv(gym.Env):
         self.fuel_category = categories[window.fuel]
         burn_minutes = np.where(window.fuel >= 0, self.table.burn_minutes[np.maximum(window.fuel, 0)], 0.0)
         spot_source = np.isin(self.fuel_category, fire_cfg["spotting"]["source_categories"])
-        self.fire = FireGrid(window.burnable, burn_minutes, spot_source, fire_cfg, rng)
+        # D4: effective litres that put out a burning cell, by fuel category (configs/fire.yaml wet.extinguish_L).
+        extinguish = np.zeros(window.fuel.shape, dtype=np.float32)
+        for category, litres in fire_cfg["wet"]["extinguish_L"].items():
+            extinguish[self.fuel_category == category] = litres
+        self.fire = FireGrid(
+            window.burnable, burn_minutes, spot_source, fire_cfg, rng, extinguish_L=extinguish
+        )
         self.moisture_class = -1
         self._update_conditions(force=True)
-        for r, c in sc.ignitions:
-            self.fire.ignite(np.array([r]), np.array([c]))
+        self.ignition_times = sc.ignition_times or [0] * len(sc.ignitions)
+        for (r, c), t0 in zip(sc.ignitions, self.ignition_times, strict=True):
+            if t0 <= 0:  # later ignitions start in _physics_minute
+                self.fire.ignite(np.array([r]), np.array([c]))
 
         # Logistics points (metres in the window frame; may be off-map).
         ir, ic = sc.ignitions[0]
@@ -148,9 +163,14 @@ class WildfireEnv(gym.Env):
         self.router = GroundRouter(window.elevation, window.landcover, units_cfg["crew"]["routing"])
         self.staging = self.router.nearest_passable(*self.staging)
         center = MAP_SIZE_M / 2
+        # Bases, no patrol (team decision 2026-10-14): the helibase is off-map, distance and bearing come
+        # from the scenario; crews start at the Civil Defense station (snapped to a drivable cell if on-map).
         self.heli_base = offset_point(
-            center, center, float(rng.uniform(0, 360)), units_cfg["helicopter"]["base_distance_km"] * 1000
+            center, center, sc.helibase["bearing_deg"], sc.helibase["dist_km"] * 1000.0
         )
+        self.station = tuple(float(v) for v in sc.station_xy)
+        if 0 <= self.station[0] < MAP_SIZE_M and 0 <= self.station[1] < MAP_SIZE_M:
+            self.station = self.router.nearest_passable(*self.station)
         dips = np.argwhere(window.dip_site)
         if dips.size and self.cfg["scenario"]["prefer_real_dip_sites"]:
             self.dip_sites = np.array([cell_center(r, c) for r, c in dips[:: max(1, len(dips) // 200)]])
@@ -167,24 +187,25 @@ class WildfireEnv(gym.Env):
                 [offset_point(*self.staging, away, units_cfg["crew"]["offmap_water_point_km"] * 1000)]
             )
 
-        # Units (fixed slots), all arriving after the dispatch delay.
+        # Units (fixed slots) wait at their base until alarm + their own turnout time, then travel for real.
         self.units: list[Unit] = []
         counts = {t: 0 for t in UnitType}
         for slot, unit_type in enumerate(self.fleet):
             counts[unit_type] += 1
-            n, delay = counts[unit_type], sc.dispatch_delay_min
+            n, leave = counts[unit_type], sc.alarm_delay_min + sc.turnout_min[slot]
             if unit_type == UnitType.HELI:
-                self.units.append(Helicopter(slot, n, units_cfg["helicopter"], delay, self.heli_base))
+                self.units.append(Helicopter(slot, n, units_cfg["helicopter"], leave, self.heli_base))
             elif unit_type == UnitType.CREW:
-                self.units.append(Crew(slot, n, units_cfg["crew"], delay, self.staging))
+                self.units.append(Crew(slot, n, units_cfg["crew"], leave, self.station))
             else:
-                self.units.append(Drone(slot, n, units_cfg["drone"], delay, self.staging))
+                self.units.append(Drone(slot, n, units_cfg["drone"], leave, self.station))
 
         # Bookkeeping
         self.value_lost = 0.0
         self.water_used = 0.0
         self.crews_caught = 0
         self.terminal_value_counted = False
+        self.cutoff = {"burning_at_cutoff_ha": 0.0, "value_at_risk_at_cutoff": 0.0}
         self.threat = threat_map(self.fire.state, self.fire.ros, self.fire.wet_left)
         self.static = static_channels(window.elevation, self.tan_slope, window.value, ~window.burnable)
         self.partial = self.cfg["scenario"]["partial_observability"]
@@ -197,10 +218,20 @@ class WildfireEnv(gym.Env):
                 policy=self.policy_name,
                 seed=self.episode_seed,
                 config={
+                    "sim_version": self.cfg["sim"]["sim_version"],
+                    "config_hash": config_hash(self.cfg),
                     "scenario": sc.to_dict(),
                     "fleet": self.cfg["units"]["fleet"],
+                    # v1: drones are masked; the viewer hides them instead of drawing idle drones (VIEWER_BRIEF V7).
+                    "drones_enabled": bool(self.cfg["units"]["drone"]["enabled"]),
                     # Lets the viewer draw trucks between 1-minute samples with the same routing rules.
                     "crew_routing": self.cfg["units"]["crew"]["routing"],
+                    # Where units wait before the alarm (metres in the window frame, may be off-map).
+                    "bases": {
+                        "helibase": list(self.heli_base),
+                        "station": list(self.station),
+                        "staging": list(self.staging),
+                    },
                 },
                 start_hour=sc.start_hour,
                 initial=self.fire.state,
@@ -221,25 +252,27 @@ class WildfireEnv(gym.Env):
         wind_changed = False
         if shift and self.t == shift["t_min"]:
             self.wind_from = shift["new_from_deg"]
+            self.wind_speed = shift.get("new_speed_mps", self.wind_speed)
             wind_changed = True
         m_class = class_at(self.base_moisture, self.hour, self.cfg["fire"])
         if force or wind_changed or m_class != self.moisture_class:
             self.moisture_class = m_class
-            ros = directional_ros(
+            ros, crown = directional_ros(
                 self.table, self.window.fuel, self.window.load_mult, m_class,
-                self.wind_speed, self.wind_from, self.tan_slope, self.upslope,
+                self.wind_speed, self.wind_from, self.tan_slope, self.upslope, return_crown=True,
             )  # fmt: skip
-            self.fire.set_conditions(ros, self.wind_speed, self.wind_from)
+            self.fire.set_conditions(ros, self.wind_speed, self.wind_from, crown=crown)
         return wind_changed
 
     def _forecast(self) -> tuple[float, float]:
         """Noisy 1-hour-ahead wind forecast (includes a scheduled shift)."""
         noise = self.cfg["scenario"]["wind"]["forecast_noise"]
-        wind_from = self.wind_from
+        wind_from, wind_speed = self.wind_from, self.wind_speed
         shift = self.scenario.wind_shift
         if shift and self.t < shift["t_min"] <= self.t + 60:
             wind_from = shift["new_from_deg"]
-        speed = max(self.wind_speed + self.np_random.normal(0, noise["speed_sigma_mps"]), 0.0)
+            wind_speed = shift.get("new_speed_mps", wind_speed)
+        speed = max(wind_speed + self.np_random.normal(0, noise["speed_sigma_mps"]), 0.0)
         return float(speed), float((wind_from + self.np_random.normal(0, noise["dir_sigma_deg"])) % 360)
 
     # ================================================================ step
@@ -260,13 +293,17 @@ class WildfireEnv(gym.Env):
             if terminated:
                 break
         truncated = not terminated and self.t >= EPISODE_MAX_MIN
-        if (
-            truncated
-            and self.cfg["reward"]["count_burning_at_truncation"]
-            and not self.terminal_value_counted
-        ):
-            self.value_lost += float(self.window.value[self.fire.state == CellState.BURNING].sum())
-            self.terminal_value_counted = True
+        if truncated:
+            # D10 (Q7): still-burning cells at the cutoff are an EVALUATION metric; the training reward
+            # leaves them to the critic's bootstrap unless count_burning_at_truncation is switched on.
+            burning = self.fire.state == CellState.BURNING
+            self.cutoff = {
+                "burning_at_cutoff_ha": float(burning.sum() * CELL_AREA_HA),
+                "value_at_risk_at_cutoff": float(self.window.value[burning].sum()),
+            }
+            if self.cfg["reward"]["count_burning_at_truncation"] and not self.terminal_value_counted:
+                self.value_lost += self.cutoff["value_at_risk_at_cutoff"]
+                self.terminal_value_counted = True
 
         self.threat = threat_map(self._known_state(), self.fire.ros, self.fire.wet_left)
         self.forecast = self._forecast()
@@ -303,10 +340,19 @@ class WildfireEnv(gym.Env):
         self.value_lost += float(self.window.value.ravel()[result.newly_burned].sum())
         self.water_used += ctx.water_used_L
         self.t += 1
+        # A delayed ignition (e.g. the second fire of a test scenario) is lit once t0 minutes have passed,
+        # just as the first fire is lit before minute 0.
+        for (r, c), t0 in zip(self.scenario.ignitions, self.ignition_times, strict=True):
+            if t0 > 0 and self.t == t0:
+                self.fire.ignite(np.array([r]), np.array([c]))
+                ctx.events.append(
+                    {"type": "ignite", "x": (c + 0.5) * CELL_SIZE_M, "y": (r + 0.5) * CELL_SIZE_M}
+                )
         self._update_belief(seen)
         if self.record:
             self._record_frame(ctx.events)
-        return self.fire.is_out()
+        pending = any(t0 > self.t for t0 in self.ignition_times)  # a later fire is still to come
+        return self.fire.is_out() and not pending
 
     def _context(self) -> WorldContext:
         return WorldContext(
@@ -413,6 +459,9 @@ class WildfireEnv(gym.Env):
                 for u in self.units
             ],  # fmt: skip
             "crews_caught": self.crews_caught,
+            **self.cutoff,
+            "crown_cells": int(self.fire.crown.sum()),
+            "sim_version": self.cfg["sim"]["sim_version"],
             "t_min": self.t,
             "reward_terms": reward_terms,
         }

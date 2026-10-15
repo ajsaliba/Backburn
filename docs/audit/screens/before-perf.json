@@ -1,0 +1,149 @@
+{
+ "label": "before",
+ "date": "2026-10-15T08:33:46.703Z",
+ "run": "bank_28_r80c70k2_nearest_s7",
+ "t": 150,
+ "screens": {
+  "1-overview": {
+   "file": "docs/audit/screens/before-1-overview.jpg",
+   "fps": 124.9,
+   "fpsMin": 108.6,
+   "p95ms": 11.3,
+   "drawCalls": 192,
+   "Mtriangles": 5.62,
+   "geometries": 160,
+   "textures": 20,
+   "canvas": "1339\u00d7951 @ 1.50",
+   "heapMB": 57,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)"
+  },
+  "2-fire": {
+   "file": "docs/audit/screens/before-2-fire.jpg",
+   "fps": 240,
+   "fpsMin": 234.1,
+   "p95ms": 4.8,
+   "drawCalls": 53,
+   "Mtriangles": 5.04,
+   "geometries": 32,
+   "textures": 20,
+   "canvas": "1339\u00d7951 @ 1.50",
+   "heapMB": 108,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)"
+  },
+  "3-helibase": {
+   "file": "docs/audit/screens/before-3-helibase.jpg",
+   "fps": 240.1,
+   "fpsMin": 225.1,
+   "p95ms": 4.4,
+   "drawCalls": 72,
+   "Mtriangles": 2.14,
+   "geometries": 60,
+   "textures": 16,
+   "canvas": "1339\u00d7951 @ 1.50",
+   "heapMB": 98,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)"
+  },
+  "4-reservoir": {
+   "file": "docs/audit/screens/before-4-reservoir.jpg",
+   "fps": 240,
+   "fpsMin": 239.4,
+   "p95ms": 4.7,
+   "drawCalls": 47,
+   "Mtriangles": 1.28,
+   "geometries": 42,
+   "textures": 15,
+   "canvas": "1339\u00d7951 @ 1.50",
+   "heapMB": 93,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)"
+  },
+  "5-follow-heli": {
+   "file": "docs/audit/screens/before-5-follow-heli.jpg",
+   "fps": 189.3,
+   "fpsMin": 165.2,
+   "p95ms": 6.7,
+   "drawCalls": 165,
+   "Mtriangles": 3.88,
+   "geometries": 157,
+   "textures": 16,
+   "canvas": "1339\u00d7951 @ 1.50",
+   "heapMB": 111,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)"
+  }
+ },
+ "presets": {
+  "high-overview": {
+   "fps": 151.6,
+   "fpsMin": 133.4,
+   "p95ms": 10.5,
+   "drawCalls": 208,
+   "Mtriangles": 5.41,
+   "geometries": 238,
+   "textures": 20,
+   "canvas": "1339\u00d7951 @ 1.50",
+   "heapMB": 63,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)"
+  },
+  "high-fire": {
+   "fps": 165.7,
+   "fpsMin": 153.9,
+   "p95ms": 9.6,
+   "drawCalls": 162,
+   "Mtriangles": 5.25,
+   "geometries": 133,
+   "textures": 20,
+   "canvas": "1339\u00d7951 @ 1.50",
+   "heapMB": 62,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)"
+  },
+  "medium-overview": {
+   "fps": 140.6,
+   "fpsMin": 133.7,
+   "p95ms": 9.6,
+   "drawCalls": 180,
+   "Mtriangles": 4.76,
+   "geometries": 152,
+   "textures": 7,
+   "canvas": "1339\u00d7951 @ 1.25",
+   "heapMB": 60,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)"
+  },
+  "medium-fire": {
+   "fps": 130.5,
+   "fpsMin": 118.2,
+   "p95ms": 9.3,
+   "drawCalls": 152,
+   "Mtriangles": 4.15,
+   "geometries": 134,
+   "textures": 7,
+   "canvas": "1339\u00d7951 @ 1.25",
+   "heapMB": 59,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)"
+  },
+  "low-overview": {
+   "fps": 192,
+   "fpsMin": 185.9,
+   "p95ms": 8,
+   "drawCalls": 62,
+   "Mtriangles": 2.97,
+   "geometries": 283,
+   "textures": 7,
+   "canvas": "1339\u00d7951 @ 1.00",
+   "heapMB": 60,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)"
+  },
+  "low-fire": {
+   "fps": 1,
+   "fpsMin": 1,
+   "p95ms": 21.3,
+   "drawCalls": 20,
+   "Mtriangles": 2.95,
+   "geometries": 21,
+   "textures": 6,
+   "canvas": "1339\u00d7951 @ 1.00",
+   "heapMB": 49,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)",
+   "note": "1 FPS was a one-off glitch; re-measured twice on its own: 234-240 FPS (display refresh cap), 20 draw calls"
+  }
+ },
+ "note": "240 FPS = the laptop display's refresh cap. Canvas 1339x951 CSS px @ DPR 1.5 = native 2008x1427 px."
+}

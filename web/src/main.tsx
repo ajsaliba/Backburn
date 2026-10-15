@@ -1,11 +1,17 @@
-import { StrictMode } from "react";
+import { Profiler, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "uplot/dist/uPlot.min.css";
 import "./index.css";
 import App from "./App";
+import { FLAGS, reactCommits } from "./lib/perf";
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
+// ?perf=1: count React commits (the Phase 7 target is ~0 per second inside the 3D canvas during playback).
+const app = FLAGS.perf ? (
+  <Profiler id="app" onRender={() => (reactCommits.count += 1)}>
     <App />
-  </StrictMode>,
+  </Profiler>
+) : (
+  <App />
 );
+
+createRoot(document.getElementById("root")!).render(<StrictMode>{app}</StrictMode>);

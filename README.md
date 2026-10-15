@@ -20,13 +20,15 @@ Full spec, plan and decision log: [`PROJECT.md`](PROJECT.md). Knowledge base: [`
 
 ## Setup (Windows, Python 3.11 via uv)
 ```
-uv sync                       # core: numpy, scipy, gymnasium, matplotlib
-uv sync --extra gis           # + rasterio, to (re)build terrain tiles
-uv sync --extra rl            # + PyTorch, SB3, sb3-contrib, TensorBoard (training)
-npm --prefix web install      # viewer
+uv sync --extra gis --extra rl   # everything: core + rasterio (tiles) + CUDA PyTorch, SB3, sb3-contrib, TensorBoard
+npm --prefix web ci              # viewer
 ```
-**GPU (RTX 4050):** install the CUDA build of PyTorch into the env, e.g.
-`uv pip install torch --index-url https://download.pytorch.org/whl/cu124`.
+Use **one** `uv sync` with all the extras you need: each `uv sync` makes the environment match exactly what you
+asked for, so `uv sync --extra rl` on its own uninstalls rasterio (and vice versa).
+**GPU (RTX 4050):** `pyproject.toml` pins torch to the official CUDA 13.0 wheels (`pytorch-cu130` index, needs an
+NVIDIA driver that supports CUDA ≥ 13.0). Check it with
+`uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0))"`
+→ expect `2.x.x+cu130 True NVIDIA GeForce RTX 4050 Laptop GPU`.
 
 ## Run
 ```

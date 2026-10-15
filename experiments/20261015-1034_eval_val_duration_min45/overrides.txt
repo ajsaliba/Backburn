@@ -1,0 +1,1 @@
+fire.wet.duration_min=45

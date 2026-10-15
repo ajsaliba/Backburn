@@ -1,0 +1,37 @@
+// Quality presets (FIX_BRIEF Phase 7b), chosen from measurements, not guesses.
+//
+// Measured 2026-10-15 (production build, Intel UHD iGPU, 1339×951 @ DPR 1, ?perf=1 + switch-off flags):
+// the old scene drew 24.2 M triangles per frame — ~22 M of them trees, drawn twice (the camera pass and the
+// sun's shadow-map pass). Shadows off halved the triangles and doubled the FPS; DPR, bloom, labels and flames
+// changed little. So the GPU was limited by geometry, and the presets mainly cut tree triangles:
+//   - lighter tree meshes everywhere (≤ 300 triangles per tree, Vegetation.tsx);
+//   - trees cast shadows only on High (houses, units and the relief still cast them on Medium);
+//   - a tree budget per preset (the forest is thinned evenly, never cut off at the map edge);
+//   - the outer "world" forest clumps are hidden on Low.
+
+export type Quality = "low" | "medium" | "high";
+export const QUALITY_LEVELS: Quality[] = ["low", "medium", "high"];
+
+export interface QualitySettings {
+  maxTrees: number; // inside the episode window
+  treeShadows: boolean; // trees draw into the shadow map
+  shadows: boolean; // any shadows at all
+  dpr: [number, number]; // device-pixel-ratio range (the browser's own value, clamped)
+  bloom: boolean;
+  worldTrees: boolean; // forest clumps outside the window
+}
+
+export const QUALITY: Record<Quality, QualitySettings> = {
+  high: { maxTrees: 50000, treeShadows: true, shadows: true, dpr: [1, 1.5], bloom: true, worldTrees: true },
+  medium: { maxTrees: 25000, treeShadows: false, shadows: true, dpr: [1, 1.25], bloom: false, worldTrees: true },
+  low: { maxTrees: 10000, treeShadows: false, shadows: false, dpr: [1, 1], bloom: false, worldTrees: false },
+};
+
+/** One step down / up the ladder (clamped). */
+export const lower = (q: Quality): Quality => QUALITY_LEVELS[Math.max(0, QUALITY_LEVELS.indexOf(q) - 1)];
+export const higher = (q: Quality): Quality =>
+  QUALITY_LEVELS[Math.min(QUALITY_LEVELS.length - 1, QUALITY_LEVELS.indexOf(q) + 1)];
+
+// Auto mode (drei PerformanceMonitor): below 30 FPS → one step down; above 58 FPS → one step up, but never
+// up again after a step down, so the quality cannot oscillate (each step rebuilds the trees).
+export const AUTO_BOUNDS: [number, number] = [30, 58];

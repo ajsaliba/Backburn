@@ -1,0 +1,524 @@
+# Lebanon tile bank (FIX_BRIEF Phase 4, team decision 2026-10-14): training tiles from all of Lebanon.
+# Rebuilt deterministically by `uv run python scripts/build_tile_bank.py --build`; the .npz files are gitignored.
+# Every bank tile is split = train. Test (Damour–Mechref, Horsh Ehden) and validation (Bentael) regions live
+# in configs/tiles.yaml; bank tiles within holdout_buffer_km of them are excluded.
+
+seed: 20261014
+stride_km: 4.0                  # candidate centres every 4 km
+max_tiles: 60
+min_spacing_km: 6.0             # between picked centres (limits overlap of 7.68 km tiles)               🔴
+holdout_buffer_km: 3.0          # min gap between a bank tile and any test/val tile
+screening_res_m: 120            # coarse WorldCover mosaic for screening (the real tile is rebuilt at 30 m)
+criteria:                       # on the central 128² window
+  min_burnable: 0.35
+  min_asset_cells: 1            # at least one village or farm cell
+  max_water: 0.30
+
+# Approximate Lebanon border (lat, lon), drawn by hand from the coast, the Nahr al-Kabir (north),
+# the Anti-Lebanon crest (east) and the southern border. ±~2 km — the whole central window must be inside.  🔴
+lebanon_polygon_latlon:
+  - [33.09, 35.10]
+  - [33.27, 35.19]
+  - [33.56, 35.37]
+  - [33.73, 35.45]
+  - [33.90, 35.47]
+  - [34.12, 35.64]
+  - [34.45, 35.81]
+  - [34.64, 35.98]
+  - [34.69, 36.10]
+  - [34.63, 36.35]
+  - [34.53, 36.45]
+  - [34.43, 36.60]
+  - [34.20, 36.60]
+  - [34.10, 36.50]
+  - [33.90, 36.28]
+  - [33.70, 36.08]
+  - [33.55, 35.95]
+  - [33.40, 35.85]
+  - [33.30, 35.62]
+  - [33.27, 35.55]
+  - [33.10, 35.50]
+  - [33.09, 35.10]
+
+# ---- generated below by scripts/build_tile_bank.py (do not edit by hand) ----
+tiles:
+  bank_00:
+    center:
+    - 34.6137
+    - 36.2698
+    screening:
+      burnable: 0.999
+      water: 0.001
+      asset_cells: 152
+  bank_01:
+    center:
+    - 34.5833
+    - 36.0507
+    screening:
+      burnable: 0.995
+      water: 0.0
+      asset_cells: 615
+  bank_02:
+    center:
+    - 34.5091
+    - 36.1351
+    screening:
+      burnable: 1.0
+      water: 0.0
+      asset_cells: 70
+  bank_03:
+    center:
+    - 34.4649
+    - 36.4381
+    screening:
+      burnable: 1.0
+      water: 0.0
+      asset_cells: 843
+  bank_04:
+    center:
+    - 34.4414
+    - 35.9585
+    screening:
+      burnable: 0.996
+      water: 0.0
+      asset_cells: 33
+  bank_05:
+    center:
+    - 34.4348
+    - 36.2193
+    screening:
+      burnable: 0.985
+      water: 0.0
+      asset_cells: 5
+  bank_06:
+    center:
+    - 34.3904
+    - 36.522
+    screening:
+      burnable: 0.995
+      water: 0.0
+      asset_cells: 910
+  bank_07:
+    center:
+    - 34.3724
+    - 35.8256
+    screening:
+      burnable: 0.998
+      water: 0.0
+      asset_cells: 137
+  bank_08:
+    center:
+    - 34.358
+    - 36.3903
+    screening:
+      burnable: 0.991
+      water: 0.0
+      asset_cells: 114
+  bank_09:
+    center:
+    - 34.3013
+    - 35.7798
+    screening:
+      burnable: 0.998
+      water: 0.0
+      asset_cells: 89
+  bank_10:
+    center:
+    - 34.2907
+    - 36.2138
+    screening:
+      burnable: 0.967
+      water: 0.0
+      asset_cells: 33
+  bank_11:
+    center:
+    - 34.286
+    - 36.3874
+    screening:
+      burnable: 0.942
+      water: 0.0
+      asset_cells: 324
+  bank_12:
+    center:
+    - 34.2524
+    - 36.2992
+    screening:
+      burnable: 1.0
+      water: 0.0
+      asset_cells: 15
+  bank_13:
+    center:
+    - 34.2103
+    - 36.5145
+    screening:
+      burnable: 0.65
+      water: 0.0
+      asset_cells: 166
+  bank_14:
+    center:
+    - 34.1902
+    - 35.9063
+    screening:
+      burnable: 1.0
+      water: 0.0
+      asset_cells: 16
+  bank_15:
+    center:
+    - 34.186
+    - 36.0797
+    screening:
+      burnable: 0.942
+      water: 0.0
+      asset_cells: 16
+  bank_16:
+    center:
+    - 34.1815
+    - 36.2531
+    screening:
+      burnable: 0.999
+      water: 0.0
+      asset_cells: 23
+  bank_17:
+    center:
+    - 34.178
+    - 36.3831
+    screening:
+      burnable: 0.949
+      water: 0.0
+      asset_cells: 23
+  bank_18:
+    center:
+    - 34.1478
+    - 36.165
+    screening:
+      burnable: 0.998
+      water: 0.0
+      asset_cells: 43
+  bank_19:
+    center:
+    - 34.115
+    - 36.0338
+    screening:
+      burnable: 0.951
+      water: 0.02
+      asset_cells: 106
+  bank_20:
+    center:
+    - 34.106
+    - 36.3802
+    screening:
+      burnable: 0.738
+      water: 0.0
+      asset_cells: 5
+  bank_21:
+    center:
+    - 34.0735
+    - 36.2489
+    screening:
+      burnable: 0.999
+      water: 0.0
+      asset_cells: 236
+  bank_22:
+    center:
+    - 34.015
+    - 35.6838
+    screening:
+      burnable: 0.994
+      water: 0.0
+      asset_cells: 52
+  bank_23:
+    center:
+    - 34.0037
+    - 36.1597
+    screening:
+      burnable: 0.99
+      water: 0.0
+      asset_cells: 843
+  bank_24:
+    center:
+    - 33.9991
+    - 36.3326
+    screening:
+      burnable: 0.874
+      water: 0.0
+      asset_cells: 8
+  bank_25:
+    center:
+    - 33.942
+    - 35.7247
+    screening:
+      burnable: 0.988
+      water: 0.0
+      asset_cells: 94
+  bank_26:
+    center:
+    - 33.94
+    - 35.8112
+    screening:
+      burnable: 0.997
+      water: 0.0
+      asset_cells: 19
+  bank_27:
+    center:
+    - 33.9349
+    - 36.0273
+    screening:
+      burnable: 0.984
+      water: 0.0
+      asset_cells: 184
+  bank_28:
+    center:
+    - 33.9327
+    - 36.1138
+    screening:
+      burnable: 0.995
+      water: 0.0
+      asset_cells: 593
+  bank_29:
+    center:
+    - 33.9305
+    - 36.2002
+    screening:
+      burnable: 0.988
+      water: 0.0
+      asset_cells: 8
+  bank_30:
+    center:
+    - 33.902
+    - 35.8965
+    screening:
+      burnable: 0.995
+      water: 0.0
+      asset_cells: 2
+  bank_31:
+    center:
+    - 33.8727
+    - 35.5928
+    screening:
+      burnable: 1.0
+      water: 0.0
+      asset_cells: 294
+  bank_32:
+    center:
+    - 33.8689
+    - 35.7657
+    screening:
+      burnable: 1.0
+      water: 0.0
+      asset_cells: 38
+  bank_33:
+    center:
+    - 33.8596
+    - 36.1543
+    screening:
+      burnable: 0.997
+      water: 0.0
+      asset_cells: 14
+  bank_34:
+    center:
+    - 33.8257
+    - 36.0667
+    screening:
+      burnable: 0.99
+      water: 0.0
+      asset_cells: 14
+  bank_35:
+    center:
+    - 33.7959
+    - 35.8065
+    screening:
+      burnable: 0.976
+      water: 0.0
+      asset_cells: 141
+  bank_36:
+    center:
+    - 33.7218
+    - 35.8904
+    screening:
+      burnable: 0.991
+      water: 0.0
+      asset_cells: 662
+  bank_37:
+    center:
+    - 33.6878
+    - 35.803
+    screening:
+      burnable: 0.998
+      water: 0.002
+      asset_cells: 862
+  bank_38:
+    center:
+    - 33.6827
+    - 36.0185
+    screening:
+      burnable: 0.998
+      water: 0.0
+      asset_cells: 46
+  bank_39:
+    center:
+    - 33.6498
+    - 35.888
+    screening:
+      burnable: 0.999
+      water: 0.0
+      asset_cells: 159
+  bank_40:
+    center:
+    - 33.6167
+    - 35.7576
+    screening:
+      burnable: 1.0
+      water: 0.0
+      asset_cells: 418
+  bank_41:
+    center:
+    - 33.5483
+    - 35.5831
+    screening:
+      burnable: 0.999
+      water: 0.0
+      asset_cells: 52
+  bank_42:
+    center:
+    - 33.5465
+    - 35.6692
+    screening:
+      burnable: 0.932
+      water: 0.068
+      asset_cells: 61
+  bank_43:
+    center:
+    - 33.5446
+    - 35.7553
+    screening:
+      burnable: 1.0
+      water: 0.0
+      asset_cells: 68
+  bank_44:
+    center:
+    - 33.5427
+    - 35.8413
+    screening:
+      burnable: 0.997
+      water: 0.0
+      asset_cells: 190
+  bank_45:
+    center:
+    - 33.5158
+    - 35.4099
+    screening:
+      burnable: 0.999
+      water: 0.0
+      asset_cells: 66
+  bank_46:
+    center:
+    - 33.514
+    - 35.496
+    screening:
+      burnable: 1.0
+      water: 0.0
+      asset_cells: 19
+  bank_47:
+    center:
+    - 33.4437
+    - 35.4079
+    screening:
+      burnable: 1.0
+      water: 0.0
+      asset_cells: 114
+  bank_48:
+    center:
+    - 33.4365
+    - 35.7518
+    screening:
+      burnable: 1.0
+      water: 0.0
+      asset_cells: 24
+  bank_49:
+    center:
+    - 33.4093
+    - 35.321
+    screening:
+      burnable: 0.987
+      water: 0.0
+      asset_cells: 60
+  bank_50:
+    center:
+    - 33.4023
+    - 35.6648
+    screening:
+      burnable: 1.0
+      water: 0.0
+      asset_cells: 51
+  bank_51:
+    center:
+    - 33.3699
+    - 35.4919
+    screening:
+      burnable: 1.0
+      water: 0.0
+      asset_cells: 308
+  bank_52:
+    center:
+    - 33.3011
+    - 35.3181
+    screening:
+      burnable: 0.997
+      water: 0.0
+      asset_cells: 137
+  bank_53:
+    center:
+    - 33.2995
+    - 35.404
+    screening:
+      burnable: 1.0
+      water: 0.0
+      asset_cells: 6
+  bank_54:
+    center:
+    - 33.1945
+    - 35.2295
+    screening:
+      burnable: 1.0
+      water: 0.0
+      asset_cells: 52
+  bank_55:
+    center:
+    - 33.1905
+    - 35.4439
+    screening:
+      burnable: 0.998
+      water: 0.0
+      asset_cells: 115
+  bank_56:
+    center:
+    - 33.1561
+    - 35.3572
+    screening:
+      burnable: 0.998
+      water: 0.0
+      asset_cells: 52
+  bank_57:
+    center:
+    - 33.1232
+    - 35.1848
+    screening:
+      burnable: 0.999
+      water: 0.0
+      asset_cells: 2
+  bank_58:
+    center:
+    - 33.1216
+    - 35.2705
+    screening:
+      burnable: 0.999
+      water: 0.0
+      asset_cells: 13
+  bank_59:
+    center:
+    - 33.1184
+    - 35.4419
+    screening:
+      burnable: 1.0
+      water: 0.0
+      asset_cells: 299

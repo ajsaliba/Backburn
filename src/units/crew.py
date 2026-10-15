@@ -9,6 +9,7 @@ Orders (sector, mode):
   RETREAT — go back to the staging point and wait
 Automatic, whatever the order:
   - safety: if fire is within 2 cells, move away until it is ≥ 5 cells away, then resume
+            (towards the clear direction farthest from any fire, never through burning cells)
   - works at night
 Movement is terrain-limited: truck speed (driving to the sector) or walking speed (along the
 line), both multiplied by Tobler's slope factor. The truck follows an A* route over passable
@@ -126,9 +127,41 @@ class Crew(Unit):
         return float(np.maximum(np.abs(rows + top - r), np.abs(cols + left - c)).min())
 
     def _escape_point(self, ctx: WorldContext) -> tuple[float, float]:
-        """A point away from the nearest fire (towards the staging area if that is safer)."""
+        """The safest point `retreat_clearance + 1` cells away, checked in `escape_directions` directions.
+
+        A direction is rejected if its straight path crosses a burning cell; of the rest, the end point
+        farthest (Chebyshev, cells) from any burning cell wins. Why: running straight away from the
+        NEAREST burning cell (the old rule, kept as the fallback) can lead into another part of the
+        fire. Seen in testing (2026-10-15): crews retreated onto already-burning cells and were caught.
+        Off-window cells are never burning, so a crew there is safe and drives back once clear.
+        """
+        burning = ctx.fire.state == BURNING
+        rows, cols = np.nonzero(burning)
+        n_dir = int(self.cfg["escape_directions"])
+        n_cells = self.cfg["retreat_clearance_cells"] + 1
+        steps = np.linspace(0.0, 1.0, 2 * n_cells + 1)[1:]  # check the path every half cell
+        best, best_gap = None, -1.0
+        for angle in np.arange(n_dir) * (2.0 * np.pi / n_dir):
+            # The end point may lie outside the 128×128 window: the terrain goes on there (a crew cornered
+            # at the window edge was caught in testing). Only the on-window part of the path is checked.
+            tx = self.x + np.cos(angle) * n_cells * CELL_SIZE_M
+            ty = self.y + np.sin(angle) * n_cells * CELL_SIZE_M
+            path_r = ((self.y + (ty - self.y) * steps) // CELL_SIZE_M).astype(int)
+            path_c = ((self.x + (tx - self.x) * steps) // CELL_SIZE_M).astype(int)
+            inside = (path_r >= 0) & (path_r < ctx.fire.h) & (path_c >= 0) & (path_c < ctx.fire.w)
+            if burning[path_r[inside], path_c[inside]].any():
+                continue  # this way runs through the fire
+            er, ec = int(ty // CELL_SIZE_M), int(tx // CELL_SIZE_M)  # not clipped: may be off the window
+            gap = float(np.maximum(np.abs(rows - er), np.abs(cols - ec)).min())
+            if gap > best_gap:
+                best, best_gap = (float(tx), float(ty)), gap
+        return best if best is not None else self._away_from_nearest(ctx, rows, cols)
+
+    def _away_from_nearest(
+        self, ctx: WorldContext, rows: np.ndarray, cols: np.ndarray
+    ) -> tuple[float, float]:
+        """Fallback escape (every direction crosses fire): straight away from the nearest burning cell."""
         r, c = cell_of(self.x, self.y)
-        rows, cols = np.nonzero(ctx.fire.state == BURNING)
         d2 = (rows - r) ** 2 + (cols - c) ** 2
         i = int(np.argmin(d2))
         fx, fy = cell_center(int(rows[i]), int(cols[i]))
@@ -240,20 +273,15 @@ class Crew(Unit):
             return 0.0
         self.status = UnitStatus.WORKING
         sprayed = 0
-        while sprayed < self.cfg["spray_cells_per_min"] and self.water_L >= self.cfg["water_per_cell_L"]:
-            if ctx.fire.apply_water(*target):
-                x, y = cell_center(*target)
-                ctx.events.append(
-                    {
-                        "type": "spray",
-                        "x": x,
-                        "y": y,
-                        "liters": self.cfg["water_per_cell_L"],
-                        "unit": self.uid,
-                    }
-                )
-                self.water_L -= self.cfg["water_per_cell_L"]
-                ctx.water_used_L += self.cfg["water_per_cell_L"]
+        litres = self.cfg["water_per_cell_L"]
+        while sprayed < self.cfg["spray_cells_per_min"] and self.water_L >= litres:
+            # D4: the hose delivers effective litres; a burning forest cell needs ~700 L to go out,
+            # so the crew may spray the same cell for several minutes. Water is spent either way.
+            ctx.fire.apply_water(*target, litres=litres * self.cfg["delivery_efficiency"])
+            x, y = cell_center(*target)
+            ctx.events.append({"type": "spray", "x": x, "y": y, "liters": litres, "unit": self.uid})
+            self.water_L -= litres
+            ctx.water_used_L += litres
             sprayed += 1
             target = self._attack_target(ctx)
             if target is None or max(abs(target[0] - r), abs(target[1] - c)) > reach:

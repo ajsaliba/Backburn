@@ -67,6 +67,35 @@ def test_variation_changes_load_and_terrain_but_not_landcover_counts(cfg, fuel_k
     assert 0.6 < varied.load_mult.mean() < 1.4
 
 
+def test_transform_point_follows_the_map_rotation_and_flip(cfg, fuel_keys):
+    """A point marked on the map lands on the same cell after rot90/flip (also used for off-map bases)."""
+    from src.mapprep.variation import transform_point
+
+    tile = uniform_map(32, 30, cfg, fuel_keys)
+    marker = np.zeros((32, 32))
+    marker[5, 20] = 1.0  # row 5, col 20 → centre (x, y) = (615, 165) m
+    for k in range(4):
+        for flip in (False, True):
+            moved = tile.transformed(k, flip)
+            moved.elevation = np.rot90(marker, k)
+            moved.elevation = np.fliplr(moved.elevation) if flip else moved.elevation
+            r, c = np.argwhere(moved.elevation == 1.0)[0]
+            x, y = transform_point(20.5 * 30, 5.5 * 30, k, flip, 32 * 30)
+            assert (int(y // 30), int(x // 30)) == (r, c)
+
+
+def test_real_tiles_are_north_up_and_not_mirrored():
+    """North-up orientation: on the coastal Damour tile the sea is on the WEST and the land rises to the east."""
+    from src.config import ROOT
+
+    tile = TileMap.load(ROOT / "data" / "maps" / "damour_test")
+    half = tile.shape[1] // 2
+    water = tile.landcover == WATER
+    assert water[:, :half].mean() > 5 * max(water[:, half:].mean(), 1e-3)  # sea west
+    assert tile.elevation[:, half:].mean() > tile.elevation[:, :half].mean() + 100  # mountains east
+    assert tile.meta["transform"][4] < 0  # row 0 = north (y decreases down the rows)
+
+
 def test_water_layers_marks_villages_and_large_water(cfg):
     lc = np.full((40, 40), 20, dtype=np.uint8)
     lc[0:8, 0:8] = WATER  # 64 cells → dip site

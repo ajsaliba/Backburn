@@ -13,7 +13,7 @@ landcover:
   20: {name: shrubland, fuel: FM4,  value_class: shrub,  canopy: 0.15}
   30: {name: grassland, fuel: FM1,  value_class: grass,  canopy: 0.0}
   40: {name: cropland,  fuel: FM1,  value_class: farm,   canopy: 0.05}
-  50: {name: built-up,  fuel: FM9,  value_class: village, canopy: 0.1}   # burnable gardens, see implementation-decisions.md
+  50: {name: built-up,  fuel: FM8,  value_class: village, canopy: 0.1}   # burnable, LOW spread (D6; FM8 since 2026-10-14)
   60: {name: bare,      fuel: null, value_class: null,   canopy: 0.0}
   70: {name: snow,      fuel: null, value_class: null,   canopy: 0.0}
   80: {name: water,     fuel: null, value_class: null,   canopy: 0.0}
@@ -36,9 +36,9 @@ tiles:
     cedar_boxes:
       - {lat: [33.655, 33.720], lon: [35.655, 35.700], min_elev_m: 1400}
   bentael_01:
-    name: Bentael (Byblos)
+    name: Bentael (Byblos) — VALIDATION region
     center: [34.130, 35.690]
-    split: train
+    split: val                  # team decision 2026-10-14: tuning / early stopping only
   akkar_01:
     name: Akkar — Qobayat
     center: [34.565, 36.270]
@@ -47,3 +47,10 @@ tiles:
     name: Damour / Mechref (Oct 2019 fires) — HELD OUT
     center: [33.715, 35.480]
     split: test
+  horsh_ehden_test:
+    name: Horsh Ehden (northern high-altitude mixed forest) — HELD OUT
+    center: [34.315, 35.975]    # brief ≈ 34.30 N 35.99 E → moved 2 km NW: centre-window forest 35 % → 58 % (probe 2026-10-14)
+    split: test
+    # Horsh Ehden reserve cedar / fir stands (approx. box, ~1,300–1,950 m; PROJECT.md §18 cedar asset).   🔴
+    cedar_boxes:
+      - {lat: [34.295, 34.325], lon: [35.955, 35.995], min_elev_m: 1400}

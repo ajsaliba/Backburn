@@ -1,9 +1,15 @@
 """Per-episode scenario sampling (PROJECT.md §5.7).
 
 An episode = one tile (training split only, unless evaluating), one window of 128×128 cells
-centred on the (first) ignition, map variation, wind, moisture, start hour, dispatch delay and
-dip-site distance. Everything comes from the episode's Generator, so a seed reproduces it.
-The test set (frozen at end of W2) is a list of saved Scenario parameters for `split: test` tiles.
+centred on the (first) ignition, map variation, wind, moisture, start hour, alarm delay, unit bases
+and dip-site distance. Everything comes from the episode's Generator, so a seed reproduces it.
+The frozen test / validation sets (configs/test_set.yaml, configs/val_set.yaml) store EXPLICIT scenarios,
+so changes to this sampler can never silently change them.
+
+Bases, no patrol (team decision 2026-10-14): helicopters wait at an off-map helibase 8–25 km away;
+crews wait at a Civil Defense station = the village (≥ station_min_cells built-up cells) of the 256² tile
+nearest to the ignition. Nobody moves before the alarm (10–20 min after ignition); then each unit needs
+its turnout time and the real trip from its base.
 """
 
 from __future__ import annotations
@@ -12,12 +18,13 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import numpy as np
+from scipy import ndimage
 from scipy.ndimage import distance_transform_edt
 
-from src.contract import MAP_CELLS
-from src.mapprep.synthetic import procedural_map
+from src.contract import CELL_SIZE_M, MAP_CELLS
+from src.mapprep.synthetic import BUILT, landcover_to_layers, procedural_map
 from src.mapprep.tilemap import TileMap
-from src.mapprep.variation import rotate_bearing, vary
+from src.mapprep.variation import rotate_bearing, transform_point, vary
 
 MAPS_DIR = Path(__file__).resolve().parents[2] / "data" / "maps"
 
@@ -31,17 +38,35 @@ class Scenario:
     wind_from_deg: float  # meteorological "from" direction, already rotated with the map
     moisture: str  # very_dry | dry | moderate
     start_hour: float
-    dispatch_delay_min: float
+    alarm_delay_min: float  # ignition → alarm; nobody moves before this
     dip_distance_km: float
     k_rot90: int = 0
     flip: bool = False
     variation_seed: int = 0
     hot_dry_wind: bool = False
-    wind_shift: dict | None = None  # {"t_min": int, "new_from_deg": float}
+    wind_shift: dict | None = None  # {"t_min": int, "new_from_deg": float, optional "new_speed_mps": float}
+    helibase: dict = field(default_factory=dict)  # {"dist_km", "bearing_deg"} from the window centre
+    station_xy: tuple[float, float] | None = None  # Civil Defense station, metres in the (varied) window
+    turnout_min: list[float] = field(default_factory=list)  # per unit slot, after the alarm
+    ignition_times: list[int] = field(default_factory=list)  # minute each ignition starts (default all 0)
     extras: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+
+def sample_start_hour(rng: np.random.Generator, hour_cfg: dict) -> float:
+    """Training start hour: with probability `day_prob` uniform in `day_hours`, else uniform in the other hours.
+
+    Why weighted (team 2026-10-15): helicopters are grounded at night, so uniform 0–24 h starts gave ~half the
+    training episodes without air support. The frozen test/val sets keep their own explicit hours.
+    """
+    lo, hi = hour_cfg["day_hours"]
+    if rng.random() < hour_cfg["day_prob"]:
+        hour = rng.uniform(lo, hi)
+    else:
+        hour = rng.uniform(hi, lo + 24.0) % 24.0  # the night/evening part, wrapping past midnight
+    return round(float(hour), 2)
 
 
 def load_tiles(split: str, cfg: dict, source: str = "auto") -> list[TileMap]:
@@ -51,7 +76,7 @@ def load_tiles(split: str, cfg: dict, source: str = "auto") -> list[TileMap]:
         for directory in sorted(MAPS_DIR.iterdir()):
             if (directory / "meta.json").exists():
                 tile = TileMap.load(directory)
-                if tile.meta.get("split") == split:
+                if tile_split(tile, cfg) == split:
                     tiles.append(tile)
     if source == "tiles" and not tiles:
         raise FileNotFoundError(f"no built '{split}' tiles in {MAPS_DIR}; run src.mapprep.build_tile")
@@ -61,7 +86,33 @@ def load_tiles(split: str, cfg: dict, source: str = "auto") -> list[TileMap]:
         tiles = [procedural_map(cfg["tiles"]["tile_cells"], offset + s, cfg, fuel_keys) for s in range(4)]
         for tile in tiles:
             tile.meta["split"] = split
+    for tile in tiles:
+        refresh_fuel(tile, cfg)
     return tiles
+
+
+def tile_split(tile: TileMap, cfg: dict) -> str:
+    """train | val | test. The CONFIG is authoritative (configs/tiles.yaml, then configs/tile_bank.yaml),
+    not the meta.json written at build time — so moving a region to val/test can't be undone by a stale file."""
+    named = cfg["tiles"]["tiles"].get(tile.tile_id)
+    if named is not None:
+        return named["split"]
+    bank = cfg.get("tile_bank") or {}
+    if tile.tile_id in (bank.get("tiles") or {}):
+        return "train"
+    return tile.meta.get("split", "train")
+
+
+def refresh_fuel(tile: TileMap, cfg: dict) -> None:
+    """Re-derive the fuel layer from land cover with the CURRENT configs.
+
+    Why: a tile stores fuel as an index into the fuel-model list of configs/fire.yaml at build time.
+    Adding a model (e.g. FM8) or remapping a class (villages FM9 → FM8) would silently shift those
+    indices. Land cover is the raw data, so the fuel is always rebuilt from it at load time.
+    """
+    fuel_keys = list(cfg["fire"]["fuel_models"])
+    tile.fuel = landcover_to_layers(tile.landcover, cfg["tiles"], fuel_keys)["fuel"]
+    tile.fuel_keys = fuel_keys
 
 
 def _ignition_weights(tile: TileMap, scen_cfg: dict) -> np.ndarray:
@@ -76,6 +127,62 @@ def _ignition_weights(tile: TileMap, scen_cfg: dict) -> np.ndarray:
         weights *= np.where(dist_m <= ign["near_value_radius_m"], ign["near_value_boost"], 1.0)
     weights[tile.value >= 20.0] *= 0.25  # start next to, not inside, the asset
     return weights
+
+
+def scenario_from_spec(spec: dict, cfg: dict) -> tuple[Scenario, TileMap]:
+    """Build the exact Scenario + window of one entry of configs/test_set.yaml / val_set.yaml.
+
+    Nothing is sampled here: every number comes from the file, so later changes to the sampler can never
+    silently change a frozen set. Variation is always "none" for evaluation sets.
+    """
+    tile = TileMap.load(MAPS_DIR / spec["tile"])
+    refresh_fuel(tile, cfg)
+    half = MAP_CELLS // 2
+    wr, wc = spec["window_center"]
+    window = tile.crop(wr - half, wc - half, MAP_CELLS, suffix="")
+    window.tile_id = f"{spec['tile']}_{spec['id']}"
+    window.meta["split"] = tile_split(tile, cfg)
+    shift = spec.get("wind_shift")
+    scenario = Scenario(
+        tile_id=spec["tile"],
+        window_origin=(wr - half, wc - half),
+        ignitions=[(int(r), int(c)) for r, c, _ in spec["ignitions"]],
+        ignition_times=[int(t) for _, _, t in spec["ignitions"]],
+        wind_speed_mps=float(spec["wind"]["speed"]),
+        wind_from_deg=float(spec["wind"]["dir_deg"]),
+        moisture=spec["moisture"],
+        start_hour=float(spec["start_hour"]),
+        alarm_delay_min=float(spec["alarm_delay_min"]),
+        dip_distance_km=float(spec["dip_distance_km"]),
+        wind_shift=None if shift is None else {
+            "t_min": int(shift["t_min"]), "new_from_deg": float(shift["dir_deg"]),
+            "new_speed_mps": float(shift["speed"]),
+        },
+        helibase=dict(spec["helibase"]),
+        station_xy=tuple(spec["station"]),
+        turnout_min=[float(v) for v in spec["turnout_min"]],
+        extras={"set_id": spec["id"], "sim_seed": int(spec["sim_seed"])},
+    )  # fmt: skip
+    return scenario, window
+
+
+def _station_cell(tile: TileMap, ignition_rc: tuple[int, int], min_cells: int) -> tuple[int, int] | None:
+    """(row, col) in TILE cells of the Civil Defense station: the centre of the built-up cluster
+    (≥ min_cells cells) nearest to the ignition, snapped to a built-up cell. None if there is none."""
+    labels, n = ndimage.label(tile.landcover == BUILT)
+    if n == 0:
+        return None
+    sizes = ndimage.sum(np.ones_like(labels), labels, range(1, n + 1))
+    big = [i + 1 for i, size in enumerate(sizes) if size >= min_cells]
+    if not big:
+        return None
+    centres = np.array(ndimage.center_of_mass(tile.landcover == BUILT, labels, big))
+    d2 = (centres[:, 0] - ignition_rc[0]) ** 2 + (centres[:, 1] - ignition_rc[1]) ** 2
+    best = int(np.argmin(d2))
+    cells = np.argwhere(labels == big[best])  # snap the centre to the nearest cell of that village
+    cr, cc = centres[best]
+    r, c = cells[int(np.argmin((cells[:, 0] - cr) ** 2 + (cells[:, 1] - cc) ** 2))]
+    return int(r), int(c)
 
 
 def _sample_wind(rng: np.random.Generator, wind_cfg: dict) -> tuple[float, float, bool]:
@@ -112,6 +219,7 @@ def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -
     r, c = np.unravel_index(int(rng.choice(flat.size, p=flat)), inner.shape)
     origin = (int(r) - half, int(c) - half)
     window = tile.crop(origin[0], origin[1], MAP_CELLS, suffix="")
+    station_rc = _station_cell(tile, (int(r), int(c)), cfg["units"]["crew"]["station_min_cells"])
 
     # 2) Map variation (training only). Track the ignition through rot90/flip with a marker array.
     marker = np.zeros((MAP_CELLS, MAP_CELLS), dtype=bool)
@@ -153,6 +261,27 @@ def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -
             "new_from_deg": float((wind_from + delta) % 360),
         }
 
+    # 5) Bases. Station: tile cell → window metres → same rot/flip as the map. Helibase: off-map.
+    size_m = MAP_CELLS * CELL_SIZE_M
+    if station_rc is not None:
+        sx = (station_rc[1] - origin[1] + 0.5) * CELL_SIZE_M
+        sy = (station_rc[0] - origin[0] + 0.5) * CELL_SIZE_M
+        station_xy = transform_point(sx, sy, k_rot90, flip, size_m)
+    else:  # no village big enough in the tile: an off-map station at a random bearing
+        bearing = np.radians(rng.uniform(0, 360))
+        far = cfg["units"]["crew"]["offmap_station_km"] * 1000.0
+        ix, iy = (ignitions[0][1] + 0.5) * CELL_SIZE_M, (ignitions[0][0] + 0.5) * CELL_SIZE_M
+        station_xy = (ix + far * np.sin(bearing), iy - far * np.cos(bearing))
+    heli_cfg = cfg["units"]["helicopter"]
+    helibase = {
+        "dist_km": round(float(rng.uniform(*heli_cfg["base_distance_km"])), 2),
+        "bearing_deg": round(float(rng.uniform(0, 360)), 1),
+    }
+    turnout = []
+    for name in cfg["units"]["fleet"]:
+        lo, hi = (heli_cfg if name == "heli" else cfg["units"]["crew"])["turnout_min"]
+        turnout.append(float(rng.integers(lo, hi + 1)))
+
     scenario = Scenario(
         tile_id=tile.tile_id,
         window_origin=origin,
@@ -160,9 +289,9 @@ def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -
         wind_speed_mps=round(wind_speed, 2),
         wind_from_deg=round(wind_from, 1),
         moisture=moisture,
-        start_hour=round(float(rng.uniform(*scen_cfg["start_hour"])), 2),
-        dispatch_delay_min=float(
-            rng.integers(scen_cfg["dispatch_delay_min"][0], scen_cfg["dispatch_delay_min"][1] + 1)
+        start_hour=sample_start_hour(rng, scen_cfg["start_hour"]),
+        alarm_delay_min=float(
+            rng.integers(scen_cfg["alarm_delay_min"][0], scen_cfg["alarm_delay_min"][1] + 1)
         ),
         dip_distance_km=round(float(rng.uniform(*scen_cfg["dip_site_distance_km"])), 2),
         k_rot90=k_rot90,
@@ -170,6 +299,9 @@ def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -
         variation_seed=var_seed,
         hot_dry_wind=hot,
         wind_shift=wind_shift,
+        helibase=helibase,
+        station_xy=(round(float(station_xy[0]), 1), round(float(station_xy[1]), 1)),
+        turnout_min=turnout,
     )
     window.tile_id = f"{tile.tile_id}_r{origin[0]}c{origin[1]}k{k_rot90}{'f' if flip else ''}"
     return scenario, window

@@ -19,35 +19,54 @@ from scipy.sparse.csgraph import dijkstra
 from src.contract import CELL_SIZE_M, CellState
 from src.fire.terrain import NEIGHBOR_DIST_CELLS, NEIGHBORS
 
+_DIST_M = NEIGHBOR_DIST_CELLS * CELL_SIZE_M  # metres to each of the 8 neighbours
+
+
+_GRAPHS: dict[tuple[int, int], tuple] = {}  # grid shape → cached graph structure (see _grid_graph)
+
+
+def _grid_graph(h: int, w: int) -> tuple:
+    """Every 8-neighbour edge of an h×w grid, built once per shape and stored in CSR order.
+
+    Returns (k, dst, src, indices, indptr): direction, target and source cell of the edge at each CSR
+    slot, plus the CSR structure. Only the weights change between calls, so rebuilding and re-sorting
+    the sparse matrix every decision (the old way) was wasted work.
+    """
+    if (h, w) not in _GRAPHS:
+        idx = np.arange(h * w).reshape(h, w)
+        srcs, dsts, ks = [], [], []
+        for k, (dr, dc) in enumerate(NEIGHBORS):
+            # source cells (r, c) whose neighbour (r + dr, c + dc) is inside the grid
+            rs, cs = slice(max(0, -dr), h - max(0, dr)), slice(max(0, -dc), w - max(0, dc))
+            rt, ct = slice(max(0, dr), h - max(0, -dr)), slice(max(0, dc), w - max(0, -dc))
+            srcs.append(idx[rs, cs].ravel())
+            dsts.append(idx[rt, ct].ravel())
+            ks.append(np.full(dsts[-1].size, k))
+        src, dst, k = np.concatenate(srcs), np.concatenate(dsts), np.concatenate(ks)
+        order = csr_matrix((np.arange(1, src.size + 1, dtype=np.float64), (src, dst)), shape=(h * w, h * w))
+        slot = order.data.astype(np.int64) - 1  # which edge sits at each CSR slot
+        _GRAPHS[(h, w)] = (k[slot], dst[slot], src[slot], order.indices, order.indptr)
+    return _GRAPHS[(h, w)]
+
 
 def arrival_minutes(
     state: np.ndarray, ros: np.ndarray, wet_left: np.ndarray, horizon_min: float
 ) -> np.ndarray:
     """Earliest fire arrival time (minutes) per cell; inf where the fire can't arrive within the horizon."""
     h, w = state.shape
-    idx = np.arange(h * w).reshape(h, w)
-    burning = state == CellState.BURNING
-    can_receive = (state == CellState.UNBURNED) | (state == CellState.WET)
-    can_pass = can_receive | burning
-    srcs, dsts, weights = [], [], []
-    for k, (dr, dc) in enumerate(NEIGHBORS):
-        # source cells (r, c) whose neighbour (r + dr, c + dc) is inside the grid
-        rs = slice(max(0, -dr), h - max(0, dr))
-        cs = slice(max(0, -dc), w - max(0, dc))
-        rt = slice(max(0, dr), h - max(0, -dr))
-        ct = slice(max(0, dc), w - max(0, -dc))
-        rate = ros[k][rt, ct]
-        ok = can_pass[rs, cs] & can_receive[rt, ct] & (rate > 1e-6)
-        srcs.append(idx[rs, cs][ok])
-        dsts.append(idx[rt, ct][ok])
-        weights.append(NEIGHBOR_DIST_CELLS[k] * CELL_SIZE_M / rate[ok] + wet_left[rt, ct][ok])
-    graph = csr_matrix(
-        (np.concatenate(weights), (np.concatenate(srcs), np.concatenate(dsts))), shape=(h * w, h * w)
-    )
-    sources = idx[burning]
-    if sources.size == 0:
+    burning = (state == CellState.BURNING).ravel()
+    if not burning.any():
         return np.full((h, w), np.inf)
-    dist = dijkstra(graph, directed=True, indices=sources, min_only=True, limit=horizon_min)
+    can_receive = ((state == CellState.UNBURNED) | (state == CellState.WET)).ravel()
+    can_pass = can_receive | burning
+    k, dst, src, indices, indptr = _grid_graph(h, w)
+    rate = ros.reshape(len(NEIGHBORS), -1)[k, dst]
+    ok = can_pass[src] & can_receive[dst] & (rate > 1e-6)
+    # Time to cross the edge = distance / ROS (+ the target's remaining wet time); ∞ = no edge.
+    weights = np.full(k.size, np.inf)
+    weights[ok] = _DIST_M[k[ok]] / rate[ok] + wet_left.ravel()[dst[ok]]
+    graph = csr_matrix((weights, indices, indptr), shape=(h * w, h * w))
+    dist = dijkstra(graph, directed=True, indices=np.flatnonzero(burning), min_only=True, limit=horizon_min)
     return dist.reshape(h, w)
 
 

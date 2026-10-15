@@ -19,7 +19,10 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import importlib.util
 import math
+import os
+from pathlib import Path
 
 import numpy as np
 from scipy import ndimage
@@ -29,6 +32,26 @@ from src.mapprep.synthetic import BUILT, TREE, WATER, landcover_to_layers
 from src.mapprep.tilemap import TileMap
 
 MAPS_DIR = ROOT / "data" / "maps"
+
+
+def use_bundled_proj_data() -> None:
+    """Point PROJ / GDAL at the data files shipped inside the rasterio wheel.
+
+    Why: other programs (e.g. a PostgreSQL/PostGIS install) often set PROJ_LIB / GDAL_DATA globally to
+    their own, older copies; rasterio then fails with "proj.db ... DATABASE.LAYOUT.VERSION.MINOR".
+    Must run before rasterio opens anything. Changes only this Python process, never the system.
+    """
+    spec = importlib.util.find_spec("rasterio")
+    if spec is None or spec.origin is None:
+        return
+    package = Path(spec.origin).parent
+    if (package / "proj_data").is_dir():
+        os.environ["PROJ_DATA"] = os.environ["PROJ_LIB"] = str(package / "proj_data")
+    if (package / "gdal_data").is_dir():
+        os.environ["GDAL_DATA"] = str(package / "gdal_data")
+
+
+use_bundled_proj_data()
 
 
 def _target_grid(center_lat: float, center_lon: float, cells: int, cell_m: float, crs: str):
@@ -41,15 +64,21 @@ def _target_grid(center_lat: float, center_lon: float, cells: int, cell_m: float
     return from_origin(xs[0] - half, ys[0] + half, cell_m, cell_m)
 
 
-def _read_reprojected(url: str, dst_transform, dst_crs: str, cells: int, resampling, dtype) -> np.ndarray:
-    """Read only the needed window of a remote COG and reproject it onto the target grid."""
+def _read_reprojected(
+    url: str, dst_transform, dst_crs: str, cells: int, resampling, dtype, nodata
+) -> np.ndarray:
+    """Read only the needed window of ONE remote COG and reproject it onto the target grid.
+
+    Cells the source does not cover stay `nodata` (NaN for elevation, 0 for land cover), so several
+    source tiles can be mosaicked without confusing "missing" with a real value (sea level = 0 m).
+    """
     import rasterio
     from rasterio.warp import reproject, transform_bounds
     from rasterio.windows import from_bounds
 
     left, top = dst_transform.c, dst_transform.f
     right, bottom = left + cells * dst_transform.a, top + cells * dst_transform.e
-    out = np.zeros((cells, cells), dtype=dtype)
+    out = np.full((cells, cells), nodata, dtype=dtype)
     with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_MAX_RETRY="4"):
         with rasterio.open(url) as src:
             bounds = transform_bounds(dst_crs, src.crs, left, bottom, right, top, densify_pts=21)
@@ -58,27 +87,64 @@ def _read_reprojected(url: str, dst_transform, dst_crs: str, cells: int, resampl
                 bounds[0] - pad, bounds[1] - pad, bounds[2] + pad, bounds[3] + pad, src.transform
             )
             window = window.round_offsets().round_lengths()
-            data = src.read(1, window=window, boundless=True, fill_value=0)
+            data = src.read(1, window=window, boundless=True, fill_value=nodata).astype(dtype)
             reproject(
                 source=data,
                 destination=out,
                 src_transform=src.window_transform(window),
                 src_crs=src.crs,
+                src_nodata=nodata,
                 dst_transform=dst_transform,
                 dst_crs=dst_crs,
+                dst_nodata=nodata,
+                init_dest_nodata=False,
                 resampling=resampling,
             )
     return out
 
 
-def _source_urls(lat: float, lon: float, sources: dict) -> dict[str, str]:
-    """URLs of the 1° DEM tile and 3° WorldCover tile containing (lat, lon)."""
-    lat1, lon1 = math.floor(lat), math.floor(lon)
-    lat3, lon3 = 3 * math.floor(lat / 3), 3 * math.floor(lon / 3)
-    return {
-        "dem": sources["dem"].format(lat=lat1, lon=lon1),
-        "worldcover": sources["worldcover"].format(lat3=lat3, lon3=lon3),
-    }
+def _read_mosaic(urls: list[str], dst_transform, dst_crs: str, cells: int, resampling, dtype, nodata):
+    """Mosaic every source tile overlapping the target grid (fixes windows that cross a 1° / 3° edge).
+
+    A source tile that does not exist (e.g. open sea for the DEM) is skipped. Missing cells end as `nodata`.
+    """
+    from rasterio.errors import RasterioIOError
+
+    out = np.full((cells, cells), nodata, dtype=dtype)
+    for url in urls:
+        try:
+            part = _read_reprojected(url, dst_transform, dst_crs, cells, resampling, dtype, nodata)
+        except RasterioIOError:
+            continue  # no source tile there (open sea)
+        missing = np.isnan(out) if np.isnan(nodata) else out == nodata
+        out[missing] = part[missing]
+    return out
+
+
+def _grid_bounds_latlon(dst_transform, crs: str, cells: int) -> tuple[float, float, float, float]:
+    """(min_lat, min_lon, max_lat, max_lon) of the target grid."""
+    from rasterio.warp import transform_bounds
+
+    left, top = dst_transform.c, dst_transform.f
+    right, bottom = left + cells * dst_transform.a, top + cells * dst_transform.e
+    w, s, e, n = transform_bounds(crs, "EPSG:4326", left, bottom, right, top, densify_pts=21)
+    return s, w, n, e
+
+
+def _source_urls(bounds: tuple[float, float, float, float], sources: dict) -> dict[str, list[str]]:
+    """URLs of every 1° DEM tile and 3° WorldCover tile that overlaps (min_lat, min_lon, max_lat, max_lon)."""
+    s, w, n, e = bounds
+    dem = [
+        sources["dem"].format(lat=lat, lon=lon)
+        for lat in range(math.floor(s), math.floor(n) + 1)
+        for lon in range(math.floor(w), math.floor(e) + 1)
+    ]
+    worldcover = [
+        sources["worldcover"].format(lat3=lat3, lon3=lon3)
+        for lat3 in range(3 * math.floor(s / 3), 3 * math.floor(n / 3) + 1, 3)
+        for lon3 in range(3 * math.floor(w / 3), 3 * math.floor(e / 3) + 1, 3)
+    ]
+    return {"dem": dem, "worldcover": worldcover}
 
 
 def _cedar_mask(
@@ -139,13 +205,14 @@ def build_tile(tile_id: str, cfg: dict) -> TileMap:
     lat, lon = spec["center"]
     cells, crs = tiles_cfg["tile_cells"], tiles_cfg["crs"]
     dst_transform = _target_grid(lat, lon, cells, 30.0, crs)
-    urls = _source_urls(lat, lon, tiles_cfg["sources"])
+    urls = _source_urls(_grid_bounds_latlon(dst_transform, crs, cells), tiles_cfg["sources"])
 
-    print(f"[{tile_id}] DEM  ← {urls['dem']}")
-    elevation = _read_reprojected(urls["dem"], dst_transform, crs, cells, Resampling.bilinear, np.float32)
-    print(f"[{tile_id}] land ← {urls['worldcover']}")
-    landcover = _read_reprojected(urls["worldcover"], dst_transform, crs, cells, Resampling.mode, np.uint8)
-    landcover[landcover == 0] = WATER  # WorldCover "no data" here is open sea
+    print(f"[{tile_id}] DEM  ← {len(urls['dem'])} tile(s): {urls['dem']}")
+    elevation = _read_mosaic(urls["dem"], dst_transform, crs, cells, Resampling.bilinear, np.float32, np.nan)
+    elevation = np.where(np.isnan(elevation), 0.0, elevation).astype(np.float32)  # no DEM tile = open sea
+    print(f"[{tile_id}] land ← {len(urls['worldcover'])} tile(s): {urls['worldcover']}")
+    landcover = _read_mosaic(urls["worldcover"], dst_transform, crs, cells, Resampling.mode, np.uint8, 0)
+    landcover[landcover == 0] = WATER  # WorldCover "no data" after mosaicking every tile = open sea
 
     fuel_keys = list(cfg["fire"]["fuel_models"])
     layers = landcover_to_layers(landcover, tiles_cfg, fuel_keys)

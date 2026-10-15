@@ -7,16 +7,25 @@ file shown; change it there, never in code.
 ## Fire (`configs/fire.yaml`)
 | Parameter | Value | Conf. | Source / reasoning |
 |---|---|---|---|
-| Fuel models | Anderson FM1, FM2, FM4, FM6, FM9, FM10 | 🟡 | Anderson (1982) GTR-INT-122 |
-| WorldCover → fuel | tree→FM10 · shrub→FM4 · grass→FM1 · crop→FM1 · built-up→FM9 | 🟡/🔴 | FM4 (chaparral) is the usual analogue of Mediterranean maquis; FM9 for village gardens is ours (D-M1) |
+| Fuel models | Anderson FM1, FM2, FM4, FM6, FM8, FM9, FM10 | 🟡 | Anderson (1982) GTR-INT-122 |
+| WorldCover → fuel | tree→FM10 · shrub→FM4 · grass→FM1 · crop→FM1 · built-up→**FM8** (since 2026-10-14; was FM9) | 🟡/🔴 | FM4 (chaparral) is the usual analogue of Mediterranean maquis; FM8 closed timber litter = burnable but low-spread village/urban interface (team decision) |
 | Moisture classes | D1L1 / D2L2 / D3L3 (+ extreme 2/3/4 %, humid D4L4) | 🟡 | Scott & Burgan (2005) GTR-153 |
 | Daily cycle | afternoon 12–18 h drier, night 20–06 h wetter | 🔴 | simplification of diurnal RH cycle |
-| Wind adjustment factor | 0.2 forest / village · 0.36 grass · 0.55 maquis | 🟡 | Andrews (2012) RMRS-GTR-266 |
+| Wind adjustment factor | 0.2 forest / village (FM8, FM9, FM10) · 0.36 grass · 0.55 maquis · 0.44 garrigue | 🟡/🔴 | Andrews (2012) RMRS-GTR-266; FM8 village 0.2 is ours (houses shelter like a canopy) |
 | Flaming time per cell | grass 2 · shrub 8 · forest 20 · village 30 min | 🔴 | PROJECT.md §5.8 (village ours) |
-| Crossing-time cap | 60 min | 🔴 | D2 |
+| Spread rule | deterministic arrival-time accumulator, one front per incoming direction, ignite at progress 1 | – | Fix A (team 2026-10-14); per-direction fronts proposed 2026-10-14 |
+| Burn-out | flaming time, then keep burning while an UNBURNED neighbour is still being reached; cap `max_edge_burn_min` 360 min after flaming | 🔴 | D2 amended 2026-10-14 (proposed): fronts slower than 30 m per 6 h stop |
+| Per-cell ROS noise | lognormal, median 1, σ = 0.15, once per episode | 🔴 | team 2026-10-14; avoids identical octagon fronts |
+| Sub-steps | adaptive, Courant ≤ 1.0, max 4 per minute, "active" = within 2 cells of fire | – | team 2026-10-14 (Q5: 0.5 / 8); 1.0 / 4 measured equally accurate 2026-10-15 (REVIEW_ROUND2 claim 3, §16) |
+| Slope cap | tan θ ≤ 1.0 (45°) in the slope factor | 🔴 | team 2026-10-14 (Q5); Rothermel's lab slopes were gentle |
+| ROS cap | 120 m/min (head capped before the ellipse) | 🔴 | team 2026-10-14 (Q5); Cruz & Alexander rule of thumb ≈ 10–20 % of the 10-m wind |
+| Crown-fire proxy | forest cells, current moisture ≤ very dry, 10-m wind ≥ 7 m/s → head ≥ 3.34 × FM10 ROS at midflame 0.4 × U20 (U20 = U10 / 1.15); spotting × 2 | 🟡/🔴 | Rothermel (1991) INT-438 (3.34, 0.4 🟡); thresholds and ×2 ours 🔴; 10-m→20-ft factor 1.15 (Lawson & Armitage 2008) 🟡 |
 | Max L/B ratio | 8 | 🔴 | common cap in FARSITE-type models |
-| Wet duration k | 30 min | 🔴 | §5.8 |
-| Spotting | > 6 m/s, 0.004 /cell/min at 12 m/s, 2–5 cells, σ 0.7 cells sideways | 🔴 | §5.3 "small probability" |
+| Wet duration k | 30 min | 🔴 | §5.8. Water **delays** (D1, 2026-10-15): cells next to a WET cell smoulder until it dries, so a drop buys ≈ wet left + d/ROS. Sensitivity runs at 15 / 45 min |
+| Training start hour | 75 % in 08:00–18:00, rest in other hours | 🔴 | team 2026-10-15; agent mostly learns with helicopters available. Test/val sets keep their own hours |
+| Crew escape directions | 16 directions checked, `retreat_clearance + 1` cells away | 🔴 | ours (2026-10-15, D15); escape is a straight line at truck speed that ignores impassable cells and wind (limitation) |
+| Effective water to put out a burning cell (D4) | grass 350 · shrub 700 · forest 700 · village 700 L | 🔴 | team 2026-10-14 (Q6); kept for v1 (REVIEW_ROUND2 D3). **Check against USFS coverage levels:** coverage level N = N US gal per 100 ft² (NWCG glossary, "coverage level"; levels 1–6, > 6 for heavy fuels) = N × 0.407 L/m² = N × 367 L per 900 m² cell → ours ≈ CL 1 (grass) and CL 2 (others), the optimistic end: Lebanese pine with maquis understory is likely CL 3–4 (review estimate; the fuel-model → coverage-level table in the NWCG Incident Response Pocket Guide, PMS 461, is **not yet verified** — USFS drop-test PDFs could not be downloaded). Sensitivity run planned at 1,050 / 1,400 L (≈ CL 3 / 4) |
+| Spotting | > 6 m/s, 0.004 /cell/min at 12 m/s, 2–5 cells, σ 0.7 cells sideways | 🔴 | §5.3 "small probability"; only cells still in their flaming time throw embers (2026-10-15) |
 
 ## Units (`configs/units.yaml`)
 | Parameter | Value | Conf. | Source / reasoning |
@@ -29,9 +38,13 @@ file shown; change it there, never in code.
 | Drop error σ / drift | 12 m / 3 m per m/s | 🔴 | |
 | Endurance / refuel / reserve | 120 / 20 / 10 min | 🔴 | §5.8 |
 | Night grounding | 18:00–06:00 | 🟡 | §5.8 simplified |
-| Helibase distance | 12 km | 🔴 | |
+| Helibase distance | 8–25 km from the window centre, random bearing (off-map) | 🔴 | team 2026-10-14 (bases, no patrol) |
+| Helicopter turnout | 5–10 min after the alarm | 🔴 | proposed 2026-10-14 (brief gave crew turnout only) |
+| Helicopter delivery efficiency | 0.5 (drift + canopy interception) → 350 effective L per drop | 🔴 | team 2026-10-14 (D4) |
+| One crew | one engine + ~15–20 people (Civil Defense + volunteers); sensitivity ÷4 later | 🔴 | team 2026-10-14 (Q6); line rates assume this size |
 | Truck tank | 1,500 L | 🔴 | light wildland engine |
-| Water per wetted cell | 200 L, 1 cell/min | 🔴 | §5.8 |
+| Hose spray | 200 L per minute on one target cell, delivery efficiency 1.0 (a forest cell takes ~4 min / 700–800 L) | 🔴 | §5.8; D4 team 2026-10-14 |
+| Civil Defense station | nearest village ≥ 6 built-up cells in the 256² tile (else off-map 5 km); turnout 5–10 min | 🔴 | team 2026-10-14 |
 | Hose reach | 3 cells (90 m) | 🔴 | hose lay from the truck |
 | Crew refill | travel + 10 min | 🔴 | §5.8 |
 | Walk / drive speed | 3 / 15 km/h × Tobler slope factor | 🔴 | §5.8; Tobler (1993) hiking function |
@@ -62,7 +75,12 @@ file shown; change it there, never in code.
 | Wind direction | 60 % from 250° ± 30° (sea breeze) · 40 % from 90° ± 35° (easterly) | 🔴 |
 | Hot dry wind (Oct 2019-like) | 20 %: 8–12 m/s from the east, very dry | 🔴 |
 | Moisture probabilities | 0.3 / 0.4 / 0.3 | 🔴 |
-| Dispatch delay | 15–30 min | 🔴 §5.7 |
+| Alarm delay (replaces dispatch delay, counted once) | 10–20 min from ignition | 🔴 team 2026-10-14 |
+| Tile bank | 60 tiles, 4 km stride, ≥ 6 km apart, central window ≥ 35 % burnable / ≥ 1 asset cell / ≤ 30 % water, ≥ 3 km from test/val tiles | 🔴 team 2026-10-14 (spacing ours) |
+| Lebanon border for the bank | hand-drawn 21-vertex polygon, ±~2 km | 🔴 ours |
+| Horsh Ehden cedar box | lat 34.295–34.325, lon 35.955–35.995, ≥ 1,400 m | 🔴 ours (approximate reserve outline) |
+| Test-set second fire | starts 0 / 10 / 20 min after the first | 🔴 ours |
 | Dip-site distance | 5–15 km (unless a real sea/reservoir is in the window) | 🔴 §5.7 |
 | Value weights | village 100 · cedar 50 · farm 20 · forest 1 · shrub 0.5 · grass 0.3 | 🔴 §5.2 |
-| V_norm | 10 | 🔴 |
+| Reward (single divisor) | V_norm 1,000 · C_crew 5,000 · c_fly 1 / heli-min · B_out 500 (value units) | 🔴 team 2026-10-14 (Q2) |
+| Still-burning cells at cutoff | not in the training reward; reported as eval metrics | – team 2026-10-14 (Q7, D10) |

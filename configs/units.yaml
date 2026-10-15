@@ -14,18 +14,30 @@ helicopter:
   refuel_min: 20                # turnaround at base                                   🔴
   fuel_reserve_min: 10          # return to base when fuel left < time-to-base + reserve 🔴
   night_hours: [18, 6]          # grounded 18:00–06:00 (§5.8, simplified)             🟡
-  base_distance_km: 12.0        # helibase distance from the fire (off-map)           🔴
+  # Bases, no patrol (team decision 2026-10-14): the helicopters wait at an off-map helibase.
+  base_distance_km: [8.0, 25.0] # helibase distance from the window centre, uniform, random bearing 🔴
+  turnout_min: [5, 10]          # crew to the aircraft + start-up after the alarm      🔴
+  delivery_efficiency: 0.5      # share of a drop that reaches the fuel (drift, canopy interception) 🔴
 
 crew:
+  # One "crew" = one engine + ~15–20 people (Civil Defense + volunteers), team decision 2026-10-14 🔴
+  # (line rates below assume that size; sensitivity run later at ÷4 for a small engine crew).
   tank_L: 1500                  # light wildland engine (check Civil Defense trucks)  🔴
-  water_per_cell_L: 200         # water to wet one cell in ATTACK                      🔴
-  spray_cells_per_min: 1        # ≈1 cell/min → ~7 min of attack per tank              🔴
+  water_per_cell_L: 200         # litres sprayed per minute on the target cell in ATTACK 🔴
+  spray_cells_per_min: 1        # one target cell per minute                           🔴
+  delivery_efficiency: 1.0      # hose stream: all of it reaches the fuel              🔴
+  # Bases, no patrol: crews start at a Civil Defense station (nearest village ≥ station_min_cells
+  # in the 256² tile), leave after the turnout delay and drive a routed path to the fire.
+  turnout_min: [5, 10]          # minutes from the alarm until the engine leaves      🔴
+  station_min_cells: 6          # a village this big has a station                    🔴
+  offmap_station_km: 5.0        # no such village in the tile → station off-map at this distance 🔴
   hose_reach_cells: 3           # hose lay reach from the truck/nozzle                 🔴
   fill_min: 10                  # refill at a water point                              🔴
   walk_speed_kmh: 3.0           # on foot along the line (flat); Tobler slope factor  🔴
   drive_speed_kmh: 15.0         # truck off-road/track speed (flat); Tobler slope factor 🔴
   safety_radius_cells: 2        # auto-retreat if fire is within 2 cells (§5.4)
   retreat_clearance_cells: 5    # retreat until fire is at least this far             🔴
+  escape_directions: 16         # retreat: check this many directions, pick the safest clear path (2026-10-15)
   # Hand-line production (m of line per minute) by fuel category, NWCG-style.        🟡/🔴
   line_rate_m_per_min:
     grass: 4.0
@@ -33,7 +45,7 @@ crew:
     forest: 2.0
     village: 1.0
   max_walk_cells: 6             # crew walks from the parked truck at most this far   🔴
-  # Ground routing: the truck follows passable terrain (src/units/pathing.py, A*).
+  # Ground routing: the truck follows passable terrain (src/units/pathing.py, Dijkstra).
   routing:
     max_grade: 0.35             # steeper than 35 % (≈19°) on a 30 m step: no truck   🔴
     village_core_neighbours: 8  # built-up cell with 8 built-up neighbours = lanes too narrow 🔴
@@ -47,7 +59,7 @@ crew:
       snow: 0.2
       water: 0.0
       wetland: 0.0
-  staging_distance_cells: 50    # staging point distance from the ignition (on-map)  🔴
+  staging_distance_cells: 50    # staging/ICP (retreat point, drone home) distance upwind of the ignition 🔴
   offmap_water_point_km: 3.0    # used only if the window has no water point          🔴
 
 drone:
@@ -55,4 +67,4 @@ drone:
   footprint_cells: 7            # reveals 7×7 cells around itself                      🔴
   endurance_min: 30             # 🔴
   swap_min: 10                  # battery swap at the staging point                    🔴
-  enabled: true                 # v1: drones fly but the fire is fully visible anyway
+  enabled: false                # v1: drone slots exist (contract) but are masked to RETURN; behaviour from W5

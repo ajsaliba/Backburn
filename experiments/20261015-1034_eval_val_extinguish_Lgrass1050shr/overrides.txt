@@ -1,0 +1,1 @@
+fire.wet.extinguish_L={grass: 1050, shrub: 1400, forest: 1400, village: 1400}

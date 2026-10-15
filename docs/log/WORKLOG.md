@@ -78,3 +78,15 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
   INCLUDING learning, 927 MiB GPU → learning, not the env, is the bottleneck (2 M decisions ≈ 5.7 h). Rollout buffer
   = 0.92 MB per obs (1.17 GB at n_steps 128 × 10; 18.8 GB at SB3's default 2048). For the training brief: CNN
   extractor, small n_steps, compact obs storage. Nothing learned was kept (scope rule).
+- 2026-10-15 · Claude · Work · sim-v1 tagged (d1b2f72, config_hash 018aa74ef341). Val baselines + sensitivity on a clean
+  tree (87ee994): nearest − do-nothing value −1,369 [−2,114, −750]; wet 15/45 ≈ same; water 1,050/1,400 L halves the
+  benefit (−661 [−1,276, −217]) → the water amount is the sensitive assumption. Viewer samples regenerated (5737de1).
+- 2026-10-15 · Claude · Fix · eval harness: --config overrides, safe/unique run labels, experiments' own folders no longer
+  mark runs "+dirty". Trap: sed/heredoc turned "\n" into a real newline twice → use the Edit tool for code with escapes.
+- 2026-10-15 · Claude · Work · Phase 7a measured (prod build, Playwright Chromium = Intel UHD iGPU, 1339×951 @1):
+  24.2 M triangles/frame, ~22 M trees drawn twice (camera + shadow pass); shadows off → half the triangles, 2× FPS;
+  DPR/bloom/labels/flames ≈ no effect. Trap: Chromium throttles an occluded window to 1 FPS → only counts are reliable,
+  FPS indicative; React Profiler is dev-only.
+- 2026-10-15 · Claude · Work · Phase 7b (4bf17a0): ≤ 264 tris/tree, presets Low/Medium/High (budget 10k/25k/50k thinned
+  evenly, tree shadows High only, DPR caps, bloom High only), auto via PerformanceMonitor, shadow map 2048, Scene memo +
+  HUD 4 Hz (Scene renders 0/s). iGPU: Low 2.1 M tris ≈ 30 FPS (was 24.2 M ≈ 10). RTX/Chrome numbers need Charbel.

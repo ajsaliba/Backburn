@@ -19,10 +19,12 @@ cd05b99 briefs · 7421578 Playwright MCP · 3679312 work log · e60d3e0 hook war
 - [x] physics-reviewer on D1 + crews: COMMIT; follow-ups applied (3324f7a: embers only from flaming cells)
 - [x] R5 truncation + NaN tests (65a3db8)
 - [x] R6 crown text, accepted rows, L2, coverage levels (56a445e) — fuel-model → coverage-level table still unverified
-- [ ] R7 Phase 6 rest: ROS stats (300 scen.) · baselines 1–3 on val (split held-out Bentael vs training-tile) ·
-      sensitivity (wet 15/45, water 1,050/1,400) · GPU PPO THROUGHPUT check only (≤ 3 min, nothing learned kept) ·
-      tag sim-v1 · regenerate sample runs (≥ 4 tiles incl. 1 val, no test) + runs/index.json
-- [ ] Phase 7 viewer perf (Playwright MCP now loaded) · Phase 8 viewer feel · Phase 9 docs sync · Phase 10 baselines 4–5 only
+- [x] R7 Phase 6: ROS stats (bfc2198) · val baselines + sensitivity (87ee994) · PPO throughput 98.2 dec/s incl. learning,
+      927 MiB GPU (6598e15, BLAS fix) · sim-v1 tagged (d1b2f72) · viewer samples (5737de1)
+- [~] Phase 7 viewer perf: measured + presets committed (4bf17a0); WAITING for Charbel's Chrome numbers (chrome://gpu,
+      ?perf=1&t=240&paused=1&quality=high|medium|low at 2560×1600) — targets RTX High ≥ 60 FPS, iGPU Low ≥ 30, ≤ 150 calls
+      (High is 182 → open), heap ±10 % over 3 replays (not yet measured)
+- [ ] Phase 8 viewer feel + Playwright smoke test · Phase 9 docs sync · Phase 10 baselines 4–5 only
 - [ ] Environment completion report docs/audit/2026-10-15-round2.md → STOP and wait
 - [ ] Charbel pushes work + tags
 Open for the team: per-fuel smoulder cap (D17) · proposed rows D15/D16, Courant 1.0, embers · ~old D2–D14 list
@@ -47,3 +49,7 @@ Open for the team: per-fuel smoulder cap (D17) · proposed rows D15/D16, Courant
 - The guard hook denies any Bash line with a write command (`rm/cp/mv/sed -i/>`) next to `configs/test_set.yaml` or
   `val_set.yaml`, even inside a commit message → write commit messages to a file and use `git commit -F`.
 - Brief rule: ask before > 5 min runs or > 1 GB downloads; one commit per item where files allow it.
+- Never write code containing "
+" through sed or a bash heredoc → the escape becomes a real newline (happened twice).
+- Chromium throttles an occluded window to 1 FPS: Playwright FPS is indicative only; counts (calls, triangles) are reliable.
+- Run parallel workers with src/parallel.single_threaded_workers() (OpenBLAS commit memory on Windows).

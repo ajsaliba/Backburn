@@ -68,8 +68,10 @@ def bootstrap_ci(values: np.ndarray, seed: int = 0, n: int = 2000) -> tuple[floa
     return float(values.mean()), float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
 
 
-def evaluate(set_name: str, policy_names: list[str], limit: int | None = None) -> tuple[list[dict], Path]:
-    """Run every policy on every scenario of the set; write episodes.csv, summary.csv and a plot."""
+def evaluate(
+    set_name: str, policy_names: list[str], limit: int | None = None
+) -> tuple[list[dict], list[dict], Path]:
+    """Run every policy on every scenario of the set; write episodes.csv, summary.csv, paired.csv and a plot."""
     cfg = load_config()
     specs = load_set(set_name)[:limit]
     run_dir = new_run_dir(f"eval_{set_name}", cfg, seed=0)
@@ -85,6 +87,7 @@ def evaluate(set_name: str, policy_names: list[str], limit: int | None = None) -
                     "policy": name,
                     "scenario": spec["id"],
                     "tile": spec["tile"],
+                    "tile_split": split,
                     **run_one(env, policies[name], spec),
                 }
             )
@@ -92,20 +95,65 @@ def evaluate(set_name: str, policy_names: list[str], limit: int | None = None) -
         writer = csv.DictWriter(fh, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
-    summary = []
-    for name in policy_names:
-        sub = [r for r in rows if r["policy"] == name]
-        entry = {"policy": name, "n": len(sub)}
-        for m in ("episode_return", "value_lost", "burned_ha", "fire_out", "value_at_risk_at_cutoff"):
-            mean, lo, hi = bootstrap_ci(np.array([float(r[m]) for r in sub]))
-            entry.update({m: mean, f"{m}_lo": lo, f"{m}_hi": hi})
-        summary.append(entry)
+    summary = summarize(rows, policy_names)
     with open(run_dir / "summary.csv", "w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=list(summary[0]))
         writer.writeheader()
         writer.writerows(summary)
-    plot_summary(summary, run_dir / "value_lost.png", set_name)
-    return summary, run_dir
+    plot_summary([e for e in summary if e["group"] == "all"], run_dir / "value_lost.png", set_name)
+    paired = paired_differences(rows, policy_names)
+    if paired:
+        with open(run_dir / "paired.csv", "w", newline="", encoding="utf-8") as fh:
+            writer = csv.DictWriter(fh, fieldnames=list(paired[0]))
+            writer.writeheader()
+            writer.writerows(paired)
+    return summary, paired, run_dir
+
+
+def paired_differences(rows: list[dict], policy_names: list[str]) -> list[dict]:
+    """Each policy minus the FIRST policy (the reference, e.g. do_nothing), scenario by scenario, mean ± 95 % CI.
+
+    Why paired: every policy plays the same scenarios, and value lost is heavy-tailed (on the val set the worst
+    10 % of scenarios carry ~60 % of the loss), so separate CIs overlap even when one policy wins almost every
+    scenario. The per-scenario difference removes the scenario-to-scenario spread.
+    """
+    ref = policy_names[0]
+    out = []
+    for name in policy_names[1:]:
+        for m in ("episode_return", "value_lost", "burned_ha"):
+            base = {r["scenario"]: float(r[m]) for r in rows if r["policy"] == ref}
+            diff = np.array([float(r[m]) - base[r["scenario"]] for r in rows if r["policy"] == name])
+            mean, lo, hi = bootstrap_ci(diff)
+            wins = diff > 0 if m == "episode_return" else diff < 0  # higher return / lower loss is better
+            out.append({"policy": name, "reference": ref, "metric": m, "mean_diff": mean, "lo": lo, "hi": hi,
+                        "share_better": float(wins.mean()), "share_equal": float((diff == 0).mean())})  # fmt: skip
+    return out
+
+
+SUMMARY_METRICS = ("episode_return", "value_lost", "burned_ha", "fire_out", "value_at_risk_at_cutoff")
+
+
+def summarize(rows: list[dict], policy_names: list[str]) -> list[dict]:
+    """Mean ± 95 % CI per policy, for all scenarios and per group: tile split, then tile.
+
+    Why per group (review 2026-10-15, claim 8): the val set mixes 40 held-out Bentael scenarios with 20 on
+    training tiles, and the test set has only 2 regions; one CI over all scenarios hides between-region spread.
+    """
+    groups = [("all", lambda r: True)]
+    groups += [
+        (f"split:{s}", lambda r, s=s: r["tile_split"] == s) for s in sorted({r["tile_split"] for r in rows})
+    ]
+    groups += [(f"tile:{t}", lambda r, t=t: r["tile"] == t) for t in sorted({r["tile"] for r in rows})]
+    summary = []
+    for name in policy_names:
+        for group, keep in groups:
+            sub = [r for r in rows if r["policy"] == name and keep(r)]
+            entry = {"policy": name, "group": group, "n": len(sub)}
+            for m in SUMMARY_METRICS:
+                mean, lo, hi = bootstrap_ci(np.array([float(r[m]) for r in sub]))
+                entry.update({m: mean, f"{m}_lo": lo, f"{m}_hi": hi})
+            summary.append(entry)
+    return summary
 
 
 def plot_summary(summary: list[dict], path: Path, set_name: str) -> None:
@@ -140,12 +188,16 @@ def main() -> None:
     args = parser.parse_args()
     if args.set == "test" and not args.final:
         parser.error("the test set is for the final report only: add --final (and never tune on it)")
-    summary, run_dir = evaluate(args.set, args.policies, args.limit)
+    summary, paired, run_dir = evaluate(args.set, args.policies, args.limit)
     print(f"results in {run_dir.relative_to(ROOT)}")
     for s in summary:
-        print(f"{s['policy']:12s} n={s['n']:3d}  return {s['episode_return']:7.2f} [{s['episode_return_lo']:.2f}, {s['episode_return_hi']:.2f}]"
+        print(f"{s['policy']:12s} {s['group']:18s} n={s['n']:3d}  return {s['episode_return']:7.2f} [{s['episode_return_lo']:.2f}, {s['episode_return_hi']:.2f}]"
               f"  value lost {s['value_lost']:8.0f} [{s['value_lost_lo']:.0f}, {s['value_lost_hi']:.0f}]"
               f"  burned {s['burned_ha']:6.1f} ha  fires out {s['fire_out'] * 100:4.0f} %")  # fmt: skip
+
+    for d in paired:
+        print(f"{d['policy']:12s} − {d['reference']:10s} {d['metric']:15s} paired {d['mean_diff']:+9.2f} "
+              f"[{d['lo']:+.2f}, {d['hi']:+.2f}]  better in {d['share_better']:.0%} of scenarios")  # fmt: skip
 
 
 if __name__ == "__main__":

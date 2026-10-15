@@ -56,3 +56,14 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
   episodes → 0 (670b96e, D15/D16 proposed). Nearest-flames return −10.09 → −8.97 (do-nothing −9.26).
 - 2026-10-15 · Claude · Learned · 5/20 episodes with zero flight = night starts (uniform 0–24 h start, grounded
   18–06). Correct per spec; ~half of scenarios start at night → question for the team.
+- 2026-10-15 · Charbel · Decision · Training start hours 75 % in 08:00–18:00 (🔴); test/val sets stay frozen (06bad28).
+- 2026-10-15 · Claude · Work · Courant 1.0 trial (review claim 3): identical planar/octagon/slow-front errors (worst
+  0.70 %), real terrain identical with spotting off → adopted 1.0 / 4 sub-steps (724c2b3, 🟡).
+- 2026-10-15 · Claude · Fix · Physics review of D1 + crews: COMMIT. Follow-ups applied (3324f7a): embers only from
+  flaming cells (spot fires 18.8 → 10.5 /episode, area −0.5 %), wet keeps a cell alive only if reachable. Open for
+  the team: per-fuel smoulder cap (conflicts with D1's 360 min cap and grass → forest spread).
+- 2026-10-15 · Claude · Work · Fixed benchmark on the 60 frozen val scenarios: fire 1,052 steps/s · env 87.7 dec/s ·
+  10 workers 372.8 dec/s (i7-13650HX) — all budgets met in NumPy → Numba held back (CLAUDE.md: only if a benchmark
+  proves it's needed); revisit if the PPO throughput check drops below 300.
+- 2026-10-15 · Claude · Learned · The val set's 20 Chouf/Akkar scenarios are on TRAINING tiles (intentional, §16);
+  report val results split held-out (Bentael) vs training-tile.

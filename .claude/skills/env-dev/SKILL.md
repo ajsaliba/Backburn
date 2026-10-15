@@ -31,4 +31,7 @@ Rules
 - Shapes/enums/channel order are contract → `/contract-change`.
 - Quick checks: `uv run pytest tests/test_env.py tests/test_units.py -q`;
   `uv run python -m src.env.debug_view --policy nearest --seed 0` (matplotlib top-down).
+- Known bug (audit A4.2): helicopter refuelling reports `UnitStatus.REFILLING`; a caught crew reports `GROUNDED`.
+  The fix (REFUELING status) changes the obs one-hot → contract v2 (`/contract-change`), planned with B1.
+- Realism numbers for the env (difficulty, edge contact, first drop/crew times): `/realism-audit`.
 - Gymnasium compliance: `tests/test_env.py::test_gymnasium_checker` runs `gymnasium.utils.env_checker`.

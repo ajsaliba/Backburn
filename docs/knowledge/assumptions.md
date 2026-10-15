@@ -84,3 +84,14 @@ file shown; change it there, never in code.
 | Value weights | village 100 · cedar 50 · farm 20 · forest 1 · shrub 0.5 · grass 0.3 | 🔴 §5.2 |
 | Reward (single divisor) | V_norm 1,000 · C_crew 5,000 · c_fly 1 / heli-min · B_out 500 (value units) | 🔴 team 2026-10-14 (Q2) |
 | Still-burning cells at cutoff | not in the training reward; reported as eval metrics | – team 2026-10-14 (Q7, D10) |
+
+## Viewer (visual only — the physics never sees these; 2026-10-16, REALISM_BRIEF Part C)
+| Parameter | Value | Conf. | Source / reasoning |
+|---|---|---|---|
+| Drawing scale | 1:1 for trees, houses, units, logistics | – | brief: "trees and houses are never inflated" |
+| Trees per full-canopy cell | 24 (× canopy fraction) | 🔴 | 900 m² × canopy / ≈ 38 m² mean true-size crown |
+| Unit icon | 26 px heli / 22 px engine, fades in 0.8–1.3 km from the camera | 🔴 | brief: "constant-size icon beyond ~1 km" |
+| Flame height | forest 14 · maquis 7 · grass/crop 2.5 · village 7 m (× 0.55–1.45) | 🔴 | surface flames 0.5–10 m, torching into ~12 m crowns |
+| Flaming minutes (viewer mirror) | grass/crop 2 · shrub 8 · forest 20 · village 30 | 🔴 | mirror of `fire.burn_minutes` (`web/src/lib/fireTiming.ts`) |
+| Ash fade | char → grey over 120 min | 🔴 | look only |
+| Assumed dip-site lake | 260 m radius, 14 m basin | 🔴 | look only; position from scenario `dip_distance_km` |

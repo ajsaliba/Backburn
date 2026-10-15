@@ -94,7 +94,7 @@ def main() -> None:
         entry = record(policy, seed, tile, args.split)
         index = [e for e in index if e["id"] != entry["id"]] + [entry]
     index_path.parent.mkdir(parents=True, exist_ok=True)
-    index_path.write_text(json.dumps(index, indent=1), encoding="utf-8")
+    index_path.write_text(json.dumps(index, indent=1), encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

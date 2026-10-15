@@ -90,3 +90,9 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
 - 2026-10-15 · Claude · Work · Phase 7b (4bf17a0): ≤ 264 tris/tree, presets Low/Medium/High (budget 10k/25k/50k thinned
   evenly, tree shadows High only, DPR caps, bloom High only), auto via PerformanceMonitor, shadow map 2048, Scene memo +
   HUD 4 Hz (Scene renders 0/s). iGPU: Low 2.1 M tris ≈ 30 FPS (was 24.2 M ≈ 10). RTX/Chrome numbers need Charbel.
+- 2026-10-15 · Charbel · Decision · VIEWER_BRIEF.md replaces FIX_BRIEF Phases 7–8: V1 crash · V2 RTX + GPU string ·
+  V3 perf without losing quality (LOD/impostors, ≤ 150 calls) · V4 smooth Lebanese ground + no seam · V5 continuous fire ·
+  V6 villages · V7 unit animation · V8 HUD + direction check · V9 FrameSource. Then FIX_BRIEF 9–10, report, STOP.
+- 2026-10-15 · Claude · Learned · Brief review traps: Playwright's Chromium is a separate exe (Chrome's GPU setting doesn't
+  apply) → launch with --force_high_performance_gpu + no occlusion throttling; V5 depends on frame cadence (check first);
+  V4 outer terrain needs new data exports; V3 LOD must restore full-detail trees near the camera.

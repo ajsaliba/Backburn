@@ -255,3 +255,26 @@ def test_threat_map_arrival_time_on_a_strip_is_distance_over_ros():
     minutes = arrival_minutes(state, ros, np.zeros((3, 20), dtype=np.float32), horizon_min=1e6)
     assert minutes[1, 10] == pytest.approx(10 * 30.0 / 2.0)
     assert minutes[1, 19] == pytest.approx(19 * 30.0 / 2.0)
+
+
+def test_only_flaming_cells_throw_embers():
+    """Embers come from flaming combustion: cells past their flaming time (smouldering) never spot (review 2026-10-15)."""
+    grid, cfg = make_fire(size=40, fuel_key="FM4", moisture_class=0, wind_mps=12.0)
+    rows, cols = np.meshgrid(np.arange(10, 30), np.arange(10, 30), indexing="ij")
+    grid.ignite(rows.ravel(), cols.ravel())  # 400 burning shrub cells (shrub is a spot source)
+    flaming_throws = sum(grid._spotting(1.0).size for _ in range(50))
+    grid.burn_age[:] = grid.burn_minutes + 1.0  # all of them past their flaming time
+    smouldering_throws = sum(grid._spotting(1.0).size for _ in range(50))
+    assert flaming_throws > 0 and smouldering_throws == 0
+
+
+def test_wet_neighbour_the_fire_cannot_reach_does_not_keep_a_cell_burning():
+    """Only a wet neighbour the cell could spread into (ROS toward it > 0) keeps it smouldering."""
+    grid, cfg = make_fire(size=9, fuel_key="FM10", moisture_class=2, wind_mps=0.0, overrides={"fire": QUIET})
+    grid.ignite(np.array([4]), np.array([4]))
+    for r, c in RING:
+        grid.apply_water(r, c)
+        grid.ros[:, r, c] = 0.0  # e.g. wetter than the moisture of extinction
+    for _ in range(cfg["fire"]["burn_minutes"]["forest"] + 1):
+        grid.step(1.0)
+    assert grid.state[4, 4] == CellState.BURNED

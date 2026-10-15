@@ -282,13 +282,20 @@ class FireGrid:
         new_lead = np.minimum(overshoot[ignites], dt)  # head start of the new cells, at most one sub-step
 
         lead[burning] = 0.0  # a source's head start is used once
-        # A source that burns out during this sub-step still pushed for the whole sub-step (≤ 1/8 min error).
+        # A source that burns out during this sub-step still pushed for the whole sub-step (≤ 1/4 min error).
         age[burning] += dt
         flaming_over = age >= self.burn_minutes[r0:r1, c0:c1]
         capped = age >= self.burn_minutes[r0:r1, c0:c1] + self.cfg["spread"]["max_edge_burn_min"]
         # Water DELAYS a fire, it does not stop it (team D1, 2026-10-15): a cell next to a WET cell keeps
         # smouldering, so it spreads again once the water dries. Only firebreaks (and the cap) end it for good.
-        next_to_wet = maximum_filter(state == WET, size=3, mode="constant", cval=False)
+        # Only a WET neighbour the cell could spread into once it dries counts (ROS toward it > 0).
+        wi, wj = np.nonzero(state == WET)
+        wet_src = np.zeros((h + 2, w + 2), dtype=bool)
+        if wi.size:
+            wet_rate = self.ros[:, r0 + wi, c0 + wj]  # [8, n]: ROS from each neighbour into the wet cell
+            src_i, src_j = wi[None, :] - _DR[:, None] + 1, wj[None, :] - _DC[:, None] + 1
+            wet_src[src_i[wet_rate > 0], src_j[wet_rate > 0]] = True
+        next_to_wet = wet_src[1:-1, 1:-1]
         keeps_burning = still_spreading | next_to_wet
         state[burning & flaming_over & (~keeps_burning | capped)] = BURNED
         state[new_fire] = BURNING
@@ -305,7 +312,10 @@ class FireGrid:
             cfg["max_wind_mps"] - cfg["wind_threshold_mps"]
         )
         p = min(strength, 1.0) * cfg["prob_per_min_at_max"] * dt_min
-        rows, cols = np.nonzero((self.state == BURNING) & self.spot_source)
+        # Embers come from flaming combustion: a cell past its flaming time (smouldering next to water or kept
+        # alive by a slow front) throws none (physics review 2026-10-15).
+        flaming = self.burn_age < self.burn_minutes
+        rows, cols = np.nonzero((self.state == BURNING) & self.spot_source & flaming)
         p_cell = np.where(self.crown[rows, cols], p * self.cfg["crown"]["spot_multiplier"], p)
         throws = self.rng.random(rows.size) < p_cell
         rows, cols = rows[throws], cols[throws]

@@ -259,19 +259,20 @@ The open world already exists. Polish it:
 - `implementation-decisions.md`: mark D2–D14 with the team outcome.
 - **Do not modify the tracker artifact.** Print a log entry instead.
 
-## Phase 10: B-side W2 work (start if time remains; due Oct 25)
+## Phase 10: Rule baselines 4–5 (scripts only, no learning)
+> **Scope rule (Charbel, 2026-10-15):** this brief finishes the **environment and the scripts only**. Do **not** start any learning
+> algorithm: no abstract MDP, value iteration, Q-learning or PPO training. Those get their own brief later. The Phase 6 GPU PPO smoke test
+> is an environment and throughput check only; nothing learned from it is kept or reported as a result.
+
 - **Baselines 4–5** (`src/baselines/rules.py`, same `policy(obs, mask, fleet, rng)` interface):
   - **4. Head-fire first:** helicopters DROP on the head sector (fastest burning cell); crews LINE on the head's flanks.
   - **5. Protect assets first:** rank assets by value / threat-time; helicopters DROP between the fire and the top asset; crews LINE in front of it.
-- **Evaluation harness** (`src/eval/run_set.py`): policy × scenario set → CSV of per-episode metrics → mean ± 95 % bootstrap CI and one
-  comparison plot. Refuses `test` unless called with `--final`.
-- **Abstract sector MDP + value iteration** (`src/agents/abstract_mdp.py`):
-  - Write a short design first as a `proposed` §16 row: states ≤ 5,000, actions ≤ 6, transitions estimated from ≥ 50k simulated
-    abstract transitions, VI until Bellman residual < 1e-6, then tabular Q-learning on the same MDP, compared against the VI optimum.
-  - Add a teaching note, `docs/how-abstract-mdp-works.md`, since we must explain it.
+- Run baselines 1–5 on the **validation set** with the existing harness and add them to the report table.
+- **Deferred to a later brief (do not start):** abstract sector MDP + value iteration, tabular Q-learning, PPO training, baseline 6.
 
-## Report back
-Write `docs/audit/2026-10-15-round2.md` (≤ 300 lines), commit it, push `work`, then print in the chat:
+## Report back, then STOP
+Write `docs/audit/2026-10-15-round2.md` (≤ 300 lines) as the **environment completion report**, and commit it (Charbel pushes).
+After printing the items below, **stop and wait** for the team. Don't start any learning work. Print in the chat:
 1. **Summary:** what is done or not done, per phase, as a checklist.
 2. **Before/after tables:**
    - planar spread speeds;

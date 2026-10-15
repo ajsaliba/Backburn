@@ -48,3 +48,11 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
   float32-stored progress. A speed-up must round the same way or ignition times drift by ~1e-6 min.
 - 2026-10-15 · Charbel · Decision (pending) · Numba for the spread sub-step (recommended) vs relax Courant vs accept.
 - 2026-10-15 · Claude · Work · Progress report for external review: `docs/audit/2026-10-15-progress-report.md`.
+- 2026-10-15 · Charbel · Decision · REVIEW_ROUND2.md: wet delays (D1), keep crown (D2), water + sensitivity (D3), accept
+  proposed rows (D4), Numba approved with conditions (D5). Scope: environment + scripts only, no learning this round.
+- 2026-10-15 · Claude · Work · Speed-ups committed (c11b2fa). D1 wet rule + 3 tests (a079195): nearest-flames value
+  +1.5 %, fires out 3/20 both, spot fires unchanged. Not comparable to the Phase-3 "+19 %" (old tiles).
+- 2026-10-15 · Claude · Fix · Crews retreated onto burning cells / were cornered at the window edge: 4 caught in 20
+  episodes → 0 (670b96e, D15/D16 proposed). Nearest-flames return −10.09 → −8.97 (do-nothing −9.26).
+- 2026-10-15 · Claude · Learned · 5/20 episodes with zero flight = night starts (uniform 0–24 h start, grounded
+  18–06). Correct per spec; ~half of scenarios start at night → question for the team.

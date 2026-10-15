@@ -1,6 +1,6 @@
 # STATUS — where we are (read this first after a context compaction)
 
-**Updated:** 2026-10-15 (after review steps 1–6) · **Branch:** `work` (local only — `git push` was blocked by the permission
+**Updated:** 2026-10-15 ~12:15 (viewer brief in progress) · **Branch:** `work` (local only — `git push` was blocked by the permission
 classifier; Charbel must push or allow it) · **Tags:** `test-set-v1` · **Brief:** `docs/audit/FIX_BRIEF.md`
 **Tests:** 110 pass (`uv run pytest -q`; uv on PATH since the restart) · ruff clean · working tree clean.
 
@@ -21,10 +21,18 @@ cd05b99 briefs · 7421578 Playwright MCP · 3679312 work log · e60d3e0 hook war
 - [x] R6 crown text, accepted rows, L2, coverage levels (56a445e) — fuel-model → coverage-level table still unverified
 - [x] R7 Phase 6: ROS stats (bfc2198) · val baselines + sensitivity (87ee994) · PPO throughput 98.2 dec/s incl. learning,
       927 MiB GPU (6598e15, BLAS fix) · sim-v1 tagged (d1b2f72) · viewer samples (5737de1)
-- [~] Phase 7 viewer perf: measured + presets committed (4bf17a0); WAITING for Charbel's Chrome numbers (chrome://gpu,
-      ?perf=1&t=240&paused=1&quality=high|medium|low at 2560×1600) — targets RTX High ≥ 60 FPS, iGPU Low ≥ 30, ≤ 150 calls
-      (High is 182 → open), heap ±10 % over 3 replays (not yet measured)
-- [ ] Phase 8 viewer feel + Playwright smoke test · Phase 9 docs sync · Phase 10 baselines 4–5 only
+- [x] Phase 7 (FIX_BRIEF) measured + presets (4bf17a0) — superseded by docs/audit/VIEWER_BRIEF.md
+- VIEWER_BRIEF (replaces FIX_BRIEF 7–8):
+  - [x] V1 "crash" = North-up sign bug (f5a169a) · camera areas + context-loss note + browser tests (67beb28)
+  - [x] V2 RTX: tests/report use Chromium --force_high_performance_gpu; GPU name in ?perf=1; BEFORE screens + RTX
+        numbers (fe9a504): High 152 FPS / 208 calls / 5.4 M tris (FPS target met, calls not)
+  - [~] V7 drones hidden · V8 compass mirror fix + wind dial turns + km/h (38df04a) — rest of V7/V8 open
+  - [ ] V5 continuous fire (NEXT; frames every sim-minute → arrival field from frames, no format change)
+  - [ ] V4 ground (10 m WorldCover blend, detail textures, seam, outer DEM to 15 km) · V6 villages
+  - [ ] V3 draw calls ≤ 150 + tree LOD/impostors (+ full-detail trees near camera), BVH hover, heap over 3 replays
+  - [ ] V7 unit animation · V8 direction check (W wind → fire east; slope → upslope) · V9 FrameSource
+  - [ ] AFTER screens (node web/scripts/viewer-report.mjs after) + report
+- [ ] FIX_BRIEF Phase 9 docs sync · Phase 10 baselines 4–5 only
 - [ ] Environment completion report docs/audit/2026-10-15-round2.md → STOP and wait
 - [ ] Charbel pushes work + tags
 Open for the team: per-fuel smoulder cap (D17) · proposed rows D15/D16, Courant 1.0, embers · ~old D2–D14 list
@@ -53,3 +61,6 @@ Open for the team: per-fuel smoulder cap (D17) · proposed rows D15/D16, Courant
 " through sed or a bash heredoc → the escape becomes a real newline (happened twice).
 - Chromium throttles an occluded window to 1 FPS: Playwright FPS is indicative only; counts (calls, triangles) are reliable.
 - Run parallel workers with src/parallel.single_threaded_workers() (OpenBLAS commit memory on Windows).
+- Browser tests: `cd web && npx playwright test` (production build, RTX flag, ~1 min). Report: `node scripts/viewer-report.mjs <label>`
+  with `npm run preview -- --port 4173` running.
+- The server does not pick the GPU — the browser does (Windows Graphics + NVIDIA panel for Chrome; check ?perf=1 overlay).

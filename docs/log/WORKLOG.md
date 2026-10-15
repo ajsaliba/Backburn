@@ -106,3 +106,11 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
   geometries bounded). 3/3 pass ×3 runs (one earlier North-up failure not reproduced).
 - 2026-10-15 · Claude · Learned · My first clamp eased only → lost against a held key (≈ 3 km overshoot); and "nearest
   allowed point" would slide the camera to a far helibase → now "stay in your area".
+- 2026-10-15 · Claude · Work · V2 RTX baseline (fe9a504): web/scripts/viewer-report.mjs → docs/audit/screens/before-*.jpg
+  + before-perf.json. RTX, native 2008×1427: High 152 FPS p95 10.5 ms 208 calls 5.4 M tris; Medium 141/180; Low 192/62.
+  FPS target met ~2.5×; draw calls (≤ 150) not. Low/fire "1 FPS" was a one-off glitch (re-measured 240 = refresh cap).
+- 2026-10-15 · Claude · Fix · Compass needle was MIRRORED (+azimuth instead of −azimuth); wind dial now turns with the
+  camera; km/h first; drones hidden via header.config.drones_enabled (38df04a). Verified needle vs projected north 0–4°.
+- 2026-10-15 · Charbel · Decision · Pause for compaction. Next: V5 continuous fire (frames are every sim-minute →
+  arrival times from frames, no format change) → V4 ground/seam → V6 villages → V3 draw calls/LOD → V7 units → V8
+  direction check → V9 FrameSource → after-screens → report → FIX_BRIEF 9–10 → STOP.

@@ -201,8 +201,10 @@ def test_firebreak_ring_stops_the_fire_for_good():
 
 
 def test_crown_run_is_rothermel_1991_multiple_of_fm10():
-    """Crown proxy: head = 3.34 × FM10 surface ROS at midflame 0.4·U20 (Rothermel 1991), i.e. 3–4× that run
-    (note: ≈ 8× our sheltered FM10 surface run, whose midflame wind is only 0.2·U10)."""
+    """Crown proxy (Rothermel 1991): head = 3.34 × the FM10 surface ROS computed at midflame 0.4·U20 (U20 = U10/1.15).
+
+    That is ≈ 8× our sheltered FM10 surface run (whose midflame wind is only 0.2·U10) — correct, team D2
+    2026-10-15: the "3–4×" in the brief was relative to FM10 at the same open wind, not the sheltered run."""
     cfg = load_config()
     table = RosTable(cfg["fire"])
     f = table.fuel_index("FM10")

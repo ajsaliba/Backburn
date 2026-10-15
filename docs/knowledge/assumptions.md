@@ -24,7 +24,7 @@ file shown; change it there, never in code.
 | Wet duration k | 30 min | 🔴 | §5.8. Water **delays** (D1, 2026-10-15): cells next to a WET cell smoulder until it dries, so a drop buys ≈ wet left + d/ROS. Sensitivity runs at 15 / 45 min |
 | Training start hour | 75 % in 08:00–18:00, rest in other hours | 🔴 | team 2026-10-15; agent mostly learns with helicopters available. Test/val sets keep their own hours |
 | Crew escape directions | 16 directions checked, `retreat_clearance + 1` cells away | 🔴 | ours (2026-10-15, D15); escape is a straight line at truck speed that ignores impassable cells and wind (limitation) |
-| Effective water to put out a burning cell (D4) | grass 350 · shrub 700 · forest 700 · village 700 L | 🔴 | team 2026-10-14 (Q6): one drop on grass, two on forest |
+| Effective water to put out a burning cell (D4) | grass 350 · shrub 700 · forest 700 · village 700 L | 🔴 | team 2026-10-14 (Q6); kept for v1 (REVIEW_ROUND2 D3). **Check against USFS coverage levels:** coverage level N = N US gal per 100 ft² (NWCG glossary, "coverage level"; levels 1–6, > 6 for heavy fuels) = N × 0.407 L/m² = N × 367 L per 900 m² cell → ours ≈ CL 1 (grass) and CL 2 (others), the optimistic end: Lebanese pine with maquis understory is likely CL 3–4 (review estimate; the fuel-model → coverage-level table in the NWCG Incident Response Pocket Guide, PMS 461, is **not yet verified** — USFS drop-test PDFs could not be downloaded). Sensitivity run planned at 1,050 / 1,400 L (≈ CL 3 / 4) |
 | Spotting | > 6 m/s, 0.004 /cell/min at 12 m/s, 2–5 cells, σ 0.7 cells sideways | 🔴 | §5.3 "small probability"; only cells still in their flaming time throw embers (2026-10-15) |
 
 ## Units (`configs/units.yaml`)

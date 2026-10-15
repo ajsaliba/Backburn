@@ -221,3 +221,73 @@ def test_recorder_frames_rebuild_the_final_state(tmp_path):
         for idx, name in f["fire"]:
             state[idx] = CELL_STATE_NAMES.index(name)
     assert np.array_equal(state, env.fire.state.ravel())
+
+
+# ---------------------------------------------------------------- time limit = truncation (review 2026-10-15, claim 6)
+def test_observation_has_no_episode_clock():
+    """The 6 h limit may be a truncation (PPO bootstraps) only if the agent cannot see how much episode time is
+    left (Pardo et al. 2018, "Time Limits in RL"). Same clock time, weather and units but 3 h more elapsed
+    episode time must give the same observation. Time of day and minutes to dark are real-world quantities."""
+    env = WildfireEnv(map_source="synthetic")
+    env.reset(seed=0)
+    for unit in env.units:
+        unit.arrive_min = 0.0  # all available in both moments
+    env.scenario.start_hour, env.t = 10.0, 0
+    early = env._observation()
+    env.scenario.start_hour, env.t = 7.0, 180  # also 10:00, but 3 h into the episode
+    late = env._observation()
+    assert np.array_equal(early["vec"], late["vec"])
+    assert np.array_equal(early["grid"], late["grid"])
+
+
+def test_six_hour_limit_reaches_sb3_as_a_truncation():
+    """After SB3's DummyVecEnv the 6 h step must carry info["TimeLimit.truncated"] = True, or collect_rollouts
+    would treat it as a real end and never bootstrap the losses still to come."""
+    pytest.importorskip("stable_baselines3")
+    from stable_baselines3.common.vec_env import DummyVecEnv
+
+    long_burn = {"fire": {"burn_minutes": {"grass": 600, "shrub": 600, "forest": 600, "village": 600}}}
+    venv = DummyVecEnv([lambda: WildfireEnv(config_overrides=long_burn, map_source="synthetic")])
+    venv.seed(0)
+    obs = venv.reset()
+    env = venv.envs[0]
+    rng = np.random.default_rng(0)
+    steps = 0
+    while True:
+        single = {k: v[0] for k, v in obs.items()}
+        obs, _, dones, infos = venv.step(
+            np.array([POLICIES["do_nothing"](single, env.action_masks(), env.fleet, rng)])
+        )
+        steps += 1
+        if dones[0]:
+            break
+    assert steps == EPISODE_MAX_DECISIONS  # the fire never goes out on its own here (cells burn 10 h)
+    assert infos[0]["TimeLimit.truncated"] is True
+
+
+# ---------------------------------------------------------------- no NaN graph weights (review 2026-10-15, claim 7)
+def test_graph_weights_are_never_nan(monkeypatch):
+    """Threat map and crew routing cut edges with weight ∞; a NaN (e.g. 0 × ∞) would silently corrupt Dijkstra.
+    Record every weight array built during a real episode (fire, crews driving, threat map) and check them."""
+    import src.env.threat as threat
+    import src.units.pathing as pathing
+
+    seen = []
+    real = threat.csr_matrix
+
+    def spy(arg, *args, **kwargs):
+        if isinstance(arg, tuple):
+            seen.append(np.asarray(arg[0], dtype=float))
+        return real(arg, *args, **kwargs)
+
+    monkeypatch.setattr(threat, "csr_matrix", spy)
+    monkeypatch.setattr(pathing, "csr_matrix", spy)
+    env = WildfireEnv(map_source="synthetic")
+    obs, _ = env.reset(seed=1)
+    rng = np.random.default_rng(1)
+    for _ in range(30):
+        obs, _, terminated, truncated, _ = env.step(nearest_flames(obs, env.action_masks(), env.fleet, rng))
+        if terminated or truncated:
+            break
+    assert len(seen) > 10
+    assert not any(np.isnan(w).any() for w in seen)

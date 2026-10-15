@@ -68,19 +68,36 @@ def bootstrap_ci(values: np.ndarray, seed: int = 0, n: int = 2000) -> tuple[floa
     return float(values.mean()), float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
 
 
+def parse_overrides(items: list[str]) -> dict:
+    """["fire.wet.duration_min=15", ...] → {"fire": {"wet": {"duration_min": 15}}} (values parsed as YAML)."""
+    out: dict = {}
+    for item in items:
+        key, _, value = item.partition("=")
+        node = out
+        *parents, leaf = key.split(".")
+        for part in parents:
+            node = node.setdefault(part, {})
+        node[leaf] = yaml.safe_load(value)
+    return out
+
+
 def evaluate(
-    set_name: str, policy_names: list[str], limit: int | None = None
+    set_name: str, policy_names: list[str], limit: int | None = None, overrides: list[str] | None = None
 ) -> tuple[list[dict], list[dict], Path]:
     """Run every policy on every scenario of the set; write episodes.csv, summary.csv, paired.csv and a plot."""
-    cfg = load_config()
+    config_overrides = parse_overrides(overrides or [])  # sensitivity runs: the change is in the folder name
+    cfg = load_config(config_overrides)
     specs = load_set(set_name)[:limit]
-    run_dir = new_run_dir(f"eval_{set_name}", cfg, seed=0)
+    label = "".join(f"_{o.split('.')[-1]}" for o in overrides or []).replace("=", "-")
+    run_dir = new_run_dir(f"eval_{set_name}{label}", cfg, seed=0)
     envs: dict[str, WildfireEnv] = {}
     policies = all_policies()
     rows = []
     for spec in specs:
         split = tile_split(TileMap.load(MAPS_DIR / spec["tile"]), cfg)
-        env = envs.setdefault(split, WildfireEnv(split=split, map_source="tiles"))
+        if split not in envs:
+            envs[split] = WildfireEnv(config_overrides=config_overrides, split=split, map_source="tiles")
+        env = envs[split]
         for name in policy_names:
             rows.append(
                 {
@@ -185,10 +202,14 @@ def main() -> None:
     parser.add_argument("--policies", nargs="+", default=["do_nothing", "random", "nearest"])
     parser.add_argument("--final", action="store_true", help="required to touch the test set")
     parser.add_argument("--limit", type=int, default=None, help="first N scenarios only (smoke runs)")
+    parser.add_argument(
+        "--config", nargs="+", default=[], metavar="KEY=VALUE",
+        help="sensitivity run: override config values, e.g. fire.wet.duration_min=15",
+    )  # fmt: skip
     args = parser.parse_args()
     if args.set == "test" and not args.final:
         parser.error("the test set is for the final report only: add --final (and never tune on it)")
-    summary, paired, run_dir = evaluate(args.set, args.policies, args.limit)
+    summary, paired, run_dir = evaluate(args.set, args.policies, args.limit, args.config)
     print(f"results in {run_dir.relative_to(ROOT)}")
     for s in summary:
         print(f"{s['policy']:12s} {s['group']:18s} n={s['n']:3d}  return {s['episode_return']:7.2f} [{s['episode_return_lo']:.2f}, {s['episode_return_hi']:.2f}]"

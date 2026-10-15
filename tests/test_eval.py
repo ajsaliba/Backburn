@@ -50,3 +50,10 @@ def test_paired_differences_are_per_scenario_against_the_first_policy():
     value = next(d for d in paired_differences(rows, ["ref", "p"]) if d["metric"] == "value_lost")
     assert value["mean_diff"] == -10.0 and value["lo"] == value["hi"] == -10.0
     assert value["share_better"] == 1.0
+
+
+def test_config_overrides_for_sensitivity_runs_are_parsed_as_nested_yaml():
+    from src.eval.run_set import parse_overrides
+
+    got = parse_overrides(["fire.wet.duration_min=15", "fire.wet.extinguish_L={grass: 1050, forest: 1400}"])
+    assert got == {"fire": {"wet": {"duration_min": 15, "extinguish_L": {"grass": 1050, "forest": 1400}}}}

@@ -30,13 +30,15 @@ Each physics minute (split into sub-steps, see 3):
    max_courant 0.5 this needs at most 8 sub-steps.
 4. Burn-out (D2, amended 2026-10-14): a BURNING cell becomes BURNED when
        its flaming time is over (grass 2, shrub 8, forest 20, village 30 min, §5.8)
-       AND it has no UNBURNED neighbour left that its front is still advancing into (ROS > 0),
+       AND it has no UNBURNED neighbour left that its front is still advancing into (ROS > 0)
+       AND no WET neighbour (it smoulders until the water dries, then spreads again),
    or, at the latest, `max_edge_burn_min` minutes after its flaming time (safety cap).
    Why: with an accumulator a neighbour only ignites if its source keeps burning d/ROS minutes, so a
    cell on the edge of the fire must keep burning until its slow (backing, village, grass→forest) fronts
    arrive — otherwise those fronts stall. A cell in the interior (all neighbours burning, burned, wet,
    cut or non-fuel) has nothing left to light and goes out after its flaming time, so fires can end.
-   WET neighbours do not keep a cell burning: wetting the unburned cells around a fire starves it.
+   A WET neighbour DOES keep a cell burning (smouldering, team D1 2026-10-15): water delays a fire by about
+   (wet time left + d/ROS), it does not stop it. Only FIREBREAK cells (crews' LINE) stop it for good.
 5. WET cells count down and return to UNBURNED.
 6. Spotting: under strong wind, burning shrub/forest/village cells can throw embers 2–5 cells
    downwind (this can jump firebreaks); crown-fire cells throw them `crown.spot_multiplier` × as often.
@@ -268,9 +270,8 @@ class FireGrid:
         late = np.where(arrived, (progress - 1.0) / np.maximum(rate, 1e-9), -1.0)  # minutes since arrival
         overshoot = late.max(axis=0, initial=-1.0).astype(np.float32)  # earliest front wins
         # Mark the SOURCE of every target that was pushed and has not ignited yet.
-        waiting_src = np.zeros(
-            (h + 2, w + 2), dtype=bool
-        )  # padded: source still pushes into an unburned cell
+        # (padded array: True = this source still pushes into an unburned cell)
+        waiting_src = np.zeros((h + 2, w + 2), dtype=bool)
         waiting = pushed & ~arrived
         waiting_src[si[waiting], sj[waiting]] = True
         still_spreading = waiting_src[1:-1, 1:-1]
@@ -284,7 +285,11 @@ class FireGrid:
         age[burning] += dt
         flaming_over = age >= self.burn_minutes[r0:r1, c0:c1]
         capped = age >= self.burn_minutes[r0:r1, c0:c1] + self.cfg["spread"]["max_edge_burn_min"]
-        state[burning & flaming_over & (~still_spreading | capped)] = BURNED
+        # Water DELAYS a fire, it does not stop it (team D1, 2026-10-15): a cell next to a WET cell keeps
+        # smouldering, so it spreads again once the water dries. Only firebreaks (and the cap) end it for good.
+        next_to_wet = maximum_filter(state == WET, size=3, mode="constant", cval=False)
+        keeps_burning = still_spreading | next_to_wet
+        state[burning & flaming_over & (~keeps_burning | capped)] = BURNED
         state[new_fire] = BURNING
         age[new_fire] = new_lead
         lead[new_fire] = new_lead

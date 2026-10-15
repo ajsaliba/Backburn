@@ -145,20 +145,59 @@ def test_interior_cells_burn_out_and_a_small_fire_goes_out():
     assert grid.is_out() and grid.state[4, 4] == CellState.BURNED
 
 
-def test_wetting_all_neighbours_starves_the_fire():
-    """WET neighbours don't keep a cell burning: wet every neighbour → out after the flaming time,
-    long before the water dries (30 min)."""
+RING = [(4 + dr, 4 + dc) for dr in (-1, 0, 1) for dc in (-1, 0, 1) if dr or dc]  # neighbours of (4, 4)
+
+
+def test_wet_ring_delays_the_fire_by_wet_time_plus_travel_time():
+    """Water delays a fire, it does not stop it (team D1, 2026-10-15): a burning cell ringed by WET cells
+    smoulders while they are wet, then spreads again. The side neighbour ignites ≈ wet time + d/ROS after the drop."""
     grid, cfg = make_fire(size=9, fuel_key="FM10", moisture_class=2, wind_mps=0.0, overrides={"fire": QUIET})
     grid.ignite(np.array([4]), np.array([4]))
-    for dr in (-1, 0, 1):
-        for dc in (-1, 0, 1):
-            if dr or dc:
-                grid.apply_water(4 + dr, 4 + dc)
-    flaming = cfg["fire"]["burn_minutes"]["forest"]  # 20 min < 30 min wet duration
-    for _ in range(flaming):
+    for r, c in RING:
+        grid.apply_water(r, c)
+    wet_min = cfg["fire"]["wet"]["duration_min"]
+    assert (
+        cfg["fire"]["burn_minutes"]["forest"] < wet_min
+    )  # without the rule it would burn out before the water dries
+    travel = 30.0 / float(grid.ros[2, 4, 5])  # east neighbour: d / ROS (ROS is stored at the target cell)
+    t_ign = None
+    for t in range(1, int(wet_min + 2 * travel) + 10):
         grid.step(1.0)
-    assert grid.is_out()
-    assert not np.isin(grid.state, [CellState.BURNING]).any()
+        if t <= wet_min:
+            assert grid.state[4, 4] == CellState.BURNING  # smoulders next to the water
+            assert (grid.state == CellState.BURNING).sum() == 1  # and nothing else lights while it is wet
+        if t_ign is None and grid.state[4, 5] == CellState.BURNING:
+            t_ign = t
+    assert t_ign == pytest.approx(wet_min + travel, abs=2.0)
+
+
+def test_smouldering_next_to_water_is_capped():
+    """Water that never dries cannot keep a cell burning forever: the flaming + max_edge_burn_min cap ends it."""
+    grid, cfg = make_fire(size=9, fuel_key="FM10", moisture_class=2, wind_mps=0.0, overrides={"fire": QUIET})
+    grid.ignite(np.array([4]), np.array([4]))
+    for r, c in RING:
+        grid.apply_water(r, c, minutes=10_000)
+    limit = cfg["fire"]["burn_minutes"]["forest"] + cfg["fire"]["spread"]["max_edge_burn_min"]
+    for _ in range(limit - 1):
+        grid.step(1.0)
+    assert grid.state[4, 4] == CellState.BURNING
+    grid.step(1.0)
+    grid.step(1.0)
+    assert grid.state[4, 4] == CellState.BURNED and grid.is_out()
+
+
+def test_firebreak_ring_stops_the_fire_for_good():
+    """FIREBREAK (crews' LINE) is the permanent barrier: the cell burns out after its flaming time and never spreads."""
+    grid, cfg = make_fire(size=9, fuel_key="FM10", moisture_class=2, wind_mps=0.0, overrides={"fire": QUIET})
+    grid.ignite(np.array([4]), np.array([4]))
+    for r, c in RING:
+        assert grid.make_firebreak(r, c)
+    for _ in range(cfg["fire"]["burn_minutes"]["forest"] + 1):
+        grid.step(1.0)
+    assert grid.is_out() and grid.state[4, 4] == CellState.BURNED
+    for _ in range(120):
+        grid.step(1.0)
+    assert all(grid.state[r, c] == CellState.FIREBREAK for r, c in RING)
 
 
 def test_crown_run_is_rothermel_1991_multiple_of_fm10():

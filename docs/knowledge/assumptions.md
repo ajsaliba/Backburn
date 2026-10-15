@@ -21,7 +21,7 @@ file shown; change it there, never in code.
 | ROS cap | 120 m/min (head capped before the ellipse) | 🔴 | team 2026-10-14 (Q5); Cruz & Alexander rule of thumb ≈ 10–20 % of the 10-m wind |
 | Crown-fire proxy | forest cells, current moisture ≤ very dry, 10-m wind ≥ 7 m/s → head ≥ 3.34 × FM10 ROS at midflame 0.4 × U20 (U20 = U10 / 1.15); spotting × 2 | 🟡/🔴 | Rothermel (1991) INT-438 (3.34, 0.4 🟡); thresholds and ×2 ours 🔴; 10-m→20-ft factor 1.15 (Lawson & Armitage 2008) 🟡 |
 | Max L/B ratio | 8 | 🔴 | common cap in FARSITE-type models |
-| Wet duration k | 30 min | 🔴 | §5.8 (re-check: a wet ring now stops a fire for good, see §16) |
+| Wet duration k | 30 min | 🔴 | §5.8. Water **delays** (D1, 2026-10-15): cells next to a WET cell smoulder until it dries, so a drop buys ≈ wet left + d/ROS. Sensitivity runs at 15 / 45 min |
 | Effective water to put out a burning cell (D4) | grass 350 · shrub 700 · forest 700 · village 700 L | 🔴 | team 2026-10-14 (Q6): one drop on grass, two on forest |
 | Spotting | > 6 m/s, 0.004 /cell/min at 12 m/s, 2–5 cells, σ 0.7 cells sideways | 🔴 | §5.3 "small probability" |
 

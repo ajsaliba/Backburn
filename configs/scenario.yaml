@@ -45,7 +45,13 @@ wind:
 moisture:
   probs: {very_dry: 0.3, dry: 0.4, moderate: 0.3}
 
-start_hour: [0.0, 24.0]         # uniform, local time
+# Start hour, local time — TRAINING scenarios only (the frozen test/val sets store their own hours and
+# already cover day, dusk and night). Team 2026-10-15: weight toward the day so the agent mostly learns with
+# helicopters available (grounded 18:00–06:00). day_prob of starts fall uniformly in day_hours, the rest
+# uniformly in the other hours.
+start_hour:
+  day_hours: [8.0, 18.0]
+  day_prob: 0.75                # 🔴 team decision 2026-10-15 (was uniform 0–24 h)
 # Alarm delay (team decision 2026-10-14, replaces the old "dispatch_delay_min" — counted ONCE):
 # minutes from ignition until the fire is reported and units are dispatched. Each unit then adds its
 # own turnout time (units.yaml) and its real travel from its base.

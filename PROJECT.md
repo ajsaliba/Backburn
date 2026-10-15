@@ -220,7 +220,7 @@ Why: with the first draft (`V_norm` undefined, then set to 10 in code), a do-not
 | Fleet | Fixed in v1 · sampled up to the max slots in Phase 2 |
 | Wind | 2–12 m/s; direction from fire-season climatology; "hot dry wind" scenario like Oct 2019 |
 | Moisture | very dry / dry / moderate (fire season June–Oct) |
-| Start hour | 0–23 h |
+| Start hour | training: 75 % in 08:00–18:00, 25 % other hours (🔴, team 2026-10-15); frozen test/val sets: their own day / dusk / night mix |
 | Dispatch delay | 15–30 min before units arrive |
 | Dip-site distance | 5–15 km (scenario parameter) |
 
@@ -480,6 +480,7 @@ Wildfire-Multi-Agent/          ← GitHub repo
 | 2026-10-14 | Fuel layer is **re-derived from land cover at load** (`scenario.refresh_fuel`) | Tiles store fuel *indices*; adding FM8 / remapping villages would silently shift them | 🟡 proposed |
 | 2026-10-14 | Helicopter turnout 5–10 min (same as crews) · staging point kept as crew RETREAT target / drone home · crews spend water on every spray (old code only charged the spray that finished a cell) · an off-window station is reached by straight-line driving until the truck enters the window | Brief silent on these | 🟡 proposed |
 | 2026-10-15 | **Crew escape fixes (D15, D16):** auto-retreat picks the safest of 16 directions whose path does not cross fire (was: straight away from the nearest burning cell), and may leave the 128×128 window | Testing found crews retreating onto burning cells and one cornered at the window edge: 4 of 40 crew-episodes caught with nearest-flames (20 seeds) → 0 after | 🟡 proposed |
+| 2026-10-15 | **Training start hours weighted toward the day:** 75 % uniform in 08:00–18:00, 25 % in the other hours (`scenario.yaml start_hour`, 🔴). Test/val sets unchanged (frozen, own hours) | Uniform 0–24 h put ~half of training episodes at night with helicopters grounded (5/20 nearest-flames episodes had 0 flight min) | ✅ team 2026-10-15 |
 | 2026-10-14 | **Fix A (Q1):** spread = deterministic arrival-time accumulator (max over neighbours) + seeded per-cell lognormal ROS noise σ 0.15 | Old summed stochastic rule ran fronts 4× too fast (no wind), backing 4–5× (audit §5.4). Now head/back within ±1 % of Rothermel, no-wind area 0.90 πR² (octagon) | ✅ team 2026-10-14 |
 | 2026-10-14 | **Caps + sub-steps (Q5):** tan θ ≤ 1.0, ROS ≤ 120 m/min (head capped before the ellipse), adaptive sub-steps (Courant ≤ 0.5, ≤ 8/min) | Peak ROS was 316 m/min; the fixed 6 sub-steps silently capped fast heads | ✅ team 2026-10-14 |
 | 2026-10-14 | **Crown-fire proxy pulled into sim-v1** (Rothermel 1991, thresholds in `fire.yaml`) · **villages FM8** (low spread) · **D2 accepted** (a cell burns at least until its front can cross) | Frozen simulator must include crown runs; village value must be losable but not a fuel bed | ✅ team 2026-10-14 |

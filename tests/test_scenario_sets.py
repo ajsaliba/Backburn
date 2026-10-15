@@ -78,3 +78,16 @@ def test_a_test_scenario_replays_exactly_and_train_envs_refuse_it():
     assert env.fire.state[r2, c2] in (1, 2)  # it started at its minute
     with pytest.raises(ValueError):
         WildfireEnv(split="train", map_source="tiles").reset(seed=0, options={"spec": spec})
+
+
+def test_training_start_hours_are_weighted_toward_the_day():
+    """Team 2026-10-15: ~75 % of training starts between 08:00 and 18:00 (helicopters fly), the rest at other hours."""
+    from src.env.scenario import sample_start_hour
+
+    hour_cfg = load_config()["scenario"]["start_hour"]
+    rng = np.random.default_rng(0)
+    hours = np.array([sample_start_hour(rng, hour_cfg) for _ in range(4000)])
+    lo, hi = hour_cfg["day_hours"]
+    assert ((hours >= 0) & (hours < 24)).all()
+    assert np.mean((hours >= lo) & (hours < hi)) == pytest.approx(hour_cfg["day_prob"], abs=0.03)
+    assert (hours < 6).any() and (hours >= 20).any()  # night starts still happen

@@ -55,6 +55,20 @@ class Scenario:
         return asdict(self)
 
 
+def sample_start_hour(rng: np.random.Generator, hour_cfg: dict) -> float:
+    """Training start hour: with probability `day_prob` uniform in `day_hours`, else uniform in the other hours.
+
+    Why weighted (team 2026-10-15): helicopters are grounded at night, so uniform 0–24 h starts gave ~half the
+    training episodes without air support. The frozen test/val sets keep their own explicit hours.
+    """
+    lo, hi = hour_cfg["day_hours"]
+    if rng.random() < hour_cfg["day_prob"]:
+        hour = rng.uniform(lo, hi)
+    else:
+        hour = rng.uniform(hi, lo + 24.0) % 24.0  # the night/evening part, wrapping past midnight
+    return round(float(hour), 2)
+
+
 def load_tiles(split: str, cfg: dict, source: str = "auto") -> list[TileMap]:
     """Tiles of one split from data/maps/. `source="synthetic"` (or no built tiles) → procedural tiles."""
     tiles: list[TileMap] = []
@@ -275,7 +289,7 @@ def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -
         wind_speed_mps=round(wind_speed, 2),
         wind_from_deg=round(wind_from, 1),
         moisture=moisture,
-        start_hour=round(float(rng.uniform(*scen_cfg["start_hour"])), 2),
+        start_hour=sample_start_hour(rng, scen_cfg["start_hour"]),
         alarm_delay_min=float(
             rng.integers(scen_cfg["alarm_delay_min"][0], scen_cfg["alarm_delay_min"][1] + 1)
         ),

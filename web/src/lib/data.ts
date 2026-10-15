@@ -11,6 +11,8 @@ export interface RunEntry {
   map: string;
   policy: string;
   seed: number;
+  split?: string; // "train" | "val" — test tiles never appear in the viewer
+  sim_version?: number; // simulator that produced the run (configs/sim.yaml)
   metrics: Record<string, number | boolean>;
 }
 

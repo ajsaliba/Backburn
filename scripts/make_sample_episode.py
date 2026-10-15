@@ -6,8 +6,12 @@ Writes:
     web/public/data/runs/index.json           list the viewer shows (same shape as GET /api/runs)
 
 Usage:
-    uv run python scripts/make_sample_episode.py                                   # default demo set
+    uv run python scripts/make_sample_episode.py                                   # default demo set (rebuilds index)
     uv run python scripts/make_sample_episode.py --policy nearest --seed 4 --tile chouf_01
+
+The split of each tile comes from the configs. Test tiles are refused: the viewer demo must never show the frozen
+test set. The default demo set is regenerated per simulator version (sim-v1: 4 tiles incl. one validation tile,
+daytime starts so the helicopters fly, each with do-nothing and nearest-flames).
 """
 
 from __future__ import annotations
@@ -23,13 +27,24 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.baselines.simple import POLICIES  # noqa: E402
+from src.config import load_config  # noqa: E402
+from src.env.scenario import MAPS_DIR, tile_split  # noqa: E402
 from src.env.wildfire_env import WildfireEnv  # noqa: E402
+from src.mapprep.tilemap import TileMap  # noqa: E402
 
 OUT = ROOT / "web" / "public" / "data"
-DEMO_SET = [("nearest", 8, "chouf_01"), ("do_nothing", 8, "chouf_01"), ("nearest", 3, "chouf_01")]
+# (seed, tile): picked 2026-10-15 for daytime starts (08–14 h) and a readable fire; both baselines on each.
+DEMO_TILES = [(3, "chouf_01"), (7, "akkar_01"), (7, "bank_28"), (7, "bentael_01")]
+DEMO_SET = [(policy, seed, tile) for seed, tile in DEMO_TILES for policy in ("do_nothing", "nearest")]
 
 
 def record(policy: str, seed: int, tile: str | None, split: str) -> dict:
+    if tile:
+        split = tile_split(TileMap.load(MAPS_DIR / tile), load_config())
+    if split == "test":
+        raise SystemExit(
+            f"refusing to record test tile {tile!r}: the frozen test set never appears in the viewer"
+        )
     env = WildfireEnv(record=True, policy_name=policy, split=split)
     options = {"tile_id": tile} if tile else None
     obs, _ = env.reset(seed=seed, options=options)
@@ -46,6 +61,8 @@ def record(policy: str, seed: int, tile: str | None, split: str) -> dict:
         "map": env.window.tile_id,
         "policy": policy,
         "seed": seed,
+        "split": split,
+        "sim_version": info["sim_version"],
         "metrics": {
             "burned_ha": round(info["burned_ha"], 2),
             "value_lost": round(info["value_lost"], 1),
@@ -66,11 +83,13 @@ def main() -> None:
     parser.add_argument("--policy", choices=list(POLICIES))
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--tile")
-    parser.add_argument("--split", default="train")
+    parser.add_argument("--split", default="train", help="only used without --tile")
     args = parser.parse_args()
     jobs = [(args.policy, args.seed, args.tile)] if args.policy else DEMO_SET
     index_path = OUT / "runs" / "index.json"
-    index = json.loads(index_path.read_text(encoding="utf-8")) if index_path.exists() else []
+    # The default demo set rebuilds the index (runs from older simulator versions no longer replay).
+    keep = args.policy and index_path.exists()
+    index = json.loads(index_path.read_text(encoding="utf-8")) if keep else []
     for policy, seed, tile in jobs:
         entry = record(policy, seed, tile, args.split)
         index = [e for e in index if e["id"] != entry["id"]] + [entry]

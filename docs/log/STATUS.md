@@ -34,7 +34,7 @@ cd05b99 briefs · 7421578 Playwright MCP · 3679312 work log · e60d3e0 hook war
   - [ ] AFTER screens (node web/scripts/viewer-report.mjs after) + report
 - [ ] FIX_BRIEF Phase 9 docs sync · Phase 10 baselines 4–5 only
 - [ ] Environment completion report docs/audit/2026-10-15-round2.md → STOP and wait
-- [ ] Charbel pushes work + tags
+- [x] Pushed 2026-10-15: origin/work + tags test-set-v1, sim-v1 (main untouched)
 Open for the team: per-fuel smoulder cap (D17) · proposed rows D15/D16, Courant 1.0, embers · ~old D2–D14 list
 
 ## Key measured numbers (2026-10-14, i7-13650HX / RTX 4050)

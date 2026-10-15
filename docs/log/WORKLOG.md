@@ -114,3 +114,4 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
 - 2026-10-15 · Charbel · Decision · Pause for compaction. Next: V5 continuous fire (frames are every sim-minute →
   arrival times from frames, no format change) → V4 ground/seam → V6 villages → V3 draw calls/LOD → V7 units → V8
   direction check → V9 FrameSource → after-screens → report → FIX_BRIEF 9–10 → STOP.
+- 2026-10-15 · Charbel · Decision · Approved the push: branch `work` + tags `test-set-v1`, `sim-v1` pushed to origin (main untouched).

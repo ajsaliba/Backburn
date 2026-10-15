@@ -37,6 +37,7 @@ crew:
   drive_speed_kmh: 15.0         # truck off-road/track speed (flat); Tobler slope factor 🔴
   safety_radius_cells: 2        # auto-retreat if fire is within 2 cells (§5.4)
   retreat_clearance_cells: 5    # retreat until fire is at least this far             🔴
+  escape_directions: 16         # retreat: check this many directions, pick the safest clear path (2026-10-15)
   # Hand-line production (m of line per minute) by fuel category, NWCG-style.        🟡/🔴
   line_rate_m_per_min:
     grass: 4.0

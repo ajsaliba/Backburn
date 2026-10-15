@@ -53,6 +53,10 @@ from scipy.ndimage import maximum_filter
 from src.contract import CELL_SIZE_M, CellState
 from src.fire.terrain import NEIGHBOR_DIST_CELLS, NEIGHBORS, bearing_to_vector
 
+# The 8 neighbour offsets and distances as arrays, so the spread step can handle all directions at once.
+_DR, _DC = np.array(NEIGHBORS).T
+_DIST_M = NEIGHBOR_DIST_CELLS * CELL_SIZE_M
+
 UNBURNED, BURNING, BURNED, WET, FIREBREAK, NONFUEL = (int(s) for s in CellState)
 
 
@@ -243,27 +247,37 @@ class FireGrid:
         lead = self.lead[r0:r1, c0:c1]
         age = self.burn_age[r0:r1, c0:c1]
         burning = state == BURNING
-        receptive = state == UNBURNED
         h, w = burning.shape
-        src_burning = np.pad(burning, 1)
+        src_burning = np.pad(burning, 1)  # padded by 1 so a neighbour lookup never leaves the array
         src_lead = np.pad(lead, 1)
-        still_spreading = np.zeros((h, w), dtype=bool)  # source has an unburned neighbour it pushes into
-        overshoot = np.full((h, w), -1.0, dtype=np.float32)  # minutes since the earliest front arrived
-        for k, (dr, dc) in enumerate(NEIGHBORS):
-            # A source at (i − dr, j − dc) spreads in direction k into target (i, j).
-            sl = (slice(1 - dr, 1 - dr + h), slice(1 - dc, 1 - dc + w))
-            rate = self.ros[k, r0:r1, c0:c1] / (NEIGHBOR_DIST_CELLS[k] * CELL_SIZE_M)  # progress per minute
-            pushed = src_burning[sl] & receptive & (rate > 0)
-            edge[k][pushed] += rate[pushed] * (dt + src_lead[sl][pushed])
-            arrived = pushed & (edge[k] >= 1.0)
-            late = (edge[k][arrived] - 1.0) / np.maximum(rate[arrived], 1e-9)
-            overshoot[arrived] = np.maximum(overshoot[arrived], late)
-            # Mark the SOURCE of every target that was pushed and has not ignited yet (shift back by k).
-            waiting = np.pad(pushed & ~arrived, 1)
-            still_spreading |= waiting[1 + dr : 1 + dr + h, 1 + dc : 1 + dc + w]
+        # Speed: only UNBURNED cells touching a burning cell can receive spread, so work on that thin front
+        # ring as index lists instead of on the whole box (same arithmetic, same result, ~5x fewer cells).
+        near_fire = maximum_filter(burning, size=3, mode="constant", cval=False)
+        ti, tj = np.nonzero(near_fire & (state == UNBURNED))  # target cells, box coordinates
+        # All 8 directions at once: row k of each [8, n] array is direction k. A source at (i − dr_k, j − dc_k)
+        # spreads in direction k into target (i, j).
+        si = ti[None, :] - _DR[:, None] + 1  # source cells in padded coordinates
+        sj = tj[None, :] - _DC[:, None] + 1
+        rate = self.ros[:, r0 + ti, c0 + tj] / _DIST_M[:, None]  # progress per minute
+        pushed = src_burning[si, sj] & (rate > 0)
+        old = edge[:, ti, tj]
+        # Rounded to float32 like the stored value, so the ignition test uses exactly what is stored.
+        progress = np.where(pushed, (old + rate * (dt + src_lead[si, sj])).astype(edge.dtype), old)
+        edge[:, ti, tj] = progress
+        arrived = pushed & (progress >= 1.0)
+        late = np.where(arrived, (progress - 1.0) / np.maximum(rate, 1e-9), -1.0)  # minutes since arrival
+        overshoot = late.max(axis=0, initial=-1.0).astype(np.float32)  # earliest front wins
+        # Mark the SOURCE of every target that was pushed and has not ignited yet.
+        waiting_src = np.zeros(
+            (h + 2, w + 2), dtype=bool
+        )  # padded: source still pushes into an unburned cell
+        waiting = pushed & ~arrived
+        waiting_src[si[waiting], sj[waiting]] = True
+        still_spreading = waiting_src[1:-1, 1:-1]
 
-        new_fire = overshoot >= 0.0
-        new_lead = np.minimum(overshoot[new_fire], dt)  # head start of the new cells, at most one sub-step
+        ignites = overshoot >= 0.0
+        new_fire = (ti[ignites], tj[ignites])
+        new_lead = np.minimum(overshoot[ignites], dt)  # head start of the new cells, at most one sub-step
 
         lead[burning] = 0.0  # a source's head start is used once
         # A source that burns out during this sub-step still pushed for the whole sub-step (≤ 1/8 min error).
@@ -274,7 +288,7 @@ class FireGrid:
         state[new_fire] = BURNING
         age[new_fire] = new_lead
         lead[new_fire] = new_lead
-        edge[:, new_fire] = 0.0
+        edge[:, new_fire[0], new_fire[1]] = 0.0
 
     def _spotting(self, dt_min: float) -> np.ndarray:
         """Embers: each eligible burning cell may ignite one cell 2–5 cells downwind."""

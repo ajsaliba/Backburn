@@ -18,7 +18,7 @@ Rules (numbers in configs/units.yaml → crew.routing, all 🔴 assumptions):
 
 How: every possible step between neighbouring cells becomes an edge of a graph, weighted by its
 travel cost in "flat open-ground metres" = metres / (factor × Tobler); divide by the drive speed
-(m/min) to get minutes. The edges are computed once per map; per route we only drop the edges that
+(m/min) to get minutes. The graph is built once per map; per route we only cut (weight = ∞) the edges that
 touch burning cells and run Dijkstra from the truck's cell. The viewer (web/src/lib/tracks.ts) mirrors these rules to draw the
 truck between the 1-minute samples of the episode file.
 """
@@ -115,6 +115,15 @@ class GroundRouter:
         self.e_src, self.e_dst = np.concatenate(src), np.concatenate(dst)
         self.e_side_a, self.e_side_b = np.concatenate(side_a), np.concatenate(side_b)
         self.e_cost = np.concatenate(cost)
+        # Build the sparse graph ONCE in CSR order (rebuilding it per route was ~15 % of an env step).
+        # `self._csr_edge[i]` = which edge sits at CSR slot i, so per route we only copy the weights and
+        # set the blocked edges to infinity (Dijkstra never relaxes an infinite edge = edge removed).
+        n = self.rows * self.cols
+        order = csr_matrix(
+            (np.arange(1, self.e_cost.size + 1, dtype=np.float64), (self.e_src, self.e_dst)), shape=(n, n)
+        )
+        self._csr_edge = order.data.astype(np.int64) - 1
+        self._csr_indices, self._csr_indptr = order.indices, order.indptr
 
     # ------------------------------------------------------------ cells
     def cell_of(self, x: float, y: float) -> tuple[int, int]:
@@ -162,12 +171,13 @@ class GroundRouter:
         s, g = sr * self.cols + sc, gr * self.cols + gc
         if s == g:
             return [goal], True
-        keep = slice(None)
+        weights = self.e_cost[self._csr_edge]  # a fresh copy in CSR order
         if blocked is not None and blocked.any():
             b = blocked.ravel()
-            keep = ~(b[self.e_dst] | b[self.e_side_a] | b[self.e_side_b])
+            cut = b[self.e_dst] | b[self.e_side_a] | b[self.e_side_b]
+            weights[cut[self._csr_edge]] = np.inf
         n = self.rows * self.cols
-        graph = csr_matrix((self.e_cost[keep], (self.e_src[keep], self.e_dst[keep])), shape=(n, n))
+        graph = csr_matrix((weights, self._csr_indices, self._csr_indptr), shape=(n, n))
         dist, parent = dijkstra(graph, indices=s, return_predecessors=True)
         end = g
         if not np.isfinite(dist[g]):

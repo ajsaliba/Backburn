@@ -142,5 +142,35 @@
    "return": -3.28,
    "minutes": 360
   }
+ },
+ {
+  "id": "synthetic_wind_from_w_do_nothing_s0",
+  "map": "synthetic_wind_from_w",
+  "policy": "do_nothing",
+  "seed": 0,
+  "split": "synthetic",
+  "sim_version": 1,
+  "metrics": {
+   "burned_ha": 71.55,
+   "value_lost": 322.0,
+   "minutes": 120,
+   "lean_60m_deg": 89.9,
+   "expected_deg": 90.0
+  }
+ },
+ {
+  "id": "synthetic_slope_ne_do_nothing_s0",
+  "map": "synthetic_slope_ne",
+  "policy": "do_nothing",
+  "seed": 0,
+  "split": "synthetic",
+  "sim_version": 1,
+  "metrics": {
+   "burned_ha": 16.11,
+   "value_lost": 60.0,
+   "minutes": 120,
+   "lean_60m_deg": 44.7,
+   "expected_deg": 45.0
+  }
  }
 ]

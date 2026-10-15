@@ -96,3 +96,13 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
 - 2026-10-15 · Claude · Learned · Brief review traps: Playwright's Chromium is a separate exe (Chrome's GPU setting doesn't
   apply) → launch with --force_high_performance_gpu + no occlusion throttling; V5 depends on frame cadence (check first);
   V4 outer terrain needs new data exports; V3 LOD must restore full-detail trees near the camera.
+- 2026-10-15 · Claude · Fix · V1 "crash" = North-up sign bug (f5a169a): rotate +θ about +Y gives azimuth − θ, code
+  turned by −azimuth·k → turned away from north, then shook around ±180° forever (compass −50 → −107 → ±180).
+  Charbel's hint (jitter after North up) found it; a 2-min north flight on the RTX showed no crash/errors at all.
+- 2026-10-15 · Claude · Work · V1/V2: camera areas (window + 2 km or near a site; stop at edge, ease back from far),
+  context-loss overlay, powerPreference high-performance, GPU name in ?perf=1; @playwright/test 1.61.1 with RTX flag
+  (Chromium: Intel without --force_high_performance_gpu, RTX with it); web/tests/smoke.spec.ts — load/play, North-up
+  from 3 angles (never turns away, arrives < 1°, stays), 4-direction flight (stops at an edge, no errors/context loss,
+  geometries bounded). 3/3 pass ×3 runs (one earlier North-up failure not reproduced).
+- 2026-10-15 · Claude · Learned · My first clamp eased only → lost against a held key (≈ 3 km overshoot); and "nearest
+  allowed point" would slide the camera to a far helibase → now "stay in your area".

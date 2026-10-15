@@ -14,6 +14,7 @@ const RING = 600; // frame times kept for the p95 (≈ 5–10 s)
 
 export default function PerfProbe({ level }: { level: string }) {
   const { gl } = useThree();
+  const controls = useThree((st) => st.controls) as unknown as { target?: { x: number; z: number } } | null;
   const s = useRef({
     times: new Float32Array(RING),
     sorted: new Float32Array(RING),
@@ -27,7 +28,13 @@ export default function PerfProbe({ level }: { level: string }) {
     triangles: 0,
   });
 
+  const gpu = useRef("");
   useEffect(() => {
+    const ctx = gl.getContext();
+    const ext = ctx.getExtension("WEBGL_debug_renderer_info");
+    gpu.current = String(ext ? ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL) : ctx.getParameter(ctx.RENDERER))
+      .replace(/^ANGLE \((.*)\)$/, "$1")
+      .replace(/ Direct3D.*$/, "");
     gl.info.autoReset = false;
     return () => {
       gl.info.autoReset = true;
@@ -63,6 +70,8 @@ export default function PerfProbe({ level }: { level: string }) {
       // React's <Profiler> does nothing in production builds: count commits with `npm run dev`.
       reactCommitsPerSec: import.meta.env.PROD ? NaN : ((reactCommits.count - st.commitsAtStart) * 1000) / elapsed,
       sceneCommitsPerSec: import.meta.env.PROD ? NaN : ((reactCommits.scene - st.sceneAtStart) * 1000) / elapsed,
+      target: [controls?.target?.x ?? 0, controls?.target?.z ?? 0],
+      gpu: gpu.current,
       flags: `${level} · ${window.location.search || "(no flags)"}`,
     };
     window.__perf = stats;
@@ -72,7 +81,7 @@ export default function PerfProbe({ level }: { level: string }) {
         `${stats.fps.toFixed(0)} FPS · p95 ${stats.frameMsP95.toFixed(1)} ms · ${stats.drawCalls} calls · ` +
         `${(stats.triangles / 1e6).toFixed(2)} M tris · ${stats.geometries} geo · ${stats.textures} tex · ` +
         `${stats.canvas} · heap ${stats.heapMB?.toFixed(0) ?? "?"} MB · ` +
-        `${Number.isNaN(stats.reactCommitsPerSec) ? "commits n/a (prod)" : `${stats.reactCommitsPerSec.toFixed(1)} commits/s (scene ${stats.sceneCommitsPerSec.toFixed(1)})`} · ${level}`;
+        `${Number.isNaN(stats.reactCommitsPerSec) ? "commits n/a (prod)" : `${stats.reactCommitsPerSec.toFixed(1)} commits/s (scene ${stats.sceneCommitsPerSec.toFixed(1)})`} · ${level} · ${stats.gpu}`;
     }
     st.frames = 0;
     st.windowStart = now;

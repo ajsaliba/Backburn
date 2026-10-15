@@ -43,11 +43,12 @@ interface Props {
   onTick: (frame: number) => void;
   level: Quality; // the preset in use (options.quality, or the auto pick)
   onAuto?: { decline: () => void; incline: () => void }; // only in auto mode
+  onContextLost: (lost: boolean) => void; // GPU reset: App shows a message (VIEWER_BRIEF V1)
 }
 
 // memo: the HUD re-renders App a few times per second; with stable props the 3D tree is NOT re-rendered by it
 // (Phase 7 target: 0 React commits inside the canvas during playback — per-frame work happens in useFrame).
-export default memo(function Scene({ map, replay, playhead, options, bus, hover, onTick, level, onAuto }: Props) {
+export default memo(function Scene({ map, replay, playhead, options, bus, hover, onTick, level, onAuto, onContextLost }: Props) {
   const q = QUALITY[level];
   if (FLAGS.perf) reactCommits.scene += 1; // ?perf=1: how often the 3D tree re-renders (dev StrictMode counts twice)
   const info = useMemo(() => makeTerrainInfo(map, options.exaggeration), [map, options.exaggeration]);
@@ -57,7 +58,13 @@ export default memo(function Scene({ map, replay, playhead, options, bus, hover,
       shadows={FLAGS.shadows && q.shadows && (FLAGS.shadowType ?? true)}
       camera={{ position: [0, 2600, 3400], fov: 42, near: 2, far: 40000 }}
       dpr={FLAGS.dpr ?? q.dpr}
-      gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.9 }}
+      gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.9, powerPreference: "high-performance" }}
+      onCreated={({ gl }) => {
+        // If the GPU driver resets, the browser drops the WebGL context: say so instead of showing a frozen image.
+        // three.js calls preventDefault() on "lost", so the browser may restore the context; we then hide the note.
+        gl.domElement.addEventListener("webglcontextlost", () => onContextLost(true));
+        gl.domElement.addEventListener("webglcontextrestored", () => onContextLost(false));
+      }}
     >
       <Director replay={replay} playhead={playhead} onTick={onTick} />
       <Environment replay={replay} playhead={playhead} info={info} map={map} />

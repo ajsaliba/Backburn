@@ -63,6 +63,7 @@ export default function App() {
     [],
   );
   const level: Quality = options.quality === "auto" ? autoLevel : options.quality;
+  const [glLost, setGlLost] = useState(false);
   const playhead = useRef<Playhead>({ position: 0, playing: true, speed: 5 });
   const bus = useRef(makeCameraBus()).current; // camera requests from buttons / clicks
   const hover = useRef<HTMLDivElement>(null); // "what's under the cursor" readout
@@ -175,7 +176,16 @@ export default function App() {
 
       <main className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <section className="relative min-h-[50vh] flex-1 overflow-hidden">
-          {loaded && <Scene map={loaded.map} replay={loaded.replay} playhead={playhead} options={options} bus={bus} hover={hover} onTick={onTick} level={level} onAuto={options.quality === "auto" ? onAuto : undefined} />}
+          {loaded && <Scene map={loaded.map} replay={loaded.replay} playhead={playhead} options={options} bus={bus} hover={hover} onTick={onTick} level={level} onAuto={options.quality === "auto" ? onAuto : undefined} onContextLost={setGlLost} />}
+          {glLost && (
+            <div className="absolute inset-0 z-30 grid place-items-center bg-black/70 text-center">
+              <div className="glass max-w-sm p-4">
+                <div className="text-[14px] font-semibold">Graphics context lost</div>
+                <p className="mt-1 text-[12.5px] text-muted">The GPU driver reset the 3D view. It may come back by itself; if not, reload (try Display › Quality › Low).</p>
+                <button className="btn mt-3" onClick={() => window.location.reload()}>Reload</button>
+              </div>
+            </div>
+          )}
           {FLAGS.perf && (
             <div id="perf-overlay" className="pointer-events-none absolute left-2 top-2 z-20 rounded bg-black/70 px-2 py-1 font-mono text-[11px] text-white">
               measuring…

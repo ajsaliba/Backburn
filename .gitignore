@@ -37,3 +37,5 @@ docs/figures/debug_*.gif
 # Lebanon tile bank: rebuilt deterministically by scripts/build_tile_bank.py --build
 data/maps/bank_*/
 .playwright-mcp/
+web/test-results/
+web/playwright-report/

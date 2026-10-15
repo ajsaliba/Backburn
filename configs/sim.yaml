@@ -1,5 +1,6 @@
-# Simulator version (FIX_BRIEF Phase 6). sim-v1 = the physics frozen on 2026-10-14 (git tag `sim-v1`):
-# deterministic arrival-time spread, caps, crown proxy, D4 effective water, bases + alarm, FM8 villages.
+# Simulator version (FIX_BRIEF Phase 6). sim-v1 = the physics frozen on 2026-10-15 (git tag `sim-v1`, config_hash
+# 018aa74ef341): deterministic arrival-time spread (Courant 1.0), caps, crown proxy, D4 effective water, water delays
+# (D1), embers only from flaming cells, crews escape safely (D15/D16), bases + alarm, FM8 villages, day-weighted starts.
 # RULE (CLAUDE.md): any change to physics or to a number in fire/units/scenario/reward/tiles configs
 # = sim_version + 1, re-run the baselines, and a PROJECT.md §16 row. Every episode header and every
 # experiment folder records sim_version + config_hash, so results from different simulators never mix.

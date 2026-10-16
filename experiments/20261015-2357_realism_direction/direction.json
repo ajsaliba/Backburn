@@ -1,0 +1,54 @@
+[
+ {
+  "case": "synthetic_wind_from_w",
+  "expected_deg": 90.0,
+  "burned_ha": 71.55,
+  "value_lost": 322.0,
+  "minutes": 120,
+  "lean_30m_deg": 90.0,
+  "lean_30m_m": 755.3,
+  "error_30m_deg": -0.0,
+  "extent_30m": {
+   "east_m": 1890,
+   "west_m": 0,
+   "north_m": 30,
+   "south_m": 30
+  },
+  "lean_60m_deg": 89.9,
+  "lean_60m_m": 941.3,
+  "error_60m_deg": -0.1,
+  "extent_60m": {
+   "east_m": 1890,
+   "west_m": 0,
+   "north_m": 90,
+   "south_m": 90
+  },
+  "run_id": "synthetic_wind_from_w_do_nothing_s0"
+ },
+ {
+  "case": "synthetic_slope_ne",
+  "expected_deg": 45.0,
+  "burned_ha": 16.11,
+  "value_lost": 60.0,
+  "minutes": 120,
+  "lean_30m_deg": 51.3,
+  "lean_30m_m": 38.4,
+  "error_30m_deg": 6.3,
+  "extent_30m": {
+   "east_m": 60,
+   "west_m": 0,
+   "north_m": 60,
+   "south_m": 30
+  },
+  "lean_60m_deg": 44.7,
+  "lean_60m_m": 79.7,
+  "error_60m_deg": -0.3,
+  "extent_60m": {
+   "east_m": 150,
+   "west_m": 60,
+   "north_m": 150,
+   "south_m": 60
+  },
+  "run_id": "synthetic_slope_ne_do_nothing_s0"
+ }
+]

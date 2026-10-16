@@ -4,7 +4,8 @@
 
 import type * as THREE from "three";
 
-export type CameraPreset = "overview" | "fire" | "north" | "helibase" | "reservoir";
+// "top" = straight down on the window centre, north up (direction checks, REALISM_BRIEF A1 / VIEWER_BRIEF V8).
+export type CameraPreset = "overview" | "fire" | "north" | "helibase" | "reservoir" | "top";
 
 export interface CameraBus {
   /** Unit the camera tracks (click a unit or a roster card to set, Esc / drag the map to release). */
@@ -20,6 +21,8 @@ export interface CameraBus {
   /** Compass needle in the UI, rotated by the rig to the camera's heading (no React render). */
   compass: HTMLElement | null;
   windDial: HTMLElement | null; // HUD wind dial: turns with the camera like the compass
+  /** Scale bar in the UI: CameraRig sets its width and text from the metres per pixel at the orbit point. */
+  scaleBar: HTMLElement | null;
 }
 
-export const makeCameraBus = (): CameraBus => ({ follow: null, goal: null, preset: null, units: new Map(), snap: false, compass: null, windDial: null });
+export const makeCameraBus = (): CameraBus => ({ follow: null, goal: null, preset: null, units: new Map(), snap: false, compass: null, windDial: null, scaleBar: null });

@@ -89,6 +89,18 @@ dry (D2L2) · moderate (D3L3) · humid (D4L4). An episode samples very dry / dry
 12:00–18:00 the class is one step drier, from 20:00–06:00 one step wetter. Grass (M_x = 12 %) stops
 spreading on humid nights — as it does in reality when humidity recovers.
 
+## Realism audit (2026-10-16) — what was checked, what is known to be off
+`docs/audit/2026-10-16-realism.md`. **Directions are right:** wind from the west pushes a flat fire due east,
+a bare slope pushes it uphill, and 95 % of the 60 validation fires lean within ±60° of the direction the wind
+and slope factors predict (`tests/test_realism.py`, `web/tests/direction.spec.ts`). **Known limits:**
+- *Strong-wind fires are too narrow.* A fire can only leave a cell along 0°, 45° or 90° of its head direction,
+  but a wind-driven ellipse (L/B up to 8) is widest only ~7° off its axis. Sideways growth is then at most
+  R(45°)·sin 45° ≈ 1.3 m/min instead of ≈ 4.5 m/min for FM4 at 10 m/s: about 3× too narrow. Proposed fix (B7,
+  needs the team): 16 neighbours (knight's moves at 26.6°) and/or the FBP length-to-breadth.
+- *Villages smoulder for hours.* FM8 villages spread at < 1 m/min; the burn-out rule keeps the cells around them
+  BURNING (smouldering) until that slow front arrives (open question D17: a per-fuel smoulder cap).
+- *Head ROS* in grass/maquis is 1.2–2× the "10 % of wind speed" rule of thumb at 10 m/s (Cruz & Alexander 2019).
+
 ## Assumptions
 All numbers with sources/confidence: [`knowledge/assumptions.md`](knowledge/assumptions.md).
 

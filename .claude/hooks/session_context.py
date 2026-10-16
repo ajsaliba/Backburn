@@ -63,7 +63,13 @@ def main() -> None:
     print(f"contract v{contract_version()} (FROZEN; change only via the contract-change skill)")
     print(f"roadmap {roadmap_line(today)}")
     print(f"test/val sets frozen: {'yes (configs/test_set.yaml, val_set.yaml, tag test-set-v1) - never edit' if frozen else 'NOT YET'}")
-    print("skills: /session-ritual /env-dev /fire-physics /map-tiles /viewer-dev /experiment-run /contract-change /feature-branch /sanity-check")
+    print("skills: /session-ritual /env-dev /fire-physics /map-tiles /viewer-dev /experiment-run /contract-change /feature-branch /sanity-check /realism-audit")
+    status = ROOT / "docs" / "log" / "STATUS.md"
+    if status.exists():
+        # The first "**Brief:**" mention in STATUS.md says which brief is open, so a new session starts from it.
+        match = re.search(r"\*\*Brief:\*\*\s*([^·\n]+)", status.read_text(encoding="utf-8"))
+        if match:
+            print(f"open brief: {match.group(1).strip()} (details: docs/log/STATUS.md)")
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Playhead } from "./components/Director";
 import { IncidentCard, Legend, SidePanel, TransportBar } from "./components/Hud";
+import LabelDeclutter from "./components/LabelDeclutter";
 import { IconClose, IconCompass, IconDroplet, IconFlame, IconHeli, IconHelp, IconLayers, IconMap, IconTarget } from "./components/icons";
 import Scene, { type SceneOptions } from "./components/Scene";
 import { CONTRACT_VERSION, MAP_CELLS } from "./contract";
@@ -103,9 +104,9 @@ export default function App() {
         bus.follow = null;
         setFrame(start);
         setPlaying(!START_PAUSED);
-        setLoaded({ run, map, replay: new Replay(episode, nonfuel) });
+        setLoaded({ run, map, replay: new Replay(episode, nonfuel, map.layers.landcover) });
         const view = params.get("view");
-        if (view === "fire" || view === "helibase" || view === "reservoir" || view === "overview") {
+        if (view === "fire" || view === "helibase" || view === "reservoir" || view === "overview" || view === "top") {
           bus.preset = view;
           bus.snap = true;
         }
@@ -249,6 +250,12 @@ export default function App() {
                 </div>
               )}
 
+              {options.showLabels && <LabelDeclutter />}
+              {/* Scale bar at the orbit point (true-size scene, REALISM_BRIEF Part C) */}
+              <div ref={(el) => (bus.scaleBar = el)} className="glass pointer-events-none absolute bottom-3 right-3 z-10 flex flex-col items-start gap-0.5 px-2.5 py-1.5" aria-label="Scale bar">
+                <span className="block h-1.5 border-x-2 border-b-2 border-white/90" style={{ width: 60 }} />
+                <span className="font-mono text-[10.5px] text-ink">…</span>
+              </div>
               <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-col items-start gap-2 [&>*]:pointer-events-auto">
                 <div ref={hover} className="glass px-2.5 py-1 font-mono text-[11px] text-ink empty:hidden" />
                 <Legend unitTypes={loaded ? (["heli", "crew", "drone"] as const).filter((t) => loaded.replay.frames[0]?.units.some((u) => u.type === t)) : undefined} />

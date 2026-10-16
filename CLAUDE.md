@@ -90,13 +90,14 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 | `src/units/` | helicopter / crew / drone scripts on a shared movement base |
 | `src/env/` | `WildfireEnv` (Gymnasium), scenario sampling, threat map, obs, reward, recorder, mock env, debug view |
 | `src/baselines/simple.py` | do-nothing, random, nearest-flames (baselines 1–3) |
+| `src/eval/` | `run_set.py` eval harness (frozen sets, CIs) · `realism.py` realism audit probes (`scripts/realism_audit.py`) |
 | `configs/` | `fire.yaml` `units.yaml` `scenario.yaml` `reward.yaml` `tiles.yaml` |
-| `scripts/` | benchmark, sample episode, contract sync check, artifact inspector |
+| `scripts/` | benchmark, sample episode, contract sync check, artifact inspector, realism audit |
 | `web/` | Vite + React + TS + Tailwind + R3F viewer (see `web/CLAUDE.md`) |
 
 ## Claude tooling in this repo (use it — it saves tokens)
 - **Skills** (`.claude/skills/`, load on demand): `/session-ritual` `/env-dev` `/fire-physics` `/map-tiles`
-  `/viewer-dev` `/experiment-run` `/contract-change` `/feature-branch` `/sanity-check`
+  `/viewer-dev` `/experiment-run` `/contract-change` `/feature-branch` `/sanity-check` `/realism-audit`
 - **Subagents** (`.claude/agents/`): `test-runner` (run tests, return only failures — use it instead of
   running pytest here) · `physics-reviewer` · `contract-guardian` · `module-explainer`
 - **Hooks** (`.claude/settings.json`): session context on start · guard blocks reading rasters/.npz/

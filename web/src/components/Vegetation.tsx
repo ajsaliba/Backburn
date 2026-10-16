@@ -26,7 +26,12 @@ import type { Replay } from "../lib/replay";
 import { groundY, inFlat, mulberry32, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import { sunHeight } from "./Environment";
 
-const SIZE = 1.7; // drawing exaggeration so 10 m trees still read on a 3.8 km map
+// True size (REALISM_BRIEF Part C, 2026-10-16: trees and houses are never inflated). Was 1.7.
+// Real references: umbrella pine 10–20 m tall, crown 6–12 m · evergreen oak 3–8 m · maquis 1–3 m · houses 10–15 m.
+const SIZE = 1.0;
+// Trees per cell at canopy 1 = canopy cover × 900 m² / mean crown area (≈ 38 m² at true size). At the old 1.7× each
+// crown covered 2.9× more ground, so 8 trees per cell gave the same cover that 24 true-size trees give now.
+const TREES_PER_FULL_CELL = 24;
 const CEDAR_ABOVE_M = 1500; // cedars grow ~1400–1900 m in the Chouf
 const TREE = 10;
 const SHRUB = 20;
@@ -142,7 +147,7 @@ function layout(map: MapFile, info: TerrainInfo, maxTrees: number) {
   // (a hard cap would fill the northern rows and leave the south of the map bare).
   let expected = 0;
   for (let cell = 0; cell < info.n * info.n; cell++) {
-    if (map.layers.landcover[cell] === TREE) expected += map.layers.canopy[cell] * 8 + 1;
+    if (map.layers.landcover[cell] === TREE) expected += map.layers.canopy[cell] * TREES_PER_FULL_CELL + 1;
   }
   const keep = Math.min(1, maxTrees / Math.max(expected, 1));
   const crowns: Record<Species, Instance[]> = { cedar: [], pine: [], oak: [] };
@@ -175,7 +180,7 @@ function layout(map: MapFile, info: TerrainInfo, maxTrees: number) {
     const canopy = map.layers.canopy[cell];
     if (lc === TREE && treeCount < maxTrees) {
       const cedarZone = map.layers.value[cell] === VALUE_WEIGHTS_V1.cedar || info.heights[cell] > CEDAR_ABOVE_M;
-      const count = Math.round(canopy * 8 + rand() * 2);
+      const count = Math.round(canopy * TREES_PER_FULL_CELL + rand() * 2);
       for (let k = 0; k < count; k++) {
         if (rand() >= keep) continue;
         treeCount++;
@@ -193,7 +198,7 @@ function layout(map: MapFile, info: TerrainInfo, maxTrees: number) {
         push(crowns[species], cell, new THREE.Color().setHSL(hue, 0.42, light));
       }
     } else if (lc === SHRUB) {
-      const count = 3 + Math.floor(rand() * 4);
+      const count = 5 + Math.floor(rand() * 5); // true-size maquis bushes: more of them
       for (let k = 0; k < count; k++) {
         const s = SIZE * (0.6 + rand() * 0.7);
         q.setFromAxisAngle(up, rand() * Math.PI * 2);
@@ -206,9 +211,9 @@ function layout(map: MapFile, info: TerrainInfo, maxTrees: number) {
       const street = Math.floor(rand() * 4) * (Math.PI / 2) + rand() * 0.4;
       for (let k = 0; k < count; k++) {
         const p = place(cell);
-        const w = (7 + rand() * 6) * SIZE * 0.8;
-        const d = (7 + rand() * 5) * SIZE * 0.8;
-        const h = (rand() < 0.6 ? 6.5 : 9.5) * SIZE * 0.8; // 2 or 3 storeys
+        const w = (8 + rand() * 6) * SIZE; // footprint 8–14 m
+        const d = (8 + rand() * 5) * SIZE;
+        const h = (rand() < 0.6 ? 6.5 : 9.5) * SIZE; // 2 or 3 storeys
         q.setFromAxisAngle(up, street + (rand() - 0.5) * 0.15);
         p.y -= 1.5; // sink a little so slopes don't show a gap under the house
         m.compose(p, q, scale.set(w, h + 1.5, d));
@@ -219,7 +224,7 @@ function layout(map: MapFile, info: TerrainInfo, maxTrees: number) {
           m.compose(pos, q, scale.set(w, h * 0.45, d));
           push(tiledRoofs, cell, new THREE.Color().setHSL(0.03, 0.55, 0.38 + rand() * 0.1));
         } else {
-          m.compose(pos, q, scale.set(w, SIZE, d));
+          m.compose(pos, q, scale.set(w, 2.5, d)); // 0.3 m concrete slab
           push(flatRoofs, cell, new THREE.Color().setHSL(0.08, 0.05, 0.62 + rand() * 0.12));
         }
       }
@@ -297,7 +302,8 @@ export default function Vegetation({ map, info, replay, maxTrees, treeShadows }:
 
   /** Restyle all instances of one cell according to its state. */
   const styleCell = (cell: number) => {
-    const state = CELL_STATES[replay.state[cell]];
+    // A smouldering cell (past its flaming time, V5) looks burned: crowns gone, trunks charred.
+    const state = replay.smouldering(cell) ? "BURNED" : CELL_STATES[replay.state[cell]];
     for (const [group, kind] of groups) {
       const mesh = group.ref.current;
       const ids = group.byCell.get(cell);

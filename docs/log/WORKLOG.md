@@ -115,3 +115,20 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
   arrival times from frames, no format change) → V4 ground/seam → V6 villages → V3 draw calls/LOD → V7 units → V8
   direction check → V9 FrameSource → after-screens → report → FIX_BRIEF 9–10 → STOP.
 - 2026-10-15 · Charbel · Decision · Approved the push: branch `work` + tags `test-set-v1`, `sim-v1` pushed to origin (main untouched).
+- 2026-10-16 · Charbel · Decision · REALISM_BRIEF: Part A measures only; Part B (sim-v2, contract v2) after his OK; Part C continues.
+- 2026-10-16 · Claude · Work · A1 direction (ff79153, 249abac): synthetic wind from W → lean 89.9° in the recorded data,
+  90.4° on screen; slope rising NE → 44.7° / 56.9°. Val set: 96 % (1 h) / 95 % (3 h) within ±60°; all 4 outliers are
+  light-wind wind-vs-slope ties or a ridge crest. No sign/convention bug → sim-v1 valid. Sampler rot/flip test (8 cases).
+- 2026-10-16 · Claude · Learned · Strong-wind fires are ≈ 3× too narrow on the 8-neighbour grid (180 m vs 535 m wide
+  after 60 min, FM4 10 m/s): lateral growth ≤ R(45°)·sin 45°. Proposed B7 (16 neighbours / FBP L/B).
+- 2026-10-16 · Claude · Work · A2 bank_28 s7 T+2:30: 22 % of the perimeter is smouldering (D2 rule), 6.6 % unburned
+  villages (FM8). A3: do-nothing 0 % out, 43 % reach the window edge (B5 triggered); nearest 42 % out; first crew work
+  29 min, first drop 30 min (only 30/60: night starts). Decisions change the outcome in ~65 %.
+- 2026-10-16 · Claude · Roadblock → Fix · "Refilling at the helibase" = refuelling reported as REFILLING (L4). Needs a new
+  UnitStatus → contract v2; proposed with B1, not changed.
+- 2026-10-16 · Claude · Work · Part C (485b662): true size + icons, scale bar, label declutter, assumed dip site + water
+  shader, V5 continuous fire from the 1-min frames (no format change), V9 FrameSource. ≈ 100 FPS High on an RTX 3050.
+- 2026-10-16 · Claude · Learned · My first direction pixel test counted the HUD (orange chart line) and failed the small
+  slope fire; restricting to a disc around the ignition fixed it. The flight test's edge-stop check is flaky (2/3 fail
+  on the commit BEFORE Part C too).
+

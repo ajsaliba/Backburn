@@ -22,9 +22,11 @@ export interface QualitySettings {
 }
 
 export const QUALITY: Record<Quality, QualitySettings> = {
-  high: { maxTrees: 50000, treeShadows: true, shadows: true, dpr: [1, 1.5], bloom: true, worldTrees: true },
-  medium: { maxTrees: 25000, treeShadows: false, shadows: true, dpr: [1, 1.25], bloom: false, worldTrees: true },
-  low: { maxTrees: 10000, treeShadows: false, shadows: false, dpr: [1, 1], bloom: false, worldTrees: false },
+  // Tree budgets raised 2026-10-16 with true-size trees (3× more per forest cell); the draw-call target was dropped
+  // (REALISM_BRIEF Part C) — the RTX had 2.5× FPS headroom. Re-measured in docs/log/WORKLOG.md.
+  high: { maxTrees: 110000, treeShadows: true, shadows: true, dpr: [1, 1.5], bloom: true, worldTrees: true },
+  medium: { maxTrees: 50000, treeShadows: false, shadows: true, dpr: [1, 1.25], bloom: false, worldTrees: true },
+  low: { maxTrees: 16000, treeShadows: false, shadows: false, dpr: [1, 1], bloom: false, worldTrees: false },
 };
 
 /** One step down / up the ladder (clamped). */

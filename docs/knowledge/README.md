@@ -13,6 +13,7 @@ Read the one note you need; don't read everything.
 | [`../how-units-work.md`](../how-units-work.md) | helicopter / crew / drone state machines and timing |
 | [`../how-env-works.md`](../how-env-works.md) | `WildfireEnv` step loop, observation, masks, reward, threat map, recorder |
 | [`../how-viewer-works.md`](../how-viewer-works.md) | the 2.5D React Three Fiber viewer |
+| [`../audit/2026-10-16-realism.md`](../audit/2026-10-16-realism.md) | is the simulator realistic and learnable? direction check, unburned islands, difficulty, units, scale (`src/eval/realism.py`, `scripts/realism_audit.py`) |
 
 ## Module dependency graph
 ```

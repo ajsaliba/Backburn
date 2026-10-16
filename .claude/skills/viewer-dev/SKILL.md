@@ -12,11 +12,25 @@ Read `web/CLAUDE.md` (component map + perf rules) before editing. Quick facts:
   `runs/index.json`). Regenerate from Python: `uv run python scripts/make_sample_episode.py --policy nearest --seed 0`.
 - Types mirror `src/contract.py` in `web/src/contract.ts` — a contract change goes through `/contract-change`.
 - Checks: `npm --prefix web run typecheck` and `npm --prefix web run build` (static, deployable to Netlify).
+- Browser tests: `cd web && npx playwright test` (production build, RTX flags; `PW_CHANNEL=chrome` uses the installed
+  Chrome if Playwright's Chromium is missing). `tests/direction.spec.ts` = end-to-end wind/slope direction check.
+  Known flake: the 4-direction flight's edge-stop check fails ~1 in 3 (pre-existing, see how-viewer-works.md).
+- Look at a change: `npm run preview -- --port 4173` (background) + `node scripts/quick-shot.mjs <dir> "name=query"`;
+  before/after report: `node scripts/viewer-report.mjs <label>`. Deep links: `?run=&t=&paused=1&view=fire|top|…`.
+  Always say which GPU a number came from (`?perf=1` overlay).
 
-Performance rules (60 fps on an RTX 4050 laptop)
+Look rules (REALISM_BRIEF Part C)
+- **True size.** Never scale trees, houses or unit models up to make them visible; use a constant-size icon/halo
+  beyond ~1 km and say it in the UI. Keep forest density via trees per cell, not bigger trees.
+- Fire comes from the per-cell ignite/leave minutes (`Replay.igniteT/leaveT`, `lib/fireTiming.ts`): flaming /
+  smouldering / burned; flames only while flaming. `fireTiming.ts` mirrors `configs/fire.yaml burn_minutes`.
+- Labels go through `LabelDeclutter` (no overlaps, never over `.glass` HUD panels).
+- The Director reads a `FrameSource` (`lib/frameSource.ts`); don't make scene code depend on "the file is complete".
+
+Performance rules (60 fps on an RTX 4050 laptop; the draw-call target was dropped 2026-10-16)
 - Per-frame data lives in refs and is applied in `useFrame`; never put the frame index in React state
   that re-renders the scene (the timeline slider is the only exception, throttled).
-- Fire states → one `DataTexture` (128×128 RGBA) sampled by the terrain material; update `needsUpdate`
-  only when the frame changes.
+- Fire → a half-float fire-time texture built once per episode + a `uNow` uniform per frame; WET/FIREBREAK →
+  one 128² `DataTexture`, `needsUpdate` only when the frame changes.
 - Trees → one `InstancedMesh` per tree type; burned trees recoloured via `setColorAt`, never re-created.
 - Never import a 3D model file; low-poly units are built from primitives in code.

@@ -21,6 +21,11 @@ the burning cell. **Drift:** water drifts downwind 3 m per m/s of wind; the scri
 amount, so only the random error (σ = 12 m) remains. 700 L at 1 L/m² ≈ one 900 m² cell.
 **Costs:** every airborne minute counts in `flight_min` (reward −0.001/min) and burns fuel.
 
+**Known bug (realism audit A4.2, 2026-10-16):** refuelling at the helibase reports the same `refilling` status as
+filling the bucket at the dip site, so a helicopter on the pad with a full bucket shows "Refilling". The status is a
+one-hot block of the observation and a field of the episode file, so the fix (a separate REFUELING status) is a
+contract change, proposed with B1 (contract v2). A caught crew also reports `grounded`.
+
 ## Engine crew (`crew.py`) — truck with 1,500 L, 3–5 people
 | Mode | Behaviour |
 |---|---|

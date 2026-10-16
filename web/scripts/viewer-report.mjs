@@ -26,6 +26,7 @@ const VIEWS = {
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({
   headless: false,
+  channel: process.env.PW_CHANNEL || undefined, // PW_CHANNEL=chrome → the installed Google Chrome
   args: ["--force_high_performance_gpu", "--disable-features=CalculateNativeWinOcclusion",
          "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--enable-precise-memory-info"],
 });

@@ -30,6 +30,18 @@ const KEY_ZOOM = 1.6; // zoom factor per second
 const ROAM_BEYOND_WINDOW = 2000; // m: free navigation may leave the 3.84 km window by this much (VIEWER_BRIEF V1)
 const ROAM_NEAR_SITE = 1500; // m: … or stay this close to the helibase / a reservoir
 const ROAM_SNAP_M = 500; // m: closer than this to the area's edge → stop at the edge, farther → ease back
+const SCALE_BAR_MAX_PX = 110; // the scale bar is the longest "nice" length that fits in this many pixels
+const NICE_M = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
+
+/** Scale bar (REALISM_BRIEF Part C): metres per CSS pixel at the orbit point → the longest nice length that fits. */
+function updateScaleBar(el: HTMLElement, distance: number, fovDeg: number, heightPx: number) {
+  const metresPerPx = (2 * distance * Math.tan(THREE.MathUtils.degToRad(fovDeg / 2))) / heightPx;
+  const metres = [...NICE_M].reverse().find((m) => m / metresPerPx <= SCALE_BAR_MAX_PX) ?? NICE_M[0];
+  const bar = el.firstElementChild as HTMLElement | null;
+  const text = el.lastElementChild as HTMLElement | null;
+  if (bar) bar.style.width = `${Math.round(metres / metresPerPx)}px`;
+  if (text) text.textContent = metres >= 1000 ? `${metres / 1000} km` : `${metres} m`;
+}
 
 /** The areas free navigation may use: index 0 = the window + ROAM_BEYOND_WINDOW (a square), then one disc of
  * ROAM_NEAR_SITE around the helibase and each reservoir. Centres in world metres. */
@@ -80,6 +92,7 @@ export default function CameraRig({ info, replay, bus }: Props) {
   const area = useRef(0); // which roam area the camera is in (0 = the window)
   const north = useRef(false);
   const camera = useThree((s) => s.camera);
+  const size = useThree((s) => s.size);
   const tmp = useMemo(() => ({ offset: new THREE.Vector3(), forward: new THREE.Vector3(), right: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), roam: new THREE.Vector3() }), []);
 
   // Keyboard state: a set of keys currently held down.
@@ -153,6 +166,16 @@ export default function CameraRig({ info, replay, bus }: Props) {
 
     if (bus.preset === "north") {
       north.current = true; // turn smoothly until the camera looks north
+      bus.preset = null;
+    } else if (bus.preset === "top") {
+      // Straight down on the window centre, north at the top of the screen (world −Z = north): the camera sits
+      // above the orbit point, nudged a hair to the south so the view direction stays defined. Used by the
+      // direction check (?view=top): an east-running fire must then extend to the RIGHT.
+      c.target.set(0, groundY(info, info.half, info.half), 0);
+      camera.position.set(0, c.target.y + info.half * 2.1, 0.5);
+      north.current = false;
+      bus.goal = null;
+      bus.follow = null;
       bus.preset = null;
     } else if (bus.preset) {
       bus.goal = presetGoal(bus.preset);
@@ -230,6 +253,7 @@ export default function CameraRig({ info, replay, bus }: Props) {
     camera.position.copy(c.target).add(offset);
     const floor = groundY(info, camera.position.x + info.half, camera.position.z + info.half) + MIN_CLEARANCE;
     if (camera.position.y < floor) camera.position.y = floor;
+    if (bus.scaleBar) updateScaleBar(bus.scaleBar, camera.position.distanceTo(c.target), (camera as THREE.PerspectiveCamera).fov, size.height);
   });
 
   return (

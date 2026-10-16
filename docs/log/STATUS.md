@@ -1,8 +1,34 @@
 # STATUS — where we are (read this first after a context compaction)
 
-**Updated:** 2026-10-15 ~12:15 (viewer brief in progress) · **Branch:** `work` (local only — `git push` was blocked by the permission
-classifier; Charbel must push or allow it) · **Tags:** `test-set-v1` · **Brief:** `docs/audit/FIX_BRIEF.md`
-**Tests:** 110 pass (`uv run pytest -q`; uv on PATH since the restart) · ruff clean · working tree clean.
+**Updated:** 2026-10-16 (REALISM_BRIEF) · **Branch:** `work` · **Tags:** `test-set-v1`, `sim-v1`
+**Brief:** `docs/audit/REALISM_BRIEF.md` · Part A done, Part C partly done, **Part B waiting for Charbel's OK**
+**Tests:** 128 Python pass + 1 skipped (`uv run pytest -q`) · ruff clean · viewer typecheck/build ok · browser tests 4/5 + 1 known flake.
+
+## REALISM_BRIEF (2026-10-16)
+- [x] **Part A** report `docs/audit/2026-10-16-realism.md` (commits ff79153 code · 249abac report · 1fc6b35 runs):
+  no direction/convention bug (sim-v1 valid) · strong-wind fires ≈ 3× too narrow (grid, L3) · islands = slow villages
+  ringed by smouldering cells · 43 % of do-nothing val fires reach the window edge (B5 > 20 %) · decisions matter in
+  ~65 % of val scenarios · REFILL/REFUEL status bug confirmed (L4, needs contract v2).
+- [ ] **Part B** (B1–B6 + proposed B7 16-neighbour spread, B8 smoulder cap, B9 dip sites, REFUELING status):
+  NOT STARTED — Charbel decides on Part A's numbers first. Contract v2 via `/contract-change`.
+- Part C (viewer, commit 485b662):
+  - [x] draw-call target dropped · true size + icons beyond ~1 km + halo + scale bar · trees/houses 1:1 (forest kept dense)
+  - [x] drones hidden in panel/labels (already by 38df04a; verified in after screens) · label declutter (+N merge, never over HUD)
+  - [x] assumed dip site: label + smooth shore + water shader
+  - [x] V5 continuous fire (fire-time texture, flaming/smouldering/burned, flames only while flaming); V5 extras open
+        (drop curtain, fading wet patch, growing firebreak strip)
+  - [x] V9 FrameSource seam · V8 direction check (data + screen, `web/tests/direction.spec.ts`)
+  - [ ] V4 ground (10 m WorldCover blend, seam) · V6 villages · V7 unit animation (after B4 roads) · tree LOD/impostors
+  - [ ] known flake: smoke.spec "flying N,E,S,W" edge-stop check fails ~1/3 (also before Part C)
+- Measured after Part C: ≈ 100 FPS High, p95 ≤ 16 ms (RTX **3050** laptop, Antonios's machine — the "before" numbers
+  were Charbel's RTX 4050; re-measure there).
+
+## Traps learned this round
+- Playwright's cached Chromium (1234) ≠ the build @playwright/test 1.61.1 wants (1228): use `PW_CHANNEL=chrome`.
+- `new_run_dir` fails if two runs start in the same minute with the same name (exist_ok=False) — don't silence output.
+- Commit code AND report/data before the final audit runs, or commit.txt says +dirty.
+
+## Previous round (FIX_BRIEF / VIEWER_BRIEF)
 
 ## Commits this round (oldest → newest)
 cd05b99 briefs · 7421578 Playwright MCP · 3679312 work log · e60d3e0 hook warns w/o uv · 2b53f8d drei 9.122 ·

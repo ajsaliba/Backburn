@@ -1,8 +1,9 @@
 // Where the units come from and where they get their water (PROJECT.md §5.4), drawn in the world:
 //
-// - Reservoir (dip site): the lake the helicopters fill their Bambi buckets from. Usually outside
-//   the episode window (scenario dip_distance_km); it sits in a basin carved by lib/terrain.ts. Rings
-//   ripple on the water while a helicopter is filling there.
+// - Reservoir (dip site): the lake the helicopters fill their Bambi buckets from. Drawn only when the env had to
+//   ASSUME one outside the window (scenario dip_distance_km; the map had no real water big enough), so it is
+//   labelled "Dip site (assumed)". It sits in a basin carved by lib/terrain.ts, with a smooth shore and a small water
+//   shader (WATER_FRAG); rings ripple on the water while a helicopter is filling there.
 // - Helibase: concrete apron, two helipads, hangar, fuel tanks and a windsock. Helicopters take off
 //   from here, refuel here, and stay on the pads at night.
 // - Staging area / incident command post (ICP): where engines and drones wait and drones swap batteries.
@@ -18,11 +19,12 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { MapFile } from "../lib/data";
 import { fbm } from "../lib/noise";
+import { sunHeight } from "./Environment";
 import type { Replay } from "../lib/replay";
 import { type Flat, groundY, lakeSurfaceY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import type { Playhead } from "./Director";
 
-const WATER_POINT_SCALE = 2.2; // tanks are ~5 m: drawn larger so they read from a few hundred metres
+const WATER_POINT_SCALE = 1; // true size (REALISM_BRIEF Part C; was 2.2): a 3.6 m tank; the blue ring marks it from afar
 
 interface Props {
   map: MapFile;
@@ -89,16 +91,17 @@ function Helibase({ info, x, y, showLabels }: { info: TerrainInfo; x: number; y:
       ))}
       {/* hangar: walls + half-cylinder roof */}
       <group position={[-60, 0, -45]}>
-        <mesh position={[0, 5, 0]} castShadow receiveShadow>
-          <boxGeometry args={[40, 10, 26]} />
+        {/* real size: ~40 × 26 m, 6 m walls + a low arched roof ≈ 10.5 m tall (was 23 m) */}
+        <mesh position={[0, 3, 0]} castShadow receiveShadow>
+          <boxGeometry args={[40, 6, 26]} />
           <meshStandardMaterial color="#c9c4b8" roughness={0.8} />
         </mesh>
-        <mesh position={[0, 10, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+        <mesh position={[0, 6, 0]} rotation={[0, 0, Math.PI / 2]} scale={[0.35, 1, 1]} castShadow>
           <cylinderGeometry args={[13, 13, 40, 24, 1, false, 0, Math.PI]} />
           <meshStandardMaterial color="#6f7b84" roughness={0.5} metalness={0.4} side={THREE.DoubleSide} />
         </mesh>
-        <mesh position={[0, 4.5, 13.05]}>
-          <boxGeometry args={[30, 9, 0.2]} />
+        <mesh position={[0, 2.7, 13.05]}>
+          <boxGeometry args={[30, 5.4, 0.2]} />
           <meshStandardMaterial color="#2d3136" />
         </mesh>
       </group>
@@ -166,21 +169,92 @@ function Staging({ info, x, y, showLabels }: { info: TerrainInfo; x: number; y: 
   );
 }
 
+// ---------- water shader: depth tint, sky reflection at grazing angles (fresnel), two scrolling ripple layers,
+// a sun glint and a pale foam line at the shore. uv comes from the undistorted disc, so the shore is always at
+// radius 1 in uv space even though the outline wobbles.
+const WATER_VERT = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vWorld;
+  #include <fog_pars_vertex>
+  void main() {
+    vUv = uv;
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vWorld = world.xyz;
+    vec4 mvPosition = viewMatrix * world;
+    gl_Position = projectionMatrix * mvPosition;
+    #include <fog_vertex>
+  }
+`;
+const WATER_FRAG = /* glsl */ `
+  uniform float uTime;
+  uniform float uDaylight;
+  varying vec2 vUv;
+  varying vec3 vWorld;
+  #include <fog_pars_fragment>
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+  void main() {
+    float r = length(vUv - 0.5) * 2.0; // 0 centre … 1 shore
+    // Ripples: the gradient of two noise layers drifting in different directions tilts the normal a little.
+    vec2 p = vWorld.xz * 0.06;
+    float e = 0.05;
+    float h0 = noise(p + uTime * vec2(0.05, 0.03)) + 0.5 * noise(p * 2.7 - uTime * vec2(0.04, 0.06));
+    float hx = noise(p + vec2(e, 0.0) + uTime * vec2(0.05, 0.03)) + 0.5 * noise((p + vec2(e, 0.0)) * 2.7 - uTime * vec2(0.04, 0.06));
+    float hz = noise(p + vec2(0.0, e) + uTime * vec2(0.05, 0.03)) + 0.5 * noise((p + vec2(0.0, e)) * 2.7 - uTime * vec2(0.04, 0.06));
+    vec3 n = normalize(vec3((h0 - hx) * 0.35 / e * 0.1, 1.0, (h0 - hz) * 0.35 / e * 0.1));
+    vec3 v = normalize(cameraPosition - vWorld);
+    float fresnel = pow(1.0 - max(dot(n, v), 0.0), 4.0);
+    vec3 deep = vec3(0.05, 0.20, 0.30);
+    vec3 shallow = vec3(0.16, 0.38, 0.40);
+    vec3 sky = vec3(0.62, 0.74, 0.86);
+    vec3 col = mix(deep, shallow, smoothstep(0.55, 1.0, r));
+    col = mix(col, sky, 0.15 + 0.6 * fresnel);
+    vec3 sun = normalize(vec3(0.35, 0.8, -0.45));
+    float glint = pow(max(dot(reflect(-v, n), sun), 0.0), 180.0);
+    col += vec3(1.0, 0.95, 0.85) * glint * 1.5;
+    float foam = smoothstep(0.93, 1.0, r) * (0.6 + 0.4 * noise(vWorld.xz * 0.4 + uTime * 0.3));
+    col = mix(col, vec3(0.86, 0.88, 0.84), foam * 0.7);
+    col *= 0.25 + 0.75 * uDaylight;
+    gl_FragColor = vec4(col, 0.94);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    #include <fog_fragment>
+  }
+`;
+
 function Reservoir({ info, lake, replay, playhead, showLabels }: { info: TerrainInfo; lake: Flat; replay: Replay; playhead: React.MutableRefObject<Playhead>; showLabels: boolean }) {
   const ripples = useRef<(THREE.Mesh | null)[]>([]);
   const surface = lakeSurfaceY(info, lake);
-  // Water outline: a circle whose radius wobbles with noise, so the shore is irregular.
+  // Water outline: a circle whose radius wobbles gently (low-frequency noise, 2 octaves, 256 segments) so the shore
+  // is irregular but smooth — no jagged teeth. Rings of vertices inside follow the same wobble.
   const geometry = useMemo(() => {
-    const g = new THREE.CircleGeometry(lake.inner * 1.02, 96);
+    const g = new THREE.CircleGeometry(lake.inner * 1.02, 256);
     const p = g.attributes.position as THREE.BufferAttribute;
     for (let i = 1; i < p.count; i++) {
       const a = Math.atan2(p.getY(i), p.getX(i));
-      const k = 0.9 + 0.2 * fbm(Math.cos(a) * 2 + 5, Math.sin(a) * 2 + 5, 3);
+      const k = 0.92 + 0.16 * fbm(Math.cos(a) * 1.3 + 5, Math.sin(a) * 1.3 + 5, 2);
       p.setXY(i, p.getX(i) * k, p.getY(i) * k);
     }
     return g;
   }, [lake]);
+  const water = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: WATER_VERT,
+        fragmentShader: WATER_FRAG,
+        uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uDaylight: { value: 1 } }]),
+        transparent: true,
+        fog: true,
+      }),
+    [],
+  );
   useFrame(({ clock }) => {
+    water.uniforms.uTime.value = clock.elapsedTime;
+    water.uniforms.uDaylight.value = THREE.MathUtils.clamp(sunHeight(replay.hourAt(playhead.current.position)) * 2.5 + 0.2, 0, 1);
     // Is a helicopter filling its bucket here right now?
     const frame = replay.frames[Math.floor(playhead.current.position)];
     const filling = frame.units.find((u) => u.type === "heli" && u.status === "refilling" && Math.hypot(u.x - lake.x, u.y - lake.y) < 200);
@@ -196,16 +270,16 @@ function Reservoir({ info, lake, replay, playhead, showLabels }: { info: Terrain
   });
   return (
     <group position={[toWorldX(info, lake.x), surface, toWorldZ(info, lake.y)]}>
-      <mesh geometry={geometry} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <meshStandardMaterial color="#2c6690" roughness={0.08} metalness={0.25} transparent opacity={0.92} />
-      </mesh>
+      <mesh geometry={geometry} material={water} rotation={[-Math.PI / 2, 0, 0]} />
       {[0, 1, 2].map((i) => (
         <mesh key={i} ref={(m) => (ripples.current[i] = m)} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
           <ringGeometry args={[0.9, 1, 40]} />
           <meshBasicMaterial color="#d8ecff" transparent depthWrite={false} />
         </mesh>
       ))}
-      {showLabels && <PlaceLabel text="Reservoir" sub="helicopter dip site" y={30} />}
+      {/* The env only places a dip site off the window when the map has no real water big enough (2 of 60 val
+          scenarios have one): its position and this lake are ASSUMED (scenario dip_distance_km), so the label says so. */}
+      {showLabels && <PlaceLabel text="Dip site (assumed)" sub="no real water nearby · helicopter refill" y={30} />}
     </group>
   );
 }

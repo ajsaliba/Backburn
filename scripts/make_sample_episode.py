@@ -11,7 +11,8 @@ Usage:
 
 The split of each tile comes from the configs. Test tiles are refused: the viewer demo must never show the frozen
 test set. The default demo set is regenerated per simulator version (sim-v1: 4 tiles incl. one validation tile,
-daytime starts so the helicopters fly, each with do-nothing and nearest-flames).
+daytime starts so the helicopters fly, each with do-nothing and nearest-flames), plus the two synthetic
+direction-check runs of scripts/realism_audit.py (wind from W, slope rising to the NE).
 """
 
 from __future__ import annotations
@@ -95,6 +96,12 @@ def main() -> None:
         index = [e for e in index if e["id"] != entry["id"]] + [entry]
     index_path.parent.mkdir(parents=True, exist_ok=True)
     index_path.write_text(json.dumps(index, indent=1), encoding="utf-8", newline="\n")
+    if not args.policy:
+        # The two direction-check runs (REALISM_BRIEF A1, web/tests/direction.spec.ts) belong to the demo set, so a
+        # rebuild for a new simulator version never leaves stale ones behind.
+        from scripts.realism_audit import DIRECTION_CASES, _add_to_viewer_index, direction_episode
+
+        _add_to_viewer_index([direction_episode(case, OUT) for case in DIRECTION_CASES])
 
 
 if __name__ == "__main__":

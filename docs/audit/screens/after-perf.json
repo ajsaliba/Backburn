@@ -1,0 +1,147 @@
+{
+ "label": "after",
+ "date": "2026-10-15T21:17:43.425Z",
+ "run": "bank_28_r80c70k2_nearest_s7",
+ "t": 150,
+ "screens": {
+  "1-overview": {
+   "file": "docs/audit/screens/after-1-overview.jpg",
+   "fps": 98.7,
+   "fpsMin": 92.7,
+   "p95ms": 16.1,
+   "drawCalls": 153,
+   "Mtriangles": 10.06,
+   "geometries": 118,
+   "textures": 21,
+   "canvas": "1339×950 @ 1.50",
+   "heapMB": 77,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC)"
+  },
+  "2-fire": {
+   "file": "docs/audit/screens/after-2-fire.jpg",
+   "fps": 101.2,
+   "fpsMin": 94.5,
+   "p95ms": 16,
+   "drawCalls": 51,
+   "Mtriangles": 9.3,
+   "geometries": 30,
+   "textures": 20,
+   "canvas": "1339×950 @ 1.50",
+   "heapMB": 86,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC)"
+  },
+  "3-helibase": {
+   "file": "docs/audit/screens/after-3-helibase.jpg",
+   "fps": 99.7,
+   "fpsMin": 92.8,
+   "p95ms": 16,
+   "drawCalls": 72,
+   "Mtriangles": 2.13,
+   "geometries": 58,
+   "textures": 17,
+   "canvas": "1339×950 @ 1.50",
+   "heapMB": 78,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC)"
+  },
+  "4-reservoir": {
+   "file": "docs/audit/screens/after-4-reservoir.jpg",
+   "fps": 111.5,
+   "fpsMin": 96.6,
+   "p95ms": 15,
+   "drawCalls": 39,
+   "Mtriangles": 1.26,
+   "geometries": 32,
+   "textures": 15,
+   "canvas": "1339×950 @ 1.50",
+   "heapMB": 64,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC)"
+  },
+  "5-follow-heli": {
+   "file": "docs/audit/screens/after-5-follow-heli.jpg",
+   "fps": 114.7,
+   "fpsMin": 102.4,
+   "p95ms": 13,
+   "drawCalls": 68,
+   "Mtriangles": 1.88,
+   "geometries": 55,
+   "textures": 17,
+   "canvas": "1339×950 @ 1.50",
+   "heapMB": 136,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC)"
+  }
+ },
+ "presets": {
+  "high-overview": {
+   "fps": 105.8,
+   "fpsMin": 103.2,
+   "p95ms": 16.2,
+   "drawCalls": 153,
+   "Mtriangles": 10.06,
+   "geometries": 118,
+   "textures": 21,
+   "canvas": "1339×950 @ 1.50",
+   "heapMB": 87,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC)"
+  },
+  "high-fire": {
+   "fps": 102.4,
+   "fpsMin": 100.9,
+   "p95ms": 14.7,
+   "drawCalls": 51,
+   "Mtriangles": 9.3,
+   "geometries": 30,
+   "textures": 20,
+   "canvas": "1339×950 @ 1.50",
+   "heapMB": 92,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC)"
+  },
+  "medium-overview": {
+   "fps": 98.3,
+   "fpsMin": 89.8,
+   "p95ms": 15.9,
+   "drawCalls": 136,
+   "Mtriangles": 7.31,
+   "geometries": 117,
+   "textures": 8,
+   "canvas": "1339×950 @ 1.25",
+   "heapMB": 128,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC)"
+  },
+  "medium-fire": {
+   "fps": 101.2,
+   "fpsMin": 99.4,
+   "p95ms": 15.8,
+   "drawCalls": 34,
+   "Mtriangles": 6.56,
+   "geometries": 28,
+   "textures": 7,
+   "canvas": "1339×950 @ 1.25",
+   "heapMB": 85,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC)"
+  },
+  "low-overview": {
+   "fps": 101.7,
+   "fpsMin": 95.9,
+   "p95ms": 15.8,
+   "drawCalls": 115,
+   "Mtriangles": 4.45,
+   "geometries": 116,
+   "textures": 7,
+   "canvas": "1339×950 @ 1.00",
+   "heapMB": 57,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC)"
+  },
+  "low-fire": {
+   "fps": 106.7,
+   "fpsMin": 99.1,
+   "p95ms": 15.1,
+   "drawCalls": 20,
+   "Mtriangles": 4.42,
+   "geometries": 21,
+   "textures": 6,
+   "canvas": "1339×950 @ 1.00",
+   "heapMB": 67,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC)"
+  }
+ }
+}

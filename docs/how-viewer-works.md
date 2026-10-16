@@ -22,8 +22,9 @@ App ─► Replay (diffs → full state, keyframes) ─► <Canvas>
 ## Why it stays smooth (60 fps target on the RTX 4050)
 - **No React re-render per frame.** The playhead lives in a ref; `Director` moves it in `useFrame`. React only
   hears about the frame number 10× per second for the timeline and the side panel.
-- **One texture for all fire states.** 128×128 cells = one texel each; rewritten only when the state changed.
-  Burning cells are in a second texture used as the *emissive map*, and the emissive intensity flickers.
+- **Two small textures for the fire.** A 128² *fire-time* texture (half floats, built once per episode) holds when
+  each cell ignited and went out; the shader compares it with the clock every frame, so the front moves without
+  any texture upload. A second 128² texture holds WET / FIREBREAK and is rewritten only when the state changes.
 - **Instancing.** Tens of thousands of trees in ~5 draw calls. When a cell burns, only its instances are
   recoloured (ember crowns → charred trunks, crowns gone); firebreak cells lose their trees.
 - **Smooth units**: every unit's track is precomputed once per episode at 10 samples per sim-minute
@@ -44,17 +45,31 @@ App ─► Replay (diffs → full state, keyframes) ─► <Canvas>
   stars and the sun's shadow box travel with the camera. **Only the window is simulated** — the rest is context.
 - **Ground.** A 1024² texture built once per map: land-cover colour with noise-shifted borders (no 30 m
   squares), fractal mottling, darker forest floor, and bare limestone where the slope is > ~25°.
-  Fire states live in a separate 128² texture; a few lines of GLSL added to the standard material
-  (`onBeforeCompile`) mix them on top while keeping the ground's grain (so burned slopes look like ash).
+  Water and firebreaks live in a separate 128² texture mixed on top (`onBeforeCompile`), keeping the ground's
+  grain. (The land-cover borders are still dithered 30 m cells — the 10 m WorldCover blend is V4, not done yet.)
+- **A fire that moves continuously (V5, `Terrain.tsx` + `lib/fireTiming.ts`).** The episode has a frame every
+  sim-minute, so the viewer reads, for every cell, the minute it ignited and the minute it stopped burning (no
+  file-format change). Those times go into a 128² texture that the GPU samples **bilinearly**: between two cell
+  centres the ignition time is blended, and the shader draws "burned" wherever *ignition time + a little noise <
+  now*, with `now` the continuous playback time. So the front is a smooth, ragged line that creeps between cells
+  at the simulated speed instead of popping 30 m squares. Three looks, from the cell's age:
+  **flaming** (age < its flaming time — grass 2, maquis 8, forest 20, village 30 min, mirroring
+  `configs/fire.yaml burn_minutes`): bright orange glow with a yellow rim at the very front;
+  **smouldering** (still BURNING after that — the physics keeps an edge cell alive while a slow front, e.g. into a
+  village, is still advancing; REALISM audit A2): dark ground with scattered embers, **no tall flames**, trees
+  charred; **burned**: char that fades to grey ash over two hours. Cells that never burn get a time just after
+  their burned neighbours, so the burn stops at the cell edge. Worked example: a maquis cell lit at minute 40
+  is flaming until 48, smoulders while its neighbour into a village is still catching, goes out at minute 95,
+  and is ash-grey by about minute 160.
 - **Trees & villages.** Cedar of Lebanon (flat tiers) in the cedar zone (value weight 50 or > 1500 m),
   otherwise umbrella pines and round oaks; crowns are noise-displaced spheres so they look organic.
   Houses use a canvas-drawn facade (windows, shutters); ~65 % flat concrete roofs, ~35 % red tiles;
   windows light up after sunset.
-- **Fire.** `Fire.tsx`: 4 flame quads per burning cell. The vertex shader turns each quad to face the camera
+- **Flames.** `Fire.tsx`: 4 flame quads per **flaming** cell (not smouldering ones). The vertex shader turns each quad to face the camera
   around the vertical axis and leans the tip downwind (`uWind`, from the episode wind); the fragment shader
   draws a teardrop with upward-scrolling noise and a red→orange→yellow→white ramp. Additive blending makes
-  them glow. Flame height depends on fuel (forest crown fire 26 m, grass 6 m). Smoke = a fixed pool of 420
-  soft puffs born over burning cells that rise, drift with the wind, grow and fade (lit orange from below at
+  them glow. Flame height depends on fuel, near real size (forest 14 m, maquis 7 m, grass 2.5 m). Smoke = a fixed pool
+  of 420 soft puffs born over burning cells (flaming and smouldering) that rise, drift with the wind, grow and fade (lit orange from below at
   night). An orange point light at the fire centre lights the surroundings.
 - **Sky.** A gradient sky dome + sun glow (`Environment.tsx`), day → dusk → night with the sim clock, stars at
   night, fog the same colour as the horizon. (drei's physical `<Sky>` was too bright for the bloom pass.)
@@ -78,8 +93,11 @@ turns that into believable motion, precomputed once per episode (so scrubbing ba
 All of these heights are viewer assumptions (the physics has no altitude) — listed in `assumptions.md`.
 
 ## Water sources and bases (`Logistics.tsx`)
-- **Reservoir** — the dip site the helicopters fill from (usually several km outside the window): a lake in a
-  basin carved into the terrain, with ripples while a helicopter is filling.
+- **Dip site (assumed)** — where the helicopters fill their bucket. The viewer only draws a lake when the env had
+  to **assume** one several km outside the window (58 of the 60 validation scenarios: the map has no real water
+  big enough), so the label says "Dip site (assumed)". Smooth shoreline (low-frequency noise, 256 segments) and a
+  small water shader: deep → shallow tint, sky reflection at grazing angles (fresnel), two drifting ripple layers,
+  a sun glint and a foam line at the shore; rings ripple while a helicopter is filling.
 - **Helibase** — apron, two helipads, hangar, fuel tanks, windsock: take-off, refuelling, night parking.
 - **Staging / ICP** — command tent and gravel pad where engines and drones wait (drone battery swaps).
 - **Water points** — blue tanks with a ring marker where engines refill: hydrants at the edge of each village
@@ -87,12 +105,20 @@ All of these heights are viewer assumptions (the physics has no altitude) — li
 The camera toolbar has "Helibase" and "Reservoir" buttons to fly there.
 
 ## Seeing the units
-Real sizes (17 m helicopter, 1.5 m drone) vanish on a 3.8 km map, so each unit is scaled to stay at least
-24–46 px on screen (`MIN_PIXELS` in `Units.tsx`); zoom in and it shrinks back to ~1.6× real size. Every unit
-has a coloured ring on the ground below it, and aircraft a thin line down to it (height above ground).
-Units of the same type often share exactly the same position (same base, same order) — they are then drawn
-side by side (`SPREAD_M`, like a wingman / the next parking spot) with stacked labels; the physics positions are
-unchanged. Off-map units (helibase, reservoir) are drawn where they really are. Labels show the order and the one
+Every unit is drawn at **true size** (17 m helicopter, 9 m engine). From far away that is a few pixels, so
+between 0.8 and 1.3 km of camera distance a round **map icon** of constant screen size fades in (H = helicopter,
+E = engine; `ICON_PX`, `ICON_NEAR/FAR` in `Units.tsx`). The icon is a symbol, not the object: the old rule scaled
+the model itself up to ~150 m at the overview, which made a helicopter look like a stadium. Every unit also has a
+coloured halo ring on the ground (true size close up, ≥ ~12 px far away), and aircraft a thin line down to it
+(height above ground). Units of the same type often share exactly the same position (same base, same order) —
+they are then drawn side by side (`SPREAD_M`, like a wingman / the next parking spot); the physics positions are
+unchanged.
+
+**Labels never overlap** (`LabelDeclutter.tsx`): ten times a second the screen rectangles of all labels are read
+and walked in priority order (units first, then places). A label that would overlap one already shown, or any HUD
+panel, is hidden; when the hidden one is another unit's label, the visible one shows "+1", "+2"… (stacked units
+merged). Drones are hidden everywhere in v1 (3D, labels, roster, legend) because the episode says
+`drones_enabled: false` (`lib/data.ts`). Off-map units (helibase, reservoir) are drawn where they really are. Labels show the order and the one
 number that matters (litres for engines, height above ground for aircraft). Fire engines show their
 4 firefighters (digging/spraying) in front of the truck while `working`; drones show a camera cone while
 scanning; helicopters have rotors that spool down on the ground and a Bambi bucket that is stowed on the pad.
@@ -121,13 +147,33 @@ Top bar: episode picker, policy, map, **Display** menu (layers, relief) and Help
 readout and a "Following …" chip. Side panel: situation (burned, value lost, water, flight time, each with the
 last-10-minutes trend; active/out status), damage chart, and the resource roster (status, order, tank level;
 click to follow). Bottom: transport bar with restart / step / play, a scrubbable timeline (night shaded, water
-drops and crews caught as ticks, hover for the time) and the playback speed. Deep links for demos:
-`?run=<id>&t=<min>&paused=1&view=fire|helibase|reservoir&follow=heli_1`.
+drops and crews caught as ticks, hover for the time) and the playback speed. A **scale bar** (bottom right) shows
+the longest round length (5 m … 5 km) that fits in ~110 px at the point the camera looks at. Deep links for demos:
+`?run=<id>&t=<min>&paused=1&view=fire|helibase|reservoir|top&follow=heli_1` (`top` = straight down, north up).
 
-## Scale honesty
+## Frames come from a FrameSource (V9)
+`Director.tsx` only needs `length`, `complete` and `seek()` (`lib/frameSource.ts`). Today the source is a `Replay`
+(a whole recorded file). A live source for the W4 live mode will append frames from the WebSocket (§10.1) and keep
+the same per-cell arrays, so the scene components do not change; while it is not `complete`, the playhead waits at
+the newest frame instead of stopping.
+
+## Direction check (REALISM audit A1, VIEWER_BRIEF V8)
+Two synthetic episodes are part of the demo set: a flat map with a 10 m/s wind **from the west** and a windless
+slope rising to the **north-east**. `web/tests/direction.spec.ts` opens each with `?view=top`, screenshots T+0 and
+T+60 and takes the centroid of the pixels that turned dark or orange: it must point east (90°) and north-east
+(45°) within ±30° (measured 89–90° and 41–57°). Together with the Python check on the recorded data
+(`tests/test_realism.py`) this proves the sampler, physics, recorder, HUD and 3D use the same "wind from" and
+north conventions. Screenshots: `docs/audit/screens/direction-*.jpg`.
+
+## Scale honesty (REALISM_BRIEF Part C, 2026-10-16)
 Terrain is to scale horizontally (vertical relief adjustable ×1–3; the ±2.5 m micro-relief is decorative).
-Trees (×1.7), houses and flames are drawn larger than life; units have a minimum on-screen size and are
-offset when they overlap — stated in the UI.
+Trees, houses, the hangar, water tanks, helicopters and engines are drawn **1:1** (they were ×1.36–×10 before;
+the old factors are in the realism audit, `docs/audit/2026-10-16-realism.md` §A5). To keep forests as dense as
+the canopy fraction says, a full-canopy cell now gets ~24 true-size trees instead of 8 inflated ones (tree budget
+per preset raised: 110k / 50k / 16k). Flames are near real size. Only two things are not to scale, and the UI says
+so: unit **icons** far away (a symbol), and units **offset** when they share a spot.
+Measured after the change (RTX 3050 laptop GPU — not the RTX 4050 of the "before" numbers, so compare with care;
+1339×950 @ 1.5): High ≈ 100 FPS, p95 ≤ 16 ms, 51–153 draw calls, ≤ 10 M triangles (`docs/audit/screens/after-perf.json`).
 
 ## Run it
 ```
@@ -136,8 +182,16 @@ npm --prefix web run dev        # http://localhost:5173
 npm --prefix web run build      # static site in web/dist (deployable to Netlify, no backend)
 ```
 New episodes: `uv run python scripts/make_sample_episode.py --policy nearest --seed 8 --tile chouf_01`.
+Browser tests: `cd web && npx playwright test` (add `PW_CHANNEL=chrome` to use the installed Google Chrome when
+Playwright's own Chromium is missing). Screenshots of any deep link: `node scripts/quick-shot.mjs <dir> "name=query"`
+(with `npm run preview -- --port 4173` running); the 5-view before/after report: `node scripts/viewer-report.mjs <label>`.
 
 ## Next steps (owner: Person B)
+Open from VIEWER_BRIEF: V4 ground (10 m WorldCover blend, detail textures, seam), V6 villages (Poisson-disk houses),
+V7 unit animation (roads after B4), V5 extras (water-drop curtain, fading wet patch, growing firebreak strip),
+tree LOD/impostors. Known flaky test: the 4-direction flight's "stopped at the edge" check fails ~1 run in 3, also
+on the commit before Part C (camera still moving 300–2,700 m between the last two samples).
+
 P1 live mode via the FastAPI WebSocket (§10.1) — `lib/data.ts` already uses the same shapes as the API ·
 side-by-side RL vs baseline (two `Replay`s, one playhead) · P2 threat-map overlay (record channel 9),
 wind particles, Sentinel-2 texture as the terrain `map`.

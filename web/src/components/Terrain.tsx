@@ -5,11 +5,15 @@
 // 1. Geometry — SUB vertices per 30 m cell, heights from `groundY` (smooth interpolation + micro-relief).
 // 2. Ground texture (DETAIL² texels, built once per map) — land-cover colour with irregular borders,
 //    fractal mottling, bare rock on steep slopes and darker undergrowth in forests. Never changes.
-// 3. State texture (128², one texel per cell) — BURNED / WET / FIREBREAK / BURNING colours with an
-//    alpha that says how strongly to cover the ground. A few lines of GLSL added to the standard
-//    material (onBeforeCompile) mix it over layer 2, keeping the ground's grain so burned slopes look
-//    like ash, not flat paint. BURNING cells also go into the emissive map, so they glow and flicker.
-// Only the small state texture is re-uploaded when the replay changes (replay.version).
+// 3. Continuous fire (VIEWER_BRIEF V5): a 128² half-float "fire time" texture, built once per episode from the
+//    1-minute frames — R = minute the cell ignited, G = minute it stopped burning, B = 1 if it ever burns,
+//    A = its flaming minutes. Sampled BILINEARLY, so between cell centres the times blend; the shader compares
+//    them with the current, continuous sim time (uNow), plus a little noise, so the front is a smooth ragged line
+//    that moves between cells instead of popping square by square. Three looks: flaming (bright glow, a yellow
+//    rim at the very front), smouldering (dark, scattered embers) and burned (char fading to grey ash).
+//    Cells that never burn get a time just after their burned neighbours, so the burn stops at the cell edge.
+// 4. State texture (128², one texel per cell) — only WET and FIREBREAK now, mixed over the ground keeping its grain.
+// Only the small state texture is re-uploaded when the replay changes (replay.version); uNow moves every frame.
 //
 // Also here: earth "skirt" walls around the tile, and an invisible low-poly copy of the terrain that
 // receives the mouse (hover readout, double-click to fly) — ray-casting the full mesh would be too slow.
@@ -23,7 +27,9 @@ import { LANDCOVER_NAMES, LANDCOVER_RGB, STATE_RGB } from "../lib/colors";
 import type { MapFile } from "../lib/data";
 import { fbm, hash2 } from "../lib/noise";
 import type { Replay } from "../lib/replay";
+import { NEVER } from "../lib/fireTiming";
 import { elevationAt, groundY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
+import type { Playhead } from "./Director";
 
 const SUB = 3; // mesh vertices per cell (visual smoothness)
 const DETAIL = 1024; // ground texture size (8 texels per cell)
@@ -33,7 +39,7 @@ const ROCK_RGB = [138, 128, 116];
 const SOIL = "#4a3b2c";
 
 /** How strongly each state covers the ground texture (0 = invisible, 255 = opaque). */
-const STATE_ALPHA: Record<string, number> = { BURNING: 230, BURNED: 245, WET: 150, FIREBREAK: 235 };
+const STATE_ALPHA: Record<string, number> = { WET: 150, FIREBREAK: 235 }; // BURNING/BURNED: the fire-time shader
 
 interface Props {
   map: MapFile;
@@ -41,6 +47,44 @@ interface Props {
   replay: Replay;
   bus: CameraBus;
   hover: React.RefObject<HTMLDivElement>;
+  playhead: React.MutableRefObject<Playhead>;
+}
+
+/** The fire-time texture of layer 3 (see header). Half floats: exact for whole minutes up to 2048, enough here. */
+function fireTimeTexture(replay: Replay, n: number): THREE.DataTexture {
+  const data = new Uint16Array(n * n * 4);
+  const h = THREE.DataUtils.toHalfFloat;
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      const i = r * n + c;
+      let ignite = replay.igniteT[i];
+      let leave = replay.leaveT[i];
+      const burns = ignite >= 0;
+      if (!burns) {
+        // Never burns: one minute after its latest-burning neighbour, so the interpolated front stops at the edge.
+        let latest = -1;
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const rr = r + dr;
+            const cc = c + dc;
+            if (rr < 0 || cc < 0 || rr >= n || cc >= n) continue;
+            latest = Math.max(latest, replay.igniteT[rr * n + cc]);
+          }
+        }
+        ignite = latest >= 0 ? latest + 1 : NEVER;
+        leave = NEVER;
+      }
+      data[4 * i] = h(ignite);
+      data[4 * i + 1] = h(Math.min(leave, NEVER));
+      data[4 * i + 2] = h(burns ? 1 : 0);
+      data[4 * i + 3] = h(replay.flameMin[i]);
+    }
+  }
+  const tex = new THREE.DataTexture(data, n, n, THREE.RGBAFormat, THREE.HalfFloatType);
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
 }
 
 /** Grid mesh covering the whole map, `res` vertices per side, heights from groundY. */
@@ -176,7 +220,7 @@ function cellTexture(n: number): THREE.DataTexture {
   return tex;
 }
 
-export default function Terrain({ map, info, replay, bus, hover }: Props) {
+export default function Terrain({ map, info, replay, bus, hover, playhead }: Props) {
   const { n } = info;
   const lastVersion = useRef(-1);
   const material = useRef<THREE.MeshStandardMaterial>(null);
@@ -185,51 +229,78 @@ export default function Terrain({ map, info, replay, bus, hover }: Props) {
   const pickGeometry = useMemo(() => heightGrid(info, PICK_RES), [info]);
   const skirtGeometry = useMemo(() => skirt(info, n * SUB + 1), [info, n]);
   const ground = useMemo(() => groundTexture(map, info), [map, info]);
-  const [stateTex, glowTex] = useMemo(() => [cellTexture(n), cellTexture(n)], [n]);
+  const stateTex = useMemo(() => cellTexture(n), [n]);
+  const fireTex = useMemo(() => fireTimeTexture(replay, n), [replay, n]);
+  const uniforms = useMemo(() => ({ uNow: { value: 0 }, uFlicker: { value: 1 } }), []);
 
   /** Inject the state overlay into the standard material (see header, layer 3). */
   const onBeforeCompile = useMemo(
     () => (shader: THREE.WebGLProgramParametersWithUniforms) => {
       shader.uniforms.stateMap = { value: stateTex };
+      shader.uniforms.fireTime = { value: fireTex };
+      shader.uniforms.uNow = uniforms.uNow;
+      shader.uniforms.uFlicker = uniforms.uFlicker;
       shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", "#include <common>\nuniform sampler2D stateMap;")
-        .replace(
-          "#include <map_fragment>",
-          `#include <map_fragment>
-          vec4 fireState = texture2D(stateMap, vMapUv);
-          // Keep the ground's grain under the state colour, so ash and wet soil still look textured.
+        .replace("#include <common>", `#include <common>
+          uniform sampler2D stateMap;
+          uniform sampler2D fireTime;
+          uniform float uNow;     // sim minutes since ignition, continuous
+          uniform float uFlicker; // ~0.7–1.3, changes every frame
+          float fHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+          float fNoise(vec2 p) {
+            vec2 i = floor(p), f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(fHash(i), fHash(i + vec2(1.0, 0.0)), f.x), mix(fHash(i + vec2(0.0, 1.0)), fHash(i + vec2(1.0, 1.0)), f.x), f.y);
+          }
+          vec3 fireGlow = vec3(0.0);`)
+        .replace("#include <map_fragment>", `#include <map_fragment>
+          // Keep the ground's grain under any overlay, so ash and wet soil still look textured.
           float grain = clamp(sqrt(dot(diffuseColor.rgb, vec3(0.333)) / 0.15), 0.6, 1.4);
-          diffuseColor.rgb = mix(diffuseColor.rgb, fireState.rgb * grain, fireState.a);`,
-        )
-        .replace(
-          "#include <emissivemap_fragment>",
-          `#include <emissivemap_fragment>
-          // Embers glow unevenly: a random brightness per ~7 m patch.
-          float ember = fract(sin(dot(floor(vMapUv * 512.0), vec2(12.9898, 78.233))) * 43758.5453);
-          totalEmissiveRadiance *= 0.4 + 1.2 * ember;`,
-        );
+          // ---- continuous fire (layer 3)
+          vec4 ft = texture2D(fireTime, vMapUv);           // bilinear: ignite, leave, burns, flaming minutes
+          float wobble = (fNoise(vMapUv * 640.0) - 0.5) * 1.6 + (fNoise(vMapUv * 160.0) - 0.5) * 1.2; // minutes
+          float since = uNow - ft.r + wobble;               // minutes since the front passed this point
+          float reached = smoothstep(-0.15, 0.15, since) * smoothstep(0.35, 0.6, ft.b);
+          if (reached > 0.0) {
+            float flaming = 1.0 - smoothstep(ft.a - 1.0, ft.a + 1.0, since);              // inside the flaming time
+            // ±3 min of noise on the burn-out time hides the cell grid between smouldering and burned-out ground.
+            float burning = 1.0 - smoothstep(ft.g - 1.5, ft.g + 1.5, uNow + wobble * 2.0); // not out yet
+            // Ash: one slow fade (2 h) and large soft patches, so neighbouring cells that went out a few minutes
+            // apart don't show as squares of different grey.
+            float ashAge = clamp((uNow - ft.r) / 120.0, 0.0, 1.0);
+            vec3 charCol = vec3(0.045, 0.04, 0.036);
+            vec3 ashCol = mix(charCol, vec3(0.22, 0.21, 0.2), ashAge * (0.35 + 0.65 * fNoise(vMapUv * 90.0)));
+            vec3 burnCol = mix(ashCol, vec3(0.09, 0.04, 0.02), burning);
+            diffuseColor.rgb = mix(diffuseColor.rgb, burnCol * grain, reached * 0.95);
+            float patchy = fNoise(vMapUv * 900.0 + uNow * 0.05);
+            float fine = fNoise(vMapUv * 2200.0 + uNow * 0.11);
+            float rim = 1.0 - smoothstep(0.0, 0.8, since);                                  // the advancing front line
+            vec3 flame = vec3(1.0, 0.3, 0.04) * (0.5 + 0.7 * patchy) * flaming;
+            vec3 front = vec3(1.0, 0.72, 0.28) * 1.3 * rim * (0.4 + 0.9 * patchy);
+            // Embers: sparse small glowing specks on smouldering ground, not orange blotches.
+            vec3 embers = vec3(0.85, 0.2, 0.03) * smoothstep(0.8, 0.95, fine) * (1.0 - flaming) * burning * 0.8;
+            fireGlow = (flame * 0.75 + front + embers) * reached * uFlicker;
+          }
+          // ---- water and firebreaks (layer 4)
+          vec4 fireState = texture2D(stateMap, vMapUv);
+          diffuseColor.rgb = mix(diffuseColor.rgb, fireState.rgb * grain, fireState.a);`)
+        .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+          totalEmissiveRadiance += fireGlow;`);
     },
-    [stateTex],
+    [stateTex, fireTex, uniforms],
   );
 
   const paint = () => {
     const color = stateTex.image.data as Uint8Array;
-    const glow = glowTex.image.data as Uint8Array;
     for (let i = 0; i < n * n; i++) {
       const name = CELL_STATES[replay.state[i]];
       const rgb = STATE_RGB[name];
       color[4 * i] = rgb ? rgb[0] : 0;
       color[4 * i + 1] = rgb ? rgb[1] : 0;
       color[4 * i + 2] = rgb ? rgb[2] : 0;
-      color[4 * i + 3] = rgb ? (STATE_ALPHA[name] ?? 255) : 0;
-      const burning = name === "BURNING";
-      glow[4 * i] = burning ? 255 : 0;
-      glow[4 * i + 1] = burning ? 90 : 0;
-      glow[4 * i + 2] = burning ? 15 : 0;
-      glow[4 * i + 3] = 255;
+      color[4 * i + 3] = rgb ? (STATE_ALPHA[name] ?? 0) : 0;
     }
     stateTex.needsUpdate = true;
-    glowTex.needsUpdate = true;
   };
 
   useFrame(({ clock }) => {
@@ -237,10 +308,9 @@ export default function Terrain({ map, info, replay, bus, hover }: Props) {
       paint();
       lastVersion.current = replay.version;
     }
-    if (material.current) {
-      const t = clock.elapsedTime;
-      material.current.emissiveIntensity = 1.4 + 0.45 * Math.sin(t * 11) + 0.3 * Math.sin(t * 23.7);
-    }
+    const t = clock.elapsedTime;
+    uniforms.uNow.value = replay.timeAt(playhead.current.position);
+    uniforms.uFlicker.value = 1 + 0.2 * Math.sin(t * 11) + 0.12 * Math.sin(t * 23.7);
   });
 
   /** Hover readout: what is under the mouse cursor (written straight into the DOM, no React render). */
@@ -255,7 +325,7 @@ export default function Terrain({ map, info, replay, bus, hover }: Props) {
     const lc = LANDCOVER_NAMES[map.layers.landcover[i]] ?? "?";
     hover.current.textContent =
       `cell (${r}, ${c}) · ${Math.round(elevationAt(info, x, y))} m · ${lc} · ` +
-      `${CELL_STATES[replay.state[i]].toLowerCase()} · value ${map.layers.value[i]}`;
+      `${replay.smouldering(i) ? "smouldering" : CELL_STATES[replay.state[i]].toLowerCase()} · value ${map.layers.value[i]}`;
   };
 
   /** Double-click: fly the camera to the clicked point and zoom in. */
@@ -272,12 +342,11 @@ export default function Terrain({ map, info, replay, bus, hover }: Props) {
         <meshStandardMaterial
           ref={material}
           map={ground}
-          emissiveMap={glowTex}
-          emissive="#ffffff"
+          emissive="#000000"
           roughness={0.97}
           metalness={0}
           onBeforeCompile={onBeforeCompile}
-          customProgramCacheKey={() => "terrain-with-fire-state"}
+          customProgramCacheKey={() => "terrain-with-fire-time"}
         />
       </mesh>
       <mesh geometry={skirtGeometry}>

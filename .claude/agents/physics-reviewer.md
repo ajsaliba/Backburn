@@ -18,6 +18,8 @@ Check, for the diff you are given (`git diff main...HEAD -- src/fire src/units c
 4. Time accounting: travel + fill + refuel + swap times actually consume sim minutes.
 5. Every assumed number lives in `configs/*.yaml` and is listed in `docs/knowledge/assumptions.md`.
 6. Determinism: all randomness uses the passed `np.random.Generator`.
+7. C++ mirror: if `src/fire` or `src/units` changed, the same change is in
+   `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core` (`WfFirePhysics/WfFireGrid/WfUnits/WfRouting.cpp`) and `tests/test_ue_core.py` passes.
 
 Output: a short list `severity (high/med/low) · file:line · issue · suggested fix`, then one line verdict.
 Keep it under 30 lines. Do not edit files.

@@ -131,4 +131,16 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
 - 2026-10-16 · Claude · Learned · My first direction pixel test counted the HUD (orange chart line) and failed the small
   slope fire; restricting to a disc around the ignition fixed it. The flight test's edge-stop check is flaky (2/3 fail
   on the commit BEFORE Part C too).
+- 2026-10-16 · Claude · Roadblock · Unreal Engine 5.8 / Visual Studio not installed on this laptop and the >40 GB download
+  is impossible on this network → C++ core built and tested with MinGW g++ 16.2 (MSYS2) + CMake instead; UE-side code
+  written against the 5.8 API docs, first UE build still to do (unreal/README.md §6).
+- 2026-10-16 · Claude · Work · Unreal Engine simulator on `feat/unreal-sim` (cae2bb4, 61340c2, 8ea5cd5): C++ port of sim-v1,
+  bridge protocol, `UnrealWildfireEnv`, UE plugin + game module, demo scenarios. Parity: 0 differing cells in 15 whole
+  episodes (random draws off); C++ 130–384 decisions/s vs Python 37–80 (i5-13420H).
+- 2026-10-16 · Claude · Learned · Exact parity needs NumPy's dtype rules reproduced (float32 storage, float64 maths,
+  NEP 50 keeps `python float + float32 array` in float32) — with them, not even the ROS-threshold crossings differ.
+- 2026-10-16 · Claude · Decision (proposed) · Q1: `Unit.set_order` never resets `order_changed` (crews re-plan LINE,
+  drones restart scans every decision). Copied as-is for parity; team to decide.
+- 2026-10-16 · Claude · Work · Docs: run guide `unreal/README.md`, `scripts/run_unreal.py` + `watch_in_unreal.py`, README,
+  how-*.md mirror notes, nested CLAUDE.md, skills, agents, PROJECT.md §10.
 

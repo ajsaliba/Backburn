@@ -12,10 +12,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
-from src.env.wildfire_env import WildfireEnv
-from src.ue_bridge.setup import export_setup
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from src.env.wildfire_env import WildfireEnv  # noqa: E402
+from src.ue_bridge.setup import export_setup  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "unreal" / "WildfireSim" / "Content" / "Scenarios"

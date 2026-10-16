@@ -50,3 +50,4 @@ unreal/WildfireSim/Plugins/*/Binaries/
 unreal/WildfireSim/Plugins/*/Intermediate/
 unreal/WildfireSim/*.sln
 unreal/WildfireSim/.vs/
+unreal/Packaged/

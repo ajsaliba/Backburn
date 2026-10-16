@@ -104,6 +104,14 @@ and slope factors predict (`tests/test_realism.py`, `web/tests/direction.spec.ts
 ## Assumptions
 All numbers with sources/confidence: [`knowledge/assumptions.md`](knowledge/assumptions.md).
 
+## C++ / Unreal Engine mirror
+
+The same fire physics also exists in C++ for the Unreal Engine 5.8 simulator: `WfFirePhysics.cpp` (Rothermel, ROS table, directional ROS, moisture, slope) and `WfFireGrid.cpp` (spread, burn-out, water, spotting)` (under `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core`).
+It is a line-for-line port and `tests/test_ue_core.py` checks that whole episodes match the Python version cell by
+cell. **A change here must be made there too** (then `uv run python scripts/build_ue_core.py --test` and
+`uv run pytest tests/test_ue_core.py -q`). How it works: [`how-unreal-works.md`](how-unreal-works.md); how to run
+it in Unreal: [`../unreal/README.md`](../unreal/README.md).
+
 ## Questions the instructor may ask
 1. *Why not a deterministic front-tracking model?* The spec asks for a stochastic CA; randomness gives the
    commander uncertainty to plan under, and every operational CA (Cell2Fire, Alexandridis) does this.

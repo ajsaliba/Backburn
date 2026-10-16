@@ -332,6 +332,7 @@ Why: with the first draft (`V_norm` undefined, then set to 10 in code), a do-not
 | Tracking | TensorBoard | Free, local |
 | API server | **FastAPI + WebSocket** (uvicorn), localhost | Serves maps, episodes, live runs |
 | Frontend | **React + TypeScript + Tailwind CSS (Vite)** · **Three.js via React Three Fiber + drei** · uPlot for live charts | Team decision 2026-10-13. Keep per-frame sim data in refs (`useFrame`), not React state, so rendering never lags; instanced meshes for trees |
+| Unreal Engine view / simulator | **Unreal Engine 5.8** project `unreal/WildfireSim` (plugin `WildfireCore`); the sim-v1 physics ported to pure C++ and kept identical to Python by `tests/test_ue_core.py`; Python drives it via `src/ue_bridge` (TCP 127.0.0.1:7777 or headless C++ core). Run: `unreal/README.md` | User request 2026-10-16 (D21–D25); optional, the Python env stays the training reference |
 | Storage | **Files, no database** | `.npz` maps, gzipped JSON episodes, SB3 `.zip` models, YAML configs |
 | Security | None needed: localhost only, no users, no login | Don't overengineer |
 

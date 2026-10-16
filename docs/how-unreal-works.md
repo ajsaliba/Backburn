@@ -16,9 +16,28 @@ Unreal** (`unreal/core_build`) so that `pytest` can prove, cell by cell, that it
 the Python one. Python can drive either copy through one bridge protocol, so PPO can train or be watched
 in Unreal with no change to the agent code.
 
+## 1b. How to run it (short version — full guide in [`unreal/README.md`](../unreal/README.md))
+
+One-time install (Windows): **Unreal Engine 5.8** from the Epic Games Launcher, and **Visual Studio 2022 17.14+**
+(or 2026) with the "Game development with C++" workload and a Windows SDK ≥ 10.0.22621.
+
+| I want to… | Command |
+|---|---|
+| check which Unreal install will be used | `uv run python scripts/run_unreal.py where` |
+| compile the project | `uv run python scripts/run_unreal.py build` |
+| watch the baselines fight the demo fires | `uv run python scripts/run_unreal.py game --windowed` |
+| drive Unreal from Python (baseline, eval, trained agent) | `uv run python scripts/run_unreal.py game --bridge`, then `uv run python scripts/watch_in_unreal.py` (or `UnrealWildfireEnv(transport="tcp")` in your own code) |
+| open it in the editor | `uv run python scripts/run_unreal.py editor` → **Play** |
+| make a standalone `.exe` | `uv run python scripts/run_unreal.py package` |
+| new demo scenarios after a config change | `uv run python scripts/export_ue_scenarios.py --seeds 0 1 2` |
+| the same simulator without Unreal | `uv run python scripts/build_ue_core.py --test` · `UnrealWildfireEnv(transport="headless")` |
+
+In-game keys: W/A/S/D pan · Q/E turn · R/F tilt · wheel zoom · T top view · Space pause · +/- speed · N next ·
+B restart · P switch demo policy.
+
 ## 2. The layers
 
-```
+```text
  Python (unchanged)                         C++  (unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore)
  ─────────────────────────                  ─────────────────────────────────────────────────────────────────
  src/env/scenario.py  tiles, splits,        Private/Core/   ← pure C++17, no Unreal types, no exceptions/RTTI

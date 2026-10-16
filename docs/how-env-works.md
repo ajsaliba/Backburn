@@ -57,8 +57,20 @@ value 48,504. These are *baselines*, not results — RL numbers must always be r
 `scripts/benchmark.py`: ≈ 89 decisions/s (≈ 445 sim-minutes/s) for the full env on one core, i.e. one
 6-hour episode in ~0.8 s. With 12 `SubprocVecEnv` workers, 1 M decisions ≈ 20–30 min.
 
+**Running on the C++ core / in Unreal:** `src.ue_bridge.UnrealWildfireEnv` has the same API, spaces, masks and
+info; it samples the scenario with this env and runs every step in the C++ simulator (`transport="headless"`)
+or in the Unreal game (`transport="tcp"`). C++ core speed 130–384 decisions/s (i5-13420H, 2026-10-16).
+
 ## Mock env — `mock_env.py`
 Same spaces, no physics, for Person B to build evaluation/server code against (§11 "mocks on day 1").
+
+## C++ / Unreal Engine mirror
+
+The same environment step loop also exists in C++ for the Unreal Engine 5.8 simulator: `WfEnv.cpp` (step, observation, masks, reward, recorder), `WfRouting.cpp` (threat map) and `WfProtocol.cpp` (bridge)` (under `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core`).
+It is a line-for-line port and `tests/test_ue_core.py` checks that whole episodes match the Python version cell by
+cell. **A change here must be made there too** (then `uv run python scripts/build_ue_core.py --test` and
+`uv run pytest tests/test_ue_core.py -q`). How it works: [`how-unreal-works.md`](how-unreal-works.md); how to run
+it in Unreal: [`../unreal/README.md`](../unreal/README.md).
 
 ## Questions the instructor may ask
 1. *Is it an MDP?* v1: the obs contains the full fire state, unit states and the time; the remaining hidden

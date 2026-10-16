@@ -35,3 +35,6 @@ Rules
   The fix (REFUELING status) changes the obs one-hot → contract v2 (`/contract-change`), planned with B1.
 - Realism numbers for the env (difficulty, edge contact, first drop/crew times): `/realism-audit`.
 - Gymnasium compliance: `tests/test_env.py::test_gymnasium_checker` runs `gymnasium.utils.env_checker`.
+- C++ mirror for Unreal: `WfEnv.cpp`, `WfUnits.cpp`, `WfRouting.cpp`, `WfProtocol.cpp` in
+  `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core` — port every behaviour change, then `uv run pytest tests/test_ue_core.py -q`.
+  Same env on the C++ core / in Unreal: `src.ue_bridge.UnrealWildfireEnv` (`unreal/README.md`).

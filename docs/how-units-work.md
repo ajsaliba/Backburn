@@ -65,6 +65,14 @@ Flies at night (thermal).
 ## Masks (in the env)
 Helicopters at night → only HOLD. Caught crews → only RETREAT. Disabled drones → only RETURN.
 
+## C++ / Unreal Engine mirror
+
+The same unit scripts also exists in C++ for the Unreal Engine 5.8 simulator: `WfUnits.cpp` (helicopter, crew, drone) and `WfRouting.cpp` (truck routing)` (under `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core`).
+It is a line-for-line port and `tests/test_ue_core.py` checks that whole episodes match the Python version cell by
+cell. **A change here must be made there too** (then `uv run python scripts/build_ue_core.py --test` and
+`uv run pytest tests/test_ue_core.py -q`). How it works: [`how-unreal-works.md`](how-unreal-works.md); how to run
+it in Unreal: [`../unreal/README.md`](../unreal/README.md).
+
 ## Questions the instructor may ask
 1. *Why scripts and not learning per unit?* Hierarchical control: the commander learns allocation; scripts make
    each order debuggable and keep the action space at 64 × modes per unit.

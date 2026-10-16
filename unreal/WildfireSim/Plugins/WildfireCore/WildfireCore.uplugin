@@ -1,0 +1,24 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Wildfire Core",
+	"Description": "Contract-v1 wildfire simulator (Rothermel spread, crown proxy, spotting, unit scripts, Gymnasium-style env) with a TCP bridge to Python and a terrain/fire/unit view.",
+	"Category": "Simulation",
+	"CreatedBy": "COE550 wildfire team",
+	"CanContainContent": false,
+	"IsBetaVersion": true,
+	"Modules": [
+		{
+			"Name": "WildfireCore",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "ProceduralMeshComponent",
+			"Enabled": true
+		}
+	]
+}

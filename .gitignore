@@ -39,3 +39,14 @@ data/maps/bank_*/
 .playwright-mcp/
 web/test-results/
 web/playwright-report/
+
+# Unreal Engine (unreal/WildfireSim) + standalone core build
+unreal/core_build/build/
+unreal/WildfireSim/Binaries/
+unreal/WildfireSim/Intermediate/
+unreal/WildfireSim/Saved/
+unreal/WildfireSim/DerivedDataCache/
+unreal/WildfireSim/Plugins/*/Binaries/
+unreal/WildfireSim/Plugins/*/Intermediate/
+unreal/WildfireSim/*.sln
+unreal/WildfireSim/.vs/

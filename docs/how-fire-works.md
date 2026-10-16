@@ -106,7 +106,7 @@ All numbers with sources/confidence: [`knowledge/assumptions.md`](knowledge/assu
 
 ## C++ / Unreal Engine mirror
 
-The same fire physics also exists in C++ for the Unreal Engine 5.8 simulator: `WfFirePhysics.cpp` (Rothermel, ROS table, directional ROS, moisture, slope) and `WfFireGrid.cpp` (spread, burn-out, water, spotting)` (under `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core`).
+The same fire physics also exists in C++ for the Unreal Engine 5.8 simulator: `WfFirePhysics.cpp` (Rothermel, ROS table, directional ROS, moisture, slope) and `WfFireGrid.cpp` (spread, burn-out, water, spotting) (under `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core`).
 It is a line-for-line port and `tests/test_ue_core.py` checks that whole episodes match the Python version cell by
 cell. **A change here must be made there too** (then `uv run python scripts/build_ue_core.py --test` and
 `uv run pytest tests/test_ue_core.py -q`). How it works: [`how-unreal-works.md`](how-unreal-works.md); how to run

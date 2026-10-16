@@ -67,7 +67,7 @@ Helicopters at night → only HOLD. Caught crews → only RETREAT. Disabled dron
 
 ## C++ / Unreal Engine mirror
 
-The same unit scripts also exists in C++ for the Unreal Engine 5.8 simulator: `WfUnits.cpp` (helicopter, crew, drone) and `WfRouting.cpp` (truck routing)` (under `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core`).
+The same unit scripts also exists in C++ for the Unreal Engine 5.8 simulator: `WfUnits.cpp` (helicopter, crew, drone) and `WfRouting.cpp` (truck routing) (under `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core`).
 It is a line-for-line port and `tests/test_ue_core.py` checks that whole episodes match the Python version cell by
 cell. **A change here must be made there too** (then `uv run python scripts/build_ue_core.py --test` and
 `uv run pytest tests/test_ue_core.py -q`). How it works: [`how-unreal-works.md`](how-unreal-works.md); how to run

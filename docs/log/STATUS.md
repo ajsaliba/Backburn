@@ -4,7 +4,7 @@
 **Brief:** `docs/audit/REALISM_BRIEF.md` · Part A done, Part C partly done, **Part B waiting for Charbel's OK**
 **Tests:** 128 Python pass + 1 skipped (`uv run pytest -q`) · ruff clean · viewer typecheck/build ok · browser tests 4/5 + 1 known flake.
 
-## Unreal Engine 5.8 simulator (2026-10-16, branch `feat/unreal-sim`, off main, not pushed)
+## Unreal Engine 5.8 simulator (2026-10-16, branch `feat/unreal-sim`, merged into main and pushed)
 - [x] sim-v1 physics + units + env ported to pure C++ (`unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core`)
 - [x] standalone build + self-tests (`scripts/build_ue_core.py --test`, 56 checks) · Python bridge `src/ue_bridge`
 - [x] parity: `tests/test_ue_core.py` 13 pass — whole episodes identical cell by cell with spotting/aim/forecast noise off

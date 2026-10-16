@@ -15,6 +15,7 @@ Read the one note you need; don't read everything.
 | [`../how-eval-works.md`](../how-eval-works.md) | baselines 1–3, the evaluation harness (frozen sets, bootstrap CIs, paired differences), run folders, worker pools, benchmarks |
 | [`../how-viewer-works.md`](../how-viewer-works.md) | the 2.5D React Three Fiber viewer (with screenshots) |
 | [`../how-unreal-works.md`](../how-unreal-works.md) | the Unreal Engine 5.8 simulator: C++ port of the physics, bridge to Python, parity tests, what Unreal shows |
+| [`../unreal-setup-guide.md`](../unreal-setup-guide.md) | step by step from a clean Windows PC: installs (VS, UE 5.8, uv, CMake), source layout, first build, launching, troubleshooting |
 | [`../audit/2026-10-16-realism.md`](../audit/2026-10-16-realism.md) | is the simulator realistic and learnable? direction check, unburned islands, difficulty, units, scale (`src/eval/realism.py`, `scripts/realism_audit.py`) |
 
 ## Module dependency graph

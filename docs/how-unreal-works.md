@@ -1,7 +1,8 @@
 # How the Unreal Engine simulator works
 
 > Branch `feat/unreal-sim` · written 2026-10-16 · Unreal Engine **5.8** · contract **v1** · physics **sim-v1**
-> Practical setup and run steps: [`unreal/README.md`](../unreal/README.md). Spec: `PROJECT.md` §5. Python originals:
+> Practical setup and run steps: [`unreal/README.md`](../unreal/README.md) · from a clean PC, step by step:
+> [`unreal-setup-guide.md`](unreal-setup-guide.md). Spec: `PROJECT.md` §5. Python originals:
 > [`how-fire-works.md`](how-fire-works.md), [`how-units-work.md`](how-units-work.md), [`how-env-works.md`](how-env-works.md).
 
 ## 1. What it is, in one paragraph

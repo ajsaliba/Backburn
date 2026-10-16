@@ -151,6 +151,18 @@ drops and crews caught as ticks, hover for the time) and the playback speed. A *
 the longest round length (5 m … 5 km) that fits in ~110 px at the point the camera looks at. Deep links for demos:
 `?run=<id>&t=<min>&paused=1&view=fire|helibase|reservoir|top&follow=heli_1` (`top` = straight down, north up).
 
+## Screenshots (main @ 1852edc, 2026-10-16, RTX 3050 laptop GPU, quality High)
+Taken with `node scripts/docs-shots.mjs` (the deep links are listed in that script; the FPS overlay is hidden).
+
+| | |
+|---|---|
+| ![Overview: nearest-flames on bank_28 at T+2:30](figures/screens/viewer-overview.jpg) | ![Fire close-up: burned ground, smouldering cells around village houses](figures/screens/viewer-fire.jpg) |
+| **Overview** — `bank_28`, nearest-flames, seed 7, T+2:30: burned area, flaming front, crew label, staging area, scale bar, side panel | **Fire close-up** (`view=fire`) — burned and smouldering cells ring the houses (finding for B8 in the realism audit) |
+| ![Helibase at T+0:40](figures/screens/viewer-helibase.jpg) | ![Following helicopter 1 to a drop](figures/screens/viewer-follow-heli.jpg) |
+| **Helibase** (`view=helibase`) — pads, hangar and fuel tanks at true size | **Follow** (`follow=heli_1`) — helicopter flying a DROP order to sector 35, with its ground marker |
+| ![Top-down view of Chouf at T+3:20](figures/screens/viewer-top.jpg) | ![Do-nothing baseline on bank_28 at T+5:00](figures/screens/viewer-do-nothing.jpg) |
+| **Top view** (`view=top`, north up) — Chouf, nearest-flames, seed 3: the fire runs NW with the SE wind | **Do-nothing** on the same scenario as the overview, T+5:00, for comparison |
+
 ## Frames come from a FrameSource (V9)
 `Director.tsx` only needs `length`, `complete` and `seek()` (`lib/frameSource.ts`). Today the source is a `Replay`
 (a whole recorded file). A live source for the W4 live mode will append frames from the WebSocket (§10.1) and keep
@@ -184,7 +196,8 @@ npm --prefix web run build      # static site in web/dist (deployable to Netlify
 New episodes: `uv run python scripts/make_sample_episode.py --policy nearest --seed 8 --tile chouf_01`.
 Browser tests: `cd web && npx playwright test` (add `PW_CHANNEL=chrome` to use the installed Google Chrome when
 Playwright's own Chromium is missing). Screenshots of any deep link: `node scripts/quick-shot.mjs <dir> "name=query"`
-(with `npm run preview -- --port 4173` running); the 5-view before/after report: `node scripts/viewer-report.mjs <label>`.
+(with `npm run preview -- --port 4173` running); the documentation screenshots: `node scripts/docs-shots.mjs`;
+the 5-view before/after report: `node scripts/viewer-report.mjs <label>`.
 
 ## Next steps (owner: Person B)
 Open from VIEWER_BRIEF: V4 ground (10 m WorldCover blend, detail textures, seam), V6 villages (Poisson-disk houses),
@@ -195,7 +208,3 @@ on the commit before Part C (camera still moving 300–2,700 m between the last 
 P1 live mode via the FastAPI WebSocket (§10.1) — `lib/data.ts` already uses the same shapes as the API ·
 side-by-side RL vs baseline (two `Replay`s, one playhead) · P2 threat-map overlay (record channel 9),
 wind particles, Sentinel-2 texture as the terrain `map`.
-
-Deep links: `?run=<id>&t=<minute>&paused=1&view=fire` (e.g. `?run=chouf_01_r42c82k0f_nearest_s8&t=150&view=fire`).
-
-![Viewer](figures/viewer_chouf_s8.png)

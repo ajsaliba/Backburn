@@ -1,68 +1,210 @@
 # How the environment works (`src/env/`)
 
-**Purpose.** Wrap fire + map + units into a standard Gymnasium environment that MaskablePPO, the baselines
-and the DP/Q-learning code all use the same way.
+**Purpose.** Wrap fire + map + units into one standard Gymnasium environment (`WildfireEnv`) that MaskablePPO,
+the baselines and the evaluation harness all call the same way: `reset → (step, action_masks)* → done`.
 
-## One episode
 ```
-reset(seed) ─► scenario.py: pick a training tile → ignition (burnable, boosted near villages/farms)
-               → crop 128×128 window centred on it → variation (rot/flip, wind rotated) → wind, moisture,
-               start hour, dispatch delay (15–30 min), dip-site distance
-            ─► FireGrid + ROS field · staging point 1.5 km upwind · helibase 12 km off-map ·
-               dip sites (sea/reservoir in window, else off-map 5–15 km) · water points · 6 unit scripts
-step(action) = 5 × physics minute:
-      weather update (daily moisture cycle, wind shift) → units.tick → fire.step → crews caught? →
-      value lost (cells that became BURNED) → frame for the recorder
-   ─► threat map (Dijkstra arrival times) ─► reward ─► obs {grid, vec} ─► masks
-terminated = no burning cell (+5) · truncated = 360 min (cells still burning are counted as lost)
+configs/*.yaml ─► load_config ─► WildfireEnv(split, map_source, record)
+                                    │
+reset(seed, options) ───────────────┤ options["spec"]  → scenario_from_spec  (frozen test/val entry, nothing sampled)
+                                    │ else             → sample_scenario     (training: tile, ignition, weather, bases)
+                                    ▼
+                         _setup_world: FireGrid + ROS field · staging · helibase · station · dip sites · water points
+                                       · 6 unit scripts waiting at their bases · threat map · static obs channels
+step(action) ─► orders (masked → default mode) ─► 5 × _physics_minute ─► truncation check
+                                                     │  weather → units.tick → fire.step → crews caught?
+                                                     │  → value lost → delayed ignitions → belief → frame
+               ─► threat map ─► forecast ─► reward ─► obs {grid, vec} + info      (masks: env.action_masks())
 ```
 
-## Observation (contract §5.5) — `observation.py`
-`grid` float32[14,128,128], each channel ~0–1 (see the contract for order). `vec` float32[85] =
-13 global fields + 12 per unit slot × 6 slots. The spec said "~40"; the per-slot list it gives needs 12
-numbers per slot, so 85 is the faithful size (implementation decision D9).
-Positions in `vec` are fractions of the 3,840 m map; off-map units (helibase, far dip site) go outside 0–1
-(clipped to −2…3).
+## 1. One step = one decision = 5 physics minutes — `wildfire_env.py`
+1. **Orders.** For each unit slot read `(sector, mode)` from the flat action (`action[2·slot]`, `action[2·slot+1]`).
+   If the mode is masked (a baseline may send one anyway), the unit's `default_mode()` is used instead.
+2. **Five physics minutes** (`DECISION_EVERY_MIN = 5`), each one:
+   - `_update_conditions`: the moisture class follows the daily cycle, and a scheduled wind shift may fire.
+     The 8-direction ROS field is rebuilt **only when** one of them changes (it is the expensive part).
+   - every unit `tick(ctx, 1 min)` (moves, drops, sprays, cuts line, refills);
+   - `fire.step(1 min)`; spot fires become `spot` events;
+   - `check_caught` for each crew → `crews_caught += 1`;
+   - `value_lost += Σ value of cells that became BURNED this minute` (a cell put out by water is not lost);
+   - `t += 1`; a delayed ignition (second/third fire of a scenario) is lit when `t == t0`;
+   - belief update (v2 only) and, if recording, one frame.
+   The loop stops early if no cell is burning **and** no ignition is still pending.
+3. **End flags.** `terminated` = fire out (no BURNING cell, no pending ignition). `truncated` = `not terminated and
+   t ≥ 360`. On truncation the still-burning cells are stored as `burning_at_cutoff_ha` / `value_at_risk_at_cutoff`
+   (evaluation only, decision D10); they enter the reward only if `count_burning_at_truncation: true` (it is false).
+4. Threat map, noisy forecast, reward, observation, info.
 
-## Threat map — `threat.py`
-Earliest arrival time of the fire at every cell = shortest path where crossing to a neighbour costs
-`d / ROS` minutes (+ remaining wet time). Solved with `scipy.sparse.csgraph.dijkstra` from all burning
-cells at once; `threat = 1 − minutes / 360`. Units (helicopter targeting) and the commander both use it.
+*Why truncation and not termination at 6 h:* SB3 then bootstraps from the critic, so the agent still pays for the
+losses an unfinished fire will cause. This is only valid if the agent cannot see how much episode time is left
+(Pardo et al. 2018): the observation has time of day but **no episode clock**
+(`test_observation_has_no_episode_clock`). `test_six_hour_limit_reaches_sb3_as_a_truncation` checks that SB3's
+`DummyVecEnv` receives `info["TimeLimit.truncated"] = True` after exactly 72 decisions.
 
-## Reward — `reward.py`
-`r = −(Δvalue_lost + 5000·Δcrews_caught + 1·Δflight_min − 500·[fire out]) / 1000` (single divisor, all in value units, §5.6); the per-term breakdown is in
-`info["reward_terms"]`. Value is counted when a cell becomes BURNED (a cell put out by water is not lost).
+## 2. Scenario sampling — `scenario.py` (`PROJECT.md` §5.7)
+Everything is drawn from the episode's `np_random`, so a seed reproduces the episode (`test_same_seed_gives_identical_episode`).
 
-## Masks — `WildfireEnv.action_masks()`
-Flat boolean vector over all MultiDiscrete choices (`sum(nvec)` = 406), the format of sb3-contrib
-MaskablePPO. Sectors are always allowed; modes: helicopters at night → HOLD only; caught crews →
-RETREAT only; disabled drones → RETURN only. A masked action sent anyway (e.g. by a baseline) falls back
-to the unit's stand-down mode.
+| Step | What the code does | Numbers (`configs/`) |
+|---|---|---|
+| Tile | uniform over the env's split (`load_tiles`); split comes from `tiles.yaml`/`tile_bank.yaml`, not `meta.json` | procedural tiles if none are built |
+| Fuel | `refresh_fuel` rebuilds fuel from land cover at load time, so adding a fuel model never shifts stored indices | – |
+| Ignition | burnable cell × fire-history density, ×4 within 1 km of a cell with value ≥ 20, ×0.25 *on* such a cell ("next to, not inside"); must be ≥ 64 cells from the tile edge | `near_value_boost 4.0` 🔴 |
+| Window | 128×128 crop centred on the ignition → ignition at cell (64, 64) | contract |
+| Variation | training only: rot90 × flip + fuel/canopy/terrain noise; the ignition and the wind bearing turn with the map | `variation.*` 🔴 |
+| Extra fires | `n_fires − 1` more, ≥ 20 cells (Chebyshev) from the others | `n_fires: 1` in v1 |
+| Wind | 20 %: hot dry easterly 8–12 m/s, 90° ± 20°, forces `very_dry`; else 2–12 m/s, 60 % from 250° ± 30°, 40 % from 90° ± 35° | 🔴 |
+| Moisture | very dry / dry / moderate = 0.3 / 0.4 / 0.3 | 🔴 |
+| Start hour | `sample_start_hour`: 75 % uniform in 08:00–18:00, 25 % uniform in 18:00–08:00 (wraps midnight) | `day_prob 0.75` 🔴 |
+| Alarm | integer minutes from ignition until dispatch; counted once | `alarm_delay_min [10, 20]` 🔴 |
+| Turnout | per slot, integer minutes after the alarm | heli `[5, 10]` · crew `[5, 10]` 🔴 |
+| Helibase | off-map, 8–25 km from the window centre, random bearing | 🔴 |
+| Station | centre of the nearest built-up cluster ≥ 6 cells in the 256² tile; none → off-map 5 km away | 🔴 |
+| Dip sites | real sea/reservoir cells of the window if any (`prefer_real_dip_sites`), else one point 5–15 km away | 🔴 |
 
-## Partial observability (v2) — `scenario.partial_observability: true`
-The commander's fire map (`belief`) only updates where drones flew this decision or within 3 cells of a crew;
-WET/FIREBREAK cells (our own actions) are always known. Channel 13 shows what was seen.
+*Why day-weighted start hours (06bad28, team 2026-10-15):* helicopters are grounded 18:00–06:00, so uniform 0–24 h
+starts gave about half the training episodes without air support. The frozen sets keep their own day/dusk/night mix.
 
-## Recorder — `recorder.py` → viewer
-`WildfireEnv(record=True)` stores one frame per minute in the §10.2 format; `env.save_recording(dir, id)`
-writes `maps/<map_id>.json` (static layers of the window) and `runs/<id>.json.gz`.
-`scripts/make_sample_episode.py` does this for the demo set into `web/public/data/`.
+*Why bases instead of patrols (team 2026-10-14):* in reality nobody is pre-positioned over a fire. Each unit
+waits at its base until `alarm + turnout[slot]`, then travels for real (helicopters straight, trucks along
+`GroundRouter` paths). This replaced the old flat "dispatch delay 15–30 min".
 
-## Baselines 1–3 — `src/baselines/simple.py`
-Same interface as the agent: `policy(obs, mask, fleet, rng) → action`. Do-nothing · random · nearest-flames.
-Snapshot (Chouf, seed 8, very dry/dry, 10.7 m/s): do-nothing 336 ha / value 79,153 · nearest-flames 207 ha /
-value 48,504. These are *baselines*, not results — RL numbers must always be reported next to them.
+**Frozen scenario sets.** `configs/test_set.yaml` and `configs/val_set.yaml` (60 scenarios each) store
+**explicit** scenarios: tile, window centre, ignitions `[row, col, t0]`, start hour, wind, optional wind shift,
+moisture, helibase, station, alarm, per-slot turnout, dip distance, `sim_seed`. Replay with
+`WildfireEnv(split=...).reset(seed=e["sim_seed"], options={"spec": e})`. `scenario_from_spec` samples nothing, so a
+later change to the sampler can never change a frozen set. A train env refuses a test/val tile (`ValueError`).
+
+**Worked example**, `test_damour_test_00` (`configs/test_set.yaml`): start hour 9.45 (decimal = 09:27), wind 4.04 m/s from 96.4°,
+moderate, alarm 18 min, turnout `[7, 10, 10, 6, ...]`, helibase 23.22 km. Heli 1 leaves at 18 + 7 = 25 min and
+flies 23.22 km / 2 km/min ≈ 11.6 min to the window centre (= the ignition), so it is over the fire at
+≈ minute 37, during decision 8. Crew 2 leaves first (18 + 6 = 24 min) but drives a routed path. In `vec`:
+time sin, cos = sin, cos(141.75°) = 0.619, −0.785 · minutes to dark = (18 − 9.45) · 60 / 720 = 0.71 ·
+wind 4.04 / 15 = 0.269, sin, cos(96.4°) = 0.994, −0.111.
+
+**Logistics points** (`_setup_world`): staging = 50 cells (1.5 km) **upwind** of the first ignition, clipped into
+the map and snapped to a drivable cell (crew RETREAT target, drone home). Water points = real ones of the window,
+else one point 3 km further upwind of staging.
+
+## 3. Observation — `observation.py` (contract, `PROJECT.md` §5.5)
+`grid` float32[14, 128, 128], every channel in 0–1:
+
+| # | Channel | How it is computed |
+|---|---|---|
+| 0 / 1 / 3 | burning / burned / firebreak | 0/1 from the cell state |
+| 2 | wet | `wet_left / 30 min` on WET cells |
+| 4 | non-fuel | `~burnable` (static) |
+| 5 | spread potential | `max over 8 directions of ROS / 30 m/min`, clipped, only on UNBURNED/WET cells |
+| 6 | elevation | min–max in the window (static) |
+| 7 | slope | `tan(slope)` clipped to 1 (static) |
+| 8 | value | `log1p(value) / log1p(100)` → village = 1, forest ≈ 0.15 (static) |
+| 9 | threat | see §4 |
+| 10–12 | heli / crew / drone positions | 1 in the unit's cell if on-map and not injured; disabled drones never drawn |
+| 13 | seen mask | all 1 in v1 |
+
+`vec` float32[13 + 12 × 6 = **85**], clipped to [−5, 5]:
+- **13 global:** time sin, cos (`2π·hour/24`) · night flag · minutes to dark / 720 (0 at night, capped 1) · wind
+  speed / 15 · wind-from sin, cos · forecast speed / 15 · forecast sin, cos · moisture one-hot (very_dry, dry, moderate).
+- **12 per slot:** available · x / 3840 · y / 3840 (clipped −2…3, so off-map bases still show) · status one-hot
+  (idle, traveling, working, refilling, grounded) · water fraction · fuel/battery fraction · order sector / 63 · order mode / (n_modes − 1).
+
+The spec only says "VEC_DIM in `src/contract.py`"; 85 is what the per-slot list needs (decision D9).
+The forecast is the wind 1 h ahead (including a scheduled shift) plus noise N(0, 1 m/s), N(0, 15°) 🔴.
+
+## 4. Threat map — `threat.py`
+Earliest arrival time of the fire at every cell, as a shortest path on the 8-neighbour graph:
+
+    edge i→j weight = d_ij / ROS_ij  (+ wet_left_j)     [m / (m/min) = min]      d = 30 m or 42.4 m
+    threat = clip(1 − arrival_min / 360, 0, 1)            (1 = burning now, 0 = not within 6 h)
+
+Only UNBURNED/WET cells can receive fire; firebreak, burned and non-fuel cells cut paths. Solved by
+`scipy.sparse.csgraph.dijkstra` from all burning cells at once with `limit=360`. *Why d/ROS:* it is the mean waiting
+time of the spread rule `p = 1 − exp(−ROS·Δt/d)`. *Perf (c11b2fa):* the edge structure of a 128×128 grid is built
+once and cached (`_grid_graph`); each call only refills the weights. Helicopter targeting and the commander both
+use it. In v2 it is computed from the belief, not the true state.
+
+## 5. Masks — `WildfireEnv.action_masks()`
+Flat boolean vector of length `sum(nvec)` = 6 × 64 + (3+3+4+4+3+3) = **404**, the format sb3-contrib expects.
+Sectors are always allowed. Modes: helicopter at night → HOLD only · injured crew → RETREAT only · drones while
+`drone.enabled: false` (v1) → RETURN only. *Why mask:* the agent never wastes samples learning that a
+night drop does nothing (`test_drop_is_masked_at_night`, `test_drones_are_masked_to_a_single_option_in_v1`).
+
+## 6. Reward — `reward.py` (contract terms, numbers in `configs/reward.yaml`, `PROJECT.md` §5.6)
+
+    r = −( Δvalue_lost + C_crew·Δcrews_caught + c_fly·Δheli_flight_min − B_out·[fire out] ) / V_norm
+
+| Term | Config key | Value | Unit |
+|---|---|---|---|
+| V_norm | `value_norm` | 1,000 | value units (1 = one forest cell) |
+| C_crew | `crew_caught_penalty` | 5,000 | value units per crew (= 50 village cells) |
+| c_fly | `heli_flight_min_cost` | 1 | value units per helicopter airborne minute |
+| B_out | `fire_out_bonus` | 500 | value units, once, when `terminated` |
+
+Δ = change during this decision. `info["reward_terms"]` holds the four terms already divided by V_norm.
+*Why one divisor:* every term is in the same currency, so their ratios are explicit (crew ≫ village 100 > cedar 50
+> farm 20 > forest 1). *Why outcomes only:* a reward for drops or line length would be farmed.
+
+**Worked example** (one decision): 3 forest cells (3 × 1), 1 farm cell (20) and 2 grass cells (2 × 0.3) burn out;
+both helicopters fly the whole 5 min; no crew caught; fire still burning.
+`loss = 3 + 20 + 0.6 + 1·10 = 33.6` → `r = −33.6 / 1000 = −0.0336`
+(terms: value −0.0236, flight −0.010). If instead the last burning cell goes out this decision with 0.5 value lost
+and 10 flight min: `r = −(0.5 + 10 − 500) / 1000 = +0.4895`. A crew caught alone gives −5.0. A do-nothing
+episode sums to about −79 (`PROJECT.md` §5.6).
+
+## 7. Info keys — `_info()`
+Contract: `burned_ha` (BURNING + BURNED cells × 0.09 ha) · `value_lost` (cumulative) · `water_used_L` ·
+`flight_min` (heli airborne, cumulative) · `crew_min` · `fire_out` · `units` (per slot: frame dict + `fuel` +
+`available`). Extra: `crews_caught` · `burning_at_cutoff_ha` · `value_at_risk_at_cutoff` (0 until truncation) ·
+`crown_cells` (cells currently in the crown-fire proxy) · `sim_version` · `t_min` · `reward_terms` (`{}` after reset).
+The extras were added for the realism audit and eval tables (ff79153); they do not change the contract.
+
+## 8. Recorder — `recorder.py` → viewer (`PROJECT.md` §10.2)
+`WildfireEnv(record=True)` keeps an `EpisodeRecorder`; `env.save_recording(dir, run_id)` writes two files:
+- `runs/<run_id>.json.gz`: `{"contract_version": 1, "header", "frames"}`. Header = `map_id, policy, seed,
+  start_hour, config` where `config` holds `sim_version, config_hash, scenario` (the full `Scenario`),
+  `fleet, drones_enabled, crew_routing, bases {helibase, station, staging}`.
+  **One frame per physics minute** (frame 0 at reset): `t`, `fire` = only cells that changed, as
+  `[row·128 + col, "STATE"]` (frame 0 lists the ignitions relative to the static map), `units`, `events`
+  (`drop, spray, firebreak, spot, ignite, caught, wind_shift`), `wind {speed, dir}`,
+  `metrics {burned_ha, value_lost, water_used_L, flight_min, hour}`. Positions in metres from the top-left.
+- `maps/<map_id>.json`: static layers (elevation, landcover, fuel, canopy, value, water_point, dip_site) as flat
+  row-major lists + meta incl. staging, heli_base, ≤ 20 dip sites, ≤ 50 water points.
+*Why sparse diffs:* a 6 h episode is 361 frames; full 128² grids each frame would be tens of MB.
+`test_recorder_frames_rebuild_the_final_state` replays the diffs and compares with the final grid.
+Inspect a run with `uv run --no-sync python scripts/inspect_artifact.py <file>` (do not open it directly).
+
+## 9. Mock env — `mock_env.py`
+`MockWildfireEnv`: same observation/action spaces and the real `decision_reward`, no physics. A fire blob at
+(64, 64) grows randomly (neighbour ignites with p 0.3, burning cell burns out with p 0.2 per decision); values are
+random (0.3 / 1 / 20 / 100); units teleport to their sector centre; masks are all True; `vec` is zeros; `units`
+in info is empty. *Why:* Person B could build evaluation and server code on day 1 (§11 "mocks on day 1").
+`test_mock_env_has_the_same_spaces` keeps it in sync.
+
+## 10. Debug view — `debug_view.py`
+Day-1 fallback viewer (§9): runs one episode with a baseline policy and saves a matplotlib GIF (land cover ×
+hillshade, fire states on top, ▲ heli, ■ crew, ● drone). Also `env.render()` with `render_mode="rgb_array"`.
+
+    uv run python -m src.env.debug_view --policy nearest --seed 3      # → docs/figures/debug_nearest_s3.gif
+
+![nearest-flames, seed 3](figures/debug_nearest_s3.gif)
 
 ## Speed
-`scripts/benchmark.py`: ≈ 89 decisions/s (≈ 445 sim-minutes/s) for the full env on one core, i.e. one
-6-hour episode in ~0.8 s. With 12 `SubprocVecEnv` workers, 1 M decisions ≈ 20–30 min.
+Benchmark 2026-10-15 (i7-13650HX laptop, 60 frozen val scenarios, nearest-flames;
+`docs/audit/2026-10-15-progress-report-2.md`): full env 87.7–95.9 decisions/s single process (budget ≥ 50) ·
+415.5 decisions/s with 10 workers (budget ≥ 300). PPO itself runs at ~98 decisions/s, so learning, not the env,
+is the bottleneck.
 
-## Mock env — `mock_env.py`
-Same spaces, no physics, for Person B to build evaluation/server code against (§11 "mocks on day 1").
+## Assumptions
+All flagged numbers, sources and confidence: [`knowledge/assumptions.md`](knowledge/assumptions.md)
+(section "Scenario and reward"). In this module: every row marked 🔴 above, plus night 18:00–06:00 🟡.
 
 ## Questions the instructor may ask
-1. *Is it an MDP?* v1: the obs contains the full fire state, unit states and the time; the remaining hidden
-   state (RNG, exact sub-cell positions) makes it a near-MDP. v2 with drones is explicitly a POMDP.
-2. *Why is the decision every 5 minutes, not every minute?* Temporally extended actions (options): units keep
-   executing the order; fewer decisions → easier credit assignment (γ = 0.99 per decision ≈ 8 h horizon).
-3. *Can the agent farm reward?* Only outcome terms exist; no reward for drops or line length.
+1. *Is it an MDP?* v1 observes the full fire state, unit states, weather and time of day; the hidden remainder
+   (RNG state, sub-cell positions, the true future wind) makes it near-Markov. v2 (`partial_observability: true`:
+   fire known only under drones and within 3 cells of crews) is explicitly a POMDP.
+2. *Why decide every 5 min, not every minute?* Orders are temporally extended (units keep executing them), so there
+   are 72 decisions instead of 360 → easier credit assignment; γ = 0.99 per decision ≈ an 8 h horizon.
+3. *Why is the 6 h limit `truncated`, and can the agent exploit it?* `terminated` would tell PPO that losses after
+   the cutoff are free. The agent cannot see elapsed episode time, so bootstrapping is valid (tested).
+4. *Can the agent farm reward?* No activity terms exist; only losses, flight cost, crew safety and the fire-out bonus.
+5. *How do you avoid overfitting to maps and weather?* Random tile, rotation/flip with the wind turned to match,
+   fuel/terrain noise, wide weather draws; tested on held-out tiles in frozen explicit sets never used in training.

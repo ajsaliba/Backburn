@@ -94,6 +94,8 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 | `configs/` | `fire.yaml` `units.yaml` `scenario.yaml` `reward.yaml` `tiles.yaml` |
 | `scripts/` | benchmark, sample episode, contract sync check, artifact inspector, realism audit |
 | `web/` | Vite + React + TS + Tailwind + R3F viewer (see `web/CLAUDE.md`) |
+| `unreal/` | Unreal Engine 5.8 project + plugin `WildfireCore`; physics C++ in `.../Private/Core` (mirror of `src/fire`, `src/units`, `src/env` — keep in sync, `tests/test_ue_core.py`); see `unreal/README.md`, `docs/how-unreal-works.md` |
+| `src/ue_bridge/` | `UnrealWildfireEnv`: Gymnasium env running on the C++ core (headless subprocess) or Unreal (TCP); `setup.py` exports an episode |
 
 ## Claude tooling in this repo (use it — it saves tokens)
 - **Skills** (`.claude/skills/`, load on demand): `/session-ritual` `/env-dev` `/fire-physics` `/map-tiles`

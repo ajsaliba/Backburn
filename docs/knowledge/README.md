@@ -9,10 +9,11 @@ Read the one note you need; don't read everything.
 | [`assumptions.md`](assumptions.md) | you need a number's value, source and confidence (🔴/🟡), or you add one |
 | [`implementation-decisions.md`](implementation-decisions.md) | you wonder *why* the code does X where the spec was silent or ambiguous |
 | [`../how-fire-works.md`](../how-fire-works.md) | Rothermel, moisture, directional spread, spotting, wet/firebreak cells |
-| [`../how-maps-work.md`](../how-maps-work.md) | DEM + WorldCover → tiles, synthetic maps, map variation, train/test split |
+| [`../how-maps-work.md`](../how-maps-work.md) | DEM + WorldCover → tiles, the 60-tile Lebanon bank, synthetic maps, map variation, geographic hold-out, frozen test/val sets |
 | [`../how-units-work.md`](../how-units-work.md) | helicopter / crew / drone state machines and timing |
 | [`../how-env-works.md`](../how-env-works.md) | `WildfireEnv` step loop, observation, masks, reward, threat map, recorder |
-| [`../how-viewer-works.md`](../how-viewer-works.md) | the 2.5D React Three Fiber viewer |
+| [`../how-eval-works.md`](../how-eval-works.md) | baselines 1–3, the evaluation harness (frozen sets, bootstrap CIs, paired differences), run folders, worker pools, benchmarks |
+| [`../how-viewer-works.md`](../how-viewer-works.md) | the 2.5D React Three Fiber viewer (with screenshots) |
 | [`../audit/2026-10-16-realism.md`](../audit/2026-10-16-realism.md) | is the simulator realistic and learnable? direction check, unburned islands, difficulty, units, scale (`src/eval/realism.py`, `scripts/realism_audit.py`) |
 
 ## Module dependency graph
@@ -22,7 +23,8 @@ configs/*.yaml ─► src/config.py ─┬─► src/fire/      (physics, no kno
 src/contract.py ◄────────────────┼─► src/units/     (scripts; read FireGrid + TileMap, write water/firebreaks)
                                  └─► src/env/       (glues everything, Gymnasium API, recorder → web/)
                                           ▲
-                     src/baselines/ ──────┘ (same action interface as the agent)
+                     src/baselines/ ──────┤ (same action interface as the agent)
+                     src/eval/ ───────────┘ (runs policies on frozen scenario sets → experiments/)
 ```
 Rule of thumb: `fire` never imports `units` or `env`; `units` never imports `env`. That keeps each layer
 testable alone and explainable alone.

@@ -1,0 +1,69 @@
+# Weekly health check of main (and on demand from the Actions tab → "Run workflow"):
+#   1. speed benchmark (scripts/benchmark.py) — catches a change that made the simulator slow
+#   2. baselines 1–3 on the FROZEN VALIDATION set (never the test set) — catches a physics/env change that
+#      silently moved the baseline numbers the RL agent will be compared against
+# Results are written to the run summary and uploaded as an artifact (experiments/<run_id>/ with config,
+# seed and commit, as rule 3 requires). Nothing is committed back.
+#
+# ⚠️ The benchmark runs on a GitHub runner (4 vCPU), NOT on the team laptops: the PROJECT.md §15 budgets are
+# for the laptops, so use these numbers only to spot a trend between weeks, never to claim the budget is met.
+name: Weekly health
+
+on:
+  schedule:
+    - cron: "0 4 * * 1" # Mondays 04:00 UTC (07:00 Beirut)
+  workflow_dispatch:
+    inputs:
+      scenarios:
+        description: "Validation scenarios for baselines + benchmark (max 60)"
+        default: "60"
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTHONUTF8: "1"
+      MPLBACKEND: Agg
+      SCENARIOS: ${{ inputs.scenarios || '60' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - run: uv sync --locked
+
+      - name: Benchmark
+        run: |
+          {
+            echo "## Benchmark — $(date -u +%F), GitHub runner $(nproc) vCPU (not the team laptops)"
+            echo '```'
+            uv run python scripts/benchmark.py --workers "$(nproc)" --scenarios "$SCENARIOS"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Baselines on the validation set
+        run: uv run python -m src.eval.run_set --set val --policies do_nothing random nearest --limit "$SCENARIOS"
+
+      - name: Baseline summary
+        run: |
+          run_dir=$(ls -d experiments/*_eval_val | tail -n 1)
+          {
+            echo "## Baselines on val — $run_dir"
+            echo '```'
+            cat "$run_dir/summary.csv"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "RUN_DIR=$run_dir" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weekly-baselines
+          path: ${{ env.RUN_DIR }}
+          retention-days: 90

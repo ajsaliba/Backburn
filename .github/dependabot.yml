@@ -1,0 +1,14 @@
+# Keeps the versions of the GitHub Actions in .github/workflows up to date (one grouped PR per month).
+# Python (uv.lock) and npm (web/package-lock.json) are deliberately NOT auto-updated: versions are pinned
+# on purpose (CUDA torch, exact viewer deps) and a surprise upgrade before the deadline costs more than it gives.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore(ci)

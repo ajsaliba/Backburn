@@ -1,0 +1,31 @@
+# Area labels for actions/labeler@v5 (.github/workflows/label.yml). Labels are created on first use.
+"area: fire":
+  - changed-files:
+      - any-glob-to-any-file: ["src/fire/**", "configs/fire.yaml"]
+"area: units":
+  - changed-files:
+      - any-glob-to-any-file: ["src/units/**", "configs/units.yaml"]
+"area: env":
+  - changed-files:
+      - any-glob-to-any-file: ["src/env/**", "configs/scenario.yaml", "configs/reward.yaml", "configs/sim.yaml"]
+"area: maps":
+  - changed-files:
+      - any-glob-to-any-file: ["src/mapprep/**", "configs/tiles.yaml", "configs/tile_bank.yaml", "data/maps/**"]
+"area: baselines/eval":
+  - changed-files:
+      - any-glob-to-any-file: ["src/baselines/**", "src/eval/**", "experiments/**"]
+"area: viewer":
+  - changed-files:
+      - any-glob-to-any-file: ["web/**"]
+"area: unreal":
+  - changed-files:
+      - any-glob-to-any-file: ["unreal/**", "src/ue_bridge/**", "scripts/*unreal*.py", "scripts/build_ue_core.py"]
+"contract":
+  - changed-files:
+      - any-glob-to-any-file: ["src/contract.py", "web/src/contract.ts"]
+"docs":
+  - changed-files:
+      - any-glob-to-any-file: ["docs/**", "**/*.md"]
+"ci/tooling":
+  - changed-files:
+      - any-glob-to-any-file: [".github/**", ".claude/**", "pyproject.toml", "uv.lock"]

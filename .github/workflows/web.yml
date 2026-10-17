@@ -1,0 +1,58 @@
+# Viewer CI: type-check and production-build web/ whenever it (or the contract it mirrors) changes.
+# The built static site is uploaded as an artifact: download it from the run page, unzip, and serve it
+# with any static server (`npx serve dist`) — the same bundle we plan to deploy for the demo (PROJECT.md §9).
+#
+# Playwright tests are NOT run: they need the laptop GPU and a visible window (web/playwright.config.ts).
+name: Web viewer
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["web/**", "src/contract.py", ".github/workflows/web.yml"]
+  push:
+    branches: [main]
+    paths: ["web/**", "src/contract.py", ".github/workflows/web.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Typecheck + build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22 # Vite 8 needs Node ≥ 20.19
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # npm ci installs exactly package-lock.json; the Playwright browser download is not needed here.
+      - name: Install dependencies
+        run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build
+        run: npx vite build
+
+      - name: Upload static viewer
+        uses: actions/upload-artifact@v4
+        with:
+          name: viewer-dist
+          path: web/dist
+          retention-days: 14

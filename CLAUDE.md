@@ -92,6 +92,7 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 | `src/baselines/simple.py` | do-nothing, random, nearest-flames (baselines 1–3) |
 | `src/eval/` | `run_set.py` eval harness (frozen sets, CIs) · `realism.py` realism audit probes (`scripts/realism_audit.py`) |
 | `configs/` | `fire.yaml` `units.yaml` `scenario.yaml` `reward.yaml` `tiles.yaml` |
+| `.github/` | GitHub Actions: CI, viewer build, PR team-rule checks (`scripts/ci_pr_checks.py`), weekly health, release (`docs/how-ci-works.md`) |
 | `scripts/` | benchmark, sample episode, contract sync check, artifact inspector, realism audit · Unreal: `build_ue_core.py`, `run_unreal.py` (build/run/package UE), `watch_in_unreal.py`, `export_ue_scenarios.py`, `sync_unreal_project.py` (copy the standalone UE project into `unreal/Wildfire`) |
 | `web/` | Vite + React + TS + Tailwind + R3F viewer (see `web/CLAUDE.md`) |
 | `unreal/Wildfire/` | **standalone** UE 5.8 simulator (fresh C++ build of the spec: `WildfireSim` physics/env/bridge/tests, `Wildfire` view). Working copy lives in `Documents/Unreal Projects/Wildfire` — edit there, then `scripts/sync_unreal_project.py`; see `unreal/Wildfire/README.md` |

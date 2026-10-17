@@ -2,7 +2,8 @@
 
 The contract-v1 wildfire environment (sim-v1 physics) as an Unreal Engine 5.8 project, plus a build of the
 same simulation core that runs **without** Unreal. How it works and how it was verified:
-[`docs/how-unreal-works.md`](../docs/how-unreal-works.md).
+[`docs/how-unreal-works.md`](../docs/how-unreal-works.md). First time on a new PC? Follow the step-by-step
+install + build + launch guide: [`docs/unreal-setup-guide.md`](../docs/unreal-setup-guide.md).
 
 **Quick start (Unreal installed):**
 

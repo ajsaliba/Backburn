@@ -30,9 +30,9 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22 # Vite 8 needs Node ≥ 20.19
           cache: npm
@@ -51,7 +51,7 @@ jobs:
         run: npx vite build
 
       - name: Upload static viewer
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: viewer-dist
           path: web/dist

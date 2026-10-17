@@ -10,9 +10,20 @@
 - [x] parity: `tests/test_ue_core.py` 13 pass — whole episodes identical cell by cell with spotting/aim/forecast noise off
 - [x] UE project: sim actor (terrain, fire, units, Demo + Bridge modes), TCP bridge, game mode, camera, HUD, 3 demo scenarios
 - [x] run helpers `scripts/run_unreal.py` (where/build/editor/game/package) + `scripts/watch_in_unreal.py`; docs everywhere
-- [ ] **first build in Unreal** (no UE/Visual Studio on Antonios's laptop) → checklist `unreal/README.md` §6
+- [x] **first build in Unreal** (2026-10-17, UE 5.8 + VS 2022 17.14): compiles first try, 0 errors / 0 warnings, 14.5 min
+  (only 1 parallel compile: ~0.5 GB free RAM); Demo runs and loops the 3 scenarios, ~22–25 fps, no log errors
+- [x] Unreal visuals fix (branch `fix/unreal-visuals`): scene was washed to white — manual exposure (−2 EV, unbound
+  post-process volume, `-WildfireExposure=`) + vertex colours stored linearly (`bSRGBConversion=false`)
+- [x] Code-only realistic view (D27): trees/bushes/houses that char, flame tongues, smoke, fire light, sun from the
+  simulated hour + moonlight, unit models; ~65 fps at 1600×900 (i7-13650HX / RTX 4050, 2026-10-17)
+- [x] Objects built the VisibleSim way (D28): looks as data in `unreal/WildfireSim/Content/Visuals/objects.json`
+  (4 tree species, maquis, 2 house types, snag/ruin, AB 212 + Bambi bucket, 4×4 engine, quadcopter, fire/wind),
+  one visual class per kind in `Private/View`; `tests/test_ue_visuals.py` (7) · rebuild 2026-10-17: 0 errors / 0 warnings
+- [x] Fine terrain (D29): 4 × 4 vertices per cell, round colour blending, noise-bent boundaries — 30 m "pixels" gone;
+  rebuild 0 errors / 0 warnings, verified in Demo (`docs/figures/screens/unreal_terrain_fine.png`)
+- [ ] README §6 remaining: Bridge check (`watch_in_unreal.py`) · `run_unreal.py package` (check engine content gets cooked)
 - [ ] team: D21–D25 + Q1 (`order_changed` never reset in `src/units/base.py`) in `implementation-decisions.md`
-- Full suite after the change: 141 pass + 1 skip (stable_baselines3 not installed) · contract sync OK.
+- Full suite after the change: 148 pass + 1 skip (stable_baselines3 not installed) · contract sync OK (2026-10-17, incl. 7 catalog tests).
 
 ## REALISM_BRIEF (2026-10-16)
 - [x] **Part A** report `docs/audit/2026-10-16-realism.md` (commits ff79153 code · 249abac report · 1fc6b35 runs):

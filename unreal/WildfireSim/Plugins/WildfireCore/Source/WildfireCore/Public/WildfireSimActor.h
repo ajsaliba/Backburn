@@ -1,8 +1,16 @@
 // AWildfireSimActor — the wildfire simulator inside Unreal Engine.
 //
 // Owns one contract-v1 environment (Private/Core, the same C++ the parity tests check against Python) and
-// draws it: terrain from the 30 m DEM (one quad per cell, coloured by land cover / fire state, hillshaded),
-// the units as simple shapes, and a HUD (AWildfireHUD in the game module) with time, wind, damage and orders.
+// draws it. Simulation and view are kept apart (the split VisibleSim makes between BuildingBlock and GlBlock):
+//   Private/Core          the simulated world (cells, units, wind) - never changed by the view
+//   Private/View          how each kind of thing looks, built from Content/Visuals/objects.json:
+//     UWildfireCellObjects  trees, shrubs, houses on the cells (instanced; swapped for snags / ruins when BURNED)
+//     UWildfireUnitVisual   one per unit; subclasses for the helicopter, the engine and the drone
+//     UWildfireFireVisual   flames, smoke and fire light from the BURNING cells, pushed by the wind
+//   this actor            terrain (30 m DEM, coloured by land cover / fire state), sun from the simulated hour,
+//                         the minute queue, and the one sync step that hands each minute to the visuals.
+// The HUD (AWildfireHUD in the game module) shows time, wind, damage and orders. No binary assets: every object
+// is an assembly of engine shapes at true size, described in the catalog.
 //
 // Two modes:
 //   Demo   — loads episode setups from Content/Scenarios/*.json (written by scripts/export_ue_scenarios.py)
@@ -18,8 +26,13 @@
 #include "WildfireSimActor.generated.h"
 
 class UProceduralMeshComponent;
-class UStaticMeshComponent;
+class UDirectionalLightComponent;
+class USkyLightComponent;
 class UMaterialInterface;
+class UWildfireShapeLibrary;
+class UWildfireCellObjects;
+class UWildfireFireVisual;
+class UWildfireUnitVisual;
 struct FWildfireRuntime;
 
 UENUM(BlueprintType)
@@ -110,15 +123,24 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Wildfire", meta = (ClampMin = "0.1"))
 	float VerticalExaggeration = 1.5f;
 
-	// Visual only: unit shapes are drawn this many metres across so they stay visible over a 3.84 km map.
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Wildfire", meta = (ClampMin = "1.0"))
-	float UnitSizeM = 40.f;
+	// Visual only: file under Content/ describing every object's look (trees, houses, units, fire colours...).
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Wildfire|Look")
+	FString VisualCatalogFile = TEXT("Visuals/objects.json");
+
+	// Visual only: draw units at true size (a 17 m helicopter) instead of the catalog's enlarged display length.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Wildfire|Look")
+	bool bTrueSizeUnits = false;
+
+	// Visual only: the sun follows the simulated local hour (dark at night); off = fixed afternoon sun. Key L.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Wildfire|Look")
+	bool bDayNightCycle = true;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Wildfire|Look")
+	float SunriseHour = 6.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Wildfire|Look")
+	float SunsetHour = 19.5f;
 
 	UPROPERTY(VisibleAnywhere, Category = "Wildfire")
 	TObjectPtr<UProceduralMeshComponent> Terrain;
-
-	UPROPERTY(Transient)
-	TArray<TObjectPtr<UStaticMeshComponent>> UnitMeshes;
 
 	// Controls (keyboard, see AWildfireCameraPawn).
 	void TogglePause();
@@ -126,6 +148,7 @@ public:
 	void NextScenario();
 	void RestartScenario();
 	void TogglePolicy();
+	void ToggleDayNight() { bDayNightCycle = !bDayNightCycle; ShownFrameT = -1; }
 
 	const FWildfireHudData& GetHudData() const { return Hud; }
 	FVector GetMapCenterWorld() const;
@@ -140,10 +163,13 @@ protected:
 private:
 	bool LoadScenario(int32 Index);
 	void DemoAdvance();
+	void LoadVisuals();
 	void BuildWorld();
 	void BuildUnits();
-	void UpdateTerrainColors(bool bForce);
-	void UpdateUnits(float Alpha);
+	void UpdateTerrainColors();
+	void UpdateFire();
+	void UpdateSun(float Hour);
+	void UpdateUnits(float Alpha, float DeltaSeconds);
 	void RefreshHud(float Alpha);
 	float TerrainZ(double XMeters, double YMeters) const;
 
@@ -161,6 +187,22 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInterface> TerrainMaterial;
 
+	// The view (Private/View): shared shapes and materials, objects on the cells, fire, one visual per unit.
 	UPROPERTY(Transient)
-	TObjectPtr<UMaterialInterface> ShapeMaterial;
+	TObjectPtr<UWildfireShapeLibrary> Shapes;
+	UPROPERTY(Transient)
+	TObjectPtr<UWildfireCellObjects> CellObjects;
+	UPROPERTY(Transient)
+	TObjectPtr<UWildfireFireVisual> Fire;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UWildfireUnitVisual>> UnitVisuals;
+	FString VisualError;  // non-empty if the catalog could not be loaded (shown on the HUD)
+
+	// The sun and sky light spawned by the game mode (found at BeginPlay), with their daytime intensities.
+	UPROPERTY(Transient)
+	TObjectPtr<UDirectionalLightComponent> SunLight;
+	UPROPERTY(Transient)
+	TObjectPtr<USkyLightComponent> SkyLight;
+	float SunDayIntensity = 8.f;
+	float SkyDayIntensity = 1.5f;
 };

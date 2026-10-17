@@ -95,3 +95,15 @@ file shown; change it there, never in code.
 | Flaming minutes (viewer mirror) | grass/crop 2 · shrub 8 · forest 20 · village 30 | 🔴 | mirror of `fire.burn_minutes` (`web/src/lib/fireTiming.ts`) |
 | Ash fade | char → grey over 120 min | 🔴 | look only |
 | Assumed dip-site lake | 260 m radius, 14 m basin | 🔴 | look only; position from scenario `dip_distance_km` |
+
+## Unreal view (visual only — `unreal/WildfireSim/Content/Visuals/objects.json`, D28; the physics never sees these)
+| Parameter | Value | Conf. | Source / reasoning |
+|---|---|---|---|
+| Object dimensions | AB 212 17.4 m long, 14.7 m 2-blade rotor, 700 L Bambi on 15 m line · 4×4 engine 6.9 × 2.4 × 3.0 m · quadcopter 0.81 × 0.67 m, 0.53 m props | 🟡 | Bell 212 / Unimog-class / Matrice 300 public specs; matches `configs/units.yaml` (bucket 700 L, tank 1,500 L) |
+| Tree reference sizes | Calabrian pine 12 m · stone pine 12 m · Kermes oak 7 m · Lebanon cedar 20 m (each × its `scale` range) | 🟡/🔴 | typical mature heights; crown shapes simplified |
+| Forest species mix | 4 Calabrian : 2 stone pine : 3 oak : 1 cedar, 4 trees per forest cell | 🔴 | by eye; not tied to the cedar value class |
+| Houses per village cell | 2 (3 flat-roof : 1 tile-roof) | 🔴 | look only |
+| Unit display length | helicopter and engine 40 m, drone 20 m (`-WildfireTrueSize` = 1:1) | 🔴 | visibility over a 3.84 km map (was `UnitSizeM`, D25) |
+| Flame height | forest 22 · shrub 10 · village 9 · grass/crop 4 · other 5 m (× 0.6–1.1, flicker) | 🔴 | look only (the web viewer uses its own values above) |
+| Flame lean | 0.333 per m/s, clamped 0.3–2.5 | 🔴 | look only |
+| Terrain fineness (D29) | 4 × 4 vertices per 30 m cell · boundary bend 0.5 cell · fade σ 0.3 cell · mottle ±7 % | 🔴 | by eye: removes the 30 m "pixels" without changing any cell's colour |

@@ -3,14 +3,23 @@
 #include <deque>
 #include <string>
 
-#include "Components/StaticMeshComponent.h"
-#include "Engine/StaticMesh.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Engine/DirectionalLight.h"
+#include "Engine/SkyLight.h"
+#include "EngineUtils.h"
 #include "HAL/FileManager.h"
 #include "Materials/Material.h"
-#include "Materials/MaterialInstanceDynamic.h"
+#include "Math/RandomStream.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "ProceduralMeshComponent.h"
+#include "View/WildfireCellObjects.h"
+#include "View/WildfireFireVisual.h"
+#include "View/WildfireShapeLibrary.h"
+#include "View/WildfireTerrain.h"
+#include "View/WildfireUnitVisual.h"
+#include "View/WildfireVisualCatalog.h"
 #include "WfEnv.h"
 #include "WfProtocol.h"
 #include "WildfireBridgeServer.h"
@@ -25,16 +34,9 @@ struct FWildfireRuntime
 	bool bEpisodeLoaded = false;
 	bool bDone = false;
 	std::string ScenarioName;
+	FWildfireVisualCatalog Catalog;  // what every object looks like (Content/Visuals/objects.json)
 
-	// Static mesh data (terrain) kept for colour updates.
-	TArray<FVector> Vertices;
-	TArray<FVector> Normals;
-	TArray<FVector2D> UV0;
-	TArray<FLinearColor> Colors;
-	TArray<FProcMeshTangent> Tangents;
-	TArray<float> Shade;  // hillshade per cell
-	TArray<FLinearColor> BaseColor;  // land-cover colour per cell
-	float MinElevation = 0.f;
+	FWildfireTerrain Ground;  // the fine terrain surface (Private/View/WildfireTerrain)
 };
 
 namespace
@@ -43,23 +45,8 @@ constexpr double kCmPerM = 100.0;
 constexpr int32 kN = wf::kMapCells;
 constexpr int32 kMaxQueuedMinutes = 180;  // bridge mode: drop old minutes if Python runs far ahead of the view
 
-FLinearColor LandCoverColor(int32 Code)
-{
-	switch (Code)
-	{
-	case 10: return FLinearColor(0.05f, 0.20f, 0.05f);  // tree
-	case 20: return FLinearColor(0.20f, 0.26f, 0.08f);  // shrub / maquis
-	case 30: return FLinearColor(0.45f, 0.42f, 0.16f);  // grass
-	case 40: return FLinearColor(0.32f, 0.40f, 0.12f);  // crop
-	case 50: return FLinearColor(0.42f, 0.36f, 0.33f);  // built-up (village)
-	case 60: return FLinearColor(0.45f, 0.40f, 0.34f);  // bare
-	case 70: return FLinearColor(0.90f, 0.90f, 0.95f);  // snow
-	case 80: return FLinearColor(0.03f, 0.12f, 0.35f);  // water
-	case 90:
-	case 95: return FLinearColor(0.08f, 0.22f, 0.25f);  // wetland
-	default: return FLinearColor(0.35f, 0.35f, 0.30f);
-	}
-}
+// Views of the simulator's byte arrays (cell states, land cover) for the visual components.
+TArrayView<const uint8> CellView(const std::vector<uint8_t>& V) { return MakeArrayView(V.data(), static_cast<int32>(V.size())); }
 
 FString ModeLabel(wf::UnitType Type, int32 ModeIdx) { return UTF8_TO_TCHAR(wf::ModeName(Type, ModeIdx)); }
 }  // namespace
@@ -83,14 +70,34 @@ void AWildfireSimActor::BeginPlay()
 {
 	Super::BeginPlay();
 	Runtime = new FWildfireRuntime();
-	// Vertex colours show land cover and fire; the engine's debug vertex-colour material displays them.
+	// Vertex colours show land cover and fire; the engine's debug vertex-colour material (lit) displays them.
 	TerrainMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/EngineDebugMaterials/VertexColorMaterial.VertexColorMaterial"));
 	if (TerrainMaterial == nullptr)
 	{
 		UE_LOG(LogWildfire, Warning, TEXT("VertexColorMaterial not found; terrain uses the default material (no colours)"));
 		TerrainMaterial = UMaterial::GetDefaultMaterial(MD_Surface);
 	}
-	ShapeMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+	// The sun and sky light come from the game mode; the day/night cycle moves and dims them.
+	for (TActorIterator<ADirectionalLight> It(GetWorld()); It; ++It)
+	{
+		SunLight = Cast<UDirectionalLightComponent>(It->GetLightComponent());
+		break;
+	}
+	for (TActorIterator<ASkyLight> It(GetWorld()); It; ++It)
+	{
+		SkyLight = It->GetLightComponent();
+		break;
+	}
+	if (SunLight != nullptr)
+	{
+		SunDayIntensity = SunLight->Intensity;
+	}
+	if (SkyLight != nullptr)
+	{
+		SkyDayIntensity = SkyLight->Intensity;
+	}
+
+	LoadVisuals();
 
 	if (Mode == EWildfireRunMode::Bridge)
 	{
@@ -120,6 +127,37 @@ void AWildfireSimActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		Runtime->Server->Stop();
 	}
 	Super::EndPlay(EndPlayReason);
+}
+
+void AWildfireSimActor::LoadVisuals()
+{
+	// The catalog says what every object looks like; the components below build and update them from it.
+	const FString Path = FPaths::Combine(FPaths::ProjectContentDir(), VisualCatalogFile);
+	if (!FWildfireVisualCatalog::LoadFromFile(Path, Runtime->Catalog, VisualError))
+	{
+		UE_LOG(LogWildfire, Error, TEXT("Visual catalog: %s - objects and units are not drawn"), *VisualError);
+		return;
+	}
+	VisualError.Reset();
+	const FWildfireVisualCatalog& Catalog = Runtime->Catalog;
+	// Engine materials with a "Color" parameter: lit opaque (shapes), additive glow (flames), lit translucent (smoke).
+	UMaterialInterface* ShapeMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+	UMaterialInterface* GlowMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/EngineMaterials/EmissiveMeshMaterial.EmissiveMeshMaterial"));
+	UMaterialInterface* SmokeMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/EngineDebugMaterials/M_SimpleTranslucent.M_SimpleTranslucent"));
+	Shapes = NewObject<UWildfireShapeLibrary>(this);
+	Shapes->Init(ShapeMaterial);
+
+	CellObjects = NewObject<UWildfireCellObjects>(this);
+	CellObjects->SetupAttachment(Terrain);
+	CellObjects->RegisterComponent();
+	CellObjects->Init(Catalog, Shapes);
+
+	Fire = NewObject<UWildfireFireVisual>(this);
+	Fire->SetupAttachment(Terrain);
+	Fire->RegisterComponent();
+	FWildfirePartSpec Sphere;
+	Sphere.Shape = TEXT("sphere");
+	Fire->Init(Catalog.Fire, GlowMaterial, SmokeMaterial, Shapes->Mesh(Catalog, Sphere));
 }
 
 // ================================================================ scenarios (demo mode)
@@ -212,14 +250,8 @@ float AWildfireSimActor::GetMapSizeWorld() const { return static_cast<float>(wf:
 
 float AWildfireSimActor::TerrainZ(double XMeters, double YMeters) const
 {
-	if (Runtime == nullptr || !Runtime->Session.Env().Ready())
-	{
-		return 0.f;
-	}
-	const wf::WildfireEnv& Env = Runtime->Session.Env();
-	const int32 Col = FMath::Clamp(static_cast<int32>(FMath::FloorToDouble(XMeters / wf::kCellSizeM)), 0, kN - 1);
-	const int32 Row = FMath::Clamp(static_cast<int32>(FMath::FloorToDouble(YMeters / wf::kCellSizeM)), 0, kN - 1);
-	return (Env.elevation[static_cast<size_t>(Row) * kN + Col] - Runtime->MinElevation) * kCmPerM * VerticalExaggeration;
+	// The drawn surface's own height, so objects sit exactly on it.
+	return Runtime != nullptr ? Runtime->Ground.HeightCm(XMeters, YMeters) : 0.f;
 }
 
 FVector AWildfireSimActor::SimToWorld(double XMeters, double YMeters, double HeightAboveGroundM) const
@@ -242,173 +274,99 @@ void AWildfireSimActor::BuildWorld()
 	PlayClock = 0.f;
 	ShownFrameT = -1;
 
-	R.MinElevation = Env.elevation[0];
-	for (float E : Env.elevation)
+	R.Ground.Build(Terrain, TerrainMaterial, MakeArrayView(Env.elevation.data(), static_cast<int32>(Env.elevation.size())), CellView(Env.landcover),
+	               R.Catalog, VerticalExaggeration);
+	const FWildfireVisualCatalog& Catalog = R.Catalog;
+	if (CellObjects != nullptr)
 	{
-		R.MinElevation = FMath::Min(R.MinElevation, E);
+		CellObjects->Populate(*this, Catalog, CellView(Env.landcover), kN, wf::kCellSizeM);
 	}
-	// Corner heights = mean of the (up to 4) cells touching the corner → a continuous surface.
-	TArray<float> Corner;
-	Corner.SetNumZeroed((kN + 1) * (kN + 1));
-	for (int32 I = 0; I <= kN; ++I)
+	if (Fire != nullptr)
 	{
-		for (int32 J = 0; J <= kN; ++J)
-		{
-			float Sum = 0.f;
-			int32 Count = 0;
-			for (int32 DI = -1; DI <= 0; ++DI)
-			{
-				for (int32 DJ = -1; DJ <= 0; ++DJ)
-				{
-					const int32 Row = I + DI, Col = J + DJ;
-					if (Row >= 0 && Row < kN && Col >= 0 && Col < kN)
-					{
-						Sum += Env.elevation[static_cast<size_t>(Row) * kN + Col];
-						++Count;
-					}
-				}
-			}
-			Corner[I * (kN + 1) + J] = (Sum / Count - R.MinElevation) * kCmPerM * VerticalExaggeration;
-		}
+		Fire->Clear();
 	}
-
-	// One quad per cell (4 own vertices, so every cell has a flat colour).
-	const double Cell = wf::kCellSizeM * kCmPerM;
-	const FVector Sun = FVector(-1.0, -1.0, 1.5).GetSafeNormal();  // light from the north-west, above
-	R.Vertices.Reset();
-	R.Normals.Reset();
-	R.UV0.Reset();
-	R.Tangents.Reset();
-	R.Shade.Reset();
-	R.BaseColor.Reset();
-	TArray<int32> Triangles;
-	Triangles.Reserve(kN * kN * 12);
-	for (int32 Row = 0; Row < kN; ++Row)
-	{
-		for (int32 Col = 0; Col < kN; ++Col)
-		{
-			const FVector P00(Col * Cell, Row * Cell, Corner[Row * (kN + 1) + Col]);
-			const FVector P01((Col + 1) * Cell, Row * Cell, Corner[Row * (kN + 1) + Col + 1]);
-			const FVector P11((Col + 1) * Cell, (Row + 1) * Cell, Corner[(Row + 1) * (kN + 1) + Col + 1]);
-			const FVector P10(Col * Cell, (Row + 1) * Cell, Corner[(Row + 1) * (kN + 1) + Col]);
-			FVector Normal = FVector::CrossProduct(P11 - P00, P01 - P10).GetSafeNormal();
-			if (Normal.Z < 0)
-			{
-				Normal = -Normal;
-			}
-			const int32 Base = R.Vertices.Num();
-			R.Vertices.Append({P00, P01, P11, P10});
-			for (int32 K = 0; K < 4; ++K)
-			{
-				R.Normals.Add(Normal);
-				R.Tangents.Add(FProcMeshTangent(1.f, 0.f, 0.f));
-			}
-			R.UV0.Append({FVector2D(0, 0), FVector2D(1, 0), FVector2D(1, 1), FVector2D(0, 1)});
-			// Both windings, so the surface shows from any side whatever the material's culling.
-			Triangles.Append({Base, Base + 1, Base + 2, Base, Base + 2, Base + 3});
-			Triangles.Append({Base, Base + 2, Base + 1, Base, Base + 3, Base + 2});
-			R.Shade.Add(0.45f + 0.55f * FMath::Max(0.f, static_cast<float>(FVector::DotProduct(Normal, Sun))));
-			R.BaseColor.Add(LandCoverColor(Env.landcover[static_cast<size_t>(Row) * kN + Col]));
-		}
-	}
-	R.Colors.Init(FLinearColor::Black, R.Vertices.Num());
-	Terrain->ClearAllMeshSections();
-	Terrain->CreateMeshSection_LinearColor(0, R.Vertices, Triangles, R.Normals, R.UV0, R.Colors, R.Tangents, false, true);
-	Terrain->SetMaterial(0, TerrainMaterial);
-	UpdateTerrainColors(true);
 	BuildUnits();
 }
 
 void AWildfireSimActor::BuildUnits()
 {
-	for (UStaticMeshComponent* Mesh : UnitMeshes)
+	// One visual per simulated unit, in the env's unit order (the frames' unit snapshots use the same order).
+	for (UWildfireUnitVisual* Visual : UnitVisuals)
 	{
-		if (Mesh != nullptr)
+		if (Visual != nullptr)
 		{
-			Mesh->DestroyComponent();
+			Visual->DestroyVisual();
 		}
 	}
-	UnitMeshes.Reset();
-	UStaticMesh* Cone = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cone.Cone"));
-	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
-	UStaticMesh* Sphere = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
-	const wf::WildfireEnv& Env = Runtime->Session.Env();
-	for (const auto& Unit : Env.units)
+	UnitVisuals.Reset();
+	if (Shapes == nullptr)
 	{
-		UStaticMeshComponent* Mesh = NewObject<UStaticMeshComponent>(this);
-		FLinearColor Color;
-		if (Unit->type == wf::UnitType::Heli)
-		{
-			Mesh->SetStaticMesh(Cone);
-			Color = FLinearColor(0.9f, 0.1f, 0.1f);  // red helicopters
-		}
-		else if (Unit->type == wf::UnitType::Crew)
-		{
-			Mesh->SetStaticMesh(Cube);
-			Color = FLinearColor(1.0f, 0.85f, 0.0f);  // yellow engines
-		}
-		else
-		{
-			Mesh->SetStaticMesh(Sphere);
-			Color = FLinearColor(0.1f, 0.6f, 1.0f);  // blue drones
-		}
-		Mesh->SetupAttachment(Terrain);
-		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Mesh->SetWorldScale3D(FVector(UnitSizeM / 1.0));  // engine basic shapes are 1 m across
-		Mesh->RegisterComponent();
-		if (ShapeMaterial != nullptr)
-		{
-			UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(ShapeMaterial, this);
-			Mid->SetVectorParameterValue(TEXT("Color"), Color);
-			Mesh->SetMaterial(0, Mid);
-		}
-		UnitMeshes.Add(Mesh);
+		return;  // no catalog
+	}
+	for (const auto& Unit : Runtime->Session.Env().units)
+	{
+		UnitVisuals.Add(UWildfireUnitVisual::Create(this, Terrain, Unit->type, Runtime->Catalog, Shapes, bTrueSizeUnits));
 	}
 }
 
 // ================================================================ per-frame view
-void AWildfireSimActor::UpdateTerrainColors(bool bForce)
+void AWildfireSimActor::UpdateTerrainColors()
 {
+	// Only the terrain sections near cells that changed state are recoloured (see FWildfireTerrain).
 	FWildfireRuntime& R = *Runtime;
-	if (R.Frames.empty() || R.Vertices.Num() == 0)
+	if (!R.Frames.empty())
+	{
+		R.Ground.UpdateColors(Terrain, CellView(R.Frames.front().state), R.Catalog);
+	}
+}
+
+void AWildfireSimActor::UpdateFire()
+{
+	if (Fire == nullptr)
 	{
 		return;
 	}
-	const wf::MinuteFrame& Frame = R.Frames.front();
-	if (!bForce && Frame.t == ShownFrameT && FlickerClock < 0.1f)
-	{
-		return;  // fire flicker refreshes at ~10 Hz; otherwise only when the minute changes
-	}
-	FlickerClock = 0.f;
-	ShownFrameT = Frame.t;
-	const double Now = FPlatformTime::Seconds();
-	for (int32 I = 0; I < kN * kN; ++I)
-	{
-		const uint8 State = Frame.state[static_cast<size_t>(I)];
-		FLinearColor C = R.BaseColor[I] * R.Shade[I];
-		switch (State)
-		{
-		case wf::BURNING:
-		{
-			const float Flicker = 0.5f + 0.5f * FMath::Sin(static_cast<float>(Now * 9.0 + I * 1.7));
-			C = FMath::Lerp(FLinearColor(1.0f, 0.18f, 0.0f), FLinearColor(1.0f, 0.75f, 0.05f), Flicker);
-			break;
-		}
-		case wf::BURNED: C = FLinearColor(0.035f, 0.03f, 0.03f) * (0.6f + 0.4f * R.Shade[I]); break;
-		case wf::WET: C = FMath::Lerp(C, FLinearColor(0.1f, 0.35f, 1.0f), 0.6f); break;
-		case wf::FIREBREAK: C = FLinearColor(0.40f, 0.24f, 0.10f) * R.Shade[I]; break;
-		default: break;
-		}
-		for (int32 K = 0; K < 4; ++K)
-		{
-			R.Colors[I * 4 + K] = C;
-		}
-	}
-	Terrain->UpdateMeshSection_LinearColor(0, R.Vertices, R.Normals, R.UV0, R.Colors, R.Tangents, true);
+	const wf::MinuteFrame& Frame = Runtime->Frames.front();
+	const FWildfireVisualCatalog& Catalog = Runtime->Catalog;
+	Fire->Update(*this, CellView(Frame.state), CellView(Runtime->Session.Env().landcover), wf::BURNING, FWildfireWind::FromCompass(Frame.windFrom, Frame.windSpeed),
+	             FPlatformTime::Seconds(), [&Catalog](int32 Code) { return Catalog.Cover(Code).FlameHeightM; });
 }
 
-void AWildfireSimActor::UpdateUnits(float Alpha)
+void AWildfireSimActor::UpdateSun(float Hour)
 {
+	// Sun path from the simulated local hour: rises in the east, south at midday, sets in the west (view only;
+	// the physics uses its own day/night rules in configs/). At night a dim bluish "moon" light replaces it.
+	if (SunLight == nullptr)
+	{
+		return;
+	}
+	const float H = bDayNightCycle ? Hour : 15.f;
+	const float P = (H - SunriseHour) / FMath::Max(1.f, SunsetHour - SunriseHour);  // 0 at sunrise, 1 at sunset
+	const float Elevation = 62.f * FMath::Sin(PI * P);  // degrees; negative at night
+	const float Azimuth = 90.f + 180.f * FMath::Clamp(P, 0.f, 1.f);  // compass degrees
+	const float SinE = FMath::Sin(FMath::DegreesToRadians(FMath::Max(Elevation, 2.f)));
+	// Day light (warm and weak near the horizon) blended into moonlight through twilight (−6° … +2°).
+	const float Day = FMath::Clamp((Elevation + 6.f) / 8.f, 0.f, 1.f);
+	const float SunI = SunDayIntensity * FMath::Clamp(SinE * 1.5f, 0.12f, 1.f);
+	const float MoonI = SunDayIntensity * 0.04f;
+	const FLinearColor SunC = FMath::Lerp(FLinearColor(1.f, 0.55f, 0.3f), FLinearColor(1.f, 0.97f, 0.92f), FMath::Clamp(SinE * 2.5f, 0.f, 1.f));
+	const FLinearColor MoonC(0.55f, 0.65f, 1.f);
+	const bool bSunUp = Day > 0.5f;
+	const float E = FMath::DegreesToRadians(bSunUp ? FMath::Max(Elevation, 2.f) : 40.f);
+	const float A = FMath::DegreesToRadians(bSunUp ? Azimuth : 200.f);
+	const FVector ToSun(FMath::Sin(A) * FMath::Cos(E), -FMath::Cos(A) * FMath::Cos(E), FMath::Sin(E));  // x east, y south
+	SunLight->SetWorldRotation((-ToSun).Rotation());
+	SunLight->SetIntensity(FMath::Lerp(MoonI, SunI, Day));
+	SunLight->SetLightColor(FMath::Lerp(MoonC, SunC, Day));
+	if (SkyLight != nullptr)
+	{
+		SkyLight->SetIntensity(SkyDayIntensity * FMath::Lerp(0.08f, FMath::Clamp(SinE * 2.f, 0.25f, 1.f), Day));
+	}
+}
+
+void AWildfireSimActor::UpdateUnits(float Alpha, float DeltaSeconds)
+{
+	// The sync step for units: hand each visual this minute's and the next minute's snapshot.
 	FWildfireRuntime& R = *Runtime;
 	if (R.Frames.empty())
 	{
@@ -416,20 +374,23 @@ void AWildfireSimActor::UpdateUnits(float Alpha)
 	}
 	const wf::MinuteFrame& A = R.Frames[0];
 	const wf::MinuteFrame& B = R.Frames.size() > 1 ? R.Frames[1] : R.Frames[0];
-	for (int32 I = 0; I < UnitMeshes.Num() && I < static_cast<int32>(A.units.size()); ++I)
+	const bool bDronesEnabled = R.Session.Env().cfg.drone.enabled;
+	for (int32 I = 0; I < UnitVisuals.Num() && I < static_cast<int32>(A.units.size()); ++I)
 	{
+		if (UnitVisuals[I] == nullptr)
+		{
+			continue;
+		}
 		const wf::UnitSnapshot& UA = A.units[static_cast<size_t>(I)];
 		const wf::UnitSnapshot& UB = I < static_cast<int32>(B.units.size()) ? B.units[static_cast<size_t>(I)] : UA;
+		// Hidden: far outside the window (helibase, off-map station), caught crews, drones switched off (v1).
 		const double X = FMath::Lerp(UA.x, UB.x, static_cast<double>(Alpha));
 		const double Y = FMath::Lerp(UA.y, UB.y, static_cast<double>(Alpha));
-		// Hide units far outside the window (helibase, off-map station) and caught crews.
 		const double Margin = 1500.0;
 		const bool bNear = X > -Margin && X < wf::kMapSizeM + Margin && Y > -Margin && Y < wf::kMapSizeM + Margin;
 		const bool bCaught = UA.type == wf::UnitType::Crew && UA.status == wf::UnitStatus::Grounded;
-		const bool bDisabledDrone = UA.type == wf::UnitType::Drone && !Runtime->Session.Env().cfg.drone.enabled;
-		const double Height = UA.type == wf::UnitType::Heli ? 120.0 : (UA.type == wf::UnitType::Drone ? 80.0 : UnitSizeM / 2);
-		UnitMeshes[I]->SetVisibility(bNear && !bCaught && !bDisabledDrone);
-		UnitMeshes[I]->SetWorldLocation(SimToWorld(X, Y, Height));
+		const bool bDisabledDrone = UA.type == wf::UnitType::Drone && !bDronesEnabled;
+		UnitVisuals[I]->Apply(UA, UB, Alpha, DeltaSeconds, bNear && !bCaught && !bDisabledDrone, !bPaused);
 	}
 }
 
@@ -450,6 +411,10 @@ void AWildfireSimActor::RefreshHud(float Alpha)
 		Hud.StatusText = FString::Printf(TEXT("policy: %s"), DemoPolicy == EWildfireDemoPolicy::NearestFlames ? TEXT("nearest flames") : TEXT("do nothing"));
 		Hud.ScenarioText = FString::Printf(TEXT("%s (%d/%d)"), UTF8_TO_TCHAR(R.ScenarioName.c_str()), ScenarioIndex + 1, ScenarioFiles.Num());
 	}
+	if (!VisualError.IsEmpty())
+	{
+		Hud.StatusText += TEXT("  |  visual catalog error, see log");
+	}
 	Hud.bPaused = bPaused;
 	Hud.MinutesPerSecond = MinutesPerSecond;
 	Hud.EpisodeReturn = Mode == EWildfireRunMode::Bridge ? static_cast<float>(R.Session.LastReward()) : EpisodeReturn;
@@ -467,15 +432,15 @@ void AWildfireSimActor::RefreshHud(float Alpha)
 	Hud.WindFromDeg = static_cast<float>(F.windFrom);
 	Hud.BurnedHa = static_cast<float>(F.burnedHa);
 	Hud.ValueLost = static_cast<float>(F.valueLost);
-	for (int32 I = 0; I < UnitMeshes.Num() && I < static_cast<int32>(F.units.size()); ++I)
+	for (int32 I = 0; I < UnitVisuals.Num() && I < static_cast<int32>(F.units.size()); ++I)
 	{
 		const wf::UnitSnapshot& U = F.units[static_cast<size_t>(I)];
 		FWildfireHudUnit H;
 		H.Id = UTF8_TO_TCHAR(U.uid.c_str());
 		H.Status = UTF8_TO_TCHAR(wf::kUnitStatusNames[static_cast<size_t>(U.status)]);
 		H.Order = FString::Printf(TEXT("sector %d %s"), U.sector, *ModeLabel(U.type, U.mode));
-		H.World = UnitMeshes[I]->GetComponentLocation();
-		H.bVisible = UnitMeshes[I]->IsVisible();
+		H.World = UnitVisuals[I] != nullptr ? UnitVisuals[I]->GetComponentLocation() : SimToWorld(U.x, U.y, 0.0);
+		H.bVisible = UnitVisuals[I] != nullptr && UnitVisuals[I]->IsVisible();
 		const double Capacity = U.type == wf::UnitType::Heli ? Env.cfg.heli.bucketL : (U.type == wf::UnitType::Crew ? Env.cfg.crew.tankL : 0.0);
 		H.WaterFraction = Capacity > 0 ? static_cast<float>(U.water / Capacity) : 0.f;
 		Hud.Units.Add(H);
@@ -558,7 +523,23 @@ void AWildfireSimActor::Tick(float DeltaSeconds)
 		PlayClock = FMath::Min(PlayClock, 1.f);
 	}
 	const float Alpha = R.Frames.size() > 1 ? FMath::Clamp(PlayClock, 0.f, 1.f) : 0.f;
-	UpdateTerrainColors(false);
-	UpdateUnits(Alpha);
+	// Cell colours, burned objects and the sun change once per simulated minute; flames flicker at ~12 Hz.
+	const bool bNewMinute = R.Frames.front().t != ShownFrameT;
+	if (bNewMinute)
+	{
+		ShownFrameT = R.Frames.front().t;
+		UpdateTerrainColors();
+		if (CellObjects != nullptr)
+		{
+			CellObjects->ApplyCellStates(CellView(R.Frames.front().state), wf::BURNED);
+		}
+		UpdateSun(static_cast<float>(R.Frames.front().hour));
+	}
+	if (bNewMinute || FlickerClock >= 0.08f)
+	{
+		FlickerClock = 0.f;
+		UpdateFire();
+	}
+	UpdateUnits(Alpha, DeltaSeconds);
 	RefreshHud(Alpha);
 }

@@ -110,7 +110,8 @@ uv run python scripts/run_unreal.py editor
 Press **Play** (Alt+P). Demo mode by default. For Bridge mode in the editor: drag a **WildfireSimActor** into the
 level (Place Actors → search "WildfireSim"), set **Mode = Bridge** in its Details panel, press Play. Every option is
 on that actor: `BridgePort`, `MinutesPerSecond`, `DemoPolicy`, `ScenarioFolder`, `VerticalExaggeration` (view only),
-`UnitSizeM` (view only), `MaxBridgeRequestsPerFrame`.
+`VisualCatalogFile` and `bTrueSizeUnits` (view only), `MaxBridgeRequestsPerFrame`. How every object looks (trees,
+houses, helicopter, engine, drone, flames) is not on the actor: it is data in `Content/Visuals/objects.json` (§3e).
 
 ### 3d. Standalone package (no editor needed on the target PC)
 
@@ -127,20 +128,41 @@ unreal\Packaged\Windows\WildfireSim.exe -WildfireBridge -WildfirePort=7777      
 | `-WildfireBridge` | Bridge mode instead of Demo |
 | `-WildfirePort=7777` | bridge port (127.0.0.1) |
 | `-WildfireSpeed=10` | simulated minutes shown per real second (keys **+/-** change it live) |
+| `-WildfireExposure=-2` | manual exposure bias in EV stops (higher = brighter); default −2 |
+| `-WildfireFixedSun` | fixed afternoon sun instead of following the simulated hour (key **L** toggles) |
+| `-WildfireTrueSize` | draw units at true size (17 m helicopter) instead of the enlarged display length |
 
 ### Controls
 
 **W/A/S/D** pan · **Q/E** turn · **R/F** tilt · **mouse wheel** or **Z/X** zoom · **right-drag** orbit · **T** top view (north up) ·
-**Space** pause · **+/-** speed ×2 / ÷2 · **N** next scenario · **B** restart · **P** switch demo policy.
+**Space** pause · **+/-** speed ×2 / ÷2 · **N** next scenario · **B** restart · **P** switch demo policy · **L** day/night on/off.
 
 ### What you see
 
-Terrain = the 128 × 128 window (3.84 km, 30 m cells), heights ×1.5 for the view. Colours: dark green forest,
-olive maquis, yellow grass, light green crops, grey-brown villages, blue water; **flickering orange = burning**,
-**charcoal = burned**, **blue tint = wet**, **brown = firebreak**. Red cones = helicopters, yellow cubes = engine crews
-(drones are disabled in v1). HUD: time, local hour, wind (arrow points where the wind blows to), burned ha, value lost,
+Terrain = the 128 × 128 window (3.84 km, 30 m cells), heights ×1.5 for the view, drawn 4 × 4 finer than the cells
+(7.5 m) with smooth hills and natural, irregular boundaries (`terrain` block of `objects.json`). Colours: dark green forest,
+olive maquis, yellow grass, light green crops, grey-brown villages, blue water; **ember red under flames = burning**,
+**charcoal = burned**, **blue tint = wet**, **brown = firebreak**. On the cells: Calabrian and stone pines, oaks and
+cedars in forest, maquis clumps in shrubland, flat-roof and red-tile houses in villages; burned trees become black
+snags and houses ruins. Flames lean and smoke drifts with the wind. Units: red **AB 212 helicopter** with a Bambi
+bucket on a longline, yellow **4×4 engine**, blue **quadcopter** (drones are disabled in v1), drawn enlarged
+(`-WildfireTrueSize` for true size). HUD: time, local hour, wind (arrow points where the wind blows to), burned ha, value lost,
 return, a label per unit (status, order, water) and markers: blue = drop/spray, orange = spot fire, brown = firebreak,
 magenta = crew caught.
+
+### 3e. Changing how things look (no compile)
+
+Every object is described in `unreal/WildfireSim/Content/Visuals/objects.json`: a list of engine shapes at true size
+in metres per object, which objects stand on each land cover, the unit models, and every fire/smoke/terrain colour.
+Edit it, check it, restart the game:
+
+```bash
+uv run pytest tests/test_ue_visuals.py -q          # catalog complete and consistent
+uv run python scripts/run_unreal.py game --windowed --no-build
+```
+
+A real 3D model can replace a shape: import it into `Content/` and use its path (e.g. `/Game/Models/SM_AB212.SM_AB212`)
+as the part's `shape`, without `color`. Format and examples: `docs/how-unreal-works.md` §5.
 
 ## 4. Without Unreal (any machine with CMake + a C++17 compiler)
 
@@ -163,6 +185,10 @@ Compiler: MSVC (VS Build Tools) or MinGW g++ (MSYS2 `C:/msys64/mingw64/bin`, fou
 |---|---|
 | `run_unreal.py`: "Unreal Engine 5.8 not found" | install 5.8 (§1) or `--engine "D:\Epic\UE_5.8"` / `set UE_ROOT=…` |
 | "WildfireSim could not be compiled" / missing modules | Visual Studio C++ workload + Windows SDK missing (§1); run `run_unreal.py build` to see the compiler errors |
+| Black window for a minute after launch | first run after a code change compiles shaders for the new materials; wait (one-time) |
+| Flames or smoke look like dark, opaque shapes | an engine material on an *instanced* mesh fell back to the default material; use plain components (see `docs/how-unreal-works.md` §5) |
+| Washed-out, near-white colours | exposure too high: lower `-WildfireExposure` (default −2); vertex colours must be stored linearly (`bSRGBConversion = false`) |
+| No trees, houses or units; HUD says "visual catalog error" | the log line `Visual catalog: …` names the problem in `Content/Visuals/objects.json`; run `pytest tests/test_ue_visuals.py` |
 | Grey terrain | log says *VertexColorMaterial not found*: create a material whose Base Color = **Vertex Color**, assign it in `AWildfireSimActor::BeginPlay` |
 | HUD "No episode yet" in Demo | `Content/Scenarios` empty → `uv run python scripts/export_ue_scenarios.py` |
 | Python `ConnectionRefusedError` | Unreal not in Bridge mode or other port; HUD line 2 shows `127.0.0.1:<port> - waiting for Python` |
@@ -175,9 +201,9 @@ The Unreal-side files were written against the UE 5.8 API reference but **could 
 they were written** (no Unreal / Visual Studio there, 2026-10-16). The simulation core *is* compiled and tested.
 On the first build, check and note the result in `docs/log/STATUS.md`:
 
-- [ ] `run_unreal.py build` compiles (fix API drift only in `Private/WildfireSimActor.cpp`,
+- [x] `run_unreal.py build` compiles (2026-10-17: UE 5.8 + VS 17.14, 0 errors / 0 warnings, 14.5 min first build) (fix API drift only in `Private/WildfireSimActor.cpp`,
       `Private/WildfireBridgeServer.cpp`, `Source/WildfireSim/*.cpp` — never in `Private/Core`).
-- [ ] Demo: coloured terrain, fire grows downwind (HUD arrow), units move, labels follow them.
+- [x] Demo: coloured terrain (2026-10-17, after the exposure + linear vertex-colour fix), fire grows downwind (HUD arrow), units move, labels follow them.
 - [ ] Bridge: `watch_in_unreal.py` resets and steps; the view follows; results match `--transport headless`
       for the same `--seed` when spotting/aim/forecast noise are off (they are seeded per simulator otherwise).
 - [ ] `run_unreal.py package` produces a working `WildfireSim.exe`.

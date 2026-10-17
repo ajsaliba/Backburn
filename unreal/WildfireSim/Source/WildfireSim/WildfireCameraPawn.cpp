@@ -75,6 +75,7 @@ void AWildfireCameraPawn::HandleControls(float DeltaSeconds)
 		if (PC->WasInputKeyJustPressed(EKeys::N)) S->NextScenario();
 		if (PC->WasInputKeyJustPressed(EKeys::B)) S->RestartScenario();
 		if (PC->WasInputKeyJustPressed(EKeys::P)) S->TogglePolicy();
+		if (PC->WasInputKeyJustPressed(EKeys::L)) S->ToggleDayNight();
 	}
 }
 

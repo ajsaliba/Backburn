@@ -1,0 +1,218 @@
+{
+  "schema": 1,
+  "about": "Visual object catalog for the Unreal view (VIEW ONLY: the physics never reads this file). Every real-world object is an assembly of engine shapes at true size in metres. Frame of an object: x = forward, y = right, z = up, origin = the point that touches the ground. A part's size_m is in the shape's own axes before rotation_deg (a cylinder's length is its z). Colours are linear RGB. Explained in docs/how-unreal-works.md section 5; checked by tests/test_ue_visuals.py.",
+
+  "shapes": {
+    "cube": "/Engine/BasicShapes/Cube.Cube",
+    "sphere": "/Engine/BasicShapes/Sphere.Sphere",
+    "cylinder": "/Engine/BasicShapes/Cylinder.Cylinder",
+    "cone": "/Engine/BasicShapes/Cone.Cone"
+  },
+
+  "objects": {
+    "pine_brutia": {
+      "about": "Calabrian pine (Pinus brutia), the commonest forest tree of Lebanon's low and middle slopes; 12 m reference, conical crown",
+      "burned": "snag",
+      "parts": [
+        {"shape": "cylinder", "color": [0.09, 0.05, 0.025], "center_m": [0, 0, 3.0], "size_m": [0.35, 0.35, 6.0]},
+        {"shape": "cone", "color": [0.025, 0.09, 0.025], "center_m": [0, 0, 7.0], "size_m": [5.0, 5.0, 6.0]},
+        {"shape": "cone", "color": [0.03, 0.10, 0.03], "center_m": [0, 0, 10.0], "size_m": [3.2, 3.2, 4.0]}
+      ]
+    },
+    "pine_pinea": {
+      "about": "Stone (umbrella) pine (Pinus pinea), typical of the Metn and Chouf; 12 m reference, flat wide crown on a bare trunk",
+      "burned": "snag",
+      "parts": [
+        {"shape": "cylinder", "color": [0.10, 0.06, 0.03], "center_m": [0, 0, 4.25], "size_m": [0.45, 0.45, 8.5]},
+        {"shape": "sphere", "color": [0.03, 0.11, 0.03], "center_m": [0, 0, 9.8], "size_m": [9.0, 9.0, 3.4]}
+      ]
+    },
+    "oak_calliprinos": {
+      "about": "Kermes / Palestine oak (Quercus calliprinos), evergreen broadleaf of the maquis-forest mosaic; 7 m reference, round crown",
+      "burned": "snag",
+      "parts": [
+        {"shape": "cylinder", "color": [0.09, 0.06, 0.035], "center_m": [0, 0, 1.5], "size_m": [0.4, 0.4, 3.0]},
+        {"shape": "sphere", "color": [0.05, 0.12, 0.035], "center_m": [0, 0, 4.4], "size_m": [6.0, 5.5, 4.8]}
+      ]
+    },
+    "cedar_libani": {
+      "about": "Lebanon cedar (Cedrus libani); 20 m reference, flat horizontal tiers of foliage",
+      "burned": "snag",
+      "parts": [
+        {"shape": "cylinder", "color": [0.08, 0.05, 0.03], "center_m": [0, 0, 7.0], "size_m": [0.8, 0.8, 14.0]},
+        {"shape": "cylinder", "color": [0.025, 0.08, 0.04], "center_m": [0, 0, 6.0], "size_m": [14.0, 14.0, 1.6]},
+        {"shape": "cylinder", "color": [0.03, 0.09, 0.045], "center_m": [0, 0, 9.5], "size_m": [11.0, 11.0, 1.6]},
+        {"shape": "cylinder", "color": [0.025, 0.08, 0.04], "center_m": [0, 0, 13.0], "size_m": [8.0, 8.0, 1.6]},
+        {"shape": "cone", "color": [0.03, 0.09, 0.045], "center_m": [0, 0, 16.5], "size_m": [4.0, 4.0, 4.0]}
+      ]
+    },
+    "snag": {
+      "about": "A tree after the fire: blackened trunk and two bare branches (scaled like the tree it replaces)",
+      "parts": [
+        {"shape": "cylinder", "color": [0.015, 0.013, 0.012], "center_m": [0, 0, 3.6], "size_m": [0.4, 0.4, 7.2]},
+        {"shape": "cylinder", "color": [0.015, 0.013, 0.012], "center_m": [0.6, 0, 5.4], "size_m": [0.14, 0.14, 2.6], "rotation_deg": [-45, 0, 0]},
+        {"shape": "cylinder", "color": [0.015, 0.013, 0.012], "center_m": [0, -0.5, 4.6], "size_m": [0.12, 0.12, 2.0], "rotation_deg": [0, 0, 50]}
+      ]
+    },
+    "maquis_shrub": {
+      "about": "Mediterranean maquis (Calicotome, Cistus, Sarcopoterium): low, dense, 1-3 m clumps",
+      "parts": [
+        {"shape": "sphere", "color": [0.09, 0.13, 0.04], "center_m": [0, 0, 1.0], "size_m": [3.6, 3.0, 2.2]},
+        {"shape": "sphere", "color": [0.11, 0.14, 0.05], "center_m": [1.3, 0.9, 0.75], "size_m": [2.2, 2.0, 1.6]}
+      ]
+    },
+    "house_flat_roof": {
+      "about": "Lebanese village house, concrete and stone, flat roof with a parapet and a rooftop water tank; 10 x 8 m, 6 m high",
+      "burned": "house_ruin",
+      "parts": [
+        {"shape": "cube", "color": [0.60, 0.55, 0.46], "center_m": [0, 0, 3.0], "size_m": [10.0, 8.0, 6.0]},
+        {"shape": "cube", "color": [0.42, 0.40, 0.37], "center_m": [0, 0, 6.2], "size_m": [10.4, 8.4, 0.4]},
+        {"shape": "cylinder", "color": [0.12, 0.12, 0.13], "center_m": [2.5, 2.0, 7.15], "size_m": [1.2, 1.2, 1.5]},
+        {"shape": "cube", "color": [0.08, 0.09, 0.11], "center_m": [5.02, 0, 3.4], "size_m": [0.05, 2.0, 1.4]}
+      ]
+    },
+    "house_tile_roof": {
+      "about": "Traditional Lebanese sandstone house with a red-tile pitched roof; 11 x 8 m walls, 5 m high, ridge at 9 m",
+      "burned": "house_ruin",
+      "parts": [
+        {"shape": "cube", "color": [0.66, 0.58, 0.44], "center_m": [0, 0, 2.5], "size_m": [11.0, 8.0, 5.0]},
+        {"shape": "cube", "color": [0.45, 0.12, 0.05], "center_m": [0, 0, 5.0], "size_m": [11.6, 5.8, 5.8], "rotation_deg": [0, 0, 45]},
+        {"shape": "cube", "color": [0.08, 0.09, 0.11], "center_m": [5.52, 0, 2.2], "size_m": [0.05, 1.4, 2.4]}
+      ]
+    },
+    "house_ruin": {
+      "about": "A house after the fire: blackened low walls, roof gone, one gable wall still standing",
+      "parts": [
+        {"shape": "cube", "color": [0.05, 0.045, 0.04], "center_m": [0, 0, 1.2], "size_m": [10.0, 8.0, 2.4]},
+        {"shape": "cube", "color": [0.06, 0.055, 0.05], "center_m": [-4.75, 0, 2.2], "size_m": [0.5, 8.0, 4.4]}
+      ]
+    },
+
+    "helicopter_ab212": {
+      "about": "Agusta-Bell 212 / Huey II (Lebanese Air Force firefighting helicopter, configs/units.yaml) with a 700 L Bambi bucket on a 15 m longline. Bell 212: 17.4 m long with rotors, 12.9 m fuselage, 14.7 m two-blade main rotor (324 rpm), 2.6 m tail rotor, 4.5 m high. Red for readability on screen.",
+      "parts": [
+        {"shape": "cube", "color": [0.70, 0.04, 0.02], "center_m": [0.4, 0, 1.9], "size_m": [5.4, 2.5, 2.3]},
+        {"shape": "sphere", "color": [0.70, 0.04, 0.02], "center_m": [3.1, 0, 1.75], "size_m": [2.6, 2.5, 2.2]},
+        {"shape": "sphere", "color": [0.04, 0.06, 0.09], "center_m": [3.6, 0, 2.25], "size_m": [1.7, 2.3, 1.3]},
+        {"shape": "cube", "color": [0.60, 0.035, 0.02], "center_m": [-0.4, 0, 3.4], "size_m": [3.2, 1.4, 1.0]},
+        {"shape": "cylinder", "color": [0.70, 0.04, 0.02], "center_m": [-5.6, 0, 2.6], "size_m": [0.7, 0.7, 7.6], "rotation_deg": [90, 0, 0]},
+        {"shape": "cube", "color": [0.70, 0.04, 0.02], "center_m": [-9.1, 0, 3.4], "size_m": [1.4, 0.15, 1.8]},
+        {"shape": "cube", "color": [0.70, 0.04, 0.02], "center_m": [-7.6, 0, 2.6], "size_m": [0.8, 2.6, 0.12]},
+        {"shape": "cylinder", "color": [0.03, 0.03, 0.03], "center_m": [0.4, 1.3, 0.08], "size_m": [0.15, 0.15, 4.6], "rotation_deg": [90, 0, 0]},
+        {"shape": "cylinder", "color": [0.03, 0.03, 0.03], "center_m": [0.4, -1.3, 0.08], "size_m": [0.15, 0.15, 4.6], "rotation_deg": [90, 0, 0]},
+        {"shape": "cube", "color": [0.03, 0.03, 0.03], "center_m": [1.5, 0, 0.6], "size_m": [0.12, 2.6, 0.12]},
+        {"shape": "cube", "color": [0.03, 0.03, 0.03], "center_m": [-0.8, 0, 0.6], "size_m": [0.12, 2.6, 0.12]},
+        {"shape": "cylinder", "color": [0.03, 0.03, 0.03], "center_m": [0, 0, 4.2], "size_m": [0.3, 0.3, 0.6]},
+        {"shape": "cube", "color": [0.03, 0.03, 0.03], "center_m": [0, 0, 0], "size_m": [14.7, 0.53, 0.08], "group": "main_rotor"},
+        {"shape": "cube", "color": [0.03, 0.03, 0.03], "center_m": [0, 0, 0], "size_m": [2.6, 0.06, 0.2], "group": "tail_rotor"},
+        {"shape": "cylinder", "color": [0.03, 0.03, 0.03], "center_m": [0, 0, -7.5], "size_m": [0.05, 0.05, 15.0], "group": "bucket"},
+        {"shape": "cylinder", "color": [0.80, 0.35, 0.02], "center_m": [0, 0, -15.6], "size_m": [1.3, 1.3, 1.3], "group": "bucket"}
+      ],
+      "groups": {
+        "main_rotor": {"pivot_m": [0, 0, 4.55], "spin_axis": "z", "spin_rpm": 324},
+        "tail_rotor": {"pivot_m": [-9.2, 0.35, 3.6], "spin_axis": "y", "spin_rpm": 300},
+        "bucket": {"pivot_m": [0, 0, 0]}
+      }
+    },
+    "engine_4x4": {
+      "about": "Light 4x4 wildland fire engine (Unimog class) carrying 1,500 L (configs/units.yaml crew.tank_L): 6.9 m long, 2.4 m wide, 3.0 m high. Yellow tank body, white cab, red light bar.",
+      "parts": [
+        {"shape": "cube", "color": [0.06, 0.06, 0.06], "center_m": [0, 0, 1.0], "size_m": [6.6, 2.2, 0.4]},
+        {"shape": "cube", "color": [0.80, 0.80, 0.80], "center_m": [2.35, 0, 2.15], "size_m": [2.0, 2.3, 1.9]},
+        {"shape": "cube", "color": [0.04, 0.06, 0.09], "center_m": [3.36, 0, 2.55], "size_m": [0.05, 2.0, 0.8]},
+        {"shape": "cube", "color": [0.80, 0.60, 0.02], "center_m": [-1.1, 0, 2.05], "size_m": [4.0, 2.4, 1.7]},
+        {"shape": "cylinder", "color": [0.55, 0.05, 0.02], "center_m": [-3.25, 0, 1.6], "size_m": [0.9, 0.9, 1.6], "rotation_deg": [0, 0, 90]},
+        {"shape": "cube", "color": [0.80, 0.05, 0.02], "center_m": [2.35, 0, 3.17], "size_m": [0.3, 1.4, 0.15]},
+        {"shape": "cylinder", "color": [0.02, 0.02, 0.02], "center_m": [2.2, 1.0, 0.55], "size_m": [1.1, 1.1, 0.45], "rotation_deg": [0, 0, 90]},
+        {"shape": "cylinder", "color": [0.02, 0.02, 0.02], "center_m": [2.2, -1.0, 0.55], "size_m": [1.1, 1.1, 0.45], "rotation_deg": [0, 0, 90]},
+        {"shape": "cylinder", "color": [0.02, 0.02, 0.02], "center_m": [-2.0, 1.0, 0.55], "size_m": [1.1, 1.1, 0.45], "rotation_deg": [0, 0, 90]},
+        {"shape": "cylinder", "color": [0.02, 0.02, 0.02], "center_m": [-2.0, -1.0, 0.55], "size_m": [1.1, 1.1, 0.45], "rotation_deg": [0, 0, 90]}
+      ]
+    },
+    "quadcopter_m300": {
+      "about": "Scouting quadcopter of the Matrice 300 class: 0.81 x 0.67 x 0.43 m, 0.9 m motor diagonal, 0.53 m propellers, gimbal camera under the nose. Blue for readability.",
+      "parts": [
+        {"shape": "cube", "color": [0.05, 0.30, 0.80], "center_m": [0, 0, 0.30], "size_m": [0.36, 0.26, 0.16]},
+        {"shape": "cube", "color": [0.04, 0.04, 0.05], "center_m": [0, 0, 0.33], "size_m": [0.90, 0.04, 0.04], "rotation_deg": [0, 45, 0]},
+        {"shape": "cube", "color": [0.04, 0.04, 0.05], "center_m": [0, 0, 0.33], "size_m": [0.90, 0.04, 0.04], "rotation_deg": [0, -45, 0]},
+        {"shape": "cube", "color": [0.04, 0.04, 0.05], "center_m": [0, 0.12, 0.12], "size_m": [0.40, 0.02, 0.24]},
+        {"shape": "cube", "color": [0.04, 0.04, 0.05], "center_m": [0, -0.12, 0.12], "size_m": [0.40, 0.02, 0.24]},
+        {"shape": "sphere", "color": [0.02, 0.02, 0.02], "center_m": [0.14, 0, 0.14], "size_m": [0.12, 0.12, 0.12]},
+        {"shape": "cube", "color": [0.03, 0.03, 0.03], "center_m": [0, 0, 0], "size_m": [0.53, 0.05, 0.01], "group": "rotor_fl"},
+        {"shape": "cube", "color": [0.03, 0.03, 0.03], "center_m": [0, 0, 0], "size_m": [0.53, 0.05, 0.01], "group": "rotor_fr"},
+        {"shape": "cube", "color": [0.03, 0.03, 0.03], "center_m": [0, 0, 0], "size_m": [0.53, 0.05, 0.01], "group": "rotor_rl"},
+        {"shape": "cube", "color": [0.03, 0.03, 0.03], "center_m": [0, 0, 0], "size_m": [0.53, 0.05, 0.01], "group": "rotor_rr"}
+      ],
+      "groups": {
+        "rotor_fl": {"pivot_m": [0.32, -0.32, 0.38], "spin_axis": "z", "spin_rpm": 600},
+        "rotor_fr": {"pivot_m": [0.32, 0.32, 0.38], "spin_axis": "z", "spin_rpm": -600},
+        "rotor_rl": {"pivot_m": [-0.32, -0.32, 0.38], "spin_axis": "z", "spin_rpm": -600},
+        "rotor_rr": {"pivot_m": [-0.32, 0.32, 0.38], "spin_axis": "z", "spin_rpm": 600}
+      }
+    }
+  },
+
+  "units": {
+    "heli": {"object": "helicopter_ab212", "length_m": 17.4, "display_length_m": 40, "height_above_ground_m": 120, "cruise_pitch_deg": -8},
+    "crew": {"object": "engine_4x4", "length_m": 6.9, "display_length_m": 40, "height_above_ground_m": 0, "cruise_pitch_deg": 0},
+    "drone": {"object": "quadcopter_m300", "length_m": 0.9, "display_length_m": 20, "height_above_ground_m": 80, "cruise_pitch_deg": -5}
+  },
+
+  "land_cover": {
+    "10": {"name": "tree cover", "ground_color": [0.05, 0.20, 0.05], "flame_height_m": 22, "objects_per_cell": 4,
+           "objects": [
+             {"object": "pine_brutia", "weight": 4, "scale": [0.67, 1.33]},
+             {"object": "pine_pinea", "weight": 2, "scale": [0.75, 1.15]},
+             {"object": "oak_calliprinos", "weight": 3, "scale": [0.8, 1.3]},
+             {"object": "cedar_libani", "weight": 1, "scale": [0.6, 0.9]}
+           ]},
+    "20": {"name": "shrubland (maquis)", "ground_color": [0.20, 0.26, 0.08], "flame_height_m": 10, "objects_per_cell": 3,
+           "objects": [{"object": "maquis_shrub", "weight": 1, "scale": [0.7, 1.4]}]},
+    "30": {"name": "grassland", "ground_color": [0.45, 0.42, 0.16], "flame_height_m": 4},
+    "40": {"name": "cropland", "ground_color": [0.32, 0.40, 0.12], "flame_height_m": 4},
+    "50": {"name": "built-up (village)", "ground_color": [0.42, 0.36, 0.33], "flame_height_m": 9, "objects_per_cell": 2,
+           "objects": [
+             {"object": "house_flat_roof", "weight": 3, "scale": [0.85, 1.25]},
+             {"object": "house_tile_roof", "weight": 1, "scale": [0.85, 1.15]}
+           ]},
+    "60": {"name": "bare / sparse", "ground_color": [0.45, 0.40, 0.34], "flame_height_m": 5},
+    "70": {"name": "snow and ice", "ground_color": [0.90, 0.90, 0.95], "flame_height_m": 5},
+    "80": {"name": "water", "ground_color": [0.03, 0.12, 0.35], "flame_height_m": 5},
+    "90": {"name": "wetland", "ground_color": [0.08, 0.22, 0.25], "flame_height_m": 5},
+    "95": {"name": "mangroves", "ground_color": [0.08, 0.22, 0.25], "flame_height_m": 5},
+    "100": {"name": "moss and lichen", "ground_color": [0.30, 0.33, 0.22], "flame_height_m": 5},
+    "default": {"name": "other", "ground_color": [0.35, 0.35, 0.30], "flame_height_m": 5}
+  },
+
+  "terrain": {
+    "about": "The ground is drawn finer than the 30 m simulation cells: vertices_per_cell x vertices_per_cell squares per cell, colours blended from the nearest cell centres by round distance (fade width edge_softness_cells), boundaries bent by noise (edge_jitter_cells) and mottled (detail_noise). The colours still come from the simulator's cells.",
+    "vertices_per_cell": 4,
+    "edge_jitter_cells": 0.5,
+    "edge_softness_cells": 0.3,
+    "detail_noise": 0.07,
+    "color_variation": 0.15,
+    "burning_color": [0.5, 0.09, 0.01],
+    "burned_color": [0.03, 0.027, 0.025],
+    "wet_color": [0.05, 0.18, 0.6],
+    "wet_blend": 0.6,
+    "firebreak_color": [0.32, 0.20, 0.09]
+  },
+
+  "fire": {
+    "about": "Flames: thin glowing pyramids leaning downwind (lean grows with wind speed). Smoke: puffs rising over the largest burning sectors, bent by the wind. Light: orange point lights over the largest sectors.",
+    "tongues_per_cell": 3,
+    "outer_color": [3.0, 0.6, 0.05],
+    "core_color": [4.0, 2.4, 0.5],
+    "lean_per_mps": 0.333,
+    "lean_range": [0.3, 2.5],
+    "smoke_color": [0.22, 0.21, 0.2, 0.4],
+    "smoke_columns": 16,
+    "puffs_per_column": 8,
+    "smoke_top_m": 650,
+    "light_count": 6,
+    "light_height_m": 250,
+    "light_color": [1.0, 0.42, 0.12],
+    "light_candela": 600000,
+    "light_radius_m": 3000
+  }
+}

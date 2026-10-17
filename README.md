@@ -24,7 +24,7 @@ are waiting for team approval. PPO training has not started yet.
 | Gymnasium `WildfireEnv` (threat map, masks, reward, recorder, mock env) | `src/env/` | passes the Gymnasium checker | [how-env-works](docs/how-env-works.md) |
 | Baselines 1–3, evaluation harness (bootstrap CIs, paired differences), realism probes | `src/baselines/`, `src/eval/` | val results in `experiments/` | [how-eval-works](docs/how-eval-works.md) |
 | 2.5D replay viewer (React Three Fiber) | `web/` | static, no backend needed | [how-viewer-works](docs/how-viewer-works.md) |
-| **Unreal Engine 5.8 simulator**: the same sim-v1 physics in C++ (plugin `WildfireCore`), 3D view, Demo + Bridge modes, `UnrealWildfireEnv` | `unreal/`, `src/ue_bridge/` | C++ core = Python cell by cell (13 parity tests); UE side awaiting its first build | [how-unreal-works](docs/how-unreal-works.md) · [run guide](unreal/README.md) |
+| **Unreal Engine 5.8 simulator**: the same sim-v1 physics in C++ (plugin `WildfireCore`), 3D view, Demo + Bridge modes, `UnrealWildfireEnv` | `unreal/`, `src/ue_bridge/` | C++ core = Python cell by cell (13 parity tests); UE side built and running (2026-10-17); objects (trees, houses, AB 212, 4×4 engine, drone, fire) described as data in `Content/Visuals/objects.json` | [how-unreal-works](docs/how-unreal-works.md) · [run guide](unreal/README.md) |
 | Baselines 4–6, abstract MDP, PPO, FastAPI live mode | — | planned (`PROJECT.md` §13) | |
 
 ### Baselines 1–3 on the frozen validation set (sim-v1, 60 scenarios)

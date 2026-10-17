@@ -51,3 +51,6 @@ unreal/WildfireSim/Plugins/*/Intermediate/
 unreal/WildfireSim/*.sln
 unreal/WildfireSim/.vs/
 unreal/Packaged/
+
+# VisibleSim: local reference clone only (not part of this repo)
+VisibleSim/

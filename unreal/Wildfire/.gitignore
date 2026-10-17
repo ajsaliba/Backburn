@@ -1,0 +1,14 @@
+# Unreal generated / local
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+*.sln
+*.slnx
+*.suo
+*.VC.db
+*.opendb
+# Python
+__pycache__/
+*.pyc

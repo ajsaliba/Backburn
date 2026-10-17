@@ -2,3 +2,6 @@
 *.png binary
 *.npz binary
 *.gz binary
+*.uasset binary
+*.umap binary
+*.bin binary

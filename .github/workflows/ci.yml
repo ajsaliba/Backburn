@@ -1,0 +1,80 @@
+# Python CI: lint, contract sync, C++ core build + self-tests, then the whole pytest suite.
+# Runs on every PR into main and on every push to main, so main always stays green.
+#
+# What a red check means:
+#   "Lint"                 → `uv run ruff check .` fails locally too; fix or `ruff check --fix`
+#   "Contract sync"        → src/contract.py and web/src/contract.ts disagree (scripts/check_contract_sync.py)
+#   "C++ core self-tests"  → unreal/core_build no longer compiles with -Werror on g++, or its own tests fail
+#   "Tests"                → a pytest failure; the log shows the test name and assertion
+#
+# Not run here (and why): the PPO smoke test (needs PyTorch, a multi-GB download → skipped automatically),
+# the Playwright viewer tests (need a GPU and a visible window), the realism audit and the benchmark
+# (see weekly.yml).
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**", "LICENSE"]
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**", "LICENSE"]
+  workflow_dispatch:
+
+# A newer push to the same branch cancels the older, now pointless run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Lint + tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        python: ["3.11"] # .python-version; add "3.12" here if the team wants both
+    env:
+      PYTHONUTF8: "1"
+      MPLBACKEND: Agg # matplotlib without a screen
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      # --locked fails if uv.lock is out of date with pyproject.toml, so the lockfile can't drift.
+      # Core + dev group only: no torch (rl extra) and no rasterio (gis extra).
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check . --output-format=github
+
+      - name: Contract sync
+        run: uv run python scripts/check_contract_sync.py
+
+      - name: Install Ninja
+        run: sudo apt-get install -y --no-install-recommends ninja-build
+
+      # Built once here; tests/test_ue_core.py reuses the build for the C++ ↔ Python parity tests.
+      - name: C++ core self-tests
+        run: uv run python scripts/build_ue_core.py --test
+
+      - name: Tests
+        run: uv run pytest -q -rs --junitxml=pytest-report.xml
+
+      - name: Upload test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-report-${{ matrix.python }}
+          path: pytest-report.xml
+          retention-days: 7

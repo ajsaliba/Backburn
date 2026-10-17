@@ -1,22 +1,22 @@
-# This workflow will triage pull requests and apply a label based on the
-# paths that are modified in the pull request.
-#
-# To use this workflow, you will need to set up a .github/labeler.yml
-# file with configuration.  For more information, see:
-# https://github.com/actions/labeler
-
+# Labels each PR by the area it touches (rules in .github/labeler.yml), so the Projects board and the
+# PR list show at a glance who should review it (role A: fire/units/env/maps/rl, role B: baselines/eval/web).
+# `pull_request` (not `pull_request_target`): both teammates push branches to this repo, so no fork
+# code ever runs with a write token.
 name: Labeler
-on: [pull_request_target]
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
 
 jobs:
   label:
-
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: write
-
+    timeout-minutes: 5
     steps:
-    - uses: actions/labeler@v4
-      with:
-        repo-token: "${{ secrets.GITHUB_TOKEN }}"
+      - uses: actions/labeler@v5
+        with:
+          sync-labels: true # remove an area label again when the PR no longer touches that area

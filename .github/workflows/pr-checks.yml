@@ -1,0 +1,41 @@
+# Team-rule checks on every PR (scripts/ci_pr_checks.py has the full list and runs locally too).
+# Red = a hard rule broken (frozen test/val sets edited, contract changed without a §16 row,
+# experiment folder without config/seed/commit). Yellow annotations = reminders (PR size, branch name,
+# config change without §16 row, module changed without its how-it-works doc).
+name: PR checks
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  team-rules:
+    name: Team rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Full history + tags: needed for `base...HEAD` diffs and the test-set-v1 tag comparison.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+
+      # The script uses only the standard library, so no dependency install is needed.
+      # Branch names go through env vars, never pasted into the script: a branch name is user text.
+      - name: Check team rules
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: python scripts/ci_pr_checks.py --base "origin/$BASE_REF" --branch "$HEAD_REF"

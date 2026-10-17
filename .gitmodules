@@ -1,0 +1,4 @@
+[submodule "VisibleSim"]
+	path = VisibleSim
+	url = https://github.com/ProgrammableMatterProject/VisibleSim.git
+	branch = master

@@ -92,9 +92,10 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 | `src/baselines/simple.py` | do-nothing, random, nearest-flames (baselines 1–3) |
 | `src/eval/` | `run_set.py` eval harness (frozen sets, CIs) · `realism.py` realism audit probes (`scripts/realism_audit.py`) |
 | `configs/` | `fire.yaml` `units.yaml` `scenario.yaml` `reward.yaml` `tiles.yaml` |
-| `scripts/` | benchmark, sample episode, contract sync check, artifact inspector, realism audit · Unreal: `build_ue_core.py`, `run_unreal.py` (build/run/package UE), `watch_in_unreal.py`, `export_ue_scenarios.py` |
+| `scripts/` | benchmark, sample episode, contract sync check, artifact inspector, realism audit · Unreal: `build_ue_core.py`, `run_unreal.py` (build/run/package UE), `watch_in_unreal.py`, `export_ue_scenarios.py`, `sync_unreal_project.py` (copy the standalone UE project into `unreal/Wildfire`) |
 | `web/` | Vite + React + TS + Tailwind + R3F viewer (see `web/CLAUDE.md`) |
-| `unreal/` | Unreal Engine 5.8 project + plugin `WildfireCore`; physics C++ in `.../Private/Core` (mirror of `src/fire`, `src/units`, `src/env` — keep in sync, `tests/test_ue_core.py`); view in `.../Private/View` (one visual class per kind of thing), looks as data in `Content/Visuals/objects.json` (`tests/test_ue_visuals.py`); see `unreal/README.md`, `docs/how-unreal-works.md` |
+| `unreal/Wildfire/` | **standalone** UE 5.8 simulator (fresh C++ build of the spec: `WildfireSim` physics/env/bridge/tests, `Wildfire` view). Working copy lives in `Documents/Unreal Projects/Wildfire` — edit there, then `scripts/sync_unreal_project.py`; see `unreal/Wildfire/README.md` |
+| `unreal/WildfireSim/` | Unreal Engine 5.8 project + plugin `WildfireCore`; physics C++ in `.../Private/Core` (mirror of `src/fire`, `src/units`, `src/env` — keep in sync, `tests/test_ue_core.py`); view in `.../Private/View` (one visual class per kind of thing), looks as data in `Content/Visuals/objects.json` (`tests/test_ue_visuals.py`); see `unreal/README.md`, `docs/how-unreal-works.md` |
 | `src/ue_bridge/` | `UnrealWildfireEnv`: Gymnasium env running on the C++ core (headless subprocess) or Unreal (TCP); `setup.py` exports an episode |
 
 ## Claude tooling in this repo (use it — it saves tokens)

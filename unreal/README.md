@@ -1,5 +1,14 @@
 # Wildfire simulator in Unreal Engine 5.8 — how to run it
 
+> **Two Unreal projects live in this folder.**
+>
+> | Folder | What | Guide |
+> |---|---|---|
+> | `WildfireSim/` + `core_build/` | **port** of the Python simulator (sim-v1) as a plugin, parity-tested against `src/` (`tests/test_ue_core.py`) | this file |
+> | `Wildfire/` | **standalone** simulator written fresh in C++ from `PROJECT.md` §5 (own physics, env, baselines 1–5, TCP bridge, 16 automation tests, viewer). Copied here from `Documents/Unreal Projects/Wildfire` by `scripts/sync_unreal_project.py` | [`Wildfire/README.md`](Wildfire/README.md), [`Wildfire/CHANGELOG.md`](Wildfire/CHANGELOG.md) |
+>
+> Both keep contract v1, so a policy trained on one runs on the other. They are not parity-tested against each other.
+
 The contract-v1 wildfire environment (sim-v1 physics) as an Unreal Engine 5.8 project, plus a build of the
 same simulation core that runs **without** Unreal. How it works and how it was verified:
 [`docs/how-unreal-works.md`](../docs/how-unreal-works.md). First time on a new PC? Follow the step-by-step

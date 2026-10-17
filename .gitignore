@@ -51,6 +51,9 @@ unreal/WildfireSim/Plugins/*/Intermediate/
 unreal/WildfireSim/*.sln
 unreal/WildfireSim/.vs/
 unreal/Packaged/
+# Unreal standalone project copy (unreal/Wildfire): build folders are in its own .gitignore;
+# Data/Tiles is generated from data/maps by unreal/Wildfire/Tools/export_tile.py
+unreal/Wildfire/Data/
 
 # VisibleSim: local reference clone only (not part of this repo)
 VisibleSim/

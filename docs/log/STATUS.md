@@ -1,8 +1,22 @@
 # STATUS — where we are (read this first after a context compaction)
 
-**Updated:** 2026-10-16 (REALISM_BRIEF) · **Branch:** `work` · **Tags:** `test-set-v1`, `sim-v1`
-**Brief:** `docs/audit/REALISM_BRIEF.md` · Part A done, Part C partly done, **Part B waiting for Charbel's OK**
-**Tests:** 128 Python pass + 1 skipped (`uv run pytest -q`) · ruff clean · viewer typecheck/build ok · browser tests 4/5 + 1 known flake.
+**Updated:** 2026-10-18 (SIMV2_BRIEF) · **Branch:** `chore/simv2-phase0` (off `main` @ `806e4b3`) · **Tags:** `test-set-v1`, `sim-v1`
+**Brief:** `docs/audit/SIMV2_BRIEF.md` · **Phase 0 done → STOP, waiting for Charbel** (Phases 1–7 not started)
+**Tests:** C++ self-tests 56/56 · parity `tests/test_ue_core.py` 13/13 (g++ build, see traps) · browser `direction.spec.ts` 2/2.
+
+## SIMV2_BRIEF (2026-10-18)
+- [x] **Phase 0** `docs/audit/simv2/phase0.md` (+ image, `phase0_results.json`): verdict **(a) correct physics** — slope
+  (φs 4.8) beats a light wind (φw 2.5) at the chouf_01 s3 ignition; Rothermel vector sum 11°, lean 13–18° (43–54° at
+  120–180 min); recorded = Python re-run = C++ core (0 cells); viewer arrow + screen direction OK; `unreal/Wildfire` not
+  run (no UE here), same conventions by code review. "Forward only" = grass strip (head 10–30 m/min) in timber
+  (flank/back 0.2–0.4 m/min); all 16 directions burned by 360 min. Fire hits the window edge at 291 min.
+- [ ] Phase 1 (S2 16 neighbours, S10 smoulder cap, S9 wind walk) — next, only after Charbel's OK.
+- [ ] Phases 2–7.
+- Traps: CMake/VS/UE are not installed on Charbel's laptop. The C++ core builds with MSYS2 g++ 15.1 directly
+  (`C:/msys64/ucrt64/bin`, same flags as CMakeLists) into `unreal/core_build/build/`; `test_ue_core.py` then needs a
+  pytest plugin that skips its CMake rebuild, otherwise it SKIPS (12/13) instead of running.
+- Untracked, not committed (placed by Charbel, links suggest they belong in `docs/`): `docs/audit/ARCHITECTURE.md`,
+  `JOURNAL.md`, `USER_GUIDE.md`, `REPORT_NOTES.md`, `README.md`, `2026-10-17-repo-audit.md`.
 
 ## Unreal Engine 5.8 simulator (2026-10-16, branch `feat/unreal-sim`, merged into main and pushed)
 - [x] sim-v1 physics + units + env ported to pure C++ (`unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core`)

@@ -1,0 +1,301 @@
+# 📓 Project Journal: Wildfire Containment RL
+
+> **What this file is:** the human-readable story of the project. One entry per work session or milestone: **what** we did,
+> **when**, **who**, **why**, **how**, and the **evidence**. It feeds the final report's *Method*, *Challenges* and *Timeline* sections.
+>
+> **What it is not:** it doesn't replace the other logs. It links to them.
+> | Need | Look in |
+> |---|---|
+> | Every design decision (accepted / proposed) | `PROJECT.md` §16 (the official decision log) |
+> | Commit-level detail written by Claude Code | `docs/log/WORKLOG.md` |
+> | Where we stopped + next step (handoff) | `docs/log/STATUS.md` |
+> | Audits and review rounds | `docs/audit/` |
+> | Every assumed number (🔴) | `docs/knowledge/assumptions.md` |
+> | Material for the final report | `docs/REPORT_NOTES.md` |
+
+> [!IMPORTANT]
+> **Rules**
+> 1. **Append at the bottom**, oldest first. Never rewrite an old entry. If something was wrong, add a new entry that corrects it.
+> 2. Write it **the same day**, in 5 minutes. Short is fine; missing is not.
+> 3. Every claim points to evidence: a commit, test name, number (with date + machine) or file.
+> 4. Mark anything not checked as **(not verified)**.
+> 5. A decision gets a **§16 row too**. The journal only links to it.
+
+---
+
+## Entry template (copy, paste at the bottom, fill in)
+
+```markdown
+### YYYY-MM-DD · <short title>
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Charbel / Antonios / Claude Code / claude.ai | Build · Fix · Decision · Audit · Learning · Roadblock | `abc1234`, tag | w2-04 |
+
+- **What:** one or two sentences, the result, not the effort.
+- **Why:** the problem or goal behind it.
+- **How:** the method in plain words (algorithm, tool, rule).
+- **Evidence:** tests / numbers / files (date + machine for numbers).
+- **Decisions:** §16 rows added (accepted / proposed), or "none".
+- **For the report:** which section this belongs to (Method · Environment · Validation · Results · Challenges · Limitations) + one line.
+- **Next:** the very next step.
+```
+
+---
+
+## Timeline
+
+### 2026-09-29 · Project chosen: wildfire containment
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Both | Decision | — | w0-01, w0-02 |
+
+- **What:** chose RL wildfire containment with three resource types (helicopters, engine crews, drones) on Lebanese terrain.
+- **Why:** an optimization problem the instructor favours, visual for a demo, and relevant to Lebanon (Oct 2019 Chouf/Damour fires).
+- **How:** compared ~60 candidate ideas; did a literature review (2024–2026) and a simulator/data survey.
+- **Evidence:** research report; PROJECT.md §3–4.
+- **Decisions:** §16 (2026-09-29): wildfire chosen; a fast Rothermel grid for training, a heavier sim only for validation.
+- **For the report:** Introduction / Motivation.
+- **Next:** proposal.
+
+### 2026-10-06 · Proposal submitted
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Both | Build | — | w0-03 |
+
+- **What:** 2-page proposal sent to Dr. Trad.
+- **Evidence:** `docs/` proposal PDF.
+- **For the report:** Introduction (problem statement as approved).
+
+### 2026-10-11 · Plan and scope fixed (PROJECT.md v2)
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Both + claude.ai | Decision | — | w0-04 |
+
+- **What:** 6-week plan + MoSCoW scope; sector-level commands; units are scripts and only the commander learns; DP/Q-learning on an abstract sector MDP; web 2.5D viewer instead of Unity.
+- **Why:** deadline (build done Nov 22); the cell grid is too large for tabular methods; scripted units are debuggable.
+- **Decisions:** §16 rows dated 2026-10-11.
+- **For the report:** Method (hierarchical / options view; abstract MDP).
+
+### 2026-10-13 · Contract v1 frozen + repo set up
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Both | Build · Decision | (initial commits) | w1-01, w1-02, w1-03, w1-09, w1-10 |
+
+- **What:** the environment contract was frozen: 128×128 window of 30 m cells, 64 sectors, 14-channel observation, MultiDiscrete actions, 6 h episodes. The repo has `contract.py` / `contract.ts`, a mock env, a viewer skeleton and baselines 1–3.
+- **Why:** contract-first, so both teammates build against the same interface.
+- **Decisions:** §16 (2026-10-13): priorities from v1, crews with water tanks, map variation, cedar reserves, phased fleet.
+- **For the report:** Environment (MDP definition).
+
+### 2026-10-14 · Docs realigned + reward decided + verification audit
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Charbel + Claude Code + claude.ai | Audit · Decision | `5700994`, `7363fee` | — |
+
+- **What:** fixed contradictions in PROJECT.md. Decided the reward: one divisor, V_norm 1000, C_crew 5000, c_fly 1/min, B_out 500, and truncation at 6 h. Accepted the crown-fire proxy, in-house Rothermel (D1) and burnable villages (D6). Ran a full audit.
+- **Why:** docs and code had drifted; the reward scale made the crew penalty invisible.
+- **Evidence:** `docs/audit/2026-10-14-audit.md`. 52/52 tests passed, but the **spread was ~4× too fast** (backing 4–5×), the reward code didn't match the spec, and PyTorch was CPU-only.
+- **Decisions:** answers to the 8 audit questions (Fix A spread, single-divisor reward, CUDA, test set in `configs/`, slope/ROS caps, 2 drops for forest, no cutoff count in the reward). **One shared branch `work`.**
+- **For the report:** Validation (how we found the spread bug), Challenges.
+
+### 2026-10-15 · Fix round 2: physics fixed, test set frozen
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Claude Code (on Charbel's laptop) | Fix · Build | `7b276c5` … `ffd0eb2`, tag `test-set-v1` | w2-01, w2-02, w2-04, w2-05, w2-09 |
+
+- **What:**
+  - New spread engine: per-direction arrival-time accumulator.
+  - Reward rewritten; water rule (grass 1 drop, forest 2); units start from bases after an alarm delay.
+  - 60-tile Lebanon map bank with geographic hold-out.
+  - Test (60) and validation (60) sets frozen.
+  - CUDA PyTorch working.
+- **Why:** the audit's blockers had to be fixed before anything is trained on the simulator.
+- **How:** a cell ignites when the fastest single neighbour path reaches it (minimum travel time). Adaptive sub-steps; caps of tan θ ≤ 1 and 120 m/min.
+- **Evidence:** front speed **within ±1 %** of Rothermel (was 4×); point-fire area 0.900πR² vs 0.9003 theory; 100 tests.
+- **For the report:** Environment → Fire model; Validation.
+
+### 2026-10-15 · Review round 2 + simulator frozen (`sim-v1`)
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Claude Code + claude.ai review | Fix · Audit | `c11b2fa`, `a079195`, `670b96e`, `57cf1d0`, tag `sim-v1` | w2-03, w3-05 |
+
+- **What:**
+  - Water now **delays** fire instead of stopping it.
+  - Crew escape bug fixed (crews caught 4 → 0).
+  - 75 % daytime starts; Courant 1.0; embers only from flaming cells.
+  - Simulator frozen.
+- **Evidence:** fire 1,120 steps/s, env 96 decisions/s, 10 workers 415/s (all budgets met, no Numba). Nearest-flames beats do-nothing in **97 %** of validation scenarios. PPO throughput 98 decisions/s **including learning**, so one 2 M-decision run ≈ 5.7 h.
+- **Learned:** the amount of water needed per cell is the most sensitive assumption (at 3× water, nearest-flames' benefit halves).
+- **For the report:** Results (baselines), Limitations (water assumption), Challenges (Windows BLAS memory crash).
+
+### 2026-10-15 · Viewer: "crash" fixed, RTX measured
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Claude Code | Fix | `f5a169a` … | w2-08 |
+
+- **What:**
+  - The "crash" was a North-up sign error (the camera turned away from north and shook).
+  - The compass needle was mirrored.
+  - Drones are now hidden; wind shows in km/h.
+- **Evidence:** on the RTX 4050 the viewer runs at 131–240 FPS (target 60); browser tests 3/3. The earlier 1–2 FPS came from Chrome running on the Intel iGPU.
+- **For the report:** Visualization; Challenges (GPU selection on laptops).
+
+### 2026-10-15 · Realism check proposed before training
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Charbel + claude.ai | Decision (proposed) | `REALISM_BRIEF.md` | — |
+
+- **What:** measure before training:
+  - fire direction end to end;
+  - why patches stay unburned;
+  - a difficulty profile;
+  - a unit-movement and scale audit.
+
+  Then a possible `sim-v2`: up to 3 helicopters and 4 crews, a calibrated easy/medium/hard mix, slow wind changes, OpenStreetMap roads for trucks, episodes kept at 6 h.
+- **Why:** Charbel's concern that fires spread against the wind or too fast, that units move unrealistically, and that the task may be unsolvable with 2 crews.
+- **Decisions:** all proposed; waiting for the Part A numbers.
+
+### 2026-10-15 · `work` merged into `main` (PR #1)
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Charbel (push) · Antonios (merge) | Build | PR #1 `8330119` (23:29) | — |
+
+- **What:** all of fix round 2, review round 2, sim-v1 and the viewer fixes landed on `main` through a reviewed pull request.
+- **Why:** `main` gets milestone merges only.
+- **Evidence:** tags `test-set-v1`, `sim-v1` on origin.
+
+### 2026-10-16 · Realism audit Part A: measurements only
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Claude Code (commits in Antonios's name) | Audit | `ff79153`, `249abac`, `1fc6b35`, PR #2 | — |
+
+- **What:** end-to-end fire-direction check, unburned islands, difficulty profile, unit and scale audit (`docs/audit/2026-10-16-realism.md`).
+- **Evidence:**
+  - **No wind/slope direction bug.** Wind from W → lean 89.9° (data) and 90.4° (screen); 95 % of 60 validation fires lean as predicted.
+  - Islands = slow FM8 villages ringed by smouldering cells.
+  - Decisions change the outcome in ~65 % of validation scenarios.
+- **Problems found (not fixed, they need `sim-v2`):**
+  - strong-wind fires ~3× too narrow (8-neighbour grid);
+  - **43 % of do-nothing fires reach the window edge** within 6 h;
+  - REFUELING shown as REFILLING;
+  - trucks drive cross-country (no roads), and the Civil Defense station is a median 0.4 km from the ignition.
+- **Decisions:** Part B (B1–B9) waits for Charbel.
+- **For the report:** Validation (direction check), Limitations (L3 narrow fires, window size).
+
+### 2026-10-16 · Docs refresh, MIT license, sim-v1 release notes
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Antonios | Build | `c5c32b3`, `450cf98`, PRs #3–#4 | — |
+
+- **What:** docs refreshed from `main` with viewer screenshots; MIT `LICENSE`; `docs/log/RELEASE-sim-v1.md`.
+
+### 2026-10-16 · Unreal Engine 5.8: C++ port of sim-v1 + Python bridge (`unreal/WildfireSim`)
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Antonios + Claude Code | Build | `cae2bb4`, `61340c2`, `8ea5cd5`, `de129f6`, PR #5 | — |
+
+- **What:**
+  - The sim-v1 physics, units and env were ported **line by line** to pure C++ (`WildfireCore/Private/Core`), compiled inside a UE 5.8 plugin **and** standalone (`unreal/core_build`).
+  - `src/ue_bridge.UnrealWildfireEnv` drives it from Python (headless subprocess or TCP 7777).
+  - Step-by-step setup guide added.
+- **Why:** to watch the validated simulator in 3D and run it faster, without a second physics.
+- **How:** NumPy's dtype rules copied exactly; Python still samples every scenario and exports it as JSON; looks are separate from physics.
+- **Evidence:** **13 parity tests: 0 differing cells over 15 whole episodes** (random draws off); C++ 130–384 vs Python 37–80 decisions/s (i5-13420H).
+- **Decisions:** D21–D25 (proposed). Q1: crews re-plan every decision (`order_changed` never reset), copied on purpose.
+- **For the report:** Tools (Unreal visualisation), Validation (parity).
+
+### 2026-10-17 · Unreal first build + data-driven visuals
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Antonios + Claude Code | Build · Fix | `8bf865e`, `b4120d4` (branch `fix/unreal-visuals`) | — |
+
+- **What:**
+  - First UE 5.8 build: 0 errors / 0 warnings, 14.5 min.
+  - The washed-out scene fixed (exposure −2 EV, linear vertex colours).
+  - Every object's look (4 tree species, maquis, 2 house types, AB 212 + bucket, 4×4 engine, drone, fire) moved into `Content/Visuals/objects.json`.
+  - Terrain drawn 4 × 4 finer than the cells.
+  - The VisibleSim reference added as a submodule, then untracked (GPL: we copy the design, not the code).
+- **Evidence:** ~65 fps at 1600×900 (RTX 4050); `tests/test_ue_visuals.py` (7).
+- **Decisions:** D26–D29 (proposed).
+
+### 2026-10-17 · Standalone Unreal simulator copied in (`unreal/Wildfire`)
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Antonios + Claude Code | Build | `5a8f910`, PR #7 (19:25) | — |
+
+- **What:** a **fresh** C++ simulator built from PROJECT.md §5 in its own UE project. It has its own physics, env, baselines 1–5, TCP training server, evaluation commandlet, 16 automation tests, and a rich view (real sun position, 12 km hills, instanced vegetation, Ctrl+click ignition).
+- **Evidence:** 780 decisions/s (854 with 10 clients); 70–97 fps on an RTX 3050.
+- **⚠️ Audit note (2026-10-17):** **not parity-tested against Python**. Its spread keeps one shared progress value per cell (the rule we rejected on 10-14), and it has no front-speed test. Several rules differ (clock starts at the alarm, empty bucket at start, wind limit, LCES crew rules). → **Viewing and demos only** until it passes the Python physics tests and a validation-set parity check.
+- **Decisions:** D30–D57 (proposed, in `unreal/Wildfire/docs/DECISIONS.md`).
+
+### 2026-10-17 · GitHub Actions CI
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Antonios | Build | `45bbf29`, PRs #8–#9 | — |
+
+- **What:**
+  - Every PR into `main` runs lint, the contract sync, the C++ core build + self-tests and the full pytest suite, plus a viewer build.
+  - A team-rule check **fails the PR** if the frozen sets change, the contract changes without a §16 row, or an experiment folder lacks config/seed/commit.
+  - There are also weekly health runs, releases on `v*` tags and Dependabot for actions.
+- **Why:** the rules were only enforced by local Claude hooks before.
+- **Decisions:** D58 (proposed). **Branch practice is now feature branches + PRs into `main`** (replaces the single-`work`-branch rule; write it down in §11).
+- **For the report:** Process.
+
+### 2026-10-17 · Unreal role confirmed + full repo audit + documentation
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Charbel + claude.ai | Decision · Audit | `main` @ `806e4b3` (read-only) | — |
+
+- **What:** confirmed Unreal = **visualization** (watch the agent and units, live demo), never the physics authority. Audited `main`.
+- **Evidence:**
+  - config hash still `018aa74ef341` (= sim-v1);
+  - no commit touched `src/fire|units|env`;
+  - 133 / 135 Python tests pass on an independent run (1 skipped: SB3 missing; 1 needs the git tag);
+  - lint clean, contract in sync.
+- **Findings:** see `docs/audit/2026-10-17-repo-audit.md` (standalone simulator untested, 3 viewers, Part B pending, `order_changed`, docs drift, ~20 proposed §16 rows).
+- **Docs added:** `ARCHITECTURE.md`, `USER_GUIDE.md`, `JOURNAL.md`, `REPORT_NOTES.md`, docs map.
+- **Next:**
+  1. Team decides on the standalone simulator's role and Part B (`sim-v2`).
+  2. Accept/reject the proposed §16 rows.
+  3. Write the learning brief.
+
+### 2026-10-18 · SIM-V2 Phase 0: "the fire went the wrong way" diagnosed
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Charbel + Claude Code | Audit | `839ad2a` (report), `7e5aebd` (skills) | — |
+
+- **What:** the web-viewer fire that ran "right of the wind arrow and uphill" (chouf_01 · seed 3 · do-nothing) is **correct physics**:
+  the slope beat a light wind. No simulator change.
+- **Why:** Charbel doubted the fire direction; SIMV2_BRIEF Phase 0 asks for a diagnosis before any physics change.
+- **How:** replayed the recorded frames; re-ran the episode in Python and in the C++ core (headless); measured the lean
+  (ignition → burned centroid), φw/φs over 7 × 7 cells at the ignition, and the spread distance in 8 grid rays and 16 sectors;
+  compared with Rothermel's wind + slope vector sum; checked the viewer arrow code and ran the browser direction test.
+- **Evidence (2026-10-18, i7-13650HX):**
+  - φw 2.50 / φs 4.82 → vector sum 11°; lean 13° / 18° / 54° / 44° / 18° at 30 / 60 / 120 / 180 / 360 min;
+  - head N 210 m at 60 min, NE 806 m at 180 min; back 30 / 85 m; empty sectors 7 → 1 → 0 of 16;
+  - recorded = Python re-run = C++ core: 0 differing cells; browser test 88.8° / 39.0° on screen (expected 90° / 45°);
+  - 8 real-tile sample runs: lean within ~7° of the expected direction at 30–60 min;
+  - the ignition is a grass strip inside timber (grass head 10–30 m/min, timber flanks 0.2–0.4 m/min) → "forward only" look;
+  - the fire reaches the 128-cell window edge at 291 min.
+  - `unreal/Wildfire` **not run** (no Unreal Engine on this laptop): same conventions by code review only (not verified by a run).
+- **Decisions:** none (measurement only).
+- **For the report:** Validation (wind vs slope on real terrain) + Defence Q&A "Why did the fire go right of the wind arrow?".
+- **Next:** Phase 1 (16 neighbours, per-fuel smoulder cap, wind random walk).
+
+### 2026-10-18 · Decision: Python is the only simulator; Unreal is demo/visualization only
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Charbel + Antonios (decision), Claude Code (docs) | Decision | branch `chore/simv2-phase0` | — |
+
+- **What:** Python does ALL physics, training, testing and evaluation. Unreal (and its C++) is for demo and visualization only:
+  it replays Python episode files (format v2) and, for the live demo, draws frames that Python (env + model) streams over the
+  existing TCP bridge. `WildfireCore` is frozen at sim-v1: no more ports.
+- **Why:** sim-v2 changes many things (16-neighbour spread, roads, sensors, contract v2). Porting each one to C++ with exact parity
+  would roughly double the physics work before the Nov 22 deadline, for a viewer. One implementation is one thing to test and defend.
+- **How:** `tests/test_ue_core.py` skipped ("WildfireCore frozen at sim-v1, decision 2026-10-18"); CI keeps only a compile check of
+  the C++ core (no parity, no self-tests, which read the current configs); `/parity-port` marked legacy; SIMV2_BRIEF rule 1, S1,
+  Phases 1/4/4b/7, ARCHITECTURE, USER_GUIDE, CLAUDE.md, nested CLAUDE.md files, skills and agents updated. Docs map files moved
+  from `docs/audit/` to `docs/`.
+- **Evidence:** PROJECT.md §16 row D59 (✅ team); `docs/knowledge/implementation-decisions.md` D59.
+- **Decisions:** D59 ✅ team (both students).
+- **For the report:** Tools & process + Challenges ("two physics implementations could drift" → froze the copy).
+- **Next:** Phase 1 on `feat/simv2-phase1`, Python only.

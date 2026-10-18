@@ -143,4 +143,20 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
   drones restart scans every decision). Copied as-is for parity; team to decide.
 - 2026-10-16 · Claude · Work · Docs: run guide `unreal/README.md`, `scripts/run_unreal.py` + `watch_in_unreal.py`, README,
   how-*.md mirror notes, nested CLAUDE.md, skills, agents, PROJECT.md §10.
-
+- 2026-10-18 · Charbel · Decision · SIMV2_BRIEF adopted (S1–S12 ✅); Phase 0 only for now, no code change; added skills
+  /parity-port, /physics-acceptance, /sim-release.
+- 2026-10-18 · Claude · Work · SIMV2 Phase 0 (`docs/audit/simv2/phase0.md`): chouf_01 do_nothing s3 leans 13–18° (NNE) vs
+  downwind 333.5° and upslope 29°; φw 2.50 / φs 4.82 (7×7) → Rothermel sum 11°. Head N 210 m @60 min, NE 806 m @180;
+  back 30 / 85 m; 16-sector gaps 7 → 1 → 0. Recorded = Python re-run = C++ core: 0 differing cells. 8 tile runs: lean
+  within ~7° of the expected direction at 30–60 min. Verdict (a) correct physics. i7-13650HX.
+- 2026-10-18 · Claude · Roadblock → Fix · No CMake/VS/UE on this laptop: built `wf_core_server`/`wf_core_tests` with MSYS2
+  g++ 15.1 (CMake flags, -Werror clean); self-tests 56/56; parity 13/13 via a scratch pytest plugin (the fixture
+  otherwise skips). `unreal/Wildfire` cannot run without UE 5.8 (> 1 GB download → ask).
+- 2026-10-18 · Charbel + Antonios · Decision · D59 ✅: Python is the only simulator; Unreal/C++ demo + visualization only;
+  WildfireCore frozen at sim-v1 (no ports).
+- 2026-10-18 · Claude · Work · D59 applied: §16 row + implementation-decisions D59; SIMV2_BRIEF (rule 1, S1, Phases 1/4/4b/7);
+  skills (parity-port legacy; feature-branch, session-ritual, sim-release, physics-acceptance, env-dev, sanity-check,
+  fire-physics, contract-change), agents (physics-reviewer, contract-guardian), CLAUDE.md + nested CLAUDE.md, ARCHITECTURE,
+  USER_GUIDE, README, how-*.md, unreal/README; `tests/test_ue_core.py` skipped; ci.yml = C++ compile check only. Moved
+  ARCHITECTURE/JOURNAL/USER_GUIDE/REPORT_NOTES/README to docs/ (links checked: 0 new broken). JOURNAL Phase 0 + D59 entries,
+  REPORT_NOTES validation row + Q&A "Why did the fire go right of the wind arrow?".

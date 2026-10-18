@@ -8,7 +8,7 @@ description: Run the simulator sanity tests from PROJECT.md §15 (symmetric spre
 1. Delegate to the `test-runner` subagent:
    `uv run pytest tests/test_fire_sanity.py tests/test_units.py tests/test_env.py tests/test_rothermel.py -q`
    It returns only failing test names + the assertion line.
-   Unreal/C++ simulator: `uv run pytest tests/test_ue_core.py -q` (C++ self-tests + whole-episode parity with Python).
+   (`tests/test_ue_core.py` is skipped: `WildfireCore` frozen at sim-v1, decision 2026-10-18.)
 2. Speed: `uv run python scripts/benchmark.py` (physics steps/s on 128×128; target ≥ 1,000 for
    fire-only, report the full env step rate too).
    Direction / realism: `uv run pytest tests/test_realism.py -q` (sampler rot/flip convention, wind-from-W → east and

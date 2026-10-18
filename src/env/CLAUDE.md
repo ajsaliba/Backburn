@@ -9,6 +9,5 @@
 - Performance budget: full env ≥ ~80 decisions/s (`uv run python scripts/benchmark.py`).
 - Viewer data: `uv run python scripts/make_sample_episode.py` → `web/public/data/`.
 - Human explanation: `docs/how-env-works.md`.
-- **C++ mirror (Unreal):** `WfEnv.cpp`, `WfRouting.cpp` (threat), `WfProtocol.cpp` in `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core`. Any behaviour change here must be ported there in the same
-  branch; then `uv run python scripts/build_ue_core.py --test` + `uv run pytest tests/test_ue_core.py -q`
-  (whole episodes must still match cell by cell). See `docs/how-unreal-works.md`.
+- **C++ mirror (Unreal):** `WfEnv.cpp`, `WfRouting.cpp` (threat), `WfProtocol.cpp` in `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core` is **frozen at sim-v1** (team decision 2026-10-18, PROJECT.md §16 D59). Python is the only simulator: do **not** port changes there; `tests/test_ue_core.py` is skipped.
+  History of the sim-v1 port: `docs/how-unreal-works.md`.

@@ -1,5 +1,11 @@
 # How the Unreal Engine simulator works
 
+> [!IMPORTANT]
+> **Frozen at sim-v1 (team decision 2026-10-18, PROJECT.md §16 D59).** Python is the only simulator: all physics, training,
+> testing and evaluation run in Python. This C++ core is no longer ported, `tests/test_ue_core.py` is skipped and CI only checks
+> that it still compiles. Unreal is for demo and visualization: it replays Python episode files, and for the live demo Python
+> streams frames over the TCP bridge (SIMV2_BRIEF Phase 7). The text below describes the sim-v1 port as it was built.
+
 > Branch `feat/unreal-sim` · written 2026-10-16 · updated 2026-10-17 (object catalog, §5) · Unreal Engine **5.8** · contract **v1** · physics **sim-v1**
 > Practical setup and run steps: [`unreal/README.md`](../unreal/README.md) · from a clean PC, step by step:
 > [`unreal-setup-guide.md`](unreal-setup-guide.md). Spec: `PROJECT.md` §5. Python originals:

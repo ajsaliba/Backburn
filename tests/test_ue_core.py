@@ -6,6 +6,9 @@ With the random parts switched off (spotting, aim error, forecast noise — ever
 ROS noise, is exported from Python), a whole episode must match Python cell by cell.
 
 Skipped when no C++ compiler/CMake is available.
+
+FROZEN (team decision 2026-10-18, PROJECT.md §16 D59): Python is the only simulator from sim-v2 on; WildfireCore stays at
+sim-v1 and is no longer ported, so these parity tests are skipped. They stay in the repo as the record of the sim-v1 port.
 """
 
 from __future__ import annotations
@@ -20,6 +23,8 @@ import pytest
 from src import contract
 from src.baselines.simple import nearest_flames, random_policy
 from src.env.wildfire_env import WildfireEnv
+
+pytestmark = pytest.mark.skip(reason="WildfireCore frozen at sim-v1, decision 2026-10-18")
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE_DIR = (

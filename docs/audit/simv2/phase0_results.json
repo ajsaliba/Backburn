@@ -1,0 +1,2199 @@
+{
+ "_about": "SIMV2_BRIEF Phase 0, measured 2026-10-18 on main@806e4b3 (sim-v1, config_hash 018aa74ef341), i7-13650HX. Bearings 0=N clockwise. lean = ignition->centroid of the main burned component. rays8_m = farthest burned cell on each grid ray. radii16_m = farthest burned cell in 16 sectors of +-11.25 deg (N first, clockwise). C++ = WildfireCore built with MSYS2 g++ 15.1, headless bridge.",
+ "chouf_01_r10c24k1_do_nothing_s3": {
+  "scenario": {
+   "tile": "chouf_01",
+   "k_rot90": 1,
+   "flip": false,
+   "ignition_rc": [
+    63,
+    64
+   ],
+   "wind_mps": 2.94,
+   "wind_from_deg": 153.5,
+   "downwind_deg": 333.5,
+   "moisture": "dry",
+   "start_hour": 13.87,
+   "wind_shift": null,
+   "spotting_on": true
+  },
+  "ignition_fuel": "FM1 grass",
+  "factors_cell": {
+   "phi_w": 4.537,
+   "phi_s": 4.304,
+   "upslope_deg": 53.846,
+   "tan_slope": 0.324
+  },
+  "factors_7x7": {
+   "phi_w": 2.504,
+   "phi_s": 4.817,
+   "upslope_deg": 29.104,
+   "tan_slope": 0.427
+  },
+  "factors_21x21": {
+   "phi_w": 2.584,
+   "phi_s": 6.008,
+   "upslope_deg": 40.347,
+   "tan_slope": 0.467
+  },
+  "rothermel_vector_sum_deg_7x7": 10.8,
+  "ros_head_bearing_area": {
+   "30": 11.9,
+   "60": 10.9,
+   "120": 24.5,
+   "180": 24.7,
+   "360": 13.5
+  },
+  "cells_differ_recorded_vs_python_rerun": {
+   "30": 0,
+   "60": 0,
+   "120": 0,
+   "180": 0,
+   "360": 0
+  },
+  "cells_differ_recorded_vs_cpp": {
+   "30": 0,
+   "60": 0,
+   "120": 0,
+   "180": 0,
+   "360": 0
+  },
+  "recorded": {
+   "30": {
+    "rays8_m": {
+     "N": 180,
+     "NE": 42,
+     "E": 30,
+     "SE": 42,
+     "S": 30,
+     "SW": 0,
+     "W": 0,
+     "NW": 42
+    },
+    "grid_head": "N",
+    "grid_head_m": 180,
+    "grid_flanks_m": [
+     30,
+     0
+    ],
+    "grid_back_m": 30,
+    "cells": 26,
+    "ha": 2.34,
+    "lean_deg": 13.0,
+    "lean_m": 92.0,
+    "lean_minus_downwind": 39.5,
+    "lean_minus_upslope": -16.1,
+    "radii16_m": [
+     182,
+     190,
+     150,
+     0,
+     30,
+     0,
+     42,
+     0,
+     30,
+     0,
+     0,
+     0,
+     0,
+     0,
+     42,
+     153
+    ],
+    "head_bearing": 22.5,
+    "head_m": 190,
+    "flank_left_m": 0,
+    "flank_right_m": 0,
+    "back_m": 0,
+    "along_downwind_m": 153,
+    "along_upslope_m": 190,
+    "zero_directions": 8
+   },
+   "60": {
+    "rays8_m": {
+     "N": 210,
+     "NE": 127,
+     "E": 60,
+     "SE": 85,
+     "S": 30,
+     "SW": 0,
+     "W": 0,
+     "NW": 42
+    },
+    "grid_head": "N",
+    "grid_head_m": 210,
+    "grid_flanks_m": [
+     60,
+     0
+    ],
+    "grid_back_m": 30,
+    "cells": 42,
+    "ha": 3.78,
+    "lean_deg": 18.1,
+    "lean_m": 110.0,
+    "lean_minus_downwind": 44.6,
+    "lean_minus_upslope": -11.0,
+    "radii16_m": [
+     212,
+     256,
+     150,
+     108,
+     60,
+     0,
+     85,
+     0,
+     30,
+     0,
+     0,
+     0,
+     0,
+     0,
+     42,
+     153
+    ],
+    "head_bearing": 22.5,
+    "head_m": 256,
+    "flank_left_m": 0,
+    "flank_right_m": 0,
+    "back_m": 0,
+    "along_downwind_m": 153,
+    "along_upslope_m": 256,
+    "zero_directions": 7
+   },
+   "120": {
+    "rays8_m": {
+     "N": 240,
+     "NE": 594,
+     "E": 330,
+     "SE": 170,
+     "S": 30,
+     "SW": 0,
+     "W": 30,
+     "NW": 42
+    },
+    "grid_head": "NE",
+    "grid_head_m": 594,
+    "grid_flanks_m": [
+     170,
+     42
+    ],
+    "grid_back_m": 0,
+    "cells": 206,
+    "ha": 18.54,
+    "lean_deg": 54.5,
+    "lean_m": 254.0,
+    "lean_minus_downwind": 81.0,
+    "lean_minus_upslope": 25.4,
+    "radii16_m": [
+     272,
+     433,
+     595,
+     537,
+     488,
+     256,
+     192,
+     162,
+     30,
+     0,
+     0,
+     0,
+     30,
+     0,
+     42,
+     218
+    ],
+    "head_bearing": 45.0,
+    "head_m": 595,
+    "flank_left_m": 42,
+    "flank_right_m": 192,
+    "back_m": 0,
+    "along_downwind_m": 218,
+    "along_upslope_m": 433,
+    "zero_directions": 4
+   },
+   "180": {
+    "rays8_m": {
+     "N": 270,
+     "NE": 806,
+     "E": 570,
+     "SE": 212,
+     "S": 150,
+     "SW": 85,
+     "W": 30,
+     "NW": 255
+    },
+    "grid_head": "NE",
+    "grid_head_m": 806,
+    "grid_flanks_m": [
+     212,
+     255
+    ],
+    "grid_back_m": 85,
+    "cells": 486,
+    "ha": 43.74,
+    "lean_deg": 43.5,
+    "lean_m": 404.0,
+    "lean_minus_downwind": 70.0,
+    "lean_minus_upslope": 14.4,
+    "radii16_m": [
+     301,
+     1120,
+     918,
+     607,
+     601,
+     400,
+     258,
+     242,
+     182,
+     67,
+     85,
+     0,
+     30,
+     67,
+     277,
+     247
+    ],
+    "head_bearing": 22.5,
+    "head_m": 1120,
+    "flank_left_m": 67,
+    "flank_right_m": 400,
+    "back_m": 67,
+    "along_downwind_m": 247,
+    "along_upslope_m": 1120,
+    "zero_directions": 1
+   },
+   "360": {
+    "rays8_m": {
+     "N": 1890,
+     "NE": 806,
+     "E": 660,
+     "SE": 339,
+     "S": 210,
+     "SW": 127,
+     "W": 180,
+     "NW": 382
+    },
+    "grid_head": "N",
+    "grid_head_m": 1890,
+    "grid_flanks_m": [
+     660,
+     180
+    ],
+    "grid_back_m": 210,
+    "cells": 1647,
+    "ha": 148.23,
+    "lean_deg": 18.1,
+    "lean_m": 921.0,
+    "lean_minus_downwind": 44.6,
+    "lean_minus_upslope": -11.0,
+    "radii16_m": [
+     1924,
+     1974,
+     1357,
+     649,
+     700,
+     741,
+     408,
+     324,
+     212,
+     190,
+     150,
+     153,
+     182,
+     190,
+     384,
+     376
+    ],
+    "head_bearing": 22.5,
+    "head_m": 1974,
+    "flank_left_m": 190,
+    "flank_right_m": 741,
+    "back_m": 190,
+    "along_downwind_m": 376,
+    "along_upslope_m": 1974,
+    "zero_directions": 0
+   }
+  },
+  "cpp_core": {
+   "30": {
+    "cells": 26,
+    "ha": 2.34,
+    "lean_deg": 13.0
+   },
+   "60": {
+    "cells": 42,
+    "ha": 3.78,
+    "lean_deg": 18.1
+   },
+   "120": {
+    "cells": 206,
+    "ha": 18.54,
+    "lean_deg": 54.5
+   },
+   "180": {
+    "cells": 486,
+    "ha": 43.74,
+    "lean_deg": 43.5
+   },
+   "360": {
+    "cells": 1647,
+    "ha": 148.23,
+    "lean_deg": 18.1
+   }
+  },
+  "spotting_off_cells_differ_python_vs_cpp": {
+   "30": 0,
+   "60": 0,
+   "120": 0,
+   "180": 0,
+   "360": 0
+  },
+  "ros_ignition_cell_mpm_N_NE_E_SE_S_SW_W_NW": {
+   "0": [
+    10.76,
+    6.58,
+    2.33,
+    1.32,
+    1.05,
+    1.12,
+    1.62,
+    3.5
+   ],
+   "30": [
+    10.76,
+    6.58,
+    2.33,
+    1.32,
+    1.05,
+    1.12,
+    1.62,
+    3.5
+   ],
+   "60": [
+    10.76,
+    6.58,
+    2.33,
+    1.32,
+    1.05,
+    1.12,
+    1.62,
+    3.5
+   ],
+   "120": [
+    10.76,
+    6.58,
+    2.33,
+    1.32,
+    1.05,
+    1.12,
+    1.62,
+    3.5
+   ],
+   "180": [
+    10.76,
+    6.58,
+    2.33,
+    1.32,
+    1.05,
+    1.12,
+    1.62,
+    3.5
+   ],
+   "360": [
+    8.46,
+    5.17,
+    1.84,
+    1.03,
+    0.83,
+    0.88,
+    1.27,
+    2.75
+   ]
+  },
+  "burned_cells_by_fuel_360": {
+   "FM1 grass": 1172,
+   "FM4 shrub": 49,
+   "FM8 village": 16,
+   "FM10 timber": 410
+  },
+  "window_fuel_share": {
+   "FM1 grass": 0.285,
+   "FM4 shrub": 0.114,
+   "FM8 village": 0.073,
+   "FM10 timber": 0.523
+  },
+  "window_edge_first_burning_min": 291
+ },
+ "chouf_01_r10c24k1_nearest_s3": {
+  "scenario": {
+   "tile": "chouf_01",
+   "k_rot90": 1,
+   "flip": false,
+   "ignition_rc": [
+    63,
+    64
+   ],
+   "wind_mps": 2.94,
+   "wind_from_deg": 153.5,
+   "downwind_deg": 333.5,
+   "moisture": "dry",
+   "start_hour": 13.87,
+   "wind_shift": null,
+   "spotting_on": true
+  },
+  "ignition_fuel": "FM1 grass",
+  "factors_cell": {
+   "phi_w": 4.537,
+   "phi_s": 4.304,
+   "upslope_deg": 53.846,
+   "tan_slope": 0.324
+  },
+  "factors_7x7": {
+   "phi_w": 2.504,
+   "phi_s": 4.817,
+   "upslope_deg": 29.104,
+   "tan_slope": 0.427
+  },
+  "factors_21x21": {
+   "phi_w": 2.584,
+   "phi_s": 6.008,
+   "upslope_deg": 40.347,
+   "tan_slope": 0.467
+  },
+  "rothermel_vector_sum_deg_7x7": 10.8,
+  "ros_head_bearing_area": {
+   "30": 11.8,
+   "60": 8.9,
+   "120": 17.5,
+   "180": 24.7,
+   "360": 13.1
+  },
+  "cells_differ_recorded_vs_python_rerun": {
+   "30": 0,
+   "60": 0,
+   "120": 0,
+   "180": 0,
+   "360": 0
+  },
+  "cells_differ_recorded_vs_cpp": {
+   "30": 0,
+   "60": 0,
+   "120": 24,
+   "180": 31,
+   "360": 40
+  },
+  "recorded": {
+   "30": {
+    "rays8_m": {
+     "N": 180,
+     "NE": 42,
+     "E": 30,
+     "SE": 42,
+     "S": 30,
+     "SW": 0,
+     "W": 0,
+     "NW": 0
+    },
+    "grid_head": "N",
+    "grid_head_m": 180,
+    "grid_flanks_m": [
+     30,
+     0
+    ],
+    "grid_back_m": 30,
+    "cells": 24,
+    "ha": 2.16,
+    "lean_deg": 13.5,
+    "lean_m": 91.0,
+    "lean_minus_downwind": 40.0,
+    "lean_minus_upslope": -15.6,
+    "head_bearing": 0.0,
+    "head_m": 182,
+    "flank_left_m": 0,
+    "flank_right_m": 30,
+    "back_m": 30,
+    "along_downwind_m": 153,
+    "along_upslope_m": 175,
+    "zero_directions": 9
+   },
+   "60": {
+    "rays8_m": {
+     "N": 210,
+     "NE": 127,
+     "E": 60,
+     "SE": 85,
+     "S": 30,
+     "SW": 0,
+     "W": 0,
+     "NW": 0
+    },
+    "grid_head": "N",
+    "grid_head_m": 210,
+    "grid_flanks_m": [
+     60,
+     0
+    ],
+    "grid_back_m": 30,
+    "cells": 31,
+    "ha": 2.79,
+    "lean_deg": 18.4,
+    "lean_m": 83.0,
+    "lean_minus_downwind": 44.9,
+    "lean_minus_upslope": -10.7,
+    "head_bearing": 0.0,
+    "head_m": 210,
+    "flank_left_m": 0,
+    "flank_right_m": 60,
+    "back_m": 30,
+    "along_downwind_m": 153,
+    "along_upslope_m": 153,
+    "zero_directions": 8
+   },
+   "120": {
+    "rays8_m": {
+     "N": 240,
+     "NE": 424,
+     "E": 300,
+     "SE": 170,
+     "S": 30,
+     "SW": 0,
+     "W": 30,
+     "NW": 42
+    },
+    "grid_head": "NE",
+    "grid_head_m": 424,
+    "grid_flanks_m": [
+     170,
+     42
+    ],
+    "grid_back_m": 0,
+    "cells": 139,
+    "ha": 12.51,
+    "lean_deg": 54.1,
+    "lean_m": 186.0,
+    "lean_minus_downwind": 80.6,
+    "lean_minus_upslope": 25.0,
+    "head_bearing": 45.0,
+    "head_m": 492,
+    "flank_left_m": 42,
+    "flank_right_m": 192,
+    "back_m": 0,
+    "along_downwind_m": 218,
+    "along_upslope_m": 277,
+    "zero_directions": 4
+   },
+   "180": {
+    "rays8_m": {
+     "N": 270,
+     "NE": 764,
+     "E": 450,
+     "SE": 212,
+     "S": 150,
+     "SW": 85,
+     "W": 0,
+     "NW": 255
+    },
+    "grid_head": "NE",
+    "grid_head_m": 764,
+    "grid_flanks_m": [
+     212,
+     255
+    ],
+    "grid_back_m": 85,
+    "cells": 403,
+    "ha": 36.27,
+    "lean_deg": 47.8,
+    "lean_m": 342.0,
+    "lean_minus_downwind": 74.3,
+    "lean_minus_upslope": 18.7,
+    "head_bearing": 22.5,
+    "head_m": 942,
+    "flank_left_m": 67,
+    "flank_right_m": 400,
+    "back_m": 67,
+    "along_downwind_m": 247,
+    "along_upslope_m": 942,
+    "zero_directions": 2
+   },
+   "360": {
+    "rays8_m": {
+     "N": 1890,
+     "NE": 806,
+     "E": 510,
+     "SE": 339,
+     "S": 210,
+     "SW": 127,
+     "W": 180,
+     "NW": 382
+    },
+    "grid_head": "N",
+    "grid_head_m": 1890,
+    "grid_flanks_m": [
+     510,
+     180
+    ],
+    "grid_back_m": 210,
+    "cells": 1523,
+    "ha": 137.07,
+    "lean_deg": 17.1,
+    "lean_m": 924.0,
+    "lean_minus_downwind": 43.6,
+    "lean_minus_upslope": -12.0,
+    "head_bearing": 22.5,
+    "head_m": 1966,
+    "flank_left_m": 190,
+    "flank_right_m": 612,
+    "back_m": 190,
+    "along_downwind_m": 376,
+    "along_upslope_m": 1966,
+    "zero_directions": 0
+   }
+  },
+  "cpp_core": {
+   "30": {
+    "cells": 24,
+    "ha": 2.16,
+    "lean_deg": 13.5
+   },
+   "60": {
+    "cells": 31,
+    "ha": 2.79,
+    "lean_deg": 18.4
+   },
+   "120": {
+    "cells": 155,
+    "ha": 13.95,
+    "lean_deg": 55.2
+   },
+   "180": {
+    "cells": 0,
+    "ha": 0.0,
+    "lean_deg": NaN
+   },
+   "360": {
+    "cells": 1559,
+    "ha": 140.31,
+    "lean_deg": 17.4
+   }
+  }
+ },
+ "akkar_01_r84c26k2_do_nothing_s7": {
+  "scenario": {
+   "tile": "akkar_01",
+   "k_rot90": 2,
+   "flip": false,
+   "ignition_rc": [
+    63,
+    63
+   ],
+   "wind_mps": 5.0,
+   "wind_from_deg": 40.3,
+   "downwind_deg": 220.3,
+   "moisture": "very_dry",
+   "start_hour": 12.45,
+   "wind_shift": null,
+   "spotting_on": true
+  },
+  "ignition_fuel": "FM1 grass",
+  "factors_cell": {
+   "phi_w": 13.393,
+   "phi_s": 1.451,
+   "upslope_deg": 299.96,
+   "tan_slope": 0.191
+  },
+  "factors_7x7": {
+   "phi_w": 14.856,
+   "phi_s": 1.271,
+   "upslope_deg": 309.393,
+   "tan_slope": 0.183
+  },
+  "factors_21x21": {
+   "phi_w": 14.122,
+   "phi_s": 1.097,
+   "upslope_deg": 313.668,
+   "tan_slope": 0.189
+  },
+  "rothermel_vector_sum_deg_7x7": 225.2,
+  "ros_head_bearing_area": {
+   "30": 223.6,
+   "60": 222.9,
+   "120": 223.1,
+   "180": 223.2,
+   "360": 223.8
+  },
+  "cells_differ_recorded_vs_python_rerun": {
+   "30": 0,
+   "60": 0,
+   "120": 0,
+   "180": 0,
+   "360": 0
+  },
+  "cells_differ_recorded_vs_cpp": {
+   "30": 0,
+   "60": 0,
+   "120": 0,
+   "180": 0,
+   "360": 0
+  },
+  "recorded": {
+   "30": {
+    "rays8_m": {
+     "N": 30,
+     "NE": 0,
+     "E": 30,
+     "SE": 85,
+     "S": 210,
+     "SW": 849,
+     "W": 150,
+     "NW": 42
+    },
+    "grid_head": "SW",
+    "grid_head_m": 849,
+    "grid_flanks_m": [
+     42,
+     85
+    ],
+    "grid_back_m": 0,
+    "cells": 178,
+    "ha": 16.02,
+    "lean_deg": 219.9,
+    "lean_m": 356.0,
+    "lean_minus_downwind": -0.4,
+    "lean_minus_upslope": -89.4,
+    "head_bearing": 225.0,
+    "head_m": 850,
+    "flank_left_m": 85,
+    "flank_right_m": 42,
+    "back_m": 0,
+    "along_downwind_m": 850,
+    "along_upslope_m": 42,
+    "zero_directions": 5
+   },
+   "60": {
+    "rays8_m": {
+     "N": 90,
+     "NE": 85,
+     "E": 90,
+     "SE": 127,
+     "S": 480,
+     "SW": 1230,
+     "W": 270,
+     "NW": 127
+    },
+    "grid_head": "SW",
+    "grid_head_m": 1230,
+    "grid_flanks_m": [
+     127,
+     127
+    ],
+    "grid_back_m": 85,
+    "cells": 565,
+    "ha": 50.85,
+    "lean_deg": 220.9,
+    "lean_m": 553.0,
+    "lean_minus_downwind": 0.6,
+    "lean_minus_upslope": -88.4,
+    "head_bearing": 225.0,
+    "head_m": 1403,
+    "flank_left_m": 150,
+    "flank_right_m": 150,
+    "back_m": 85,
+    "along_downwind_m": 1403,
+    "along_upslope_m": 150,
+    "zero_directions": 0
+   },
+   "120": {
+    "rays8_m": {
+     "N": 150,
+     "NE": 127,
+     "E": 180,
+     "SE": 297,
+     "S": 660,
+     "SW": 1315,
+     "W": 360,
+     "NW": 297
+    },
+    "grid_head": "SW",
+    "grid_head_m": 1315,
+    "grid_flanks_m": [
+     297,
+     297
+    ],
+    "grid_back_m": 127,
+    "cells": 1091,
+    "ha": 98.19,
+    "lean_deg": 220.7,
+    "lean_m": 567.0,
+    "lean_minus_downwind": 0.4,
+    "lean_minus_upslope": -88.7,
+    "head_bearing": 225.0,
+    "head_m": 1617,
+    "flank_left_m": 366,
+    "flank_right_m": 366,
+    "back_m": 150,
+    "along_downwind_m": 1617,
+    "along_upslope_m": 366,
+    "zero_directions": 0
+   },
+   "180": {
+    "rays8_m": {
+     "N": 270,
+     "NE": 170,
+     "E": 180,
+     "SE": 467,
+     "S": 690,
+     "SW": 1358,
+     "W": 540,
+     "NW": 467
+    },
+    "grid_head": "SW",
+    "grid_head_m": 1358,
+    "grid_flanks_m": [
+     467,
+     467
+    ],
+    "grid_back_m": 170,
+    "cells": 1615,
+    "ha": 145.35,
+    "lean_deg": 226.4,
+    "lean_m": 579.0,
+    "lean_minus_downwind": 6.1,
+    "lean_minus_upslope": -83.0,
+    "head_bearing": 225.0,
+    "head_m": 1702,
+    "flank_left_m": 582,
+    "flank_right_m": 534,
+    "back_m": 192,
+    "along_downwind_m": 1702,
+    "along_upslope_m": 534,
+    "zero_directions": 0
+   },
+   "360": {
+    "rays8_m": {
+     "N": 450,
+     "NE": 255,
+     "E": 330,
+     "SE": 976,
+     "S": 930,
+     "SW": 1612,
+     "W": 1200,
+     "NW": 721
+    },
+    "grid_head": "SW",
+    "grid_head_m": 1612,
+    "grid_flanks_m": [
+     721,
+     976
+    ],
+    "grid_back_m": 255,
+    "cells": 3157,
+    "ha": 284.13,
+    "lean_deg": 232.7,
+    "lean_m": 649.0,
+    "lean_minus_downwind": 12.4,
+    "lean_minus_upslope": -76.7,
+    "head_bearing": 225.0,
+    "head_m": 1959,
+    "flank_left_m": 977,
+    "flank_right_m": 774,
+    "back_m": 277,
+    "along_downwind_m": 1959,
+    "along_upslope_m": 774,
+    "zero_directions": 0
+   }
+  },
+  "cpp_core": {
+   "30": {
+    "cells": 178,
+    "ha": 16.02,
+    "lean_deg": 219.9
+   },
+   "60": {
+    "cells": 565,
+    "ha": 50.85,
+    "lean_deg": 220.9
+   },
+   "120": {
+    "cells": 1091,
+    "ha": 98.19,
+    "lean_deg": 220.7
+   },
+   "180": {
+    "cells": 1615,
+    "ha": 145.35,
+    "lean_deg": 226.4
+   },
+   "360": {
+    "cells": 3157,
+    "ha": 284.13,
+    "lean_deg": 232.7
+   }
+  }
+ },
+ "akkar_01_r84c26k2_nearest_s7": {
+  "scenario": {
+   "tile": "akkar_01",
+   "k_rot90": 2,
+   "flip": false,
+   "ignition_rc": [
+    63,
+    63
+   ],
+   "wind_mps": 5.0,
+   "wind_from_deg": 40.3,
+   "downwind_deg": 220.3,
+   "moisture": "very_dry",
+   "start_hour": 12.45,
+   "wind_shift": null,
+   "spotting_on": true
+  },
+  "ignition_fuel": "FM1 grass",
+  "factors_cell": {
+   "phi_w": 13.393,
+   "phi_s": 1.451,
+   "upslope_deg": 299.96,
+   "tan_slope": 0.191
+  },
+  "factors_7x7": {
+   "phi_w": 14.856,
+   "phi_s": 1.271,
+   "upslope_deg": 309.393,
+   "tan_slope": 0.183
+  },
+  "factors_21x21": {
+   "phi_w": 14.122,
+   "phi_s": 1.097,
+   "upslope_deg": 313.668,
+   "tan_slope": 0.189
+  },
+  "rothermel_vector_sum_deg_7x7": 225.2,
+  "ros_head_bearing_area": {
+   "30": 223.6,
+   "60": 222.9,
+   "120": 223.1,
+   "180": 223.2,
+   "360": 223.8
+  },
+  "cells_differ_recorded_vs_python_rerun": {
+   "30": 0,
+   "60": 0,
+   "120": 0,
+   "180": 0,
+   "360": 0
+  },
+  "cells_differ_recorded_vs_cpp": {
+   "30": 0,
+   "60": 4,
+   "120": 3,
+   "180": 6,
+   "360": 4
+  },
+  "recorded": {
+   "30": {
+    "rays8_m": {
+     "N": 30,
+     "NE": 0,
+     "E": 30,
+     "SE": 85,
+     "S": 150,
+     "SW": 849,
+     "W": 150,
+     "NW": 42
+    },
+    "grid_head": "SW",
+    "grid_head_m": 849,
+    "grid_flanks_m": [
+     42,
+     85
+    ],
+    "grid_back_m": 0,
+    "cells": 175,
+    "ha": 15.75,
+    "lean_deg": 220.3,
+    "lean_m": 359.0,
+    "lean_minus_downwind": -0.0,
+    "lean_minus_upslope": -89.1,
+    "head_bearing": 225.0,
+    "head_m": 850,
+    "flank_left_m": 85,
+    "flank_right_m": 42,
+    "back_m": 0,
+    "along_downwind_m": 850,
+    "along_upslope_m": 42,
+    "zero_directions": 5
+   },
+   "60": {
+    "rays8_m": {
+     "N": 90,
+     "NE": 85,
+     "E": 90,
+     "SE": 127,
+     "S": 420,
+     "SW": 1230,
+     "W": 270,
+     "NW": 127
+    },
+    "grid_head": "SW",
+    "grid_head_m": 1230,
+    "grid_flanks_m": [
+     127,
+     127
+    ],
+    "grid_back_m": 85,
+    "cells": 546,
+    "ha": 49.14,
+    "lean_deg": 221.6,
+    "lean_m": 562.0,
+    "lean_minus_downwind": 1.3,
+    "lean_minus_upslope": -87.8,
+    "head_bearing": 225.0,
+    "head_m": 1403,
+    "flank_left_m": 150,
+    "flank_right_m": 150,
+    "back_m": 85,
+    "along_downwind_m": 1403,
+    "along_upslope_m": 150,
+    "zero_directions": 0
+   },
+   "120": {
+    "rays8_m": {
+     "N": 150,
+     "NE": 127,
+     "E": 180,
+     "SE": 297,
+     "S": 660,
+     "SW": 1315,
+     "W": 360,
+     "NW": 297
+    },
+    "grid_head": "SW",
+    "grid_head_m": 1315,
+    "grid_flanks_m": [
+     297,
+     297
+    ],
+    "grid_back_m": 127,
+    "cells": 1071,
+    "ha": 96.39,
+    "lean_deg": 221.3,
+    "lean_m": 570.0,
+    "lean_minus_downwind": 1.0,
+    "lean_minus_upslope": -88.1,
+    "head_bearing": 225.0,
+    "head_m": 1617,
+    "flank_left_m": 366,
+    "flank_right_m": 366,
+    "back_m": 150,
+    "along_downwind_m": 1617,
+    "along_upslope_m": 366,
+    "zero_directions": 0
+   },
+   "180": {
+    "rays8_m": {
+     "N": 270,
+     "NE": 170,
+     "E": 180,
+     "SE": 467,
+     "S": 690,
+     "SW": 1358,
+     "W": 540,
+     "NW": 467
+    },
+    "grid_head": "SW",
+    "grid_head_m": 1358,
+    "grid_flanks_m": [
+     467,
+     467
+    ],
+    "grid_back_m": 170,
+    "cells": 1592,
+    "ha": 143.28,
+    "lean_deg": 227.0,
+    "lean_m": 583.0,
+    "lean_minus_downwind": 6.7,
+    "lean_minus_upslope": -82.4,
+    "head_bearing": 225.0,
+    "head_m": 1702,
+    "flank_left_m": 582,
+    "flank_right_m": 534,
+    "back_m": 192,
+    "along_downwind_m": 1702,
+    "along_upslope_m": 534,
+    "zero_directions": 0
+   },
+   "360": {
+    "rays8_m": {
+     "N": 450,
+     "NE": 255,
+     "E": 330,
+     "SE": 976,
+     "S": 930,
+     "SW": 1612,
+     "W": 1080,
+     "NW": 721
+    },
+    "grid_head": "SW",
+    "grid_head_m": 1612,
+    "grid_flanks_m": [
+     721,
+     976
+    ],
+    "grid_back_m": 255,
+    "cells": 3130,
+    "ha": 281.7,
+    "lean_deg": 232.9,
+    "lean_m": 650.0,
+    "lean_minus_downwind": 12.6,
+    "lean_minus_upslope": -76.5,
+    "head_bearing": 225.0,
+    "head_m": 1959,
+    "flank_left_m": 977,
+    "flank_right_m": 774,
+    "back_m": 277,
+    "along_downwind_m": 1959,
+    "along_upslope_m": 774,
+    "zero_directions": 0
+   }
+  },
+  "cpp_core": {
+   "30": {
+    "cells": 175,
+    "ha": 15.75,
+    "lean_deg": 220.3
+   },
+   "60": {
+    "cells": 546,
+    "ha": 49.14,
+    "lean_deg": 221.7
+   },
+   "120": {
+    "cells": 1072,
+    "ha": 96.48,
+    "lean_deg": 221.4
+   },
+   "180": {
+    "cells": 1594,
+    "ha": 143.46,
+    "lean_deg": 227.0
+   },
+   "360": {
+    "cells": 3130,
+    "ha": 281.7,
+    "lean_deg": 232.9
+   }
+  }
+ },
+ "bank_28_r80c70k2_do_nothing_s7": {
+  "scenario": {
+   "tile": "bank_28",
+   "k_rot90": 2,
+   "flip": false,
+   "ignition_rc": [
+    63,
+    63
+   ],
+   "wind_mps": 5.0,
+   "wind_from_deg": 40.3,
+   "downwind_deg": 220.3,
+   "moisture": "very_dry",
+   "start_hour": 12.45,
+   "wind_shift": null,
+   "spotting_on": true
+  },
+  "ignition_fuel": "FM4 shrub",
+  "factors_cell": {
+   "phi_w": 22.325,
+   "phi_s": 0.043,
+   "upslope_deg": 304.148,
+   "tan_slope": 0.04
+  },
+  "factors_7x7": {
+   "phi_w": 14.124,
+   "phi_s": 0.058,
+   "upslope_deg": 287.002,
+   "tan_slope": 0.039
+  },
+  "factors_21x21": {
+   "phi_w": 13.757,
+   "phi_s": 0.055,
+   "upslope_deg": 290.823,
+   "tan_slope": 0.037
+  },
+  "rothermel_vector_sum_deg_7x7": 220.5,
+  "ros_head_bearing_area": {
+   "30": 222.4,
+   "60": 222.7,
+   "120": 222.7,
+   "180": 222.7,
+   "360": 222.6
+  },
+  "cells_differ_recorded_vs_python_rerun": {
+   "30": 0,
+   "60": 0,
+   "120": 0,
+   "180": 0,
+   "360": 0
+  },
+  "cells_differ_recorded_vs_cpp": {
+   "30": 0,
+   "60": 0,
+   "120": 0,
+   "180": 0,
+   "360": 0
+  },
+  "recorded": {
+   "30": {
+    "rays8_m": {
+     "N": 30,
+     "NE": 0,
+     "E": 30,
+     "SE": 85,
+     "S": 270,
+     "SW": 424,
+     "W": 180,
+     "NW": 42
+    },
+    "grid_head": "SW",
+    "grid_head_m": 424,
+    "grid_flanks_m": [
+     42,
+     85
+    ],
+    "grid_back_m": 0,
+    "cells": 191,
+    "ha": 17.19,
+    "lean_deg": 221.0,
+    "lean_m": 307.0,
+    "lean_minus_downwind": 0.7,
+    "lean_minus_upslope": -66.0,
+    "head_bearing": 225.0,
+    "head_m": 807,
+    "flank_left_m": 85,
+    "flank_right_m": 42,
+    "back_m": 0,
+    "along_downwind_m": 807,
+    "along_upslope_m": 124,
+    "zero_directions": 5
+   },
+   "60": {
+    "rays8_m": {
+     "N": 60,
+     "NE": 42,
+     "E": 90,
+     "SE": 170,
+     "S": 540,
+     "SW": 1612,
+     "W": 360,
+     "NW": 85
+    },
+    "grid_head": "SW",
+    "grid_head_m": 1612,
+    "grid_flanks_m": [
+     85,
+     170
+    ],
+    "grid_back_m": 42,
+    "cells": 750,
+    "ha": 67.5,
+    "lean_deg": 222.0,
+    "lean_m": 629.0,
+    "lean_minus_downwind": 1.7,
+    "lean_minus_upslope": -65.0,
+    "head_bearing": 225.0,
+    "head_m": 1698,
+    "flank_left_m": 170,
+    "flank_right_m": 150,
+    "back_m": 42,
+    "along_downwind_m": 1698,
+    "along_upslope_m": 277,
+    "zero_directions": 0
+   },
+   "120": {
+    "rays8_m": {
+     "N": 150,
+     "NE": 127,
+     "E": 180,
+     "SE": 297,
+     "S": 870,
+     "SW": 2206,
+     "W": 420,
+     "NW": 255
+    },
+    "grid_head": "SW",
+    "grid_head_m": 2206,
+    "grid_flanks_m": [
+     255,
+     297
+    ],
+    "grid_back_m": 127,
+    "cells": 2254,
+    "ha": 202.86,
+    "lean_deg": 220.4,
+    "lean_m": 1011.0,
+    "lean_minus_downwind": 0.1,
+    "lean_minus_upslope": -66.6,
+    "head_bearing": 225.0,
+    "head_m": 2316,
+    "flank_left_m": 366,
+    "flank_right_m": 319,
+    "back_m": 150,
+    "along_downwind_m": 2316,
+    "along_upslope_m": 418,
+    "zero_directions": 0
+   },
+   "180": {
+    "rays8_m": {
+     "N": 240,
+     "NE": 212,
+     "E": 270,
+     "SE": 467,
+     "S": 1170,
+     "SW": 2206,
+     "W": 840,
+     "NW": 424
+    },
+    "grid_head": "SW",
+    "grid_head_m": 2206,
+    "grid_flanks_m": [
+     424,
+     467
+    ],
+    "grid_back_m": 212,
+    "cells": 3302,
+    "ha": 297.18,
+    "lean_deg": 219.9,
+    "lean_m": 1052.0,
+    "lean_minus_downwind": -0.4,
+    "lean_minus_upslope": -67.1,
+    "head_bearing": 225.0,
+    "head_m": 2316,
+    "flank_left_m": 534,
+    "flank_right_m": 474,
+    "back_m": 258,
+    "along_downwind_m": 2316,
+    "along_upslope_m": 525,
+    "zero_directions": 0
+   },
+   "360": {
+    "rays8_m": {
+     "N": 540,
+     "NE": 467,
+     "E": 540,
+     "SE": 933,
+     "S": 1920,
+     "SW": 2291,
+     "W": 1890,
+     "NW": 764
+    },
+    "grid_head": "SW",
+    "grid_head_m": 2291,
+    "grid_flanks_m": [
+     764,
+     933
+    ],
+    "grid_back_m": 467,
+    "cells": 5391,
+    "ha": 485.19,
+    "lean_deg": 223.4,
+    "lean_m": 941.0,
+    "lean_minus_downwind": 3.1,
+    "lean_minus_upslope": -63.6,
+    "head_bearing": 225.0,
+    "head_m": 2394,
+    "flank_left_m": 1140,
+    "flank_right_m": 858,
+    "back_m": 516,
+    "along_downwind_m": 2394,
+    "along_upslope_m": 1318,
+    "zero_directions": 0
+   }
+  },
+  "cpp_core": {
+   "30": {
+    "cells": 191,
+    "ha": 17.19,
+    "lean_deg": 221.0
+   },
+   "60": {
+    "cells": 750,
+    "ha": 67.5,
+    "lean_deg": 222.0
+   },
+   "120": {
+    "cells": 2254,
+    "ha": 202.86,
+    "lean_deg": 220.4
+   },
+   "180": {
+    "cells": 3302,
+    "ha": 297.18,
+    "lean_deg": 219.9
+   },
+   "360": {
+    "cells": 5391,
+    "ha": 485.19,
+    "lean_deg": 223.4
+   }
+  }
+ },
+ "bank_28_r80c70k2_nearest_s7": {
+  "scenario": {
+   "tile": "bank_28",
+   "k_rot90": 2,
+   "flip": false,
+   "ignition_rc": [
+    63,
+    63
+   ],
+   "wind_mps": 5.0,
+   "wind_from_deg": 40.3,
+   "downwind_deg": 220.3,
+   "moisture": "very_dry",
+   "start_hour": 12.45,
+   "wind_shift": null,
+   "spotting_on": true
+  },
+  "ignition_fuel": "FM4 shrub",
+  "factors_cell": {
+   "phi_w": 22.325,
+   "phi_s": 0.043,
+   "upslope_deg": 304.148,
+   "tan_slope": 0.04
+  },
+  "factors_7x7": {
+   "phi_w": 14.124,
+   "phi_s": 0.058,
+   "upslope_deg": 287.002,
+   "tan_slope": 0.039
+  },
+  "factors_21x21": {
+   "phi_w": 13.757,
+   "phi_s": 0.055,
+   "upslope_deg": 290.823,
+   "tan_slope": 0.037
+  },
+  "rothermel_vector_sum_deg_7x7": 220.5,
+  "ros_head_bearing_area": {
+   "30": 222.4,
+   "60": 222.7,
+   "120": 222.7,
+   "180": 222.7,
+   "360": 222.6
+  },
+  "cells_differ_recorded_vs_python_rerun": {
+   "30": 0,
+   "60": 0,
+   "120": 0,
+   "180": 0,
+   "360": 0
+  },
+  "cells_differ_recorded_vs_cpp": {
+   "30": 1,
+   "60": 4,
+   "120": 2,
+   "180": 4,
+   "360": 5
+  },
+  "recorded": {
+   "30": {
+    "rays8_m": {
+     "N": 30,
+     "NE": 0,
+     "E": 0,
+     "SE": 0,
+     "S": 270,
+     "SW": 424,
+     "W": 180,
+     "NW": 42
+    },
+    "grid_head": "SW",
+    "grid_head_m": 424,
+    "grid_flanks_m": [
+     42,
+     0
+    ],
+    "grid_back_m": 0,
+    "cells": 186,
+    "ha": 16.74,
+    "lean_deg": 221.3,
+    "lean_m": 315.0,
+    "lean_minus_downwind": 1.0,
+    "lean_minus_upslope": -65.7,
+    "head_bearing": 225.0,
+    "head_m": 807,
+    "flank_left_m": 0,
+    "flank_right_m": 42,
+    "back_m": 0,
+    "along_downwind_m": 807,
+    "along_upslope_m": 124,
+    "zero_directions": 7
+   },
+   "60": {
+    "rays8_m": {
+     "N": 0,
+     "NE": 0,
+     "E": 30,
+     "SE": 85,
+     "S": 540,
+     "SW": 1612,
+     "W": 330,
+     "NW": 85
+    },
+    "grid_head": "SW",
+    "grid_head_m": 1612,
+    "grid_flanks_m": [
+     85,
+     85
+    ],
+    "grid_back_m": 0,
+    "cells": 722,
+    "ha": 64.98,
+    "lean_deg": 222.2,
+    "lean_m": 651.0,
+    "lean_minus_downwind": 1.9,
+    "lean_minus_upslope": -64.8,
+    "head_bearing": 225.0,
+    "head_m": 1698,
+    "flank_left_m": 85,
+    "flank_right_m": 150,
+    "back_m": 0,
+    "along_downwind_m": 1698,
+    "along_upslope_m": 277,
+    "zero_directions": 6
+   },
+   "120": {
+    "rays8_m": {
+     "N": 120,
+     "NE": 42,
+     "E": 30,
+     "SE": 42,
+     "S": 870,
+     "SW": 2206,
+     "W": 420,
+     "NW": 255
+    },
+    "grid_head": "SW",
+    "grid_head_m": 2206,
+    "grid_flanks_m": [
+     255,
+     42
+    ],
+    "grid_back_m": 42,
+    "cells": 2193,
+    "ha": 197.37,
+    "lean_deg": 220.6,
+    "lean_m": 1040.0,
+    "lean_minus_downwind": 0.3,
+    "lean_minus_upslope": -66.4,
+    "head_bearing": 225.0,
+    "head_m": 2316,
+    "flank_left_m": 42,
+    "flank_right_m": 319,
+    "back_m": 42,
+    "along_downwind_m": 2316,
+    "along_upslope_m": 418,
+    "zero_directions": 1
+   },
+   "180": {
+    "rays8_m": {
+     "N": 240,
+     "NE": 85,
+     "E": 90,
+     "SE": 339,
+     "S": 1170,
+     "SW": 2206,
+     "W": 840,
+     "NW": 424
+    },
+    "grid_head": "SW",
+    "grid_head_m": 2206,
+    "grid_flanks_m": [
+     424,
+     339
+    ],
+    "grid_back_m": 85,
+    "cells": 3203,
+    "ha": 288.27,
+    "lean_deg": 220.2,
+    "lean_m": 1086.0,
+    "lean_minus_downwind": -0.1,
+    "lean_minus_upslope": -66.8,
+    "head_bearing": 225.0,
+    "head_m": 2316,
+    "flank_left_m": 492,
+    "flank_right_m": 474,
+    "back_m": 85,
+    "along_downwind_m": 2316,
+    "along_upslope_m": 525,
+    "zero_directions": 0
+   },
+   "360": {
+    "rays8_m": {
+     "N": 510,
+     "NE": 382,
+     "E": 240,
+     "SE": 891,
+     "S": 1920,
+     "SW": 2291,
+     "W": 1890,
+     "NW": 764
+    },
+    "grid_head": "SW",
+    "grid_head_m": 2291,
+    "grid_flanks_m": [
+     764,
+     891
+    ],
+    "grid_back_m": 382,
+    "cells": 5171,
+    "ha": 465.39,
+    "lean_deg": 224.3,
+    "lean_m": 987.0,
+    "lean_minus_downwind": 4.0,
+    "lean_minus_upslope": -62.7,
+    "head_bearing": 225.0,
+    "head_m": 2394,
+    "flank_left_m": 1057,
+    "flank_right_m": 858,
+    "back_m": 450,
+    "along_downwind_m": 2394,
+    "along_upslope_m": 1318,
+    "zero_directions": 0
+   }
+  },
+  "cpp_core": {
+   "30": {
+    "cells": 185,
+    "ha": 16.65,
+    "lean_deg": 221.2
+   },
+   "60": {
+    "cells": 720,
+    "ha": 64.8,
+    "lean_deg": 222.1
+   },
+   "120": {
+    "cells": 2191,
+    "ha": 197.19,
+    "lean_deg": 220.6
+   },
+   "180": {
+    "cells": 3201,
+    "ha": 288.09,
+    "lean_deg": 220.2
+   },
+   "360": {
+    "cells": 5172,
+    "ha": 465.48,
+    "lean_deg": 224.3
+   }
+  }
+ },
+ "bentael_01_r80c28k2_do_nothing_s7": {
+  "scenario": {
+   "tile": "bentael_01",
+   "k_rot90": 2,
+   "flip": false,
+   "ignition_rc": [
+    63,
+    63
+   ],
+   "wind_mps": 5.0,
+   "wind_from_deg": 40.3,
+   "downwind_deg": 220.3,
+   "moisture": "very_dry",
+   "start_hour": 12.45,
+   "wind_shift": null,
+   "spotting_on": true
+  },
+  "ignition_fuel": "FM10 timber",
+  "factors_cell": {
+   "phi_w": 2.965,
+   "phi_s": 0.252,
+   "upslope_deg": 231.667,
+   "tan_slope": 0.121
+  },
+  "factors_7x7": {
+   "phi_w": 9.435,
+   "phi_s": 1.732,
+   "upslope_deg": 202.156,
+   "tan_slope": 0.36
+  },
+  "factors_21x21": {
+   "phi_w": 7.818,
+   "phi_s": 0.854,
+   "upslope_deg": 225.016,
+   "tan_slope": 0.269
+  },
+  "rothermel_vector_sum_deg_7x7": 217.5,
+  "ros_head_bearing_area": {
+   "30": 217.4,
+   "60": 218.0,
+   "120": 219.6,
+   "180": 221.9,
+   "360": 223.8
+  },
+  "cells_differ_recorded_vs_python_rerun": {
+   "30": 0,
+   "60": 0,
+   "120": 0,
+   "180": 0,
+   "360": 0
+  },
+  "cells_differ_recorded_vs_cpp": {
+   "30": 0,
+   "60": 0,
+   "120": 0,
+   "180": 0,
+   "360": 0
+  },
+  "recorded": {
+   "30": {
+    "rays8_m": {
+     "N": 0,
+     "NE": 0,
+     "E": 30,
+     "SE": 85,
+     "S": 150,
+     "SW": 382,
+     "W": 60,
+     "NW": 0
+    },
+    "grid_head": "SW",
+    "grid_head_m": 382,
+    "grid_flanks_m": [
+     0,
+     85
+    ],
+    "grid_back_m": 0,
+    "cells": 52,
+    "ha": 4.68,
+    "lean_deg": 218.1,
+    "lean_m": 166.0,
+    "lean_minus_downwind": -2.2,
+    "lean_minus_upslope": 15.9,
+    "head_bearing": 225.0,
+    "head_m": 384,
+    "flank_left_m": 85,
+    "flank_right_m": 0,
+    "back_m": 0,
+    "along_downwind_m": 384,
+    "along_upslope_m": 324,
+    "zero_directions": 8
+   },
+   "60": {
+    "rays8_m": {
+     "N": 0,
+     "NE": 0,
+     "E": 30,
+     "SE": 170,
+     "S": 150,
+     "SW": 424,
+     "W": 90,
+     "NW": 0
+    },
+    "grid_head": "SW",
+    "grid_head_m": 424,
+    "grid_flanks_m": [
+     0,
+     170
+    ],
+    "grid_back_m": 0,
+    "cells": 89,
+    "ha": 8.01,
+    "lean_deg": 223.9,
+    "lean_m": 223.0,
+    "lean_minus_downwind": 3.6,
+    "lean_minus_upslope": 21.7,
+    "head_bearing": 247.5,
+    "head_m": 551,
+    "flank_left_m": 134,
+    "flank_right_m": 0,
+    "back_m": 0,
+    "along_downwind_m": 474,
+    "along_upslope_m": 350,
+    "zero_directions": 7
+   },
+   "120": {
+    "rays8_m": {
+     "N": 30,
+     "NE": 42,
+     "E": 30,
+     "SE": 255,
+     "S": 150,
+     "SW": 467,
+     "W": 90,
+     "NW": 42
+    },
+    "grid_head": "SW",
+    "grid_head_m": 467,
+    "grid_flanks_m": [
+     42,
+     255
+    ],
+    "grid_back_m": 42,
+    "cells": 180,
+    "ha": 16.2,
+    "lean_deg": 230.3,
+    "lean_m": 277.0,
+    "lean_minus_downwind": 10.0,
+    "lean_minus_upslope": 28.1,
+    "head_bearing": 247.5,
+    "head_m": 819,
+    "flank_left_m": 228,
+    "flank_right_m": 67,
+    "back_m": 0,
+    "along_downwind_m": 516,
+    "along_upslope_m": 391,
+    "zero_directions": 2
+   },
+   "180": {
+    "rays8_m": {
+     "N": 60,
+     "NE": 42,
+     "E": 60,
+     "SE": 297,
+     "S": 300,
+     "SW": 552,
+     "W": 270,
+     "NW": 127
+    },
+    "grid_head": "SW",
+    "grid_head_m": 552,
+    "grid_flanks_m": [
+     127,
+     297
+    ],
+    "grid_back_m": 42,
+    "cells": 336,
+    "ha": 30.24,
+    "lean_deg": 236.7,
+    "lean_m": 359.0,
+    "lean_minus_downwind": 16.4,
+    "lean_minus_upslope": 34.6,
+    "head_bearing": 247.5,
+    "head_m": 969,
+    "flank_left_m": 277,
+    "flank_right_m": 108,
+    "back_m": 0,
+    "along_downwind_m": 834,
+    "along_upslope_m": 607,
+    "zero_directions": 1
+   },
+   "360": {
+    "rays8_m": {
+     "N": 120,
+     "NE": 85,
+     "E": 240,
+     "SE": 509,
+     "S": 420,
+     "SW": 849,
+     "W": 630,
+     "NW": 552
+    },
+    "grid_head": "SW",
+    "grid_head_m": 849,
+    "grid_flanks_m": [
+     552,
+     509
+    ],
+    "grid_back_m": 85,
+    "cells": 905,
+    "ha": 81.45,
+    "lean_deg": 240.2,
+    "lean_m": 370.0,
+    "lean_minus_downwind": 19.9,
+    "lean_minus_upslope": 38.1,
+    "head_bearing": 270.0,
+    "head_m": 1337,
+    "flank_left_m": 641,
+    "flank_right_m": 120,
+    "back_m": 335,
+    "along_downwind_m": 907,
+    "along_upslope_m": 674,
+    "zero_directions": 0
+   }
+  },
+  "cpp_core": {
+   "30": {
+    "cells": 52,
+    "ha": 4.68,
+    "lean_deg": 218.1
+   },
+   "60": {
+    "cells": 89,
+    "ha": 8.01,
+    "lean_deg": 223.9
+   },
+   "120": {
+    "cells": 180,
+    "ha": 16.2,
+    "lean_deg": 230.3
+   },
+   "180": {
+    "cells": 336,
+    "ha": 30.24,
+    "lean_deg": 236.7
+   },
+   "360": {
+    "cells": 905,
+    "ha": 81.45,
+    "lean_deg": 240.2
+   }
+  }
+ },
+ "bentael_01_r80c28k2_nearest_s7": {
+  "scenario": {
+   "tile": "bentael_01",
+   "k_rot90": 2,
+   "flip": false,
+   "ignition_rc": [
+    63,
+    63
+   ],
+   "wind_mps": 5.0,
+   "wind_from_deg": 40.3,
+   "downwind_deg": 220.3,
+   "moisture": "very_dry",
+   "start_hour": 12.45,
+   "wind_shift": null,
+   "spotting_on": true
+  },
+  "ignition_fuel": "FM10 timber",
+  "factors_cell": {
+   "phi_w": 2.965,
+   "phi_s": 0.252,
+   "upslope_deg": 231.667,
+   "tan_slope": 0.121
+  },
+  "factors_7x7": {
+   "phi_w": 9.435,
+   "phi_s": 1.732,
+   "upslope_deg": 202.156,
+   "tan_slope": 0.36
+  },
+  "factors_21x21": {
+   "phi_w": 7.818,
+   "phi_s": 0.854,
+   "upslope_deg": 225.016,
+   "tan_slope": 0.269
+  },
+  "rothermel_vector_sum_deg_7x7": 217.5,
+  "ros_head_bearing_area": {
+   "30": 217.5,
+   "60": 217.7,
+   "120": 218.5,
+   "180": 221.3,
+   "360": 223.7
+  },
+  "cells_differ_recorded_vs_python_rerun": {
+   "30": 0,
+   "60": 0,
+   "120": 0,
+   "180": 0,
+   "360": 0
+  },
+  "cells_differ_recorded_vs_cpp": {
+   "30": 2,
+   "60": 2,
+   "120": 8,
+   "180": 10,
+   "360": 10
+  },
+  "recorded": {
+   "30": {
+    "rays8_m": {
+     "N": 0,
+     "NE": 0,
+     "E": 30,
+     "SE": 0,
+     "S": 150,
+     "SW": 382,
+     "W": 60,
+     "NW": 0
+    },
+    "grid_head": "SW",
+    "grid_head_m": 382,
+    "grid_flanks_m": [
+     0,
+     0
+    ],
+    "grid_back_m": 0,
+    "cells": 46,
+    "ha": 4.14,
+    "lean_deg": 220.4,
+    "lean_m": 184.0,
+    "lean_minus_downwind": 0.1,
+    "lean_minus_upslope": 18.2,
+    "head_bearing": 225.0,
+    "head_m": 384,
+    "flank_left_m": 0,
+    "flank_right_m": 0,
+    "back_m": 0,
+    "along_downwind_m": 384,
+    "along_upslope_m": 324,
+    "zero_directions": 9
+   },
+   "60": {
+    "rays8_m": {
+     "N": 0,
+     "NE": 0,
+     "E": 30,
+     "SE": 85,
+     "S": 90,
+     "SW": 424,
+     "W": 30,
+     "NW": 0
+    },
+    "grid_head": "SW",
+    "grid_head_m": 424,
+    "grid_flanks_m": [
+     0,
+     85
+    ],
+    "grid_back_m": 0,
+    "cells": 75,
+    "ha": 6.75,
+    "lean_deg": 226.2,
+    "lean_m": 249.0,
+    "lean_minus_downwind": 5.9,
+    "lean_minus_upslope": 24.1,
+    "head_bearing": 247.5,
+    "head_m": 551,
+    "flank_left_m": 108,
+    "flank_right_m": 0,
+    "back_m": 0,
+    "along_downwind_m": 474,
+    "along_upslope_m": 350,
+    "zero_directions": 8
+   },
+   "120": {
+    "rays8_m": {
+     "N": 30,
+     "NE": 42,
+     "E": 30,
+     "SE": 127,
+     "S": 90,
+     "SW": 467,
+     "W": 90,
+     "NW": 42
+    },
+    "grid_head": "SW",
+    "grid_head_m": 467,
+    "grid_flanks_m": [
+     42,
+     127
+    ],
+    "grid_back_m": 42,
+    "cells": 118,
+    "ha": 10.62,
+    "lean_deg": 232.9,
+    "lean_m": 280.0,
+    "lean_minus_downwind": 12.6,
+    "lean_minus_upslope": 30.7,
+    "head_bearing": 247.5,
+    "head_m": 752,
+    "flank_left_m": 124,
+    "flank_right_m": 67,
+    "back_m": 0,
+    "along_downwind_m": 516,
+    "along_upslope_m": 324,
+    "zero_directions": 2
+   },
+   "180": {
+    "rays8_m": {
+     "N": 60,
+     "NE": 42,
+     "E": 60,
+     "SE": 85,
+     "S": 90,
+     "SW": 552,
+     "W": 240,
+     "NW": 127
+    },
+    "grid_head": "SW",
+    "grid_head_m": 552,
+    "grid_flanks_m": [
+     127,
+     85
+    ],
+    "grid_back_m": 42,
+    "cells": 248,
+    "ha": 22.32,
+    "lean_deg": 239.3,
+    "lean_m": 393.0,
+    "lean_minus_downwind": 19.0,
+    "lean_minus_upslope": 37.1,
+    "head_bearing": 247.5,
+    "head_m": 930,
+    "flank_left_m": 124,
+    "flank_right_m": 108,
+    "back_m": 0,
+    "along_downwind_m": 811,
+    "along_upslope_m": 607,
+    "zero_directions": 1
+   },
+   "360": {
+    "rays8_m": {
+     "N": 120,
+     "NE": 85,
+     "E": 180,
+     "SE": 255,
+     "S": 180,
+     "SW": 849,
+     "W": 600,
+     "NW": 467
+    },
+    "grid_head": "SW",
+    "grid_head_m": 849,
+    "grid_flanks_m": [
+     467,
+     255
+    ],
+    "grid_back_m": 85,
+    "cells": 730,
+    "ha": 65.7,
+    "lean_deg": 243.9,
+    "lean_m": 423.0,
+    "lean_minus_downwind": 23.6,
+    "lean_minus_upslope": 41.7,
+    "head_bearing": 270.0,
+    "head_m": 1248,
+    "flank_left_m": 641,
+    "flank_right_m": 120,
+    "back_m": 242,
+    "along_downwind_m": 900,
+    "along_upslope_m": 674,
+    "zero_directions": 0
+   }
+  },
+  "cpp_core": {
+   "30": {
+    "cells": 46,
+    "ha": 4.14,
+    "lean_deg": 220.3
+   },
+   "60": {
+    "cells": 77,
+    "ha": 6.93,
+    "lean_deg": 226.6
+   },
+   "120": {
+    "cells": 120,
+    "ha": 10.8,
+    "lean_deg": 233.6
+   },
+   "180": {
+    "cells": 252,
+    "ha": 22.68,
+    "lean_deg": 239.5
+   },
+   "360": {
+    "cells": 732,
+    "ha": 65.88,
+    "lean_deg": 243.8
+   }
+  }
+ }
+}

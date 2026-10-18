@@ -8,6 +8,5 @@
 - Never import from `src.env` (the env imports units, not the other way round).
 - New parameter → `configs/units.yaml` (+ 🔴/🟡 in `docs/knowledge/assumptions.md`).
 - Human explanation: `docs/how-units-work.md`. Tests: `uv run pytest tests/test_units.py -q`.
-- **C++ mirror (Unreal):** `WfUnits.cpp`, `WfRouting.cpp` in `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core`. Any behaviour change here must be ported there in the same
-  branch; then `uv run python scripts/build_ue_core.py --test` + `uv run pytest tests/test_ue_core.py -q`
-  (whole episodes must still match cell by cell). See `docs/how-unreal-works.md`.
+- **C++ mirror (Unreal):** `WfUnits.cpp`, `WfRouting.cpp` in `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core` is **frozen at sim-v1** (team decision 2026-10-18, PROJECT.md §16 D59). Python is the only simulator: do **not** port changes there; `tests/test_ue_core.py` is skipped.
+  History of the sim-v1 port: `docs/how-unreal-works.md`.

@@ -14,7 +14,7 @@ Read `docs/how-fire-works.md` for the full derivation (equations, units, sources
 | `src/fire/moisture.py` | moisture classes (Scott & Burgan D/L), per-episode scenario + afternoon/night shift |
 | `src/fire/ros_field.py` | per-cell, per-direction ROS (m/min) from wind vector + slope, elliptical spread (Anderson 1983 L/B) |
 | `src/fire/spread.py` | `FireGrid`: deterministic arrival-time accumulator (one front per direction, lead carry-over, adaptive sub-steps), burn-out rule, WET timers, D4 water, firebreaks, spotting |
-| `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core/WfFirePhysics.cpp`, `WfFireGrid.cpp` | C++ mirror of all of the above for the Unreal simulator (must stay identical) |
+| `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core/WfFirePhysics.cpp`, `WfFireGrid.cpp` | C++ copy of the sim-v1 physics, **frozen** (decision 2026-10-18, D59): not updated |
 
 Rules
 - Units: Rothermel is computed in **imperial** (lb, ft, BTU) exactly as published, converted to m/min at the
@@ -26,5 +26,4 @@ Rules
 - Reference ROS sanity values (Anderson FM, 8% dead moisture, 5 mi/h midflame, flat): FM1 ≈ 78 ch/h,
   FM4 ≈ 75 ch/h, FM10 ≈ 11 ch/h (BehavePlus order of magnitude). `tests/test_rothermel.py` checks ranges.
 - Delegate a physics review to the `physics-reviewer` subagent before merging physics changes.
-- Physics changes must also go into the C++ mirror (Unreal simulator, `docs/how-unreal-works.md`); check with
-  `uv run python scripts/build_ue_core.py --test` and `uv run pytest tests/test_ue_core.py -q`.
+- Physics changes are Python only. The C++ mirror is frozen at sim-v1 (decision 2026-10-18, D59): do not port.

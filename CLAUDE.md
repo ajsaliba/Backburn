@@ -96,12 +96,13 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 | `scripts/` | benchmark, sample episode, contract sync check, artifact inspector, realism audit · Unreal: `build_ue_core.py`, `run_unreal.py` (build/run/package UE), `watch_in_unreal.py`, `export_ue_scenarios.py`, `sync_unreal_project.py` (copy the standalone UE project into `unreal/Wildfire`) |
 | `web/` | Vite + React + TS + Tailwind + R3F viewer (see `web/CLAUDE.md`) |
 | `unreal/Wildfire/` | **standalone** UE 5.8 simulator (fresh C++ build of the spec: `WildfireSim` physics/env/bridge/tests, `Wildfire` view). Working copy lives in `Documents/Unreal Projects/Wildfire` — edit there, then `scripts/sync_unreal_project.py`; see `unreal/Wildfire/README.md` |
-| `unreal/WildfireSim/` | Unreal Engine 5.8 project + plugin `WildfireCore`; physics C++ in `.../Private/Core` (mirror of `src/fire`, `src/units`, `src/env` — keep in sync, `tests/test_ue_core.py`); view in `.../Private/View` (one visual class per kind of thing), looks as data in `Content/Visuals/objects.json` (`tests/test_ue_visuals.py`); see `unreal/README.md`, `docs/how-unreal-works.md` |
-| `src/ue_bridge/` | `UnrealWildfireEnv`: Gymnasium env running on the C++ core (headless subprocess) or Unreal (TCP); `setup.py` exports an episode |
+| `unreal/WildfireSim/` | Unreal Engine 5.8 project + plugin `WildfireCore` — **demo/visualization only** (decision 2026-10-18, §16 D59). Its physics C++ in `.../Private/Core` is a copy of sim-v1, **frozen: never port Python changes there** (`tests/test_ue_core.py` skipped); view in `.../Private/View` (one visual class per kind of thing), looks as data in `Content/Visuals/objects.json` (`tests/test_ue_visuals.py`); see `unreal/README.md`, `docs/how-unreal-works.md` |
+| `src/ue_bridge/` | `UnrealWildfireEnv` (sim-v1 only: runs the frozen C++ core headless or in Unreal over TCP) + the TCP bridge that SIMV2 Phase 7 reuses to stream Python frames to Unreal; `setup.py` exports an episode |
 
 ## Claude tooling in this repo (use it — it saves tokens)
 - **Skills** (`.claude/skills/`, load on demand): `/session-ritual` `/env-dev` `/fire-physics` `/map-tiles`
   `/viewer-dev` `/experiment-run` `/contract-change` `/feature-branch` `/sanity-check` `/realism-audit`
+  `/physics-acceptance` `/sim-release`
 - **Subagents** (`.claude/agents/`): `test-runner` (run tests, return only failures — use it instead of
   running pytest here) · `physics-reviewer` · `contract-guardian` · `module-explainer`
 - **Hooks** (`.claude/settings.json`): session context on start · guard blocks reading rasters/.npz/

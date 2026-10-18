@@ -1,5 +1,12 @@
 # Wildfire simulator in Unreal Engine 5.8 — how to run it
 
+> [!IMPORTANT]
+> **Team decision 2026-10-18 (PROJECT.md §16 D59): Python is the only simulator.** All physics, training, testing and evaluation run
+> in Python; Unreal is for demo and visualization only. `WildfireCore` below is **frozen at sim-v1** (no more C++ ports;
+> `tests/test_ue_core.py` is skipped; CI only checks that the core compiles). From sim-v2 on, Unreal replays Python episode files and,
+> for the live demo, draws frames that Python streams over the TCP bridge (`docs/audit/SIMV2_BRIEF.md` Phase 7). The standalone
+> `Wildfire/` physics is retired (S1).
+
 > **Two Unreal projects live in this folder.**
 >
 > | Folder | What | Guide |
@@ -178,7 +185,7 @@ as the part's `shape`, without `color`. Format and examples: `docs/how-unreal-wo
 
 ```bash
 uv run python scripts/build_ue_core.py --test     # → unreal/core_build/build/{wf_core_server,wf_core_tests}
-uv run pytest tests/test_ue_core.py -q            # 13 parity tests vs the Python simulator
+uv run pytest tests/test_ue_core.py -q            # 13 parity tests vs the Python simulator (skipped since 2026-10-18: frozen at sim-v1)
 unreal/core_build/build/wf_core_server --play unreal/WildfireSim/Content/Scenarios/<file>.json nearest
 ```
 

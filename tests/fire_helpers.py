@@ -37,7 +37,10 @@ def make_fire(
     )
     burn_minutes = table.burn_minutes[fuel]
     spot_source = np.isin(np.array(table.categories)[fuel], fire_cfg["spotting"]["source_categories"])
-    grid = FireGrid(fuel >= 0, burn_minutes, spot_source, fire_cfg, np.random.default_rng(seed))
+    grid = FireGrid(
+        fuel >= 0, burn_minutes, spot_source, fire_cfg, np.random.default_rng(seed),
+        edge_burn_cap=table.max_edge_burn[fuel],
+    )  # fmt: skip
     grid.set_conditions(ros, wind_mps, wind_from_deg)
     return grid, cfg
 

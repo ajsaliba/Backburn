@@ -191,7 +191,7 @@ sequenceDiagram
 | | Python `src/` | C++ `WildfireCore` (port) | C++ `unreal/Wildfire` (standalone) |
 |---|---|---|---|
 | Physics | **reference (sim-v1)** | line-by-line copy, NumPy dtype rules reproduced | fresh rewrite of the spec |
-| Spread rule | 8 per-direction accumulators | same | **one shared accumulator per cell** (the rule rejected on 2026-10-14: point fires ~29 % too big) |
+| Spread rule | 16 per-direction accumulators (S2, since 2026-10-18; 8 in sim-v1) | 8 (sim-v1, frozen) | **one shared accumulator per cell** (the rule rejected on 2026-10-14: point fires ~29 % too big) |
 | Proven equal to Python? | — | **yes for sim-v1**: 0 differing cells in 15 whole episodes (random draws off); re-checked 2026-10-18 on the Phase 0 run; no longer run by CI | **no** |
 | Spread-speed / octagon tests | yes | yes, via parity | **no** (only the basic §15 set) |
 | Other differences | — | none (even copies the `order_changed` quirk on purpose) | episode clock starts at the alarm; empty bucket at start; Rothermel wind limit on; FM2 for open canopy; LCES crew rules; A* time-aware routing |
@@ -220,9 +220,9 @@ sequenceDiagram
 
 | Measure | Value | When / where |
 |---|---|---|
-| Fire only, 128×128 | 1,052–1,120 steps/s | 2026-10-15, i7-13650HX |
-| Full env, 1 process | 87.7–95.9 decisions/s | same |
-| 10 workers | 415.5 decisions/s | same (single-threaded BLAS) |
+| Fire only, 128×128 | 1,052–1,120 steps/s (8 dir.) → **1,077–1,084** (16 dir., SIM-V2 Phase 1) | 2026-10-15 / 2026-10-18, i7-13650HX |
+| Full env, 1 process | 87.7–95.9 → **53.9–61.1** decisions/s | same |
+| 10 workers | 415.5 → **213** decisions/s (**below the 300 budget**, open question §16) | same (single-threaded BLAS) |
 | PPO incl. learning (throughput check) | 98 decisions/s, 927 MiB GPU | same, RTX 4050 |
 | C++ core headless | 130–384 decisions/s (Python 37–80 on that laptop) | 2026-10-16, i5-13420H |
 | Web viewer, High | 152 FPS (RTX 4050) · ~100 FPS (RTX 3050) | 2026-10-15/16 |

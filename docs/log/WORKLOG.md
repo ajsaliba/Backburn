@@ -160,3 +160,10 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
   USER_GUIDE, README, how-*.md, unreal/README; `tests/test_ue_core.py` skipped; ci.yml = C++ compile check only. Moved
   ARCHITECTURE/JOURNAL/USER_GUIDE/REPORT_NOTES/README to docs/ (links checked: 0 new broken). JOURNAL Phase 0 + D59 entries,
   REPORT_NOTES validation row + Q&A "Why did the fire go right of the wind arrow?".
+- 2026-10-18 · Claude · Work · SIM-V2 Phase 1 (`f181edc` diag script, `77ef749` physics): S2 16 directions + via rule, S9 wind walk,
+  S10 per-fuel cap mechanism (values 360). Every ray ≥ 0.95 of its ellipse rate (was 0.59); L/B FM1 5 m/s 1.21 → 1.02, 10 m/s
+  2.85 → 1.71; edge reach 43 → 48 %; fire 1,032 → 1,080 steps/s, env 78.7 → 54–61, 10 workers 394 → 213 (< 300). i7-13650HX.
+- 2026-10-18 · Claude · Fix · Caught by tests/review: fire box margin 1 halved knight-bearing heads; grass cap 90/180 blocked
+  grass→forest spread (backing/downhill); thinner-band rule broke the 16-gon. All fixed or reverted; see `docs/audit/simv2/phase1.md`.
+- 2026-10-18 · Claude · Learned · NumPy speed: flat indices into contiguous arrays and active-pair compaction ≈ 2× on the spread
+  step; threat weights per direction on 2-D slices 4× faster; proven behaviour-neutral (8-dir mode = sim-v1 bit for bit).

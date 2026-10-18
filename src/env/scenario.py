@@ -69,6 +69,43 @@ def sample_start_hour(rng: np.random.Generator, hour_cfg: dict) -> float:
     return round(float(hour), 2)
 
 
+class WindWalk:
+    """Slow random wind changes around the scenario's wind (SIM-V2 decision S9, 2026-10-18).
+
+    Real wind wanders: its direction swings by tens of degrees and its speed by ~15 % over an hour, then comes back.
+    Model: one Ornstein–Uhlenbeck process for the direction offset (degrees) and one for the relative speed offset,
+    updated every `update_min` minutes with the exact AR(1) step
+
+        x ← ρ·x + σ·√(1 − ρ²)·ε,    ρ = exp(−update_min / tau_min),    ε ~ N(0, 1)
+
+    so the offsets start at 0, stay centred on 0 (the wind's MEAN stays the sampled wind) and have standard deviation
+    σ in the long run; tau_min is how long a gust of direction lasts. The env adds the offsets to the current mean
+    wind (the sampled one, or the new one after a scheduled wind shift). The walk has its own generator, seeded from
+    the episode seed, so the same seed gives the same wind and no other random draw of the episode moves.
+    """
+
+    def __init__(self, walk_cfg: dict, episode_seed: int):
+        self.cfg = walk_cfg
+        self.rng = np.random.default_rng([int(episode_seed), 9])  # 9: the S9 stream, separate from the env's
+        self.rho = float(np.exp(-walk_cfg["update_min"] / walk_cfg["tau_min"]))
+        self.dir_offset_deg = 0.0
+        self.speed_offset = 0.0  # fraction of the mean speed
+
+    def advance(self) -> None:
+        """One update step (called every `update_min` sim-minutes)."""
+        shrink, kick = self.rho, np.sqrt(1.0 - self.rho**2)
+        e_dir, e_speed = self.rng.standard_normal(2)
+        self.dir_offset_deg = shrink * self.dir_offset_deg + kick * self.cfg["dir_sigma_deg"] * e_dir
+        self.speed_offset = shrink * self.speed_offset + kick * self.cfg["speed_sigma_frac"] * e_speed
+
+    def apply(self, mean_speed: float, mean_from_deg: float, ahead_min: float = 0.0) -> tuple[float, float]:
+        """(speed m/s, from-direction °) = mean wind + offsets; with `ahead_min` > 0, the EXPECTED wind that many
+        minutes ahead (the offsets decay by exp(−ahead/tau) on average — what the 1-h forecast uses)."""
+        decay = float(np.exp(-ahead_min / self.cfg["tau_min"]))
+        speed = max(mean_speed * (1.0 + decay * self.speed_offset), 0.0)
+        return float(speed), float((mean_from_deg + decay * self.dir_offset_deg) % 360.0)
+
+
 def load_tiles(split: str, cfg: dict, source: str = "auto") -> list[TileMap]:
     """Tiles of one split from data/maps/. `source="synthetic"` (or no built tiles) → procedural tiles."""
     tiles: list[TileMap] = []

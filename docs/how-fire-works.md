@@ -59,29 +59,65 @@ Per cell, when wind or moisture changes:
    `R_head = R0 (1 + |φ_w + φ_s|)`.
 4. Convert the combined factor back into an *effective wind speed* and get the fire's
    **length-to-breadth ratio** `LB = 0.936e^{0.2566U} + 0.461e^{−0.1548U} − 0.397` (Anderson 1983, U in mi/h).
-5. ROS towards each of the 8 neighbours from the ellipse: `R(θ) = R_head (1−e)/(1−e·cos θ)`, `e = √(LB²−1)/LB`.
+5. ROS towards each of the **16 spread directions** (8 grid neighbours + 8 knight neighbours, next section) from the
+   ellipse: `R(θ) = R_head (1−e)/(1−e·cos θ)`, `e = √(LB²−1)/LB`. This is the polar equation of an ellipse with the
+   ignition at its rear focus, so a point fire grows into exactly that ellipse wherever the grid can follow it.
 
 ## 3. Spread rule — `spread.py`
-Each physics minute an unburned cell with burning neighbours ignites with
+**Arrival-time accumulator** (team decision 2026-10-14, replaced the old random rule that ran fronts 4× too fast).
+Every UNBURNED cell keeps one progress value per incoming direction k. In every sub-step of length Δt each
+burning neighbour pushes its own front towards the cell:
 
-    p = 1 − exp(−Σ_k ROS_k · Δt / d_k)        d_k = 30 m (side) or 42.4 m (diagonal)
+    progress_k += ROS_k · Δt / d_k        ignite when the largest progress_k reaches 1
 
-i.e. the spec's `1 − exp(−ROS·Δt/d)` with the "no ignition" chances of several burning neighbours
-multiplied. Two numerical details make it behave like a real fire:
+so the front needs exactly d / ROS minutes from one cell centre to the next — Rothermel's speed — and the first
+neighbour to arrive lights the cell (the minimum-travel-time model, Finney 2002).
 
-- **Sub-steps.** A cell can only pass fire once per update, so a 60 m/min grass fire would be capped
-  at 30 m/min. The minute is split into up to 6 sub-steps so that ROS·Δt/d ≤ 0.5.
-- **Residence time = flaming time + crossing time.** A cell stays BURNING for the spec's flaming time
-  (grass 2 · shrub 8 · forest 20 min) **plus** the time the front needs to cross 30 m at the cell's mean
-  ROS (capped at 60 min). Without it, slow fires die out by bad luck (implementation decision D2).
+**16 directions (SIM-V2 decision S2, 2026-10-18).** The 8 grid neighbours (d = 30 m or 42.4 m) plus 8 "knight"
+neighbours, 2 cells along one axis and 1 along the other (d = 67.1 m, bearings 26.6° and 63.4° off an axis).
+*Why:* with 8 directions a fire can only leave a cell at 0°, 45° or 90°; to go 26.6° off its head it must zig-zag,
+which took 59–83 % of the time it should (measured) and made wind-driven fires 2–3× too narrow. With 16 every
+compass ray runs at ≥ 95 % of its ellipse rate. *Barrier rule:* a knight move passes between two cells
+(`terrain.knight_via`), so it is allowed only while both still carry fuel (UNBURNED or BURNING) — it can never jump a
+1-cell firebreak, road, river or wet strip that the 8 grid moves could not cross (test
+`test_knight_moves_do_not_jump_a_one_cell_line`). The engine looks 2 cells beyond the fire for targets (a 1-cell
+margin silently dropped knight targets and slowed a fire running along a knight bearing to half speed — found and
+fixed by a test the same day).
 
-Other rules: WET cells can't ignite for k = 30 min then dry back to UNBURNED; water on a BURNING cell
-puts it out (→ WET); FIREBREAK and NONFUEL never ignite; **spotting** — above 6 m/s wind, each burning
-shrub/forest/village cell throws an ember with a small probability per minute, landing 2–5 cells
-downwind with sideways scatter; embers can jump firebreaks.
+**What the grid still cannot do.** A no-wind fire is a 16-gon (0.972 of the circle's area; 8 neighbours: an octagon,
+0.900). A very elongated fire (Anderson L/B above ~4, strong wind) stays too narrow, because its widest point is
+less than 26.6° off the head and no grid direction points there:
 
-Only the bounding box of the fire (+1 cell) is computed: 1,100 physics steps/s on 128×128 with a
-large fire (`scripts/benchmark.py`).
+| Point fire, flat, after its head runs 60 cells | FM1 2 m/s | FM1 5 | FM1 10 | FM4 2 | FM4 5 | FM4 10 |
+|---|---|---|---|---|---|---|
+| Anderson L/B of its ellipse | 1.38 | 2.48 | 7.13 | 1.68 | 4.32 | 8.00 |
+| measured / Anderson, 8 neighbours (sim-v1) | 1.03 | 1.21 | 2.85 | 1.02 | 2.02 | 2.63 |
+| measured / Anderson, 16 neighbours | 1.03 | 1.02 | 1.71 | 1.02 | 1.28 | 2.63 |
+
+(`scripts/diag_fire_direction.py`, 2026-10-18; the three cases above 1.25 are `xfail` tests that document the limit.)
+
+**Sub-steps.** The minute is split so the fastest ROS near the fire moves at most 1 cell (30 m) per sub-step
+(Courant 1.0, ≤ 4 sub-steps with the 120 m/min cap). A cell that ignites part-way through a sub-step gives its
+neighbours that head start ("lead"), so discrete sub-steps do not slow the front.
+
+**Burn-out.** A BURNING cell becomes BURNED when its flaming time is over (grass 2 · shrub 8 · forest 20 · village
+30 min) **and** no unburned neighbour is still being reached by its front **and** no WET neighbour (water delays,
+team D1) — or at the latest `max_edge_burn_min` after its flaming time. That cap is **per fuel since S10**, still
+360 min for every fuel. *Why not shorter:* the cell's wait is set by the speed into the NEXT cell, so a short cap also
+stops ordinary slow fronts — shrub (FM6 backing up to 385 min per 30 m) and forest (up to 424) cannot go below 360, and
+a 180-min grass cap stopped grass fires from entering forest when backing into it or burning downhill (physics review).
+Ending the hours-long rings around villages needs a cap keyed on the *target* fuel instead (proposed, team to decide).
+A source also keeps burning until its knight fronts arrive, so the burning band is ~60 % thicker than with 8 neighbours
+(those cells are past flaming: no embers).
+
+**Water, firebreaks, spotting.** WET cells cannot ignite for 30 min, then dry back; a burning cell next to one
+smoulders and spreads again afterwards. FIREBREAK and NONFUEL never ignite. Above 6 m/s wind, burning shrub/forest/
+village cells still in their flaming time throw embers 2–5 cells downwind (they can jump firebreaks).
+
+**Speed.** Only the fire's bounding box (+2 cells) is computed, and only the "active" (direction, target) pairs with a
+burning source — about 1 in 4 — get the arithmetic, using flat indices into the full arrays. Fire only, 128 × 128 with
+a large fire: ~1,090 physics steps/s with 16 directions (≥ 1,000 budget; 2026-10-18, i7-13650HX). Set
+`spread.neighbours: 8` and the old 360-min cap and the engine reproduces sim-v1 bit for bit (checked).
 
 ## 4. Moisture — `moisture.py`
 Scott & Burgan (2005) standard scenarios as five classes, dry → wet: extreme · very dry (D1L1) ·
@@ -93,12 +129,11 @@ spreading on humid nights — as it does in reality when humidity recovers.
 `docs/audit/2026-10-16-realism.md`. **Directions are right:** wind from the west pushes a flat fire due east,
 a bare slope pushes it uphill, and 95 % of the 60 validation fires lean within ±60° of the direction the wind
 and slope factors predict (`tests/test_realism.py`, `web/tests/direction.spec.ts`). **Known limits:**
-- *Strong-wind fires are too narrow.* A fire can only leave a cell along 0°, 45° or 90° of its head direction,
-  but a wind-driven ellipse (L/B up to 8) is widest only ~7° off its axis. Sideways growth is then at most
-  R(45°)·sin 45° ≈ 1.3 m/min instead of ≈ 4.5 m/min for FM4 at 10 m/s: about 3× too narrow. Proposed fix (B7,
-  needs the team): 16 neighbours (knight's moves at 26.6°) and/or the FBP length-to-breadth.
-- *Villages smoulder for hours.* FM8 villages spread at < 1 m/min; the burn-out rule keeps the cells around them
-  BURNING (smouldering) until that slow front arrives (open question D17: a per-fuel smoulder cap).
+- *Strong-wind fires are too narrow* — **partly fixed by S2 (16 neighbours, 2026-10-18)**: the shape now matches
+  Anderson up to L/B ≈ 3; above ~4 it is still 1.3–2.6× too narrow (table in §3). Options for the team: accept and
+  report it, more directions, or a lattice correction of the off-axis ROS.
+- *Villages smoulder for hours* — still open: S10 added a per-fuel cap, but no fuel can safely go below 360 min; a
+  target-fuel cap would end it (proposed). The viewers draw flames only while a cell is flaming.
 - *Head ROS* in grass/maquis is 1.2–2× the "10 % of wind speed" rule of thumb at 10 m/s (Cruz & Alexander 2019).
 
 ## Assumptions
@@ -120,3 +155,7 @@ it in Unreal: [`../unreal/README.md`](../unreal/README.md).
    humidity matter because they set dead-fuel moisture (decision log 2026-10-11).
 4. *What makes a firebreak fail?* Only spotting (strong wind) — tested in `test_fire_sanity.py`.
 5. *How fast is it?* ≥ 1,000 physics steps/s on one CPU core; see the benchmark.
+6. *Why 16 directions and not more?* 16 already makes every direction spread at ≥ 95 % of its Rothermel rate and
+   fixes moderate wind shapes; each extra ring of directions costs speed (16 cost ~2× before optimisation) and
+   still cannot follow the 7°-wide nose of an L/B 8 ellipse. We measured and report the remaining error.
+7. *Can the knight move cross a fire line?* No: it needs fuel in both cells it passes between (tested).

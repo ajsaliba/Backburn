@@ -142,6 +142,8 @@ Record an episode (§5.1) → open the web viewer → pick it in **Episode** →
 `sim_version + 1`, re-run the baselines, regenerate the viewer episode files, tag `sim-vN`.
 
 ### 6.4 Change the physics
+Measure first and after: `uv run python scripts/diag_fire_direction.py all --label before|after` (Phase 0 lean,
+L/B vs Anderson, 16-direction rates, window-edge reach → `experiments/`), plus `scripts/benchmark.py`.
 Python only (`src/fire|units|env`) with its tests (`/physics-acceptance`) → `physics-reviewer` → update `docs/how-*-works.md`.
 No C++ port: `WildfireCore` is frozen at sim-v1 (decision 2026-10-18, D59).
 

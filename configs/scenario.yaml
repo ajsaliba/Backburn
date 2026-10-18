@@ -37,6 +37,12 @@ wind:
   forecast_noise:
     speed_sigma_mps: 1.0
     dir_sigma_deg: 15.0
+  walk:                         # S9 (team 2026-10-18): the wind wanders slowly around its mean (src/env/scenario.py WindWalk)
+    enabled: true
+    update_min: 15              # wind + ROS field updated every 15 sim-min (ROS rebuild 7 ms; stations report 10-min means) 🔴
+    tau_min: 60                 # a direction swing lasts ~1 h before it relaxes back (Ornstein–Uhlenbeck time)          🔴
+    dir_sigma_deg: 15.0         # long-run std of the direction around its mean                                       🔴
+    speed_sigma_frac: 0.15      # long-run std of the speed, as a fraction of the mean                                🔴
   shift:                        # v2 (W4): one random wind shift mid-episode
     enabled: false
     time_min: [60, 300]

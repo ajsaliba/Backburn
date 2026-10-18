@@ -195,6 +195,7 @@ def test_effective_water_one_drop_puts_out_grass_two_for_forest(units_cfg):
             fire_cfg,
             np.random.default_rng(0),
             extinguish_L=np.full((3, 3), need),
+            edge_burn_cap=np.full((3, 3), 240.0),
         )
         grid.ignite(np.array([1]), np.array([1]))
         for drop in range(1, drops_needed + 1):

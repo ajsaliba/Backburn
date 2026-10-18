@@ -24,6 +24,7 @@
 | The rules for Claude Code | [`../CLAUDE.md`](../CLAUDE.md) ✅ AI rules |
 | Where the last session stopped | [`log/STATUS.md`](log/STATUS.md) |
 | Commit-level history | [`log/WORKLOG.md`](log/WORKLOG.md) · [`log/RELEASE-sim-v1.md`](log/RELEASE-sim-v1.md) |
+| Which version is current, what each version changed, how to tag one | [`releases/README.md`](releases/README.md) ✅ versions · repo [`README.md`](../README.md) (current version + every directory) |
 | Audits, briefs, reviews | [`audit/`](audit/) (latest: `2026-10-17-repo-audit.md`) |
 
 ## Who writes what, and when

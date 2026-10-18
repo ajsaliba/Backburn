@@ -13,14 +13,14 @@ file shown; change it there, never in code.
 | Daily cycle | afternoon 12–18 h drier, night 20–06 h wetter | 🔴 | simplification of diurnal RH cycle |
 | Wind adjustment factor | 0.2 forest / village (FM8, FM9, FM10) · 0.36 grass · 0.55 maquis · 0.44 garrigue | 🟡/🔴 | Andrews (2012) RMRS-GTR-266; FM8 village 0.2 is ours (houses shelter like a canopy) |
 | Flaming time per cell | grass 2 · shrub 8 · forest 20 · village 30 min | 🔴 | PROJECT.md §5.8 (village ours) |
-| Spread rule | deterministic arrival-time accumulator, one front per incoming direction, ignite at progress 1 | – | Fix A (team 2026-10-14); per-direction fronts proposed 2026-10-14 |
-| Burn-out | flaming time, then keep burning while an UNBURNED neighbour is still being reached; cap `max_edge_burn_min` 360 min after flaming | 🔴 | D2 amended 2026-10-14 (proposed): fronts slower than 30 m per 6 h stop |
+| Spread rule | deterministic arrival-time accumulator, one front per incoming direction, ignite at progress 1; **16 directions** = 8 grid + 8 knight neighbours (`spread.neighbours: 16`); a knight move needs fuel (UNBURNED/BURNING) in the 2 cells it passes between | – / 🔴 | Fix A (team 2026-10-14); per-direction fronts proposed 2026-10-14; 16 neighbours = SIM-V2 S2 (team 2026-10-18), via rule ours (keeps 1-cell lines/roads/wet strips as barriers) |
+| Burn-out | flaming time, then keep burning while an UNBURNED neighbour (incl. a knight target) is still being reached; cap `max_edge_burn_min` after flaming, **per fuel since S10: grass 360 · shrub 360 · forest 360 · village 360 min** (sim-v1 values) | 🔴 | D2 amended 2026-10-14; S10 mechanism 2026-10-18. Shorter caps stop ordinary slow fronts (the wait is set by the NEXT cell): FM6/FM10 backing need up to 385/424 min per 30 m; grass at 180 stopped grass→forest entry when backing (1–4 m/s) or downhill (10–20°) in 4–130 of 144 edge cells (physics review 2026-10-18). Numbers wait for a team decision (target-fuel cap proposed) |
 | Per-cell ROS noise | lognormal, median 1, σ = 0.15, once per episode | 🔴 | team 2026-10-14; avoids identical octagon fronts |
 | Sub-steps | adaptive, Courant ≤ 1.0, max 4 per minute, "active" = within 2 cells of fire | – | team 2026-10-14 (Q5: 0.5 / 8); 1.0 / 4 measured equally accurate 2026-10-15 (REVIEW_ROUND2 claim 3, §16) |
 | Slope cap | tan θ ≤ 1.0 (45°) in the slope factor | 🔴 | team 2026-10-14 (Q5); Rothermel's lab slopes were gentle |
 | ROS cap | 120 m/min (head capped before the ellipse) | 🔴 | team 2026-10-14 (Q5); Cruz & Alexander rule of thumb ≈ 10–20 % of the 10-m wind |
 | Crown-fire proxy | forest cells, current moisture ≤ very dry, 10-m wind ≥ 7 m/s → head ≥ 3.34 × FM10 ROS at midflame 0.4 × U20 (U20 = U10 / 1.15); spotting × 2 | 🟡/🔴 | Rothermel (1991) INT-438 (3.34, 0.4 🟡); thresholds and ×2 ours 🔴; 10-m→20-ft factor 1.15 (Lawson & Armitage 2008) 🟡 |
-| Max L/B ratio | 8 | 🔴 | common cap in FARSITE-type models |
+| Max L/B ratio | 8 | 🔴 | common cap in FARSITE-type models. **Grid limit (2026-10-18):** with 16 directions the burned shape matches Anderson's L/B within ±25 % up to L/B ≈ 3 (FM1 5 m/s: 1.02×); above ~4 it stays too narrow (FM4 5 m/s 1.28×, FM1 10 m/s 1.71×, FM4 10 m/s 2.63×) — `scripts/diag_fire_direction.py` |
 | Wet duration k | 30 min | 🔴 | §5.8. Water **delays** (D1, 2026-10-15): cells next to a WET cell smoulder until it dries, so a drop buys ≈ wet left + d/ROS. Sensitivity runs at 15 / 45 min |
 | Training start hour | 75 % in 08:00–18:00, rest in other hours | 🔴 | team 2026-10-15; agent mostly learns with helicopters available. Test/val sets keep their own hours |
 | Crew escape directions | 16 directions checked, `retreat_clearance + 1` cells away | 🔴 | ours (2026-10-15, D15); escape is a straight line at truck speed that ignores impassable cells and wind (limitation) |
@@ -74,6 +74,7 @@ file shown; change it there, never in code.
 | Wind speed | 2–12 m/s | 🔴 |
 | Wind direction | 60 % from 250° ± 30° (sea breeze) · 40 % from 90° ± 35° (easterly) | 🔴 |
 | Hot dry wind (Oct 2019-like) | 20 %: 8–12 m/s from the east, very dry | 🔴 |
+| Wind walk (S9, team 2026-10-18) | Ornstein–Uhlenbeck around the mean wind: update every **15 min**, correlation time **60 min**, long-run std **15°** direction / **15 %** speed; own seeded generator; 1-h forecast = expected wind (offset × e^(−60/τ)) + forecast noise. Numbers ours: stations report 10-min means; direction swings of tens of degrees per hour are common; 15 min (not 10) because each change rebuilds the ROS field (7 ms) | 🔴 |
 | Moisture probabilities | 0.3 / 0.4 / 0.3 | 🔴 |
 | Alarm delay (replaces dispatch delay, counted once) | 10–20 min from ignition | 🔴 team 2026-10-14 |
 | Tile bank | 60 tiles, 4 km stride, ≥ 6 km apart, central window ≥ 35 % burnable / ≥ 1 asset cell / ≤ 30 % water, ≥ 3 km from test/val tiles | 🔴 team 2026-10-14 (spacing ours) |

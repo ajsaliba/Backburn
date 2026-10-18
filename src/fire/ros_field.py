@@ -7,8 +7,8 @@ Two stages:
    instead of pyretechnics so every line is readable; tests compare it with published values.
 2. `directional_ros()` (each time wind or moisture changes): for each cell, combine the wind
    and slope factors as vectors (Rothermel 1972; Finney 1998), get the head-fire ROS and
-   its direction, then the ROS towards each of the 8 neighbours from an elliptical fire shape
-   (Anderson 1983 length-to-breadth ratio):
+   its direction, then the ROS towards each spread direction (8 grid + 8 knight neighbours with
+   `spread.neighbours: 16`, decision S2) from an elliptical fire shape (Anderson 1983 length-to-breadth ratio):
 
        R(θ) = R_head · (1 − e) / (1 − e·cos θ),   e = sqrt(LB² − 1) / LB
 
@@ -27,7 +27,7 @@ import numpy as np
 
 from src.fire.moisture import moisture_fractions
 from src.fire.rothermel import FT_TO_M, MPS_TO_FT_PER_MIN, fuel_model_from_config, rothermel
-from src.fire.terrain import NEIGHBOR_BEARINGS, bearing_to_vector
+from src.fire.terrain import bearing_to_vector, neighbourhood
 
 FT_PER_MIN_TO_MPH = 1.0 / 88.0
 
@@ -51,6 +51,11 @@ class RosTable:
         self.slope_k = np.zeros(n_fuel)  # at load multiplier 1
         self.waf = np.array([fire_cfg["wind_adjustment"][k] for k in self.fuel_keys])
         self.burn_minutes = np.array([fire_cfg["burn_minutes"][c] for c in self.categories], dtype=np.float32)
+        # S10: how long past its flaming time a cell may keep burning to feed a slow front, per fuel category.
+        cap = fire_cfg["spread"]["max_edge_burn_min"]
+        self.max_edge_burn = np.array([cap[c] for c in self.categories], dtype=np.float32)
+        # Spread directions (8 or 16): the ROS field has one layer per direction, in terrain.NEIGHBORS order.
+        _, self.bearings, _, _ = neighbourhood(int(fire_cfg["spread"]["neighbours"]))
         self.moisture_names = [c["name"] for c in fire_cfg["moisture_classes"]]
         self.caps = fire_cfg["caps"]
         self.crown = fire_cfg["crown"]
@@ -102,10 +107,10 @@ def directional_ros(
     upslope_deg: np.ndarray,
     return_crown: bool = False,
 ) -> np.ndarray | tuple[np.ndarray, np.ndarray]:
-    """ROS (m/min) towards each of the 8 neighbour directions: array [8, H, W].
+    """ROS (m/min) towards each spread direction: array [n, H, W], n = `spread.neighbours` (8 or 16).
 
     `fuel` holds fuel-model indices (−1 = non-fuel → ROS 0). `ros[k, r, c]` is the speed at
-    which fire *entering* cell (r, c) travels in direction k (bearing NEIGHBOR_BEARINGS[k]).
+    which fire *entering* cell (r, c) travels in direction k (bearing `table.bearings[k]`).
     With `return_crown=True` also returns the boolean crown-proxy mask (debug / viewer tint / spotting).
     """
     burnable = fuel >= 0
@@ -153,7 +158,7 @@ def directional_ros(
     # Cap the HEAD before the ellipse, so a capped fire's flanks and back are scaled down with it.
     r_head = np.minimum(r_head, table.caps["max_ros_m_min"])
 
-    theta = np.radians(NEIGHBOR_BEARINGS[:, None, None] - head_bearing[None])
+    theta = np.radians(table.bearings[:, None, None] - head_bearing[None])
     ros = r_head[None] * (1.0 - ecc[None]) / (1.0 - ecc[None] * np.cos(theta))
     ros = np.minimum(ros, table.caps["max_ros_m_min"])  # guard (the head cap above already holds)
     ros[:, ~burnable] = 0.0

@@ -2,21 +2,33 @@
 
 Each physics minute (split into sub-steps, see 3):
 1. Spread = deterministic arrival-time accumulator (team decision 2026-10-14, "Fix A").
-   Every UNBURNED cell keeps one progress value per incoming direction k (8 per cell, in [0, 1)).
+   Every UNBURNED cell keeps one progress value per incoming direction k (16 per cell, in [0, 1)).
    On each sub-step of length dt, every burning neighbour k advances ITS OWN front towards the cell:
-       edge_progress[k] += ROS_k · dt / d_k      (d_k = 30 m or 42.4 m, ROS_k = speed into this cell)
+       edge_progress[k] += ROS_k · dt / d_k      (d_k = 30 m, 42.4 m or 67.1 m, ROS_k = speed into this cell)
    and the cell ignites when the largest of them reaches 1 — "max over neighbours" (`progress`).
    So the front needs exactly d / ROS minutes to cross from one cell to the next — the Rothermel speed —
-   which is the minimum-travel-time model (Finney 2002) on the 8-neighbour grid. "Each neighbour runs
+   which is the minimum-travel-time model (Finney 2002) on the grid. "Each neighbour runs
    its own clock; the first one to finish lights the cell."
+   16 neighbours (SIM-V2 decision S2, 2026-10-18; `spread.neighbours`): the 8 grid neighbours plus the 8
+   "knight" cells (2 along one axis, 1 along the other). With only 8 directions a fire must zig-zag towards
+   bearings like 26.6° off its head, so those directions ran at 59–83 % of the ellipse rate and wind-driven
+   fires came out 2–3× too narrow (diag_fire_direction.py, 2026-10-18). A knight move passes between two
+   cells (`terrain.knight_via`); it is allowed only while both still carry fuel (UNBURNED or BURNING), so it
+   never jumps a firebreak, road, river or wet strip that the grid moves could not cross. A source keeps burning
+   until its knight fronts arrive too, so the burning band behind the front is thicker than with 8 neighbours.
+   Known small limits (physics review 2026-10-18, accepted): wetting an in-between cell does not erase the knight
+   progress already banked into the target (it resumes after the water dries); and, as in sim-v1, a road or river
+   drawn as a diagonal staircase (cells touching only at corners) leaks through diagonal moves — crew lines are cut
+   along rows/columns, so they are not affected.
    Why not a sum or a probability: the old rule p = 1 − exp(−Σ ROS·dt/d) added the pushes of 3+ burning
    neighbours of a flat front and let ignitions fill in sideways, so fronts ran 4× too fast with no wind
    and backing fire 4–5× too fast (audit 2026-10-14, §5 item 4).
    Why one value per direction (proposed 2026-10-14): with a single shared progress value, a slow
    diagonal push banked progress that a later straight push then "finished", so off-axis cells lit
    earlier than any real path allows (point fires came out ~29 % too big). Separate fronts fix that.
-   Known limit of any 8-neighbour grid: heads running ~22.5° off a grid axis are up to ~7.6 % slow and
-   a no-wind fire is an octagon (area 2√2/π ≈ 0.90 of the circle). The per-cell noise hides most of it.
+   Known limit of any grid: a no-wind fire is a polygon, not a circle (16 neighbours: a 16-gon of area
+   0.972 of the circle; 8 neighbours: an octagon, 0.900), and very elongated fires (L/B > ~4) are still
+   too narrow, because their widest point is less than 26.6° off the head. The per-cell noise hides some of it.
    Progress persists across steps (also while the wind changes). WET, FIREBREAK and NONFUEL cells never
    accumulate; wetting a cell resets its progress to 0.
    "Lead": a cell usually reaches progress 1 part-way through a sub-step. The overshoot is the time it
@@ -33,13 +45,15 @@ Each physics minute (split into sub-steps, see 3):
        its flaming time is over (grass 2, shrub 8, forest 20, village 30 min, §5.8)
        AND it has no UNBURNED neighbour left that its front is still advancing into (ROS > 0)
        AND no WET neighbour (it smoulders until the water dries, then spreads again),
-   or, at the latest, `max_edge_burn_min` minutes after its flaming time (safety cap).
+   or, at the latest, `max_edge_burn_min[fuel]` minutes after its flaming time (per-fuel cap, S10).
    Why: with an accumulator a neighbour only ignites if its source keeps burning d/ROS minutes, so a
    cell on the edge of the fire must keep burning until its slow (backing, village, grass→forest) fronts
    arrive — otherwise those fronts stall. A cell in the interior (all neighbours burning, burned, wet,
    cut or non-fuel) has nothing left to light and goes out after its flaming time, so fires can end.
    A WET neighbour DOES keep a cell burning (smouldering, team D1 2026-10-15): water delays a fire by about
    (wet time left + d/ROS), it does not stop it. Only FIREBREAK cells (crews' LINE) stop it for good.
+   Per-fuel cap (SIM-V2 decision S10, 2026-10-18): grass may smoulder on far less long than forest or a
+   village, so a grass fire that reaches a slow village goes out instead of "burning" around it for hours.
 5. WET cells count down and return to UNBURNED.
 6. Spotting: under strong wind, burning shrub/forest/village cells can throw embers 2–5 cells
    downwind (this can jump firebreaks); crown-fire cells throw them `crown.spot_multiplier` × as often.
@@ -54,11 +68,29 @@ import numpy as np
 from scipy.ndimage import maximum_filter
 
 from src.contract import CELL_SIZE_M, CellState
-from src.fire.terrain import NEIGHBOR_DIST_CELLS, NEIGHBORS, bearing_to_vector
+from src.fire.terrain import bearing_to_vector, neighbourhood
 
-# The 8 neighbour offsets and distances as arrays, so the spread step can handle all directions at once.
-_DR, _DC = np.array(NEIGHBORS).T
-_DIST_M = NEIGHBOR_DIST_CELLS * CELL_SIZE_M
+PAD = 2  # knight sources are up to 2 cells away, so neighbour lookups use arrays padded by 2
+
+
+def _padded(a: np.ndarray) -> np.ndarray:
+    """`a` surrounded by PAD cells of zeros/False (same as np.pad(a, PAD), without its per-call overhead)."""
+    out = np.zeros((a.shape[0] + 2 * PAD, a.shape[1] + 2 * PAD), dtype=a.dtype)
+    out[PAD:-PAD, PAD:-PAD] = a
+    return out
+
+
+def _near(padded: np.ndarray, h: int, w: int, r: int) -> np.ndarray:
+    """[h, w] True where a True cell of `padded` (an [h, w] array padded by PAD) is within r cells (r ≤ PAD), in rows
+    and columns — the same as maximum_filter(size=2r+1), done as a few shifted ORs (faster for these small boxes)."""
+    cols = padded[:, PAD - r : PAD - r + w].copy()
+    for d in range(PAD - r + 1, PAD + r + 1):
+        cols |= padded[:, d : d + w]
+    out = cols[PAD - r : PAD - r + h].copy()
+    for d in range(PAD - r + 1, PAD + r + 1):
+        out |= cols[d : d + h]
+    return out
+
 
 UNBURNED, BURNING, BURNED, WET, FIREBREAK, NONFUEL = (int(s) for s in CellState)
 
@@ -83,11 +115,21 @@ class FireGrid:
         fire_cfg: dict,
         rng: np.random.Generator,
         extinguish_L: np.ndarray | None = None,
+        *,
+        edge_burn_cap: np.ndarray,
     ):
-        """`extinguish_L`: effective litres that put out a burning cell (D4); None = any water does."""
+        """`extinguish_L`: effective litres that put out a burning cell (D4); None = any water does.
+        `edge_burn_cap`: per cell, minutes it may keep burning past its flaming time to feed a slow front (S10,
+        `RosTable.max_edge_burn[fuel]`)."""
         self.h, self.w = burnable.shape
         self.cfg = fire_cfg
         self.rng = rng
+        # Spread directions (8 or 16, `spread.neighbours`) as arrays, so the spread step handles all at once.
+        offsets, _, dist_cells, self.via = neighbourhood(int(fire_cfg["spread"]["neighbours"]))
+        self.n_dirs = len(offsets)
+        self.dr, self.dc = offsets[:, 0], offsets[:, 1]
+        self.dist_m = dist_cells * CELL_SIZE_M
+        self.edge_burn_cap = np.asarray(edge_burn_cap, dtype=np.float32)
         self.state = np.where(burnable, UNBURNED, NONFUEL).astype(np.uint8)
         self.burn_minutes = burn_minutes.astype(np.float32)  # flaming time per cell
         self.spot_source = spot_source.astype(bool)  # fuel categories that can throw embers
@@ -101,9 +143,14 @@ class FireGrid:
         self.water_applied = np.zeros(
             (self.h, self.w), dtype=np.float32
         )  # effective litres on a burning cell
-        self.edge_progress = np.zeros((8, self.h, self.w), dtype=np.float32)  # per incoming direction, 0..1
+        self.edge_progress = np.zeros(
+            (self.n_dirs, self.h, self.w), dtype=np.float32
+        )  # per incoming direction
         self.lead = np.zeros((self.h, self.w), dtype=np.float32)  # minutes already burning when lit
-        self.ros = np.zeros((8, self.h, self.w), dtype=np.float32)
+        self.ros = np.zeros((self.n_dirs, self.h, self.w), dtype=np.float32)
+        self.max_ros = np.zeros(
+            (self.h, self.w), dtype=np.float32
+        )  # fastest direction per cell (sub-step count)
         self.crown = np.zeros((self.h, self.w), dtype=bool)  # crown-fire proxy active (debug, spotting)
         self.wind_speed_mps = 0.0
         self.wind_from_deg = 0.0
@@ -129,13 +176,16 @@ class FireGrid:
         """
         cap = self.cfg["caps"]["max_ros_m_min"]
         self.ros = np.minimum(ros * self.ros_factor[None], cap).astype(np.float32)
+        self.max_ros = self.ros.max(
+            axis=0
+        )  # kept here: the field changes only with wind/moisture, not each step
         self.crown = np.zeros((self.h, self.w), dtype=bool) if crown is None else crown.astype(bool)
         self.wind_speed_mps = wind_speed_mps
         self.wind_from_deg = wind_from_deg
 
     @property
     def progress(self) -> np.ndarray:
-        """Arrival progress per cell, 0..1 = the most advanced of the 8 incoming fronts (for tests/debug)."""
+        """Arrival progress per cell, 0..1 = the most advanced of the incoming fronts (for tests/debug)."""
         return self.edge_progress.max(axis=0)
 
     def _reset_progress(self, rows, cols) -> None:
@@ -198,8 +248,14 @@ class FireGrid:
         """True when no cell is burning."""
         return not np.any(self.state == BURNING)
 
-    def _fire_bbox(self, margin: int = 1) -> tuple[int, int, int, int] | None:
-        """Bounding box of burning cells grown by `margin` cells (clipped), or None."""
+    def _fire_bbox(self, margin: int | None = None) -> tuple[int, int, int, int] | None:
+        """Bounding box of burning cells grown by `margin` cells (clipped), or None.
+
+        Default margin = how far one spread move reaches: 1 cell with 8 directions, 2 with the knight moves (a
+        smaller box would silently drop the knight targets just outside it and slow a fire running along a knight
+        bearing to about half its speed — found and fixed 2026-10-18)."""
+        if margin is None:
+            margin = PAD if self.n_dirs > 8 else 1
         rows = np.flatnonzero(np.any(self.state == BURNING, axis=1))
         if rows.size == 0:
             return None
@@ -216,12 +272,14 @@ class FireGrid:
         """Advance the fire by `dt_min` minutes (one physics step)."""
         before = self.state.copy()
         spot_cells = np.empty(0, dtype=np.int64)
-        if self._fire_bbox() is not None:
+        bbox = self._fire_bbox()
+        if bbox is not None:
             n_sub = self.n_substeps(dt_min)
-            for _ in range(n_sub):
-                bbox = self._fire_bbox()
-                if bbox is None:
-                    break
+            for i in range(n_sub):
+                if i > 0:  # the fire box grows (or the fire ends) between sub-steps
+                    bbox = self._fire_bbox()
+                    if bbox is None:
+                        break
                 self._spread_substep(*bbox, dt_min / n_sub)
             spot_cells = self._spotting(dt_min)
         self._update_wet(dt_min)
@@ -238,8 +296,11 @@ class FireGrid:
             return 1
         r0, r1, c0, c1 = bbox
         burning = self.state[r0:r1, c0:c1] == BURNING
-        active = maximum_filter(burning, size=2 * radius + 1)  # cells within `radius` of a burning cell
-        max_ros = float(self.ros[:, r0:r1, c0:c1].max(axis=0)[active].max(initial=0.0))
+        if radius <= PAD:  # cells within `radius` of a burning cell
+            active = _near(_padded(burning), *burning.shape, radius)
+        else:
+            active = maximum_filter(burning, size=2 * radius + 1)
+        max_ros = float(self.max_ros[r0:r1, c0:c1][active].max(initial=0.0))
         n = int(np.ceil(max_ros * dt_min / (spread_cfg["max_courant"] * CELL_SIZE_M)))
         return int(np.clip(n, 1, spread_cfg["max_substeps"]))
 
@@ -251,51 +312,84 @@ class FireGrid:
         age = self.burn_age[r0:r1, c0:c1]
         burning = state == BURNING
         h, w = burning.shape
-        src_burning = np.pad(burning, 1)  # padded by 1 so a neighbour lookup never leaves the array
-        src_lead = np.pad(lead, 1)
-        # Speed: only UNBURNED cells touching a burning cell can receive spread, so work on that thin front
-        # ring as index lists instead of on the whole box (same arithmetic, same result, ~5x fewer cells).
-        near_fire = maximum_filter(burning, size=3, mode="constant", cval=False)
+        # Padded by PAD = 2 so a neighbour lookup (up to 2 cells away for knight moves) never leaves the array.
+        src_burning = _padded(burning)
+        src_lead = _padded(lead)
+        # Speed: only UNBURNED cells within reach of a burning cell can receive spread, so work on that thin front
+        # ring as index lists instead of on the whole box (same arithmetic, same result, several times fewer cells).
+        near_fire = _near(src_burning, h, w, PAD if self.n_dirs > 8 else 1)
         ti, tj = np.nonzero(near_fire & (state == UNBURNED))  # target cells, box coordinates
-        # All 8 directions at once: row k of each [8, n] array is direction k. A source at (i − dr_k, j − dc_k)
-        # spreads in direction k into target (i, j).
-        si = ti[None, :] - _DR[:, None] + 1  # source cells in padded coordinates
-        sj = tj[None, :] - _DC[:, None] + 1
-        rate = self.ros[:, r0 + ti, c0 + tj] / _DIST_M[:, None]  # progress per minute
-        pushed = src_burning[si, sj] & (rate > 0)
-        old = edge[:, ti, tj]
+        # Every (direction k, target) pair: a source at (i - dr_k, j - dc_k) spreads in direction k into target
+        # (i, j). Only ~1 pair in 4 has a burning source, so keep just those "active" pairs (kp, tp) and do all the
+        # arithmetic on them: same numbers as computing all pairs, about half the work.
+        # Cells are addressed by FLAT indices (row * width + col) into contiguous arrays: one integer per lookup is
+        # much faster in NumPy than row/col fancy indexing on a box view, and gives exactly the same values.
+        pw = w + 2 * PAD  # width of the padded box
+        step = self.dr * pw + self.dc  # flat offset source → target, per direction
+        target_pad = (ti + PAD) * pw + (tj + PAD)  # targets in the padded box
+        src_all = target_pad[None, :] - step[:, None]  # [n_dirs, n] sources in the padded box
+        kp, tp = np.nonzero(src_burning.ravel()[src_all])
+        src = src_all[kp, tp]  # the burning source of each active pair
+        hw = self.h * self.w
+        cell = (
+            kp * hw + (r0 + ti[tp]) * self.w + (c0 + tj[tp])
+        )  # (direction, target) in the full [n_dirs, H, W]
+        rate = self.ros.ravel()[cell] / self.dist_m[kp]  # progress per minute
+        pushed = rate > 0
+        # np.nonzero lists the pairs direction by direction, so the knight pairs (k >= 8) are one block at the end.
+        knight = slice(int(np.searchsorted(kp, 8)), kp.size)
+        if knight.start < kp.size:
+            # A knight move passes between two cells; it is allowed only while both still carry fuel (S2).
+            fuel_left = _padded((state == UNBURNED) | burning).ravel()
+            via = self.via[kp[knight]]  # [n_knight, 2 via cells, (d_row, d_col)], offsets from the source
+            via1 = src[knight] + via[:, 0, 0] * pw + via[:, 0, 1]
+            via2 = src[knight] + via[:, 1, 0] * pw + via[:, 1, 1]
+            pushed[knight] &= fuel_left[via1] & fuel_left[via2]
+        edge_flat = self.edge_progress.reshape(
+            -1
+        )  # a view: edge_progress is created contiguous and never replaced
+        old = edge_flat[cell]
         # Rounded to float32 like the stored value, so the ignition test uses exactly what is stored.
-        progress = np.where(pushed, (old + rate * (dt + src_lead[si, sj])).astype(edge.dtype), old)
-        edge[:, ti, tj] = progress
+        progress = np.where(pushed, (old + rate * (dt + src_lead.ravel()[src])).astype(edge_flat.dtype), old)
+        edge_flat[cell] = progress
         arrived = pushed & (progress >= 1.0)
-        late = np.where(arrived, (progress - 1.0) / np.maximum(rate, 1e-9), -1.0)  # minutes since arrival
-        overshoot = late.max(axis=0, initial=-1.0).astype(np.float32)  # earliest front wins
+        # Minutes since arrival; the earliest front wins (largest overshoot per target).
+        overshoot = np.full(ti.size, -1.0)
+        np.maximum.at(overshoot, tp[arrived], (progress[arrived] - 1.0) / np.maximum(rate[arrived], 1e-9))
+        overshoot = overshoot.astype(np.float32)
         # Mark the SOURCE of every target that was pushed and has not ignited yet.
         # (padded array: True = this source still pushes into an unburned cell)
-        waiting_src = np.zeros((h + 2, w + 2), dtype=bool)
-        waiting = pushed & ~arrived
-        waiting_src[si[waiting], sj[waiting]] = True
-        still_spreading = waiting_src[1:-1, 1:-1]
+        waiting_src = np.zeros((h + 2 * PAD, w + 2 * PAD), dtype=bool)
+        # Knight pushes count too: the source must keep burning until its 67 m front arrives, or the knight path never
+        # completes (the in-between cells light first via the shorter grid moves, but their own fronts are slower than
+        # the direct knight path). Cost, measured 2026-10-18: the burning band behind the front is ~60 % thicker than
+        # with 8 neighbours; those extra cells are past their flaming time (no embers, drawn as embers). Restricting this
+        # to knight pushes with unburned in-between cells turned the no-wind 16-gon back into an octagon (area 0.90).
+        waiting_src.ravel()[src[pushed & ~arrived]] = True
+        still_spreading = waiting_src[PAD:-PAD, PAD:-PAD]
 
         ignites = overshoot >= 0.0
         new_fire = (ti[ignites], tj[ignites])
         new_lead = np.minimum(overshoot[ignites], dt)  # head start of the new cells, at most one sub-step
 
         lead[burning] = 0.0  # a source's head start is used once
-        # A source that burns out during this sub-step still pushed for the whole sub-step (≤ 1/4 min error).
+        # A source that burns out during this sub-step still pushed for the whole sub-step (<= 1/4 min error).
         age[burning] += dt
         flaming_over = age >= self.burn_minutes[r0:r1, c0:c1]
-        capped = age >= self.burn_minutes[r0:r1, c0:c1] + self.cfg["spread"]["max_edge_burn_min"]
+        capped = age >= self.burn_minutes[r0:r1, c0:c1] + self.edge_burn_cap[r0:r1, c0:c1]
         # Water DELAYS a fire, it does not stop it (team D1, 2026-10-15): a cell next to a WET cell keeps
         # smouldering, so it spreads again once the water dries. Only firebreaks (and the cap) end it for good.
-        # Only a WET neighbour the cell could spread into once it dries counts (ROS toward it > 0).
+        # Only a WET neighbour the cell could spread into once it dries counts (ROS toward it > 0), and only the 8
+        # adjacent cells count as "next to" the water (a knight cell two away does not keep a cell burning).
         wi, wj = np.nonzero(state == WET)
-        wet_src = np.zeros((h + 2, w + 2), dtype=bool)
+        wet_src = np.zeros((h + 2 * PAD, w + 2 * PAD), dtype=bool)
         if wi.size:
-            wet_rate = self.ros[:, r0 + wi, c0 + wj]  # [8, n]: ROS from each neighbour into the wet cell
-            src_i, src_j = wi[None, :] - _DR[:, None] + 1, wj[None, :] - _DC[:, None] + 1
+            # [8, n]: ROS from each adjacent neighbour into the wet cell
+            wet_rate = self.ros[:8, r0 + wi, c0 + wj]
+            src_i = wi[None, :] - self.dr[:8, None] + PAD
+            src_j = wj[None, :] - self.dc[:8, None] + PAD
             wet_src[src_i[wet_rate > 0], src_j[wet_rate > 0]] = True
-        next_to_wet = wet_src[1:-1, 1:-1]
+        next_to_wet = wet_src[PAD:-PAD, PAD:-PAD]
         keeps_burning = still_spreading | next_to_wet
         state[burning & flaming_over & (~keeps_burning | capped)] = BURNED
         state[new_fire] = BURNING

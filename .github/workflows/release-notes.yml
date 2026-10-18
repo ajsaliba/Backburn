@@ -1,0 +1,64 @@
+# Release notes: one GitHub Release per simulator version, made from docs/releases/<tag>.md.
+# Runs when a notes file changes on main (or on a chore/release* branch, so a release PR publishes its notes
+# without waiting for the merge), or by hand from the Actions tab.
+#
+# For every docs/releases/<tag>.md whose tag exists: create the Release, or update its title and notes.
+# The title is the file's first line without "# ". docs/releases/LATEST names the Release marked "Latest".
+# A notes file whose tag has not been pushed yet is skipped with a warning (push the tag, then re-run).
+#
+# What a red check means: `gh` refused a release (the log shows the tag and the message).
+name: Release notes
+
+on:
+  push:
+    branches: [main, "chore/release*"]
+    paths: ["docs/releases/**", ".github/workflows/release-notes.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # create and edit releases
+
+concurrency:
+  group: release-notes
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # all tags
+
+      - name: Create or update the Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          latest="$(tr -d '[:space:]' < docs/releases/LATEST)"
+
+          publish() { # $1 = tag, $2 = true|false (mark as Latest)
+            local tag="$1" file="docs/releases/$1.md" title
+            if ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+              echo "::warning::tag $tag not pushed yet - skipped $file"
+              return 0
+            fi
+            title="$(head -n 1 "$file" | sed 's/^# *//')"
+            if gh release view "$tag" >/dev/null 2>&1; then
+              gh release edit "$tag" --title "$title" --notes-file "$file" --latest="$2"
+              echo "updated $tag"
+            else
+              gh release create "$tag" --verify-tag --title "$title" --notes-file "$file" --latest="$2"
+              echo "created $tag"
+            fi
+          }
+
+          for file in docs/releases/*.md; do
+            tag="$(basename "$file" .md)"
+            if [ "$tag" != README ] && [ "$tag" != "$latest" ]; then
+              publish "$tag" false
+            fi
+          done
+          publish "$latest" true # last, so it ends up as "Latest"

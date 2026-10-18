@@ -18,6 +18,8 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
   stack/API/episode file §10 · sync rules §11 · roles §12 · roadmap §13 · sanity tests §15 · decisions §16
 - Code knowledge: `docs/knowledge/README.md` (module map) → `docs/how-<module>-works.md`.
   Every flagged number: `docs/knowledge/assumptions.md`.
+- Versions: four tracks (Python simulator, web viewer, Unreal port, standalone Unreal), tags + notes in
+  `docs/releases/` (table of current versions, tag rules). `README.md` describes the current version and every directory.
 - Shared tracker (tasks + work log): https://claude.ai/artifact/AdnwnqpiFXV5EaT57Heu6G
 
 ## Roles
@@ -92,7 +94,8 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 | `src/baselines/simple.py` | do-nothing, random, nearest-flames (baselines 1–3) |
 | `src/eval/` | `run_set.py` eval harness (frozen sets, CIs) · `realism.py` realism audit probes (`scripts/realism_audit.py`) |
 | `configs/` | `fire.yaml` `units.yaml` `scenario.yaml` `reward.yaml` `tiles.yaml` |
-| `.github/` | GitHub Actions: CI, viewer build, PR team-rule checks (`scripts/ci_pr_checks.py`), weekly health, release (`docs/how-ci-works.md`) |
+| `.github/` | GitHub Actions: CI, simulator↔viewer integration (`web/tests/ci/`), PR team rules (`scripts/ci_pr_checks.py`) + PR format (`scripts/ci_pr_format.py`, `pull_request_template.md`), weekly health, release notes (`docs/how-ci-works.md`) |
+| `docs/releases/` | one notes file per version tag (`python-sim-v*`, `web-viewer-v*`, `unreal-wildfiresim-v*`, `unreal-wildfire-v*`), `LATEST`, version rules; published as GitHub Releases by `release-notes.yml` |
 | `scripts/` | benchmark, sample episode, contract sync check, artifact inspector, realism audit · Unreal: `build_ue_core.py`, `run_unreal.py` (build/run/package UE), `watch_in_unreal.py`, `export_ue_scenarios.py`, `sync_unreal_project.py` (copy the standalone UE project into `unreal/Wildfire`) |
 | `web/` | Vite + React + TS + Tailwind + R3F viewer (see `web/CLAUDE.md`) |
 | `unreal/Wildfire/` | **standalone** UE 5.8 simulator (fresh C++ build of the spec: `WildfireSim` physics/env/bridge/tests, `Wildfire` view). Working copy lives in `Documents/Unreal Projects/Wildfire` — edit there, then `scripts/sync_unreal_project.py`; see `unreal/Wildfire/README.md` |

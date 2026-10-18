@@ -140,12 +140,23 @@ spread:
   # ≤ 1 cell per sub-step — planar/octagon/slow-front errors identical to 0.5 (worst 0.70 %), real-terrain
   # runs identical with spotting off; only burn-out timing (≤ ½ min) differs. Half the sub-steps.
   max_courant: 1.0
-  max_substeps: 4             # = ceil(120 m/min cap / (1.0 × 30 m)), so the cap always fits
+  max_substeps: 4             # = ceil(120 m/min cap / (1.0 × 30 m)), so the cap always fits (shortest step 30 m)
   active_radius_cells: 2      # "active" cells for the sub-step count: within 2 cells of a burning cell
+  # S2 (team 2026-10-18): 16 spread directions = 8 grid neighbours + 8 "knight" cells (bearings 26.6°/63.4° off
+  # an axis, 67.1 m away). With 8 the off-axis directions ran at 59–83 % of the ellipse rate and wind-driven fires
+  # were 2–3× too narrow (scripts/diag_fire_direction.py). 8 keeps the sim-v1 engine (for comparisons only).
+  neighbours: 16              # 🟡 grid geometry (Finney 2002 minimum travel time); via-cell barrier rule ours 🔴
   # Burn-out (D2, amended): a cell burns out after its flaming time once it has no UNBURNED neighbour
   # left that its front is still advancing into — so backing / village / grass→forest fronts don't stall,
-  # yet interior cells go out. Safety cap on that extra edge burning:
-  max_edge_burn_min: 360      # minutes after the flaming time; fronts slower than 30 m per 6 h stop 🔴
+  # yet interior cells go out. Cap on that extra edge burning, minutes after the flaming time, PER FUEL
+  # (S10, team 2026-10-18; was 360 for every fuel). A front slower than 30 m / cap out of that fuel stops.
+  # The source cell's wait is set by the NEXT cell's speed (the front crosses into it), so a short cap also stops
+  # ordinary slow fronts. Measured 2026-10-18: shrub (FM6 backing up to 385 min/cell) and forest (FM10 up to 424)
+  # cannot go below 360; grass at 180 stopped grass fires from entering forest when they had to back into it or
+  # burn downhill (moderate, 1–4 m/s or 10° downslope: 116–130 of 144 forest edge cells never lit — physics review).
+  # So every fuel keeps sim-v1's 360 for now: S10 ships as the per-fuel MECHANISM; ending the village rings needs
+  # a cap keyed on the TARGET's fuel (proposed in PROJECT.md §16, team to decide).                            🔴
+  max_edge_burn_min: {grass: 360, shrub: 360, forest: 360, village: 360}
   ros_norm_m_min: 30.0        # spread-potential channel = ROS / this, clipped to 1
   ros_noise_sigma: 0.15       # per-cell lognormal ROS factor, drawn once per episode   🔴
 

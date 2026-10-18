@@ -17,7 +17,8 @@ description: Git and GitHub workflow for the team — one short-lived branch per
 5. **Push + PR:** ask the human first. Then `git push -u origin HEAD` and open the PR into `main`, either on github.com (the `gh` CLI
    is not installed on Charbel's laptop) or with `gh pr create --fill --base main` where it exists.
    Put "Closes #<issue>" if there is one, plus the test numbers.
-6. **CI must be green** (`ci.yml`, `web.yml`, `pr-checks.yml`). `pr-checks` **fails** if:
+6. **CI must be green** (`ci.yml`, `integration.yml`, `pr-checks.yml`, `pr-format.yml`). PR title `type(scope): summary`
+   and the template's What / Why / How it was tested filled in (`scripts/ci_pr_format.py`). `pr-checks` **fails** if:
    - the frozen sets differ from their tag;
    - the contract changed without a `PROJECT.md` row;
    - an experiment folder lacks config/seed/commit.
@@ -25,5 +26,6 @@ description: Git and GitHub workflow for the team — one short-lived branch per
    Yellow warnings (PR size, branch name, config without a §16 row, module without its `how-*-works.md`) should be fixed too.
 7. **Review:** the other teammate reviews within 24 h. Keep PRs under ~400 changed lines (lockfiles, data, experiments not counted); split otherwise.
 8. **Never** commit `data/raw/`, bank tiles, checkpoints, `node_modules/`, build output or `.env`. Never push to `main` directly.
-   Tags (`sim-vN`, `test-set-vN`) only through `/sim-release`.
+   Tags (`sim-vN`, `test-set-vN`) only through `/sim-release`. Version tags (`python-sim-v*`, `web-viewer-v*`,
+   `unreal-wildfiresim-v*`, `unreal-wildfire-v*`) follow `docs/releases/README.md`, always with a notes file.
 9. Every PR that changes behaviour updates its `docs/how-<module>-works.md` (+ `ARCHITECTURE.md` / `USER_GUIDE.md` if layers or commands changed).

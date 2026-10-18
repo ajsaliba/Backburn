@@ -55,6 +55,8 @@
 | Determinism | same seed → byte-identical episode | tests |
 | Fire direction end to end (wind from W → spreads E) | lean 89.9° (data) / 90.4° (screen) vs 90°; slope NE 44.7° vs 45°; 95 % of 60 val fires within ±60° of the predicted direction | `docs/audit/2026-10-16-realism.md` A1 |
 | Wind vs slope on real terrain (chouf_01 · seed 3 · do-nothing, light 2.9 m/s wind up a 23° slope) | φw 2.5 / φs 4.8 at the ignition → Rothermel vector sum **11°**; measured lean **13–18°** at 30/60/360 min (wind blew to 334°, upslope 29°); Python re-run and the C++ core identical (0 cells); all 16 directions burned by 360 min | `docs/audit/simv2/phase0.md`, figure `docs/audit/simv2/phase0_chouf_01_r10c24k1_do_nothing_s3.png` (2026-10-18, i7-13650HX) |
+| Every direction spreads at its Rothermel rate (16 neighbours, SIM-V2 S2) | all 16 compass rays ≥ 0.95 of the ellipse rate (8 neighbours: 0.59–0.83 off-axis) | `scripts/diag_fire_direction.py`, `experiments/20261018-1948_diag_fire_direction_after`, test `test_every_direction_spreads_at_its_ellipse_rate` |
+| Fire shape vs Anderson (1983) L/B | measured/Anderson FM1 2/5/10 m/s 1.03/1.02/1.71, FM4 1.02/1.28/2.63 (8 neighbours: 1.03/1.21/2.85, 1.02/2.02/2.63) | same; L/B > 4 = known limit (xfail tests) |
 | C++ port = Python for **sim-v1** (Unreal `WildfireCore`) | 0 differing cells over 15 whole episodes (random draws off); re-checked 2026-10-18 on the Phase 0 run | `tests/test_ue_core.py` (13; skipped since the core was frozen, D59) |
 
 **4.4 Units:** helicopter (700 L, 2 km/min, refill cycle 2d/v + fill + drop, 2 h fuel, night grounding), engine crews (line, spray,
@@ -111,6 +113,9 @@ refill, auto-retreat, routed driving), alarm 10–20 min + turnout 5–10 min, b
 | 10 workers out of memory | throughput test crashed | single-threaded BLAS per worker | Windows BLAS reserves memory per thread |
 | Viewer at 1–2 FPS | perf overlay showed the Intel GPU | GPU preference + LOD presets | always print which GPU ran the test |
 | Viewer "crash" | browser test | North-up sign error fixed | test camera maths with numbers |
+| Wind fires 2–3× too narrow | Phase 0/1 diagnosis vs Anderson L/B | 16 spread directions with a via-cell barrier rule | measure shape, not only speed |
+| My own 16-direction code slowed knight-bearing heads to 50 % | a test with wind along a knight bearing | fire box margin 2 | test the directions the grid does NOT align with |
+| A shorter smoulder cap stopped grass→forest spread | planar test + physics reviewer on slopes | caps back to 360; target-fuel cap proposed | a cell's wait depends on its neighbour's speed |
 | Two physics implementations could drift | a C++ port for Unreal | sim-v1: parity tests cell by cell + CI; **2026-10-18: froze the C++ core, Python is the only simulator (D59)** | porting every change twice cost more than a viewer is worth: one implementation to test and defend |
 | A second, untested C++ simulator appeared | repo audit 2026-10-17 | restricted to viewing/demos | write down which simulator may produce results |
 | "Refilling" shown while refuelling | realism audit A4 | contract v2 status (planned) | status names are part of the observation |

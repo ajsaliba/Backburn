@@ -1,21 +1,20 @@
 # STATUS — where we are (read this first after a context compaction)
 
-**Updated:** 2026-10-18 (SIMV2_BRIEF) · **Branch:** `chore/simv2-phase0` (off `main` @ `806e4b3`) · **Tags:** `test-set-v1`, `sim-v1`
-**Brief:** `docs/audit/SIMV2_BRIEF.md` · Phase 0 done · decision D59 recorded · **next: Phase 1 on `feat/simv2-phase1`**
-**Decision D59 (2026-10-18, ✅ team):** Python is the only simulator; Unreal/C++ = demo + visualization; `WildfireCore` frozen at
-sim-v1 (no ports, `tests/test_ue_core.py` skipped, CI = compile check only, `/parity-port` legacy).
+**Updated:** 2026-10-18 evening (SIMV2_BRIEF) · **Branches (local, not pushed):** `chore/simv2-phase0` (D59 + Phase 0 docs, PR text
+ready) → `feat/simv2-phase1` (Phase 1, on top of it) · **Tags:** `test-set-v1`, `sim-v1`
+**Brief:** `docs/audit/SIMV2_BRIEF.md` · Phase 0 ✅ · D59 ✅ · **Phase 1 done → STOP, waiting for team decisions** (report
+`docs/audit/simv2/phase1.md`)
+**Tests:** 163 passed · 3 xfail (L/B > 4, by design) · 13 skipped (C++ parity, D59) · ruff clean.
 
-## SIMV2_BRIEF (2026-10-18)
-- [x] **Phase 0** `docs/audit/simv2/phase0.md` (+ image, `phase0_results.json`): verdict **(a) correct physics** — slope
-  (φs 4.8) beats a light wind (φw 2.5) at the chouf_01 s3 ignition; Rothermel vector sum 11°, lean 13–18° (43–54° at
-  120–180 min); recorded = Python re-run = C++ core (0 cells); viewer arrow + screen direction OK; `unreal/Wildfire` not
-  run (no UE here), same conventions by code review. "Forward only" = grass strip (head 10–30 m/min) in timber
-  (flank/back 0.2–0.4 m/min); all 16 directions burned by 360 min. Fire hits the window edge at 291 min.
-- [x] D59 docs/skills/CI pass; docs map files moved to `docs/` (ARCHITECTURE, JOURNAL, USER_GUIDE, REPORT_NOTES, README).
-- [ ] Phase 1 (S2 16 neighbours, S10 smoulder cap, S9 wind walk), Python only — `scripts/diag_fire_direction.py` BEFORE numbers first.
-- [ ] Phases 2–7.
-- Traps: CMake/VS/UE are not installed on Charbel's laptop; the frozen C++ core still builds with MSYS2 g++ 15.1
-  (`C:/msys64/ucrt64/bin`, CMakeLists flags) if ever needed for sim-v1 history.
+## SIMV2_BRIEF
+- [x] Phase 0 `docs/audit/simv2/phase0.md` — verdict (a) correct physics (slope beats light wind).
+- [x] D59 (✅ team): Python is the only simulator; WildfireCore frozen at sim-v1; docs/skills/CI updated; docs map files in `docs/`.
+- [x] Phase 1 `docs/audit/simv2/phase1.md`: S2 16 directions (every ray ≥ 0.95; L/B fixed up to ≈ 3), S9 wind walk, S10 mechanism
+  (all caps 360). Speeds: fire 1,080 ✅ · env 54–61 ✅ · **10 workers 213 ❌ (< 300)**. Edge reach 43 → 48 %.
+- [ ] **Team decisions before Phase 2:** target-fuel smoulder cap · L/B > 4 limitation · throughput fix (see §16 open row).
+- [ ] Phases 2–7. `sim_version` stays 1 until Phase 6.
+- Traps: no CMake/VS/UE on Charbel's laptop (C++ core builds with MSYS2 g++ if ever needed). Laptop benchmarks vary ±15 %:
+  compare medians of alternated runs. BEFORE experiment `commit.txt` says `fa76e86` = `f181edc` after the rebase onto the chore branch.
 
 ## Unreal Engine 5.8 simulator (2026-10-16, branch `feat/unreal-sim`, merged into main and pushed)
 - [x] sim-v1 physics + units + env ported to pure C++ (`unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core`)

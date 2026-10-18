@@ -45,7 +45,7 @@ from src.contract import (
 from src.env.observation import build_grid, build_vec, static_channels
 from src.env.recorder import EpisodeRecorder
 from src.env.reward import decision_reward
-from src.env.scenario import Scenario, load_tiles, sample_scenario, scenario_from_spec
+from src.env.scenario import Scenario, WindWalk, load_tiles, sample_scenario, scenario_from_spec
 from src.env.threat import threat_map
 from src.fire.moisture import class_at, class_index, in_hours
 from src.fire.ros_field import RosTable, directional_ros
@@ -133,6 +133,10 @@ class WildfireEnv(gym.Env):
         rng = self.np_random
         self.t = 0
         self.wind_speed, self.wind_from = sc.wind_speed_mps, sc.wind_from_deg
+        # S9: the MEAN wind (sampled, or the new one after a scheduled shift) + a slow random walk around it.
+        self.mean_wind_speed, self.mean_wind_from = sc.wind_speed_mps, sc.wind_from_deg
+        walk_cfg = self.cfg["scenario"]["wind"]["walk"]
+        self.wind_walk = WindWalk(walk_cfg, self.episode_seed) if walk_cfg["enabled"] else None
         self.base_moisture = class_index(sc.moisture, fire_cfg)
         self.tan_slope, self.upslope = slope_and_upslope(window.elevation, CELL_SIZE_M)
         categories = np.array(self.table.categories + [""])  # index −1 → "" (non-fuel)
@@ -143,8 +147,15 @@ class WildfireEnv(gym.Env):
         extinguish = np.zeros(window.fuel.shape, dtype=np.float32)
         for category, litres in fire_cfg["wet"]["extinguish_L"].items():
             extinguish[self.fuel_category == category] = litres
+        edge_cap = np.where(window.fuel >= 0, self.table.max_edge_burn[np.maximum(window.fuel, 0)], 0.0)
         self.fire = FireGrid(
-            window.burnable, burn_minutes, spot_source, fire_cfg, rng, extinguish_L=extinguish
+            window.burnable,
+            burn_minutes,
+            spot_source,
+            fire_cfg,
+            rng,
+            extinguish_L=extinguish,
+            edge_burn_cap=edge_cap,
         )
         self.moisture_class = -1
         self._update_conditions(force=True)
@@ -247,13 +258,21 @@ class WildfireEnv(gym.Env):
         return in_hours(self.hour, self.cfg["units"]["helicopter"]["night_hours"])
 
     def _update_conditions(self, force: bool = False) -> bool:
-        """Recompute the ROS field when the moisture class (daily cycle) or the wind changed."""
+        """Recompute the ROS field when the moisture class (daily cycle) or the wind changed.
+
+        Returns True only for the scheduled wind SHIFT (an event in the episode file); the slow wind walk (S9)
+        changes the wind every `walk.update_min` minutes without an event."""
         shift = self.scenario.wind_shift
-        wind_changed = False
-        if shift and self.t == shift["t_min"]:
-            self.wind_from = shift["new_from_deg"]
-            self.wind_speed = shift.get("new_speed_mps", self.wind_speed)
-            wind_changed = True
+        shifted = bool(shift and self.t == shift["t_min"])
+        if shifted:
+            self.mean_wind_from = shift["new_from_deg"]
+            self.mean_wind_speed = shift.get("new_speed_mps", self.mean_wind_speed)
+        walked = self.wind_walk is not None and self.t > 0 and self.t % self.wind_walk.cfg["update_min"] == 0
+        if walked:
+            self.wind_walk.advance()
+        if shifted or walked:
+            self.wind_speed, self.wind_from = self._wind_now()
+        wind_changed = shifted or walked
         m_class = class_at(self.base_moisture, self.hour, self.cfg["fire"])
         if force or wind_changed or m_class != self.moisture_class:
             self.moisture_class = m_class
@@ -262,16 +281,25 @@ class WildfireEnv(gym.Env):
                 self.wind_speed, self.wind_from, self.tan_slope, self.upslope, return_crown=True,
             )  # fmt: skip
             self.fire.set_conditions(ros, self.wind_speed, self.wind_from, crown=crown)
-        return wind_changed
+        return shifted
+
+    def _wind_now(self, ahead_min: float = 0.0) -> tuple[float, float]:
+        """(speed, from-direction) now, or the expected value `ahead_min` minutes ahead: mean wind + walk."""
+        if self.wind_walk is None:
+            return self.mean_wind_speed, self.mean_wind_from
+        return self.wind_walk.apply(self.mean_wind_speed, self.mean_wind_from, ahead_min)
 
     def _forecast(self) -> tuple[float, float]:
-        """Noisy 1-hour-ahead wind forecast (includes a scheduled shift)."""
+        """Noisy 1-hour-ahead wind forecast: the expected wind in 60 min (mean wind, a scheduled shift, and the
+        wind walk's current offset decayed over the hour, S9) plus forecast noise."""
         noise = self.cfg["scenario"]["wind"]["forecast_noise"]
-        wind_from, wind_speed = self.wind_from, self.wind_speed
+        wind_speed, wind_from = self._wind_now(ahead_min=60.0)
         shift = self.scenario.wind_shift
         if shift and self.t < shift["t_min"] <= self.t + 60:
-            wind_from = shift["new_from_deg"]
-            wind_speed = shift.get("new_speed_mps", wind_speed)
+            mean = (shift.get("new_speed_mps", self.mean_wind_speed), shift["new_from_deg"])
+            wind_speed, wind_from = (
+                self.wind_walk.apply(*mean, ahead_min=60.0) if self.wind_walk is not None else mean
+            )
         speed = max(wind_speed + self.np_random.normal(0, noise["speed_sigma_mps"]), 0.0)
         return float(speed), float((wind_from + self.np_random.normal(0, noise["dir_sigma_deg"])) % 360)
 

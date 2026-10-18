@@ -1,0 +1,192 @@
+# 🔥 Wildfire Commander: User Guide
+
+> **COE550 Reinforcement Learning · LAU · Fall 2026** · Charbel Chaaya & Antonios Saliba
+> **Part A** (§1–2) explains the project in plain words. **Part B** (§3–9) is the hands-on guide: install, commands, workflows.
+> For how the code is built inside, see [`ARCHITECTURE.md`](ARCHITECTURE.md). Checked against `main` @ `806e4b3` on 2026-10-17.
+
+---
+
+# Part A · What it is
+
+## 1. The project in plain words
+
+A wildfire starts somewhere on a **real map of Lebanon** (Chouf, Akkar, Bentael, Damour, Horsh Ehden and 60 more places).
+An AI **commander** gets a report every 5 simulated minutes. It decides, for each **helicopter** and each **fire-engine crew**,
+*where* to go (one of 64 squares of 480 m) and *what* to do: drop water, cut a firebreak, spray, refill, pull back.
+The crews and helicopters then carry out the order by themselves: they fly, drive, refill and refuel, and flee if the fire comes close.
+
+The commander is scored on **what burns** (villages ≫ cedar reserves > farms > forest > shrub > grass), on **keeping
+crews safe**, and lightly on flying time. It learns by trial and error (**reinforcement learning**). It is then tested on
+**fires and places it has never seen**, against simple hand-written rules. We report honestly whether it does better.
+
+**What makes the fire believable:** the speed at which fire spreads comes from the **Rothermel (1972)** model used by
+real fire services, with wind, slope, fuel type and fuel dryness. It's checked against published values, and the fire
+front moves within ±1 % of the model's speed.
+
+## 2. The pieces you can see and run
+
+| Piece | What you do with it | Status (2026-10-17) |
+|---|---|---|
+| **Simulator** (Python) | The real fire, units and scoring. Everything is trained and measured here | ✅ frozen as `sim-v1` |
+| **Baselines** | Simple rules to beat: do nothing, random, nearest flames (more coming) | ✅ 1–3 |
+| **Evaluation** | Run rules or an agent on a fixed set of scenarios and get averages with error bars | ✅ |
+| **Web viewer** | Watch a recorded fire in 3D in the browser (no server) | ✅ |
+| **Unreal Engine viewer `WildfireSim`** | Watch the *same* simulator in Unreal: demo loop, or driven live from Python | ✅ built, bridge check pending |
+| **Unreal Engine project `Wildfire`** (standalone) | Rich 3D view; pick a seed or click to start a fire | ⚠️ **demo only**: its fire physics is a separate, untested copy |
+| **Learning** (value iteration, Q-learning, PPO) | Train the commander | ⬜ not started |
+| **Live mode** (pick a map, click a fire, the trained agent responds) | Final demo | ⬜ planned (Unreal client + Python server) |
+
+> [!IMPORTANT]
+> **Golden rule:** the Python simulator decides what burns. Viewers only draw it. The `WildfireSim` Unreal project is
+> allowed to run the physics because 13 tests prove it gives *exactly* the same fire as Python. The standalone `Wildfire`
+> project is not proven yet, so never train, evaluate or report numbers with it.
+
+---
+
+# Part B · How to use it
+
+## 3. Install (Windows laptop)
+
+| Step | Command | Check |
+|---|---|---|
+| 1. uv (Python manager) | `powershell -c "irm https://astral.sh/uv/install.ps1 \| iex"`, then **open a new terminal** | `uv --version` |
+| 2. Python 3.11 | `uv python install 3.11` | — |
+| 3. Everything Python, **one command** | `uv sync --extra gis --extra rl` | `uv run python -c "import rasterio, torch"` |
+| 4. GPU for training | `uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available())"` | `2.14.1+cu130 True` |
+| 5. Web viewer | `npm --prefix web ci` | — |
+| 6. Tests | `uv run pytest` | all green (148 incl. 13 C++ parity tests if a C++ compiler is installed) |
+
+> [!WARNING]
+> Never run `uv sync --extra gis` and `uv sync --extra rl` separately: each `uv sync` removes the extras you didn't name.
+
+**Chrome on the NVIDIA GPU** (otherwise the web viewer crawls): Windows Settings › System › Display › Graphics › Chrome → *High
+performance* **and** NVIDIA Control Panel › Manage 3D settings › Program settings › Chrome → *High-performance NVIDIA processor*.
+Check: open the viewer with `?perf=1`; the overlay must end with **NVIDIA GeForce RTX 4050**.
+
+**Unreal (only if you want the 3D Unreal view):** Unreal Engine **5.8** (Epic Games Launcher, ~40–60 GB) + Visual Studio 2022
+17.14+ with *Game development with C++* and a Windows 11 SDK ≥ 10.0.22621. Full walkthrough: `docs/unreal-setup-guide.md`.
+
+## 4. Quick start (5 minutes)
+
+```powershell
+uv sync --extra gis --extra rl
+uv run pytest
+uv run python scripts/make_sample_episode.py --policy nearest --seed 7 --tile bank_28
+npm --prefix web run build ; npm --prefix web run preview          # open http://localhost:4173, pick the run
+uv run python -m src.eval.run_set --set val                        # baselines on the 60 validation scenarios
+```
+
+## 5. Command reference
+
+### 5.1 Simulator, baselines, evaluation (Python)
+| Task | Command | Notes |
+|---|---|---|
+| All tests | `uv run pytest` | In Claude Code: the `test-runner` subagent |
+| Lint | `uv run ruff check .` | CI runs it too |
+| Contract check | `uv run python scripts/check_contract_sync.py` | Python ↔ TypeScript |
+| Speed benchmark | `uv run python scripts/benchmark.py [--workers 10] [--scenarios 60]` | Budgets: fire ≥ 1,000 steps/s · env ≥ 50 · 10 workers ≥ 300 decisions/s |
+| Record an episode | `uv run python scripts/make_sample_episode.py --policy do_nothing\|random\|nearest --seed N [--tile ID \| --split train\|val]` | Writes `web/public/data/runs/<run>.json.gz` + `maps/<map>.json` + `runs/index.json`. **Never a test tile** |
+| Evaluate (validation) | `uv run python -m src.eval.run_set --set val [--policies do_nothing random nearest] [--limit N]` | → `experiments/<run_id>/` (CSV, 95 % CIs, paired differences, plot) |
+| Sensitivity run | `... run_set --set val --config fire.wet.duration_min=15` | Any `section.key=value` |
+| **Final** test evaluation | `uv run python -m src.eval.run_set --set test --final` | ⛔ Final report only. Never tune on it |
+| Realism audit | `uv run python scripts/realism_audit.py direction\|val\|islands` | Writes `experiments/<stamp>_realism_*` |
+| Fire-speed statistics | `uv run python scripts/ros_stats.py` | Max / p90 ROS, % at cap |
+| Lebanon tile bank | `uv run python scripts/build_tile_bank.py [--build]` | Needs `--extra gis`; ~5 min |
+| Scenario sets | `uv run python scripts/make_scenario_set.py --set test\|val` | 🔒 refuses to overwrite a frozen set |
+| PPO throughput check | `uv run python scripts/ppo_throughput_check.py` | Measures speed only, nothing is kept |
+| Inspect a big file | `uv run python scripts/inspect_artifact.py <path>` | Instead of opening `.npz` / episodes |
+
+### 5.2 Web viewer
+| Task | Command |
+|---|---|
+| Dev server | `npm --prefix web run dev` → http://localhost:5179 |
+| Fast production preview | `npm --prefix web run build ; npm --prefix web run preview` → http://localhost:4173 |
+| Typecheck | `npm --prefix web run typecheck` |
+| Browser tests | `cd web ; npx playwright test` (set `PW_CHANNEL=chrome` to use your Chrome) |
+
+### 5.3 Unreal `WildfireSim` (the parity-tested simulator in 3D)
+| Task | Command |
+|---|---|
+| Which engine/project will be used | `uv run python scripts/run_unreal.py where` |
+| Compile | `uv run python scripts/run_unreal.py build` (first build ~15 min) |
+| **Demo**: baselines fight the demo fires | `uv run python scripts/run_unreal.py game --windowed --speed 10` |
+| **Bridge**: Python drives, Unreal shows | ① `uv run python scripts/run_unreal.py game --bridge --port 7777` ② `uv run python scripts/watch_in_unreal.py --policy nearest --episodes 3 [--record DIR]` |
+| Editor | `uv run python scripts/run_unreal.py editor`, then **Play** |
+| Standalone .exe | `uv run python scripts/run_unreal.py package` |
+| New demo scenarios | `uv run python scripts/export_ue_scenarios.py --seeds 0 1 2` (training split only) |
+| Same simulator without Unreal | `uv run python scripts/build_ue_core.py --test` → `UnrealWildfireEnv(transport="headless")` |
+| Change how things look (no compile) | edit `unreal/WildfireSim/Content/Visuals/objects.json` → `uv run pytest tests/test_ue_visuals.py` |
+
+In-game keys: **W/A/S/D** pan · **Q/E** turn · **R/F** tilt · wheel or **Z/X** zoom · right-drag orbit · **T** top view · **Space** pause ·
+**+/-** speed · **N** next scenario · **B** restart · **P** demo policy · **L** day/night.
+
+### 5.4 Unreal `Wildfire` (standalone, ⚠️ demo only)
+Working copy: `Documents/Unreal Projects/Wildfire`. The repo copy in `unreal/Wildfire/` is refreshed with `scripts/sync_unreal_project.py`.
+Setup, switches (`-WildfireTile=`, `-WildfireSeed=`, `-WildfireCommander=`…) and keys (**Ctrl+click** = start a fire, **1–6**
+= follow a unit, **T** threat map, **G** sectors): `unreal/Wildfire/README.md`. Its training server and evaluation commandlet must
+**not** be used for results until the parity work in `ARCHITECTURE.md` §5 is done.
+
+## 6. Main workflows
+
+### 6.1 Watch a policy on a map
+Record an episode (§5.1) → open the web viewer → pick it in **Episode** → ▶ (speed 1×–40×). Or run it live in Unreal through the bridge (§5.3).
+
+### 6.2 Compare policies fairly
+`run_set --set val`, then read the **paired** differences and the per-tile summary (losses are heavy-tailed). Report the Bentael
+(held-out) rows separately from the Chouf/Akkar rows (training tiles).
+
+### 6.3 Change a number
+`configs/*.yaml` → `docs/knowledge/assumptions.md` → `PROJECT.md` §16 row → if it changes the physics: `configs/sim.yaml`
+`sim_version + 1`, re-run the baselines, re-export the Unreal scenarios, tag `sim-vN`.
+
+### 6.4 Change the physics
+Python (`src/fire|units|env`) **and** C++ (`unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core`) in the
+same PR → `uv run pytest tests/test_ue_core.py` stays green → `physics-reviewer` → update `docs/how-*-works.md`.
+
+### 6.5 Change the contract
+`/contract-change` skill: `src/contract.py`, `web/src/contract.ts`, `WfContract.h` (+ the standalone `WildfireContract.h`),
+`CONTRACT_VERSION + 1`, §16 row, regenerate episodes. Every trained model becomes invalid.
+
+### 6.6 Git and pull requests
+```powershell
+git checkout main ; git pull
+git checkout -b feat/<topic>          # prefixes CI expects: feat/ fix/ chore/ contract/ exp/
+# … small commits …
+git push -u origin feat/<topic>       # open a PR into main; CI must be green; the other teammate reviews
+```
+Frozen states are tags: `test-set-v1`, `sim-v1`. The CI blocks a PR that edits the frozen sets.
+
+### 6.7 End of a work session (5 minutes)
+Add a `docs/JOURNAL.md` entry → tick the tracker tasks → add a line to `docs/REPORT_NOTES.md` if a result or lesson appeared → commit.
+
+## 7. Configuration files
+| File | Holds |
+|---|---|
+| `configs/fire.yaml` | fuel models, wind factors, moisture cycle, spotting, crown proxy, caps, sub-steps, wet time, water amounts |
+| `configs/units.yaml` | helicopter / crew / drone speeds, tanks, rates, endurance, routing, bases, delays |
+| `configs/scenario.yaml` | how training episodes are sampled (wind, moisture, start hour 75 % day, fires, variation) |
+| `configs/reward.yaml` | `V_norm` 1000 · `C_crew` 5000 · `c_fly` 1 · `B_out` 500 · value weights |
+| `configs/tiles.yaml` · `tile_bank.yaml` | tiles, splits, hold-out regions |
+| `configs/sim.yaml` | `sim_version` (1) |
+| `configs/test_set.yaml` · `val_set.yaml` | 🔒 frozen scenarios |
+| `unreal/WildfireSim/Content/Visuals/objects.json` | how every object looks in Unreal (view only) |
+
+## 8. Troubleshooting
+| Symptom | Fix |
+|---|---|
+| Web viewer slow | Chrome on the Intel GPU → §3; check `?perf=1` |
+| `rasterio` vanished | `uv sync --extra gis --extra rl` (one command) |
+| `torch.cuda.is_available()` is False | re-run the one-command sync; the lock pins the cu130 build |
+| Workers run out of memory | use `src.parallel.single_threaded_workers()` |
+| rasterio PROJ errors | handled automatically (`build_tile.use_bundled_proj_data()`) |
+| Edit to a frozen set blocked | intended (hook + CI) |
+| Unreal "5.8 not found" | `--engine "D:\\Epic\\UE_5.8"` or set `UE_ROOT` |
+| Unreal scene washed out / grey | `-WildfireExposure=-2`; see `unreal/README.md` §5 |
+| `ConnectionRefusedError` from Python | Unreal not in Bridge mode or another port; the HUD shows the port |
+| Browser test flaky "flying N,E,S,W" | known flake (~1 in 3) |
+
+## 9. Glossary
+**Episode** one fire, ≤ 6 h = 72 decisions · **Sector** 480 m square (8 × 8 = 64) · **ROS** rate of spread (m/min) · **WET** recently
+watered cell (delays the fire ~30 min) · **FIREBREAK** cut line (holds; embers can jump it) · **Truncated** time limit reached (the agent
+estimates the rest) vs **terminated** (fire out) · **Baseline** hand-written rule · **sim-v1** frozen simulator · **Parity** two
+implementations giving identical results · **Bridge** the connection between Python and the C++/Unreal simulator.

@@ -1,0 +1,41 @@
+# 📚 Documentation map
+
+> Start here. Every question has **one** file that answers it. If two files disagree, the one marked ✅ wins and the other
+> is fixed the same day. Updated 2026-10-17 (`main` @ `806e4b3`).
+
+## Non-technical (what and how to use)
+| I want to… | Read |
+|---|---|
+| Understand the project in 5 minutes | [`USER_GUIDE.md`](USER_GUIDE.md) Part A |
+| Install, run, record, evaluate, view (web + Unreal) | [`USER_GUIDE.md`](USER_GUIDE.md) Part B ✅ commands |
+| Follow the project story (what / when / who / why / how) | [`JOURNAL.md`](JOURNAL.md) |
+| Prepare the final report and the defence | [`REPORT_NOTES.md`](REPORT_NOTES.md) |
+| Set up Unreal on a new PC, step by step | [`unreal-setup-guide.md`](unreal-setup-guide.md) · [`../unreal/README.md`](../unreal/README.md) |
+
+## Technical (how it is built)
+| I want to… | Read |
+|---|---|
+| See all layers, languages, libraries, interfaces, the three simulators | [`ARCHITECTURE.md`](ARCHITECTURE.md) ✅ structure |
+| The exact spec: env, obs, action, reward, scope, roadmap | [`../PROJECT.md`](../PROJECT.md) ✅ spec |
+| Every decision and its status | `PROJECT.md` §16 ✅ decisions (+ `unreal/Wildfire/docs/DECISIONS.md` for D30–D57) |
+| Every assumed number (🔴) and its source | [`knowledge/assumptions.md`](knowledge/assumptions.md) ✅ numbers |
+| Implementation choices D1–D29 in detail | [`knowledge/implementation-decisions.md`](knowledge/implementation-decisions.md) |
+| How a module works inside | `how-fire-works.md` · `how-units-work.md` · `how-env-works.md` · `how-maps-work.md` · `how-eval-works.md` · `how-viewer-works.md` · `how-unreal-works.md` · `how-ci-works.md` |
+| The rules for Claude Code | [`../CLAUDE.md`](../CLAUDE.md) ✅ AI rules |
+| Where the last session stopped | [`log/STATUS.md`](log/STATUS.md) |
+| Commit-level history | [`log/WORKLOG.md`](log/WORKLOG.md) · [`log/RELEASE-sim-v1.md`](log/RELEASE-sim-v1.md) |
+| Audits, briefs, reviews | [`audit/`](audit/) (latest: `2026-10-17-repo-audit.md`) |
+
+## Who writes what, and when
+| File | Written by | When |
+|---|---|---|
+| `JOURNAL.md` | a human (Charbel / Antonios), drafted by Claude if useful | end of each work session |
+| `log/WORKLOG.md`, `log/STATUS.md` | Claude Code | every commit / end of session |
+| `PROJECT.md` §16 | whoever makes the decision | in the same PR as the change |
+| `ARCHITECTURE.md` | whoever adds a module, layer, language or library | in the same PR |
+| `USER_GUIDE.md` | whoever changes a command or a workflow | in the same PR |
+| `REPORT_NOTES.md` | humans | whenever a result, figure or lesson appears |
+
+> [!TIP]
+> **End-of-session ritual (5 min):** one `JOURNAL.md` entry → tick the tracker tasks → a line in `REPORT_NOTES.md` if a result
+> or lesson appeared → commit `docs: journal <date>`.

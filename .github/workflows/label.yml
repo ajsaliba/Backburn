@@ -1,16 +1,20 @@
-# Labels each PR by the area it touches (rules in .github/labeler.yml), so the Projects board and the
-# PR list show at a glance who should review it (role A: fire/units/env/maps/rl, role B: baselines/eval/web).
-# `pull_request` (not `pull_request_target`): both teammates push branches to this repo, so no fork
-# code ever runs with a write token.
+# Labels each PR by the area it touches (rules in .github/labeler.yml), so the PR list shows at a glance who
+# should review it (role A: fire/units/env/maps, role B: baselines/eval/web).
+#
+# `pull_request_target`, not `pull_request`: on a `pull_request` event from Dependabot the token is read-only, so
+# adding labels failed ("Resource not accessible by integration"). `pull_request_target` runs this file from main
+# with a token that may write labels. That is safe here because the job never checks out or runs the PR's code:
+# the labeler only reads the list of changed file names through the API.
 name: Labeler
 
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
   pull-requests: write
+  issues: write # create a label the first time it is used
 
 jobs:
   label:

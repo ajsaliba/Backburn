@@ -24,8 +24,7 @@ by [`.github/workflows/release-notes.yml`](../../.github/workflows/release-notes
 
 ## Rules
 - **Tag names:** `python-sim-vX.Y.Z`, `web-viewer-vX.Y.Z`, `unreal-wildfiresim-vX.Y.Z`, `unreal-wildfire-vX.Y.Z`
-  ([semantic versioning](https://semver.org/)). They deliberately do not start with `v`: a `v*` tag is a whole-project
-  release (`release.yml`, runs the tests and attaches the viewer zip).
+  ([semantic versioning](https://semver.org/)). The prefix names the track, so the four lines never mix.
 - **Python simulator, major = `sim_version`.** `python-sim-v1.x` is sim-v1 (`config_hash 018aa74ef341`). A physics
   change before a freeze is a pre-release `vN.0.0-alpha.K`. The freeze with `/sim-release` makes `python-sim-vN.0.0` and
   the marker tag `sim-vN` on the same commit. Minor = new tools around the same physics; patch = fixes with no effect on

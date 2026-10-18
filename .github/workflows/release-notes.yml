@@ -7,7 +7,6 @@
 # A notes file whose tag has not been pushed yet is skipped with a warning (push the tag, then re-run).
 #
 # What a red check means: `gh` refused a release (the log shows the tag and the message).
-# Whole-project `v*` releases (tests + viewer zip) are a different workflow: release.yml.
 name: Release notes
 
 on:

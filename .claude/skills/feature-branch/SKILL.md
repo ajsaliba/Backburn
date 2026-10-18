@@ -25,5 +25,6 @@ description: Git and GitHub workflow for the team — one short-lived branch per
    Yellow warnings (PR size, branch name, config without a §16 row, module without its `how-*-works.md`) should be fixed too.
 7. **Review:** the other teammate reviews within 24 h. Keep PRs under ~400 changed lines (lockfiles, data, experiments not counted); split otherwise.
 8. **Never** commit `data/raw/`, bank tiles, checkpoints, `node_modules/`, build output or `.env`. Never push to `main` directly.
-   Tags (`sim-vN`, `test-set-vN`) only through `/sim-release`.
+   Tags (`sim-vN`, `test-set-vN`) only through `/sim-release`. Version tags (`python-sim-v*`, `web-viewer-v*`,
+   `unreal-wildfiresim-v*`, `unreal-wildfire-v*`) follow `docs/releases/README.md`, always with a notes file.
 9. Every PR that changes behaviour updates its `docs/how-<module>-works.md` (+ `ARCHITECTURE.md` / `USER_GUIDE.md` if layers or commands changed).

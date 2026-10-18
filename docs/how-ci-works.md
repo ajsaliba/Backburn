@@ -21,6 +21,7 @@ hold no matter who pushes.
 | `label.yml` + `.github/labeler.yml` | every PR | adds area labels (`area: fire`, `area: viewer`, `contract`, …) from the changed paths | — |
 | `weekly.yml` | Mondays 07:00 Beirut, or by hand (Actions → Weekly health → Run workflow) | speed benchmark + baselines 1–3 on the **validation** set; numbers go into the run summary, the run folder into an artifact | the simulator crashed or got very slow |
 | `release.yml` | pushing a tag `v*` (e.g. `v0.3.0`) | runs the tests, builds the viewer, creates a GitHub Release with notes from the merged PRs + the viewer zip | tests or build failed, so no release is made |
+| `release-notes.yml` | a change under `docs/releases/` pushed to `main` or a `chore/release*` branch, or by hand | creates or updates one GitHub Release per `docs/releases/<tag>.md` whose tag exists (title = the file's first line); `docs/releases/LATEST` names the "Latest" one. Simulator version tags (`python-sim-v*`, `web-viewer-v*`, `unreal-wildfiresim-v*`, `unreal-wildfire-v*`) never start with `v`, so they do not trigger `release.yml` | `gh` refused a release (the log names the tag) |
 | `stale.yml` | daily | reminder on PRs idle 5 days (closed after 14 more); issues labelled `stale` after 21 days, never closed. Label `keep` exempts | — |
 | `.github/dependabot.yml` | monthly | one PR bumping the versions of the actions used above. Python/npm packages are *not* auto-bumped (pinned on purpose) | — |
 

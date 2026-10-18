@@ -6,6 +6,8 @@ Read the one note you need; don't read everything.
 | Note | Read it when |
 |---|---|
 | [`../../PROJECT.md`](../../PROJECT.md) | the spec / plan / decision log (source of truth) |
+| [`../../README.md`](../../README.md) | the **current version** of every track and what lives in **every directory** of the repo |
+| [`../releases/README.md`](../releases/README.md) | versions: the four tracks (Python simulator, web viewer, Unreal port, standalone Unreal), current version of each, all tags with release notes, how to make a release (D65) |
 | [`assumptions.md`](assumptions.md) | you need a number's value, source and confidence (🔴/🟡), or you add one |
 | [`implementation-decisions.md`](implementation-decisions.md) | you wonder *why* the code does X where the spec was silent or ambiguous |
 | [`../how-fire-works.md`](../how-fire-works.md) | Rothermel, moisture, directional spread, spotting, wet/firebreak cells |

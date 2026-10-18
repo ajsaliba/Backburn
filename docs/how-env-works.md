@@ -21,7 +21,8 @@ step(action) ─► orders (masked → default mode) ─► 5 × _physics_minute
 1. **Orders.** For each unit slot read `(sector, mode)` from the flat action (`action[2·slot]`, `action[2·slot+1]`).
    If the mode is masked (a baseline may send one anyway), the unit's `default_mode()` is used instead.
 2. **Five physics minutes** (`DECISION_EVERY_MIN = 5`), each one:
-   - `_update_conditions`: the moisture class follows the daily cycle, and a scheduled wind shift may fire.
+   - `_update_conditions`: the moisture class follows the daily cycle, a scheduled wind shift may fire, and every
+     15 min the wind walk (S9) moves the wind a little; any change rebuilds the ROS field.
      The 8-direction ROS field is rebuilt **only when** one of them changes (it is the expensive part).
    - every unit `tick(ctx, 1 min)` (moves, drops, sprays, cuts line, refills);
    - `fire.step(1 min)`; spot fires become `spot` events;
@@ -53,6 +54,7 @@ Everything is drawn from the episode's `np_random`, so a seed reproduces the epi
 | Variation | training only: rot90 × flip + fuel/canopy/terrain noise; the ignition and the wind bearing turn with the map | `variation.*` 🔴 |
 | Extra fires | `n_fires − 1` more, ≥ 20 cells (Chebyshev) from the others | `n_fires: 1` in v1 |
 | Wind | 20 %: hot dry easterly 8–12 m/s, 90° ± 20°, forces `very_dry`; else 2–12 m/s, 60 % from 250° ± 30°, 40 % from 90° ± 35° | 🔴 |
+| Wind walk (S9, 2026-10-18) | the sampled wind is the MEAN; around it an Ornstein–Uhlenbeck walk (exact AR(1) step every 15 min, ρ = e^(−15/60)) with long-run std 15° in direction and 15 % in speed; own generator seeded from the episode seed (same seed → same wind, no other draw moves); a scheduled shift moves the mean | `wind.walk.*` 🔴 |
 | Moisture | very dry / dry / moderate = 0.3 / 0.4 / 0.3 | 🔴 |
 | Start hour | `sample_start_hour`: 75 % uniform in 08:00–18:00, 25 % uniform in 18:00–08:00 (wraps midnight) | `day_prob 0.75` 🔴 |
 | Alarm | integer minutes from ignition until dispatch; counted once | `alarm_delay_min [10, 20]` 🔴 |
@@ -108,18 +110,21 @@ else one point 3 km further upwind of staging.
   (idle, traveling, working, refilling, grounded) · water fraction · fuel/battery fraction · order sector / 63 · order mode / (n_modes − 1).
 
 The spec only says "VEC_DIM in `src/contract.py`"; 85 is what the per-slot list needs (decision D9).
-The forecast is the wind 1 h ahead (including a scheduled shift) plus noise N(0, 1 m/s), N(0, 15°) 🔴.
+The forecast is the EXPECTED wind 1 h ahead — the mean wind (including a scheduled shift) plus the walk's current
+offset decayed by e^(−60/τ) = 0.37, since the walk drifts back to the mean — plus noise N(0, 1 m/s), N(0, 15°) 🔴.
 
 ## 4. Threat map — `threat.py`
-Earliest arrival time of the fire at every cell, as a shortest path on the 8-neighbour graph:
+Earliest arrival time of the fire at every cell, as a shortest path on the grid graph with the engine's 16 spread
+directions (8 grid + 8 knight edges; a knight edge needs fuel in the two cells it passes between, as in the engine):
 
-    edge i→j weight = d_ij / ROS_ij  (+ wet_left_j)     [m / (m/min) = min]      d = 30 m or 42.4 m
+    edge i→j weight = d_ij / ROS_ij  (+ wet_left_j)     [m / (m/min) = min]      d = 30, 42.4 or 67.1 m
     threat = clip(1 − arrival_min / 360, 0, 1)            (1 = burning now, 0 = not within 6 h)
 
 Only UNBURNED/WET cells can receive fire; firebreak, burned and non-fuel cells cut paths. Solved by
-`scipy.sparse.csgraph.dijkstra` from all burning cells at once with `limit=360`. *Why d/ROS:* it is the mean waiting
-time of the spread rule `p = 1 − exp(−ROS·Δt/d)`. *Perf (c11b2fa):* the edge structure of a 128×128 grid is built
-once and cached (`_grid_graph`); each call only refills the weights. Helicopter targeting and the commander both
+`scipy.sparse.csgraph.dijkstra` from all burning cells at once with `limit=360`. *Why d/ROS:* it is exactly the time the
+spread engine's accumulator needs to cross that edge. *Perf:* the edge structure is built once per grid shape and
+cached (`_grid_graph`); each call refills only the weights, direction by direction on 2-D array slices (0.4 ms for
+262,000 edges, 2026-10-18; gathering edge by edge took 1.6–7 ms). Helicopter targeting and the commander both
 use it. In v2 it is computed from the belief, not the true state.
 
 ## 5. Masks — `WildfireEnv.action_masks()`

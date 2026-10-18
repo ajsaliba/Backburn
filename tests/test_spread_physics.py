@@ -65,9 +65,21 @@ def test_planar_front_moves_at_rothermel_head_and_backing_speed(fuel, wind):
     assert s["back"] == pytest.approx(s["back_ros"], rel=0.05)
 
 
+def grid_polygon_area_ratio(n_dirs: int) -> float:
+    """Area of the no-wind fire polygon / the circle through its corners: the fire reaches distance R·T along each of
+    the n_dirs ray directions and fills the convex polygon between them (minimum travel time on the grid).
+    8 directions → octagon 2√2/π = 0.900; 16 directions (S2) → 16-gon 0.972."""
+    from src.fire.terrain import neighbourhood
+
+    bearings = np.sort(np.radians(neighbourhood(n_dirs)[1]))
+    gaps = np.diff(np.append(bearings, bearings[0] + 2 * np.pi))
+    return float(0.5 * np.sin(gaps).sum() / np.pi)
+
+
 def test_no_wind_point_fire_area_matches_a_circle():
-    """No-wind circle: burned area after T within ±20 % of π(R·T)² (§15). An 8-neighbour grid gives an
-    octagon of area 2√2/π ≈ 0.90 of the circle, so the test checks that exact value to ±5 %."""
+    """No-wind circle: burned area after T within ±20 % of π(R·T)² (§15), and within ±5 % of the exact polygon of the
+    grid (16 neighbours: a 16-gon, 0.972 of the circle). The slanted 16-gon edges are drawn as whole-cell staircases,
+    which costs ~0.5 cell of radius (measured 0.94 at R = 14 cells, 0.956 at R = 34), hence ±5 %, not less."""
     grid, _ = make_fire(size=61, fuel_key="FM4", moisture_class=2, wind_mps=0.0, overrides={"fire": QUIET})
     ros = float(grid.ros[0, 30, 30])
     grid.ignite(np.array([30]), np.array([30]))
@@ -77,7 +89,8 @@ def test_no_wind_point_fire_area_matches_a_circle():
     area = np.isin(grid.state, [CellState.BURNING, CellState.BURNED]).sum() * 900.0
     circle = np.pi * (ros * minutes) ** 2
     assert area == pytest.approx(circle, rel=0.20)
-    assert area == pytest.approx(2 * np.sqrt(2) / np.pi * circle, rel=0.05)
+    expected = grid_polygon_area_ratio(int(load_config()["fire"]["spread"]["neighbours"])) * circle
+    assert area == pytest.approx(expected, rel=0.05)
 
 
 def test_ros_noise_keeps_the_mean_head_speed():
@@ -97,10 +110,14 @@ def test_slow_fronts_do_not_stall(fuel, moisture):
     grid.ignite(np.arange(24), np.full(24, 4))
 
     def front_position() -> float:
-        """Mean over rows of (last lit column + progress of the next cell): grows smoothly, no rounding."""
+        """Mean over rows of (last lit column + progress of the next cell's EAST-going front): grows smoothly.
+
+        The east-going front (direction 2) is the planar front itself. The max over all directions is not used: with
+        16 neighbours a knight front from 2 columns back (67 m) can outlast its source's smoulder cap and freeze, so
+        that maximum can plateau for an hour while the real front keeps moving (found 2026-10-18)."""
         lit = np.isin(grid.state, [CellState.BURNING, CellState.BURNED])
         last = np.array([np.flatnonzero(row).max() for row in lit])
-        return float(np.mean(last + grid.progress[np.arange(24), np.minimum(last + 1, 23)]))
+        return float(np.mean(last + grid.edge_progress[2, np.arange(24), np.minimum(last + 1, 23)]))
 
     hour_marks = []
     for t in range(1, int(4 * 30 / ros * 1.3) + 1):
@@ -123,8 +140,9 @@ def test_fire_passes_from_fast_grass_into_slow_forest():
     flat = np.zeros((20, 40), dtype=np.float32)
     ros = directional_ros(table, fuel, np.ones((20, 40)), 2, 0.0, 270.0, flat, flat)
     grid = FireGrid(
-        fuel >= 0, table.burn_minutes[fuel], np.zeros((20, 40), bool), cfg["fire"], np.random.default_rng(0)
-    )
+        fuel >= 0, table.burn_minutes[fuel], np.zeros((20, 40), bool), cfg["fire"], np.random.default_rng(0),
+        edge_burn_cap=table.max_edge_burn[fuel],
+    )  # fmt: skip
     grid.set_conditions(ros, 0.0, 270.0)
     grid.ignite(np.arange(20), np.full(20, 10))
     forest_ros = float(ros[2, 10, 30])
@@ -172,12 +190,12 @@ def test_wet_ring_delays_the_fire_by_wet_time_plus_travel_time():
 
 
 def test_smouldering_next_to_water_is_capped():
-    """Water that never dries cannot keep a cell burning forever: the flaming + max_edge_burn_min cap ends it."""
+    """Water that never dries cannot keep a cell burning forever: the flaming + max_edge_burn_min[forest] cap ends it."""
     grid, cfg = make_fire(size=9, fuel_key="FM10", moisture_class=2, wind_mps=0.0, overrides={"fire": QUIET})
     grid.ignite(np.array([4]), np.array([4]))
     for r, c in RING:
         grid.apply_water(r, c, minutes=10_000)
-    limit = cfg["fire"]["burn_minutes"]["forest"] + cfg["fire"]["spread"]["max_edge_burn_min"]
+    limit = cfg["fire"]["burn_minutes"]["forest"] + cfg["fire"]["spread"]["max_edge_burn_min"]["forest"]
     for _ in range(limit - 1):
         grid.step(1.0)
     assert grid.state[4, 4] == CellState.BURNING
@@ -279,4 +297,141 @@ def test_wet_neighbour_the_fire_cannot_reach_does_not_keep_a_cell_burning():
         grid.ros[:, r, c] = 0.0  # e.g. wetter than the moisture of extinction
     for _ in range(cfg["fire"]["burn_minutes"]["forest"] + 1):
         grid.step(1.0)
+    assert grid.state[4, 4] == CellState.BURNED
+
+
+# ------------------------------------------------------------------ SIM-V2 Phase 1 (2026-10-18): 16 neighbours, S10
+# Measurement helpers are shared with scripts/diag_fire_direction.py, so the report and the tests use one definition.
+from scripts.diag_fire_direction import direction_case, shape_case  # noqa: E402
+
+# Anderson L/B that a 16-direction grid cannot reach: the ellipse's widest point is less than 26.6° off the head.
+# Measured 2026-10-18 (FM4 5 m/s 1.28×, FM1 10 m/s 1.71×, FM4 10 m/s 2.63× of Anderson; 8 neighbours: 2.02/2.85/2.63).
+GRID_TOO_NARROW = (
+    "16-direction grid cannot reach L/B > ~4 (widest point < 26.6° off the head); team decision pending"
+)
+
+
+@pytest.mark.parametrize("fuel", ["FM1", "FM4"])
+@pytest.mark.parametrize("wind", [2.0, 5.0, 10.0])
+def test_every_direction_spreads_at_its_ellipse_rate(fuel, wind):
+    """S2: along all 16 compass rays the fire advances at ≥ 80 % of the rate its ellipse gives for that direction
+    (head, flanks and back included). With 8 neighbours the rays 26.6° off the head ran at 59–83 % (2026-10-18)."""
+    case = direction_case(fuel, wind)
+    for ray in case["rays"]:
+        assert ray["cells"] >= 1, f"no cell lit along {ray['bearing']}°"
+        assert ray["ratio"] >= 0.8, (
+            f"{fuel} {wind} m/s: {ray['bearing']}° at {ray['ratio']:.2f} of the ellipse rate"
+        )
+
+
+@pytest.mark.parametrize(
+    ("fuel", "wind"),
+    [
+        ("FM1", 2.0),
+        ("FM1", 5.0),
+        pytest.param("FM1", 10.0, marks=pytest.mark.xfail(strict=True, reason=GRID_TOO_NARROW)),
+        ("FM4", 2.0),
+        pytest.param("FM4", 5.0, marks=pytest.mark.xfail(strict=True, reason=GRID_TOO_NARROW)),
+        pytest.param("FM4", 10.0, marks=pytest.mark.xfail(strict=True, reason=GRID_TOO_NARROW)),
+    ],
+)
+def test_fire_shape_matches_anderson_length_to_breadth(fuel, wind):
+    """Point fire on flat uniform fuel: burned length / width within ±25 % of the Anderson (1983) L/B of its own
+    ellipse. The three high-L/B cases are marked xfail (strict): they document a known limit, and the test turns red
+    the day a change makes them pass, so the marker gets removed."""
+    case = shape_case(fuel, wind)
+    assert not case["touches_grid_edge"]
+    assert case["ratio"] == pytest.approx(1.0, abs=0.25), (
+        f"{fuel} {wind} m/s: L/B {case['lb_measured']} vs Anderson {case['lb_anderson']}"
+    )
+
+
+@pytest.mark.parametrize(("fuel", "wind"), [("FM1", 5.0), ("FM4", 5.0), ("FM1", 10.0)])
+def test_head_along_a_knight_bearing_runs_at_rothermel_speed(fuel, wind):
+    """Wind blowing exactly along a knight direction (to 63.4°): the head moves at the head ROS (±5 %).
+    Regression: with a fire box only 1 cell larger than the fire, knight targets just outside it were skipped and
+    this head ran at 41–52 % of its speed (found 2026-10-18)."""
+    grid, _ = make_fire(size=121, fuel_key=fuel, moisture_class=2, wind_mps=wind, wind_from_deg=243.4349,
+                        overrides={"fire": QUIET})  # fmt: skip
+    r0, c0 = 100, 10
+    grid.ignite(np.array([r0]), np.array([c0]))
+    head = float(grid.ros[9].max())  # direction 9 = (-1, +2): 1 north, 2 east = 63.4°
+    n, t_n = 0, 0
+    for t in range(1, 400):
+        grid.step(1.0)
+        while n < 45 and grid.state[r0 - n - 1, c0 + 2 * (n + 1)] in (CellState.BURNING, CellState.BURNED):
+            n, t_n = n + 1, t
+        if n == 45:
+            break
+    assert n == 45, "the head never got 45 knight steps out"
+    assert n * 30.0 * np.sqrt(5) / t_n == pytest.approx(head, rel=0.05)
+
+
+@pytest.mark.parametrize("barrier", [CellState.FIREBREAK, CellState.NONFUEL])
+def test_knight_moves_do_not_jump_a_one_cell_line(barrier):
+    """A knight move passes between two cells; it may not cross a 1-cell firebreak line or road (spotting off).
+    A straight north–south line with a strong west wind pushing the fire at it: nothing east of it ever burns."""
+    grid, _ = make_fire(size=40, fuel_key="FM1", moisture_class=1, wind_mps=10.0, overrides={"fire": QUIET})
+    grid.state[:, 20] = barrier
+    grid.ignite(np.arange(40), np.full(40, 5))
+    for _ in range(240):
+        grid.step(1.0)
+    assert np.isin(
+        grid.state[:, 15:20], [CellState.BURNING, CellState.BURNED]
+    ).all()  # the fire did reach the line
+    assert not np.isin(grid.state[:, 21:], [CellState.BURNING, CellState.BURNED]).any()
+
+
+@pytest.mark.parametrize(("fuel", "wind", "slope"), [("FM1", 2.0, 15.0), ("FM4", 3.0, 15.0)])
+def test_wind_and_slope_at_an_angle_lean_at_the_vector_sum(fuel, wind, slope):
+    """Phase 0 on synthetic ground: a crossing wind (blowing east) on a slope rising north. The fire leans at the
+    Rothermel vector sum atan2(φw, φs) ± 15° — chosen so that direction is NOT one of the 16 grid directions
+    (34.8° and 79.9°, 8–10° from the nearest)."""
+    from src.fire.rothermel import MPS_TO_FT_PER_MIN
+
+    table = RosTable(load_config({"fire": QUIET})["fire"])
+    f = table.fuel_index(fuel)
+    mid = wind * table.waf[f] * MPS_TO_FT_PER_MIN
+    phi_w = table.wind_c[f] * mid ** table.wind_b[f] * table.beta_ratio[f] ** (-table.wind_e[f])
+    phi_s = table.slope_k[f] * np.tan(np.radians(slope)) ** 2
+    expected = float(np.degrees(np.arctan2(phi_w, phi_s)))
+    grid, _ = make_fire(size=91, fuel_key=fuel, moisture_class=2, wind_mps=wind, wind_from_deg=270.0,
+                        slope_deg=slope, upslope_deg=0.0, overrides={"fire": QUIET})  # fmt: skip
+    rc = (75, 15)  # start low-left: the fire runs up-right
+    grid.ignite(np.array([rc[0]]), np.array([rc[1]]))
+    for _ in range(600):
+        grid.step(1.0)
+        rows, cols = np.nonzero(np.isin(grid.state, [CellState.BURNING, CellState.BURNED]))
+        if rc[0] - rows.min() >= 30 or cols.max() - rc[1] >= 30:
+            break
+    east, north = cols.mean() - rc[1], rc[0] - rows.mean()
+    lean = float(np.degrees(np.arctan2(east, north)))
+    assert abs(lean - expected) <= 15.0, f"lean {lean:.1f}° vs vector sum {expected:.1f}°"
+
+
+def test_phase0_real_terrain_run_leans_between_wind_and_slope():
+    """The Phase 0 run (chouf_01 · seed 3 · do-nothing, re-played and checked against its recording, wind walk off):
+    lean at 60 min within ±15° of the wind+slope vector sum at the ignition (~11°), and by 360 min every one of 16
+    compass sectors has burned (8 neighbours: lean 18°, 7 → 0 empty sectors; diag_fire_direction.py 2026-10-18)."""
+    from scripts.diag_fire_direction import phase0_lean
+
+    res = phase0_lean({"scenario": {"wind": {"walk": {"enabled": False}}}})
+    assert abs(res["at_min"][60]["lean_minus_expected"]) <= 15.0, res["at_min"][60]
+    assert res["at_min"][360]["empty_sectors_of_16"] == 0
+
+
+@pytest.mark.parametrize(("category", "fuel"), [("grass", "FM1"), ("forest", "FM10")])
+def test_smoulder_cap_is_per_fuel(category, fuel):
+    """S10: a cell kept burning only by a hopelessly slow neighbour goes out flaming time + max_edge_burn_min[its fuel]
+    minutes after it lit (grass 2 + 180, forest 20 + 360 with the 2026-10-18 numbers) — grass no longer 6 h."""
+    grid, cfg = make_fire(size=9, fuel_key=fuel, moisture_class=2, wind_mps=0.0, overrides={"fire": QUIET})
+    grid.ros[:] = 0.001  # every neighbour would take ~30,000 min to light: only the cap can end the source
+    grid.max_ros[:] = 0.001
+    grid.ignite(np.array([4]), np.array([4]))
+    limit = cfg["fire"]["burn_minutes"][category] + cfg["fire"]["spread"]["max_edge_burn_min"][category]
+    for _ in range(limit - 1):
+        grid.step(1.0)
+    assert grid.state[4, 4] == CellState.BURNING
+    grid.step(1.0)
+    grid.step(1.0)
     assert grid.state[4, 4] == CellState.BURNED

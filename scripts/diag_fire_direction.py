@@ -289,7 +289,9 @@ def main() -> None:
 
     res: dict = {}
     if args.what in ("all", "lean"):
-        res["lean"] = phase0_lean()
+        # The Phase 0 comparison isolates the spread rule: the S9 wind walk (if this code has it) is switched off.
+        has_walk = "walk" in load_config()["scenario"]["wind"]
+        res["lean"] = phase0_lean({"scenario": {"wind": {"walk": {"enabled": False}}}} if has_walk else None)
     if args.what in ("all", "shape"):
         res["shape"] = [shape_case(f, w) for f, w in CASES]
     if args.what in ("all", "dirs"):

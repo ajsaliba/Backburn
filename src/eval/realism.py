@@ -106,8 +106,8 @@ def ros_head_bearing(env: WildfireEnv, mask: np.ndarray) -> float:
     ellipse is longest there). Summed over the burned area this is the direction physics says the area as a
     whole should lean — including terrain and fuel that change across it, which the ignition cell can't see.
     """
-    e, n = bearing_to_vector(NEIGHBOR_BEARINGS)
-    ros = env.fire.ros[:, mask]  # [8, n_cells]
+    ros = env.fire.ros[:, mask]  # [n_dirs, n_cells]
+    e, n = bearing_to_vector(NEIGHBOR_BEARINGS[: ros.shape[0]])
     return vector_bearing(float((ros * e[:, None]).sum()), float((ros * n[:, None]).sum()))
 
 

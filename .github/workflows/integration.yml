@@ -1,0 +1,121 @@
+# Simulator ↔ viewer integration: the CURRENT Python simulator records an episode and the CURRENT web viewer
+# plays it in a headless browser (software WebGL). A change on one side that breaks the other (recorder format,
+# contract, map JSON, loader, scene) fails here, before it reaches main.
+#
+# Steps: record (scripts/make_sample_episode.py, a training tile, never test) → production build of web/ with that
+# episode → Playwright web/tests/ci/integration.spec.ts (loads, no errors, playback advances).
+# The built viewer WITH the fresh episode is uploaded as the artifact `viewer-current-sim`: download it from the
+# run page, unzip, `npx serve .`, and you watch what the simulator does on this branch, without installing Python.
+# Run by hand (Actions → Integration → Run workflow) to record another tile / seed / policy.
+name: Integration
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "configs/**"
+      - "data/maps/**"
+      - "web/**"
+      - "scripts/make_sample_episode.py"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/integration.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "configs/**"
+      - "data/maps/**"
+      - "web/**"
+      - "scripts/make_sample_episode.py"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/integration.yml"
+  workflow_dispatch:
+    inputs:
+      tile:
+        description: "Named tile in data/maps (train/val only; test tiles are refused)"
+        default: chouf_01
+      seed:
+        description: "Scenario seed"
+        default: "3"
+      policy:
+        description: "Baseline that plays the episode"
+        type: choice
+        options: [nearest, do_nothing, random]
+        default: nearest
+
+concurrency:
+  group: integration-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  sim-to-viewer:
+    name: Simulator episode plays in the viewer
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: "1"
+      MPLBACKEND: Agg
+      TILE: ${{ inputs.tile || 'chouf_01' }}
+      SEED: ${{ inputs.seed || '3' }}
+      POLICY: ${{ inputs.policy || 'nearest' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - run: uv sync --locked
+
+      - name: Record an episode with the current simulator
+        run: |
+          uv run python scripts/make_sample_episode.py --policy "$POLICY" --seed "$SEED" --tile "$TILE" | tee record.log
+          run_id=$(uv run python -c "import json; print(json.load(open('web/public/data/runs/index.json'))[-1]['id'])")
+          echo "RUN_ID=$run_id" >> "$GITHUB_ENV"
+          {
+            echo "## Recorded \`$run_id\` (config_hash $(uv run python -c 'from src.config import load_config, config_hash; print(config_hash(load_config()))'))"
+            echo '```'; cat record.log; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build the viewer with the episode
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install Chromium for Playwright
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+
+      - name: Play the episode in the viewer (headless)
+        working-directory: web
+        run: npm run test:ci
+
+      - name: Upload the viewer with this episode
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: viewer-current-sim
+          path: web/dist
+          retention-days: 14
+
+      - name: Upload the browser trace
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-trace
+          path: web/test-results
+          retention-days: 7

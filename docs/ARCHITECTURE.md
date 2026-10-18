@@ -154,7 +154,7 @@ sim-v1 only; for sim-v2 the bridge carries frames **from** Python **to** Unreal 
 | C++ core self-tests | `unreal/core_build/tests/core_tests.cpp` | 56 checks (sim-v1; not run in CI since D59, CI only compiles the core) |
 | UE automation (standalone) | `unreal/Wildfire/.../Tests` | 16 (basic §15 set) |
 | Browser | `web/tests/*.spec.ts` (smoke, direction) | 5 (1 known flaky) |
-| CI | `.github/workflows/`: `ci.yml` (lint, contract, C++ core compile check, pytest) · `web.yml` · `pr-checks.yml` (frozen sets, contract rows, experiment folders) · `weekly.yml` · `release.yml` · `label.yml` · `stale.yml` · Dependabot | runs on every PR into `main` |
+| CI | `.github/workflows/`: `ci.yml` (lint, contract, C++ core compile check, pytest) · `integration.yml` (simulator episode → viewer build → headless browser) · `pr-checks.yml` (frozen sets, contract rows, experiment folders) · `pr-format.yml` (title + description) · `weekly.yml` · `release-notes.yml` · `label.yml` · Dependabot | runs on every PR into `main` |
 | Claude tooling | `.claude/` skills (`/session-ritual`, `/fire-physics`, `/realism-audit`, …), subagents (`test-runner`, `physics-reviewer`, `contract-guardian`, `module-explainer`), hooks (`guard.py` blocks frozen-set edits, `post_edit.py` lint, `session_context.py`) | local only |
 
 ---

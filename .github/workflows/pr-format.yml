@@ -1,0 +1,36 @@
+# PR format: the title is `type(scope): summary` (it becomes the squash-merge commit on main) and the description
+# fills in the sections of .github/pull_request_template.md (What / Why / How it was tested).
+# Rules and examples: scripts/ci_pr_format.py (runs locally too). Editing the title or description re-runs it.
+name: PR format
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: pr-format-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: Title + description
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+
+      # Title and body are user text: they reach the script through env vars, never pasted into the command.
+      - name: Check PR format
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: python scripts/ci_pr_format.py

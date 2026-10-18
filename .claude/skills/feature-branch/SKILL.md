@@ -17,7 +17,8 @@ description: Git and GitHub workflow for the team — one short-lived branch per
 5. **Push + PR:** ask the human first. Then `git push -u origin HEAD` and open the PR into `main`, either on github.com (the `gh` CLI
    is not installed on Charbel's laptop) or with `gh pr create --fill --base main` where it exists.
    Put "Closes #<issue>" if there is one, plus the test numbers.
-6. **CI must be green** (`ci.yml`, `web.yml`, `pr-checks.yml`). `pr-checks` **fails** if:
+6. **CI must be green** (`ci.yml`, `integration.yml`, `pr-checks.yml`, `pr-format.yml`). PR title `type(scope): summary`
+   and the template's What / Why / How it was tested filled in (`scripts/ci_pr_format.py`). `pr-checks` **fails** if:
    - the frozen sets differ from their tag;
    - the contract changed without a `PROJECT.md` row;
    - an experiment folder lacks config/seed/commit.

@@ -42,7 +42,7 @@ The last **frozen** physics is **sim-v1** (`python-sim-v1.0.0` = marker tag `sim
 | Baselines 1–3, evaluation harness (bootstrap CIs, paired differences), realism probes | `src/baselines/`, `src/eval/` | sim-v1 validation results in `experiments/` | [how-eval-works](docs/how-eval-works.md) |
 | 2.5D replay viewer (React Three Fiber) | `web/` | static, no backend needed | [how-viewer-works](docs/how-viewer-works.md) |
 | Unreal Engine 5.8 (two projects) | `unreal/`, `src/ue_bridge/` | visualization only (D59); sim-v1 C++ core frozen | [how-unreal-works](docs/how-unreal-works.md) · [run guide](unreal/README.md) |
-| GitHub Actions (tests, viewer build, team rules, weekly health, releases) | `.github/` | runs on every PR into `main` | [how-ci-works](docs/how-ci-works.md) |
+| GitHub Actions (tests, simulator ↔ viewer integration, team rules, PR format, weekly health, release notes) | `.github/` | runs on every PR into `main` | [how-ci-works](docs/how-ci-works.md) |
 | Baselines 4–6, abstract MDP, PPO, FastAPI live mode | — | planned (`PROJECT.md` §13) | |
 
 ### Baselines 1–3 on the frozen validation set (sim-v1, 60 scenarios)
@@ -191,7 +191,7 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 | `web/src/components/` | scene parts: `Terrain`, `Vegetation`, `Fire`, `Units`, `Logistics`, `World`, `Environment`, `Effects`, `PostFx`, `SectorGrid`, `CameraRig`, `Director`, `Hud`, `LabelDeclutter`, `PerfProbe`, `icons` |
 | `web/src/lib/` | data loading and replay (`data`, `replay`, `frameSource`, `fireTiming`, `tracks`), terrain/landscape/noise, camera, colours, quality presets, perf |
 | `web/public/data/` | sample episodes and their maps (training/validation tiles only) + `runs/index.json` |
-| `web/tests/` · `web/scripts/` | Playwright browser tests (smoke, direction) · screenshot and report tools |
+| `web/tests/` · `web/scripts/` | Playwright browser tests: laptop GPU (smoke, direction) and `tests/ci/` (headless integration, `npm run test:ci`, config `playwright.ci.config.ts`) · screenshot and report tools |
 | `web/CLAUDE.md` | rules for viewer work |
 
 ### `unreal/`: Unreal Engine 5.8 (visualization)
@@ -220,8 +220,8 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 ### `.github/` and `.claude/`: automation
 | Path | What |
 |---|---|
-| `.github/workflows/` | `ci.yml` (lint, contract sync, C++ compile, pytest) · `web.yml` (viewer typecheck + build) · `pr-checks.yml` (team rules) · `weekly.yml` (benchmark + val baselines) · `release.yml` (`v*` project releases) · **`release-notes.yml`** (GitHub Releases from `docs/releases/`) · `label.yml` · `stale.yml` |
-| `.github/dependabot.yml` · `labeler.yml` | dependency updates · PR labels by path |
+| `.github/workflows/` | `ci.yml` (lint, contract sync, C++ compile, pytest) · **`integration.yml`** (current simulator records an episode → viewer build → headless browser plays it; artifact `viewer-current-sim`) · `pr-checks.yml` (team rules) · **`pr-format.yml`** (PR title + description) · `weekly.yml` (benchmark + val baselines) · **`release-notes.yml`** (GitHub Releases from `docs/releases/`) · `label.yml` |
+| `.github/dependabot.yml` · `labeler.yml` · `pull_request_template.md` | action updates · PR labels by path · PR description (What / Why / How it was tested) |
 | `.claude/skills/` | `/session-ritual` `/env-dev` `/fire-physics` `/map-tiles` `/viewer-dev` `/experiment-run` `/contract-change` `/feature-branch` `/sanity-check` `/realism-audit` `/physics-acceptance` `/sim-release` (`/parity-port` is legacy) |
 | `.claude/agents/` | `test-runner`, `physics-reviewer`, `contract-guardian`, `module-explainer` |
 | `.claude/hooks/` · `settings.json` | session context, guard (frozen sets, rasters, contract), ruff + contract check after edits |

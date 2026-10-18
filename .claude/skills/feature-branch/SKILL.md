@@ -1,6 +1,6 @@
 ---
 name: feature-branch
-description: Git and GitHub workflow for the team — one short-lived branch per change off main, a PR into main that CI must pass (lint, contract sync, C++ core + parity, pytest, team-rule check), reviewed by the other teammate. Use before starting any new piece of work, when committing, pushing or opening a PR.
+description: Git and GitHub workflow for the team — one short-lived branch per change off main, a PR into main that CI must pass (lint, contract sync, C++ core compile check, pytest, team-rule check), reviewed by the other teammate. Use before starting any new piece of work, when committing, pushing or opening a PR.
 ---
 
 # Branch → PR → CI → review (how the team works since 2026-10-17)
@@ -8,16 +8,15 @@ description: Git and GitHub workflow for the team — one short-lived branch per
 1. **Start from fresh `main`:** `git switch main && git pull && git switch -c <prefix>/<topic>`
    - prefixes the CI expects: `feat/` · `fix/` · `chore/` · `contract/vN-<topic>` · `exp/` (others get a warning)
 2. **Commit small and often:** an imperative summary line, then *why* in the body. End every commit with the configured attribution trailer.
-3. **Physics or env change?** The Python change **and** its C++ port (`/parity-port`) go in the **same** branch/PR.
+3. **Physics or env change?** Python only, with its tests (`/physics-acceptance`). No C++ port: `WildfireCore` is frozen at sim-v1 (decision 2026-10-18, §16 D59): Python is the only simulator, no C++ port.
 4. **Before pushing,** run locally (via `test-runner`):
    - `uv run ruff check .`
    - `uv run python scripts/check_contract_sync.py`
-   - `uv run python scripts/build_ue_core.py --test` (if a C++ compiler is installed)
    - `uv run pytest -q`
    - if `web/` changed: `npm --prefix web run typecheck`
 5. **Push + PR:** ask the human first. Then `git push -u origin HEAD` and open the PR into `main`, either on github.com (the `gh` CLI
    is not installed on Charbel's laptop) or with `gh pr create --fill --base main` where it exists.
-   Put "Closes #<issue>" if there is one, plus the test/parity numbers.
+   Put "Closes #<issue>" if there is one, plus the test numbers.
 6. **CI must be green** (`ci.yml`, `web.yml`, `pr-checks.yml`). `pr-checks` **fails** if:
    - the frozen sets differ from their tag;
    - the contract changed without a `PROJECT.md` row;

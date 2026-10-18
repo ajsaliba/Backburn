@@ -1,9 +1,14 @@
 ---
 name: parity-port
-description: Port a Python simulator change (src/fire, src/units, src/env, configs) into the Unreal C++ core WildfireCore and prove the two still give the same fire, cell by cell. Use after ANY change to physics, unit scripts, observation, masks, reward, scenario export or config keys, before calling the work done, and whenever tests/test_ue_core.py fails.
+description: LEGACY, sim-v1 only, do not use. Records how the Unreal C++ core WildfireCore was ported from Python with exact parity for sim-v1. Since 2026-10-18 (decision D59) Python is the only simulator and WildfireCore is frozen; Python changes are NOT ported.
 ---
 
-# Python → C++ parity port (SIMV2_BRIEF rule 1)
+# Python → C++ parity port — LEGACY (sim-v1 only, do not use)
+
+> [!WARNING]
+> **Do not use this skill.** Team decision 2026-10-18 (PROJECT.md §16 D59): Python does all physics, training, testing and
+> evaluation; Unreal is demo/visualization only and replays Python episode files. `WildfireCore` is frozen at sim-v1,
+> `tests/test_ue_core.py` is skipped and CI no longer runs parity. Kept as the record of how the sim-v1 port was made.
 
 **Python is the reference.** The C++ core in
 `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core` must match it exactly, and the parity tests

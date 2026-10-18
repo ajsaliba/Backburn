@@ -1,8 +1,9 @@
 # STATUS — where we are (read this first after a context compaction)
 
 **Updated:** 2026-10-18 (SIMV2_BRIEF) · **Branch:** `chore/simv2-phase0` (off `main` @ `806e4b3`) · **Tags:** `test-set-v1`, `sim-v1`
-**Brief:** `docs/audit/SIMV2_BRIEF.md` · **Phase 0 done → STOP, waiting for Charbel** (Phases 1–7 not started)
-**Tests:** C++ self-tests 56/56 · parity `tests/test_ue_core.py` 13/13 (g++ build, see traps) · browser `direction.spec.ts` 2/2.
+**Brief:** `docs/audit/SIMV2_BRIEF.md` · Phase 0 done · decision D59 recorded · **next: Phase 1 on `feat/simv2-phase1`**
+**Decision D59 (2026-10-18, ✅ team):** Python is the only simulator; Unreal/C++ = demo + visualization; `WildfireCore` frozen at
+sim-v1 (no ports, `tests/test_ue_core.py` skipped, CI = compile check only, `/parity-port` legacy).
 
 ## SIMV2_BRIEF (2026-10-18)
 - [x] **Phase 0** `docs/audit/simv2/phase0.md` (+ image, `phase0_results.json`): verdict **(a) correct physics** — slope
@@ -10,13 +11,11 @@
   120–180 min); recorded = Python re-run = C++ core (0 cells); viewer arrow + screen direction OK; `unreal/Wildfire` not
   run (no UE here), same conventions by code review. "Forward only" = grass strip (head 10–30 m/min) in timber
   (flank/back 0.2–0.4 m/min); all 16 directions burned by 360 min. Fire hits the window edge at 291 min.
-- [ ] Phase 1 (S2 16 neighbours, S10 smoulder cap, S9 wind walk) — next, only after Charbel's OK.
+- [x] D59 docs/skills/CI pass; docs map files moved to `docs/` (ARCHITECTURE, JOURNAL, USER_GUIDE, REPORT_NOTES, README).
+- [ ] Phase 1 (S2 16 neighbours, S10 smoulder cap, S9 wind walk), Python only — `scripts/diag_fire_direction.py` BEFORE numbers first.
 - [ ] Phases 2–7.
-- Traps: CMake/VS/UE are not installed on Charbel's laptop. The C++ core builds with MSYS2 g++ 15.1 directly
-  (`C:/msys64/ucrt64/bin`, same flags as CMakeLists) into `unreal/core_build/build/`; `test_ue_core.py` then needs a
-  pytest plugin that skips its CMake rebuild, otherwise it SKIPS (12/13) instead of running.
-- Untracked, not committed (placed by Charbel, links suggest they belong in `docs/`): `docs/audit/ARCHITECTURE.md`,
-  `JOURNAL.md`, `USER_GUIDE.md`, `REPORT_NOTES.md`, `README.md`, `2026-10-17-repo-audit.md`.
+- Traps: CMake/VS/UE are not installed on Charbel's laptop; the frozen C++ core still builds with MSYS2 g++ 15.1
+  (`C:/msys64/ucrt64/bin`, CMakeLists flags) if ever needed for sim-v1 history.
 
 ## Unreal Engine 5.8 simulator (2026-10-16, branch `feat/unreal-sim`, merged into main and pushed)
 - [x] sim-v1 physics + units + env ported to pure C++ (`unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core`)

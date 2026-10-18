@@ -54,7 +54,7 @@ front moves within ±1 % of the model's speed.
 | 3. Everything Python, **one command** | `uv sync --extra gis --extra rl` | `uv run python -c "import rasterio, torch"` |
 | 4. GPU for training | `uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available())"` | `2.14.1+cu130 True` |
 | 5. Web viewer | `npm --prefix web ci` | — |
-| 6. Tests | `uv run pytest` | all green (148 incl. 13 C++ parity tests if a C++ compiler is installed) |
+| 6. Tests | `uv run pytest` | all green (the 13 C++ parity tests are skipped: `WildfireCore` frozen at sim-v1, decision 2026-10-18) |
 
 > [!WARNING]
 > Never run `uv sync --extra gis` and `uv sync --extra rl` separately: each `uv sync` removes the extras you didn't name.
@@ -104,7 +104,9 @@ uv run python -m src.eval.run_set --set val                        # baselines o
 | Typecheck | `npm --prefix web run typecheck` |
 | Browser tests | `cd web ; npx playwright test` (set `PW_CHANNEL=chrome` to use your Chrome) |
 
-### 5.3 Unreal `WildfireSim` (the parity-tested simulator in 3D)
+### 5.3 Unreal `WildfireSim` (the 3D viewer; its C++ physics is frozen at sim-v1)
+Since 2026-10-18 (decision D59) Unreal is for demo and visualization only. Demo mode and `UnrealWildfireEnv` still run the frozen
+sim-v1 C++ core, so use them only to show sim-v1; sim-v2 episodes will be replayed or streamed from Python (SIMV2_BRIEF Phase 7).
 | Task | Command |
 |---|---|
 | Which engine/project will be used | `uv run python scripts/run_unreal.py where` |
@@ -114,7 +116,7 @@ uv run python -m src.eval.run_set --set val                        # baselines o
 | Editor | `uv run python scripts/run_unreal.py editor`, then **Play** |
 | Standalone .exe | `uv run python scripts/run_unreal.py package` |
 | New demo scenarios | `uv run python scripts/export_ue_scenarios.py --seeds 0 1 2` (training split only) |
-| Same simulator without Unreal | `uv run python scripts/build_ue_core.py --test` → `UnrealWildfireEnv(transport="headless")` |
+| The frozen sim-v1 C++ core without Unreal | `uv run python scripts/build_ue_core.py --test` → `UnrealWildfireEnv(transport="headless")` (sim-v1 only) |
 | Change how things look (no compile) | edit `unreal/WildfireSim/Content/Visuals/objects.json` → `uv run pytest tests/test_ue_visuals.py` |
 
 In-game keys: **W/A/S/D** pan · **Q/E** turn · **R/F** tilt · wheel or **Z/X** zoom · right-drag orbit · **T** top view · **Space** pause ·
@@ -123,13 +125,13 @@ In-game keys: **W/A/S/D** pan · **Q/E** turn · **R/F** tilt · wheel or **Z/X*
 ### 5.4 Unreal `Wildfire` (standalone, ⚠️ demo only)
 Working copy: `Documents/Unreal Projects/Wildfire`. The repo copy in `unreal/Wildfire/` is refreshed with `scripts/sync_unreal_project.py`.
 Setup, switches (`-WildfireTile=`, `-WildfireSeed=`, `-WildfireCommander=`…) and keys (**Ctrl+click** = start a fire, **1–6**
-= follow a unit, **T** threat map, **G** sectors): `unreal/Wildfire/README.md`. Its training server and evaluation commandlet must
-**not** be used for results until the parity work in `ARCHITECTURE.md` §5 is done.
+= follow a unit, **T** threat map, **G** sectors): `unreal/Wildfire/README.md`. Its physics is retired (S1, D59): its training server
+and evaluation commandlet are **never** used for results; only its view code is reused.
 
 ## 6. Main workflows
 
 ### 6.1 Watch a policy on a map
-Record an episode (§5.1) → open the web viewer → pick it in **Episode** → ▶ (speed 1×–40×). Or run it live in Unreal through the bridge (§5.3).
+Record an episode (§5.1) → open the web viewer → pick it in **Episode** → ▶ (speed 1×–40×). Unreal live view of Python episodes: SIMV2_BRIEF Phase 7 (not built yet).
 
 ### 6.2 Compare policies fairly
 `run_set --set val`, then read the **paired** differences and the per-tile summary (losses are heavy-tailed). Report the Bentael
@@ -137,15 +139,15 @@ Record an episode (§5.1) → open the web viewer → pick it in **Episode** →
 
 ### 6.3 Change a number
 `configs/*.yaml` → `docs/knowledge/assumptions.md` → `PROJECT.md` §16 row → if it changes the physics: `configs/sim.yaml`
-`sim_version + 1`, re-run the baselines, re-export the Unreal scenarios, tag `sim-vN`.
+`sim_version + 1`, re-run the baselines, regenerate the viewer episode files, tag `sim-vN`.
 
 ### 6.4 Change the physics
-Python (`src/fire|units|env`) **and** C++ (`unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core`) in the
-same PR → `uv run pytest tests/test_ue_core.py` stays green → `physics-reviewer` → update `docs/how-*-works.md`.
+Python only (`src/fire|units|env`) with its tests (`/physics-acceptance`) → `physics-reviewer` → update `docs/how-*-works.md`.
+No C++ port: `WildfireCore` is frozen at sim-v1 (decision 2026-10-18, D59).
 
 ### 6.5 Change the contract
-`/contract-change` skill: `src/contract.py`, `web/src/contract.ts`, `WfContract.h` (+ the standalone `WildfireContract.h`),
-`CONTRACT_VERSION + 1`, §16 row, regenerate episodes. Every trained model becomes invalid.
+`/contract-change` skill: `src/contract.py`, `web/src/contract.ts`, `CONTRACT_VERSION + 1`, §16 row, regenerate episodes
+(the C++ mirrors stay at v1 with the frozen core). Every trained model becomes invalid.
 
 ### 6.6 Git and pull requests
 ```powershell
@@ -189,4 +191,5 @@ Add a `docs/JOURNAL.md` entry → tick the tracker tasks → add a line to `docs
 **Episode** one fire, ≤ 6 h = 72 decisions · **Sector** 480 m square (8 × 8 = 64) · **ROS** rate of spread (m/min) · **WET** recently
 watered cell (delays the fire ~30 min) · **FIREBREAK** cut line (holds; embers can jump it) · **Truncated** time limit reached (the agent
 estimates the rest) vs **terminated** (fire out) · **Baseline** hand-written rule · **sim-v1** frozen simulator · **Parity** two
-implementations giving identical results · **Bridge** the connection between Python and the C++/Unreal simulator.
+implementations giving identical results (Python ↔ C++ for sim-v1; frozen since 2026-10-18) · **Bridge** the TCP connection between
+Python and Unreal (from sim-v2 on it carries Python frames to the Unreal viewer).

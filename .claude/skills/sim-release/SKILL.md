@@ -10,7 +10,7 @@ Last release: `sim-v1` (2026-10-15, `config_hash 018aa74ef341`, notes `docs/log/
 
 ## Preconditions (stop if one fails)
 - Every change for this version is merged into `main` through PRs; CI is green on `main`.
-- Parity green (`/parity-port`); acceptance tests green (`/physics-acceptance`).
+- Acceptance tests green (`/physics-acceptance`). There is no parity step: `WildfireCore` is frozen at sim-v1 (decision 2026-10-18, §16 D59).
 - The §16 rows for every change in this version exist.
 
 ## Steps

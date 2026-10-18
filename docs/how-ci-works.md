@@ -15,7 +15,7 @@ hold no matter who pushes.
 
 | File | When | What it does | A red ❌ means |
 |---|---|---|---|
-| `ci.yml` | every PR into `main`, every push to `main` (not for docs-only changes) | `uv sync --locked` → `ruff check` → `scripts/check_contract_sync.py` → `scripts/build_ue_core.py --test` → `pytest` | lint error, `uv.lock` out of date, Python/TS contract mismatch, C++ core doesn't compile with g++ `-Werror` or its self-tests fail, or a pytest failure |
+| `ci.yml` | every PR into `main`, every push to `main` (not for docs-only changes) | `uv sync --locked` → `ruff check` → `scripts/check_contract_sync.py` → `scripts/build_ue_core.py` (compile only) → `pytest` | lint error, `uv.lock` out of date, Python/TS contract mismatch, the frozen sim-v1 C++ core no longer compiles with g++ `-Werror`, or a pytest failure (C++ parity tests and self-tests are not run since 2026-10-18, D59) |
 | `web.yml` | PRs/pushes touching `web/` or `src/contract.py` | `npm ci` → `tsc --noEmit` → `vite build`; uploads `viewer-dist` (the static viewer) as a downloadable artifact | a TypeScript error or a broken build |
 | `pr-checks.yml` | every PR | runs `scripts/ci_pr_checks.py` (below) | a hard team rule is broken |
 | `label.yml` + `.github/labeler.yml` | every PR | adds area labels (`area: fire`, `area: viewer`, `contract`, …) from the changed paths | — |
@@ -50,7 +50,7 @@ uv run python scripts/ci_pr_checks.py --base origin/main
 uv sync --locked
 uv run ruff check .
 uv run python scripts/check_contract_sync.py
-uv run python scripts/build_ue_core.py --test
+uv run python scripts/build_ue_core.py      # compile check only (WildfireCore frozen at sim-v1)
 uv run pytest -q
 npm --prefix web run typecheck && npm --prefix web run build
 ```

@@ -152,3 +152,11 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
 - 2026-10-18 · Claude · Roadblock → Fix · No CMake/VS/UE on this laptop: built `wf_core_server`/`wf_core_tests` with MSYS2
   g++ 15.1 (CMake flags, -Werror clean); self-tests 56/56; parity 13/13 via a scratch pytest plugin (the fixture
   otherwise skips). `unreal/Wildfire` cannot run without UE 5.8 (> 1 GB download → ask).
+- 2026-10-18 · Charbel + Antonios · Decision · D59 ✅: Python is the only simulator; Unreal/C++ demo + visualization only;
+  WildfireCore frozen at sim-v1 (no ports).
+- 2026-10-18 · Claude · Work · D59 applied: §16 row + implementation-decisions D59; SIMV2_BRIEF (rule 1, S1, Phases 1/4/4b/7);
+  skills (parity-port legacy; feature-branch, session-ritual, sim-release, physics-acceptance, env-dev, sanity-check,
+  fire-physics, contract-change), agents (physics-reviewer, contract-guardian), CLAUDE.md + nested CLAUDE.md, ARCHITECTURE,
+  USER_GUIDE, README, how-*.md, unreal/README; `tests/test_ue_core.py` skipped; ci.yml = C++ compile check only. Moved
+  ARCHITECTURE/JOURNAL/USER_GUIDE/REPORT_NOTES/README to docs/ (links checked: 0 new broken). JOURNAL Phase 0 + D59 entries,
+  REPORT_NOTES validation row + Q&A "Why did the fire go right of the wind arrow?".

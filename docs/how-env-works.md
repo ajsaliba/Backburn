@@ -204,6 +204,7 @@ All flagged numbers, sources and confidence: [`knowledge/assumptions.md`](knowle
 ## C++ / Unreal Engine mirror
 
 The same environment step loop also exists in C++ for the Unreal Engine 5.8 simulator: `WfEnv.cpp` (step, observation, masks, reward, recorder), `WfRouting.cpp` (threat map) and `WfProtocol.cpp` (bridge) (under `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core`).
+**Frozen at sim-v1 (decision 2026-10-18, D59): Python changes are no longer ported there and the parity test is skipped.**
 It is a line-for-line port and `tests/test_ue_core.py` checks that whole episodes match the Python version cell by
 cell. **A change here must be made there too** (then `uv run python scripts/build_ue_core.py --test` and
 `uv run pytest tests/test_ue_core.py -q`). How it works: [`how-unreal-works.md`](how-unreal-works.md); how to run

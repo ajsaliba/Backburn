@@ -8,6 +8,6 @@
   `uv run python scripts/benchmark.py` (fire-only must stay ≥ 1,000 steps/s).
 - Don't weaken a §15 sanity test to make it pass; explain whether physics or test is wrong.
 - Full explanation for humans: `docs/how-fire-works.md`.
-- **C++ mirror (Unreal):** `WfFirePhysics.cpp`, `WfFireGrid.cpp` in `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core`. Any behaviour change here must be ported there in the same
+- **C++ mirror (Unreal):** `WfFirePhysics.cpp`, `WfFireGrid.cpp` in `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core` is **frozen at sim-v1** (team decision 2026-10-18, PROJECT.md §16 D59). Python is the only simulator: do **not** port changes there; `tests/test_ue_core.py` is skipped.
   branch; then `uv run python scripts/build_ue_core.py --test` + `uv run pytest tests/test_ue_core.py -q`
   (whole episodes must still match cell by cell). See `docs/how-unreal-works.md`.

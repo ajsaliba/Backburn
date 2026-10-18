@@ -13,7 +13,6 @@ description: Start-of-session and end-of-session ritual for the wildfire RL proj
 3. Be on a feature branch (`/feature-branch`), never on `main`.
 4. Load the matching skill:
    - physics → `/fire-physics` + `/physics-acceptance`;
-   - any sim change → `/parity-port`;
    - env/units/obs/reward → `/env-dev`;
    - maps → `/map-tiles`;
    - viewer → `/viewer-dev`;

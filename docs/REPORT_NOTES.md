@@ -54,7 +54,8 @@
 | Upslope faster, downwind elongation, firebreak stops, wet delays | pass | §15 sanity tests |
 | Determinism | same seed → byte-identical episode | tests |
 | Fire direction end to end (wind from W → spreads E) | lean 89.9° (data) / 90.4° (screen) vs 90°; slope NE 44.7° vs 45°; 95 % of 60 val fires within ±60° of the predicted direction | `docs/audit/2026-10-16-realism.md` A1 |
-| C++ port = Python (Unreal `WildfireCore`) | 0 differing cells over 15 whole episodes (random draws off) | `tests/test_ue_core.py` (13), CI |
+| Wind vs slope on real terrain (chouf_01 · seed 3 · do-nothing, light 2.9 m/s wind up a 23° slope) | φw 2.5 / φs 4.8 at the ignition → Rothermel vector sum **11°**; measured lean **13–18°** at 30/60/360 min (wind blew to 334°, upslope 29°); Python re-run and the C++ core identical (0 cells); all 16 directions burned by 360 min | `docs/audit/simv2/phase0.md`, figure `docs/audit/simv2/phase0_chouf_01_r10c24k1_do_nothing_s3.png` (2026-10-18, i7-13650HX) |
+| C++ port = Python for **sim-v1** (Unreal `WildfireCore`) | 0 differing cells over 15 whole episodes (random draws off); re-checked 2026-10-18 on the Phase 0 run | `tests/test_ue_core.py` (13; skipped since the core was frozen, D59) |
 
 **4.4 Units:** helicopter (700 L, 2 km/min, refill cycle 2d/v + fill + drop, 2 h fuel, night grounding), engine crews (line, spray,
 refill, auto-retreat, routed driving), alarm 10–20 min + turnout 5–10 min, bases off-map.
@@ -110,7 +111,7 @@ refill, auto-retreat, routed driving), alarm 10–20 min + turnout 5–10 min, b
 | 10 workers out of memory | throughput test crashed | single-threaded BLAS per worker | Windows BLAS reserves memory per thread |
 | Viewer at 1–2 FPS | perf overlay showed the Intel GPU | GPU preference + LOD presets | always print which GPU ran the test |
 | Viewer "crash" | browser test | North-up sign error fixed | test camera maths with numbers |
-| Two physics implementations could drift | a C++ port for Unreal | parity tests cell by cell + CI on every PR | one source of truth, mirrors must be proven equal |
+| Two physics implementations could drift | a C++ port for Unreal | sim-v1: parity tests cell by cell + CI; **2026-10-18: froze the C++ core, Python is the only simulator (D59)** | porting every change twice cost more than a viewer is worth: one implementation to test and defend |
 | A second, untested C++ simulator appeared | repo audit 2026-10-17 | restricted to viewing/demos | write down which simulator may produce results |
 | "Refilling" shown while refuelling | realism audit A4 | contract v2 status (planned) | status names are part of the observation |
 | Unreal scene washed to white | first UE build | manual exposure + linear vertex colours | rendering defaults are not physics |
@@ -118,8 +119,9 @@ refill, auto-retreat, routed driving), alarm 10–20 min + turnout 5–10 min, b
 ## 11. Tools & process (short paragraph) · ✅
 Contract-first development; frozen test set; config-only numbers; every decision logged (§16); Claude Code as pair programmer
 with audits and independent review rounds (claude.ai); feature branches + reviewed PRs into `main`; GitHub Actions CI
-(lint, contract sync, C++ core build + parity tests, full pytest, team-rule check that blocks edits to the frozen sets).
-Unreal Engine 5.8 used as a 3D window on the *same* simulator (C++ port proven identical to Python).
+(lint, contract sync, C++ core build, full pytest, team-rule check that blocks edits to the frozen sets).
+Unreal Engine 5.8 used as a 3D window only: Python is the only simulator (decision 2026-10-18); Unreal replays Python episodes
+(the sim-v1 C++ port was proven identical to Python, then frozen).
 
 ## 12. Presentation & demo · 🟡
 - Replay of RL vs baseline on the same scenario (side by side) · ⬜
@@ -135,7 +137,8 @@ Unreal Engine 5.8 used as a 3D window on the *same* simulator (C++ port proven i
 | Why model-free RL if you have a simulator? | The simulator is a sampler, not a written P(s′\|s,a). Its state space is astronomically large. DP is only possible on the abstract MDP, which we also solve. |
 | Why truncation, not termination, at 6 h? | The fire keeps burning after the cutoff. Truncation lets PPO bootstrap the future loss; termination would teach it that unfinished fires are free. |
 | How do you know the fire model is right? | Rothermel vs Anderson 1982 (≤ 8 %), emergent front speed within ±1 %, octagon area test, sanity tests, deterministic replays. |
-| Why not Unreal physics? | Unreal has no wildfire-spread model. We keep the validated Python engine; Unreal runs a C++ copy that tests prove gives the same fire cell by cell, and only draws it. |
+| Why not Unreal physics? | Unreal has no wildfire-spread model. We keep the validated Python engine as the **only** simulator (decision 2026-10-18): Unreal only draws Python episodes (replayed files, or frames streamed live over a TCP bridge). A C++ copy proven identical for sim-v1 exists but is frozen: porting every change twice was not worth it for a viewer. |
+| Why did the fire go right of the wind arrow? | Because the slope beat the wind. In that run the wind was light (2.9 m/s, blowing to 334°) and the ignition sat on a 23° slope rising to 29°. Rothermel adds the wind factor (φw = 2.5) and the slope factor (φs = 4.8) as vectors: the sum points to 11°, and the fire leaned 13–18°, i.e. uphill and to the right of the arrow. Same run in a second implementation: identical. With a strong wind (φw ≈ 14) our fires lean within ~5° of downwind. Figure: `docs/audit/simv2/phase0_*.png`. |
 | Why is the fire so narrow in strong wind? | An 8-neighbour grid can only spread along 0/45/90°; we measured it (≈ 3× too narrow) and list it as a limitation / fix. |
 | Is the agent just memorizing maps? | Train / validation / test are different regions, ≥ 3 km apart, plus per-episode map variation. |
 | What if RL doesn't beat the rules? | We report it honestly with CIs. Strong rules are a real benchmark (the firebreak literature shows ~1.6 % gains). |

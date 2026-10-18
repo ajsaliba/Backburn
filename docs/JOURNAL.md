@@ -257,3 +257,45 @@
   1. Team decides on the standalone simulator's role and Part B (`sim-v2`).
   2. Accept/reject the proposed §16 rows.
   3. Write the learning brief.
+
+### 2026-10-18 · SIM-V2 Phase 0: "the fire went the wrong way" diagnosed
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Charbel + Claude Code | Audit | `839ad2a` (report), `7e5aebd` (skills) | — |
+
+- **What:** the web-viewer fire that ran "right of the wind arrow and uphill" (chouf_01 · seed 3 · do-nothing) is **correct physics**:
+  the slope beat a light wind. No simulator change.
+- **Why:** Charbel doubted the fire direction; SIMV2_BRIEF Phase 0 asks for a diagnosis before any physics change.
+- **How:** replayed the recorded frames; re-ran the episode in Python and in the C++ core (headless); measured the lean
+  (ignition → burned centroid), φw/φs over 7 × 7 cells at the ignition, and the spread distance in 8 grid rays and 16 sectors;
+  compared with Rothermel's wind + slope vector sum; checked the viewer arrow code and ran the browser direction test.
+- **Evidence (2026-10-18, i7-13650HX):**
+  - φw 2.50 / φs 4.82 → vector sum 11°; lean 13° / 18° / 54° / 44° / 18° at 30 / 60 / 120 / 180 / 360 min;
+  - head N 210 m at 60 min, NE 806 m at 180 min; back 30 / 85 m; empty sectors 7 → 1 → 0 of 16;
+  - recorded = Python re-run = C++ core: 0 differing cells; browser test 88.8° / 39.0° on screen (expected 90° / 45°);
+  - 8 real-tile sample runs: lean within ~7° of the expected direction at 30–60 min;
+  - the ignition is a grass strip inside timber (grass head 10–30 m/min, timber flanks 0.2–0.4 m/min) → "forward only" look;
+  - the fire reaches the 128-cell window edge at 291 min.
+  - `unreal/Wildfire` **not run** (no Unreal Engine on this laptop): same conventions by code review only (not verified by a run).
+- **Decisions:** none (measurement only).
+- **For the report:** Validation (wind vs slope on real terrain) + Defence Q&A "Why did the fire go right of the wind arrow?".
+- **Next:** Phase 1 (16 neighbours, per-fuel smoulder cap, wind random walk).
+
+### 2026-10-18 · Decision: Python is the only simulator; Unreal is demo/visualization only
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Charbel + Antonios (decision), Claude Code (docs) | Decision | branch `chore/simv2-phase0` | — |
+
+- **What:** Python does ALL physics, training, testing and evaluation. Unreal (and its C++) is for demo and visualization only:
+  it replays Python episode files (format v2) and, for the live demo, draws frames that Python (env + model) streams over the
+  existing TCP bridge. `WildfireCore` is frozen at sim-v1: no more ports.
+- **Why:** sim-v2 changes many things (16-neighbour spread, roads, sensors, contract v2). Porting each one to C++ with exact parity
+  would roughly double the physics work before the Nov 22 deadline, for a viewer. One implementation is one thing to test and defend.
+- **How:** `tests/test_ue_core.py` skipped ("WildfireCore frozen at sim-v1, decision 2026-10-18"); CI keeps only a compile check of
+  the C++ core (no parity, no self-tests, which read the current configs); `/parity-port` marked legacy; SIMV2_BRIEF rule 1, S1,
+  Phases 1/4/4b/7, ARCHITECTURE, USER_GUIDE, CLAUDE.md, nested CLAUDE.md files, skills and agents updated. Docs map files moved
+  from `docs/audit/` to `docs/`.
+- **Evidence:** PROJECT.md §16 row D59 (✅ team); `docs/knowledge/implementation-decisions.md` D59.
+- **Decisions:** D59 ✅ team (both students).
+- **For the report:** Tools & process + Challenges ("two physics implementations could drift" → froze the copy).
+- **Next:** Phase 1 on `feat/simv2-phase1`, Python only.

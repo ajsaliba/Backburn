@@ -15,8 +15,8 @@ The contract is FROZEN (v1, 2026-10-13). A PreToolUse hook asks the human before
 3. Edit **both** mirrors in the same branch:
    - `src/contract.py` (Python truth) and `web/src/contract.ts` (TypeScript mirror)
    - bump `CONTRACT_VERSION` in both (`+1`)
-   - **and** the C++ mirror `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core/WfContract.h` (Unreal simulator; `tests/test_ue_core.py::test_cpp_contract_mirror_matches_python`
-     fails until it matches), plus any obs/action/episode code in `WfEnv.cpp` / `WfProtocol.cpp`
+   - **not** the C++ mirror `WfContract.h`: `WildfireCore` is frozen at sim-v1 (decision 2026-10-18, D59) and stays at contract v1.
+     The Unreal viewer reads the new episode format instead (SIMV2_BRIEF Phase 7)
 4. Update `PROJECT.md` §5/§10 text and add a §16 row:
    `| YYYY-MM-DD | <decision> | <why> | 🟡 proposed |` (becomes ✅ team after review).
 5. Run `uv run python scripts/check_contract_sync.py` and `uv run pytest tests/test_contract.py -q`.

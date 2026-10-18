@@ -6,8 +6,9 @@
 **Scope rule:** environment, unit scripts, physics, data, Unreal integration. **No learning algorithms** in this brief.
 
 ## Ground rules
-1. **Python stays the reference implementation.** Every physics/unit/env change is made in Python **first**, tested, then ported to
-   `WildfireCore/Private/Core` in the **same PR**. `tests/test_ue_core.py` (parity) must stay green. No change is "done" until both agree.
+1. **Python is the only simulator** (team decision 2026-10-18, §16). All physics, units, env, training, testing and evaluation run in
+   Python. Unreal (and its C++) is for demo and visualization only. `WildfireCore` is **frozen at sim-v1**: no more C++ ports, and
+   `tests/test_ue_core.py` is skipped. A change is "done" when its Python tests pass.
 2. **No silent decisions:** every choice gets a §16 row (`proposed`, unless listed as ✅ in "Decisions" below).
 3. Every new number goes in `configs/*.yaml` + `docs/knowledge/assumptions.md` (🔴 if assumed, with its source).
 4. Each phase ends with its **acceptance tests passing** (listed per phase) and a short note in `docs/log/WORKLOG.md`.
@@ -17,7 +18,7 @@
 ## Decisions (✅ = team-approved 2026-10-18; change only with Charbel's OK)
 | # | Decision |
 |---|---|
-| ✅ S1 | **Unreal is the main viewer.** The physics running in Unreal is `WildfireCore` (the parity-tested port). The standalone `unreal/Wildfire` **physics is retired**; its view code (sun, vegetation, units, camera, HUD, Ctrl+click ignition) is moved onto `WildfireCore` (Phase 7). Until then, nothing is trained or evaluated on it. |
+| ✅ S1 | **Unreal is the main viewer, for demo and visualization only** (revised 2026-10-18). Python does all physics, training, testing and evaluation. Unreal replays Python episode files (format v2); for the live demo, Python runs the env + model and streams frames to Unreal over the existing TCP bridge (Phase 7). `WildfireCore` is frozen at sim-v1 (no more ports); the standalone `unreal/Wildfire` **physics is retired**, its view code (sun, vegetation, units, camera, HUD) is reused for the viewer. Nothing is trained or evaluated in C++. |
 | ✅ S2 | **Wider fires:** 16-neighbour spread (add the 8 "knight" directions at 26.6°/63.4°, distance √5·30 m). |
 | ✅ S3 | **Bigger area:** choose the window by measurement (Phase 2). Default candidate: 192 × 192 cells (5.76 km) at 30 m physics; the agent observes a pooled 96 × 96 grid (60 m pixels, burning = max-pooled); 8 × 8 sectors of 720 m. |
 | ✅ S4 | **Fleet slots:** max 3 helicopters · 5 crews · 2 drones. **Training:** fleet sampled per episode (1–3 heli, 2–5 crews, 0–2 drones). **Manual:** the fleet can be fixed by hand everywhere: scenario spec field `fleet`, CLI `--fleet heli=2,crew=4,drone=2` on every script that runs episodes, and a fleet picker in Unreal. |
@@ -46,7 +47,11 @@ wind blows **to**), but the fire ran mostly "to the right" and uphill, almost on
    Also answer plainly: **does the fire spread in every direction, and at what rate** (head/flank/back), for this run?
 **Acceptance:** a one-page answer with the numbers, the image and the verdict. **No physics change in Phase 0.**
 
-## Phase 1: "Fire spreads in all directions" + width (physics, Python → C++)
+**✅ Done 2026-10-18 (`docs/audit/simv2/phase0.md`): verdict (a).** φw 2.5 vs φs 4.8 → Rothermel vector sum 11°; measured lean 13–18° (30/60/360 min),
+up to 54° at 120 min while the head climbed an east-side grass slope. Python re-run = C++ core (0 cells differ); viewer arrow verified;
+`unreal/Wildfire` not run (no UE on this laptop). Flanks/back in timber 0.2–0.4 m/min → "forward only" look. Window edge reached at 291 min.
+
+## Phase 1: "Fire spreads in all directions" + width (physics, Python only)
 - Implement **S2** (16 neighbours) in `src/fire/spread.py` + `ros_field.py` (ROS into the 8 new directions from the same ellipse). Keep the
   per-direction accumulators (now 16). Keep Courant ≤ 1 using the shortest distance.
 - Implement **S10** (per-fuel smoulder cap in `fire.yaml`) and **S9** (wind random walk in `scenario.py`, seeded; the forecast uses it).
@@ -55,8 +60,14 @@ wind blows **to**), but the fire ran mostly "to the right" and uphill, almost on
   - **fire shape vs Anderson (1983) L/B**: wind 2 / 5 / 10 m/s, FM1 + FM4. The burned area's length/width is within ±25 % of the ellipse's L/B (fails today at 10 m/s by ~3×);
   - the planar front (head/back ±5 %) and no-wind area (now closer to πR²) tests still pass; update the expected octagon → 16-gon constant;
   - wind random walk: same seed → same wind; the mean stays at the sampled wind;
-  - smoulder cap: a cell stops "burning" after its fuel's cap; villages no longer ringed for hours.
-- Port to `WildfireCore`; parity green. `physics-reviewer` approves.
+  - smoulder cap: a cell stops "burning" after its fuel's cap; villages no longer ringed for hours;
+  - **wind + slope at an angle** (synthetic, from Phase 0): uniform slope + a crossing wind, φw/φs chosen so the expected direction is **not**
+    one of the 16 grid directions → lean at the Rothermel **vector sum** ± 15°;
+  - **real-terrain regression** (the Phase 0 run, scenario pinned from its recorded spec, wind walk off): chouf_01 · seed 3 · do-nothing →
+    lean at 60 min within ± 15° of 11°; 0 of 16 sectors empty at 360 min. Report it **before and after** S2.
+- Commit the Phase 0 measurement script as `scripts/diag_fire_direction.py` (Python only: the C++ comparison is dropped, `WildfireCore`
+  is frozen at sim-v1) and use it for the before/after numbers.
+- `physics-reviewer` approves. No C++ port (decision 2026-10-18).
 
 ## Phase 2: Bigger area, chosen by measurement
 - For window sizes 128 / 160 / 192 / 256 cells, measure on the validation scenarios (do-nothing, physics after Phase 1): % of fires reaching the window edge within 6 h.
@@ -89,7 +100,8 @@ wind blows **to**), but the fire ran mostly "to the right" and uphill, almost on
   - `set_order`: a repeated order keeps the current job (fixes `order_changed` never resetting); a new order re-plans.
   - Every minute the script **re-targets inside the ordered sector**, without re-planning from scratch: crews pick the line/attack cell where the fire's predicted arrival time (threat/arrival field) ≥ ETA + setup time + safety margin (🔴), closest to the asset being protected; helicopters drop on the cell the front reaches soonest after their ETA. Events (cell burned, path blocked, tank empty) trigger a re-plan.
 - **Decision log (S5):** each decision step records, per unit, the order, the status, the target cell and a short reason code ("intercept", "refuel", "retreat: fire 2 cells"). It goes in `info` and in the episode file.
-- `/contract-change` → `CONTRACT_VERSION = 2` in `contract.py`, `contract.ts`, `WfContract.h` (+ standalone mirror if still compiled). Episode format v2 documented in PROJECT.md §10.2.
+- `/contract-change` → `CONTRACT_VERSION = 2` in `contract.py` and `contract.ts`. Episode format v2 documented in PROJECT.md §10.2 (the Unreal
+  viewer reads it; `WfContract.h` stays at v1 with the frozen `WildfireCore`).
 - **Tests:**
   - shapes/masks for every fleet size;
   - a repeated LINE order → the line keeps growing (monotonic), with no replan;
@@ -100,7 +112,7 @@ wind blows **to**), but the fire ran mostly "to the right" and uphill, almost on
   - decision-log entries for every unit at every step.
 
 ## Phase 4b: Sensors and drones (same contract-v2 bump as Phase 4)
-- **Sensors (`src/env/sensors.py`, ported to C++):**
+- **Sensors (`src/env/sensors.py`, Python only):**
   - **drones:** thermal footprint 7 × 7 cells (🔴), 10 m/s, 30 min battery + 10 min swap; night OK;
   - **helicopters:** see 5 cells around them while flying (🔴);
   - **crews:** see 3 cells (🔴), not through ridges if cheap (optional line-of-sight);
@@ -132,15 +144,18 @@ wind blows **to**), but the fire ran mostly "to the right" and uphill, almost on
    - baselines 1–3 + **baselines 4–5 in Python** (head-fire first, protect assets first) on validation.
 4. Write `docs/log/RELEASE-sim-v2.md`.
 
-## Phase 7: One Unreal project (with Antonios)
-- The base is `WildfireCore` (physics, parity-tested). Bring over the standalone project's view pieces (sun position, 12 km hills, instanced vegetation,
-  AB 212/engine/drone models, camera, HUD, Ctrl+click ignition, fleet picker).
-- Remove its physics from the build, or keep it only as a historical folder outside the build.
-- **Live mode:** Ctrl+click an ignition + a wind/fleet panel → a new episode on the same core. "Agent" mode = Python drives over the bridge (`watch_in_unreal.py` with a policy).
+## Phase 7: One Unreal project for demo and visualization (with Antonios)
+Decision 2026-10-18: **Unreal replays Python episode files (format v2); for the live demo, Python runs the env + model and streams frames
+to Unreal over the existing TCP bridge.** No physics runs in Unreal for sim-v2.
+- Base: the `unreal/WildfireSim` project. Bring over the standalone project's view pieces (sun position, 12 km hills, instanced vegetation,
+  AB 212/engine/drone models, camera, HUD, fleet picker). Its physics stays out of the build (historical folder only).
+- **Replay mode:** open an episode file (format v2) and play it (play/pause/scrub, like the web viewer).
+- **Live mode:** Python runs `WildfireEnv` + a policy (baseline or trained model) and streams each frame over the TCP bridge; Unreal only
+  draws. Ctrl+click ignition and the wind/fleet panel send a request to Python, which starts a new episode.
 - Decision-log panel toggle (key **L** or **D**), the status label per unit, a scale bar, true-size units close up.
 - **Acceptance:**
-  - the Phase 0 scene and the direction tests look right on screen;
-  - the bridge check passes (README §6);
+  - the Phase 0 scene and the direction tests look right on screen (replayed from the Python episode file);
+  - live mode: a Python episode streamed over the bridge matches the same episode file frame for frame;
   - the packaged `.exe` runs;
   - 60+ fps at 1600 × 900 on the RTX 4050.
 

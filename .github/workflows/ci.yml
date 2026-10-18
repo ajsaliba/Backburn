@@ -42,8 +42,11 @@ jobs:
       PYTHONUTF8: "1"
       MPLBACKEND: Agg # matplotlib without a screen
     steps:
+      # Full history + tags: tests/test_ci_pr_checks.py compares the frozen sets with the tag test-set-v1
+      # (`git diff test-set-v1 HEAD`). The default shallow checkout has neither the tag nor its commit.
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 0
           fetch-tags: true
 
       - name: Install uv

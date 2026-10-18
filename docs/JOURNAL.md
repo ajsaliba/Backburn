@@ -299,3 +299,23 @@
 - **Decisions:** D59 ✅ team (both students).
 - **For the report:** Tools & process + Challenges ("two physics implementations could drift" → froze the copy).
 - **Next:** Phase 1 on `feat/simv2-phase1`, Python only.
+
+### 2026-10-18 · SIM-V2 Phase 1: 16-direction spread, wind walk, smoulder-cap mechanism
+| Who | Type | Commits / tags | Tracker tasks |
+|---|---|---|---|
+| Charbel + Claude Code (+ physics-reviewer) | Build · Fix | `f181edc` (diag script), `77ef749` (physics), docs commit | — |
+
+- **What:** S2 16 spread directions, S9 wind random walk, S10 per-fuel smoulder cap (mechanism; values unchanged). Python only (D59).
+- **Why:** sim-v1 fires were up to 2.85× too narrow and some directions spread at 59 % of their Rothermel rate.
+- **How:** knight moves with a via-cell barrier rule; NumPy speed rewrites proven behaviour-neutral (8-direction mode = sim-v1 bit
+  for bit); OU wind process with its own generator; before/after with `scripts/diag_fire_direction.py`.
+- **Evidence (2026-10-18, i7-13650HX):** every compass ray ≥ 0.95 of its ellipse rate (was 0.59); L/B ratio FM1 5 m/s 1.21 → 1.02,
+  FM1 10 m/s 2.85 → 1.71, FM4 5 m/s 2.02 → 1.28, FM4 10 m/s 2.63 → 2.63; Phase 0 lean at 60 min 21° vs 11° expected (±15 ✓), empty
+  sectors at 180 min 1 → 0; edge reach 43 % → 48 %; fire 1,032 → 1,080 steps/s, env 78.7 → 54–61, 10 workers 394 → **213 (< 300)**.
+  Tests 163 passed · 3 xfail · 13 skipped (parity).
+- **What went wrong and was caught:** a fire box 1 cell too small halved a knight-bearing head (new test); a 90/180-min grass cap
+  stopped grass→forest spread (planar test, then the physics reviewer on slopes) → all caps back to 360; the reviewer's thinner-band
+  rule broke the 16-gon (area test) → reverted, cost documented.
+- **Decisions:** §16 rows D60–D64 (proposed) + open questions (target-fuel cap, L/B > 4, throughput).
+- **For the report:** Environment (16 directions, wind walk) · Validation (L/B and direction tables) · Challenges (three caught bugs) · Limitations (L/B > 4).
+- **Next:** team decisions on the open questions, then Phase 2 (window size by edge reach).

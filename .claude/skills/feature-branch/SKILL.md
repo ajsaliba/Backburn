@@ -1,19 +1,30 @@
 ---
 name: feature-branch
-description: Git and GitHub workflow for the team — one branch per feature off main, small PRs (~400 lines) reviewed by the other teammate within 24 h, issues on the GitHub Projects board, commit message style. Use before starting any new piece of work, when committing, or when opening a PR.
+description: Git and GitHub workflow for the team — one short-lived branch per change off main, a PR into main that CI must pass (lint, contract sync, C++ core + parity, pytest, team-rule check), reviewed by the other teammate. Use before starting any new piece of work, when committing, pushing or opening a PR.
 ---
 
-# Branch-per-feature workflow (PROJECT.md §11)
+# Branch → PR → CI → review (how the team works since 2026-10-17)
 
-1. Start from fresh `main`: `git switch main && git pull && git switch -c <type>/<topic>`
-   - types: `feat/` new capability · `fix/` bug · `chore/` tooling/docs · `contract/vN-<topic>` contract change · `exp/` experiment-only
-2. Commit small and often; message = imperative summary line + *why* in the body.
-   End every commit with the attribution trailer configured for Claude Code.
-3. Before pushing: `uv run pytest -q` (via the `test-runner` subagent) and, if `web/` changed,
-   `npm --prefix web run typecheck`.
-4. Push + PR: `git push -u origin HEAD` then
-   `gh pr create --fill --base main` and add `Closes #<issue>` so the Projects board updates itself.
-   Ask the human before pushing — PRs are visible to the teammate.
-5. Keep PRs under ~400 changed lines (excluding generated files and lockfiles); split otherwise.
-6. Never commit `data/raw/`, checkpoints, `node_modules/`, `.env`.
-7. Every PR that changes behaviour updates the matching `docs/how-<module>-works.md`.
+1. **Start from fresh `main`:** `git switch main && git pull && git switch -c <prefix>/<topic>`
+   - prefixes the CI expects: `feat/` · `fix/` · `chore/` · `contract/vN-<topic>` · `exp/` (others get a warning)
+2. **Commit small and often:** an imperative summary line, then *why* in the body. End every commit with the configured attribution trailer.
+3. **Physics or env change?** The Python change **and** its C++ port (`/parity-port`) go in the **same** branch/PR.
+4. **Before pushing,** run locally (via `test-runner`):
+   - `uv run ruff check .`
+   - `uv run python scripts/check_contract_sync.py`
+   - `uv run python scripts/build_ue_core.py --test` (if a C++ compiler is installed)
+   - `uv run pytest -q`
+   - if `web/` changed: `npm --prefix web run typecheck`
+5. **Push + PR:** ask the human first. Then `git push -u origin HEAD` and open the PR into `main`, either on github.com (the `gh` CLI
+   is not installed on Charbel's laptop) or with `gh pr create --fill --base main` where it exists.
+   Put "Closes #<issue>" if there is one, plus the test/parity numbers.
+6. **CI must be green** (`ci.yml`, `web.yml`, `pr-checks.yml`). `pr-checks` **fails** if:
+   - the frozen sets differ from their tag;
+   - the contract changed without a `PROJECT.md` row;
+   - an experiment folder lacks config/seed/commit.
+
+   Yellow warnings (PR size, branch name, config without a §16 row, module without its `how-*-works.md`) should be fixed too.
+7. **Review:** the other teammate reviews within 24 h. Keep PRs under ~400 changed lines (lockfiles, data, experiments not counted); split otherwise.
+8. **Never** commit `data/raw/`, bank tiles, checkpoints, `node_modules/`, build output or `.env`. Never push to `main` directly.
+   Tags (`sim-vN`, `test-set-vN`) only through `/sim-release`.
+9. Every PR that changes behaviour updates its `docs/how-<module>-works.md` (+ `ARCHITECTURE.md` / `USER_GUIDE.md` if layers or commands changed).

@@ -185,3 +185,4 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
 - 2026-10-22 · Claude · Work · `5027538` steps 4–6: L/B > 4 accepted (D68); training mix = val rates (second fire 0.32, shift
   0.18, 1/3 day starts; own generator so no other draw moves) (D69); crown spotting 2–20 cells (D70). Edge reach 48 → 50 %.
 - 2026-10-22 · Claude · Work · Docs sync (sync report §9 + STATUS/WORKLOG/JOURNAL/REPORT_NOTES); `docs/audit/simv2/phase1b.md`.
+- 2026-10-22 · Claude · Work · Phase S prepared (uncommitted WIP: scripts/ppo_smoke.py, src/agents/features.py, run_set extra_policies); 2-worker dry run OK (0 masked actions, checkpoint reload identical). Paused by Charbel before compaction; full smoke run later.

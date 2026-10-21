@@ -3,7 +3,7 @@
 **Updated:** 2026-10-22 (PLAN UNTIL TRAINING, approved 2026-10-21: env frozen by Tue Oct 28, then training)
 **Branch:** `fix/simv2-physics-close` (local, 4 commits, not pushed) off `main` @ `5038707`. Phase 0 (#10) and Phase 1 (#11)
 are **merged into main** (Antonios, 2026-10-18; tag `python-sim-v2.0.0-alpha.1`). **Tags:** `test-set-v1`, `sim-v1`, + D65 tags.
-**Plan order:** 1b ✅ → **S (PPO smoke test, next, waits for OK)** → 2 window → 4 fleet/contract v2 → 5 calibration → (3, 4b if time)
+**Plan order:** 1b ✅ → **S (prepared, not run — waits for OK)** → 2 window → 4 fleet/contract v2 → 5 calibration → (3, 4b if time)
 → 6 freeze (Oct 27–28) → 7 Unreal later. Report after each phase in `docs/audit/simv2/phaseN.md`, then stop.
 **Tests:** 181 passed · 13 skipped (C++ parity, D59) · 3 xfail (L/B > 4, accepted D68) · ruff clean. Config hash `9732ab8839b3`.
 
@@ -16,7 +16,18 @@ are **merged into main** (Antonios, 2026-10-18; tag `python-sim-v2.0.0-alpha.1`)
   accepted (D68) · training mix = val rates (D69) · crown spotting 600 m (D70) · docs sync. Cells burning at 6 h 577 → 217.
   Speed 2026-10-22: fire 1,044 ✅ · env 73.6 ✅ · 10 workers 282 ± 35 by benchmark.py (❌) / 324 per busy worker (✅).
 - [ ] Team: decisions in phase1b.md §5 (throughput metric, timber backing side effect).
-- [ ] Phase S PPO smoke test → Phase 2 → 4 → 5 → 6. `sim_version` stays 1 until Phase 6.
+- [~] **Phase S PPO smoke test — PREPARED, NOT RUN (paused by Charbel 2026-10-22 before compaction; run later on his OK).**
+  Uncommitted WIP on the branch: `scripts/ppo_smoke.py` (MaskablePPO, 10 SubprocVecEnv, MaskCheck wrapper counts masked
+  actions before the env fallback, VecMonitor → TensorBoard, save/reload check, val-set eval next to baselines 1–3, GPU
+  sampler, report json), `src/agents/features.py` (GridVecExtractor: 4-conv CNN 14×128×128 → 64×8×8 → 256 + vec MLP 64;
+  1.43 M params with pi/vf [256] — smoke default, needs a §16 proposed row), `src/eval/run_set.py` (`evaluate(...,
+  extra_policies=, label=)`). Tests still 181/13/3, ruff clean.
+  Dry run only (2 workers, 5,120 decisions, --skip-eval, `experiments/20261022-0024_ppo_smoke`, commit +dirty → discard):
+  0 masked actions · checkpoint same weights + same actions ✅ · 39 dec/s incl. learning with 2 workers · GPU peak torch
+  1.5 GB, util mean 26 % · 73 episodes. To run for real: commit the WIP, move untracked docs aside (else "+dirty"),
+  `uv run python scripts/ppo_smoke.py` (100k decisions, 10 workers, ≤ 50 min + ~5 min val eval), then write phaseS.md.
+  NOTE: `uv sync --extra rl` alone REMOVES the gis extras → always `uv sync --extra rl --extra gis`.
+- [ ] Then Phase 2 → 4 → 5 → 6. `sim_version` stays 1 until Phase 6.
 - Traps: benchmarks need AC power (battery = 3× slower) and alternating runs; compare versions from separate worktrees
   each with its own `uv sync` venv (the main venv's editable install imports the main tree whatever sys.path says);
   `git_commit()` marks untracked docs as "+dirty" — move them aside for real experiment runs; `pytest -q` twice hides

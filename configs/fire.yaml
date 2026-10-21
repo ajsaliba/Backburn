@@ -157,6 +157,11 @@ spread:
   # So every fuel keeps sim-v1's 360 for now: S10 ships as the per-fuel MECHANISM; ending the village rings needs
   # a cap keyed on the TARGET's fuel (proposed in PROJECT.md §16, team to decide).                            🔴
   max_edge_burn_min: {grass: 360, shrub: 360, forest: 360, village: 360}
+  # Target-fuel smoulder rule (Phase 1b, 2026-10-21): a front keeps its source burning only if it will reach its
+  # target within this many minutes; slower fronts are abandoned (src/fire/spread.py, burn-out). null = off.
+  # Team pick 2026-10-21: 120 (of 60 / 120 / 240 measured on the validation set, docs/audit/simv2/phase1b.md):
+  # cells still burning at 6 h −63 %, villages still burn under strong wind, burned area −4 %.               🔴
+  max_front_wait_min: 120
   ros_norm_m_min: 30.0        # spread-potential channel = ROS / this, clipped to 1
   ros_noise_sigma: 0.15       # per-cell lognormal ROS factor, drawn once per episode   🔴
 

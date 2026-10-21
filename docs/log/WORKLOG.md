@@ -167,3 +167,21 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
   grass→forest spread (backing/downhill); thinner-band rule broke the 16-gon. All fixed or reverted; see `docs/audit/simv2/phase1.md`.
 - 2026-10-18 · Claude · Learned · NumPy speed: flat indices into contiguous arrays and active-pair compaction ≈ 2× on the spread
   step; threat weights per direction on 2-D slices 4× faster; proven behaviour-neutral (8-dir mode = sim-v1 bit for bit).
+- 2026-10-21 · Claude · Work · Sync + verification report `docs/audit/2026-10-21-sync-report.md` (local): #10/#11 merged
+  by Antonios, main 166/14/3, UE 5.8.3 installed without Visual Studio, 21 merged branches safe to delete, docs drift list.
+- 2026-10-21 · Charbel · Decision · PLAN UNTIL TRAINING approved: env frozen Oct 28; order 1b → S → 2 → 4 → 5 → (3, 4b) → 6 → 7.
+- 2026-10-21 · Claude · Roadblock → Fix · Benchmarks on battery: 386 steps/s, 11.7 dec/s (3× slow). Laptop plugged in; rerun.
+- 2026-10-21 · Charbel · Decision · Smoulder rule X = 120 (of 60/120/240 measured), D67.
+- 2026-10-21 · Claude · Work · `479f95f` target-fuel smoulder rule: val do-nothing cells burning at end 577 → 214, burned ha
+  −4 %, villages still burn at 11 m/s. Side effect: timber backing against ≥ 2 m/s wind and calm village creep abandoned (tested).
+- 2026-10-21 · Claude · Fix · Smoulder rule v1 measured "from now" let staggered fronts chain a source 340 min past flaming;
+  caught by the new test, rule now counts from the flaming time.
+- 2026-10-22 · Claude · Work · `88c7a30` float32 ellipse in directional_ros: 7.9 → 5.4 ms per ROS rebuild; env 67.6 → 73.6
+  dec/s; 10 workers 266.5 ± 17 → 281.9 ± 35 (< 300). Diag before/after identical except one rounding digit. i7-13650HX, AC.
+- 2026-10-22 · Claude · Learned · benchmark.py divides by the SLOWEST worker (6 scenarios each, 194–432 decisions): idle
+  workers count. Per busy worker (as SubprocVecEnv training) the same run is 324 dec/s.
+- 2026-10-22 · Claude · Fix · First alternating benchmark contaminated (working-tree edits; then the editable install imported
+  the main tree from a worktree). One worktree + one uv venv per version, import path printed.
+- 2026-10-22 · Claude · Work · `5027538` steps 4–6: L/B > 4 accepted (D68); training mix = val rates (second fire 0.32, shift
+  0.18, 1/3 day starts; own generator so no other draw moves) (D69); crown spotting 2–20 cells (D70). Edge reach 48 → 50 %.
+- 2026-10-22 · Claude · Work · Docs sync (sync report §9 + STATUS/WORKLOG/JOURNAL/REPORT_NOTES); `docs/audit/simv2/phase1b.md`.

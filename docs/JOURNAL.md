@@ -319,3 +319,19 @@
 - **Decisions:** §16 rows D60–D64 (proposed) + open questions (target-fuel cap, L/B > 4, throughput).
 - **For the report:** Environment (16 directions, wind walk) · Validation (L/B and direction tables) · Challenges (three caught bugs) · Limitations (L/B > 4).
 - **Next:** team decisions on the open questions, then Phase 2 (window size by edge reach).
+
+### 2026-10-21/22 · SIM-V2 Phase 1b: closing the physics before training
+- **Problem:** after Phase 1, cells at the fire edge stayed "burning" for up to 6 h next to slow fuel (1,265 cells in a
+  village run, including grass), long fires were still too narrow, training scenarios differed from the validation mix,
+  embers flew at most 150 m, and the 10-worker speed was below 300 decisions/s.
+- **What we did:** a target-fuel smoulder rule. A cell stays lit only for a front that arrives within X minutes of the end
+  of its flaming time. We measured X = 60/120/240 on the validation set and the team picked 120: 63 % fewer phantom flames,
+  villages still burn, burned area −4 %. Float32 for the 16-direction ROS step (+9 % single env). The L/B > 4 limit is
+  accepted and stated. Training now samples second fires, wind shifts and night starts at the validation rates. Crown
+  fires spot up to 600 m.
+- **What went wrong first:** counting X "from now" let a cell chain one front after another for 340 min. A test caught
+  it. Benchmarks on battery were 3× slow. Our first before/after benchmark accidentally ran edited code.
+- **Learned:** measure the thing training does. The benchmark divides by the slowest worker, but training workers never
+  wait (324 vs 282 decisions/s on the same run). New random draws must not move the old ones (own generator), or recorded
+  scenarios stop replaying.
+- **Evidence:** `docs/audit/simv2/phase1b.md`, `experiments/2026102*_diag_smoulder_*`, `…_diag_fire_direction_*_f32`.

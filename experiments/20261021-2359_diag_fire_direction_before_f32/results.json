@@ -1,0 +1,848 @@
+{
+ "lean": {
+  "run": "chouf_01_r10c24k1_do_nothing_s3",
+  "downwind_deg": 333.5,
+  "upslope_7x7_deg": 29.1,
+  "phi_w": 2.5,
+  "phi_s": 4.82,
+  "expected_vector_sum_deg": 10.8,
+  "at_min": {
+   "30": {
+    "lean_deg": 14.0,
+    "lean_minus_expected": 3.3,
+    "ha": 2.79
+   },
+   "60": {
+    "lean_deg": 20.9,
+    "lean_minus_expected": 10.2,
+    "ha": 5.13,
+    "empty_sectors_of_16": 7
+   },
+   "120": {
+    "lean_deg": 50.3,
+    "lean_minus_expected": 39.6,
+    "ha": 32.31
+   },
+   "180": {
+    "lean_deg": 31.1,
+    "lean_minus_expected": 20.3,
+    "ha": 69.48,
+    "empty_sectors_of_16": 0
+   },
+   "360": {
+    "lean_deg": 16.9,
+    "lean_minus_expected": 6.1,
+    "ha": 180.72,
+    "empty_sectors_of_16": 0
+   }
+  }
+ },
+ "shape": [
+  {
+   "fuel": "FM1",
+   "wind_mps": 2.0,
+   "head_ros_m_min": 4.28,
+   "minutes": 421,
+   "length_cells": 72,
+   "width_cells": 51,
+   "lb_measured": 1.41,
+   "lb_anderson": 1.38,
+   "ratio": 1.03,
+   "touches_grid_edge": false
+  },
+  {
+   "fuel": "FM1",
+   "wind_mps": 5.0,
+   "head_ros_m_min": 20.61,
+   "minutes": 88,
+   "length_cells": 63,
+   "width_cells": 25,
+   "lb_measured": 2.52,
+   "lb_anderson": 2.48,
+   "ratio": 1.02,
+   "touches_grid_edge": false
+  },
+  {
+   "fuel": "FM1",
+   "wind_mps": 10.0,
+   "head_ros_m_min": 82.12,
+   "minutes": 22,
+   "length_cells": 61,
+   "width_cells": 5,
+   "lb_measured": 12.2,
+   "lb_anderson": 7.13,
+   "ratio": 1.71,
+   "touches_grid_edge": false
+  },
+  {
+   "fuel": "FM4",
+   "wind_mps": 2.0,
+   "head_ros_m_min": 10.94,
+   "minutes": 165,
+   "length_cells": 67,
+   "width_cells": 39,
+   "lb_measured": 1.72,
+   "lb_anderson": 1.68,
+   "ratio": 1.02,
+   "touches_grid_edge": false
+  },
+  {
+   "fuel": "FM4",
+   "wind_mps": 5.0,
+   "head_ros_m_min": 36.19,
+   "minutes": 50,
+   "length_cells": 61,
+   "width_cells": 11,
+   "lb_measured": 5.55,
+   "lb_anderson": 4.32,
+   "ratio": 1.28,
+   "touches_grid_edge": false
+  },
+  {
+   "fuel": "FM4",
+   "wind_mps": 10.0,
+   "head_ros_m_min": 94.33,
+   "minutes": 20,
+   "length_cells": 63,
+   "width_cells": 3,
+   "lb_measured": 21.0,
+   "lb_anderson": 8.0,
+   "ratio": 2.63,
+   "touches_grid_edge": false
+  }
+ ],
+ "dirs": [
+  {
+   "fuel": "FM1",
+   "wind_mps": 2.0,
+   "head_ros_m_min": 4.28,
+   "min_ratio": 0.997,
+   "worst_bearing": 206.6,
+   "rays": [
+    {
+     "bearing": 0.0,
+     "rate": 1.338,
+     "ellipse": 1.338,
+     "ratio": 1.0,
+     "cells": 14
+    },
+    {
+     "bearing": 45.0,
+     "rate": 2.6,
+     "ellipse": 2.604,
+     "ratio": 0.999,
+     "cells": 19
+    },
+    {
+     "bearing": 90.0,
+     "rate": 4.272,
+     "ellipse": 4.282,
+     "ratio": 0.998,
+     "cells": 46
+    },
+    {
+     "bearing": 135.0,
+     "rate": 2.6,
+     "ellipse": 2.604,
+     "ratio": 0.999,
+     "cells": 19
+    },
+    {
+     "bearing": 180.0,
+     "rate": 1.338,
+     "ellipse": 1.338,
+     "ratio": 1.0,
+     "cells": 14
+    },
+    {
+     "bearing": 225.0,
+     "rate": 0.899,
+     "ellipse": 0.9,
+     "ratio": 0.999,
+     "cells": 6
+    },
+    {
+     "bearing": 270.0,
+     "rate": 0.792,
+     "ellipse": 0.793,
+     "ratio": 0.999,
+     "cells": 8
+    },
+    {
+     "bearing": 315.0,
+     "rate": 0.899,
+     "ellipse": 0.9,
+     "ratio": 0.999,
+     "cells": 6
+    },
+    {
+     "bearing": 26.6,
+     "rate": 1.929,
+     "ellipse": 1.932,
+     "ratio": 0.999,
+     "cells": 9
+    },
+    {
+     "bearing": 63.4,
+     "rate": 3.474,
+     "ellipse": 3.475,
+     "ratio": 1.0,
+     "cells": 16
+    },
+    {
+     "bearing": 116.6,
+     "rate": 3.474,
+     "ellipse": 3.475,
+     "ratio": 1.0,
+     "cells": 16
+    },
+    {
+     "bearing": 153.4,
+     "rate": 1.929,
+     "ellipse": 1.932,
+     "ratio": 0.999,
+     "cells": 9
+    },
+    {
+     "bearing": 206.6,
+     "rate": 1.02,
+     "ellipse": 1.023,
+     "ratio": 0.997,
+     "cells": 4
+    },
+    {
+     "bearing": 243.4,
+     "rate": 0.828,
+     "ellipse": 0.828,
+     "ratio": 1.0,
+     "cells": 4
+    },
+    {
+     "bearing": 296.6,
+     "rate": 0.828,
+     "ellipse": 0.828,
+     "ratio": 1.0,
+     "cells": 4
+    },
+    {
+     "bearing": 333.4,
+     "rate": 1.02,
+     "ellipse": 1.023,
+     "ratio": 0.997,
+     "cells": 4
+    }
+   ]
+  },
+  {
+   "fuel": "FM1",
+   "wind_mps": 5.0,
+   "head_ros_m_min": 20.61,
+   "min_ratio": 0.992,
+   "worst_bearing": 90.0,
+   "rays": [
+    {
+     "bearing": 0.0,
+     "rate": 1.745,
+     "ellipse": 1.749,
+     "ratio": 0.998,
+     "cells": 16
+    },
+    {
+     "bearing": 45.0,
+     "rate": 4.955,
+     "ellipse": 4.957,
+     "ratio": 1.0,
+     "cells": 32
+    },
+    {
+     "bearing": 90.0,
+     "rate": 20.455,
+     "ellipse": 20.609,
+     "ratio": 0.992,
+     "cells": 60
+    },
+    {
+     "bearing": 135.0,
+     "rate": 4.955,
+     "ellipse": 4.957,
+     "ratio": 1.0,
+     "cells": 32
+    },
+    {
+     "bearing": 180.0,
+     "rate": 1.745,
+     "ellipse": 1.749,
+     "ratio": 0.998,
+     "cells": 16
+    },
+    {
+     "bearing": 225.0,
+     "rate": 1.061,
+     "ellipse": 1.062,
+     "ratio": 0.999,
+     "cells": 6
+    },
+    {
+     "bearing": 270.0,
+     "rate": 0.913,
+     "ellipse": 0.913,
+     "ratio": 0.999,
+     "cells": 8
+    },
+    {
+     "bearing": 315.0,
+     "rate": 1.061,
+     "ellipse": 1.062,
+     "ratio": 0.999,
+     "cells": 6
+    },
+    {
+     "bearing": 26.6,
+     "rate": 2.96,
+     "ellipse": 2.961,
+     "ratio": 0.999,
+     "cells": 12
+    },
+    {
+     "bearing": 63.4,
+     "rate": 9.629,
+     "ellipse": 9.638,
+     "ratio": 0.999,
+     "cells": 30
+    },
+    {
+     "bearing": 116.6,
+     "rate": 9.629,
+     "ellipse": 9.638,
+     "ratio": 0.999,
+     "cells": 30
+    },
+    {
+     "bearing": 153.4,
+     "rate": 2.96,
+     "ellipse": 2.961,
+     "ratio": 0.999,
+     "cells": 12
+    },
+    {
+     "bearing": 206.6,
+     "rate": 1.238,
+     "ellipse": 1.241,
+     "ratio": 0.997,
+     "cells": 5
+    },
+    {
+     "bearing": 243.4,
+     "rate": 0.962,
+     "ellipse": 0.962,
+     "ratio": 1.0,
+     "cells": 4
+    },
+    {
+     "bearing": 296.6,
+     "rate": 0.962,
+     "ellipse": 0.962,
+     "ratio": 1.0,
+     "cells": 4
+    },
+    {
+     "bearing": 333.4,
+     "rate": 1.238,
+     "ellipse": 1.241,
+     "ratio": 0.997,
+     "cells": 5
+    }
+   ]
+  },
+  {
+   "fuel": "FM1",
+   "wind_mps": 10.0,
+   "head_ros_m_min": 82.12,
+   "min_ratio": 0.959,
+   "worst_bearing": 243.4,
+   "rays": [
+    {
+     "bearing": 0.0,
+     "rate": 0.812,
+     "ellipse": 0.812,
+     "ratio": 1.0,
+     "cells": 16
+    },
+    {
+     "bearing": 45.0,
+     "rate": 2.705,
+     "ellipse": 2.709,
+     "ratio": 0.998,
+     "cells": 38
+    },
+    {
+     "bearing": 90.0,
+     "rate": 81.818,
+     "ellipse": 82.116,
+     "ratio": 0.996,
+     "cells": 60
+    },
+    {
+     "bearing": 135.0,
+     "rate": 2.705,
+     "ellipse": 2.709,
+     "ratio": 0.998,
+     "cells": 38
+    },
+    {
+     "bearing": 180.0,
+     "rate": 0.812,
+     "ellipse": 0.812,
+     "ratio": 1.0,
+     "cells": 16
+    },
+    {
+     "bearing": 225.0,
+     "rate": 0.478,
+     "ellipse": 0.478,
+     "ratio": 0.999,
+     "cells": 6
+    },
+    {
+     "bearing": 270.0,
+     "rate": 0.408,
+     "ellipse": 0.408,
+     "ratio": 1.0,
+     "cells": 8
+    },
+    {
+     "bearing": 315.0,
+     "rate": 0.478,
+     "ellipse": 0.478,
+     "ratio": 0.999,
+     "cells": 6
+    },
+    {
+     "bearing": 26.6,
+     "rate": 1.456,
+     "ellipse": 1.458,
+     "ratio": 0.998,
+     "cells": 13
+    },
+    {
+     "bearing": 63.4,
+     "rate": 7.086,
+     "ellipse": 7.101,
+     "ratio": 0.998,
+     "cells": 30
+    },
+    {
+     "bearing": 116.6,
+     "rate": 7.086,
+     "ellipse": 7.101,
+     "ratio": 0.998,
+     "cells": 30
+    },
+    {
+     "bearing": 153.4,
+     "rate": 1.456,
+     "ellipse": 1.458,
+     "ratio": 0.998,
+     "cells": 13
+    },
+    {
+     "bearing": 206.6,
+     "rate": 0.563,
+     "ellipse": 0.563,
+     "ratio": 0.999,
+     "cells": 5
+    },
+    {
+     "bearing": 243.4,
+     "rate": 0.413,
+     "ellipse": 0.431,
+     "ratio": 0.959,
+     "cells": 3
+    },
+    {
+     "bearing": 296.6,
+     "rate": 0.413,
+     "ellipse": 0.431,
+     "ratio": 0.959,
+     "cells": 3
+    },
+    {
+     "bearing": 333.4,
+     "rate": 0.563,
+     "ellipse": 0.563,
+     "ratio": 0.999,
+     "cells": 5
+    }
+   ]
+  },
+  {
+   "fuel": "FM4",
+   "wind_mps": 2.0,
+   "head_ros_m_min": 10.94,
+   "min_ratio": 0.996,
+   "worst_bearing": 225.0,
+   "rays": [
+    {
+     "bearing": 0.0,
+     "rate": 2.153,
+     "ellipse": 2.155,
+     "ratio": 0.999,
+     "cells": 15
+    },
+    {
+     "bearing": 45.0,
+     "rate": 4.98,
+     "ellipse": 4.987,
+     "ratio": 0.999,
+     "cells": 25
+    },
+    {
+     "bearing": 90.0,
+     "rate": 10.909,
+     "ellipse": 10.94,
+     "ratio": 0.997,
+     "cells": 60
+    },
+    {
+     "bearing": 135.0,
+     "rate": 4.98,
+     "ellipse": 4.987,
+     "ratio": 0.999,
+     "cells": 25
+    },
+    {
+     "bearing": 180.0,
+     "rate": 2.153,
+     "ellipse": 2.155,
+     "ratio": 0.999,
+     "cells": 15
+    },
+    {
+     "bearing": 225.0,
+     "rate": 1.369,
+     "ellipse": 1.375,
+     "ratio": 0.996,
+     "cells": 6
+    },
+    {
+     "bearing": 270.0,
+     "rate": 1.194,
+     "ellipse": 1.195,
+     "ratio": 0.999,
+     "cells": 8
+    },
+    {
+     "bearing": 315.0,
+     "rate": 1.369,
+     "ellipse": 1.375,
+     "ratio": 0.996,
+     "cells": 6
+    },
+    {
+     "bearing": 26.6,
+     "rate": 3.354,
+     "ellipse": 3.363,
+     "ratio": 0.997,
+     "cells": 10
+    },
+    {
+     "bearing": 63.4,
+     "rate": 7.63,
+     "ellipse": 7.649,
+     "ratio": 0.998,
+     "cells": 24
+    },
+    {
+     "bearing": 116.6,
+     "rate": 7.63,
+     "ellipse": 7.649,
+     "ratio": 0.998,
+     "cells": 24
+    },
+    {
+     "bearing": 153.4,
+     "rate": 3.354,
+     "ellipse": 3.363,
+     "ratio": 0.997,
+     "cells": 10
+    },
+    {
+     "bearing": 206.6,
+     "rate": 1.582,
+     "ellipse": 1.586,
+     "ratio": 0.998,
+     "cells": 5
+    },
+    {
+     "bearing": 243.4,
+     "rate": 1.254,
+     "ellipse": 1.254,
+     "ratio": 1.0,
+     "cells": 4
+    },
+    {
+     "bearing": 296.6,
+     "rate": 1.254,
+     "ellipse": 1.254,
+     "ratio": 1.0,
+     "cells": 4
+    },
+    {
+     "bearing": 333.4,
+     "rate": 1.582,
+     "ellipse": 1.586,
+     "ratio": 0.998,
+     "cells": 5
+    }
+   ]
+  },
+  {
+   "fuel": "FM4",
+   "wind_mps": 5.0,
+   "head_ros_m_min": 36.19,
+   "min_ratio": 0.995,
+   "worst_bearing": 90.0,
+   "rays": [
+    {
+     "bearing": 0.0,
+     "rate": 0.984,
+     "ellipse": 0.984,
+     "ratio": 1.0,
+     "cells": 16
+    },
+    {
+     "bearing": 45.0,
+     "rate": 3.146,
+     "ellipse": 3.152,
+     "ratio": 0.998,
+     "cells": 37
+    },
+    {
+     "bearing": 90.0,
+     "rate": 36.0,
+     "ellipse": 36.192,
+     "ratio": 0.995,
+     "cells": 60
+    },
+    {
+     "bearing": 135.0,
+     "rate": 3.146,
+     "ellipse": 3.152,
+     "ratio": 0.998,
+     "cells": 37
+    },
+    {
+     "bearing": 180.0,
+     "rate": 0.984,
+     "ellipse": 0.984,
+     "ratio": 1.0,
+     "cells": 16
+    },
+    {
+     "bearing": 225.0,
+     "rate": 0.582,
+     "ellipse": 0.583,
+     "ratio": 0.999,
+     "cells": 7
+    },
+    {
+     "bearing": 270.0,
+     "rate": 0.498,
+     "ellipse": 0.499,
+     "ratio": 0.998,
+     "cells": 8
+    },
+    {
+     "bearing": 315.0,
+     "rate": 0.582,
+     "ellipse": 0.583,
+     "ratio": 0.999,
+     "cells": 7
+    },
+    {
+     "bearing": 26.6,
+     "rate": 1.741,
+     "ellipse": 1.741,
+     "ratio": 1.0,
+     "cells": 13
+    },
+    {
+     "bearing": 63.4,
+     "rate": 7.566,
+     "ellipse": 7.574,
+     "ratio": 0.999,
+     "cells": 30
+    },
+    {
+     "bearing": 116.6,
+     "rate": 7.566,
+     "ellipse": 7.574,
+     "ratio": 0.999,
+     "cells": 30
+    },
+    {
+     "bearing": 153.4,
+     "rate": 1.741,
+     "ellipse": 1.741,
+     "ratio": 1.0,
+     "cells": 13
+    },
+    {
+     "bearing": 206.6,
+     "rate": 0.685,
+     "ellipse": 0.686,
+     "ratio": 0.998,
+     "cells": 5
+    },
+    {
+     "bearing": 243.4,
+     "rate": 0.525,
+     "ellipse": 0.526,
+     "ratio": 0.998,
+     "cells": 4
+    },
+    {
+     "bearing": 296.6,
+     "rate": 0.525,
+     "ellipse": 0.526,
+     "ratio": 0.998,
+     "cells": 4
+    },
+    {
+     "bearing": 333.4,
+     "rate": 0.685,
+     "ellipse": 0.686,
+     "ratio": 0.998,
+     "cells": 5
+    }
+   ]
+  },
+  {
+   "fuel": "FM4",
+   "wind_mps": 10.0,
+   "head_ros_m_min": 94.33,
+   "min_ratio": 0.947,
+   "worst_bearing": 206.6,
+   "rays": [
+    {
+     "bearing": 0.0,
+     "rate": 0.739,
+     "ellipse": 0.74,
+     "ratio": 0.999,
+     "cells": 14
+    },
+    {
+     "bearing": 45.0,
+     "rate": 2.479,
+     "ellipse": 2.479,
+     "ratio": 1.0,
+     "cells": 35
+    },
+    {
+     "bearing": 90.0,
+     "rate": 90.0,
+     "ellipse": 94.33,
+     "ratio": 0.954,
+     "cells": 60
+    },
+    {
+     "bearing": 135.0,
+     "rate": 2.479,
+     "ellipse": 2.479,
+     "ratio": 1.0,
+     "cells": 35
+    },
+    {
+     "bearing": 180.0,
+     "rate": 0.739,
+     "ellipse": 0.74,
+     "ratio": 0.999,
+     "cells": 14
+    },
+    {
+     "bearing": 225.0,
+     "rate": 0.434,
+     "ellipse": 0.435,
+     "ratio": 0.999,
+     "cells": 6
+    },
+    {
+     "bearing": 270.0,
+     "rate": 0.371,
+     "ellipse": 0.371,
+     "ratio": 0.999,
+     "cells": 7
+    },
+    {
+     "bearing": 315.0,
+     "rate": 0.434,
+     "ellipse": 0.435,
+     "ratio": 0.999,
+     "cells": 6
+    },
+    {
+     "bearing": 26.6,
+     "rate": 1.33,
+     "ellipse": 1.33,
+     "ratio": 1.0,
+     "cells": 11
+    },
+    {
+     "bearing": 63.4,
+     "rate": 6.555,
+     "ellipse": 6.571,
+     "ratio": 0.998,
+     "cells": 30
+    },
+    {
+     "bearing": 116.6,
+     "rate": 6.555,
+     "ellipse": 6.571,
+     "ratio": 0.998,
+     "cells": 30
+    },
+    {
+     "bearing": 153.4,
+     "rate": 1.33,
+     "ellipse": 1.33,
+     "ratio": 1.0,
+     "cells": 11
+    },
+    {
+     "bearing": 206.6,
+     "rate": 0.485,
+     "ellipse": 0.512,
+     "ratio": 0.947,
+     "cells": 4
+    },
+    {
+     "bearing": 243.4,
+     "rate": 0.375,
+     "ellipse": 0.392,
+     "ratio": 0.958,
+     "cells": 3
+    },
+    {
+     "bearing": 296.6,
+     "rate": 0.375,
+     "ellipse": 0.392,
+     "ratio": 0.958,
+     "cells": 3
+    },
+    {
+     "bearing": 333.4,
+     "rate": 0.485,
+     "ellipse": 0.512,
+     "ratio": 0.947,
+     "cells": 4
+    }
+   ]
+  }
+ ],
+ "edge": {
+  "scenarios": 60,
+  "reach_edge": 29,
+  "share": 0.483,
+  "burned_ha_median": 115.5
+ }
+}

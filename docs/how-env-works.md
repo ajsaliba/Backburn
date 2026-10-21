@@ -195,7 +195,7 @@ hillshade, fire states on top, ▲ heli, ■ crew, ● drone). Also `env.render(
 ## Speed
 Benchmark 2026-10-15 (i7-13650HX laptop, 60 frozen val scenarios, nearest-flames;
 `docs/audit/2026-10-15-progress-report-2.md`): full env 87.7–95.9 decisions/s single process (budget ≥ 50) ·
-415.5 decisions/s with 10 workers (budget ≥ 300). PPO itself runs at ~98 decisions/s, so learning, not the env,
+415.5 decisions/s with 10 workers (budget ≥ 300) — sim-v1. **Now (16 directions, 2026-10-22):** 70.5–75.6 decisions/s single process, 10 workers 282 ± 35 by `benchmark.py` (total ÷ slowest worker), 324 counted per busy worker. PPO itself runs at ~98 decisions/s, so learning, not the env,
 is the bottleneck.
 
 **Running on the C++ core / in Unreal:** `src.ue_bridge.UnrealWildfireEnv` has the same API, spaces, masks and

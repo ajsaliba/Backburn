@@ -1,20 +1,26 @@
 # STATUS — where we are (read this first after a context compaction)
 
-**Updated:** 2026-10-18 evening (SIMV2_BRIEF) · **Branches (local, not pushed):** `chore/simv2-phase0` (D59 + Phase 0 docs, PR text
-ready) → `feat/simv2-phase1` (Phase 1, on top of it) · **Tags:** `test-set-v1`, `sim-v1`
-**Brief:** `docs/audit/SIMV2_BRIEF.md` · Phase 0 ✅ · D59 ✅ · **Phase 1 done → STOP, waiting for team decisions** (report
-`docs/audit/simv2/phase1.md`)
-**Tests:** 163 passed · 3 xfail (L/B > 4, by design) · 13 skipped (C++ parity, D59) · ruff clean.
+**Updated:** 2026-10-22 (PLAN UNTIL TRAINING, approved 2026-10-21: env frozen by Tue Oct 28, then training)
+**Branch:** `fix/simv2-physics-close` (local, 4 commits, not pushed) off `main` @ `5038707`. Phase 0 (#10) and Phase 1 (#11)
+are **merged into main** (Antonios, 2026-10-18; tag `python-sim-v2.0.0-alpha.1`). **Tags:** `test-set-v1`, `sim-v1`, + D65 tags.
+**Plan order:** 1b ✅ → **S (PPO smoke test, next, waits for OK)** → 2 window → 4 fleet/contract v2 → 5 calibration → (3, 4b if time)
+→ 6 freeze (Oct 27–28) → 7 Unreal later. Report after each phase in `docs/audit/simv2/phaseN.md`, then stop.
+**Tests:** 181 passed · 13 skipped (C++ parity, D59) · 3 xfail (L/B > 4, accepted D68) · ruff clean. Config hash `9732ab8839b3`.
 
-## SIMV2_BRIEF
-- [x] Phase 0 `docs/audit/simv2/phase0.md` — verdict (a) correct physics (slope beats light wind).
-- [x] D59 (✅ team): Python is the only simulator; WildfireCore frozen at sim-v1; docs/skills/CI updated; docs map files in `docs/`.
-- [x] Phase 1 `docs/audit/simv2/phase1.md`: S2 16 directions (every ray ≥ 0.95; L/B fixed up to ≈ 3), S9 wind walk, S10 mechanism
-  (all caps 360). Speeds: fire 1,080 ✅ · env 54–61 ✅ · **10 workers 213 ❌ (< 300)**. Edge reach 43 → 48 %.
-- [ ] **Team decisions before Phase 2:** target-fuel smoulder cap · L/B > 4 limitation · throughput fix (see §16 open row).
-- [ ] Phases 2–7. `sim_version` stays 1 until Phase 6.
-- Traps: no CMake/VS/UE on Charbel's laptop (C++ core builds with MSYS2 g++ if ever needed). Laptop benchmarks vary ±15 %:
-  compare medians of alternated runs. BEFORE experiment `commit.txt` says `fa76e86` = `f181edc` after the rebase onto the chore branch.
+## SIMV2_BRIEF / plan until training
+- [x] Phase 0 `docs/audit/simv2/phase0.md` — verdict (a) correct physics (slope beats light wind). Merged #10.
+- [x] D59 (✅ team): Python is the only simulator; WildfireCore frozen at sim-v1.
+- [x] Phase 1 `docs/audit/simv2/phase1.md`: S2 16 directions, S9 wind walk, S10 mechanism. Merged #11; D60–D64 ✅.
+- [x] Sync report `docs/audit/2026-10-21-sync-report.md` (local, uncommitted at the user's request).
+- [x] **Phase 1b** `docs/audit/simv2/phase1b.md`: smoulder rule X = 120 (D67) · float32 ROS (+9 % single env) · L/B > 4
+  accepted (D68) · training mix = val rates (D69) · crown spotting 600 m (D70) · docs sync. Cells burning at 6 h 577 → 217.
+  Speed 2026-10-22: fire 1,044 ✅ · env 73.6 ✅ · 10 workers 282 ± 35 by benchmark.py (❌) / 324 per busy worker (✅).
+- [ ] Team: decisions in phase1b.md §5 (throughput metric, timber backing side effect).
+- [ ] Phase S PPO smoke test → Phase 2 → 4 → 5 → 6. `sim_version` stays 1 until Phase 6.
+- Traps: benchmarks need AC power (battery = 3× slower) and alternating runs; compare versions from separate worktrees
+  each with its own `uv sync` venv (the main venv's editable install imports the main tree whatever sys.path says);
+  `git_commit()` marks untracked docs as "+dirty" — move them aside for real experiment runs; `pytest -q` twice hides
+  the summary (addopts already has -q); UE 5.8.3 installed but no Visual Studio/MSVC/SDK yet.
 
 ## Unreal Engine 5.8 simulator (2026-10-16, branch `feat/unreal-sim`, merged into main and pushed)
 - [x] sim-v1 physics + units + env ported to pure C++ (`unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core`)

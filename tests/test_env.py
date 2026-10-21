@@ -133,7 +133,9 @@ def test_partial_observability_hides_unseen_cells():
 def test_wind_shift_changes_the_wind_and_is_recorded():
     """Wind shift enabled: the wind turns at the scheduled minute and a wind_shift event is recorded."""
     overrides = {
-        "scenario": {"wind": {"shift": {"enabled": True, "time_min": [7, 8], "delta_deg": [90, 91]}}}
+        "scenario": {
+            "wind": {"shift": {"enabled": True, "prob": 1.0, "time_min": [7, 8], "delta_deg": [90, 91]}}
+        }
     }
     env = WildfireEnv(map_source="synthetic", config_overrides=overrides, record=True)
     obs, _ = env.reset(seed=4)

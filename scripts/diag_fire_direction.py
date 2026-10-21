@@ -34,7 +34,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.config import load_config  # noqa: E402
+from src.config import deep_merge, load_config  # noqa: E402
 from src.contract import CELL_SIZE_M, CellState  # noqa: E402
 
 QUIET = {"fire": {"spotting": {"enabled": False}, "spread": {"ros_noise_sigma": 0.0}}}
@@ -161,7 +161,11 @@ def phase0_lean(overrides: dict | None = None) -> dict:
     with gzip.open(ROOT / "web/public/data/runs" / f"{PHASE0_RUN}.json.gz", "rt", encoding="utf-8") as fh:
         header = json.load(fh)["header"]
     rec = header["config"]["scenario"]
-    env = WildfireEnv(split="train", config_overrides=overrides or {})
+    # The recording was sampled with the sim-v1 scenario mix; pin it so the same seed gives the same scenario after
+    # Phase 1b's training mix (second fire, wind shift, night-heavier start hours, 2026-10-21).
+    recorded_mix = {"scenario": {"ignition": {"second_fire_prob": 0.0}, "wind": {"shift": {"enabled": False}},
+                                 "start_hour": {"day_hours": [8.0, 18.0], "day_prob": 0.75}}}  # fmt: skip
+    env = WildfireEnv(split="train", config_overrides=deep_merge(recorded_mix, overrides or {}))
     obs, _ = env.reset(seed=header["seed"], options={"tile_id": rec["tile_id"]})
     sc = env.scenario
     pinned = (

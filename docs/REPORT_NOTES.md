@@ -50,7 +50,7 @@
 |---|---|---|
 | Rothermel vs Anderson 1982 | ≤ 8 % (6 fuel models) | `tests/test_rothermel.py` |
 | Planar front head/back speed | within **±1 %** (before the fix: 4.2× head, 4–5× back) | `tests/test_spread_physics.py`, audit 2026-10-14 |
-| No-wind point fire | area 0.900 πR² vs 8-neighbour theory 0.9003 | same |
+| No-wind point fire | area 0.900 πR² vs 8-neighbour theory 0.9003 (sim-v1) → 16-gon 0.972 with 16 directions (S2) | same |
 | Upslope faster, downwind elongation, firebreak stops, wet delays | pass | §15 sanity tests |
 | Determinism | same seed → byte-identical episode | tests |
 | Fire direction end to end (wind from W → spreads E) | lean 89.9° (data) / 90.4° (screen) vs 90°; slope NE 44.7° vs 45°; 95 % of 60 val fires within ±60° of the predicted direction | `docs/audit/2026-10-16-realism.md` A1 |
@@ -92,7 +92,9 @@ refill, auto-retreat, routed driving), alarm 10–20 min + turnout 5–10 min, b
 
 ## 9. Limitations (state them honestly) · ✅
 - L1 crown fire is a proxy, not a physical crown model.
-- L2 grid anisotropy: 8-neighbour fronts are octagons (~10 % smaller no-wind area; up to 7.6 % slower at 22.5°); ROS is taken at the target cell.
+- L2 grid anisotropy: with 16 directions a no-wind fire is a 16-gon (area 0.972 of the circle) and every direction spreads at ≥ 0.95 of its ellipse rate (8 neighbours in sim-v1: octagon, 0.90, up to 7.6 % slow at 22.5°); ROS is taken at the target cell.
+- L3 very elongated fires: L/B above ~4 stays too narrow (FM1 10 m/s 1.71×, FM4 10 m/s 2.63× vs Anderson); accepted as a stated limitation (D68).
+- Smoulder rule (D67): a cell burns at most its flaming time + 120 min; consequence: backing fire in dry timber against ≥ 2 m/s wind and calm village-to-village creep are abandoned (measured, tested).
 - No Lebanese fuel-behaviour map: fuels are mapped from land cover.
 - Unit numbers (bucket, speeds, line rates, water per cell) come from news / US tables → 🔴 in `assumptions.md`.
 - L3 strong-wind fires ~3× too narrow on the 8-neighbour grid (lateral growth ≤ R(45°)·sin 45°); fix proposed (16 neighbours, B7).
@@ -141,10 +143,10 @@ Unreal Engine 5.8 used as a 3D window only: Python is the only simulator (decisi
 |---|---|
 | Why model-free RL if you have a simulator? | The simulator is a sampler, not a written P(s′\|s,a). Its state space is astronomically large. DP is only possible on the abstract MDP, which we also solve. |
 | Why truncation, not termination, at 6 h? | The fire keeps burning after the cutoff. Truncation lets PPO bootstrap the future loss; termination would teach it that unfinished fires are free. |
-| How do you know the fire model is right? | Rothermel vs Anderson 1982 (≤ 8 %), emergent front speed within ±1 %, octagon area test, sanity tests, deterministic replays. |
+| How do you know the fire model is right? | Rothermel vs Anderson 1982 (≤ 8 %), emergent front speed within ±1 %, 16-gon area test, every one of 16 directions ≥ 0.95 of its ellipse rate, fire shape vs Anderson (1983) L/B, sanity tests, deterministic replays. |
 | Why not Unreal physics? | Unreal has no wildfire-spread model. We keep the validated Python engine as the **only** simulator (decision 2026-10-18): Unreal only draws Python episodes (replayed files, or frames streamed live over a TCP bridge). A C++ copy proven identical for sim-v1 exists but is frozen: porting every change twice was not worth it for a viewer. |
 | Why did the fire go right of the wind arrow? | Because the slope beat the wind. In that run the wind was light (2.9 m/s, blowing to 334°) and the ignition sat on a 23° slope rising to 29°. Rothermel adds the wind factor (φw = 2.5) and the slope factor (φs = 4.8) as vectors: the sum points to 11°, and the fire leaned 13–18°, i.e. uphill and to the right of the arrow. Same run in a second implementation: identical. With a strong wind (φw ≈ 14) our fires lean within ~5° of downwind. Figure: `docs/audit/simv2/phase0_*.png`. |
-| Why is the fire so narrow in strong wind? | An 8-neighbour grid can only spread along 0/45/90°; we measured it (≈ 3× too narrow) and list it as a limitation / fix. |
+| Why is the fire so narrow in strong wind? | It was (8 neighbours: ≈ 3× too narrow). With 16 directions shapes match Anderson within ±25 % up to L/B ≈ 3; only very elongated fires (L/B > 4, e.g. grass at 10 m/s) stay too narrow, because the grid can't spread closer than 26.6° to the head. Measured, tested (strict xfail) and stated as a limitation (D68). |
 | Is the agent just memorizing maps? | Train / validation / test are different regions, ≥ 3 km apart, plus per-episode map variation. |
 | What if RL doesn't beat the rules? | We report it honestly with CIs. Strong rules are a real benchmark (the firebreak literature shows ~1.6 % gains). |
 

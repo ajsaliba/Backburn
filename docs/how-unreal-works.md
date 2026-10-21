@@ -108,7 +108,7 @@ Identical order to `WildfireEnv.step` (`src/env/wildfire_env.py`):
 |---|---|---|
 | Rothermel (1972) R0, φw, φs, live Mx (Albini 1976) — imperial units, ×0.3048 at the end | `src/fire/rothermel.py` | `WfFirePhysics.cpp` `Rothermel()` |
 | ROS table per (fuel, moisture class, load multiplier) | `ros_field.py` `RosTable` | `RosTable` |
-| Wind + slope as vectors, effective wind → Anderson (1983) L/B → ellipse to 8 neighbours; caps (tan θ ≤ 1, ROS ≤ 120 m/min) | `directional_ros` | `DirectionalRos()` |
+| Wind + slope as vectors, effective wind → Anderson (1983) L/B → ellipse to 8 neighbours (the frozen sim-v1 C++; Python uses 16 directions since S2); caps (tan θ ≤ 1, ROS ≤ 120 m/min) | `directional_ros` | `DirectionalRos()` |
 | Crown proxy: forest + very dry + U10 ≥ 7 m/s → head ≥ 3.34 × FM10 (Rothermel 1991), embers ×2 | `RosTable.crown_*` | `RosTable::CrownRos/CrownConditions` |
 | Daily moisture cycle (afternoon drier, night wetter) | `moisture.py` | `MoistureClassAt()` |
 | Slope / aspect from the DEM (`np.gradient` edges) | `terrain.py` | `SlopeAndUpslope()` |

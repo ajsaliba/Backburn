@@ -80,8 +80,9 @@ def test_a_test_scenario_replays_exactly_and_train_envs_refuse_it():
         WildfireEnv(split="train", map_source="tiles").reset(seed=0, options={"spec": spec})
 
 
-def test_training_start_hours_are_weighted_toward_the_day():
-    """Team 2026-10-15: ~75 % of training starts between 08:00 and 18:00 (helicopters fly), the rest at other hours."""
+def test_training_start_hours_follow_day_prob():
+    """day_prob of training starts fall in day_hours, the rest at other hours (team 2026-10-15: 0.75 in 08–18;
+    Phase 1b 2026-10-21: 1/3 in 07–16 to match the frozen sets)."""
     from src.env.scenario import sample_start_hour
 
     hour_cfg = load_config()["scenario"]["start_hour"]
@@ -91,3 +92,48 @@ def test_training_start_hours_are_weighted_toward_the_day():
     assert ((hours >= 0) & (hours < 24)).all()
     assert np.mean((hours >= lo) & (hours < hi)) == pytest.approx(hour_cfg["day_prob"], abs=0.03)
     assert (hours < 6).any() and (hours >= 20).any()  # night starts still happen
+
+
+def test_training_mix_matches_the_validation_set():
+    """Phase 1b (team 2026-10-21): training samples a second fire, a wind shift and night starts at about the frozen
+    validation set's rates (0.32 / 0.18 / 52 % outside 06–18), and the second fire starts 0, 10 or 20 min later."""
+    from src.env.scenario import load_tiles, sample_scenario
+
+    cfg = load_config()
+    tiles = load_tiles("train", cfg, "synthetic")
+    rng = np.random.default_rng(1)
+    scenarios = [sample_scenario(rng, cfg, tiles)[0] for _ in range(600)]
+    two = np.mean([len(s.ignitions) == 2 for s in scenarios])
+    shift = np.mean([s.wind_shift is not None for s in scenarios])
+    night = np.mean([not (6.0 <= s.start_hour < 18.0) for s in scenarios])
+    assert two == pytest.approx(cfg["scenario"]["ignition"]["second_fire_prob"], abs=0.05)
+    assert shift == pytest.approx(cfg["scenario"]["wind"]["shift"]["prob"], abs=0.05)
+    assert night == pytest.approx(31 / 60, abs=0.06)
+    for s in scenarios:
+        assert len(s.ignition_times) == len(s.ignitions) and s.ignition_times[0] == 0
+        assert all(t in (0, 10, 20) for t in s.ignition_times)
+        if s.wind_shift is not None:
+            lo, hi = cfg["scenario"]["wind"]["speed_mps"]
+            assert lo <= s.wind_shift["new_speed_mps"] <= hi
+
+
+def test_training_mix_draws_do_not_move_the_other_draws():
+    """The new mix draws come from their own generator: with the mix switched off, the same seed gives the same
+    scenario as with it on (apart from the second fire and the shift themselves)."""
+    from src.env.scenario import load_tiles, sample_scenario
+
+    on = load_config()
+    off = load_config(
+        {"scenario": {"ignition": {"second_fire_prob": 0.0}, "wind": {"shift": {"enabled": False}}}}
+    )
+    tiles = load_tiles("train", on, "synthetic")
+    for seed in range(20):
+        a, _ = sample_scenario(np.random.default_rng(seed), on, tiles)
+        b, _ = sample_scenario(np.random.default_rng(seed), off, tiles)
+        assert a.ignitions[0] == b.ignitions[0] and a.window_origin == b.window_origin
+        assert (a.wind_speed_mps, a.wind_from_deg, a.moisture, a.start_hour) == (
+            b.wind_speed_mps,
+            b.wind_from_deg,
+            b.moisture,
+            b.start_hour,
+        )

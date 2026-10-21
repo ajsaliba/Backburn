@@ -436,7 +436,11 @@ class FireGrid:
         rows, cols = rows[throws], cols[throws]
         if rows.size == 0:
             return np.empty(0, dtype=np.int64)
-        dist = self.rng.integers(cfg["min_cells"], cfg["max_cells"] + 1, size=rows.size)
+        # Long-range spotting (Phase 1b, 2026-10-21): crown-fire cells loft embers much farther than a surface fire
+        # (Mediterranean pine crown runs spot hundreds of metres), so they land up to `crown_max_cells` downwind;
+        # surface cells keep min..max_cells. Same number of random draws either way.
+        far = np.where(self.crown[rows, cols], cfg["crown_max_cells"], cfg["max_cells"])
+        dist = self.rng.integers(cfg["min_cells"], far + 1, size=rows.size)
         lateral = self.rng.normal(0.0, cfg["lateral_sigma_cells"], size=rows.size)
         east, north = bearing_to_vector(self.wind_from_deg + 180.0)  # downwind unit vector
         # Downwind displacement plus sideways scatter (perpendicular vector = (north, -east)).

@@ -23,10 +23,10 @@ file shown; change it there, never in code.
 | Crown-fire proxy | forest cells, current moisture ≤ very dry, 10-m wind ≥ 7 m/s → head ≥ 3.34 × FM10 ROS at midflame 0.4 × U20 (U20 = U10 / 1.15); spotting × 2 | 🟡/🔴 | Rothermel (1991) INT-438 (3.34, 0.4 🟡); thresholds and ×2 ours 🔴; 10-m→20-ft factor 1.15 (Lawson & Armitage 2008) 🟡 |
 | Max L/B ratio | 8 | 🔴 | common cap in FARSITE-type models. **Grid limit (2026-10-18):** with 16 directions the burned shape matches Anderson's L/B within ±25 % up to L/B ≈ 3 (FM1 5 m/s: 1.02×); above ~4 it stays too narrow (FM4 5 m/s 1.28×, FM1 10 m/s 1.71×, FM4 10 m/s 2.63×) — `scripts/diag_fire_direction.py` |
 | Wet duration k | 30 min | 🔴 | §5.8. Water **delays** (D1, 2026-10-15): cells next to a WET cell smoulder until it dries, so a drop buys ≈ wet left + d/ROS. Sensitivity runs at 15 / 45 min |
-| Training start hour | 75 % in 08:00–18:00, rest in other hours | 🔴 | team 2026-10-15; agent mostly learns with helicopters available. Test/val sets keep their own hours |
+| Training start hour | 1/3 in 07:00–16:00, rest uniform over 16:00–07:00 (53 % outside 06–18) | 🔴 | team 2026-10-21 (D69): matches the frozen sets' day / dusk / night thirds (val 52 % outside 06–18). Was 75 % in 08–18 (team 2026-10-15) |
 | Crew escape directions | 16 directions checked, `retreat_clearance + 1` cells away | 🔴 | ours (2026-10-15, D15); escape is a straight line at truck speed that ignores impassable cells and wind (limitation) |
 | Effective water to put out a burning cell (D4) | grass 350 · shrub 700 · forest 700 · village 700 L | 🔴 | team 2026-10-14 (Q6); kept for v1 (REVIEW_ROUND2 D3). **Check against USFS coverage levels:** coverage level N = N US gal per 100 ft² (NWCG glossary, "coverage level"; levels 1–6, > 6 for heavy fuels) = N × 0.407 L/m² = N × 367 L per 900 m² cell → ours ≈ CL 1 (grass) and CL 2 (others), the optimistic end: Lebanese pine with maquis understory is likely CL 3–4 (review estimate; the fuel-model → coverage-level table in the NWCG Incident Response Pocket Guide, PMS 461, is **not yet verified** — USFS drop-test PDFs could not be downloaded). Sensitivity run planned at 1,050 / 1,400 L (≈ CL 3 / 4) |
-| Spotting | > 6 m/s, 0.004 /cell/min at 12 m/s, 2–5 cells, σ 0.7 cells sideways | 🔴 | §5.3 "small probability"; only cells still in their flaming time throw embers (2026-10-15) |
+| Spotting | > 6 m/s, 0.004 /cell/min at 12 m/s, 2–5 cells (surface) / **2–20 cells (crown cells, 600 m)**, σ 0.7 cells sideways | 🔴 | §5.3 "small probability"; only cells still in their flaming time throw embers (2026-10-15); crown range team 2026-10-21 (D70), order of magnitude from crown-fire spotting reports |
 
 ## Units (`configs/units.yaml`)
 | Parameter | Value | Conf. | Source / reasoning |
@@ -82,6 +82,7 @@ file shown; change it there, never in code.
 | Lebanon border for the bank | hand-drawn 21-vertex polygon, ±~2 km | 🔴 ours |
 | Horsh Ehden cedar box | lat 34.295–34.325, lon 35.955–35.995, ≥ 1,400 m | 🔴 ours (approximate reserve outline) |
 | Test-set second fire | starts 0 / 10 / 20 min after the first | 🔴 ours |
+| Training second fire / wind shift | P(second fire) 0.32, starts 0 / 10 / 20 min later; P(wind shift) 0.18, ±45–135° at 60–300 min, new speed = old + N(0, 2 m/s) | 🔴 | team 2026-10-21 (D69) = validation-set rates (19/60, 11/60); recipe copied from `scripts/make_scenario_set.py` |
 | Dip-site distance | 5–15 km (unless a real sea/reservoir is in the window) | 🔴 §5.7 |
 | Value weights | village 100 · cedar 50 · farm 20 · forest 1 · shrub 0.5 · grass 0.3 | 🔴 §5.2 |
 | Reward (single divisor) | V_norm 1,000 · C_crew 5,000 · c_fly 1 / heli-min · B_out 500 (value units) | 🔴 team 2026-10-14 (Q2) |

@@ -195,5 +195,9 @@ spotting:
   max_wind_mps: 12.0
   min_cells: 2                # landing distance downwind, cells (§5.3)
   max_cells: 5
+  # Long-range spotting from crown-fire cells only (Phase 1b, team 2026-10-21): up to 20 cells = 600 m downwind.
+  # Surface cells keep 2-5. Order of magnitude from crown-fire spotting reports (hundreds of m to > 1 km in
+  # extreme Mediterranean pine runs); the exact number is ours.                                     🔴
+  crown_max_cells: 20
   lateral_sigma_cells: 0.7    # sideways scatter                                🔴
   source_categories: [shrub, forest, village]   # grass embers burn out too fast 🔴

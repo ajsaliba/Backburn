@@ -293,6 +293,29 @@ def test_only_flaming_cells_throw_embers():
     assert flaming_throws > 0 and smouldering_throws == 0
 
 
+def test_only_crown_cells_spot_far():
+    """Phase 1b (team 2026-10-21): crown-fire cells throw embers up to spotting.crown_max_cells (20 = 600 m) downwind;
+    surface cells keep min_cells..max_cells (2-5). One burning cell, wind from the west, landing columns counted."""
+
+    def landing_distances(crown: bool) -> np.ndarray:
+        grid, cfg = make_fire(size=60, fuel_key="FM10", moisture_class=0, wind_mps=12.0, wind_from_deg=270.0)
+        grid.ignite(np.array([30]), np.array([5]))
+        grid.crown[30, 5] = crown
+        landed = []
+        for _ in range(20000):  # ~0.004 throws per minute: enough landings to see the far tail
+            for flat in grid._spotting(1.0):
+                landed.append(flat % 60 - 5)  # columns east (downwind) of the source
+                grid.state.ravel()[flat] = CellState.UNBURNED  # keep the target free for the next throws
+        return np.array(landed), cfg
+
+    surface, cfg = landing_distances(False)
+    crown, _ = landing_distances(True)
+    spot = cfg["fire"]["spotting"]
+    assert surface.size > 20 and crown.size > 20
+    assert surface.max() <= spot["max_cells"] + 1  # +1: lateral scatter rounding
+    assert crown.max() > spot["max_cells"] + 1 and crown.max() <= spot["crown_max_cells"] + 1
+
+
 def test_wet_neighbour_the_fire_cannot_reach_does_not_keep_a_cell_burning():
     """Only a wet neighbour the cell could spread into (ROS toward it > 0) keeps it smouldering."""
     grid, cfg = make_fire(size=9, fuel_key="FM10", moisture_class=2, wind_mps=0.0, overrides={"fire": QUIET})
@@ -312,7 +335,8 @@ from scripts.diag_fire_direction import direction_case, shape_case  # noqa: E402
 # Anderson L/B that a 16-direction grid cannot reach: the ellipse's widest point is less than 26.6° off the head.
 # Measured 2026-10-18 (FM4 5 m/s 1.28×, FM1 10 m/s 1.71×, FM4 10 m/s 2.63× of Anderson; 8 neighbours: 2.02/2.85/2.63).
 GRID_TOO_NARROW = (
-    "16-direction grid cannot reach L/B > ~4 (widest point < 26.6° off the head); team decision pending"
+    "16-direction grid cannot reach L/B > ~4 (widest point < 26.6° off the head); "
+    "accepted limitation (team 2026-10-21, D68, PROJECT.md §8.1 L3)"
 )
 
 

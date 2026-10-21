@@ -92,14 +92,15 @@ rothermel.py   Rothermel (1972) + Albini (1976): R0, wind factor φw, slope fact
      ↓
 ros_field.py   RosTable per (fuel model × moisture class × load multiplier); directional_ros():
                wind + slope added as vectors → effective wind → Anderson (1983) L/B → ellipse → ROS into each of
-               8 neighbours; caps tan θ ≤ 1 and head ROS ≤ 120 m/min; crown proxy (Rothermel 1991)
+               16 directions (8 grid + 8 knight, S2); caps tan θ ≤ 1 and head ROS ≤ 120 m/min; crown proxy (Rothermel 1991)
 moisture.py    moisture class at the current hour (afternoon one class drier, night one class wetter)
 terrain.py     slope + upslope bearing from the DEM (np.gradient, rows grow south)
      ↓
-spread.py      FireGrid: per-direction ARRIVAL-TIME ACCUMULATOR (8 progress values per cell, ignite at max ≥ 1,
-               lead carry-over), adaptive sub-steps (Courant ≤ 1, ≤ 4), per-cell lognormal ROS noise (σ 0.15),
-               burn-out (flaming time + nothing left to push + no wet neighbour, 360 min cap), WET (delays, D1),
-               FIREBREAK, spotting (flaming shrub/forest/village cells only), D4 effective water
+spread.py      FireGrid: per-direction ARRIVAL-TIME ACCUMULATOR (16 progress values per cell, knight moves need fuel
+               in both in-between cells, ignite at max ≥ 1, lead carry-over), adaptive sub-steps (Courant ≤ 1, ≤ 4),
+               per-cell lognormal ROS noise (σ 0.15), burn-out (flaming time + no front that arrives within
+               120 min (D67) + no wet neighbour, 360 min cap), WET (delays, D1), FIREBREAK, spotting (flaming
+               shrub/forest/village cells, 2–5 cells; crown cells 2–20, D70), D4 effective water
 ```
 
 ### L3 · Units (`src/units/`)
@@ -150,7 +151,7 @@ sim-v1 only; for sim-v2 the bridge carries frames **from** Python **to** Unreal 
 ### L8 · Quality and automation
 | Level | What | Count (2026-10-17) |
 |---|---|---|
-| Python unit + sanity + physics | `tests/` (spread speed ±1 %, octagon area, Rothermel vs Anderson, units, env, maps, hooks, eval, realism) | 135, plus 13 C++ parity tests (skipped since 2026-10-18, D59) |
+| Python unit + sanity + physics | `tests/` (spread speed ±1 %, 16-gon area, 16-direction rates, Anderson L/B (3 strict xfail, D68), smoulder rule, wind walk, Rothermel vs Anderson, units, env, maps, hooks, eval, realism) | 2026-10-22: 181 passed + 3 xfail, plus 13 C++ parity tests (skipped since 2026-10-18, D59) |
 | C++ core self-tests | `unreal/core_build/tests/core_tests.cpp` | 56 checks (sim-v1; not run in CI since D59, CI only compiles the core) |
 | UE automation (standalone) | `unreal/Wildfire/.../Tests` | 16 (basic §15 set) |
 | Browser | `web/tests/*.spec.ts` (smoke, direction) | 5 (1 known flaky) |
@@ -251,7 +252,7 @@ sequenceDiagram
 | T2 | Three viewers (web, UE WildfireSim, UE Wildfire) | duplicated effort | **decided 2026-10-18:** Unreal is the main viewer (S1); web viewer frozen as fallback |
 | T3 | `order_changed` never reset (`src/units/base.py`): crews re-plan every decision | behaviour quirk | fixed in SIMV2 Phase 4 (S8) |
 | T4 | REFUELING reported as REFILLING; caught crews report `grounded` | ambiguous observation | contract v2 (with fleet slots) |
-| T5 | Strong-wind fires ~3× too narrow (8-neighbour grid); 43 % of fires reach the window edge | realism of the training env | REALISM_BRIEF Part B (B5, B7) |
+| T5 | Very elongated fires (L/B > 4) still too narrow on the 16-direction grid (accepted limitation, D68); 48 % of do-nothing fires reach the window edge | realism of the training env | SIMV2_BRIEF Phase 2 (window) |
 | T6 | No `src/agents/`, no Python baselines 4–5, no server | learning not started | next brief |
 | T7 | CLAUDE.md setup line still shows separate `uv sync` calls; branch rule written two ways | confusion | docs sync |
 | T8 | ~20 §16 rows still 🟡 proposed (D15–D58) | decisions not confirmed | team review |

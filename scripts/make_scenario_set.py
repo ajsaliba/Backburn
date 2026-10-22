@@ -70,7 +70,9 @@ def one_scenario(sid: str, tile: TileMap, two_fire: bool, shift: bool, hour_kind
         win = tile.crop(r - half, c - half, n)
         rows, cols = np.mgrid[0:n, 0:n]
         sep = cfg["scenario"]["ignition"]["min_separation_cells"]
-        second = np.argwhere(win.burnable & (np.maximum(abs(rows - half), abs(cols - half)) >= sep))
+        margin = cfg["scenario"]["ignition"]["border_margin_cells"]  # an escape needs ≥ 600 m of spread (v2)
+        inside = np.minimum.reduce([rows, cols, n - 1 - rows, n - 1 - cols]) >= margin
+        second = np.argwhere(win.burnable & inside & (np.maximum(abs(rows - half), abs(cols - half)) >= sep))
         r2, c2 = (int(v) for v in second[rng.integers(len(second))])
         ignitions.append([r2, c2, int(rng.choice([0, 10, 20]))])
     speed, wind_from, hot = _sample_wind(rng, cfg["scenario"]["wind"])

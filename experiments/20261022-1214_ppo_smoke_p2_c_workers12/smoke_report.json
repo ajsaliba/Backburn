@@ -1,0 +1,32 @@
+{
+ "device": "NVIDIA GeForce RTX 4050 Laptop GPU",
+ "window": 192,
+ "obs_cells": 96,
+ "compact_obs": false,
+ "torch_threads": 14,
+ "n_steps": 256,
+ "workers": 12,
+ "policy_parameters": 1426357,
+ "worker_startup_s": 8.3,
+ "decisions": 21504,
+ "train_seconds": 288.5,
+ "decisions_per_s_incl_learning": 74.5,
+ "hours_for_2M_decisions": 7.45,
+ "masked_actions_taken": 0,
+ "episodes_finished": 601,
+ "episode_mean": {
+  "burned_ha": 186.33,
+  "value_lost": 5040.37,
+  "flight_min": 83.58,
+  "crews_caught": 0.0,
+  "fire_out": 0.07,
+  "escaped": 0.71
+ },
+ "gpu_peak_torch_alloc_mib": 877,
+ "gpu_util_mean_pct": 16.9,
+ "gpu_util_max_pct": 83.0,
+ "gpu_mem_used_max_mib": 3103.0,
+ "checkpoint_same_weights": true,
+ "checkpoint_same_actions": true,
+ "eval_dir": null
+}

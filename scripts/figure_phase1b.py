@@ -1,4 +1,4 @@
-"""Top-down figures of 3 fires with the CURRENT configs (SIM-V2 Phase 1b, docs/audit/simv2/phase1b.md §2.4).
+"""Top-down figures of fires with the CURRENT configs (SIM-V2 Phase 1b §2.4, Phase 2 window images).
 
 Three do-nothing runs: (1) the Phase 0 replay chouf_01 seed 3 (recorded header in web/public/data/runs), (2) the
 strong-wind validation fire val_bentael_01_03, (3) the validation fire that burns the most village cells,
@@ -7,7 +7,11 @@ val_bentael_01_18. Each image: hillshade + fuel side by side, burned area at 60/
 The smoulder X and the config hash in the title are read from configs/*.yaml (no override), so the title shows the
 hash of the configs that made the figure. Writes <prefix>_*.png + <prefix>_visual.json.
 
-Run: uv run python scripts/figure_phase1b.py [--out docs/audit/simv2] [--prefix phase1b_final]
+Phase 2 (contract v2): --window W draws the W-cell window (the plot edge IS the window border); a fire that
+reached the border is marked ESCAPED (red frame, minute in the title) — the episode ended there. --specs chooses the
+validation fires. The Phase 0 replay is rebuilt from its recording and only drawn at its recorded 128-cell window.
+Run: uv run python scripts/figure_phase1b.py [--out docs/audit/simv2] [--prefix phase1b_final] [--window 128]
+     [--specs strong_wind=val_bentael_01_03 village=val_bentael_01_18]
 """
 
 from __future__ import annotations
@@ -30,8 +34,8 @@ sys.path.insert(0, str(ROOT))
 
 from src.baselines.simple import POLICIES  # noqa: E402
 from src.config import config_hash, load_config  # noqa: E402
-from src.contract import CELL_SIZE_M, CellState  # noqa: E402
-from src.env.scenario import MAPS_DIR, tile_split  # noqa: E402
+from src.contract import CELL_SIZE_M, WINDOW_CELLS_V1, CellState  # noqa: E402
+from src.env.scenario import MAPS_DIR, scenario_from_record, tile_split  # noqa: E402
 from src.env.wildfire_env import WildfireEnv  # noqa: E402
 from src.eval.realism import wind_slope_factors  # noqa: E402
 from src.eval.run_set import load_set  # noqa: E402
@@ -40,16 +44,8 @@ from src.mapprep.tilemap import TileMap  # noqa: E402
 SNAP = (60, 180, 360)
 BURNT = [int(CellState.BURNING), int(CellState.BURNED)]
 PHASE0_RUN = "chouf_01_r10c24k1_do_nothing_s3"
-VAL_RUNS = (("strong_wind", "val_bentael_01_03"), ("village", "val_bentael_01_18"))
-# The Phase 0 run was recorded with the sim-v1 scenario mix; pin it so the replay draws the same fire
-# (same pin as scripts/diag_fire_direction.py phase0_lean). Only scenario sampling changes, not physics.
-RECORDED_MIX = {
-    "scenario": {
-        "ignition": {"second_fire_prob": 0.0},
-        "wind": {"shift": {"enabled": False}},
-        "start_hour": {"day_hours": [8.0, 18.0], "day_prob": 0.75},
-    }
-}
+VAL_RUNS = ["strong_wind=val_bentael_01_03", "village=val_bentael_01_18"]
+OVERRIDES: dict = {}  # set in main(): the window size to draw
 
 
 def play(env: WildfireEnv, obs: dict, policy_name: str, seed: int) -> tuple[dict, dict, int]:
@@ -82,18 +78,19 @@ def village_burned(state: np.ndarray, fuel_cat: np.ndarray) -> int:
 
 
 def phase0_env() -> tuple[WildfireEnv, dict, int]:
-    """The Phase 0 replay: same tile and seed as the recorded episode, sim-v1 scenario mix pinned."""
+    """The Phase 0 replay, rebuilt from its recorded scenario (not re-sampled): same fire on the 384² tile."""
     with gzip.open(ROOT / "web/public/data/runs" / f"{PHASE0_RUN}.json.gz", "rt", encoding="utf-8") as fh:
         header = json.load(fh)["header"]
-    env = WildfireEnv(split="train", config_overrides=RECORDED_MIX)
-    obs, _ = env.reset(seed=header["seed"], options={"tile_id": header["config"]["scenario"]["tile_id"]})
+    env = WildfireEnv(split="train", config_overrides=OVERRIDES)
+    scenario, window = scenario_from_record(header["config"]["scenario"], env.cfg)
+    obs, _ = env.reset(seed=header["seed"], options={"scenario": scenario, "window": window})
     return env, obs, header["seed"]
 
 
 def val_env(spec: dict) -> tuple[WildfireEnv, dict]:
-    """A frozen validation scenario, replayed in its tile's split."""
-    split = tile_split(TileMap.load(MAPS_DIR / spec["tile"]), load_config())
-    env = WildfireEnv(split=split)
+    """A frozen validation scenario, replayed in its tile's split (on the configured window, D73 shift)."""
+    split = tile_split(TileMap.load(MAPS_DIR / spec["tile"]), load_config(OVERRIDES))
+    env = WildfireEnv(split=split, config_overrides=OVERRIDES)
     obs, _ = env.reset(seed=spec["sim_seed"], options={"spec": spec})
     return env, obs
 
@@ -198,11 +195,22 @@ def draw(env: WildfireEnv, snaps: dict, info: dict, t_end: int, title: str, dest
         ax.text(0.98, 0.98, "N ↑", transform=ax.transAxes, ha="right", va="top", fontsize=13, weight="bold",
                 bbox=dict(fc="white", ec="k", alpha=0.8))  # fmt: skip
     axes[0].legend(loc="lower left", fontsize=7, framealpha=0.9)
+    escaped = bool(info.get("escaped"))
+    if escaped:  # contract v2: the fire reached the window border — the episode ended here
+        for ax in axes:
+            for spine in ax.spines.values():
+                spine.set_edgecolor("#e00000")
+                spine.set_linewidth(4)
     cfg = load_config()
     wait = cfg["fire"]["spread"].get("max_front_wait_min")
-    fig.suptitle(f"{title} · policy {policy} · {sc.moisture}, start {sc.start_hour:.1f} h · episode ended at {t_end} min · "
-                 f"fire_out={info.get('fire_out')} · smoulder X={wait} · config {config_hash(cfg)}",
-                 fontsize=10.5)  # fmt: skip
+    ending = (
+        f"ESCAPED at {t_end} min"
+        if escaped
+        else f"episode ended at {t_end} min · fire_out={info.get('fire_out')}"
+    )
+    fig.suptitle(f"{title} · window {H}×{W} cells ({H * cell / 1000:.2f} km) · policy {policy} · {sc.moisture}, "
+                 f"start {sc.start_hour:.1f} h · {ending} · smoulder X={wait} · config {config_hash(cfg)}",
+                 fontsize=10.5, color="#b00000" if escaped else "black")  # fmt: skip
     dest.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(dest, dpi=105)
     plt.close(fig)
@@ -212,25 +220,32 @@ def draw(env: WildfireEnv, snaps: dict, info: dict, t_end: int, title: str, dest
             "ha": {t: round(float(np.isin(snaps[t]["state"], BURNT).sum()) * cell**2 / 1e4, 1) for t in SNAP},
             "village_cells": {t: village_burned(snaps[t]["state"], fuel_cat) for t in SNAP},
             "burning_360": int((snaps[360]["state"] == int(CellState.BURNING)).sum()),
-            "t_end": t_end, "fire_out": info.get("fire_out"), "config_hash": config_hash(cfg)}  # fmt: skip
+            "t_end": t_end, "fire_out": info.get("fire_out"), "escaped": escaped, "window": H,
+            "config_hash": config_hash(cfg)}  # fmt: skip
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, default=ROOT / "docs/audit/simv2")
     parser.add_argument("--prefix", default="phase1b_final")
+    parser.add_argument("--window", type=int, default=None, help="window cells (default: configs)")
+    parser.add_argument("--specs", nargs="+", default=VAL_RUNS, help="name=val_spec_id pairs")
+    parser.add_argument("--policy", default="do_nothing")
     args = parser.parse_args()
+    if args.window:
+        OVERRIDES["scenario"] = {"window": {"cells": args.window}}
     results = {}
-    env, obs, seed = phase0_env()
-    snaps, info, t_end = play(env, obs, "do_nothing", seed)
-    results["phase0"] = draw(env, snaps, info, t_end, f"Phase 0 replay {PHASE0_RUN} (sim-v1 scenario mix pinned)",
-                             args.out / f"{args.prefix}_phase0_chouf_01_s3.png", "do_nothing")  # fmt: skip
+    if load_config(OVERRIDES)["scenario"]["window"]["cells"] == WINDOW_CELLS_V1:  # recorded on a 128 window
+        env, obs, seed = phase0_env()
+        snaps, info, t_end = play(env, obs, "do_nothing", seed)
+        results["phase0"] = draw(env, snaps, info, t_end, f"Phase 0 replay {PHASE0_RUN} (from its recording)",
+                                 args.out / f"{args.prefix}_phase0_chouf_01_s3.png", "do_nothing")  # fmt: skip
     specs = {s["id"]: s for s in load_set("val")}
-    for key, sid in VAL_RUNS:
+    for key, sid in (item.split("=") for item in args.specs):
         env, obs = val_env(specs[sid])
-        snaps, info, t_end = play(env, obs, "do_nothing", specs[sid]["sim_seed"])
+        snaps, info, t_end = play(env, obs, args.policy, specs[sid]["sim_seed"])
         results[key] = draw(env, snaps, info, t_end, f"{key.replace('_', ' ')}: {sid}",
-                            args.out / f"{args.prefix}_{key}_{sid}.png", "do_nothing")  # fmt: skip
+                            args.out / f"{args.prefix}_{key}_{sid}.png", args.policy)  # fmt: skip
     (args.out / f"{args.prefix}_visual.json").write_text(json.dumps(results, indent=1, default=str) + "\n",
                                                          encoding="utf-8")  # fmt: skip
     for k, v in results.items():

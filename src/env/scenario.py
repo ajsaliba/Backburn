@@ -320,6 +320,9 @@ def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -
         rows, cols = np.mgrid[0:n, 0:n]
         for ir, ic in ignitions:
             extra_w[np.maximum(abs(rows - ir), abs(cols - ic)) < ign_cfg["min_separation_cells"]] = 0.0
+        # not next to the window border, or it would count as escaped at once (contract v2)
+        margin = ign_cfg["border_margin_cells"]
+        extra_w[np.minimum.reduce([rows, cols, n - 1 - rows, n - 1 - cols]) < margin] = 0.0
         if extra_w.sum() <= 0:
             break
         p = extra_w.ravel() / extra_w.sum()

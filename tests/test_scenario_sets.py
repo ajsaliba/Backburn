@@ -112,6 +112,11 @@ def test_training_mix_matches_the_validation_set():
     for s in scenarios:
         assert len(s.ignition_times) == len(s.ignitions) and s.ignition_times[0] == 0
         assert all(t in (0, 10, 20) for t in s.ignition_times)
+        n, margin = cfg["scenario"]["window"]["cells"], cfg["scenario"]["ignition"]["border_margin_cells"]
+        for r, c in s.ignitions[
+            1:
+        ]:  # contract v2: a second fire never starts next to the border (instant escape)
+            assert min(r, c, n - 1 - r, n - 1 - c) >= margin
         if s.wind_shift is not None:
             lo, hi = cfg["scenario"]["wind"]["speed_mps"]
             assert lo <= s.wind_shift["new_speed_mps"] <= hi

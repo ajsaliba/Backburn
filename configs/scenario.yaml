@@ -12,6 +12,10 @@ ignition:
   near_value_radius_m: 1000
   use_fire_history: true        # weight by NASA FIRMS density layer when the tile has it
   min_separation_cells: 20      # between simultaneous fires
+  # Contract v2 escape rule (Phase 2): a second fire started on the window border would 'escape' at once
+  # (val set v1: val_akkar_01_04 starts 1 cell from the 128 border, escapes at minute 9). Extra fires keep
+  # this distance from the border, the same 600 m as between fires.
+  border_margin_cells: 20       # 🔴
 
 window:
   # Contract v2 (SIM-V2 Phase 2): the physics window W × W cells of 30 m, centred on the fire; a multiple of 8

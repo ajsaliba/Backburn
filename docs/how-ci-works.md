@@ -16,12 +16,14 @@ hold no matter who pushes.
 | File | When | What it does | A red ❌ means |
 |---|---|---|---|
 | `ci.yml` | every PR into `main`, every push to `main` (not for docs-only changes) | `uv sync --locked` → `ruff check` → `scripts/check_contract_sync.py` → `scripts/build_ue_core.py` (compile only) → `pytest` | lint error, `uv.lock` out of date, Python/TS contract mismatch, the frozen sim-v1 C++ core no longer compiles with g++ `-Werror`, or a pytest failure (C++ parity tests and self-tests are not run since 2026-10-18, D59) |
-| `integration.yml` | PRs/pushes touching `src/`, `configs/`, `data/maps/`, `web/`, the recorder or the lockfiles; or by hand with a tile / seed / policy | **simulator ↔ viewer:** records an episode with the current Python simulator (`make_sample_episode.py`, training tile) → `npm ci` + `npm run build` (includes `tsc --noEmit`) → headless Chromium with software WebGL plays it (`web/tests/ci/integration.spec.ts`). Uploads **`viewer-current-sim`**: the built viewer with that episode (unzip, `npx serve .`, watch the branch's simulator) | the recorder, the episode/map format, the contract mirror, the TypeScript or the scene broke: the episode does not load or play (trace + screenshot in the `playwright-trace` artifact) |
+| `integration.yml` | PRs/pushes touching `src/`, `configs/`, `data/maps/`, `web/`, the recorder or the lockfiles; or by hand with a tile / seed / policy | two jobs (D79). **`simulator-episode`:** records an episode with the current Python simulator (`make_sample_episode.py`, training tile) and checks the file with `scripts/check_episode.py` (contract version, keys, cell indices and states, event types, map layers); uploads **`episode-current-sim`** (episode + map, for Unreal). **`viewer`:** `npm ci` + `npm run build` (includes `tsc --noEmit`) → headless Chromium with software WebGL plays the committed v1 episode `chouf_01_r10c24k1_nearest_s3` (`web/tests/ci/integration.spec.ts`); uploads **`viewer-build`** (unzip, `npx serve .`). Why two jobs: since contract v2 the simulator records v2 and the frozen web viewer reads only v1 (D72) | simulator job: the recorder or the episode format broke (one `::error` line per problem). Viewer job: a dependency, the TypeScript or the scene broke the frozen viewer (trace + screenshot in the `playwright-trace` artifact) |
 | `pr-checks.yml` | every PR | runs `scripts/ci_pr_checks.py` (below) | a hard team rule is broken |
 | `pr-format.yml` | every PR, again when its title or description is edited | runs `scripts/ci_pr_format.py`: title `type(scope): summary` (it becomes the squash commit on `main`), description fills **What / Why / How it was tested** from `.github/pull_request_template.md` | fix the title or description on GitHub; the check re-runs by itself |
 | `label.yml` + `.github/labeler.yml` | every PR (`pull_request_target`, so Dependabot PRs get labels too; it never runs PR code) | adds area labels (`area: fire`, `area: viewer`, `contract`, …) from the changed paths | — |
 | `weekly.yml` | Mondays 07:00 Beirut, or by hand (Actions → Weekly health → Run workflow) | speed benchmark + baselines 1–3 on the **validation** set; numbers go into the run summary, the run folder into an artifact | the simulator crashed or got very slow |
 | `release-notes.yml` | a change under `docs/releases/` pushed to `main` or a `chore/release*` branch, or by hand | creates or updates one GitHub Release per `docs/releases/<tag>.md` whose tag exists (title = the file's first line); `docs/releases/LATEST` names the "Latest" one | `gh` refused a release (the log names the tag) |
+| `security.yml` | PRs/pushes changing `uv.lock`, `pyproject.toml` or the viewer's `package*.json`; Mondays 08:00 Beirut; by hand | `pip-audit` on the Python packages pinned in `uv.lock` (core deps, as CI installs them) and `npm audit --audit-level=high` on `web/package-lock.json` (D81) | a pinned package has a known vulnerability: the log names package, version, advisory and the first fixed version. Bump that package, run the tests, add a §16 row |
+| `workflow-lint.yml` | PRs changing `.github/workflows/`, `labeler.yml` or `dependabot.yml` | `actionlint` (+ `shellcheck` on every `run:` script) on all workflow files | a workflow file is wrong (bad key, expression, action input, or a shell mistake): the log shows file:line |
 | `.github/dependabot.yml` | monthly | one PR bumping the versions of the actions used above. Python/npm packages are *not* auto-bumped (pinned on purpose) | — |
 
 ## The team-rule check (`scripts/ci_pr_checks.py`)
@@ -46,7 +48,7 @@ uv run python scripts/ci_pr_checks.py --base origin/main
 
 **Removed 2026-10-18 (D66):** `web.yml` (its typecheck + build is the first half of `integration.yml`), `release.yml`
 (whole-project `v*` releases were never used; versions are per simulator in `docs/releases/`, and the built viewer is
-the `viewer-current-sim` artifact), `stale.yml` (two people and a tracker: auto-closing PRs risked losing work).
+the `viewer-build` artifact of `integration.yml`), `stale.yml` (two people and a tracker: auto-closing PRs risked losing work).
 
 ## The PR format check (`scripts/ci_pr_format.py`)
 
@@ -68,10 +70,14 @@ uv run ruff check .
 uv run python scripts/check_contract_sync.py
 uv run python scripts/build_ue_core.py      # compile check only (WildfireCore frozen at sim-v1)
 uv run pytest -q
-npm --prefix web run typecheck && npm --prefix web run build
-uv run python scripts/make_sample_episode.py --policy nearest --seed 3 --tile chouf_01   # integration: record…
-npm --prefix web run build && PW_CHANNEL=chrome npm --prefix web run test:ci             # …and play it headless
-git restore web/public/data                                                             # drop the recorded run
+uv run python scripts/make_sample_episode.py --policy nearest --seed 3 --tile chouf_01   # integration, simulator job:
+uv run python scripts/check_episode.py                                                  #   record + check the file
+git restore web/public/data && git clean -fd web/public/data                            #   drop the recorded run
+npm --prefix web ci && npm --prefix web run build                                       # integration, viewer job:
+RUN_ID=chouf_01_r10c24k1_nearest_s3 PW_CHANNEL=chrome npm --prefix web run test:ci      #   play a v1 episode headless
+uv export --locked --no-hashes --no-emit-project --no-dev -o req.txt                    # security audit
+uvx --from pip-audit==2.10.1 pip-audit --strict --disable-pip --no-deps -r req.txt
+npm --prefix web audit --audit-level=high
 ```
 
 ## What CI deliberately does not do
@@ -88,4 +94,5 @@ git restore web/public/data                                                     
 ## Recommended GitHub settings (one-time, by the repo owner)
 
 Settings → Branches → add a rule for `main`: *Require a pull request* + *Require status checks to pass* →
-select **Lint + tests (Python 3.11)**, **Team rules**, **Title + description** and **Simulator episode plays in the viewer**. `main` then can't be broken by a direct push or a red PR.
+select **Lint + tests (Python 3.11)**, **Team rules**, **Title + description**, **Simulator records a valid episode** and **Frozen v1 viewer builds and plays an episode**.
+This matters: the Tailwind 4 break (D80) reached `main` through a merged Dependabot PR. With these checks required, `main` can't be broken by a direct push or a red PR.

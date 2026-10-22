@@ -20,7 +20,7 @@
 | Every decision and its status | `PROJECT.md` §16 ✅ decisions (+ `unreal/Wildfire/docs/DECISIONS.md` for D30–D57) |
 | Every assumed number (🔴) and its source | [`knowledge/assumptions.md`](knowledge/assumptions.md) ✅ numbers |
 | Implementation choices D1–D29 in detail | [`knowledge/implementation-decisions.md`](knowledge/implementation-decisions.md) |
-| How a module works inside | `how-fire-works.md` · `how-units-work.md` · `how-env-works.md` · `how-maps-work.md` · `how-eval-works.md` · `how-viewer-works.md` · `how-unreal-works.md` · `how-ci-works.md` |
+| How a module works inside | `how-fire-works.md` · `how-units-work.md` · `how-env-works.md` · `how-maps-work.md` · `how-eval-works.md` · `how-viewer-works.md` · `how-site-works.md` · `how-unreal-works.md` · `how-ci-works.md` |
 | The rules for Claude Code | [`../CLAUDE.md`](../CLAUDE.md) ✅ AI rules |
 | Where the last session stopped | [`log/STATUS.md`](log/STATUS.md) |
 | Commit-level history | [`log/WORKLOG.md`](log/WORKLOG.md) · [`log/RELEASE-sim-v1.md`](log/RELEASE-sim-v1.md) |

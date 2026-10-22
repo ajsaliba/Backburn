@@ -7,6 +7,7 @@
 #            the same set CI installs) → pip-audit checks every pinned version against the PyPA/OSV advisories.
 #   Viewer : `npm audit --audit-level=high` on the lockfile (dev deps included: the viewer is a static build,
 #            so build tools are where a bad package would run).
+#   Site   : the same for site/package-lock.json (the project website: Express server + React page).
 #
 # What a red check means: the log lists package, version, advisory id and the first fixed version. Bump that one
 # package (`uv lock --upgrade-package <name>`, or the exact version in web/package.json), run the tests, and log the
@@ -16,10 +17,10 @@ name: Security audit
 on:
   pull_request:
     branches: [main]
-    paths: ["uv.lock", "pyproject.toml", "web/package.json", "web/package-lock.json", ".github/workflows/security.yml"]
+    paths: ["uv.lock", "pyproject.toml", "web/package.json", "web/package-lock.json", "site/package.json", "site/package-lock.json", ".github/workflows/security.yml"]
   push:
     branches: [main]
-    paths: ["uv.lock", "pyproject.toml", "web/package.json", "web/package-lock.json", ".github/workflows/security.yml"]
+    paths: ["uv.lock", "pyproject.toml", "web/package.json", "web/package-lock.json", "site/package.json", "site/package-lock.json", ".github/workflows/security.yml"]
   schedule:
     - cron: "0 5 * * 1" # Mondays 05:00 UTC (08:00 Beirut), an hour after weekly.yml
   workflow_dispatch:
@@ -60,4 +61,20 @@ jobs:
       # Reads only the lockfile: nothing is installed.
       - name: npm audit
         working-directory: web
+        run: npm audit --audit-level=high
+
+  site:
+    name: Site packages (site/package-lock.json)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # Reads only the lockfile: nothing is installed.
+      - name: npm audit
+        working-directory: site
         run: npm audit --audit-level=high

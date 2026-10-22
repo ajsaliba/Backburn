@@ -35,6 +35,7 @@ MAX_PR_LINES = 400
 SIZE_IGNORED = (
     "uv.lock",
     "web/package-lock.json",
+    "site/package-lock.json",
     "experiments/",
     "data/",
     "docs/figures/",
@@ -49,6 +50,7 @@ MODULE_DOCS = {
     "src/baselines/": "docs/how-eval-works.md",
     "src/eval/": "docs/how-eval-works.md",
     "web/src/": "docs/how-viewer-works.md",
+    "site/": "docs/how-site-works.md",
     "unreal/WildfireSim/": "docs/how-unreal-works.md",
 }
 

@@ -21,6 +21,11 @@ web/node_modules/
 web/dist/
 web/.vite/
 
+# Project site (site/): dependencies and the build output of `npm run build`
+site/node_modules/
+site/build/
+site/.wrangler/
+
 # OS / editors
 .DS_Store
 Thumbs.db

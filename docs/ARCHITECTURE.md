@@ -61,6 +61,7 @@ sim-v1, the standalone `unreal/Wildfire` physics is retired (§5).
 | Learning (`--extra rl`) | Python | PyTorch 2.14.1 **+cu130** · Stable-Baselines3 2.9.0 · sb3-contrib 2.9.0 (MaskablePPO) · TensorBoard 2.21 | Standard PPO with action masks, on the RTX 4050 |
 | Quality | Python | pytest 9.1.1 · ruff 0.17.0 | Tests + lint (CI runs both) |
 | Web viewer | **TypeScript** | React 18.3.1 · three 0.169 · @react-three/fiber 8.17.10 · drei 9.122 · Tailwind 4.3.3 (D80) · Vite 8.3.4 · uPlot 1.6.31 · Playwright 1.61.1 | Static replay viewer, deployable without a server |
+| Project website (`site/`, D83) | **TypeScript** (Node ≥ 22) | Express 5.3.0 · React 18.3.1 · Tailwind 4.3.3 · Vite 8.3.4 · tsx 4.23.15 (dev + `node --test`) · concurrently 10.0.6 · fonts Source Serif 4 + Inter (@fontsource-variable 5.3.1 / 5.3.0) | Descriptive page about the project; Express serves the content API and the built page locally; production on Cloudflare Workers (wrangler 4.152.0, D84) |
 | C++ core (port, **frozen at sim-v1**) | **C++17**, no Unreal types | own JSON + xoshiro256** RNG · CMake (+ Ninja / MSVC / MinGW g++) | Was the sim-v1 physics inside Unreal; since D59 only kept compiling (CI build check), not updated |
 | Unreal projects | **C++ (UE 5.8)** + editor Python | ProceduralMeshComponent · (standalone: SunPosition, GeoReferencing, Enhanced Input, Slate, Automation tests, commandlets) | 3D view, demo, packaged .exe |
 | Automation | YAML (GitHub Actions) + Python | `scripts/ci_pr_checks.py` (stdlib only) | Enforces the team rules on every PR |
@@ -145,6 +146,7 @@ sim-v1 only; for sim-v2 the bridge carries frames **from** Python **to** Unreal 
 | Client | Where | Built from | Notes |
 |---|---|---|---|
 | **Web viewer** | `web/` | episode files in `web/public/data/` | `lib/replay.ts` + `frameSource.ts` (replay now, live later) · `fireTiming.ts` (continuous front from 1-min frames) · components Terrain/Vegetation/Fire/Units/Hud/CameraRig/LabelDeclutter · presets Low/Med/High · `?perf=1` overlay with GPU name |
+| **Project website** | `site/` | `site/shared/content.ts` (text copied from PROJECT.md/README), served at `/api/content` by Express (local) or the Cloudflare Worker (production), same `shared/api.ts` | describes the project, never runs the simulator; `docs/how-site-works.md` |
 | **UE WildfireSim** | `unreal/WildfireSim/` | `WildfireCore` plugin: `Private/Core` (sim-v1 physics port, frozen) + `Private/View` (one visual class per object kind) + `AWildfireSimActor` (Demo / Bridge) + `WildfireBridgeServer` | looks are data: `Content/Visuals/objects.json` (`test_ue_visuals.py`); no binary assets, the scene is spawned from C++; built OK in UE 5.8 on 2026-10-17 |
 | **UE Wildfire (standalone)** | `unreal/Wildfire/` (copy of `Documents/Unreal Projects/Wildfire`, synced by `scripts/sync_unreal_project.py`) | its own module `WildfireSim` (physics) + `Wildfire` (view) | richer view (sun position, 12 km hills, instanced vegetation, Ctrl+click ignition, baselines 1–5) but **its own physics** (§5) |
 

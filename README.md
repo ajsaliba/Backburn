@@ -46,6 +46,7 @@ The last **frozen** physics is **sim-v1** (`python-sim-v1.0.0` = marker tag `sim
 | 2.5D replay viewer (React Three Fiber) | `web/` | static, no backend needed | [how-viewer-works](docs/how-viewer-works.md) |
 | Unreal Engine 5.8 (two projects) | `unreal/`, `src/ue_bridge/` | visualization only (D59); sim-v1 C++ core frozen | [how-unreal-works](docs/how-unreal-works.md) · [run guide](unreal/README.md) |
 | GitHub Actions (tests, simulator ↔ viewer integration, team rules, PR format, weekly health, release notes) | `.github/` | runs on every PR into `main` | [how-ci-works](docs/how-ci-works.md) |
+| Project website (descriptive, not a simulator): React + Tailwind page, Express API, Cloudflare Worker | `site/` | runs locally; Cloudflare deploy ready (needs the two secrets, D84) | [how-site-works](docs/how-site-works.md) |
 | Baselines 4–6, abstract MDP, PPO, FastAPI live mode | — | planned (`PROJECT.md` §13) | |
 
 ### Baselines 1–3 on the frozen validation set (sim-v1, 60 scenarios)
@@ -101,6 +102,7 @@ uv run python scripts/realism_audit.py val                          # realism pr
 uv run python -m src.env.debug_view --policy nearest                # matplotlib fallback animation
 uv run python scripts/make_sample_episode.py                        # record demo episodes for the viewer
 npm --prefix web run dev                                            # 3D viewer at http://localhost:5173
+npm --prefix site ci; npm --prefix site run dev                     # project website at http://localhost:5174 (API :3001)
 ```
 The test set is refused unless you pass `--final`. Use it only for the final report (CLAUDE.md rule 2).
 
@@ -199,6 +201,16 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 | `web/tests/` · `web/scripts/` | Playwright browser tests: laptop GPU (smoke, direction) and `tests/ci/` (headless integration, `npm run test:ci`, config `playwright.ci.config.ts`) · screenshot and report tools |
 | `web/CLAUDE.md` | rules for viewer work |
 
+### `site/`: the project website (descriptive, not a simulator)
+| Path | What |
+|---|---|
+| `site/shared/content.ts` | every sentence and number the site shows, typed; served by the API and rendered by the page |
+| `site/shared/api.ts` | the API rules + security headers, used by both servers below |
+| `site/server/` | Express 5 app for Node (local, `npm start`): the API and the built page + `app.test.ts` (Node test runner) |
+| `site/worker/` · `site/wrangler.jsonc` | Cloudflare Worker (production): `/api/*`; Cloudflare serves the built page as static assets |
+| `site/client/` | Vite + React + TypeScript + Tailwind 4 page: `src/sections/` (one file per section), `src/components/`, `public/images/` (screenshots, `team/` portraits), `public/_headers` |
+| `site/README.md` · `site/CLAUDE.md` | quick start · rules for site work (skill `/site-dev`, full doc `docs/how-site-works.md`) |
+
 ### `unreal/`: Unreal Engine 5.8 (visualization)
 | Path | What |
 |---|---|
@@ -214,7 +226,7 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 |---|---|
 | `docs/README.md` | documentation map: which file answers which question |
 | `docs/USER_GUIDE.md` · `ARCHITECTURE.md` · `JOURNAL.md` · `REPORT_NOTES.md` | how to use it · all layers and interfaces · the project story · notes for the report and defence |
-| `docs/how-*-works.md` | one per module: fire, maps, units, env, eval, viewer, unreal, ci |
+| `docs/how-*-works.md` | one per module: fire, maps, units, env, eval, viewer, site, unreal, ci |
 | `docs/unreal-setup-guide.md` | clean Windows PC → running Unreal simulator |
 | `docs/releases/` | **one notes file per version**, the version table and the release rules |
 | `docs/knowledge/` | `README.md` (module map) · `assumptions.md` (every assumed number) · `implementation-decisions.md` (D1–D65) |
@@ -225,9 +237,9 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 ### `.github/` and `.claude/`: automation
 | Path | What |
 |---|---|
-| `.github/workflows/` | `ci.yml` (lint, contract sync, C++ compile, pytest) · **`integration.yml`** (current simulator records an episode and `scripts/check_episode.py` checks it; the frozen v1 viewer builds and plays a committed episode headless; artifacts `episode-current-sim`, `viewer-build`) · **`security.yml`** (pip-audit + npm audit) · **`workflow-lint.yml`** (actionlint) · `pr-checks.yml` (team rules) · **`pr-format.yml`** (PR title + description) · `weekly.yml` (benchmark + val baselines) · **`release-notes.yml`** (GitHub Releases from `docs/releases/`) · `label.yml` |
+| `.github/workflows/` | `ci.yml` (lint, contract sync, C++ compile, pytest) · **`integration.yml`** (current simulator records an episode and `scripts/check_episode.py` checks it; the frozen v1 viewer builds and plays a committed episode headless; artifacts `episode-current-sim`, `viewer-build`) · **`site.yml`** (project website: type check, tests, build, smoke test, Cloudflare dry run; artifact `site-build`) · **`deploy-site.yml`** (site on Cloudflare Workers: a preview per PR, production on merge into `main`) · **`security.yml`** (pip-audit + npm audit) · **`workflow-lint.yml`** (actionlint) · `pr-checks.yml` (team rules) · **`pr-format.yml`** (PR title + description) · `weekly.yml` (benchmark + val baselines) · **`release-notes.yml`** (GitHub Releases from `docs/releases/`) · `label.yml` |
 | `.github/dependabot.yml` · `labeler.yml` · `pull_request_template.md` | action updates · PR labels by path · PR description (What / Why / How it was tested) |
-| `.claude/skills/` | `/session-ritual` `/env-dev` `/fire-physics` `/map-tiles` `/viewer-dev` `/experiment-run` `/contract-change` `/feature-branch` `/sanity-check` `/realism-audit` `/physics-acceptance` `/sim-release` (`/parity-port` is legacy) |
+| `.claude/skills/` | `/session-ritual` `/env-dev` `/fire-physics` `/map-tiles` `/viewer-dev` `/experiment-run` `/contract-change` `/feature-branch` `/sanity-check` `/realism-audit` `/physics-acceptance` `/sim-release` `/site-dev` (`/parity-port` is legacy) |
 | `.claude/agents/` | `test-runner`, `physics-reviewer`, `contract-guardian`, `module-explainer` |
 | `.claude/hooks/` · `settings.json` | session context, guard (frozen sets, rasters, contract), ruff + contract check after edits |
 

@@ -1,0 +1,124 @@
+import { useEffect, useState } from "react";
+import { CONTAINER } from "./ui";
+
+export const NAV = [
+  { id: "problem", label: "Problem" },
+  { id: "approach", label: "Approach" },
+  { id: "simulator", label: "Simulator" },
+  { id: "learning", label: "Learning" },
+  { id: "evaluation", label: "Evaluation" },
+  { id: "roadmap", label: "Roadmap" },
+  { id: "team", label: "Team" },
+];
+
+/** Highlights the nav link of the section currently in the middle of the screen. */
+function useActiveSection(): string {
+  const [active, setActive] = useState("");
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) setActive(e.target.id);
+      },
+      { rootMargin: "-45% 0px -50% 0px" }, // a thin band across the middle of the viewport
+    );
+    for (const { id } of NAV) {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, []);
+  return active;
+}
+
+/** True once the page is scrolled, to show the header's bottom border only when content passes under it. */
+function useScrolled(): boolean {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return scrolled;
+}
+
+export function Logo() {
+  return (
+    <span className="flex items-center gap-2.5">
+      <svg viewBox="0 0 32 32" className="size-7" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="var(--accent)" />
+        <path d="M16 6c1 4 6 6.5 6 11.5a6 6 0 0 1-12 0c0-3 1.5-4.5 3-6 0 2 1 3 2 3 0-4-1-6 1-8.5z" fill="#faf9f5" />
+      </svg>
+      <span className="font-serif text-xl tracking-tight">Wildfire RL</span>
+    </span>
+  );
+}
+
+export function Header(props: { repo: string }) {
+  const active = useActiveSection();
+  const scrolled = useScrolled();
+  const [open, setOpen] = useState(false);
+
+  const link = (id: string) =>
+    `rounded-lg px-3 py-2 text-[15px] transition-colors hover:bg-panel ${active === id ? "text-fg bg-panel" : "text-muted hover:text-fg"}`;
+
+  return (
+    <header
+      className={`sticky top-0 z-40 border-b bg-bg/90 backdrop-blur-md transition-colors ${scrolled || open ? "border-line-soft" : "border-transparent"}`}
+    >
+      <nav aria-label="Main" className={`${CONTAINER} flex h-16 items-center justify-between`}>
+        <a href="#top" aria-label="Wildfire RL, back to top" onClick={() => setOpen(false)}>
+          <Logo />
+        </a>
+
+        <div className="hidden items-center gap-0.5 lg:flex">
+          {NAV.map((n) => (
+            <a key={n.id} href={`#${n.id}`} className={link(n.id)} aria-current={active === n.id ? "true" : undefined}>
+              {n.label}
+            </a>
+          ))}
+        </div>
+
+        <a
+          href={props.repo}
+          className="hidden h-9 items-center rounded-lg bg-fg px-4 text-[15px] font-medium text-bg transition-opacity hover:opacity-85 lg:inline-flex"
+        >
+          View on GitHub
+        </a>
+
+        <button
+          type="button"
+          className="rounded-lg p-2 text-fg hover:bg-panel lg:hidden"
+          aria-expanded={open}
+          aria-controls="mobile-nav"
+          aria-label={open ? "Close menu" : "Open menu"}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" aria-hidden="true">
+            {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 8h16M4 16h16" />}
+          </svg>
+        </button>
+      </nav>
+
+      {open && (
+        <div id="mobile-nav" className="border-t border-line-soft bg-bg lg:hidden">
+          <div className={`${CONTAINER} pt-2 pb-5`}>
+            {NAV.map((n) => (
+              <a
+                key={n.id}
+                href={`#${n.id}`}
+                className="block border-b border-line-soft py-3.5 font-serif text-2xl last-of-type:border-0"
+                onClick={() => setOpen(false)}
+              >
+                {n.label}
+              </a>
+            ))}
+            <a href={props.repo} className="mt-4 flex h-11 items-center justify-center rounded-lg bg-fg text-[15px] font-medium text-bg">
+              View on GitHub
+            </a>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}

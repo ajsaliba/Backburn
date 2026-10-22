@@ -1,0 +1,168 @@
+# Deploys the project site (site/) to Cloudflare Workers (configuration: site/wrangler.jsonc). Two jobs:
+#
+#   preview    : a pull request into main that touches site/ is opened, updated or reopened
+#                → uploads a PREVIEW version of the Worker (`wrangler versions upload --preview-alias pr-<number>`)
+#                → the PR gets one comment with its own URL: https://pr-<number>-wildfire-rl-site.<subdomain>.workers.dev
+#                  (updated on every push). Production is not touched.
+#   production : the PR is merged (= a push to main that touches site/), or by hand (Actions → Deploy site → Run workflow)
+#                → `wrangler deploy`: the live site at https://wildfire-rl-site.<subdomain>.workers.dev
+#
+# One-time setup by the repo owner (Settings → Secrets and variables → Actions → New repository secret):
+#   CLOUDFLARE_API_TOKEN  – Cloudflare dashboard → My Profile → API Tokens → Create Token → template
+#                           "Edit Cloudflare Workers" (limit it to your account)
+#   CLOUDFLARE_ACCOUNT_ID – Cloudflare dashboard → Workers & Pages → Account ID (right-hand side)
+# Until both exist, each job prints a notice and passes. PRs from forks never receive secrets (GitHub rule for the
+# `pull_request` event), so their preview is skipped the same way: fork code never runs with the Cloudflare token.
+# The very first upload must be a production deploy (merge to main, run by hand, or `npm run cf:deploy`): Cloudflare
+# can only add preview versions to a Worker that already exists.
+#
+# What a red check means: "Upload preview" / "Deploy" failed = Cloudflare refused the upload (token expired, missing
+# "Workers Scripts: Edit", wrong account id, or the Worker does not exist yet for a preview). Fix it, then re-run.
+# Guide: docs/how-site-works.md, "Deploying to Cloudflare".
+name: Deploy site
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+    paths: ["site/**", ".github/workflows/deploy-site.yml"]
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/deploy-site.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  preview:
+    name: Preview on Cloudflare (PR)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write # to post the preview link on the PR
+    # A newer push to the same PR replaces the older, now pointless preview upload.
+    concurrency:
+      group: deploy-site-preview-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - name: Check the Cloudflare secrets
+        id: secrets
+        working-directory: .
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Cloudflare secrets not available (not set yet, or a PR from a fork): skipping the preview."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.secrets.outputs.ready == 'true'
+
+      - uses: actions/setup-node@v7
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install dependencies
+        if: steps.secrets.outputs.ready == 'true'
+        run: npm ci --no-fund
+
+      - name: Test
+        if: steps.secrets.outputs.ready == 'true'
+        run: npm test
+
+      # cf:preview = type check + build, then `wrangler versions upload --preview-alias pr-<n>`.
+      - name: Upload preview
+        id: preview
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          ALIAS: pr-${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          npm run cf:preview -- "$ALIAS" --message "PR ${ALIAS#pr-} @ ${SHA:0:7}" 2>&1 | tee preview.log
+          url=$(grep -oE "https://${ALIAS}-[a-zA-Z0-9.-]+\.workers\.dev" preview.log | head -n 1 || true)
+          echo "url=${url}" >> "$GITHUB_OUTPUT"
+          echo "Preview: ${url:-see the Cloudflare dashboard (Workers → wildfire-rl-site → Deployments)}" >> "$GITHUB_STEP_SUMMARY"
+
+      # One comment per PR, edited on every push (the bot's last comment), so the thread stays clean.
+      - name: Post the preview link on the PR
+        if: steps.secrets.outputs.ready == 'true' && steps.preview.outputs.url != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          URL: ${{ steps.preview.outputs.url }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          body="**Site preview:** ${URL} (commit ${SHA:0:7}). Updated on every push; production changes only when this PR is merged."
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --body "$body" \
+            || gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$body"
+
+  production:
+    name: Deploy to Cloudflare (main)
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Never cancel a production deploy half-way; a newer one waits for the running one.
+    concurrency:
+      group: deploy-site-production
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - name: Check the Cloudflare secrets
+        id: secrets
+        working-directory: .
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID are not set: skipping the deploy (see the header of this file)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.secrets.outputs.ready == 'true'
+
+      - uses: actions/setup-node@v7
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install dependencies
+        if: steps.secrets.outputs.ready == 'true'
+        run: npm ci --no-fund
+
+      # Same checks as site.yml, so a broken site is never uploaded even from a manual run.
+      - name: Test
+        if: steps.secrets.outputs.ready == 'true'
+        run: npm test
+
+      # cf:deploy = type check + build, then `wrangler deploy` (uploads build/client + the Worker, goes live).
+      - name: Deploy
+        id: deploy
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          npm run cf:deploy 2>&1 | tee deploy.log
+          url=$(grep -oE 'https://wildfire-rl-site\.[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -n 1 || true)
+          echo "url=${url}" >> "$GITHUB_OUTPUT"
+          echo "Deployed: ${url:-see the Cloudflare dashboard}" >> "$GITHUB_STEP_SUMMARY"

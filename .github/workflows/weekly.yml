@@ -21,6 +21,11 @@ on:
 permissions:
   contents: read
 
+# `shell: bash` adds pipefail, so a step like `script | tee file` fails when the script fails, not only when tee does.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   health:
     runs-on: ubuntu-latest

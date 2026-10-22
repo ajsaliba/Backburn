@@ -1,0 +1,63 @@
+# Dependency security audit: known vulnerabilities in the pinned Python (uv.lock) and viewer (web/package-lock.json)
+# packages. Runs when a lockfile changes in a PR or on main, every Monday (new advisories appear for old versions),
+# and by hand. Free tools that work in a private repo: CodeQL and dependency-review need GitHub Advanced Security
+# on private repositories, so they are not used.
+#
+#   Python : `uv export` turns uv.lock into a requirements list (core deps, no dev group, no torch/gis extras,
+#            the same set CI installs) → pip-audit checks every pinned version against the PyPA/OSV advisories.
+#   Viewer : `npm audit --audit-level=high` on the lockfile (dev deps included: the viewer is a static build,
+#            so build tools are where a bad package would run).
+#
+# What a red check means: the log lists package, version, advisory id and the first fixed version. Bump that one
+# package (`uv lock --upgrade-package <name>`, or the exact version in web/package.json), run the tests, and log the
+# bump in PROJECT.md §16 (rule 7). If no fix exists yet, write it down in the PR instead of ignoring it silently.
+name: Security audit
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["uv.lock", "pyproject.toml", "web/package.json", "web/package-lock.json", ".github/workflows/security.yml"]
+  push:
+    branches: [main]
+    paths: ["uv.lock", "pyproject.toml", "web/package.json", "web/package-lock.json", ".github/workflows/security.yml"]
+  schedule:
+    - cron: "0 5 * * 1" # Mondays 05:00 UTC (08:00 Beirut), an hour after weekly.yml
+  workflow_dispatch:
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python packages (uv.lock)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v7
+
+      - name: Audit uv.lock with pip-audit
+        run: |
+          uv export --locked --no-hashes --no-emit-project --no-dev -o requirements-audit.txt
+          uvx --from pip-audit==2.10.1 pip-audit --strict --disable-pip --no-deps -r requirements-audit.txt
+
+  viewer:
+    name: Viewer packages (package-lock.json)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # Reads only the lockfile: nothing is installed.
+      - name: npm audit
+        working-directory: web
+        run: npm audit --audit-level=high

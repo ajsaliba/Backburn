@@ -56,7 +56,7 @@ the `viewer-build` artifact of `integration.yml`), `stale.yml` (two people and a
   ci chore results revert`; scope optional, lower case (`fire`, `env`, `viewer`, `ci`, …). Example:
   `feat(fire): 16 spread directions`. GitHub's default title (the branch name, e.g. "Feat/simv2 phase1") fails.
 - **Description** with the three sections of the template, each with text (the template's hints are HTML comments
-  and don't count). Dependabot PRs are checked on the title only.
+  and don't count). Dependabot PRs are checked on the title format only: no length limit (its generated titles reach 89+ characters and the bot cannot shorten them, D82).
 
 ```sh
 uv run python scripts/ci_pr_format.py --title "feat(fire): 16 spread directions" --body-file body.md

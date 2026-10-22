@@ -27,6 +27,16 @@ def test_default_and_sloppy_titles_fail():
     assert fmt.check_title("feat(fire): " + "x" * 80) != []
 
 
+def test_long_bot_titles_pass_but_still_need_the_format():
+    long_title = (
+        "chore(deps): Bump certifi from 2026.7.22 to 2026.10.19 in the uv group across 1 directory"  # PR #21
+    )
+    assert len(long_title) > fmt.MAX_TITLE
+    assert fmt.check_title(long_title) != []  # a human must shorten it
+    assert fmt.check_title(long_title, is_bot=True) == []  # Dependabot cannot
+    assert fmt.check_title("Bump certifi", is_bot=True) != []  # the type(scope): format still applies
+
+
 def test_body_needs_every_section_filled_in():
     assert fmt.check_body(GOOD_BODY) == []
     assert len(fmt.check_body("")) == len(fmt.SECTIONS)

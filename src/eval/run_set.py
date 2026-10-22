@@ -83,22 +83,31 @@ def parse_overrides(items: list[str]) -> dict:
 
 
 def evaluate(
-    set_name: str, policy_names: list[str], limit: int | None = None, overrides: list[str] | None = None
+    set_name: str,
+    policy_names: list[str],
+    limit: int | None = None,
+    overrides: list[str] | None = None,
+    extra_policies: dict | None = None,
+    label: str = "",
 ) -> tuple[list[dict], list[dict], Path]:
-    """Run every policy on every scenario of the set; write episodes.csv, summary.csv, paired.csv and a plot."""
+    """Run every policy on every scenario of the set; write episodes.csv, summary.csv, paired.csv and a plot.
+
+    `extra_policies`: more {name: policy(obs, masks, fleet, rng) -> action}, e.g. a trained model (Phase S), so it is
+    scored on exactly the same specs and seeds as the baselines. `label`: extra suffix for the folder name."""
     config_overrides = parse_overrides(overrides or [])  # sensitivity runs: the change is in the folder name
     cfg = load_config(config_overrides)
     specs = load_set(set_name)[:limit]
     # Folder label from the overrides, letters and digits only (e.g. _duration_min15): safe on Windows, unique per value.
+    extra_label = f"_{label}" if label else ""
     label = "".join(
         "_" + re.sub(r"[^A-Za-z0-9_]", "", o.split("=")[0].split(".")[-1] + o.partition("=")[2])[:24]
         for o in overrides or []
     )
-    run_dir = new_run_dir(f"eval_{set_name}{label}", cfg, seed=0)
+    run_dir = new_run_dir(f"eval_{set_name}{label}{extra_label}", cfg, seed=0)
     if overrides:  # the exact values, next to the merged config.yaml
         (run_dir / "overrides.txt").write_text("\n".join(overrides) + "\n", encoding="utf-8")
     envs: dict[str, WildfireEnv] = {}
-    policies = all_policies()
+    policies = {**all_policies(), **(extra_policies or {})}
     rows = []
     for spec in specs:
         split = tile_split(TileMap.load(MAPS_DIR / spec["tile"]), cfg)

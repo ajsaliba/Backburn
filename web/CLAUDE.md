@@ -1,6 +1,6 @@
 # web/ — notes for Claude (loads only when working in the viewer)
 
-Stack (team decision 2026-10-13): Vite + React 18 + TypeScript + Tailwind 3 + Three.js via React Three
+Stack (team decision 2026-10-13): Vite + React 18 + TypeScript + Tailwind (v4 since 2026-10-22, D80: tokens in `@theme` in `src/index.css`, no `tailwind.config.js`) + Three.js via React Three
 Fiber + drei, uPlot for charts. Human explanation: `docs/how-viewer-works.md`.
 
 | File | Role |

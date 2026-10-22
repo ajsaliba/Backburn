@@ -188,13 +188,13 @@ export default function App() {
             </div>
           )}
           {FLAGS.perf && (
-            <div id="perf-overlay" className="pointer-events-none absolute left-2 top-2 z-20 rounded bg-black/70 px-2 py-1 font-mono text-[11px] text-white">
+            <div id="perf-overlay" className="pointer-events-none absolute left-2 top-2 z-20 rounded-sm bg-black/70 px-2 py-1 font-mono text-[11px] text-white">
               measuring…
             </div>
           )}
 
           {loading && (
-            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-base/80 backdrop-blur-sm">
+            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-base/80 backdrop-blur-xs">
               <svg className="spinner" width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden>
                 <circle cx="12" cy="12" r="10" stroke="rgba(255,255,255,0.12)" strokeWidth="2.5" />
                 <path d="M22 12a10 10 0 0 0-10-10" stroke="#ff6a1a" strokeWidth="2.5" strokeLinecap="round" />
@@ -203,7 +203,7 @@ export default function App() {
             </div>
           )}
           {error && (
-            <div className="absolute inset-x-0 top-4 z-30 mx-auto w-fit max-w-xl rounded-xl border border-red-500/30 bg-red-950/80 px-4 py-3 text-[13px] text-red-100 shadow-float backdrop-blur">
+            <div className="absolute inset-x-0 top-4 z-30 mx-auto w-fit max-w-xl rounded-xl border border-red-500/30 bg-red-950/80 px-4 py-3 text-[13px] text-red-100 shadow-float backdrop-blur-sm">
               <div className="font-semibold">Something went wrong</div>
               <div className="mt-0.5 text-red-200/80">{error}</div>
             </div>
@@ -211,7 +211,7 @@ export default function App() {
 
           {loaded && (
             <>
-              <div className="pointer-events-none absolute left-3 top-3 z-10 [&>*]:pointer-events-auto">
+              <div className="pointer-events-none absolute left-3 top-3 z-10 *:pointer-events-auto">
                 <IncidentCard replay={loaded.replay} frame={frame} bus={bus} />
               </div>
 
@@ -256,7 +256,7 @@ export default function App() {
                 <span className="block h-1.5 border-x-2 border-b-2 border-white/90" style={{ width: 60 }} />
                 <span className="font-mono text-[10.5px] text-ink">…</span>
               </div>
-              <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-col items-start gap-2 [&>*]:pointer-events-auto">
+              <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-col items-start gap-2 *:pointer-events-auto">
                 <div ref={hover} className="glass px-2.5 py-1 font-mono text-[11px] text-ink empty:hidden" />
                 <Legend unitTypes={loaded ? (["heli", "crew", "drone"] as const).filter((t) => loaded.replay.frames[0]?.units.some((u) => u.type === t)) : undefined} />
               </div>
@@ -265,7 +265,7 @@ export default function App() {
         </section>
 
         {loaded && (
-          <aside className="scroll-thin w-full overflow-y-auto border-l border-line bg-surface lg:w-[23rem]">
+          <aside className="scroll-thin w-full overflow-y-auto border-l border-line bg-surface lg:w-92">
             <SidePanel replay={loaded.replay} frame={frame} run={loaded.run} mapName={loaded.map.name} bus={bus} followed={followed} />
           </aside>
         )}
@@ -294,7 +294,7 @@ function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName }:
   return (
     <header className="relative z-30 flex h-14 shrink-0 items-center gap-4 border-b border-line bg-surface px-4">
       <div className="flex items-center gap-2.5">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#ff8a3d] to-[#e2450f] text-white shadow-[0_0_16px_rgba(255,106,26,0.35)]">
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-[#ff8a3d] to-[#e2450f] text-white shadow-[0_0_16px_rgba(255,106,26,0.35)]">
           <IconFlame size={18} />
         </span>
         <div className="leading-tight">
@@ -306,7 +306,7 @@ function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName }:
       <label className="flex min-w-0 items-center gap-2">
         <span className="eyebrow hidden md:inline">Episode</span>
         <select
-          className="h-8 max-w-[26rem] truncate rounded-lg border border-line bg-white/[0.03] px-2.5 text-[12.5px] text-ink outline-none transition-colors hover:bg-white/[0.06] focus-visible:ring-2 focus-visible:ring-ember/60"
+          className="h-8 max-w-104 truncate rounded-lg border border-line bg-white/3 px-2.5 text-[12.5px] text-ink outline-hidden transition-colors hover:bg-white/6 focus-visible:ring-2 focus-visible:ring-ember/60"
           value={runId}
           onChange={(e) => setRunId(e.target.value)}
           aria-label="Episode"
@@ -319,7 +319,7 @@ function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName }:
         </select>
       </label>
       {run && (
-        <span className="hidden items-center gap-1.5 rounded-full border border-line bg-white/[0.03] px-2.5 py-1 text-[11.5px] text-muted lg:inline-flex">
+        <span className="hidden items-center gap-1.5 rounded-full border border-line bg-white/3 px-2.5 py-1 text-[11.5px] text-muted lg:inline-flex">
           policy <span className="font-mono text-ink">{run.policy}</span>
         </span>
       )}
@@ -337,10 +337,10 @@ function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName }:
 
 function Switch({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {
   return (
-    <button role="switch" aria-checked={checked} onClick={onChange} className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-[12.5px] text-ink hover:bg-white/[0.05]">
+    <button role="switch" aria-checked={checked} onClick={onChange} className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-[12.5px] text-ink hover:bg-white/5">
       {label}
       <span className={`relative h-[18px] w-8 rounded-full transition-colors ${checked ? "bg-ember" : "bg-white/15"}`}>
-        <span className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white shadow transition-[left] ${checked ? "left-[16px]" : "left-[2px]"}`} />
+        <span className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white shadow-sm transition-[left] ${checked ? "left-[16px]" : "left-[2px]"}`} />
       </span>
     </button>
   );
@@ -376,7 +376,7 @@ function DisplayMenu({ options, setOptions }: { options: SceneOptions; setOption
               {(["auto", ...QUALITY_LEVELS] as const).map((qv) => (
                 <button
                   key={qv}
-                  className={`rounded px-1 py-1 text-[11.5px] capitalize ${options.quality === qv ? "bg-white/20 text-ink" : "bg-white/5 text-muted hover:bg-white/10"}`}
+                  className={`rounded-sm px-1 py-1 text-[11.5px] capitalize ${options.quality === qv ? "bg-white/20 text-ink" : "bg-white/5 text-muted hover:bg-white/10"}`}
                   onClick={() => setOptions((o) => ({ ...o, quality: qv }))}
                 >
                   {qv}
@@ -421,7 +421,7 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
     ["This help", ["H"]],
   ];
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs" onClick={onClose}>
       <div className="w-full max-w-lg rounded-2xl border border-line bg-surface shadow-float" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Controls and shortcuts">
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
           <h2 className="text-[15px] font-semibold">Controls & shortcuts</h2>

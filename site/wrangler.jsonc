@@ -1,0 +1,29 @@
+// Cloudflare Workers deployment of the project site (docs/how-site-works.md, "Deploying to Cloudflare").
+//   npm run cf:dev     → build, then run the Worker locally at http://localhost:8787
+//   npm run cf:deploy  → build, then deploy (needs `npx wrangler login` or CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID)
+//   npm run cf:preview -- <alias>  → build, then upload a preview version at https://<alias>-wildfire-rl-site.<subdomain>.workers.dev
+// CI (.github/workflows/deploy-site.yml, once the repository has those two secrets): every PR into main gets a preview
+// (alias pr-<number>), every merge into main deploys to production.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The Worker's name = the first part of its URL: https://wildfire-rl-site.<account-subdomain>.workers.dev
+  "name": "wildfire-rl-site",
+  "main": "worker/index.ts",
+  // Fixes the Workers runtime behaviour this code was written against; move it forward on purpose, not by accident.
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    // The page built by `vite build`, uploaded as static files and served by Cloudflare directly.
+    "directory": "./build/client",
+    "binding": "ASSETS",
+    // Unknown paths get index.html (one-page site), so a link like /#team always loads.
+    "not_found_handling": "single-page-application",
+    // Only the API runs the Worker; every other request is a static file (faster, and free of Worker invocations).
+    "run_worker_first": ["/api/*"]
+  },
+  // Serve the site on <name>.<account-subdomain>.workers.dev, and give preview versions (PRs, `npm run cf:preview`)
+  // their own URL: https://<alias>-wildfire-rl-site.<account-subdomain>.workers.dev
+  "workers_dev": true,
+  "preview_urls": true,
+  // Request logs in the Cloudflare dashboard (Workers → wildfire-rl-site → Logs).
+  "observability": { "enabled": true }
+}

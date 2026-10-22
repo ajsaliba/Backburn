@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens, modelled on claude.com: warm ivory paper, near-black ink, beige panels, soft borders, a serif for
+ * headings and a sans for text, and one clay accent used sparingly. Colours are CSS variables so light and dark mode
+ * swap in one place; the @theme block turns them into Tailwind classes (bg-panel, text-muted, border-line, ...).
+ * Fonts are open-source look-alikes (Source Serif 4, Inter), self-hosted from npm, so the CSP stays 'self'.
+ */
+:root {
+  --bg: #faf9f5; /* ivory page */
+  --surface: #ffffff; /* cards */
+  --panel: #f0eee6; /* large rounded panels */
+  --panel-strong: #e8e6dc;
+  --fg: #141413; /* ink */
+  --muted: #5e5d59;
+  --faint: #87867f;
+  --line: #d1cfc5;
+  --line-soft: #e8e6dc;
+  --accent: #d97757; /* clay */
+  --accent-ink: #b5573a; /* clay dark enough for small text on ivory */
+  --olive: #788c5d;
+  --inverse: #141413; /* dark blocks: code, footer */
+  --inverse-fg: #faf9f5;
+  --inverse-muted: #b0aea5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1f1e1d;
+    --surface: #262624;
+    --panel: #2a2927;
+    --panel-strong: #30302e;
+    --fg: #faf9f5;
+    --muted: #b0aea5;
+    --faint: #87867f;
+    --line: #3d3d3a;
+    --line-soft: #30302e;
+    --accent: #d97757;
+    --accent-ink: #e38b6c;
+    --olive: #9db27c;
+    --inverse: #141413;
+    --inverse-fg: #faf9f5;
+    --inverse-muted: #b0aea5;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-panel: var(--panel);
+  --color-panel-strong: var(--panel-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-olive: var(--olive);
+  --color-inverse: var(--inverse);
+  --color-inverse-fg: var(--inverse-fg);
+  --color-inverse-muted: var(--inverse-muted);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-serif: "Source Serif 4 Variable", Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+  /* The sticky header is 4rem tall: anchors land below it, not under it. */
+  scroll-padding-top: 5rem;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Headings in the serif at a light weight, like claude.com. */
+h1,
+h2,
+h3 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

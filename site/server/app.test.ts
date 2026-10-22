@@ -1,0 +1,128 @@
+/**
+ * API and content tests, run with Node's built-in test runner (`npm test`): no test framework to install or explain.
+ * Each test starts the app on a random free port and calls it with fetch, like the browser does.
+ */
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { createApp } from "./app.js";
+import { SECURITY_HEADERS } from "../shared/api.js";
+import { content } from "../shared/content.js";
+import worker from "../worker/index.js";
+
+/** Start the app, run `fn` against its base URL, always close the server. */
+async function withServer(clientDir: string, fn: (base: string) => Promise<void>): Promise<void> {
+  const server = createApp(clientDir).listen(0);
+  await new Promise<void>((resolve) => server.once("listening", resolve));
+  const { port } = server.address() as AddressInfo;
+  try {
+    await fn(`http://127.0.0.1:${port}`);
+  } finally {
+    server.close();
+  }
+}
+
+const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const noClient = path.join(tmpdir(), "no-client-build"); // a folder without index.html → API only
+
+test("GET /api/health answers ok", async () => {
+  await withServer(noClient, async (base) => {
+    const res = await fetch(`${base}/api/health`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { status: "ok", updated: content.updated });
+  });
+});
+
+test("GET /api/content returns the shared content object", async () => {
+  await withServer(noClient, async (base) => {
+    const res = await fetch(`${base}/api/content`);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(res.headers.get("x-powered-by"), null);
+    assert.deepEqual(await res.json(), JSON.parse(JSON.stringify(content)));
+  });
+});
+
+test("unknown API paths are a JSON 404, not the page", async () => {
+  await withServer(noClient, async (base) => {
+    const res = await fetch(`${base}/api/nothing-here`);
+    assert.equal(res.status, 404);
+    assert.deepEqual(await res.json(), { error: "Not found" });
+  });
+});
+
+test("any other path serves the built page", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "site-client-"));
+  writeFileSync(path.join(dir, "index.html"), "<!doctype html><title>test page</title>");
+  await withServer(dir, async (base) => {
+    for (const p of ["/", "/some/deep/link"]) {
+      const res = await fetch(`${base}${p}`);
+      assert.equal(res.status, 200, p);
+      assert.match(await res.text(), /test page/);
+    }
+  });
+});
+
+test("only GET and HEAD are allowed on the API", async () => {
+  await withServer(noClient, async (base) => {
+    const res = await fetch(`${base}/api/content`, { method: "POST" });
+    assert.equal(res.status, 405);
+  });
+});
+
+test("the Cloudflare Worker answers the API exactly like Express", async () => {
+  const assets = { fetch: async () => new Response("static file") }; // stands in for Cloudflare's static files
+  const env = { ASSETS: assets } as unknown as Parameters<typeof worker.fetch>[1];
+  await withServer(noClient, async (base) => {
+    for (const p of ["/api/health", "/api/content", "/api/nothing-here"]) {
+      const fromWorker = await worker.fetch(new Request(`https://site.example${p}`), env);
+      const fromExpress = await fetch(`${base}${p}`);
+      assert.equal(fromWorker.status, fromExpress.status, p);
+      assert.deepEqual(await fromWorker.json(), await fromExpress.json(), p);
+      assert.equal(fromWorker.headers.get("content-security-policy"), SECURITY_HEADERS["Content-Security-Policy"], p);
+    }
+  });
+  const page = await worker.fetch(new Request("https://site.example/"), env);
+  assert.equal(await page.text(), "static file"); // non-API paths go to the static files
+});
+
+test("client/public/_headers repeats every security header for Cloudflare's static files", () => {
+  const file = readFileSync(path.join(siteRoot, "client/public/_headers"), "utf-8");
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    assert.ok(file.includes(`  ${name}: ${value}\n`), name);
+  }
+});
+
+test("content numbers stay consistent with each other", () => {
+  // The results table must have one cell per header column.
+  for (const row of content.evaluation.results) {
+    assert.equal(row.cells.length, content.evaluation.resultsHeader.length, row.cells[0]);
+  }
+  // Six baselines in PROJECT.md §7, five pipeline steps, two of each unit.
+  assert.equal(content.evaluation.baselines.length, 6);
+  assert.equal(content.pipeline.length, 5);
+  assert.equal(content.roadmap.filter((m) => m.status === "current").length, 1);
+  assert.match(content.updated, /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test("both authors are credited", () => {
+  const names = content.credits.people.map((p) => p.name);
+  assert.deepEqual(names, ["Antonios Saliba", "Charbel Chaaya"]);
+  for (const name of names) assert.ok(content.credits.body.includes(name), name);
+  // Every portrait the page links to must exist in client/public (a typo would show a broken image).
+  for (const p of content.credits.people) {
+    assert.ok(existsSync(path.join(siteRoot, "client/public", p.photo)), p.photo);
+  }
+});
+
+test("the site does not present itself as a university course project", () => {
+  // Team request 2026-10-22: no course code, university, semester or instructor anywhere on the site.
+  const text = JSON.stringify(content);
+  for (const word of [/COE\s?550/i, /\bcourse\b/i, /universit/i, /\bLAU\b/, /Fall 2026/i, /instructor/i, /Trad\b/]) {
+    assert.doesNotMatch(text, word);
+  }
+});

@@ -1,0 +1,58 @@
+---
+name: site-dev
+description: Work on the descriptive project website in site/ — React + TypeScript + Tailwind page (Vite) served by a Node.js + Express server with a small JSON API (/api/health, /api/content), deployed on Cloudflare Workers (wrangler.jsonc, worker/, deploy-site.yml). Use when updating what the site says about the project (new results, status, roadmap, versions, team), changing its layout or style, its server or Worker, tests, the site workflows, or deploying it.
+---
+
+# Project site development
+
+Read `site/CLAUDE.md` (rules) and `docs/how-site-works.md` (structure) first. The site **describes** the project; it
+never runs the simulator (replays are the viewer in `web/`, skill `/viewer-dev`).
+
+## Commands (in `site/`)
+- `npm ci` once · `npm run dev` → page http://localhost:5174 (Vite) + API :3001 (Express via tsx watch)
+- `npm run typecheck` · `npm test` (Node test runner: endpoints + content consistency) · `npm run build` · `npm start`
+
+## Updating the content (the most common task)
+1. Find the fact in its source of truth: `PROJECT.md` (spec, roadmap §13, decisions §16), `README.md` (current
+   versions, baseline table), `docs/releases/LATEST`.
+2. Edit only `site/shared/content.ts`; copy wording and numbers exactly (same CIs, same rounding). Bump `updated`.
+3. Results: add an RL row only with its baselines in the same table, same set, same seeds (CLAUDE.md rule 2), and
+   rewrite `evaluation.honesty` to say what the numbers show, also when RL does not win (rule 5).
+4. Roadmap: exactly one milestone has `status: "current"` (a test checks it).
+5. `npm test && npm run build`.
+
+## Changing the layout or style
+- The look is modelled on claude.com (tokens in `client/src/index.css`, rules in `docs/how-site-works.md`). Style only:
+  no Claude/Anthropic name, logo or fonts.
+- No course, university, semester or instructor anywhere (text or images); keep the credits to Antonios Saliba and
+  Charbel Chaaya. `npm test` checks both.
+- One section = one file in `client/src/sections/`; shared pieces in `components/ui.tsx`. Add a nav entry in
+  `components/Header.tsx` (`NAV`) when a section gets an `id` people should jump to.
+- Colours only through the tokens in `client/src/index.css`; both light and dark must stay readable.
+- Look at it at **375 px and 1280 px** wide: `npm run build && npm start`, then a Playwright screenshot
+  (`browser_resize` + `browser_take_screenshot` on http://localhost:3001), in light and dark (`browser_emulate_media`).
+- Images: resized copies in `client/public/images/` (≤ 1600 px, JPEG ~q78); the originals stay in `docs/figures/`.
+- Team pictures: `client/public/images/team/<name>.jpg`, 480 × 480 square centred on the face (shown in a circle),
+  same head size in both; path in `content.credits.people[].photo`. Never guess who is in a photo: ask.
+- Cards or points side by side: give them `rows={n}` (`aligned(n)`) so titles and bodies line up across the row.
+
+## Deploying (Cloudflare Workers)
+- `npm run cf:check` = dry run (no account); `npm run cf:dev` = real Workers runtime locally on :8787;
+  `npm run cf:deploy` = build + deploy (needs `npx wrangler login` or `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`).
+- `npm run cf:preview -- <alias>` = preview version at `https://<alias>-wildfire-rl-site.<subdomain>.workers.dev`.
+- From GitHub (`.github/workflows/deploy-site.yml`, skips until the secrets exist): every PR into `main` touching `site/`
+  gets a preview (`pr-<n>`, link commented on the PR); every merge into `main` deploys production.
+- Never deploy on your own initiative: deploying publishes the site. Ask the human first.
+- Setup, settings and rollback: `docs/how-site-works.md`, "Deploying to Cloudflare".
+
+## Changing the server
+- API behaviour lives in `shared/api.ts` (`handleApi`, `SECURITY_HEADERS`), used by both `server/app.ts` (Express)
+  and `worker/index.ts` (Cloudflare). Never put API logic in only one of them; a test compares their answers.
+- A header change goes in `SECURITY_HEADERS` **and** `client/public/_headers` (test-checked).
+- Routes in `server/app.ts` (`createApp`), each with a test in `server/app.test.ts`. API paths start with `/api`.
+- A new external resource (font, CDN, analytics) also needs the Content-Security-Policy header in `securityHeaders`.
+
+## Before the PR
+- `docs/how-site-works.md` updated if structure or rules changed (the PR check warns otherwise).
+- A new dependency or a version change: exact pin, a `proposed` row in `PROJECT.md` §16 (rule 7).
+- CI: `.github/workflows/site.yml` must pass; `security.yml` audits `site/package-lock.json`.

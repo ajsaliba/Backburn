@@ -102,6 +102,7 @@ core (`WfContract.h`) stay at v1; `scripts/check_contract_sync.py` compares them
 | `docs/releases/` | one notes file per version tag (`python-sim-v*`, `web-viewer-v*`, `unreal-wildfiresim-v*`, `unreal-wildfire-v*`), `LATEST`, version rules; published as GitHub Releases by `release-notes.yml` |
 | `scripts/` | benchmark, PPO smoke test, **acceptance table** (`acceptance.py`), sample episode + format check (`check_episode.py`), contract sync check, artifact inspector, realism audit · Unreal: `build_ue_core.py`, `run_unreal.py` (build/run/package UE), `watch_in_unreal.py`, `export_ue_scenarios.py`, `sync_unreal_project.py` (copy the standalone UE project into `unreal/Wildfire`) |
 | `web/` | Vite + React + TS + Tailwind + R3F viewer (see `web/CLAUDE.md`) |
+| `site/` | **descriptive project website** (not a simulator): React + TS + Tailwind page (Vite) + Node/Express API; all text in `site/shared/content.ts`; API rules in `site/shared/api.ts` shared by Express and the Cloudflare Worker (`site/worker/`, `site/wrangler.jsonc`); CI `site.yml`, deploy `deploy-site.yml` (see `site/CLAUDE.md`, `docs/how-site-works.md`, D83, D84) |
 | `unreal/Wildfire/` | **standalone** UE 5.8 simulator (fresh C++ build of the spec: `WildfireSim` physics/env/bridge/tests, `Wildfire` view). Working copy lives in `Documents/Unreal Projects/Wildfire` — edit there, then `scripts/sync_unreal_project.py`; see `unreal/Wildfire/README.md` |
 | `unreal/WildfireSim/` | Unreal Engine 5.8 project + plugin `WildfireCore` — **demo/visualization only** (decision 2026-10-18, §16 D59). Its physics C++ in `.../Private/Core` is a copy of sim-v1, **frozen: never port Python changes there** (`tests/test_ue_core.py` skipped); view in `.../Private/View` (one visual class per kind of thing), looks as data in `Content/Visuals/objects.json` (`tests/test_ue_visuals.py`); see `unreal/README.md`, `docs/how-unreal-works.md` |
 | `src/ue_bridge/` | `UnrealWildfireEnv` (sim-v1 only: runs the frozen C++ core headless or in Unreal over TCP) + the TCP bridge that SIMV2 Phase 7 reuses to stream Python frames to Unreal; `setup.py` exports an episode |
@@ -109,13 +110,13 @@ core (`WfContract.h`) stay at v1; `scripts/check_contract_sync.py` compares them
 ## Claude tooling in this repo (use it — it saves tokens)
 - **Skills** (`.claude/skills/`, load on demand): `/session-ritual` `/env-dev` `/fire-physics` `/map-tiles`
   `/viewer-dev` `/experiment-run` `/contract-change` `/feature-branch` `/sanity-check` `/realism-audit`
-  `/physics-acceptance` `/sim-release`
+  `/physics-acceptance` `/sim-release` `/site-dev`
 - **Subagents** (`.claude/agents/`): `test-runner` (run tests, return only failures — use it instead of
   running pytest here) · `physics-reviewer` · `contract-guardian` · `module-explainer`
 - **Hooks** (`.claude/settings.json`): session context on start · guard blocks reading rasters/.npz/
   episodes/node_modules (use `scripts/inspect_artifact.py`), blocks test-set edits, asks before contract
   edits · ruff + contract-sync check after edits (silent when clean)
-- Nested `CLAUDE.md` files in `src/fire/`, `src/units/`, `src/env/`, `web/` load only when you work there.
+- Nested `CLAUDE.md` files in `src/fire/`, `src/units/`, `src/env/`, `web/`, `site/` load only when you work there.
 
 ## Code conventions
 - Python 3.11 (`uv`) · NumPy first (Numba only if a benchmark proves it's needed) · type hints ·

@@ -16,6 +16,7 @@ Read the one note you need; don't read everything.
 | [`../how-env-works.md`](../how-env-works.md) | `WildfireEnv` step loop, observation, masks, reward, threat map, recorder |
 | [`../how-eval-works.md`](../how-eval-works.md) | baselines 1–3, the evaluation harness (frozen sets, bootstrap CIs, paired differences), run folders, worker pools, benchmarks |
 | [`../how-viewer-works.md`](../how-viewer-works.md) | the 2.5D React Three Fiber viewer (with screenshots) |
+| [`../how-site-works.md`](../how-site-works.md) | the descriptive project website in `site/`: Express API + React/Tailwind page, where its text lives (`shared/content.ts`), design and accessibility rules, CI (D83) |
 | [`../how-ci-works.md`](../how-ci-works.md) | the GitHub Actions workflows: what each one checks, when it runs, what a red check means, how to run the same checks locally |
 | [`../how-unreal-works.md`](../how-unreal-works.md) | the Unreal Engine 5.8 project: sim-v1 C++ port of the physics (**frozen 2026-10-18, D59**), bridge to Python, parity tests (skipped), what Unreal shows and how each object is built (object catalog `unreal/WildfireSim/Content/Visuals/objects.json`, VisibleSim-style sim/look split) |
 | [`../../unreal/Wildfire/README.md`](../../unreal/Wildfire/README.md) | the **standalone** Unreal simulator (fresh C++ build of the spec, not a port): setup, how to run (viewer, tests, training server, evaluation), every switch, structure, verified numbers; changes in its `CHANGELOG.md`, choices in its `docs/DECISIONS.md` |

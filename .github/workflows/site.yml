@@ -1,0 +1,86 @@
+# Project site (site/): the descriptive website about the project, a React + Tailwind page served by an Express server.
+# Runs only when site/ or this file changes, on every PR into main and every push to main.
+#
+# What a red check means (run the same step locally in site/):
+#   "Type check"   → `npm run typecheck` fails: a TypeScript error in the page (client/, shared/) or the server
+#   "API tests"    → `npm test` fails: an endpoint answers differently, or shared/content.ts lost consistency
+#                    (e.g. a results row with a missing cell)
+#   "Build"        → `npm run build` fails: Vite could not bundle the page, or tsc could not compile the server
+#   "Smoke test"   → the BUILT server (`npm start`) did not answer /api/health, /api/content or / within 30 s
+#   "Cloudflare bundle" → `npm run cf:check` fails: wrangler.jsonc is invalid or the Worker (worker/index.ts) does not
+#                    bundle. A dry run: no Cloudflare account or secret needed, nothing is deployed
+#                    (deploying is .github/workflows/deploy-site.yml)
+#
+# Artifact `site-build`: the built site (build/ + package files). To run it: unzip, `npm ci --omit=dev`, `npm start`.
+name: Site
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/site.yml"]
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/site.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    name: Build + test the project site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      # `npm ci` installs exactly site/package-lock.json and fails if it disagrees with package.json.
+      - name: Install dependencies
+        run: npm ci --no-fund
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: API tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      # Start the production server the way a host would, then call it like a browser.
+      - name: Smoke test
+        run: |
+          PORT=4310 npm start &
+          for _ in $(seq 1 30); do
+            curl -fsS http://localhost:4310/api/health && break
+            sleep 1
+          done
+          curl -fsS http://localhost:4310/api/health | grep -q '"status":"ok"'
+          curl -fsS http://localhost:4310/api/content | grep -q '"title"'
+          curl -fsS http://localhost:4310/ | grep -q '<div id="root">'
+          echo "Site server answers on /api/health, /api/content and /"
+
+      - name: Cloudflare bundle
+        run: npm run cf:check
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site-build
+          path: |
+            site/build
+            site/package.json
+            site/package-lock.json
+          retention-days: 14

@@ -10,6 +10,8 @@
 
 ## 0. One-paragraph story (keep this updated)
 > We trained an RL commander to dispatch helicopters and engine crews against simulated wildfires on real Lebanese terrain.
+> The task is **initial attack**: keep a new fire inside its first few kilometres; a fire that reaches the edge of the
+> simulated window has **escaped** and the episode ends with a penalty.
 > The fire model is Rothermel's surface-fire equations on a 30 m grid, validated against published spread rates. The agent is compared
 > with rule-based dispatch baselines on held-out regions of Lebanon. *(Results sentence: to write after training.)*
 
@@ -27,11 +29,11 @@
 ## 3. Problem formulation (MDP) · ✅
 | Element | Our choice | Where |
 |---|---|---|
-| State / observation | 14 × 128 × 128 map channels + 85-float status vector (v1) | PROJECT.md §5.5 |
+| State / observation | 14 × W/2 × W/2 map channels (W × W window of 30 m cells pooled 2 × 2: 64² at W 128, 96² at W 192) + 85-float status vector (contract v2) | PROJECT.md §5.5 |
 | Action | MultiDiscrete: per unit (sector 0–63, mode), invalid actions masked | §5.6 |
-| Reward | `r = −(value burned + 5000·crews caught + 1·heli-min − 500·fire out) / 1000` | §5.6, `configs/reward.yaml` |
+| Reward | `r = −(value burned + 5000·crews caught + 1·heli-min − 500·fire out + 10000·escaped) / 1000` (C_escape placeholder) | §5.6, `configs/reward.yaml` |
 | γ, horizon | 0.99 · 72 decisions (6 h), 5 sim-min per decision | §5.1 |
-| Termination vs truncation | fire out → terminated; 6 h → **truncated** (PPO bootstraps) | test `TimeLimit.truncated` |
+| Termination vs truncation | fire out or **escaped** (a burning window-border cell) → terminated; 6 h → **truncated** (PPO bootstraps) | tests `TimeLimit.truncated`, `test_fire_on_the_window_border_escapes` |
 | Why model-free | the simulator *is* a model, but too large to write as P(s′\|s,a); DP only on an **abstract** MDP | §6 |
 | Hierarchy | scripted units = temporally extended actions (options); only the commander learns | §6 |
 - Say clearly: **MDP in v1** (full view); **POMDP** once drones / partial view are on.
@@ -64,6 +66,8 @@ refill, auto-retreat, routed driving), alarm 10–20 min + turnout 5–10 min, b
 **4.5 Speed:** sim-v1: fire 1,120 steps/s · env 96 decisions/s · 10 workers 415 decisions/s (2026-10-15, i7-13650HX).
 Now (16 directions, 2026-10-22): fire 1,044 · env 73.6 · 10-worker pool 279 (÷ slowest) / 342 (busy) · **real PPO training
 73.5 decisions/s incl. learning** (RTX 4050; 2 M decisions ≈ 7.6 h; `docs/audit/simv2/phaseS.md`).
+Phase 2 (contract v2, escape on): W 128 / obs 64: env 69.0 · **PPO training 136.3 decisions/s** (2 M ≈ 4.1 h; compact
+observations, 4 learner threads, 14 workers, n_steps 512) · W 192 / obs 96: env 41.8 · PPO 74.9 (`phase2.md`).
 
 ## 5. Methods · ⬜
 - 5.1 Abstract sector MDP + value iteration (exact optimum on the abstraction) · ⬜
@@ -86,7 +90,9 @@ Now (16 directions, 2026-10-22): fire 1,044 · env 73.6 · 10-worker pool 279 (�
 | Nearest-flames vs do-nothing (validation, paired value lost) | −1,369 [−2,114, −750]; better in 97 % | `57cf1d0`, progress report 2 |
 | Random vs do-nothing | not different (CI includes 0) | same |
 | Difficulty profile (val, do-nothing → nearest) | fires out 0 % → 42 %; 43 % / 37 % reach the window edge in 6 h; decisions change the outcome in ~65 % of scenarios | realism report A3 |
-| RL vs baselines | ⬜ | |
+| Baselines with the escape rule (val, W 128) | escape 53 / 52 / 47 % (do-nothing / random / nearest); nearest − do-nothing: escape −7 pts [−17, +2], value lost −512 [−1,211, −78]; W 192: 40 / 40 / 33 % | `experiments/20261022-1327_eval_val_cells{128,192}`, `phase2.md` |
+| Edge reach by window (val do-nothing / nearest, 6 h, before the escape rule) | 128: 53/42 % · 160: 42/40 % · 192: 40/33 % · 256: 35/32 % | `experiments/20261022-1115_diag_window_phase2_sweep` |
+| RL vs baselines | ⬜ (100k smoke run = do-nothing, as expected) | |
 - Figures to make: ⬜ learning curves · ⬜ bar chart with CIs per method · ⬜ per-region results · ⬜ example replay frames (viewer screenshots) · ⬜ VI vs Q-learning convergence.
 
 ## 8. Sensitivity & ablations · 🟡
@@ -105,6 +111,10 @@ Now (16 directions, 2026-10-22): fire 1,044 · env 73.6 · 10-worker pool 279 (�
 - 43 % of do-nothing fires reach the 3.84 km window edge within 6 h → the window is small for the worst fires (B5).
 - Trucks drive cross-country (no road network) and the station is close to the ignition → crews may be flattered (B4).
 - 2 test regions only; 6 h horizon.
+- L6 initial attack only: a fire reaching the window border has escaped and the episode ends; what it burns afterwards is
+  only the escape penalty (placeholder, calibrated in Phase 5). Wind-driven runners (7–12 m/s, dry) leave any window
+  ≤ 7.7 km within 6 h: 53 % of validation do-nothing fires escape a 3.84 km window, 40 % a 5.76 km one, 35 % a 7.68 km one.
+  We report escape rate + value lost inside the window, never "total area burned".
 - Training compute: 73.5 decisions/s on one laptop → 2 M decisions ≈ 7.6 h, so few configurations × seeds fit before
   the deadline (Phase S, 2026-10-22).
 - The standalone Unreal simulator (`unreal/Wildfire`) is not validated; none of its numbers are used.
@@ -128,6 +138,9 @@ Now (16 directions, 2026-10-22): fire 1,044 · env 73.6 · 10-worker pool 279 (�
 | A second, untested C++ simulator appeared | repo audit 2026-10-17 | restricted to viewing/demos | write down which simulator may produce results |
 | "Refilling" shown while refuelling | realism audit A4 | contract v2 status (planned) | status names are part of the observation |
 | Unreal scene washed to white | first UE build | manual exposure + linear vertex colours | rendering defaults are not physics |
+| A bigger window could not stop fires reaching the edge | edge-reach sweep 128–256 cells (Phase 2) | define the task as initial attack: border = escape (terminated + penalty) | measure the rule before trusting it; a 20 % target was not reachable |
+| A tile came out flat at 0 m | rebuilt tile compared with the old one | builder now refuses a failed DEM download | silent fallbacks ("no data = sea") hide failures |
+| Training at 192² was half the speed | interleaved 20k PPO runs at both sizes | stayed at 128² (pooled to 64²) by a speed rule | decide by a rule written before the measurement |
 | Benchmarks promised 282–342 dec/s, PPO trained at 73.5 | PPO smoke test + timing breakdown | (open: PPO-side speed work, phaseS.md §5) | measure the loop you will actually run: lock-step workers, pipes, forward pass and update all cost time |
 
 ## 11. Tools & process (short paragraph) · ✅
@@ -156,6 +169,9 @@ Unreal Engine 5.8 used as a 3D window only: Python is the only simulator (decisi
 | Why is the fire so narrow in strong wind? | It was (8 neighbours: ≈ 3× too narrow). With 16 directions shapes match Anderson within ±25 % up to L/B ≈ 3; only very elongated fires (L/B > 4, e.g. grass at 10 m/s) stay too narrow, because the grid can't spread closer than 26.6° to the head. Measured, tested (strict xfail) and stated as a limitation (D68). |
 | Is the agent just memorizing maps? | Train / validation / test are different regions, ≥ 3 km apart, plus per-episode map variation. |
 | Why is training so slow if the env passes its speed budget? | A single env does 74 decisions/s and a pool of 10 does 279–342, but PPO with 10 `SubprocVecEnv` workers does 73.5: the workers step in lock-step (each step waits for the biggest fire), 10 observations of 917 KB cross process pipes every step, and the policy forward pass and the update don't overlap with stepping. Measured: per 2,560 decisions 17 s env, 11 s forward, 9 s update (phaseS.md §2.3). |
+| Why does the episode end when the fire reaches the edge? | The task is initial attack. Cells outside the window are not simulated, so without a rule those losses would be free and the agent could learn to push fires out. Reaching the border = escape: the episode ends (terminated) with a penalty standing for the losses that follow. Escape rate is a main metric. |
+| Why a 3.84 km window and not bigger? | Measured: 192 cells cut the escape rate from 53 % to 40 % but halved training speed (136 → 75 decisions/s); even 256 cells left 35 % escaping. We fixed a rule beforehand (192 only if ≥ 100 decisions/s) and followed it. |
+| Why does the agent see 64 × 64 if the fire runs on 128 × 128? | 2 × 2 pooling (60 m pixels) halves the network input; burning cells are max-pooled so a single burning cell stays visible; the units still act on the full 30 m grid. |
 | What if RL doesn't beat the rules? | We report it honestly with CIs. Strong rules are a real benchmark (the firebreak literature shows ~1.6 % gains). |
 
 ## Claims we must NOT make

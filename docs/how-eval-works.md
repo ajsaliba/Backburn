@@ -63,7 +63,7 @@ uv run python -m src.eval.run_set --set test --final --policies ...             
 ```
 - **`load_set(name)`** reads the scenario list.
 - **`run_one(env, policy, spec)`** resets with `seed=spec["sim_seed"]` and the spec, plays to the end, and
-  returns one metric row: `episode_return, value_lost, burned_ha, fire_out, minutes, water_used_L,
+  returns one metric row: `episode_return, value_lost, burned_ha, escaped, fire_out, minutes, water_used_L,
   flight_min, crews_caught, burning_at_cutoff_ha, value_at_risk_at_cutoff`. The policy's own RNG is also seeded
   with `sim_seed`, so even the random baseline gives the same numbers on every run.
 - **`evaluate()`** builds one env per tile split (the env replays a spec only in its tile's split), runs every
@@ -83,7 +83,12 @@ uv run python -m src.eval.run_set --set test --final --policies ...             
 ### Equations
 Episode return (frozen reward, `configs/reward.yaml`, value units / V_norm, dimensionless):
 
-    G = Σ_t r_t,   r_t = −(Σ value(newly burned) + C_crew·crews_caught + c_fly·flight_min − B_out·fire_out) / V_norm
+    G = Σ_t r_t,   r_t = −(Σ value(newly burned) + C_crew·crews_caught + c_fly·flight_min − B_out·fire_out + C_escape·escaped) / V_norm
+
+**Escape rate** (contract v2) is a main metric: share of episodes in which the fire reached the window border (initial
+attack failed). `summary.csv` reports it per group and `paired.csv` gives `escaped` differences against the reference.
+Phase 2 baselines (val, W 128): escape 53 / 52 / 47 % for do-nothing / random / nearest; nearest − do-nothing
+−7 points [−17, +2], value lost −512 [−1,211, −78] (`experiments/20261022-1327_eval_val_cells128`; W 192: 40 / 40 / 33 %).
 
 with V_norm = 1,000, C_crew = 5,000, c_fly = 1 per heli-minute, B_out = 500. The harness sums r without γ:
 the report shows real losses, γ = 0.99 only matters for learning.
@@ -177,6 +182,10 @@ They measure the simulator and change nothing in it. Full report: [`audit/2026-1
 | `scripts/benchmark.py` | fire-only steps/s; full env with nearest on the 60 val scenarios; 10-process pool | 1,120 steps/s · 95.9 dec/s · 415.5 dec/s (sim-v1 tag) | ≥ 1,000 · ≥ 50 · ≥ 300 |
 | `scripts/benchmark.py` (2026-10-22, 16 directions) | same; 10 workers printed two ways: ÷ slowest worker and Σ per busy worker | 1,044 · 61.6 · 278.8 / 341.7 | ≥ 1,000 · ≥ 50 · ≥ 300 |
 | `scripts/ppo_smoke.py` (Phase S, 2026-10-22) | MaskablePPO + `GridVecExtractor` CNN (1.43 M params), 10 `SubprocVecEnv`, GPU; masks, checkpoint, val eval | **73.5 dec/s incl. learning**, 1.5 GB GPU, 0 masked actions | ≥ 300 ❌ |
+| `scripts/diag_window.py` (Phase 2) | edge reach per window size (val, do-nothing + nearest) | W 128/160/192/256: 53/42/40/35 % do-nothing | ≤ 20 % (not met) |
+| `scripts/profile_env.py` (Phase 2) | ms per decision per env part, one process | 14.2 ms (W 128) · 24.5 ms (W 192) | – |
+| `scripts/benchmark.py --window` (Phase 2) | as above, per window | W 128: 1,017 · 69.0 · 264.9 / 379.5 · W 192: 1,052 · 41.8 · 143.8 / 195.1 | – |
+| `scripts/ppo_smoke.py` Phase 2 settings | compact obs, 4 threads, 14 workers, n_steps 512 | **W 128 / obs 64: 136.3 dec/s** (100k run 130.7) · W 192 / obs 96: 74.9 | ≥ 300 (team: measured here) |
 | `scripts/ppo_throughput_check.py` (older) | MaskablePPO, default `MultiInputPolicy`, 10 `SubprocVecEnv`, GPU, time budget | 98.2 dec/s incl. learning, 927 MiB GPU, 29.4 M params | (≥ 300 is the env target) |
 | `scripts/ros_stats.py` | head ROS per cell at reset, share at the 120 m/min cap, sub-steps used (300 training scenarios) | cell p90 29 m/min · 0.41 % capped · 27 % of steps at 4 sub-steps · crown in 28 % | – |
 

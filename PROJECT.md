@@ -82,11 +82,11 @@ We build a simulated wildfire on a real Lebanese terrain map and train an RL **c
 
 ### 5.1 Space & time
 
-| Item | v1 value | Notes |
+| Item | Value (contract v2, 2026-10-22) | Notes |
 |---|---|---|
 | **Cell** | 30 m × 30 m (900 m²) | ≈ ⅛ of a football field. Physics stores **averages**; the viewer draws real trees (§9) |
-| **Map** | 128 × 128 cells ≈ 3.8 × 3.8 km **window centered on the fire**, cut from a larger region | 64×64 for early tests. Bigger region = move/tile the window, so the model never depends on region size |
-| **Sector** | 16 × 16 cells = 480 m × 480 m | Used **only for commands**. 8 × 8 = 64 sectors |
+| **Map** | W × W cells **window centered on the fire**, cut from a larger region; W = `scenario.window.cells` = 128 (3.84 km) or 192 (5.76 km), chosen by measurement (Phase 2, D75). The agent sees it pooled 2 × 2 (§5.5) | 64×64 for early tests. Bigger region = move/tile the window, so the model never depends on region size |
+| **Sector** | W/8 × W/8 cells (16 = 480 m at W 128; 24 = 720 m at W 192) | Used **only for commands**. 8 × 8 = 64 sectors |
 | **Physics step** | 1 sim-minute | Fire spreads, units move |
 | **Decision step** | every 5 sim-minutes | Commander acts |
 | **Episode** | ≤ 6 h sim time (72 decisions) | "Initial attack" scope |
@@ -160,7 +160,7 @@ The commander gives each unit a **sector + mode**. The unit's script then reads 
 
 ### 5.5 Observation: what the commander sees
 
-**Map tensor**: `float32[C=14, 128, 128]`
+**Map tensor**: `float32[C=14, W/2, W/2]` (contract v2: the W × W physics window pooled in 2 × 2 blocks of 60 m: 64 × 64 at W 128, 96 × 96 at W 192). Burning, wet, threat and the unit-position channels take the block **max** (one burning cell stays visible), the others the block **mean** (`contract.MAX_POOLED_CHANNELS`). Units still act on the full 30 m window.
 | # | Channel | # | Channel |
 |---|---|---|---|
 | 0 | burning | 7 | slope |
@@ -189,7 +189,7 @@ The commander gives each unit a **sector + mode**. The unit's script then reads 
 - Impossible actions (e.g. `DROP` at night) are **masked** (`MaskablePPO` from `sb3-contrib`).
 
 **`env.step(action)` returns:** `obs, reward, terminated, truncated, info`
-- `info`: `burned_ha`, `value_lost`, `water_used_L`, `flight_min`, `crew_min`, `fire_out` (bool), per-unit status
+- `info`: `burned_ha`, `value_lost`, `water_used_L`, `flight_min`, `crew_min`, `fire_out` (bool), `escaped` (bool, contract v2), per-unit status
 
 **Reward per decision step.** Terms frozen in contract v1; numbers ✅ **decided 2026-10-14**, stored in `configs/reward.yaml`.
 
@@ -199,6 +199,7 @@ loss_t = Σ value(cells newly burned)            # village 100 · cedar 50 · fa
        + C_crew · (crews caught by fire)         # C_crew = 5,000 (= 50 village cells: people first, a crew is never worth trading)
        + c_fly  · (helicopter flight minutes)    # c_fly = 1 per heli-minute (≈ 1 forest cell; stops pointless flying, never stops a useful drop)
        − B_out  · (fire out before time limit)   # B_out = 500 (= 5 village cells: a clear bonus for finishing the job)
+       + C_escape · (fire escaped the window)    # contract v2: C_escape = 10,000 (🔴 placeholder, Phase 5 calibrates)
 r_t = − loss_t / V_norm                          # V_norm = 1,000
 γ = 0.99 per decision step (≈ 8 h horizon)
 ```
@@ -207,7 +208,9 @@ Why: with the first draft (`V_norm` undefined, then set to 10 in code), a do-not
 **Time limit = truncation, not termination.** When the 6 h limit hits with fire still burning, `step` must return `truncated=True, terminated=False`. Stable-Baselines3 then bootstraps from the critic's value, so the agent still "feels" the losses the fire will cause after the cutoff. Returning `terminated=True` there would teach it that unfinished fires are free. `terminated=True` only when no cell is burning.
 **Never reward activity** (drops made, lines cut). The agent would farm it. Reward **outcomes** only.
 
-**Episode ends:** `terminated` = no burning cells · `truncated` = 6 h limit.
+**Episode ends:** `terminated` = no burning cells, **or the fire escaped** · `truncated` = 6 h limit.
+
+**Escape (contract v2, team 2026-10-22, D74).** The task is **initial attack**: keep a new fire inside its first few km. When any cell on the window border is BURNING, the fire has escaped initial attack: `terminated=True`, the reward adds −C_escape/V_norm (it stands for everything the fire will still burn outside the window, which the simulation no longer sees; without it those losses would be free and an agent could learn to push fires out), no fire-out bonus, `info["escaped"] = True` and an `escape` event in the episode file. The escape rate is a main evaluation metric (§7). Extra fires start ≥ 20 cells from the border (`ignition.border_margin_cells`).
 
 ### 5.7 Scenario sampling (per episode)
 
@@ -292,6 +295,7 @@ Why: with the first draft (`V_norm` undefined, then set to 10 in code), a do-not
 | **L2: grid anisotropy** | A grid turns a no-wind circle into a polygon. With the 16 spread directions of sim-v2 (S2, 2026-10-18) it is a 16-gon of area 0.972 of the circle and every direction spreads at ≥ 0.95 of its ellipse rate (with sim-v1's 8 neighbours: an octagon, 0.90, fronts up to 7.6 % slow at 22.5°); the per-cell ROS noise smooths the rest. ROS is taken at the **target** cell only, so at fuel edges (grass → forest) the slowdown starts half a cell early (exact: d/2 · (1/ROS_src + 1/ROS_tgt)); not changed (REVIEW_ROUND2 claims 1–2) |
 | **L3: very elongated fires too narrow** | Wind-driven fires with an Anderson (1983) L/B above ~4 come out too narrow: their widest point is less than 26.6° off the head, the smallest angle the 16-direction grid can spread at. Measured (`scripts/diag_fire_direction.py`): L/B within ±25 % up to ≈ 3; FM1 at 10 m/s 1.71×, FM4 at 5 m/s 1.28×, FM4 at 10 m/s 2.63× too elongated (was 3× too narrow with 8 neighbours). **Accepted as a stated limitation** (team 2026-10-21, D68): more directions or a lattice correction would cost 1–2 days and slow the simulator, before a deadline that needs training time. 3 strict-xfail tests keep it visible |
 | **L5: slow fronts abandoned (smoulder rule)** | A burning cell keeps spreading at most its flaming time + 120 min (D67). Fronts slower than that are dropped: backing fire in dry timber against ≥ 2 m/s wind and calm village-to-village creep stop, where real fires can creep on for hours. Accepted by the team 2026-10-22: these fronts move a few metres per hour, so the loss in burned area is small (validation burned ha −4 % for all changes of D67), and the rule removes the 6-hour "flame rings" around villages. Measured and tested; stated in the report |
+| **L6: initial attack only; fires escape the window** | The window is 3.84 km (W 128) or 5.76 km (W 192). Wind-driven runners (7–12 m/s, dry) leave any window ≤ 7.7 km within 6 h: edge reach 53 / 40 / 35 % of validation do-nothing fires at W 128 / 192 / 256 (Phase 2). We frame the task as initial attack: reaching the border = **escaped** (episode ends, C_escape). What an escaped fire burns afterwards is represented only by C_escape (placeholder, Phase 5); results are reported as escape rate + value lost inside the window |
 | **Compute** | Assume **no LAU GPU**: CPU (14 cores) + RTX 4050 laptops, Colab backup. Code runs on any CUDA GPU if LAU grants access |
 | **Risk: schedule** | 6 build weeks. Week-4 checkpoint cuts Should items if PPO isn't beating baselines |
 | **Risk: RL vs rules** | RL may beat strong rules by only a little (firebreak paper: ~1.6%). Report honestly |
@@ -369,7 +373,7 @@ Training itself runs from the **command line**: `python -m src.agents.train --co
   ]
 }
 ```
-Positions in **meters** from the map's top-left corner. Cell index = `row * 128 + col`.
+Positions in **meters** from the map's top-left corner. Cell index = `row * W + col` (W = the map's `size`; v1: 128). Contract v2 adds the event type `escape`.
 
 ---
 
@@ -466,8 +470,8 @@ Wildfire-Multi-Agent/          ← GitHub repo
 - [x] Helicopter refill cycle time = 2 × distance / speed + fill time (+ 0.5 min drop) — `test_helicopter_refill_cycle_time`
 - [x] Same seed → identical episode — `test_same_seed_gives_identical_fire`, `test_same_seed_gives_identical_episode`
 - [x] Speed, fire only: ≥ 1,000 physics steps/s on 128×128 — measured 1,002–1,071 (16 directions, mean 1,044; `scripts/benchmark.py`, 2026-10-22, i7-13650HX, on AC power — on battery it drops ~3×)
-- [x] Speed, full env (single process): ≥ **50 decisions/s** — measured 70.5–75.6 (mean 73.6, 2026-10-22, after the float32 ROS change). **This is the only per-env budget**; any other number in the repo is superseded.
-- [ ] Speed, training throughput: ≥ **300 decisions/s aggregate** with ~10 workers on the i7-13650HX (→ 2 M decisions ≈ 2 h). **Real training (PPO smoke test, Phase S, 2026-10-22, RTX 4050, `scripts/ppo_smoke.py`): 73.5 decisions/s incl. learning → 2 M decisions ≈ 7.6 h ❌.** Breakdown per 2,560 decisions: env stepping through `SubprocVecEnv` ~17 s (153 dec/s alone), policy forward ~11 s, PPO update ~9 s (`docs/audit/simv2/phaseS.md` §2.3). The process-pool `benchmark.py` is the env's ceiling only: same day 278.8 (÷ slowest worker) / 341.7 (busy workers) — both numbers printed since 2026-10-22 (team).
+- [x] Speed, full env (single process): ≥ **50 decisions/s** — measured 70.5–75.6 (mean 73.6, 2026-10-22, after the float32 ROS change); Phase 2 (one run each, escape rule on): **W 128: 69.0 ✅ · W 192: 41.8 ❌**. **This is the only per-env budget**; any other number in the repo is superseded.
+- [ ] Speed, training throughput: ≥ **300 decisions/s aggregate**, **measured with the PPO smoke test since 2026-10-22 (team)** (`scripts/ppo_smoke.py`, incl. learning; target for now ≥ 150, pass ≥ 73.5). Phase 2 (2026-10-22, i7-13650HX + RTX 4050, compact obs, 4 learner threads, 14 workers, n_steps 512, interleaved runs): **W 128 / obs 64: 136.3 dec/s (2 M ≈ 4.1 h) ✅ pass, ❌ target · W 192 / obs 96: 74.9 dec/s (2 M ≈ 7.4 h)**. Phase S (W 128, obs 128², defaults): 73.5. The process-pool `benchmark.py` is the env ceiling only: W 128 264.9 / 379.5, W 192 143.8 / 195.1 (slowest / busy worker).
 
 ---
 
@@ -475,6 +479,13 @@ Wildfire-Multi-Agent/          ← GitHub repo
 
 | Date | Decision | Why | Status |
 |---|---|---|---|
+| 2026-10-22 | **Phase S accepted; Phase 2 framing (team).** Speed tuning moves into Phase 2; no Numba yet; D71 stays proposed; the §15 ≥ 300 target is measured with the PPO smoke test from now on. Phase 2 goal: bigger area, same or better training speed | Phase S showed real training at 73.5 dec/s; the pool benchmark does not predict it | ✅ team 2026-10-22 |
+| 2026-10-22 | **Contract v2: window, pooling, sectors (D72).** `CONTRACT_VERSION = 2`. Physics window W × W cells of 30 m from config (`scenario.window.cells`, multiple of 16); agent grid = W/2 × W/2 (2 × 2 pooling; burning/wet/threat/positions max, others mean); 8 × 8 sectors of W/8 cells; units act on the full window; `GridVecExtractor` adapts (64 or 96). Frozen mirrors stay at v1: `web/src/contract.ts` (web viewer frozen) and `WfContract.h` (sim-v1 core); `check_contract_sync.py` compares them against the v1 values | bigger area without a bigger network input; one v2 bump for Phases 2 + 4 | ✅ team (contract v2); mirrors at v1: proposed |
+| 2026-10-22 | **Escape ends the episode (D74).** A BURNING window-border cell = escaped initial attack → `terminated`, reward term `escape` = −C_escape/V_norm (`reward.yaml escape_penalty: 10000`, 🔴 placeholder ≈ the extra loss measured between a 128 and a 256 window), `info["escaped"]`, `escape` event, escape rate a main eval metric; no fire-out bonus on escape. Part of contract v2. Baselines re-measured (W 128: escape 53 / 52 / 47 % do-nothing / random / nearest) | without it, losses outside the window are free (agent could push fires out); the task is initial attack | ✅ team 2026-10-22 (rule) · C_escape value: proposed, Phase 5 |
+| 2026-10-22 | **v1 sets and recordings on bigger tiles/windows (D73).** The 3 val-set tiles rebuilt at 384² around the same centres (inner 256² = old tile up to resampling: elevation 0.2–0.3 m, 0.25 % land-cover cells); a v1 spec replays in the same place of the map with a W frame (window centre +64, ignitions/station +(W−128)/2); recordings replay from their header (`scenario_from_record`), not by re-sampling. Tile builder stops on a failed DEM download (it built Bentael as a flat 0 m tile) | measure windows up to 256 on the frozen val set without editing it | proposed |
+| 2026-10-22 | **Window size by measurement (D75): open.** Edge reach (val do-nothing / nearest, 6 h): W 128 53/42 %, 160 42/40 %, 192 40/33 %, 256 35/32 % — no window ≤ 256 meets the brief's ≤ 20 %. Team rule: pick 192/96 if its training speed ≥ 100 dec/s, else 128/64. Measured 192/96 = 74.9 dec/s (Numba fire + crews est. 89–99), 128/64 = 136.3 → **128/64 by the rule**; `window.cells` stays 128 until the team confirms | speed vs area trade-off measured, `docs/audit/simv2/phase2.md` | open (team) |
+| 2026-10-22 | **Second fires keep a border margin (D76).** `ignition.border_margin_cells: 20` (600 m, 🔴) in the training sampler and `make_scenario_set.py` | with the escape rule a fire started on the border escapes at once (val v1: `val_akkar_01_04`, 1 cell from the border, minute 9) | proposed |
+| 2026-10-22 | **Training speed settings (D77).** `ppo_smoke.py` switches: compact observations (uint8 binary + float16 channels through the pipes and in the rollout buffer, `src/agents/compact_obs.py`; env unchanged), 4 learner torch threads, 14 workers, n_steps 512. Float32 at 14 × 512 (or 10 × 1024) at 96² does not fit in memory (3.45 / 4.92 GB) | 128/64: 136 dec/s vs Phase S 73.5 | proposed |
 | 2026-10-22 | **PPO smoke-test setup (D71), proposed.** `scripts/ppo_smoke.py`: MaskablePPO, 10 `SubprocVecEnv` workers on the train split, ~100k decisions, seed 0. Network `src/agents/features.py` `GridVecExtractor`: 4 convs (14→32 k5 s2 → 64 → 64 → 64, 128→8×8 = one value per sector) → linear 256, vec → linear 64; heads pi/vf [256]; 1.43 M params. n_steps 256, batch 512, 4 epochs, lr 3e-4, γ 0.99, GAE 0.95, entropy 0.01, clip 0.2 (SB3 defaults except n_steps/batch). `evaluate(..., extra_policies=)` lets a trained model run on the val set next to the baselines | checks the training pipeline end to end (masks, logging, checkpoints, val eval, speed) before the learning brief; NOT a result, the real network/hyperparameters come with the learning brief | proposed |
 | 2026-10-21 | **Training scenarios match the validation mix (D69).** `ignition.second_fire_prob: 0.32` (second fire starts 0/10/20 min later), `wind.shift: enabled, prob 0.18, speed_sigma_mps 2.0` (same recipe as `make_scenario_set.py`), `start_hour: day_hours [7, 16], day_prob 0.333` (53 % of starts outside 06–18; val 52 %). Replaces the 2026-10-15 day weighting (0.75 in 08–18). The second-fire and shift draws use their own generator (`default_rng([variation_seed, 5])`), so all other draws are unchanged; `phase0_lean` pins the recorded mix. Frozen sets untouched | Training was 1 fire, no shift, 21 % night while validation is 32 % two-fire, 18 % shift, 52 % night: the val score measured a mix the agent never practised | ✅ team 2026-10-21 |
 | 2026-10-21 | **Long-range spotting from crown cells (D70).** `spotting.crown_max_cells: 20`: embers from a crown-fire cell land 2–20 cells (60–600 m) downwind; surface cells keep 2–5 (60–150 m). Same ember probability and number of random draws. 🔴 order of magnitude from crown-fire spotting reports (hundreds of m to > 1 km in extreme Mediterranean pine runs); 20 is ours | 150 m was far below what crown runs throw; long-range spotting is how real fires jump lines and escape | ✅ team 2026-10-21 |

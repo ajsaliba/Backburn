@@ -1,0 +1,76 @@
+[
+ {
+  "window": 128,
+  "policy": "nearest",
+  "scenarios": 20,
+  "decisions": 761,
+  "episodes_escaped": 5,
+  "wall_s": 17.6,
+  "ms_per_decision_total": 23.12,
+  "ms_per_decision": {
+   "crews (incl. routing)": 3.417,
+   "threat map": 2.96,
+   "fire spread step": 2.953,
+   "ROS rebuild": 2.111,
+   "  of which crew routing": 2.012,
+   "observation grid (build + pool)": 1.089,
+   "reset (per episode)": 0.989,
+   "rest of env.step (masks, bookkeeping, events)": 0.394,
+   "policy (baseline)": 0.132,
+   "helicopters": 0.106,
+   "status vector": 0.063,
+   "drones": 0.021
+  },
+  "share_of_wall": {
+   "crews (incl. routing)": 0.148,
+   "threat map": 0.128,
+   "fire spread step": 0.128,
+   "ROS rebuild": 0.091,
+   "  of which crew routing": 0.087,
+   "observation grid (build + pool)": 0.047,
+   "reset (per episode)": 0.043,
+   "rest of env.step (masks, bookkeeping, events)": 0.017,
+   "policy (baseline)": 0.006,
+   "helicopters": 0.005,
+   "status vector": 0.003,
+   "drones": 0.001
+  }
+ },
+ {
+  "window": 192,
+  "policy": "nearest",
+  "scenarios": 20,
+  "decisions": 860,
+  "episodes_escaped": 2,
+  "wall_s": 27.6,
+  "ms_per_decision_total": 32.15,
+  "ms_per_decision": {
+   "threat map": 6.203,
+   "crews (incl. routing)": 5.763,
+   "ROS rebuild": 4.441,
+   "  of which crew routing": 4.432,
+   "fire spread step": 3.252,
+   "observation grid (build + pool)": 2.281,
+   "reset (per episode)": 1.986,
+   "rest of env.step (masks, bookkeeping, events)": 0.263,
+   "policy (baseline)": 0.148,
+   "helicopters": 0.115,
+   "status vector": 0.063,
+   "drones": 0.034
+  },
+  "share_of_wall": {
+   "threat map": 0.193,
+   "crews (incl. routing)": 0.179,
+   "ROS rebuild": 0.138,
+   "  of which crew routing": 0.138,
+   "fire spread step": 0.101,
+   "observation grid (build + pool)": 0.071,
+   "reset (per episode)": 0.062,
+   "rest of env.step (masks, bookkeeping, events)": 0.008,
+   "policy (baseline)": 0.005,
+   "helicopters": 0.004,
+   "status vector": 0.002,
+   "drones": 0.001
+  }
+ }
+]

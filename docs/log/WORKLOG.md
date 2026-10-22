@@ -198,3 +198,21 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
   `scripts/figure_phase1b.py` (X from config) regenerated phase1b_final_* with hash 9732ab8839b3 (numbers unchanged);
   L5 in §8.1/D67/REPORT_NOTES; `docs/audit/simv2/phaseS.md`; docs pass (stale speed numbers in README, ARCHITECTURE,
   how-env-works, how-eval-works fixed).
+- 2026-10-22 · Charbel · Decision · Phase S accepted; speed tuning moves into Phase 2, no Numba yet; D71 stays proposed; §15
+  300 target measured with the PPO smoke test. Phase 2 on `feat/simv2-phase2`.
+- 2026-10-22 · Claude · Work · Window sweep (`scripts/diag_window.py`, val, W 128/160/192/256): edge reach do-nothing
+  53/42/40/35 %, nearest 42/40/33/32 % — no window ≤ 256 meets ≤ 20 %. Val tiles rebuilt at 384².
+- 2026-10-22 · Claude · Fix · Tile builder built Bentael flat at 0 m after a failed DEM download ("no data = sea"); now raises.
+- 2026-10-22 · Charbel · Decision · Window + obs size become config (128→64, 192→96), pick by training speed (192 only if
+  ≥ 100 dec/s). Escape rule: burning border cell → terminated + C_escape, escape rate main metric, contract v2.
+- 2026-10-22 · Claude · Work · `f657455` contract v2 (window, 2×2 pooling, sectors W/8, escape, v1 mirrors frozen);
+  `51b413d` speed switches + compact obs; `9f1c6a9` profile_env; `477848a` border margin + figures + runs;
+  benchmark --window. Tests 202 (186/13/3).
+- 2026-10-22 · Claude · Work · Speed runs W 192 (one change at a time, ~20k decisions): base 59.8, compact 50.5, 1/2/4 threads
+  45.6/62.6/71.5, 12/14 workers 74.5/75.5, n_steps 512 69.3, n_steps 1024 out of memory; repeats drift −15–25 %; combo
+  float32 out of memory, combo compact 73.4. Interleaved: **128/64 138.3/134.2, 192/96 73.8/76.0 dec/s**.
+- 2026-10-22 · Claude · Learned · Env per decision 14.2 ms (128) / 24.5 ms (192); training is env-bound. Numba on fire +
+  crews est. 128 → 165–186, 192 → 89–99 dec/s; the threat map (SciPy) is the biggest part at 192.
+- 2026-10-22 · Claude · Work · Baselines with escape (val): W 128 escape 53/52/47 %, W 192 40/40/33 %; benchmark W 128
+  1,017 / 69.0 / 264.9 / 379.5, W 192 1,052 / 41.8 / 143.8 / 195.1; 100k smoke 128/64: 130.7 dec/s, PPO = do-nothing.
+- 2026-10-22 · Claude · Work · Docs pass + `docs/audit/simv2/phase2.md`.

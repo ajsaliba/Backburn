@@ -28,12 +28,14 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 - **B — Baselines, evaluation & app:** baselines 1–6, abstract MDP (value iteration, Q-learning),
   evaluation + ablations, FastAPI server, React/R3F 2.5D viewer.
 
-## Contract v1 (FROZEN 2026-10-13) — do not change without the team (`/contract-change`)
-`CONTRACT_VERSION = 1` lives in `src/contract.py` and is mirrored in `web/src/contract.ts`.
-- Cell 30 m · map window 128×128 (centered on the fire) · sector 16×16 cells → 8×8 = 64 sectors
+## Contract v2 (2026-10-22; v1 frozen 2026-10-13) — do not change without the team (`/contract-change`)
+`CONTRACT_VERSION = 2` lives in `src/contract.py`. The frozen web viewer (`web/src/contract.ts`) and the frozen sim-v1 C++
+core (`WfContract.h`) stay at v1; `scripts/check_contract_sync.py` compares them against the v1 values.
+- Cell 30 m · physics window W×W centred on the fire (W = `scenario.window.cells`, 128 or 192, multiple of 16) ·
+  8×8 = 64 sectors of W/8 cells · units act on the full window
 - Physics step 1 sim-minute · decision every 5 sim-minutes · episode ≤ 72 decisions (6 h)
 - Cell states: UNBURNED, BURNING, BURNED, WET, FIREBREAK, NONFUEL
-- Observation `grid` float32[14,128,128], channel order:
+- Observation `grid` float32[14, W/2, W/2] (window pooled 2×2: burning/wet/threat/unit positions max, rest mean), channel order:
   0 burning · 1 burned · 2 wet (0–1 remaining) · 3 firebreak · 4 non-fuel · 5 spread potential ·
   6 elevation · 7 slope · 8 value map (log) · 9 threat map · 10 heli pos · 11 crew pos ·
   12 drone pos · 13 seen mask
@@ -46,8 +48,9 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 - Reward per decision (terms frozen, numbers in `configs/reward.yaml`), all in **value units**, one divisor:
   `r = −(Σ value(newly burned) + C_crew·crews_caught + c_fly·heli_flight_min − B_out·fire_out) / V_norm`, γ = 0.99.
   Decided 2026-10-14 (`PROJECT.md` §5.6): V_norm 1,000 · C_crew 5,000 · c_fly 1/min · B_out 500.
-  **Outcomes only.** 6 h limit → `truncated=True` (never `terminated`), so PPO bootstraps future losses;
-  `terminated=True` only when no cell is burning.
+  v2 adds `+ C_escape·escaped` (C_escape 10,000 placeholder). **Outcomes only.** 6 h limit → `truncated=True` (never
+  `terminated`), so PPO bootstraps future losses; `terminated=True` when no cell is burning OR the fire ESCAPED (a burning
+  window-border cell = initial attack failed, `info["escaped"]`).
 - Value weights (config): village 100 · cedar reserve 50 · farm 20 · forest 1 · shrub 0.5 · grass 0.3.
   Villages are **burnable** (low-spread urban-interface fuel, D6); non-fuel = water, rock, road, bare.
 - "Frozen" = shapes, channel order, slots, modes, reward terms, episode format. Numbers live in
@@ -73,7 +76,8 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 
 ## Fixed numbers you must not re-invent
 - Performance budget (`PROJECT.md` §15): fire only ≥ 1,000 physics steps/s · full env ≥ 50 decisions/s
-  per process · training ≥ 300 decisions/s aggregate (~10 `SubprocVecEnv`). Report every benchmark
+  per process · training ≥ 300 decisions/s aggregate, measured with the PPO smoke test (`scripts/ppo_smoke.py`, team
+  2026-10-22). Report every benchmark
   with date + machine. Any other budget number in nested docs is outdated.
 - Fire physics: in-house Rothermel (1972), validated vs Anderson (1982), e.g. FM10 ≈ 7.9 ch/h at
   Anderson's reference conditions. No `pyretechnics` in the core path (D1, accepted).

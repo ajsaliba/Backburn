@@ -19,7 +19,7 @@ build_tile.build_tile(tile_id)   — windowed HTTP reads of Cloud-Optimised GeoT
 data/maps/<tile>/static.npz + meta.json                                     preview.py → docs/figures/tile_<id>.png
         ▼  load_tiles(split) (src/env/scenario.py) → refresh_fuel(): fuel re-derived from land cover with current configs
    ┌────────────── training ──────────────┐            ┌──────── evaluation (frozen) ────────┐
-   sample_scenario: 128² window centred on the          scenario_from_spec: window, ignitions, wind, bases
+   sample_scenario: W² window centred on the            scenario_from_spec: window, ignitions, wind, bases
    ignition → variation.vary (rot90/flip + wind,        read from configs/test_set.yaml / val_set.yaml,
    fuel-load, canopy, terrain noise) → WildfireEnv      variation "none" → WildfireEnv
 ```
@@ -68,7 +68,14 @@ the numbers from build time (see "Known gaps").
 ## 3. The tile container — `tilemap.py`
 `TileMap` holds nine `[H, W]` layers: `elevation` (m, float32), `fuel` (int8, −1 = non-fuel), `landcover` (uint8),
 `canopy` (0–1), `value`, `load_mult` (1.0 = standard fuel load), `water_point`, `dip_site`, `fire_history`, plus `meta`.
-- `crop(row0, col0, size)`: a 128×128 window; raises if it leaves the tile, so a window never has blank edges.
+- `crop(row0, col0, size)`: a W×W window (contract v2: W = `scenario.window.cells`, 128 or 192); raises if it leaves the
+  tile, so a window never has blank edges.
+- **384² tiles (Phase 2, D73):** `bentael_01`, `chouf_01`, `akkar_01` were rebuilt at 384² around the same centres
+  (`tiles.tile_cells` override), so a 256 window fits around their v1 scenarios. The inner 256² equals the old tile up to
+  resampling (elevation 0.2–0.3 m mean, 0.25 % land-cover cells, hydrants near the old edge moved). v1 specs/recordings
+  replay on them with a coordinate shift of (384 − 256)/2 = 64 cells. Bank tiles and test tiles are still 256².
+- **Failed downloads:** `build_tile` treats "no DEM tile" as open sea; a failed download looked the same and built Bentael
+  as a flat 0 m tile once. It now raises if no land cell got an elevation.
 - `transformed(k, flip)`: `np.rot90` k times counter-clockwise, then optional left-right flip, on every layer.
 - `save` / `load`: `static.npz` (compressed layers) + `meta.json` (name, split at build time, centre, CRS,
   transform, source URLs, cedar cell count, build date, fuel keys).

@@ -11,7 +11,9 @@ ERRORS (exit code 1, the check turns red; edit the PR title or description and i
 - title longer than MAX_TITLE characters, or the summary ends with a period
 - description misses one of the template sections (.github/pull_request_template.md), or a section is empty
 
-Dependabot PRs only need a valid title: their description is generated.
+Dependabot PRs only need a valid `type(scope): summary` title: their description is generated, and so is their title,
+which often runs past MAX_TITLE ("chore(deps): Bump certifi from 2026.7.22 to 2026.10.19 in the uv group across 1
+directory" = 89) and cannot be shortened by the bot, so the length limit is not applied to bots.
 """
 
 from __future__ import annotations
@@ -33,8 +35,8 @@ SECTIONS = ("## What", "## Why", "## How it was tested")
 BOTS = ("dependabot[bot]", "github-actions[bot]")
 
 
-def check_title(title: str) -> list[str]:
-    """Problems with the PR title (empty list = fine)."""
+def check_title(title: str, is_bot: bool = False) -> list[str]:
+    """Problems with the PR title (empty list = fine). Bot titles are generated: no length limit for them."""
     title = title.strip()
     match = TITLE_RE.match(title)
     if not match:
@@ -43,7 +45,7 @@ def check_title(title: str) -> list[str]:
             "(example: 'feat(fire): 16 spread directions')"
         ]
     errors = []
-    if len(title) > MAX_TITLE:
+    if len(title) > MAX_TITLE and not is_bot:
         errors.append(f"title is {len(title)} characters (max {MAX_TITLE}): move details to the description")
     if match["summary"].endswith("."):
         errors.append("title summary ends with a period")
@@ -101,8 +103,9 @@ def main() -> int:
     args = parser.parse_args()
 
     body = args.body_file.read_text(encoding="utf-8") if args.body_file else os.environ.get("PR_BODY", "")
-    errors = check_title(args.title)
-    if args.author not in BOTS:
+    is_bot = args.author in BOTS
+    errors = check_title(args.title, is_bot)
+    if not is_bot:
         errors += check_body(body)
     report(errors)
     return 1 if errors else 0

@@ -8,8 +8,12 @@ MaskablePPO (sb3-contrib) on the current WildfireEnv, 10 SubprocVecEnv workers, 
   4. evaluation on the VALIDATION set (never test) next to baselines 1–3, through src/eval/run_set.py;
   5. the experiment folder has config + seed + commit (src/experiments.new_run_dir).
 Reports decisions/s INCLUDING learning, GPU memory/utilisation and the time 2 M decisions would take.
+Phase 2 speed switches (each measured alone with a ~20k-decision run): --window (physics window, 128 or 192),
+--compact-obs (uint8 + float16 observations through the pipes, src/agents/compact_obs.py), --torch-threads (CPU
+threads of the learner process), --workers, --n-steps (rollout length per worker).
 
-Run: uv run python scripts/ppo_smoke.py [--decisions 100000] [--workers 10] [--max-minutes 50]
+Run: uv run python scripts/ppo_smoke.py [--decisions 100000] [--workers 10] [--max-minutes 50] [--window 192]
+     [--compact-obs] [--torch-threads 4] [--n-steps 256] [--skip-eval] [--label name]
 """
 
 from __future__ import annotations
@@ -53,13 +57,16 @@ class MaskCheck(gym.Wrapper):
         return obs, reward, terminated, truncated, info
 
 
-def make_env(rank: int):
-    """Factory for one training-split env, seeded per worker (Gymnasium seeding on the first reset)."""
+def make_env(rank: int, window: int, compact: bool):
+    """Factory for one training-split env on a `window`-cell window, seeded per worker (first reset)."""
 
     def _init():
+        from src.agents.compact_obs import CompactObs
         from src.env.wildfire_env import WildfireEnv
 
-        env = MaskCheck(WildfireEnv(map_source="auto", split="train"))
+        overrides = {"scenario": {"window": {"cells": window}}}
+        env = WildfireEnv(map_source="auto", split="train", config_overrides=overrides)
+        env = MaskCheck(CompactObs(env) if compact else env)  # MaskCheck outermost: it serves action_masks()
         env.reset(seed=1000 + rank)
         return env
 
@@ -102,6 +109,13 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=10)
     parser.add_argument("--max-minutes", type=float, default=50.0, help="stop learn() after this wall time")
     parser.add_argument("--skip-eval", action="store_true")
+    parser.add_argument("--window", type=int, default=None, help="physics window cells (default: configs)")
+    parser.add_argument("--compact-obs", action="store_true", help="uint8 + float16 observations (step 3a)")
+    parser.add_argument(
+        "--torch-threads", type=int, default=None, help="CPU threads of the learner (step 3b)"
+    )
+    parser.add_argument("--n-steps", type=int, default=256, help="rollout length per worker (step 3d)")
+    parser.add_argument("--label", default="", help="suffix of the experiment folder name")
     args = parser.parse_args()
 
     class Counters(BaseCallback):
@@ -122,34 +136,53 @@ def main() -> None:
                         k: float(info[k]) for k in ("burned_ha", "value_lost", "flight_min", "crews_caught")
                     }
                     ep["fire_out"] = float(info["fire_out"])
+                    ep["escaped"] = float(info["escaped"])
                     self.episodes.append(ep)
                     for k, v in ep.items():
                         self.logger.record_mean(f"episode/{k}", v)
             self.logger.record("smoke/masked_actions_total", self.masked)
             return time.perf_counter() - self.start < self.max_seconds
 
-    cfg = load_config()
-    run_dir = new_run_dir("ppo_smoke", cfg, seed=SEED)
+    window = args.window or load_config()["scenario"]["window"]["cells"]
+    cfg = load_config({"scenario": {"window": {"cells": window}}})
+    run_name = "ppo_smoke" + (f"_{args.label}" if args.label else "")
+    run_dir = new_run_dir(run_name, cfg, seed=SEED)
     single_threaded_workers()  # 1 BLAS thread per worker, or 10 workers exhaust RAM on Windows
+    if args.torch_threads:
+        torch.set_num_threads(args.torch_threads)  # the learner process only; workers keep 1 BLAS thread
     device = "cuda" if torch.cuda.is_available() else "cpu"
     hyper = {
-        "n_steps": 256, "batch_size": 512, "n_epochs": 4, "learning_rate": 3e-4, "gamma": 0.99,
+        "n_steps": args.n_steps, "batch_size": 512, "n_epochs": 4, "learning_rate": 3e-4, "gamma": 0.99,
         "gae_lambda": 0.95, "ent_coef": 0.01, "clip_range": 0.2,
         "policy_kwargs": {"features_extractor_class": "GridVecExtractor",
-                          "net_arch": {"pi": [256], "vf": [256]}},
+                          "net_arch": {"pi": [256], "vf": [256]}, "normalize_images": False},
+        "window": window, "compact_obs": args.compact_obs, "torch_threads": torch.get_num_threads(),
+        "workers": args.workers,
     }  # fmt: skip
     (run_dir / "ppo_hyperparams.json").write_text(json.dumps(hyper, indent=1) + "\n", encoding="utf-8")
 
     t0 = time.perf_counter()
-    venv = VecMonitor(SubprocVecEnv([make_env(i) for i in range(args.workers)]))
+    venv = VecMonitor(SubprocVecEnv([make_env(i, window, args.compact_obs) for i in range(args.workers)]))
     startup_s = time.perf_counter() - t0
+    # normalize_images=False: our grid is already 0..1; without it SB3 would divide the uint8 part by 255.
     policy_kwargs = {
         "features_extractor_class": GridVecExtractor,
         "net_arch": hyper["policy_kwargs"]["net_arch"],
+        "normalize_images": False,
     }
+    ppo_args = (
+        "n_steps",
+        "batch_size",
+        "n_epochs",
+        "learning_rate",
+        "gamma",
+        "gae_lambda",
+        "ent_coef",
+        "clip_range",
+    )
     model = MaskablePPO(
         "MultiInputPolicy", venv, device=device, seed=SEED, verbose=0, tensorboard_log=str(run_dir / "tb"),
-        policy_kwargs=policy_kwargs, **{k: v for k, v in hyper.items() if k != "policy_kwargs"},
+        policy_kwargs=policy_kwargs, **{k: hyper[k] for k in ppo_args},
     )  # fmt: skip
     n_params = sum(p.numel() for p in model.policy.parameters())
     if device == "cuda":
@@ -173,7 +206,7 @@ def main() -> None:
         torch.equal(a.cpu(), b.cpu()) for a, b in zip(model.policy.state_dict().values(),
                                                         loaded.policy.state_dict().values(), strict=True)
     )  # fmt: skip
-    probe = make_env(99)()
+    probe = make_env(99, window, args.compact_obs)()
     obs, _ = probe.reset(seed=4242)
     same_actions = True
     for _ in range(5):
@@ -187,15 +220,17 @@ def main() -> None:
     # 4. validation-set evaluation next to the baselines (never the test set)
     eval_dir = None
     if not args.skip_eval:
+        from src.agents.compact_obs import compact
         from src.eval.run_set import evaluate
 
         def ppo_policy(obs, masks, fleet, rng):
-            action, _ = loaded.predict(obs, action_masks=masks, deterministic=True)
+            seen = compact(obs) if args.compact_obs else obs
+            action, _ = loaded.predict(seen, action_masks=masks, deterministic=True)
             return action
 
         summary, _, eval_dir = evaluate(
-            "val", ["do_nothing", "random", "nearest", "ppo_smoke"], extra_policies={"ppo_smoke": ppo_policy},
-            label="ppo_smoke",
+            "val", ["do_nothing", "random", "nearest", "ppo_smoke"], overrides=[f"scenario.window.cells={window}"],
+            extra_policies={"ppo_smoke": ppo_policy}, label="ppo_smoke",
         )  # fmt: skip
 
     util = [u for u, _ in gpu.samples]
@@ -203,7 +238,8 @@ def main() -> None:
     eps = counters.episodes
     report = {
         "device": torch.cuda.get_device_name(0) if device == "cuda" else "cpu",
-        "workers": args.workers, "policy_parameters": n_params, "worker_startup_s": round(startup_s, 1),
+        "window": window, "obs_cells": window // 2, "compact_obs": args.compact_obs,
+        "torch_threads": torch.get_num_threads(), "n_steps": args.n_steps, "workers": args.workers, "policy_parameters": n_params, "worker_startup_s": round(startup_s, 1),
         "decisions": decisions, "train_seconds": round(train_s, 1), "decisions_per_s_incl_learning": round(rate, 1),
         "hours_for_2M_decisions": round(2e6 / rate / 3600, 2),
         "masked_actions_taken": counters.masked, "episodes_finished": len(eps),

@@ -1,23 +1,37 @@
-"""Contract v1 — the shared constants both teammates build against (PROJECT.md §5 + §10).
+"""Contract v2 — the shared constants both teammates build against (PROJECT.md §5 + §10).
 
-FROZEN on 2026-10-13. Mirrored line-for-line in `web/src/contract.ts`.
-Changing anything here = PR touching both files + PROJECT.md §16 row + CONTRACT_VERSION + 1
-(see the `/contract-change` skill). Tunable *numbers* (speeds, ROS parameters...) are NOT
-here; they live in `configs/*.yaml`.
+v1 FROZEN on 2026-10-13; v2 (SIM-V2 Phase 2, 2026-10-22) decouples the physics window from the agent's grid:
+the fire and the units run on a W × W window of 30 m cells (W = `scenario.window.cells` in configs, a multiple of
+16, chosen by measurement: 128 or 192), the agent sees that window pooled 2 × 2 (W/2 × W/2: 64 or 96), and commands
+go to 8 × 8 sectors of the window (W / 8 cells each). v2 also defines ESCAPE (initial attack failed): a burning
+cell on the window border ends the episode (terminated) with the escape penalty. Phase 4 adds its fleet/status
+changes to v2 before the sim-v2 freeze.
+`web/src/contract.ts` (frozen web viewer) and the C++ `WfContract.h` (frozen sim-v1 core) stay at v1.
+Changing anything here = PROJECT.md §16 row + CONTRACT_VERSION + 1 (see the `/contract-change` skill).
+Tunable *numbers* (speeds, ROS parameters, the window size...) are NOT here; they live in `configs/*.yaml`.
 """
 
 from __future__ import annotations
 
 from enum import IntEnum
 
-CONTRACT_VERSION = 1
+CONTRACT_VERSION = 2
 
 # ---------------------------------------------------------------- space & time (§5.1)
-CELL_SIZE_M = 30.0  # one cell = 30 m x 30 m
-MAP_CELLS = 128  # observation window = 128 x 128 cells, centred on the fire
-SECTOR_CELLS = 16  # one command sector = 16 x 16 cells = 480 m x 480 m
-SECTORS_PER_SIDE = MAP_CELLS // SECTOR_CELLS  # 8
+CELL_SIZE_M = 30.0  # one physics cell = 30 m x 30 m
+POOL = 2  # the agent's grid = the W x W physics window pooled in POOL x POOL blocks → (W/2) x (W/2)
+SECTORS_PER_SIDE = 8  # commands go to 8 x 8 sectors of the window (W / 8 cells per side each)
 N_SECTORS = SECTORS_PER_SIDE * SECTORS_PER_SIDE  # 64
+WINDOW_CELLS_V1 = 128  # the v1 window: frozen viewers, the sim-v1 C++ bridge, scenario sets v1
+
+
+def obs_cells(window_cells: int) -> int:
+    """Side of the agent's grid for a window of window_cells (W / POOL). W must split into 8 sectors on both grids."""
+    if window_cells % (POOL * SECTORS_PER_SIDE):
+        raise ValueError(f"window {window_cells} is not a multiple of {POOL * SECTORS_PER_SIDE} cells")
+    return window_cells // POOL
+
+
 PHYSICS_STEP_MIN = 1  # fire spreads and units move once per sim-minute
 DECISION_EVERY_MIN = 5  # the commander acts every 5 sim-minutes
 EPISODE_MAX_DECISIONS = 72  # 72 x 5 min = 6 h ("initial attack")
@@ -42,7 +56,7 @@ CELL_STATE_NAMES = [s.name for s in CellState]  # names used in the episode file
 
 # ---------------------------------------------------------------- observation (§5.5)
 class Channel(IntEnum):
-    """Channel order of the observation grid float32[14, 128, 128]."""
+    """Channel order of the observation grid float32[14, W/2, W/2] (v1: [14, 128, 128])."""
 
     BURNING = 0
     BURNED = 1
@@ -61,6 +75,16 @@ class Channel(IntEnum):
 
 
 N_CHANNELS = len(Channel)  # 14
+# Pooling W x W → W/2 x W/2 (2 x 2 blocks): these channels take the MAX of their block, so one burning cell, a
+# wet strip, the most urgent threat or a unit stays visible; every other channel takes the block MEAN.
+MAX_POOLED_CHANNELS = (
+    Channel.BURNING,
+    Channel.WET,
+    Channel.THREAT,
+    Channel.HELI_POS,
+    Channel.CREW_POS,
+    Channel.DRONE_POS,
+)
 
 # Status vector: global part, then one block per unit slot.
 VEC_GLOBAL_FIELDS = [
@@ -149,7 +173,7 @@ ACTION_NVEC_V1 = action_nvec(V1_FLEET)  # [64,3, 64,3, 64,4, 64,4, 64,3, 64,3]
 # ---------------------------------------------------------------- reward (§5.6)
 # Terms are contract; their weights below are the v1 defaults (configs/reward.yaml may
 # override them for sensitivity analysis, but not add or remove terms).
-REWARD_TERMS = ["value_lost", "heli_flight_min", "crew_caught", "fire_out_bonus"]
+REWARD_TERMS = ["value_lost", "heli_flight_min", "crew_caught", "fire_out_bonus", "escape"]  # v2: + escape
 GAMMA = 0.99
 
 # Value weights per protected class (§5.2, 🔴 draft — tune via configs/tiles.yaml).
@@ -157,32 +181,59 @@ VALUE_CLASSES = ["village", "cedar", "farm", "forest", "shrub", "grass"]
 VALUE_WEIGHTS_V1 = {"village": 100.0, "cedar": 50.0, "farm": 20.0, "forest": 1.0, "shrub": 0.5, "grass": 0.3}
 
 # `info` keys returned by env.step (§5.6)
-INFO_KEYS = ["burned_ha", "value_lost", "water_used_L", "flight_min", "crew_min", "fire_out", "units"]
+INFO_KEYS = [
+    "burned_ha",
+    "value_lost",
+    "water_used_L",
+    "flight_min",
+    "crew_min",
+    "fire_out",
+    "escaped",
+    "units",
+]
 
 # ---------------------------------------------------------------- episode file (§10.2)
 EPISODE_TOP_KEYS = ["contract_version", "header", "frames"]
 EPISODE_HEADER_KEYS = ["map_id", "policy", "seed", "config", "start_hour"]
 EPISODE_FRAME_KEYS = ["t", "fire", "units", "events", "wind", "metrics"]
-EVENT_TYPES = ["drop", "spray", "firebreak", "spot", "ignite", "caught", "wind_shift"]
+EVENT_TYPES = [
+    "drop",
+    "spray",
+    "firebreak",
+    "spot",
+    "ignite",
+    "caught",
+    "wind_shift",
+    "escape",
+]  # v2: + escape
 
 
-def cell_index(row: int, col: int) -> int:
-    """Flat cell index used in the episode file: row * 128 + col."""
-    return row * MAP_CELLS + col
+def sector_cells(n_cells: int) -> int:
+    """Side of one sector in cells of an n_cells x n_cells grid (window: W / 8; agent grid: W / 16)."""
+    if n_cells % SECTORS_PER_SIDE:
+        raise ValueError(f"a {n_cells}-cell grid does not split into {SECTORS_PER_SIDE} equal sectors")
+    return n_cells // SECTORS_PER_SIDE
 
 
-def sector_of_cell(row: int, col: int) -> int:
-    """Sector id (0-63, row-major) that contains a cell."""
-    return (row // SECTOR_CELLS) * SECTORS_PER_SIDE + (col // SECTOR_CELLS)
+def cell_index(row: int, col: int, n_cells: int) -> int:
+    """Flat cell index used in the episode file: row * n_cells + col."""
+    return row * n_cells + col
 
 
-def sector_bounds(sector: int) -> tuple[int, int, int, int]:
-    """(row0, row1, col0, col1) half-open cell bounds of a sector."""
+def sector_of_cell(row: int, col: int, n_cells: int) -> int:
+    """Sector id (0-63, row-major) that contains a cell of an n_cells x n_cells grid."""
+    side = sector_cells(n_cells)
+    return (row // side) * SECTORS_PER_SIDE + (col // side)
+
+
+def sector_bounds(sector: int, n_cells: int) -> tuple[int, int, int, int]:
+    """(row0, row1, col0, col1) half-open cell bounds of a sector of an n_cells x n_cells grid."""
+    side = sector_cells(n_cells)
     sr, sc = divmod(sector, SECTORS_PER_SIDE)
-    return sr * SECTOR_CELLS, (sr + 1) * SECTOR_CELLS, sc * SECTOR_CELLS, (sc + 1) * SECTOR_CELLS
+    return sr * side, (sr + 1) * side, sc * side, (sc + 1) * side
 
 
-def sector_center_m(sector: int) -> tuple[float, float]:
-    """(x, y) in metres from the map's top-left corner of a sector's centre."""
-    r0, r1, c0, c1 = sector_bounds(sector)
+def sector_center_m(sector: int, n_cells: int) -> tuple[float, float]:
+    """(x, y) in metres from the window's top-left corner of a sector's centre (window of n_cells cells)."""
+    r0, r1, c0, c1 = sector_bounds(sector, n_cells)
     return (c0 + c1) / 2 * CELL_SIZE_M, (r0 + r1) / 2 * CELL_SIZE_M

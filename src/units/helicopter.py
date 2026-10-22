@@ -73,7 +73,7 @@ class Helicopter(Unit):
         3. Aim one cell *ahead of the front*: the unburned neighbour of the candidate on the side
            of the asset (pre-wets fuel the fire is about to reach); otherwise the burning cell itself.
         """
-        r0, r1, c0, c1 = sector_bounds(self.order_sector)
+        r0, r1, c0, c1 = sector_bounds(self.order_sector, ctx.n_cells)
         rows, cols = np.nonzero(ctx.fire.state[r0:r1, c0:c1] == BURNING)
         if rows.size == 0:
             return None
@@ -114,7 +114,7 @@ class Helicopter(Unit):
         n_cells = max(1, int(round(self.water_L / self.cfg["coverage_L_per_m2"] / CELL_SIZE_M**2)))
         # D4: only part of the drop reaches the fuel (drift, canopy interception) — effective litres.
         effective_per_cell = self.water_L * self.cfg["delivery_efficiency"] / n_cells
-        lr, lc = cell_of(land_x, land_y)
+        lr, lc = cell_of(land_x, land_y, ctx.n_cells)
         for dr, dc in [(0, 0), (0, 1), (1, 0), (0, -1), (-1, 0)][:n_cells]:
             r, c = lr + dr, lc + dc
             if 0 <= r < ctx.fire.h and 0 <= c < ctx.fire.w:
@@ -202,7 +202,7 @@ class Helicopter(Unit):
             return budget
 
         # goal == "sector"
-        sx, sy = sector_center_m(self.order_sector)
+        sx, sy = sector_center_m(self.order_sector, ctx.n_cells)
         if self.order_mode == HeliMode.DROP:
             if self.target_cell is None or ctx.fire.state[self.target_cell] not in (BURNING, UNBURNED):
                 self.target_cell = self.choose_target(ctx)

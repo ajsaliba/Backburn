@@ -22,7 +22,7 @@ flowchart TB
     U["src/units<br/>heli · crew · drone"] --> E
     E --> P["src/baselines · src/eval<br/>policies · evaluation"]
   end
-  subgraph IFACE["L6 · Interfaces (frozen contract v1)"]
+  subgraph IFACE["L6 · Interfaces (contract v2; viewers frozen at v1)"]
     C["contract.py ⇄ contract.ts<br/>(WfContract.h frozen at v1)"]
     EP["Episode file<br/>(.json.gz, PROJECT.md §10.2)"]
     BR["Bridge protocol<br/>(framed JSON + float32)"]
@@ -112,10 +112,10 @@ graph built once per episode, Dijkstra, blocked edges = ∞).
 ### L4 · Environment (`src/env/`)
 | File | Role |
 |---|---|
-| `wildfire_env.py` | `WildfireEnv(gym.Env)`: `reset(seed, options={"spec": …})`, `step(action)` = orders → 5 × [weather → units tick → fire step → losses] → threat map → reward → observation; `action_masks()`; `terminated` only when no cell burns, `truncated` at 6 h |
+| `wildfire_env.py` | `WildfireEnv(gym.Env)`: `reset(seed, options={"spec": …})`, `step(action)` = orders → 5 × [weather → units tick → fire step → losses] → threat map → reward → observation; `action_masks()`; `terminated` when no cell burns or the fire escapes (border cell burning, contract v2), `truncated` at 6 h |
 | `scenario.py` | Samples an episode (tile by split, window, ignitions, wind, moisture, start hour 75 % day, bases, alarm/turnout); replays frozen specs exactly; refuses test tiles |
-| `observation.py` | 14 × 128 × 128 grid (contract channel order) + 85-float vector |
-| `reward.py` | `r = −(value + 5000·caught + 1·heli-min − 500·out) / 1000` |
+| `observation.py` | 14 × W/2 × W/2 grid (W × W window pooled 2 × 2; contract channel order) + 85-float vector |
+| `reward.py` | `r = −(value + 5000·caught + 1·heli-min − 500·out + 10000·escaped) / 1000` |
 | `threat.py` | Channel 9: multi-source Dijkstra arrival time, horizon 360 min |
 | `recorder.py` | Episode file for the viewers (one frame per sim-minute, sparse cell diffs) |
 | `mock_env.py` · `debug_view.py` | Same spaces with fake dynamics (for early UI work) · matplotlib top-down view |
@@ -131,11 +131,11 @@ islands, difficulty profile) · `src/experiments.py` (`experiments/<run_id>/` wi
 ### L6 · Interfaces (the contract)
 | Interface | Defined in | Mirrors | Guard |
 |---|---|---|---|
-| Contract v1 (sizes, enums, channels, modes, nvec, vec size) | `src/contract.py` | `web/src/contract.ts` (`WfContract.h` and `WildfireContract.h` stay at v1, frozen) | `check_contract_sync.py`, `test_contract.py`, CI |
+| Contract v2 (window/pooling/sectors, enums, channels, modes, nvec, vec size, escape) | `src/contract.py` | `web/src/contract.ts`, `WfContract.h`, `WildfireContract.h` stay at v1 (frozen; sync check compares against v1) | `check_contract_sync.py`, `test_contract.py`, CI |
 | Episode file | `src/env/recorder.py` (PROJECT.md §10.2) | viewer `lib/replay.ts`, C++ `EpisodeRecorder` | `test_recorder_frames_rebuild_the_final_state`, C++ equivalent |
 | Bridge protocol | `src/ue_bridge/transport.py` | `WfProtocol.h` · `WildfireBridge` (standalone, its own) | `test_tcp_transport_speaks_the_bridge_protocol` (skipped with the frozen core); Phase 7 reuses it to stream Python frames |
 
-Bridge framing: `[uint32 header length][uint32 payload length][UTF-8 JSON header][raw bytes]`. The 14×128×128 grid travels
+Bridge framing: `[uint32 header length][uint32 payload length][UTF-8 JSON header][raw bytes]`. The sim-v1 14×128×128 grid travels
 as raw float32 (~0.9 MB per step). `UnrealWildfireEnv` (`src/ue_bridge/remote_env.py`) is a `gym.Env` with the same spaces and masks
 as `WildfireEnv`, over `transport="headless"` (C++ core subprocess) or `"tcp"` (Unreal on 127.0.0.1:7777). Python still
 samples every scenario (`setup.py` exports it as JSON), so splits and frozen sets live in **one** place. Since D59 this path is
@@ -178,7 +178,7 @@ sequenceDiagram
     E->>R: frame (sparse cell diffs, units, events, metrics)
   end
   E->>E: threat map (Dijkstra) + noisy 1-h forecast
-  E-->>A: obs (14×128×128 + 85), reward, terminated, truncated, info
+  E-->>A: obs (14×W/2×W/2 + 85), reward, terminated, truncated, info
 ```
 
 ---
@@ -221,10 +221,10 @@ sequenceDiagram
 
 | Measure | Value | When / where |
 |---|---|---|
-| Fire only, 128×128 | 1,052–1,120 steps/s (8 dir., sim-v1) → **1,044** (16 dir., end of Phase 1b) | 2026-10-15 / 2026-10-22, i7-13650HX |
-| Full env, 1 process | 87.7–95.9 (sim-v1) → **73.6** decisions/s (3-run mean, float32 ROS) | same |
-| 10 workers, process pool (`benchmark.py`) | 415.5 (sim-v1) → **278.8** ÷ slowest worker / **341.7** busy workers | same (single-threaded BLAS) |
-| **PPO training incl. learning** (`ppo_smoke.py`, CNN 1.43 M params) | **73.5 decisions/s** (2 M ≈ 7.6 h, **below the 300 budget**), 1.5 GB GPU, util 27 % | 2026-10-22, i7-13650HX + RTX 4050 |
+| Fire only, 128×128 | 1,052–1,120 steps/s (8 dir., sim-v1) → 1,044 (Phase 1b) → **1,017** (Phase 2) | 2026-10-15 / 2026-10-22, i7-13650HX |
+| Full env, 1 process | 87.7–95.9 (sim-v1) → 73.6 (Phase 1b) → **69.0 at W 128 / 41.8 at W 192** (Phase 2, escape on) | same |
+| 10 workers, process pool (`benchmark.py`) | 415.5 (sim-v1) → W 128: **264.9** ÷ slowest / **379.5** busy · W 192: 143.8 / 195.1 (env ceiling) | same (single-threaded BLAS) |
+| **PPO training incl. learning** (`ppo_smoke.py`) | Phase S 73.5 → **Phase 2: 136.3 at W 128 / obs 64** (100k run 130.7, 2 M ≈ 4.1–4.3 h), 74.9 at W 192 / obs 96 (compact obs, 4 threads, 14 workers, n_steps 512); 555 MiB GPU; acceptance run 1 (16:27): 83.5 at W 192, 1 env 31.5 | 2026-10-22, i7-13650HX + RTX 4050 |
 | C++ core headless | 130–384 decisions/s (Python 37–80 on that laptop) | 2026-10-16, i5-13420H |
 | Web viewer, High | 152 FPS (RTX 4050) · ~100 FPS (RTX 3050) | 2026-10-15/16 |
 | UE WildfireSim | ~65 fps at 1600×900 | 2026-10-17, RTX 4050 |

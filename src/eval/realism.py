@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from scipy import ndimage
 
-from src.contract import CELL_AREA_HA, CELL_SIZE_M, MAP_CELLS, CellState, UnitStatus
+from src.contract import CELL_AREA_HA, CELL_SIZE_M, CellState, UnitStatus
 from src.env.wildfire_env import WildfireEnv
 from src.fire.rothermel import MPS_TO_FT_PER_MIN
 from src.fire.terrain import NEIGHBOR_BEARINGS, bearing_to_vector
@@ -76,8 +76,8 @@ def wind_slope_factors(env: WildfireEnv, rc: tuple[int, int], radius: int = 0) -
     The slope factor is a vector: φs times the unit vector of each cell's upslope bearing, averaged.
     """
     table, window = env.table, env.window
-    r0, r1 = max(rc[0] - radius, 0), min(rc[0] + radius + 1, MAP_CELLS)
-    c0, c1 = max(rc[1] - radius, 0), min(rc[1] + radius + 1, MAP_CELLS)
+    r0, r1 = max(rc[0] - radius, 0), min(rc[0] + radius + 1, env.n_cells)
+    c0, c1 = max(rc[1] - radius, 0), min(rc[1] + radius + 1, env.n_cells)
     fuel = window.fuel[r0:r1, c0:c1]
     ok = fuel >= 0
     if not ok.any():
@@ -305,4 +305,4 @@ def replay_states(frames: list[dict], nonfuel: np.ndarray, t_end: int) -> tuple[
             state[idx] = code[name]
             if code[name] == BURNING and ignite[idx] < 0:
                 ignite[idx] = frame["t"]
-    return state.reshape(MAP_CELLS, MAP_CELLS), ignite.reshape(MAP_CELLS, MAP_CELLS)
+    return state.reshape(nonfuel.shape), ignite.reshape(nonfuel.shape)

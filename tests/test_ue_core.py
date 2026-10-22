@@ -76,8 +76,8 @@ def test_cpp_contract_mirror_matches_python():
 
     assert int(const("kContractVersion")) == contract.CONTRACT_VERSION
     assert float(const("kCellSizeM")) == contract.CELL_SIZE_M
-    assert int(const("kMapCells")) == contract.MAP_CELLS
-    assert int(const("kSectorCells")) == contract.SECTOR_CELLS
+    assert int(const("kMapCells")) == contract.WINDOW_CELLS_V1  # frozen sim-v1 core: contract v1
+    assert int(const("kSectorCells")) == contract.sector_cells(contract.WINDOW_CELLS_V1)
     assert int(const("kDecisionEveryMin")) == contract.DECISION_EVERY_MIN
     assert int(const("kEpisodeMaxDecisions")) == contract.EPISODE_MAX_DECISIONS
     assert int(const("kNumChannels")) == contract.N_CHANNELS
@@ -288,7 +288,9 @@ def test_tcp_transport_speaks_the_bridge_protocol(core_built):
                     msg, buf = buf[: 8 + h_len + p_len], buf[8 + h_len + p_len :]
                     core._send(msg)
                     rh, rp = (int.from_bytes(core._recv_exact(4), "little") for _ in range(2))
-                    conn.sendall(rh.to_bytes(4, "little") + rp.to_bytes(4, "little") + core._recv_exact(rh + rp))
+                    conn.sendall(
+                        rh.to_bytes(4, "little") + rp.to_bytes(4, "little") + core._recv_exact(rh + rp)
+                    )
 
     thread = threading.Thread(target=relay, daemon=True)
     thread.start()
@@ -307,7 +309,9 @@ def test_tcp_transport_speaks_the_bridge_protocol(core_built):
 
 def test_demo_scenarios_play_in_the_cpp_core(core_built):
     """Every committed Content/Scenarios file loads and runs to the end, as in Unreal's demo mode."""
-    exe = next(p for p in (ROOT / "unreal/core_build/build").glob("wf_core_server*") if p.suffix in ("", ".exe"))
+    exe = next(
+        p for p in (ROOT / "unreal/core_build/build").glob("wf_core_server*") if p.suffix in ("", ".exe")
+    )
     files = sorted((ROOT / "unreal/WildfireSim/Content/Scenarios").glob("*.json"))
     assert files, "run scripts/export_ue_scenarios.py"
     for path in files:

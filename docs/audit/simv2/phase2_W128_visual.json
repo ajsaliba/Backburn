@@ -1,0 +1,126 @@
+{
+ "phase0": {
+  "file": "phase2_W128_phase0_chouf_01_s3.png",
+  "policy": "do_nothing",
+  "tile": "chouf_01",
+  "wind_mps": 2.94,
+  "wind_from": 153.5,
+  "wind_360": [
+   2.982040847247114,
+   143.15664058314167
+  ],
+  "moisture": "dry",
+  "upslope": 29.4,
+  "phi_w": 2.77,
+  "phi_s": 4.86,
+  "ha": {
+   "60": 5.4,
+   "180": 58.9,
+   "360": 119.0
+  },
+  "village_cells": {
+   "60": 0,
+   "180": 0,
+   "360": 5
+  },
+  "burning_360": 285,
+  "t_end": 244,
+  "fire_out": false,
+  "escaped": true,
+  "window": 128,
+  "config_hash": "adeb891a7c70"
+ },
+ "strong_wind": {
+  "file": "phase2_W128_strong_wind_val_bentael_01_03.png",
+  "policy": "do_nothing",
+  "tile": "bentael_01",
+  "wind_mps": 11.94,
+  "wind_from": 245.5,
+  "wind_360": [
+   13.314262740798558,
+   248.1558403622886
+  ],
+  "moisture": "dry",
+  "upslope": 322.5,
+  "phi_w": 12.53,
+  "phi_s": 4.13,
+  "ha": {
+   "60": 2.2,
+   "180": 88.4,
+   "360": 88.4
+  },
+  "village_cells": {
+   "60": 0,
+   "180": 0,
+   "360": 0
+  },
+  "burning_360": 814,
+  "t_end": 151,
+  "fire_out": false,
+  "escaped": true,
+  "window": 128,
+  "config_hash": "adeb891a7c70"
+ },
+ "village": {
+  "file": "phase2_W128_village_val_bentael_01_18.png",
+  "policy": "do_nothing",
+  "tile": "bentael_01",
+  "wind_mps": 11.15,
+  "wind_from": 110.4,
+  "wind_360": [
+   10.898127491048713,
+   128.3120803175565
+  ],
+  "moisture": "very_dry",
+  "upslope": 58.5,
+  "phi_w": 59.18,
+  "phi_s": 2.26,
+  "ha": {
+   "60": 182.4,
+   "180": 244.7,
+   "360": 244.7
+  },
+  "village_cells": {
+   "60": 6,
+   "180": 9,
+   "360": 9
+  },
+  "burning_360": 1448,
+  "t_end": 68,
+  "fire_out": false,
+  "escaped": true,
+  "window": 128,
+  "config_hash": "adeb891a7c70"
+ },
+ "window_matters": {
+  "file": "phase2_W128_window_matters_val_bentael_01_22.png",
+  "policy": "do_nothing",
+  "tile": "bentael_01",
+  "wind_mps": 10.69,
+  "wind_from": 99.8,
+  "wind_360": [
+   8.89943751167281,
+   110.2003115641221
+  ],
+  "moisture": "very_dry",
+  "upslope": 149.3,
+  "phi_w": 20.21,
+  "phi_s": 1.62,
+  "ha": {
+   "60": 25.5,
+   "180": 43.3,
+   "360": 43.3
+  },
+  "village_cells": {
+   "60": 31,
+   "180": 59,
+   "360": 59
+  },
+  "burning_360": 277,
+  "t_end": 83,
+  "fire_out": false,
+  "escaped": true,
+  "window": 128,
+  "config_hash": "adeb891a7c70"
+ }
+}

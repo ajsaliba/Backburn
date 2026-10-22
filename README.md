@@ -26,17 +26,19 @@ The last **frozen** physics is **sim-v1** (`python-sim-v1.0.0` = marker tag `sim
 [`docs/log/RELEASE-sim-v1.md`](docs/log/RELEASE-sim-v1.md)). The evaluation sets are frozen at tag `test-set-v1`.
 
 **Where the project stands:**
-- SIM-V2 Phase 1 is merged; Phase 1b (smoulder rule, float32, training mix, crown spotting) and the Phase S PPO smoke
-  test are on branch `fix/simv2-physics-close` (`docs/audit/simv2/phase1b.md`, `phaseS.md`).
-- Fire-only and single-env speed budgets pass. **Real PPO training runs at 73.5 decisions/s incl. learning (2 M
-  decisions ≈ 7.6 h), below the 300 budget**; options in `phaseS.md` §5.
+- SIM-V2 Phase 1 is merged; Phase 1b + Phase S on `fix/simv2-physics-close`; **Phase 2 (contract v2) on
+  `feat/simv2-phase2`**: physics window W from config (128 or 192, decision open), agent grid pooled 2 × 2, 8 × 8
+  sectors of W/8, and **escape**: a fire reaching the window border ends the episode with a penalty (initial attack).
+  Reports: `docs/audit/simv2/phase1b.md`, `phaseS.md`, `phase2.md`.
+- PPO training speed (smoke test, incl. learning): **136 decisions/s at W 128 / obs 64** (2 M ≈ 4.1 h), 75 at W 192;
+  target ≥ 300 not met. Validation escape rate: 53 % do-nothing, 47 % nearest-flames (W 128).
 - Very elongated fires (L/B > 4) are too narrow (a limit of the grid, accepted D68).
 - PPO training has not started (only the smoke test: the pipeline works). Baselines 4–6, the abstract MDP and the FastAPI live mode are planned (`PROJECT.md` §13).
 
 | Part | Where | Status | Doc |
 |---|---|---|---|
-| Contract v1 (Python + TypeScript mirror) | `src/contract.py`, `web/src/contract.ts` | frozen 2026-10-13 | [§5 of PROJECT.md](PROJECT.md) |
-| Rothermel fire engine: moisture cycle, wind/slope ellipse, **16 spread directions**, spotting, crown proxy, wet/firebreak, wind walk | `src/fire/`, `src/env/scenario.py` | every compass ray ≥ 0.95 of its ellipse rate; within 8 % of Anderson (1982) | [how-fire-works](docs/how-fire-works.md) |
+| Contract v2 (Python; the TypeScript mirror of the frozen viewer stays v1) | `src/contract.py`, `web/src/contract.ts` | v2 2026-10-22 (v1 frozen 2026-10-13) | [§5 of PROJECT.md](PROJECT.md) |
+| Rothermel fire engine: moisture cycle, wind/slope ellipse, **16 spread directions**, spotting, crown proxy, wet/firebreak, wind walk | `src/fire/`, `src/env/scenario.py` | every compass ray ≥ 0.947 of its ellipse rate; within 8 % of Anderson (1982) | [how-fire-works](docs/how-fire-works.md) |
 | Real tiles + 60-tile Lebanon bank, geographic hold-out (test: Damour–Mechref, Horsh Ehden · val: Bentael) | `src/mapprep/`, `scripts/build_tile_bank.py` | built; test/val sets frozen (`test-set-v1`) | [how-maps-work](docs/how-maps-work.md) |
 | Helicopter / engine-crew / drone scripts, bases + alarm, terrain-aware crew routing (Dijkstra) | `src/units/` | drones disabled in v1 | [how-units-work](docs/how-units-work.md) |
 | Gymnasium `WildfireEnv` (threat map, masks, reward, recorder, mock env) | `src/env/` | passes the Gymnasium checker | [how-env-works](docs/how-env-works.md) |
@@ -89,7 +91,8 @@ To use an older version, check out its tag, for example `git checkout python-sim
 ## Run
 ```
 uv run pytest                                                       # unit + §15 sanity + acceptance tests (C++ parity skipped, D59)
-uv run python scripts/benchmark.py                                  # fire ≥1,000 steps/s · env ≥50 dec/s · 10 workers ≥300 dec/s
+uv run python scripts/benchmark.py                                  # fire ≥1,000 steps/s · env ≥50 dec/s · process-pool env ceiling
+uv run python scripts/acceptance.py --window 192                    # SIM-V2 PASS/FAIL table (physics, difficulty, speed, pipeline; ~8 min)
 uv run python scripts/diag_fire_direction.py                        # fire lean, L/B vs Anderson, 16 direction rates, edge reach
 uv run python -m src.mapprep.build_tile --tile chouf_01             # rebuild a named tile from public data
 uv run python scripts/build_tile_bank.py --build                    # rebuild the 60-tile training bank
@@ -104,7 +107,7 @@ The test set is refused unless you pass `--final`. Use it only for the final rep
 ```python
 from src.env.wildfire_env import WildfireEnv
 env = WildfireEnv()                      # train tiles; WildfireEnv(split="test") for held-out evaluation
-obs, info = env.reset(seed=0)            # obs = {"grid": float32[14,128,128], "vec": float32[85]}
+obs, info = env.reset(seed=0)            # obs = {"grid": float32[14,64,64] (W 128 pooled 2×2), "vec": float32[85]}
 obs, reward, terminated, truncated, info = env.step(env.action_space.sample(mask=...))
 env.action_masks()                       # for sb3-contrib MaskablePPO
 ```
@@ -142,7 +145,7 @@ Every tracked directory, top to bottom.
 ### `src/`: the Python simulator, environment and evaluation
 | Path | What |
 |---|---|
-| `src/contract.py` | **contract v1**: constants, cell states, channel indices, unit modes, action `nvec`, `CONTRACT_VERSION` |
+| `src/contract.py` | **contract v2**: constants, window/pooling/sector helpers, cell states, channel indices, unit modes, action `nvec`, reward terms (incl. escape), `CONTRACT_VERSION` |
 | `src/config.py` | loads `configs/*.yaml` into one `SimConfig`; `config_hash` identifies a physics version |
 | `src/fire/` | `rothermel.py` (Rothermel 1972 ROS table) · `moisture.py` (scenarios + day/night cycle) · `ros_field.py` (wind/slope ellipse, caps, crown proxy) · `terrain.py` (slope/aspect, 16 neighbours) · `spread.py` (`FireGrid`: arrival-time spread, burn-out, water, firebreaks, spotting) |
 | `src/mapprep/` | `build_tile.py` (DEM + WorldCover → 30 m tile) · `tilemap.py` (`TileMap`) · `synthetic.py` (generated maps) · `variation.py` (rotate/flip/perturb) · `preview.py` (figures) |
@@ -166,13 +169,14 @@ Nested `CLAUDE.md` files in `src/fire/`, `src/units/`, `src/env/` hold the rules
 ### `scripts/`: command-line tools
 | Script | What |
 |---|---|
-| `benchmark.py` · `ppo_throughput_check.py` | speed budgets (fire, env, 10 workers) · PPO throughput check |
+| `benchmark.py` · `ppo_smoke.py` · `ppo_throughput_check.py` | speed budgets (fire, env, process-pool ceiling) · PPO smoke test = training speed (≥ 300 target) · older PPO check |
+| `acceptance.py` · `diag_window.py` · `profile_env.py` | SIM-V2 PASS/FAIL table (`docs/audit/simv2/ACCEPTANCE.md`) · edge reach per window size · ms per env part |
 | `diag_fire_direction.py` · `ros_stats.py` · `realism_audit.py` | fire lean / L/B / direction rates / edge reach · ROS statistics · realism audit |
 | `build_tile_bank.py` · `make_scenario_set.py` · `make_sample_episode.py` | build the tile bank · write the frozen sets · record viewer episodes |
 | `check_contract_sync.py` · `ci_pr_checks.py` · `inspect_artifact.py` | Python ↔ TypeScript contract check · PR team-rule checks (CI) · safe summary of rasters/`.npz`/episodes |
 | `build_ue_core.py` · `run_unreal.py` · `watch_in_unreal.py` · `export_ue_scenarios.py` · `sync_unreal_project.py` | Unreal: build the C++ core · build/run/package UE · drive Unreal from Python · export demo scenarios · copy the standalone project in |
 
-### `tests/`: pytest suite (197 tests: 181 pass, 13 C++ parity skipped, 3 strict xfail)
+### `tests/`: pytest suite (202 tests: 186 pass, 13 C++ parity skipped, 3 strict xfail)
 Fire physics and Rothermel (`test_rothermel.py`, `test_fire_sanity.py`, `test_spread_physics.py`, `test_wind_walk.py`),
 maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), env and contract (`test_env.py`,
 `test_contract.py`), evaluation and frozen sets (`test_eval.py`, `test_scenario_sets.py`, `test_realism.py`,

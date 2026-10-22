@@ -12,7 +12,7 @@
 
 A wildfire starts somewhere on a **real map of Lebanon** (Chouf, Akkar, Bentael, Damour, Horsh Ehden and 60 more places).
 An AI **commander** gets a report every 5 simulated minutes. It decides, for each **helicopter** and each **fire-engine crew**,
-*where* to go (one of 64 squares of 480 m) and *what* to do: drop water, cut a firebreak, spray, refill, pull back.
+*where* to go (one of 64 squares: 480 m with the 128-cell window, 720 m with 192) and *what* to do: drop water, cut a firebreak, spray, refill, pull back.
 The crews and helicopters then carry out the order by themselves: they fly, drive, refill and refuel, and flee if the fire comes close.
 
 The commander is scored on **what burns** (villages ≫ cedar reserves > farms > forest > shrub > grass), on **keeping
@@ -87,9 +87,12 @@ uv run python -m src.eval.run_set --set val                        # baselines o
 | All tests | `uv run pytest` | In Claude Code: the `test-runner` subagent |
 | Lint | `uv run ruff check .` | CI runs it too |
 | Contract check | `uv run python scripts/check_contract_sync.py` | Python ↔ TypeScript |
-| Speed benchmark | `uv run python scripts/benchmark.py [--workers 10] [--scenarios 60]` | Budgets: fire ≥ 1,000 steps/s · env ≥ 50 · 10 workers ≥ 300 decisions/s. Prints the 10-worker number two ways (÷ slowest worker, busy workers); real training speed comes from the smoke test |
-| PPO smoke test | `uv run python scripts/ppo_smoke.py [--decisions 100000] [--workers 10] [--max-minutes 50] [--skip-eval]` | Needs `uv sync --extra rl --extra gis` + GPU. ~25 min training + ~2 min val eval. Checks masks, TensorBoard, checkpoint, val eval; NOT a result |
-| Phase 1b figures | `uv run python scripts/figure_phase1b.py [--out docs/audit/simv2] [--prefix phase1b_final]` | 3 top-down fires with the current configs; title shows X and the config hash |
+| Speed benchmark | `uv run python scripts/benchmark.py [--workers 10] [--scenarios 60] [--window 128\|192]` | Budgets: fire ≥ 1,000 steps/s · env ≥ 50 decisions/s (the ≥ 300 training target is measured by the PPO smoke test). Prints the 10-worker number two ways (÷ slowest worker, busy workers); real training speed comes from the smoke test |
+| PPO smoke test | `uv run python scripts/ppo_smoke.py [--decisions 100000] [--workers 14] [--window 128] [--compact-obs] [--torch-threads 4] [--n-steps 512] [--skip-eval] [--label x]` | Needs `uv sync --extra rl --extra gis` + GPU. ~25 min training + ~2 min val eval. Checks masks, TensorBoard, checkpoint, val eval; NOT a result |
+| SIM-V2 acceptance | `uv run python scripts/acceptance.py [--window 192] [--workers 14] [--skip-ppo] [--skip-tests]` | One PASS/FAIL table: physics, difficulty (Phase 5 targets), speed, pipeline (`docs/audit/simv2/ACCEPTANCE.md`). ~8 min; commit first (the PPO run records the commit) |
+| Window edge reach | `uv run python scripts/diag_window.py [--windows 128 160 192 256]` | Share of val fires reaching the window border, per size (Phase 2) |
+| Env profile | `uv run python scripts/profile_env.py [--windows 128 192] [--scenarios 20]` | ms per decision per env part, one process |
+| Fire figures | `uv run python scripts/figure_phase1b.py [--window 128\|192] [--specs name=val_id ...] [--prefix p]` | 3 top-down fires with the current configs; title shows X and the config hash |
 | Record an episode | `uv run python scripts/make_sample_episode.py --policy do_nothing\|random\|nearest --seed N [--tile ID \| --split train\|val]` | Writes `web/public/data/runs/<run>.json.gz` + `maps/<map>.json` + `runs/index.json`. **Never a test tile** |
 | Evaluate (validation) | `uv run python -m src.eval.run_set --set val [--policies do_nothing random nearest] [--limit N]` | → `experiments/<run_id>/` (CSV, 95 % CIs, paired differences, plot) |
 | Sensitivity run | `... run_set --set val --config fire.wet.duration_min=15` | Any `section.key=value` |
@@ -197,7 +200,7 @@ Add a `docs/JOURNAL.md` entry → tick the tracker tasks → add a line to `docs
 | Browser test flaky "flying N,E,S,W" | known flake (~1 in 3) |
 
 ## 9. Glossary
-**Episode** one fire, ≤ 6 h = 72 decisions · **Sector** 480 m square (8 × 8 = 64) · **ROS** rate of spread (m/min) · **WET** recently
+**Episode** one fire, ≤ 6 h = 72 decisions · **Sector** one of 8 × 8 = 64 squares of the window (480 m at W 128) · **Escape** the fire reached the window border: initial attack failed, the episode ends · **ROS** rate of spread (m/min) · **WET** recently
 watered cell (delays the fire ~30 min) · **FIREBREAK** cut line (holds; embers can jump it) · **Truncated** time limit reached (the agent
 estimates the rest) vs **terminated** (fire out) · **Baseline** hand-written rule · **sim-v1** frozen simulator · **Parity** two
 implementations giving identical results (Python ↔ C++ for sim-v1; frozen since 2026-10-18) · **Bridge** the TCP connection between

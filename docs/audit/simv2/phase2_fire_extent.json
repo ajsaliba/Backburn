@@ -1,0 +1,759 @@
+{
+ "rows": [
+  {
+   "spec": "val_bentael_01_00",
+   "tile": "bentael_01",
+   "wind": 3.68,
+   "moisture": "dry",
+   "radius": {
+    "60": 23,
+    "180": 32,
+    "360": 35
+   },
+   "ha": 35.9
+  },
+  {
+   "spec": "val_bentael_01_01",
+   "tile": "bentael_01",
+   "wind": 9.52,
+   "moisture": "moderate",
+   "radius": {
+    "60": 48,
+    "180": 53,
+    "360": 60
+   },
+   "ha": 24.4
+  },
+  {
+   "spec": "val_bentael_01_02",
+   "tile": "bentael_01",
+   "wind": 3.0,
+   "moisture": "very_dry",
+   "radius": {
+    "60": 3,
+    "180": 19,
+    "360": 33
+   },
+   "ha": 56.6
+  },
+  {
+   "spec": "val_bentael_01_03",
+   "tile": "bentael_01",
+   "wind": 11.94,
+   "moisture": "dry",
+   "radius": {
+    "60": 10,
+    "180": 110,
+    "360": 128
+   },
+   "ha": 1508.8
+  },
+  {
+   "spec": "val_bentael_01_04",
+   "tile": "bentael_01",
+   "wind": 4.32,
+   "moisture": "dry",
+   "radius": {
+    "60": 24,
+    "180": 47,
+    "360": 53
+   },
+   "ha": 103.8
+  },
+  {
+   "spec": "val_bentael_01_05",
+   "tile": "bentael_01",
+   "wind": 7.11,
+   "moisture": "dry",
+   "radius": {
+    "60": 42,
+    "180": 46,
+    "360": 59
+   },
+   "ha": 51.1
+  },
+  {
+   "spec": "val_bentael_01_06",
+   "tile": "bentael_01",
+   "wind": 5.35,
+   "moisture": "dry",
+   "radius": {
+    "60": 51,
+    "180": 61,
+    "360": 74
+   },
+   "ha": 67.4
+  },
+  {
+   "spec": "val_bentael_01_07",
+   "tile": "bentael_01",
+   "wind": 9.85,
+   "moisture": "dry",
+   "radius": {
+    "60": 17,
+    "180": 39,
+    "360": 65
+   },
+   "ha": 96.6
+  },
+  {
+   "spec": "val_bentael_01_08",
+   "tile": "bentael_01",
+   "wind": 2.54,
+   "moisture": "dry",
+   "radius": {
+    "60": 15,
+    "180": 19,
+    "360": 21
+   },
+   "ha": 11.7
+  },
+  {
+   "spec": "val_bentael_01_09",
+   "tile": "bentael_01",
+   "wind": 7.91,
+   "moisture": "moderate",
+   "radius": {
+    "60": 3,
+    "180": 7,
+    "360": 21
+   },
+   "ha": 17.3
+  },
+  {
+   "spec": "val_bentael_01_10",
+   "tile": "bentael_01",
+   "wind": 8.98,
+   "moisture": "moderate",
+   "radius": {
+    "60": 52,
+    "180": 52,
+    "360": 52
+   },
+   "ha": 19.7
+  },
+  {
+   "spec": "val_bentael_01_11",
+   "tile": "bentael_01",
+   "wind": 2.72,
+   "moisture": "dry",
+   "radius": {
+    "60": 2,
+    "180": 7,
+    "360": 11
+   },
+   "ha": 1.9
+  },
+  {
+   "spec": "val_bentael_01_12",
+   "tile": "bentael_01",
+   "wind": 7.05,
+   "moisture": "dry",
+   "radius": {
+    "60": 17,
+    "180": 41,
+    "360": 110
+   },
+   "ha": 341.8
+  },
+  {
+   "spec": "val_bentael_01_13",
+   "tile": "bentael_01",
+   "wind": 2.14,
+   "moisture": "moderate",
+   "radius": {
+    "60": 2,
+    "180": 3,
+    "360": 6
+   },
+   "ha": 2.0
+  },
+  {
+   "spec": "val_bentael_01_14",
+   "tile": "bentael_01",
+   "wind": 4.05,
+   "moisture": "dry",
+   "radius": {
+    "60": 5,
+    "180": 12,
+    "360": 40
+   },
+   "ha": 40.7
+  },
+  {
+   "spec": "val_bentael_01_15",
+   "tile": "bentael_01",
+   "wind": 11.62,
+   "moisture": "moderate",
+   "radius": {
+    "60": 12,
+    "180": 26,
+    "360": 50
+   },
+   "ha": 103.0
+  },
+  {
+   "spec": "val_bentael_01_16",
+   "tile": "bentael_01",
+   "wind": 8.97,
+   "moisture": "very_dry",
+   "radius": {
+    "60": 42,
+    "180": 49,
+    "360": 61
+   },
+   "ha": 130.4
+  },
+  {
+   "spec": "val_bentael_01_17",
+   "tile": "bentael_01",
+   "wind": 5.32,
+   "moisture": "moderate",
+   "radius": {
+    "60": 2,
+    "180": 5,
+    "360": 10
+   },
+   "ha": 1.9
+  },
+  {
+   "spec": "val_bentael_01_18",
+   "tile": "bentael_01",
+   "wind": 11.15,
+   "moisture": "very_dry",
+   "radius": {
+    "60": 66,
+    "180": 128,
+    "360": 128
+   },
+   "ha": 2346.7
+  },
+  {
+   "spec": "val_bentael_01_19",
+   "tile": "bentael_01",
+   "wind": 7.71,
+   "moisture": "dry",
+   "radius": {
+    "60": 59,
+    "180": 116,
+    "360": 128
+   },
+   "ha": 624.7
+  },
+  {
+   "spec": "val_bentael_01_20",
+   "tile": "bentael_01",
+   "wind": 9.98,
+   "moisture": "dry",
+   "radius": {
+    "60": 2,
+    "180": 24,
+    "360": 54
+   },
+   "ha": 95.7
+  },
+  {
+   "spec": "val_bentael_01_21",
+   "tile": "bentael_01",
+   "wind": 4.67,
+   "moisture": "dry",
+   "radius": {
+    "60": 1,
+    "180": 10,
+    "360": 18
+   },
+   "ha": 9.3
+  },
+  {
+   "spec": "val_bentael_01_22",
+   "tile": "bentael_01",
+   "wind": 10.69,
+   "moisture": "very_dry",
+   "radius": {
+    "60": 53,
+    "180": 88,
+    "360": 88
+   },
+   "ha": 252.9
+  },
+  {
+   "spec": "val_bentael_01_23",
+   "tile": "bentael_01",
+   "wind": 11.9,
+   "moisture": "very_dry",
+   "radius": {
+    "60": 16,
+    "180": 99,
+    "360": 128
+   },
+   "ha": 1729.3
+  },
+  {
+   "spec": "val_bentael_01_24",
+   "tile": "bentael_01",
+   "wind": 10.59,
+   "moisture": "very_dry",
+   "radius": {
+    "60": 76,
+    "180": 128,
+    "360": 128
+   },
+   "ha": 1973.2
+  },
+  {
+   "spec": "val_bentael_01_25",
+   "tile": "bentael_01",
+   "wind": 2.56,
+   "moisture": "dry",
+   "radius": {
+    "60": 25,
+    "180": 26,
+    "360": 43
+   },
+   "ha": 72.3
+  },
+  {
+   "spec": "val_bentael_01_26",
+   "tile": "bentael_01",
+   "wind": 11.99,
+   "moisture": "very_dry",
+   "radius": {
+    "60": 6,
+    "180": 17,
+    "360": 34
+   },
+   "ha": 45.1
+  },
+  {
+   "spec": "val_bentael_01_27",
+   "tile": "bentael_01",
+   "wind": 11.53,
+   "moisture": "dry",
+   "radius": {
+    "60": 92,
+    "180": 128,
+    "360": 128
+   },
+   "ha": 1508.5
+  },
+  {
+   "spec": "val_bentael_01_28",
+   "tile": "bentael_01",
+   "wind": 7.64,
+   "moisture": "very_dry",
+   "radius": {
+    "60": 40,
+    "180": 49,
+    "360": 59
+   },
+   "ha": 145.1
+  },
+  {
+   "spec": "val_bentael_01_29",
+   "tile": "bentael_01",
+   "wind": 6.57,
+   "moisture": "very_dry",
+   "radius": {
+    "60": 7,
+    "180": 17,
+    "360": 60
+   },
+   "ha": 51.7
+  },
+  {
+   "spec": "val_bentael_01_30",
+   "tile": "bentael_01",
+   "wind": 10.7,
+   "moisture": "very_dry",
+   "radius": {
+    "60": 77,
+    "180": 128,
+    "360": 128
+   },
+   "ha": 1425.8
+  },
+  {
+   "spec": "val_bentael_01_31",
+   "tile": "bentael_01",
+   "wind": 3.73,
+   "moisture": "moderate",
+   "radius": {
+    "60": 3,
+    "180": 7,
+    "360": 8
+   },
+   "ha": 3.7
+  },
+  {
+   "spec": "val_bentael_01_32",
+   "tile": "bentael_01",
+   "wind": 4.4,
+   "moisture": "dry",
+   "radius": {
+    "60": 24,
+    "180": 24,
+    "360": 25
+   },
+   "ha": 9.0
+  },
+  {
+   "spec": "val_bentael_01_33",
+   "tile": "bentael_01",
+   "wind": 8.46,
+   "moisture": "moderate",
+   "radius": {
+    "60": 15,
+    "180": 45,
+    "360": 70
+   },
+   "ha": 73.8
+  },
+  {
+   "spec": "val_bentael_01_34",
+   "tile": "bentael_01",
+   "wind": 10.77,
+   "moisture": "very_dry",
+   "radius": {
+    "60": 128,
+    "180": 128,
+    "360": 128
+   },
+   "ha": 662.9
+  },
+  {
+   "spec": "val_bentael_01_35",
+   "tile": "bentael_01",
+   "wind": 10.31,
+   "moisture": "moderate",
+   "radius": {
+    "60": 3,
+    "180": 13,
+    "360": 33
+   },
+   "ha": 18.9
+  },
+  {
+   "spec": "val_bentael_01_36",
+   "tile": "bentael_01",
+   "wind": 8.97,
+   "moisture": "dry",
+   "radius": {
+    "60": 7,
+    "180": 62,
+    "360": 128
+   },
+   "ha": 1124.7
+  },
+  {
+   "spec": "val_bentael_01_37",
+   "tile": "bentael_01",
+   "wind": 9.41,
+   "moisture": "moderate",
+   "radius": {
+    "60": 8,
+    "180": 32,
+    "360": 37
+   },
+   "ha": 25.2
+  },
+  {
+   "spec": "val_bentael_01_38",
+   "tile": "bentael_01",
+   "wind": 11.69,
+   "moisture": "very_dry",
+   "radius": {
+    "60": 46,
+    "180": 48,
+    "360": 61
+   },
+   "ha": 159.6
+  },
+  {
+   "spec": "val_bentael_01_39",
+   "tile": "bentael_01",
+   "wind": 9.6,
+   "moisture": "dry",
+   "radius": {
+    "60": 96,
+    "180": 128,
+    "360": 128
+   },
+   "ha": 716.1
+  },
+  {
+   "spec": "val_chouf_01_00",
+   "tile": "chouf_01",
+   "wind": 10.87,
+   "moisture": "dry",
+   "radius": {
+    "60": 103,
+    "180": 128,
+    "360": 128
+   },
+   "ha": 877.8
+  },
+  {
+   "spec": "val_chouf_01_01",
+   "tile": "chouf_01",
+   "wind": 4.25,
+   "moisture": "moderate",
+   "radius": {
+    "60": 23,
+    "180": 23,
+    "360": 23
+   },
+   "ha": 26.8
+  },
+  {
+   "spec": "val_chouf_01_02",
+   "tile": "chouf_01",
+   "wind": 9.4,
+   "moisture": "very_dry",
+   "radius": {
+    "60": 3,
+    "180": 18,
+    "360": 48
+   },
+   "ha": 51.2
+  },
+  {
+   "spec": "val_chouf_01_03",
+   "tile": "chouf_01",
+   "wind": 7.24,
+   "moisture": "moderate",
+   "radius": {
+    "60": 42,
+    "180": 100,
+    "360": 128
+   },
+   "ha": 564.5
+  },
+  {
+   "spec": "val_chouf_01_04",
+   "tile": "chouf_01",
+   "wind": 8.08,
+   "moisture": "dry",
+   "radius": {
+    "60": 84,
+    "180": 128,
+    "360": 128
+   },
+   "ha": 598.7
+  },
+  {
+   "spec": "val_chouf_01_05",
+   "tile": "chouf_01",
+   "wind": 2.82,
+   "moisture": "dry",
+   "radius": {
+    "60": 21,
+    "180": 37,
+    "360": 69
+   },
+   "ha": 245.6
+  },
+  {
+   "spec": "val_chouf_01_06",
+   "tile": "chouf_01",
+   "wind": 9.62,
+   "moisture": "moderate",
+   "radius": {
+    "60": 114,
+    "180": 128,
+    "360": 128
+   },
+   "ha": 861.4
+  },
+  {
+   "spec": "val_chouf_01_07",
+   "tile": "chouf_01",
+   "wind": 10.4,
+   "moisture": "very_dry",
+   "radius": {
+    "60": 97,
+    "180": 128,
+    "360": 128
+   },
+   "ha": 1293.3
+  },
+  {
+   "spec": "val_chouf_01_08",
+   "tile": "chouf_01",
+   "wind": 9.86,
+   "moisture": "dry",
+   "radius": {
+    "60": 62,
+    "180": 63,
+    "360": 64
+   },
+   "ha": 33.1
+  },
+  {
+   "spec": "val_chouf_01_09",
+   "tile": "chouf_01",
+   "wind": 9.42,
+   "moisture": "moderate",
+   "radius": {
+    "60": 57,
+    "180": 62,
+    "360": 77
+   },
+   "ha": 152.2
+  },
+  {
+   "spec": "val_akkar_01_00",
+   "tile": "akkar_01",
+   "wind": 3.18,
+   "moisture": "dry",
+   "radius": {
+    "60": 2,
+    "180": 6,
+    "360": 16
+   },
+   "ha": 11.9
+  },
+  {
+   "spec": "val_akkar_01_01",
+   "tile": "akkar_01",
+   "wind": 9.44,
+   "moisture": "very_dry",
+   "radius": {
+    "60": 93,
+    "180": 128,
+    "360": 128
+   },
+   "ha": 805.4
+  },
+  {
+   "spec": "val_akkar_01_02",
+   "tile": "akkar_01",
+   "wind": 11.45,
+   "moisture": "very_dry",
+   "radius": {
+    "60": 58,
+    "180": 84,
+    "360": 128
+   },
+   "ha": 2253.7
+  },
+  {
+   "spec": "val_akkar_01_03",
+   "tile": "akkar_01",
+   "wind": 7.86,
+   "moisture": "very_dry",
+   "radius": {
+    "60": 21,
+    "180": 128,
+    "360": 128
+   },
+   "ha": 2088.6
+  },
+  {
+   "spec": "val_akkar_01_04",
+   "tile": "akkar_01",
+   "wind": 3.47,
+   "moisture": "dry",
+   "radius": {
+    "60": 74,
+    "180": 79,
+    "360": 84
+   },
+   "ha": 167.2
+  },
+  {
+   "spec": "val_akkar_01_05",
+   "tile": "akkar_01",
+   "wind": 5.1,
+   "moisture": "moderate",
+   "radius": {
+    "60": 36,
+    "180": 36,
+    "360": 47
+   },
+   "ha": 56.2
+  },
+  {
+   "spec": "val_akkar_01_06",
+   "tile": "akkar_01",
+   "wind": 8.83,
+   "moisture": "very_dry",
+   "radius": {
+    "60": 81,
+    "180": 128,
+    "360": 128
+   },
+   "ha": 2605.2
+  },
+  {
+   "spec": "val_akkar_01_07",
+   "tile": "akkar_01",
+   "wind": 11.51,
+   "moisture": "very_dry",
+   "radius": {
+    "60": 91,
+    "180": 128,
+    "360": 128
+   },
+   "ha": 935.6
+  },
+  {
+   "spec": "val_akkar_01_08",
+   "tile": "akkar_01",
+   "wind": 11.79,
+   "moisture": "very_dry",
+   "radius": {
+    "60": 48,
+    "180": 86,
+    "360": 112
+   },
+   "ha": 342.8
+  },
+  {
+   "spec": "val_akkar_01_09",
+   "tile": "akkar_01",
+   "wind": 9.98,
+   "moisture": "very_dry",
+   "radius": {
+    "60": 85,
+    "180": 128,
+    "360": 128
+   },
+   "ha": 1768.2
+  }
+ ],
+ "edge_reach": {
+  "60": {
+   "128": 0.25,
+   "144": 0.233,
+   "160": 0.183,
+   "176": 0.133,
+   "192": 0.083,
+   "208": 0.05,
+   "224": 0.033,
+   "240": 0.017,
+   "256": 0.017
+  },
+  "180": {
+   "128": 0.4,
+   "144": 0.383,
+   "160": 0.383,
+   "176": 0.333,
+   "192": 0.317,
+   "208": 0.283,
+   "224": 0.267,
+   "240": 0.25,
+   "256": 0.25
+  },
+  "360": {
+   "128": 0.517,
+   "144": 0.45,
+   "160": 0.417,
+   "176": 0.4,
+   "192": 0.383,
+   "208": 0.383,
+   "224": 0.367,
+   "240": 0.35,
+   "256": 0.35
+  }
+ }
+}

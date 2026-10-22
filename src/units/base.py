@@ -6,7 +6,8 @@ reads the world and acts. Time is spent honestly: a unit has a 1-minute budget p
 travel, filling, refuelling, cutting and spraying all consume it.
 
 Positions are metres from the window's top-left corner (x east, y south), the same as the
-episode file. Off-map points (helibase, far dip site) simply have x/y outside 0..3840.
+episode file. The window is W x W cells (contract v2: W = `scenario.window.cells`, read from the fire grid's
+shape); off-map points (helibase, far dip site) simply have x/y outside 0..W·30 m.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from src.contract import CELL_SIZE_M, MAP_CELLS, UNIT_TYPE_NAMES, UnitStatus, UnitType
+from src.contract import CELL_SIZE_M, UNIT_TYPE_NAMES, UnitStatus, UnitType
 from src.fire.spread import FireGrid
 from src.fire.terrain import bearing_to_vector
 from src.units.pathing import GroundRouter
@@ -47,11 +48,16 @@ class WorldContext:
     # crews then drive straight lines (used by the small unit tests).
     router: GroundRouter | None = None
 
+    @property
+    def n_cells(self) -> int:
+        """Side of the physics window in cells (W)."""
+        return self.fire.state.shape[0]
 
-def cell_of(x: float, y: float) -> tuple[int, int]:
-    """(row, col) of the cell containing (x, y), clipped to the map."""
-    col = int(np.clip(x // CELL_SIZE_M, 0, MAP_CELLS - 1))
-    row = int(np.clip(y // CELL_SIZE_M, 0, MAP_CELLS - 1))
+
+def cell_of(x: float, y: float, n_cells: int) -> tuple[int, int]:
+    """(row, col) of the cell containing (x, y), clipped to an n_cells x n_cells window."""
+    col = int(np.clip(x // CELL_SIZE_M, 0, n_cells - 1))
+    row = int(np.clip(y // CELL_SIZE_M, 0, n_cells - 1))
     return row, col
 
 
@@ -59,8 +65,9 @@ def cell_center(row: int, col: int) -> tuple[float, float]:
     return (col + 0.5) * CELL_SIZE_M, (row + 0.5) * CELL_SIZE_M
 
 
-def on_map(x: float, y: float) -> bool:
-    size = MAP_CELLS * CELL_SIZE_M
+def on_map(x: float, y: float, n_cells: int) -> bool:
+    """True if (x, y) lies inside the n_cells x n_cells window."""
+    size = n_cells * CELL_SIZE_M
     return 0.0 <= x < size and 0.0 <= y < size
 
 
@@ -70,9 +77,9 @@ def tobler_factor(ctx: WorldContext, x: float, y: float, heading_deg: float) -> 
     v ∝ exp(−3.5·|s + 0.05|) where s = signed slope along the direction of travel (Tobler 1993).
     Uphill and steep downhill are both slower.
     """
-    if not on_map(x, y):
+    if not on_map(x, y, ctx.n_cells):
         return 1.0
-    row, col = cell_of(x, y)
+    row, col = cell_of(x, y, ctx.n_cells)
     slope_along = ctx.tan_slope[row, col] * np.cos(np.radians(heading_deg - ctx.upslope_deg[row, col]))
     return float(np.exp(-3.5 * abs(slope_along + 0.05)) / np.exp(-3.5 * 0.05))
 

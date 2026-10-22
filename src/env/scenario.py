@@ -1,7 +1,7 @@
 """Per-episode scenario sampling (PROJECT.md §5.7).
 
-An episode = one tile (training split only, unless evaluating), one window of 128×128 cells
-centred on the (first) ignition, map variation, wind, moisture, start hour, alarm delay, unit bases
+An episode = one tile (training split only, unless evaluating), one window of W × W cells (contract v2:
+W = scenario.window.cells, v1: 128) centred on the (first) ignition, map variation, wind, moisture, start hour, alarm delay, unit bases
 and dip-site distance. Everything comes from the episode's Generator, so a seed reproduces it.
 The frozen test / validation sets (configs/test_set.yaml, configs/val_set.yaml) store EXPLICIT scenarios,
 so changes to this sampler can never silently change them.
@@ -21,12 +21,15 @@ import numpy as np
 from scipy import ndimage
 from scipy.ndimage import distance_transform_edt
 
-from src.contract import CELL_SIZE_M, MAP_CELLS
+from src.contract import CELL_SIZE_M, WINDOW_CELLS_V1
 from src.mapprep.synthetic import BUILT, landcover_to_layers, procedural_map
 from src.mapprep.tilemap import TileMap
 from src.mapprep.variation import rotate_bearing, transform_point, vary
 
 MAPS_DIR = Path(__file__).resolve().parents[2] / "data" / "maps"
+# Scenario sets v1 (test-set-v1) were made on 256² tiles with 128² windows. A spec without its own `tile_cells` /
+# `window_cells` fields is replayed on a bigger tile / window by shifting its coordinates (scenario_from_spec).
+SET_V1_TILE_CELLS = 256
 
 
 @dataclass
@@ -174,16 +177,22 @@ def scenario_from_spec(spec: dict, cfg: dict) -> tuple[Scenario, TileMap]:
     """
     tile = TileMap.load(MAPS_DIR / spec["tile"])
     refresh_fuel(tile, cfg)
-    half = MAP_CELLS // 2
-    wr, wc = spec["window_center"]
-    window = tile.crop(wr - half, wc - half, MAP_CELLS, suffix="")
+    # Same world, bigger frame (SIM-V2 Phase 2, D73): a v1 spec is centred in the same place of the real map; a tile
+    # built larger around the same centre shifts tile coordinates by dt, a larger window shifts window coordinates
+    # (ignitions, station) by dw. With a 256² tile and a 128² window both shifts are 0 = the v1 replay.
+    n = int(cfg["scenario"]["window"]["cells"])
+    dt = (tile.shape[0] - int(spec.get("tile_cells", SET_V1_TILE_CELLS))) // 2
+    dw = (n - int(spec.get("window_cells", WINDOW_CELLS_V1))) // 2
+    half = n // 2
+    wr, wc = spec["window_center"][0] + dt, spec["window_center"][1] + dt
+    window = tile.crop(wr - half, wc - half, n, suffix="")
     window.tile_id = f"{spec['tile']}_{spec['id']}"
     window.meta["split"] = tile_split(tile, cfg)
     shift = spec.get("wind_shift")
     scenario = Scenario(
         tile_id=spec["tile"],
         window_origin=(wr - half, wc - half),
-        ignitions=[(int(r), int(c)) for r, c, _ in spec["ignitions"]],
+        ignitions=[(int(r) + dw, int(c) + dw) for r, c, _ in spec["ignitions"]],
         ignition_times=[int(t) for _, _, t in spec["ignitions"]],
         wind_speed_mps=float(spec["wind"]["speed"]),
         wind_from_deg=float(spec["wind"]["dir_deg"]),
@@ -196,11 +205,38 @@ def scenario_from_spec(spec: dict, cfg: dict) -> tuple[Scenario, TileMap]:
             "new_speed_mps": float(shift["speed"]),
         },
         helibase=dict(spec["helibase"]),
-        station_xy=tuple(spec["station"]),
+        station_xy=tuple(float(v) + dw * CELL_SIZE_M for v in spec["station"]),
         turnout_min=[float(v) for v in spec["turnout_min"]],
         extras={"set_id": spec["id"], "sim_seed": int(spec["sim_seed"])},
     )  # fmt: skip
     return scenario, window
+
+
+def scenario_from_record(rec: dict, cfg: dict) -> tuple[Scenario, TileMap]:
+    """Rebuild a RECORDED episode's Scenario + window from its header (episode file `header.config.scenario`).
+
+    Nothing is re-sampled, so a recording replays even after the sampler or the tile size changed: the window is cut
+    at the recorded origin (shifted by dt if the tile was rebuilt larger around the same centre, D73) and varied
+    with the recorded variation seed. The window size must be the recorded one (v1 recordings: 128).
+    """
+    n = int(cfg["scenario"]["window"]["cells"])
+    if n != int(rec.get("window_cells", WINDOW_CELLS_V1)):
+        raise ValueError(
+            f"recording has a {rec.get('window_cells', WINDOW_CELLS_V1)}-cell window, config says {n}"
+        )
+    tile = TileMap.load(MAPS_DIR / rec["tile_id"])
+    refresh_fuel(tile, cfg)
+    dt = (tile.shape[0] - int(rec.get("tile_cells", SET_V1_TILE_CELLS))) // 2
+    origin = (int(rec["window_origin"][0]) + dt, int(rec["window_origin"][1]) + dt)
+    window = tile.crop(origin[0], origin[1], n, suffix="")
+    if cfg["scenario"]["variation"]["enabled"]:  # same draws as sample_scenario step 2
+        window, _, _ = vary(
+            window, cfg["scenario"]["variation"], np.random.default_rng(int(rec["variation_seed"]))
+        )
+    fields = dict(rec, window_origin=origin, ignitions=[tuple(int(v) for v in rc) for rc in rec["ignitions"]])
+    if fields.get("station_xy") is not None:
+        fields["station_xy"] = tuple(fields["station_xy"])
+    return Scenario(**fields), window
 
 
 def _station_cell(tile: TileMap, ignition_rc: tuple[int, int], min_cells: int) -> tuple[int, int] | None:
@@ -242,11 +278,12 @@ def _sample_wind(rng: np.random.Generator, wind_cfg: dict) -> tuple[float, float
 
 
 def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -> tuple[Scenario, TileMap]:
-    """Draw a scenario and build its 128×128 window (varied if enabled). Returns (scenario, window)."""
+    """Draw a scenario and build its W × W window (varied if enabled). Returns (scenario, window)."""
     scen_cfg = cfg["scenario"]
     tile = tiles[int(rng.integers(len(tiles)))]
     h, w = tile.shape
-    half = MAP_CELLS // 2
+    n = int(scen_cfg["window"]["cells"])
+    half = n // 2
 
     # 1) First ignition, far enough from the tile edge for a centred window.
     weights = _ignition_weights(tile, scen_cfg)
@@ -255,11 +292,11 @@ def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -
     flat = inner.ravel() / inner.sum()
     r, c = np.unravel_index(int(rng.choice(flat.size, p=flat)), inner.shape)
     origin = (int(r) - half, int(c) - half)
-    window = tile.crop(origin[0], origin[1], MAP_CELLS, suffix="")
+    window = tile.crop(origin[0], origin[1], n, suffix="")
     station_rc = _station_cell(tile, (int(r), int(c)), cfg["units"]["crew"]["station_min_cells"])
 
     # 2) Map variation (training only). Track the ignition through rot90/flip with a marker array.
-    marker = np.zeros((MAP_CELLS, MAP_CELLS), dtype=bool)
+    marker = np.zeros((n, n), dtype=bool)
     marker[half, half] = True
     k_rot90, flip, var_seed = 0, False, int(rng.integers(2**31))
     if scen_cfg["variation"]["enabled"] and tile.meta.get("split") != "test":
@@ -280,9 +317,12 @@ def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -
         n_extra = 1
     ignition_times = [0]
     for _ in range(n_extra):
-        rows, cols = np.mgrid[0:MAP_CELLS, 0:MAP_CELLS]
+        rows, cols = np.mgrid[0:n, 0:n]
         for ir, ic in ignitions:
             extra_w[np.maximum(abs(rows - ir), abs(cols - ic)) < ign_cfg["min_separation_cells"]] = 0.0
+        # not next to the window border, or it would count as escaped at once (contract v2)
+        margin = ign_cfg["border_margin_cells"]
+        extra_w[np.minimum.reduce([rows, cols, n - 1 - rows, n - 1 - cols]) < margin] = 0.0
         if extra_w.sum() <= 0:
             break
         p = extra_w.ravel() / extra_w.sum()
@@ -319,7 +359,7 @@ def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -
         }
 
     # 5) Bases. Station: tile cell → window metres → same rot/flip as the map. Helibase: off-map.
-    size_m = MAP_CELLS * CELL_SIZE_M
+    size_m = n * CELL_SIZE_M
     if station_rc is not None:
         sx = (station_rc[1] - origin[1] + 0.5) * CELL_SIZE_M
         sy = (station_rc[0] - origin[0] + 0.5) * CELL_SIZE_M

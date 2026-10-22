@@ -11,7 +11,7 @@ Measures:
               time as in training. Process start-up and map loading are excluded. A plain process pool, so this
               is the env's ceiling; the PPO smoke test (scripts/ppo_smoke.py) measures the real SubprocVecEnv path
               with learning, and that number decides.
-Run: uv run python scripts/benchmark.py [--workers 10] [--scenarios 60]
+Run: uv run python scripts/benchmark.py [--workers 10] [--scenarios 60] [--window 128|192]
 Always report the numbers with the date and the machine.
 """
 
@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import sys
 import time
+from functools import partial
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -41,8 +42,9 @@ def bench_fire(minutes: int = 300) -> float:
     return minutes / (time.perf_counter() - start)
 
 
-def run_scenarios(indices: list[int]) -> tuple[int, float]:
-    """Play nearest-flames on the given validation scenarios; return (decisions, seconds of play)."""
+def run_scenarios(indices: list[int], window: int | None = None) -> tuple[int, float]:
+    """Play nearest-flames on the given validation scenarios (on a `window`-cell window, default: configs);
+    return (decisions, seconds of play)."""
     from src.baselines.simple import nearest_flames
     from src.config import load_config
     from src.env.scenario import MAPS_DIR, tile_split
@@ -50,11 +52,15 @@ def run_scenarios(indices: list[int]) -> tuple[int, float]:
     from src.eval.run_set import load_set
     from src.mapprep.tilemap import TileMap
 
-    specs, cfg = load_set("val"), load_config()
+    overrides = {"scenario": {"window": {"cells": window}}} if window else None
+    specs, cfg = load_set("val"), load_config(overrides)
     # The val set is 40 held-out Bentael scenarios + 20 on training tiles; the env replays a spec only in its
     # tile's split, so build one env per split (set-up and map loading are not timed).
     splits = {i: tile_split(TileMap.load(MAPS_DIR / specs[i]["tile"]), cfg) for i in indices}
-    envs = {split: WildfireEnv(map_source="auto", split=split) for split in set(splits.values())}
+    envs = {
+        split: WildfireEnv(map_source="auto", split=split, config_overrides=overrides)
+        for split in set(splits.values())
+    }
     decisions, start = 0, time.perf_counter()
     for i in indices:
         spec, env = specs[i], envs[splits[i]]
@@ -70,14 +76,14 @@ def run_scenarios(indices: list[int]) -> tuple[int, float]:
     return decisions, time.perf_counter() - start
 
 
-def bench_parallel(workers: int, scenarios: int) -> tuple[float, float]:
+def bench_parallel(workers: int, scenarios: int, window: int | None = None) -> tuple[float, float]:
     """Aggregate decisions/s of `workers` processes sharing `scenarios` validation scenarios.
 
     Returns (slowest-worker rate, busy-worker rate); see the module docstring for why there are two.
     """
     chunks = [list(range(w, scenarios, workers)) for w in range(workers)]
     with Pool(workers) as pool:
-        results = pool.map(run_scenarios, chunks)
+        results = pool.map(partial(run_scenarios, window=window), chunks)
     slowest = sum(d for d, _ in results) / max(t for _, t in results)
     busy = sum(d / t for d, t in results)
     return slowest, busy
@@ -87,17 +93,21 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--workers", type=int, default=10)
     parser.add_argument("--scenarios", type=int, default=60, help="how many validation scenarios (max 60)")
+    parser.add_argument(
+        "--window", type=int, default=None, help="window cells (default: configs; 128 or 192)"
+    )
     args = parser.parse_args()
     fire_rate = bench_fire()
     print(f"fire-only : {fire_rate:8.0f} physics steps/s (target >= 1000)")
-    decisions, seconds = run_scenarios(list(range(args.scenarios)))
+    decisions, seconds = run_scenarios(list(range(args.scenarios)), args.window)
     print(f"full env  : {decisions / seconds:8.1f} decisions/s over {decisions} decisions (target >= 50)")
     single_threaded_workers()  # 1 BLAS thread per worker, or 10 workers exhaust RAM on Windows
     if args.workers > 1:
-        slowest, busy = bench_parallel(args.workers, args.scenarios)
+        slowest, busy = bench_parallel(args.workers, args.scenarios, args.window)
         print(f"parallel  : {slowest:8.1f} decisions/s aggregate with {args.workers} workers, slowest-worker")
         print(
-            f"parallel  : {busy:8.1f} decisions/s aggregate with {args.workers} workers, busy-worker (target >= 300)"
+            f"parallel  : {busy:8.1f} decisions/s aggregate with {args.workers} workers, busy-worker (env ceiling;"
+            " the >= 300 training target is measured by scripts/ppo_smoke.py, team 2026-10-22)"
         )
 
 

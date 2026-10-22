@@ -353,3 +353,32 @@
 - **Decisions:** team 2026-10-22: benchmark prints both numbers, the smoke test decides, no Numba; timber backing
   abandonment accepted (L5). Open: how to handle 7.6 h per 2 M (phaseS.md §5; recommended PPO-side speed work first).
 - **Next:** Phase 2 (simulation window), then re-measure training speed.
+
+### 2026-10-22 · SIM-V2 Phase 2: bigger area, escape rule, training speed
+- **What:** measured how big the simulated window must be, decoupled the physics window from what the agent sees
+  (contract v2: W × W window, 2 × 2 pooled grid, 8 × 8 sectors of W/8), added the escape rule, and tuned PPO speed.
+- **Why:** half of the validation fires reached the 3.84 km window edge, where cells stop burning, so losses outside were
+  free; and training at 73.5 decisions/s was too slow.
+- **How:** an edge-reach sweep over 128–256 cells on the frozen val set (tiles rebuilt at 384² around the same centres);
+  interleaved 20k PPO runs; a per-part profiler; baselines re-measured with escape.
+- **Evidence:** `docs/audit/simv2/phase2.md`, `experiments/20261022-1115_diag_window_phase2_sweep`, `…ppo_smoke_p2_*`,
+  `…eval_val_cells{128,192}`, `…1338_ppo_smoke_p2_final_W128`. No window ≤ 256 kept edge reach ≤ 20 % (35 % at 256).
+  128/64 trains at 136 decisions/s (2 M ≈ 4.1 h), 192/96 at 75. Escape rate: 53 % do-nothing, 47 % nearest (128).
+- **Decisions:** team: window/obs as config, pick by speed (192 only if ≥ 100 dec/s) → 128/64 by the rule (pick pending);
+  escape = terminated + C_escape (10,000 placeholder). Proposed: v1 mirrors frozen, 384² val tiles, border margin, speed settings.
+- **Learned:** wind-driven runners outrun any window we can afford, so the task has to be framed (initial attack); a silent
+  "no data = sea" fallback built a flat tile; back-to-back laptop runs drift 15–25 %, only interleaved comparisons count.
+- **Next:** the team picks the window; then Phase 4 (fleet/statuses) on top of contract v2.
+
+### 2026-10-22 · Phase 2 close-out: acceptance table, brief revised
+- **What:** one script that says PASS/FAIL for every sim-v2 requirement (physics, difficulty, speed, pipeline), run once
+  at the window we aim for (192); the brief updated with the team's decisions; every doc checked.
+- **Why:** "is sim-v2 ready?" needs one answer the team can re-run, not numbers spread over phase reports.
+- **How:** `scripts/acceptance.py` re-uses the existing diagnostics; difficulty on the 60 validation fires + 60 sampled
+  training fires; a 20k PPO smoke run for speed, masks and reload; the full test suite.
+- **Evidence:** `docs/audit/simv2/ACCEPTANCE.md`, `experiments/20261022-1627_acceptance_W192`: 9 PASS / 5 FAIL.
+- **Decisions:** team: aim 192/96, pick after a Numba step; Numba for that step only; freeze Oct 29; Phase 5 adds a
+  sturdier escape rule, labelled scenario mix and C_escape calibration. Proposed: how each target is measured (D78).
+- **Learned:** compare raw numbers with targets: "≥ 0.95" had been a rounded 0.947 for four days. The training mix is
+  harder than validation mostly because the held-out Bentael tile is easier (28 % vs 65 % escape), not because of the sampler.
+- **Next:** Numba + window pick (needs OK), then Phase 4.

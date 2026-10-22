@@ -1,0 +1,255 @@
+{
+ "date": "2026-10-22 16:35",
+ "machine": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel · Windows-10-10.0.26200-SP0",
+ "window": 192,
+ "obs_cells": 96,
+ "minutes": 7.6,
+ "rows": [
+  {
+   "group": "physics",
+   "check": "Every compass direction ≥ 0.95 of the ellipse rate (16 rays, FM1/FM4 × 2/5/10 m/s)",
+   "target": "≥ 0.95",
+   "measured": 0.947,
+   "verdict": "FAIL",
+   "note": "slowest: FM4 10.0 m/s at 206.6°",
+   "detail": {
+    "cases": [
+     {
+      "fuel": "FM1",
+      "wind_mps": 2.0,
+      "min_ratio": 0.997,
+      "worst_bearing": 206.6
+     },
+     {
+      "fuel": "FM1",
+      "wind_mps": 5.0,
+      "min_ratio": 0.992,
+      "worst_bearing": 90.0
+     },
+     {
+      "fuel": "FM1",
+      "wind_mps": 10.0,
+      "min_ratio": 0.959,
+      "worst_bearing": 243.4
+     },
+     {
+      "fuel": "FM4",
+      "wind_mps": 2.0,
+      "min_ratio": 0.996,
+      "worst_bearing": 225.0
+     },
+     {
+      "fuel": "FM4",
+      "wind_mps": 5.0,
+      "min_ratio": 0.995,
+      "worst_bearing": 90.0
+     },
+     {
+      "fuel": "FM4",
+      "wind_mps": 10.0,
+      "min_ratio": 0.947,
+      "worst_bearing": 206.6
+     }
+    ]
+   }
+  },
+  {
+   "group": "physics",
+   "check": "Phase 0 lean at 60 min vs wind + slope vector sum (chouf_01 · seed 3, W 128)",
+   "target": "±15°",
+   "measured": 10.9,
+   "verdict": "PASS",
+   "note": "expected 10.1°, measured 20.9°",
+   "detail": {
+    "run": "chouf_01_r10c24k1_do_nothing_s3",
+    "downwind_deg": 333.5,
+    "upslope_7x7_deg": 29.4,
+    "phi_w": 2.7,
+    "phi_s": 4.86,
+    "expected_vector_sum_deg": 10.1,
+    "at_min": {
+     "30": {
+      "lean_deg": 16.1,
+      "lean_minus_expected": 6.0,
+      "ha": 2.88
+     },
+     "60": {
+      "lean_deg": 20.9,
+      "lean_minus_expected": 10.9,
+      "ha": 5.4,
+      "empty_sectors_of_16": 6
+     },
+     "120": {
+      "lean_deg": 51.8,
+      "lean_minus_expected": 41.7,
+      "ha": 30.24
+     },
+     "180": {
+      "lean_deg": 37.5,
+      "lean_minus_expected": 27.4,
+      "ha": 58.86,
+      "empty_sectors_of_16": 0
+     },
+     "360": {
+      "lean_deg": 20.2,
+      "lean_minus_expected": 10.2,
+      "ha": 118.35,
+      "empty_sectors_of_16": 0
+     }
+    }
+   }
+  },
+  {
+   "group": "physics",
+   "check": "L/B measured / Anderson for U ≤ 5 m/s (FM1, FM4)",
+   "target": "1 ± 0.25",
+   "measured": 1.28,
+   "verdict": "FAIL",
+   "note": "worst: FM4 5.0 m/s (5.55 vs 4.32)",
+   "detail": {
+    "cases": [
+     {
+      "fuel": "FM1",
+      "wind_mps": 2.0,
+      "head_ros_m_min": 4.28,
+      "minutes": 421,
+      "length_cells": 72,
+      "width_cells": 51,
+      "lb_measured": 1.41,
+      "lb_anderson": 1.38,
+      "ratio": 1.03,
+      "touches_grid_edge": false
+     },
+     {
+      "fuel": "FM1",
+      "wind_mps": 5.0,
+      "head_ros_m_min": 20.61,
+      "minutes": 88,
+      "length_cells": 63,
+      "width_cells": 25,
+      "lb_measured": 2.52,
+      "lb_anderson": 2.48,
+      "ratio": 1.02,
+      "touches_grid_edge": false
+     },
+     {
+      "fuel": "FM4",
+      "wind_mps": 2.0,
+      "head_ros_m_min": 10.94,
+      "minutes": 165,
+      "length_cells": 67,
+      "width_cells": 39,
+      "lb_measured": 1.72,
+      "lb_anderson": 1.68,
+      "ratio": 1.02,
+      "touches_grid_edge": false
+     },
+     {
+      "fuel": "FM4",
+      "wind_mps": 5.0,
+      "head_ros_m_min": 36.19,
+      "minutes": 50,
+      "length_cells": 61,
+      "width_cells": 11,
+      "lb_measured": 5.55,
+      "lb_anderson": 4.32,
+      "ratio": 1.28,
+      "touches_grid_edge": false
+     }
+    ]
+   }
+  },
+  {
+   "group": "physics",
+   "check": "ROS cap: fastest cell, every fuel, driest, 12 m/s, 60° upslope, ×1.3 noise",
+   "target": "≤ 120 m/min",
+   "measured": 120.0,
+   "verdict": "PASS",
+   "note": "max_tan_slope 1.0"
+  },
+  {
+   "group": "physics",
+   "check": "Smoulder: oldest BURNING cell past its flaming time (60 val fires, do-nothing, end)",
+   "target": "≤ 120 min",
+   "measured": 111.4,
+   "verdict": "PASS",
+   "note": "do-nothing only: next to a WET cell a separate 360-min cap applies (D1)"
+  },
+  {
+   "group": "difficulty",
+   "check": "Do-nothing escape rate (60 val fires)",
+   "target": "35–55 %",
+   "measured": "40 %",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "group": "difficulty",
+   "check": "Nearest-flames escape rate (60 val fires)",
+   "target": "15–35 %",
+   "measured": "33 %",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "group": "difficulty",
+   "check": "Nearest beats do-nothing, paired (higher episode return, same fire)",
+   "target": "≥ 70%",
+   "measured": "73 %",
+   "verdict": "PASS",
+   "note": "44/60 better, 2 ties (count as not better)"
+  },
+  {
+   "group": "difficulty",
+   "check": "Train mix ≈ val: do-nothing escape, 60 sampled training fires vs val",
+   "target": "|Δ| ≤ 10 pts",
+   "measured": "63 % vs 40 %",
+   "verdict": "FAIL",
+   "note": "burned ha median train 180 / val 93"
+  },
+  {
+   "group": "speed",
+   "check": "1 env, one process (nearest-flames, 60 val fires, W 192)",
+   "target": "≥ 50 dec/s",
+   "measured": 31.5,
+   "verdict": "FAIL",
+   "note": "2142 decisions in 68 s"
+  },
+  {
+   "group": "speed",
+   "check": "PPO training speed incl. learning (20k decisions, D77 defaults, W 192)",
+   "target": "≥ 100 dec/s",
+   "measured": 83.5,
+   "verdict": "FAIL",
+   "note": "21504 decisions in 257.6 s; 6.65 h per 2M"
+  },
+  {
+   "group": "pipeline",
+   "check": "Masked actions taken by PPO (counted before the env's fallback)",
+   "target": "0",
+   "measured": 0,
+   "verdict": "PASS",
+   "note": "21504 decisions"
+  },
+  {
+   "group": "pipeline",
+   "check": "Checkpoint save → reload: identical weights + identical actions",
+   "target": "identical",
+   "measured": "identical",
+   "verdict": "PASS",
+   "note": ""
+  },
+  {
+   "group": "pipeline",
+   "check": "Full test suite: 0 failed",
+   "target": "0 failed",
+   "measured": "186 passed, 13 skipped, 3 xfailed in 32.69s",
+   "verdict": "PASS",
+   "note": ""
+  }
+ ],
+ "run_dir": "experiments/20261022-1627_acceptance_W192",
+ "commit": "f564896",
+ "ppo_run_dir": "experiments\\20261022-1630_ppo_smoke_accept_W192",
+ "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU"
+}

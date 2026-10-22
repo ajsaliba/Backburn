@@ -18,9 +18,24 @@ pushed). Phase 0 (#10) and Phase 1 (#11) are merged into main. **Tags:** `test-s
   PPO speed (compact obs, 4 threads, 14 workers, n_steps 512): **128/64 136.3 dec/s · 192/96 74.9** (100k at 128: 130.7).
   Env 1 process: 69.0 (128) / 41.8 (192, ❌ ≥ 50). Numba fire+crews est.: 128 → 165–186, 192 → 89–99.
   Baselines with escape (val, 128): escape 53 / 52 / 47 % do-nothing / random / nearest.
-- [ ] **Open (team, phase2.md §5):** window 128/64 (rule's answer) or 192/96; Numba (no, recommended); speed settings D77;
-  C_escape calibration (Phase 5); bank at 384² only if 192.
-- [ ] Phase 4 → 5 → 6. `sim_version` stays 1 until Phase 6. Frozen v1 sets keep 5 border-adjacent second fires until Phase 6.
+- [x] **Team decisions on phase2.md §5 (Charbel, 2026-10-22, evening):** AIM for window 192/96 (obs 96×96, 2×2 max-pool),
+  6 h episodes; FINAL pick after a Numba speed step tomorrow (192/96 if PPO training ≥ 100 dec/s, else 128/64). Numba
+  approved for that step ONLY. D77 speed defaults: yes. Web viewer contract stays v1: yes. D73: OK until Phase 6.
+  C_escape placeholder until Phase 5. **Freeze moves to Oct 29.** → still to log in PROJECT.md §16 (✅ team) + docs.
+- [ ] **NEXT — finish Phase 2 only, then STOP (on `feat/simv2-phase2`; do NOT start Numba or Phase 4):**
+  1. `docs/audit/simv2/ACCEPTANCE.md` + a PASS/FAIL script, run once (difficulty rows may FAIL):
+     physics: every direction ≥ 0.95 · Phase 0 lean ±15° · L/B ±25 % for U ≤ 5 m/s · caps · smoulder ≤ flaming + 120;
+     difficulty (Phase 5 targets): do-nothing escape 35–55 % · nearest 15–35 % · nearest beats do-nothing ≥ 70 % paired ·
+     train mix ≈ val; speed: PPO training ≥ 100 dec/s at the chosen window · 1 env ≥ 50;
+     pipeline: 0 masked actions · reload identical · 0 failed tests.
+  2. `docs/audit/SIMV2_BRIEF.md`: Phase 5 adds the sturdier escape rule (k = 1/3/5 burning cells in a 2-cell border band
+     for ≥ 10 min), a realistic scenario mix with easy/hard/extreme labels, and C_escape calibration. Phase 4: unit
+     behaviour in Python `src/units` (D59), one owner. Add a "Numba + window pick" step before Phase 4. Freeze Oct 29.
+  3. Docs audit: every doc checked against the code and today's decisions; list each as updated / already correct.
+  4. Tests, commit, **push `feat/simv2-phase2` (approved)**, give the PR description (it sits on top of
+     `fix/simv2-physics-close`). Then STOP.
+- [ ] Then (tomorrow, separate OK): Numba + window pick → Phase 4 → 5 → 6 (freeze Oct 29). `sim_version` stays 1 until
+  Phase 6. Frozen v1 sets keep 5 border-adjacent second fires until Phase 6.
 - Traps: benchmarks need AC power and interleaved runs (back-to-back drift 15–25 %); separate worktree + venv per version;
   `git_commit()` "+dirty" counts every tracked/untracked change outside experiments/ → don't edit files during runs;
   float32 rollouts ≥ 14 × 512 at 96² run out of memory (use --compact-obs); `uv sync --extra rl --extra gis` together;

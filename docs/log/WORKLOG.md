@@ -216,3 +216,4 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
 - 2026-10-22 · Claude · Work · Baselines with escape (val): W 128 escape 53/52/47 %, W 192 40/40/33 %; benchmark W 128
   1,017 / 69.0 / 264.9 / 379.5, W 192 1,052 / 41.8 / 143.8 / 195.1; 100k smoke 128/64: 130.7 dec/s, PPO = do-nothing.
 - 2026-10-22 · Claude · Work · Docs pass + `docs/audit/simv2/phase2.md`.
+- 2026-10-22 · Charbel · Decision · Phase 2 §5: aim 192/96, final pick after a Numba speed step (≥ 100 dec/s, else 128/64); Numba approved for that step only; D77 yes; web contract v1; D73 OK until Phase 6; C_escape until Phase 5; freeze Oct 29. Remaining Phase 2 tasks listed in STATUS (acceptance script, brief update, docs audit, push).

@@ -209,9 +209,17 @@ def build_tile(tile_id: str, cfg: dict) -> TileMap:
 
     print(f"[{tile_id}] DEM  ← {len(urls['dem'])} tile(s): {urls['dem']}")
     elevation = _read_mosaic(urls["dem"], dst_transform, crs, cells, Resampling.bilinear, np.float32, np.nan)
-    elevation = np.where(np.isnan(elevation), 0.0, elevation).astype(np.float32)  # no DEM tile = open sea
+    dem_missing = np.isnan(elevation)
     print(f"[{tile_id}] land ← {len(urls['worldcover'])} tile(s): {urls['worldcover']}")
     landcover = _read_mosaic(urls["worldcover"], dst_transform, crs, cells, Resampling.mode, np.uint8, 0)
+    # "No DEM tile" means open sea, but a failed download looks the same to _read_mosaic. Land with no elevation at
+    # all is a failed read, not sea (2026-10-22: a network error built Bentael as a flat 0 m tile).
+    land = (landcover != 0) & (landcover != WATER)
+    if land.any() and dem_missing[land].all():
+        raise RuntimeError(
+            f"[{tile_id}] no DEM value on any land cell: the DEM download failed, retry the build"
+        )
+    elevation = np.where(dem_missing, 0.0, elevation).astype(np.float32)  # no DEM tile = open sea
     landcover[landcover == 0] = WATER  # WorldCover "no data" after mosaicking every tile = open sea
 
     fuel_keys = list(cfg["fire"]["fuel_models"])

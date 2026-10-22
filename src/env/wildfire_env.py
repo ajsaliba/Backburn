@@ -5,9 +5,12 @@ One `step(action)` = one decision = 5 physics minutes:
     orders → for each minute: units.tick → fire.step → crews caught? → metrics → frame
            → threat map → reward → observation → masks
 
-Observation: Dict(grid=float32[14,128,128], vec=float32[13 + 12·slots]).
+Observation: Dict(grid=float32[14,W/2,W/2], vec=float32[13 + 12·slots]) — contract v2: the fire and units run on a
+W × W window of 30 m cells (W = scenario.window.cells: 128 or 192), pooled 2 × 2 for the agent (src/env/observation.py).
 Action: MultiDiscrete([64, n_modes] per slot). Masks for MaskablePPO via `action_masks()`.
-Info: burned_ha, value_lost, water_used_L, flight_min, crew_min, fire_out, units (+ reward_terms).
+Info: burned_ha, value_lost, water_used_L, flight_min, crew_min, fire_out, escaped, units (+ reward_terms).
+Ends: terminated when no cell burns (fire out) or when a window-border cell burns (ESCAPED, contract v2:
+initial attack failed, escape penalty); truncated at 6 h.
 
 Example:
     env = WildfireEnv()                       # real tiles if built, else procedural ones
@@ -29,7 +32,6 @@ from src.contract import (
     CELL_SIZE_M,
     DECISION_EVERY_MIN,
     EPISODE_MAX_MIN,
-    MAP_CELLS,
     MODES,
     N_CHANNELS,
     N_SECTORS,
@@ -40,9 +42,10 @@ from src.contract import (
     HeliMode,
     UnitType,
     action_nvec,
+    obs_cells,
     vec_size,
 )
-from src.env.observation import build_grid, build_vec, static_channels
+from src.env.observation import Pooler, build_grid, build_vec, static_channels
 from src.env.recorder import EpisodeRecorder
 from src.env.reward import decision_reward
 from src.env.scenario import Scenario, WindWalk, load_tiles, sample_scenario, scenario_from_spec
@@ -59,7 +62,6 @@ from src.units.helicopter import Helicopter
 from src.units.pathing import GroundRouter
 
 TYPE_BY_NAME = {name: UnitType(i) for i, name in enumerate(UNIT_TYPE_NAMES)}
-MAP_SIZE_M = MAP_CELLS * CELL_SIZE_M
 
 
 class WildfireEnv(gym.Env):
@@ -90,9 +92,14 @@ class WildfireEnv(gym.Env):
         self.nvec = action_nvec(self.fleet)
         self.table = RosTable(self.cfg["fire"])
         self.tiles = load_tiles(split, self.cfg, map_source)
+        # Contract v2: physics window W × W cells (config, chosen by measurement), 8 × 8 sectors of W / 8 cells.
+        self.n_cells = int(self.cfg["scenario"]["window"]["cells"])
+        n_obs = obs_cells(self.n_cells)  # agent grid W/2; raises if W is not a multiple of 16
+        self.size_m = self.n_cells * CELL_SIZE_M
+        self.pooler = Pooler(self.n_cells)
         self.observation_space = spaces.Dict(
             {
-                "grid": spaces.Box(0.0, 1.0, (N_CHANNELS, MAP_CELLS, MAP_CELLS), dtype=np.float32),
+                "grid": spaces.Box(0.0, 1.0, (N_CHANNELS, n_obs, n_obs), dtype=np.float32),
                 "vec": spaces.Box(-5.0, 5.0, (vec_size(len(self.fleet)),), dtype=np.float32),
             }
         )
@@ -131,6 +138,8 @@ class WildfireEnv(gym.Env):
     def _setup_world(self, window: TileMap, sc: Scenario) -> None:
         fire_cfg, units_cfg = self.cfg["fire"], self.cfg["units"]
         rng = self.np_random
+        if window.shape != (self.n_cells, self.n_cells):
+            raise ValueError(f"window {window.shape} does not match scenario.window.cells = {self.n_cells}")
         self.t = 0
         self.wind_speed, self.wind_from = sc.wind_speed_mps, sc.wind_from_deg
         # S9: the MEAN wind (sampled, or the new one after a scheduled shift) + a slow random walk around it.
@@ -169,18 +178,18 @@ class WildfireEnv(gym.Env):
         fx, fy = cell_center(ir, ic)
         staging_dist = units_cfg["crew"]["staging_distance_cells"] * CELL_SIZE_M
         sx, sy = offset_point(fx, fy, self.wind_from, staging_dist)  # upwind of the fire = safer
-        self.staging = (float(np.clip(sx, 60, MAP_SIZE_M - 60)), float(np.clip(sy, 60, MAP_SIZE_M - 60)))
+        self.staging = (float(np.clip(sx, 60, self.size_m - 60)), float(np.clip(sy, 60, self.size_m - 60)))
         # Trucks follow passable terrain; staging and water points sit where a truck can park.
         self.router = GroundRouter(window.elevation, window.landcover, units_cfg["crew"]["routing"])
         self.staging = self.router.nearest_passable(*self.staging)
-        center = MAP_SIZE_M / 2
+        center = self.size_m / 2
         # Bases, no patrol (team decision 2026-10-14): the helibase is off-map, distance and bearing come
         # from the scenario; crews start at the Civil Defense station (snapped to a drivable cell if on-map).
         self.heli_base = offset_point(
             center, center, sc.helibase["bearing_deg"], sc.helibase["dist_km"] * 1000.0
         )
         self.station = tuple(float(v) for v in sc.station_xy)
-        if 0 <= self.station[0] < MAP_SIZE_M and 0 <= self.station[1] < MAP_SIZE_M:
+        if 0 <= self.station[0] < self.size_m and 0 <= self.station[1] < self.size_m:
             self.station = self.router.nearest_passable(*self.station)
         dips = np.argwhere(window.dip_site)
         if dips.size and self.cfg["scenario"]["prefer_real_dip_sites"]:
@@ -215,12 +224,15 @@ class WildfireEnv(gym.Env):
         self.value_lost = 0.0
         self.water_used = 0.0
         self.crews_caught = 0
+        self.escaped = False
         self.terminal_value_counted = False
         self.cutoff = {"burning_at_cutoff_ha": 0.0, "value_at_risk_at_cutoff": 0.0}
         self.threat = threat_map(self.fire.state, self.fire.ros, self.fire.wet_left)
-        self.static = static_channels(window.elevation, self.tan_slope, window.value, ~window.burnable)
+        self.static = static_channels(
+            window.elevation, self.tan_slope, window.value, ~window.burnable, self.pooler
+        )
         self.partial = self.cfg["scenario"]["partial_observability"]
-        self.seen_now = np.ones((MAP_CELLS, MAP_CELLS), dtype=np.float32)
+        self.seen_now = np.ones((self.n_cells, self.n_cells), dtype=np.float32)
         self.belief = self.fire.state.copy()
         self.forecast = self._forecast()
         if self.record:
@@ -321,14 +333,16 @@ class WildfireEnv(gym.Env):
             if terminated:
                 break
         truncated = not terminated and self.t >= EPISODE_MAX_MIN
-        if truncated:
-            # D10 (Q7): still-burning cells at the cutoff are an EVALUATION metric; the training reward
-            # leaves them to the critic's bootstrap unless count_burning_at_truncation is switched on.
+        if truncated or self.escaped:
+            # D10 (Q7): still-burning cells at the cutoff (6 h, or the moment of escape) are an EVALUATION metric; at
+            # truncation the training reward leaves them to the critic's bootstrap unless
+            # count_burning_at_truncation is switched on; at escape the escape penalty stands for them.
             burning = self.fire.state == CellState.BURNING
             self.cutoff = {
                 "burning_at_cutoff_ha": float(burning.sum() * CELL_AREA_HA),
                 "value_at_risk_at_cutoff": float(self.window.value[burning].sum()),
             }
+        if truncated:
             if self.cfg["reward"]["count_burning_at_truncation"] and not self.terminal_value_counted:
                 self.value_lost += self.cutoff["value_at_risk_at_cutoff"]
                 self.terminal_value_counted = True
@@ -339,8 +353,9 @@ class WildfireEnv(gym.Env):
             self.value_lost - value_before,
             self._flight_min() - flight_before,
             self.crews_caught - caught_before,
-            terminated,
+            terminated and not self.escaped,  # fire out (an escape also terminates, without the bonus)
             self.cfg["reward"],
+            escaped=self.escaped,
         )
         info = self._info(terms)
         return self._observation(), reward, terminated, truncated, info
@@ -351,16 +366,16 @@ class WildfireEnv(gym.Env):
         ctx = self._context()
         if wind_shifted:
             ctx.events.append(
-                {"type": "wind_shift", "x": MAP_SIZE_M / 2, "y": MAP_SIZE_M / 2, "dir": self.wind_from}
+                {"type": "wind_shift", "x": self.size_m / 2, "y": self.size_m / 2, "dir": self.wind_from}
             )
-        seen = np.zeros((MAP_CELLS, MAP_CELLS), dtype=bool)
+        seen = np.zeros((self.n_cells, self.n_cells), dtype=bool)
         for unit in self.units:
             unit.tick(ctx, 1.0)
             if isinstance(unit, Drone) and unit.revealed is not None:
                 seen |= unit.revealed
         result = self.fire.step(1.0)
         for spot in result.spot_cells:
-            r, c = divmod(int(spot), MAP_CELLS)
+            r, c = divmod(int(spot), self.n_cells)
             ctx.events.append({"type": "spot", "x": (c + 0.5) * CELL_SIZE_M, "y": (r + 0.5) * CELL_SIZE_M})
         for unit in self.units:
             if isinstance(unit, Crew) and unit.check_caught(ctx):
@@ -377,10 +392,31 @@ class WildfireEnv(gym.Env):
                     {"type": "ignite", "x": (c + 0.5) * CELL_SIZE_M, "y": (r + 0.5) * CELL_SIZE_M}
                 )
         self._update_belief(seen)
+        if self._border_burning(ctx.events):
+            self.escaped = True  # contract v2: initial attack failed, the episode ends this minute
         if self.record:
             self._record_frame(ctx.events)
+        if self.escaped:
+            return True
         pending = any(t0 > self.t for t0 in self.ignition_times)  # a later fire is still to come
         return self.fire.is_out() and not pending
+
+    def _border_burning(self, events: list[dict]) -> bool:
+        """True if a cell on the window border is BURNING (the fire escaped); adds an 'escape' event at that cell."""
+        state, last = self.fire.state, self.n_cells - 1
+        for name, line in (
+            ("top", state[0]),
+            ("bottom", state[last]),
+            ("left", state[:, 0]),
+            ("right", state[:, last]),
+        ):
+            hits = np.flatnonzero(line == CellState.BURNING)
+            if hits.size:
+                k = int(hits[0])
+                r, c = {"top": (0, k), "bottom": (last, k), "left": (k, 0), "right": (k, last)}[name]
+                events.append({"type": "escape", "x": (c + 0.5) * CELL_SIZE_M, "y": (r + 0.5) * CELL_SIZE_M})
+                return True
+        return False
 
     def _context(self) -> WorldContext:
         return WorldContext(
@@ -407,14 +443,14 @@ class WildfireEnv(gym.Env):
     def _update_belief(self, seen_by_drones: np.ndarray) -> None:
         """v1: everything is seen. v2: only drone footprints + 3 cells around crews are seen this step."""
         if not self.partial:
-            self.seen_now = np.ones((MAP_CELLS, MAP_CELLS), dtype=np.float32)
+            self.seen_now = np.ones((self.n_cells, self.n_cells), dtype=np.float32)
             return
         seen = seen_by_drones.copy()
         for unit in self.units:
             if isinstance(unit, Crew) and unit.available(self.t):
                 r, c = (
-                    int(np.clip(unit.y // CELL_SIZE_M, 0, MAP_CELLS - 1)),
-                    int(np.clip(unit.x // CELL_SIZE_M, 0, MAP_CELLS - 1)),
+                    int(np.clip(unit.y // CELL_SIZE_M, 0, self.n_cells - 1)),
+                    int(np.clip(unit.x // CELL_SIZE_M, 0, self.n_cells - 1)),
                 )
                 seen[max(r - 3, 0) : r + 4, max(c - 3, 0) : c + 4] = True
         self.belief[seen] = self.fire.state[seen]
@@ -432,11 +468,11 @@ class WildfireEnv(gym.Env):
         grid = build_grid(
             self._known_state(), self.fire.wet_left, self.cfg["fire"]["wet"]["duration_min"],
             self.fire.ros, self.cfg["fire"]["spread"]["ros_norm_m_min"], self.threat, self.static,
-            self.units, self.seen_now,
+            self.units, self.seen_now, self.pooler,
         )  # fmt: skip
         vec = build_vec(
             self.hour, self.cfg["units"]["helicopter"]["night_hours"], self.wind_speed, self.wind_from,
-            *self.forecast, self.scenario.moisture, self.units, self.t, self.is_night(),
+            *self.forecast, self.scenario.moisture, self.units, self.t, self.is_night(), self.n_cells,
         )  # fmt: skip
         return {"grid": grid, "vec": np.clip(vec, -5.0, 5.0)}
 
@@ -478,6 +514,7 @@ class WildfireEnv(gym.Env):
             "flight_min": self._flight_min(),
             "crew_min": float(sum(u.busy_min for u in self.units if isinstance(u, Crew))),
             "fire_out": self.fire.is_out(),
+            "escaped": self.escaped,
             "units": [
                 dict(
                     u.to_frame([m.name for m in MODES[u.unit_type]]),

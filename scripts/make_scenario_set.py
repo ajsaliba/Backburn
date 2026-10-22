@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.config import load_config  # noqa: E402
-from src.contract import CELL_SIZE_M, MAP_CELLS  # noqa: E402
+from src.contract import CELL_SIZE_M  # noqa: E402
 from src.env.scenario import MAPS_DIR, _sample_wind, _station_cell, refresh_fuel  # noqa: E402
 from src.mapprep.tilemap import TileMap  # noqa: E402
 
@@ -41,9 +41,9 @@ PLANS = {  # set → list of (tile, n_scenarios, n_two_fire, n_wind_shift)
 HOURS = {"day": (7.0, 16.0), "dusk": (16.0, 19.5), "night": (19.5, 30.0)}  # night wraps past midnight
 
 
-def ignition_masks(tile: TileMap, near_m: float) -> tuple[np.ndarray, np.ndarray]:
-    """(near, far) masks of burnable tile cells whose centred 128² window fits in the tile."""
-    half, h = MAP_CELLS // 2, tile.shape[0]
+def ignition_masks(tile: TileMap, near_m: float, window_cells: int) -> tuple[np.ndarray, np.ndarray]:
+    """(near, far) masks of burnable tile cells whose centred window_cells² window fits in the tile."""
+    half, h = window_cells // 2, tile.shape[0]
     fits = np.zeros(tile.shape, dtype=bool)
     fits[half : h - half + 1, half : h - half + 1] = True
     farms = tile.value == 20.0  # value weight of farm cells (configs/tiles.yaml)
@@ -57,15 +57,18 @@ def ignition_masks(tile: TileMap, near_m: float) -> tuple[np.ndarray, np.ndarray
 def one_scenario(sid: str, tile: TileMap, two_fire: bool, shift: bool, hour_kind: str, near: bool,
                  cfg: dict, rng: np.random.Generator) -> dict:  # fmt: skip
     """Draw one explicit scenario entry."""
-    near_mask, far_mask = ignition_masks(tile, cfg["scenario"]["ignition"]["near_value_radius_m"])
+    near_mask, far_mask = ignition_masks(
+        tile, cfg["scenario"]["ignition"]["near_value_radius_m"], cfg["scenario"]["window"]["cells"]
+    )
     pool = near_mask if (near and near_mask.any()) or not far_mask.any() else far_mask
     cells = np.argwhere(pool)
     r, c = (int(v) for v in cells[rng.integers(len(cells))])
-    half = MAP_CELLS // 2
+    n = cfg["scenario"]["window"]["cells"]
+    half = n // 2
     ignitions = [[half, half, 0]]  # window coordinates: the window is centred on the first fire
     if two_fire:
-        win = tile.crop(r - half, c - half, MAP_CELLS)
-        rows, cols = np.mgrid[0:MAP_CELLS, 0:MAP_CELLS]
+        win = tile.crop(r - half, c - half, n)
+        rows, cols = np.mgrid[0:n, 0:n]
         sep = cfg["scenario"]["ignition"]["min_separation_cells"]
         second = np.argwhere(win.burnable & (np.maximum(abs(rows - half), abs(cols - half)) >= sep))
         r2, c2 = (int(v) for v in second[rng.integers(len(second))])

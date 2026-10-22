@@ -14,7 +14,9 @@ ignition:
   min_separation_cells: 20      # between simultaneous fires
 
 window:
-  cells: 128                    # contract MAP_CELLS — the window is centred on the fire
+  # Contract v2 (SIM-V2 Phase 2): the physics window W × W cells of 30 m, centred on the fire; a multiple of 8
+  # (8 × 8 sectors of W / 8 cells) and ≥ 96 (the agent's pooled grid). Chosen by measurement (edge reach).
+  cells: 128
 
 variation:                      # §5.7 map variation (training only)
   enabled: true

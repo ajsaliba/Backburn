@@ -27,7 +27,8 @@ from src.env.wildfire_env import WildfireEnv
 from src.experiments import new_run_dir
 from src.mapprep.tilemap import TileMap
 
-METRICS = ["episode_return", "value_lost", "burned_ha", "fire_out", "minutes", "water_used_L", "flight_min",
+# escaped (contract v2): the fire reached the window border = initial attack failed; escape rate is a MAIN metric.
+METRICS = ["episode_return", "value_lost", "burned_ha", "escaped", "fire_out", "minutes", "water_used_L", "flight_min",
            "crews_caught", "burning_at_cutoff_ha", "value_at_risk_at_cutoff"]  # fmt: skip
 
 
@@ -58,7 +59,9 @@ def run_one(env: WildfireEnv, policy, spec: dict) -> dict:
         total += reward
         done = terminated or truncated
     row = {k: info.get(k) for k in METRICS if k in info}
-    row.update(episode_return=total, minutes=env.t, fire_out=bool(info["fire_out"]))
+    row.update(
+        episode_return=total, minutes=env.t, fire_out=bool(info["fire_out"]), escaped=bool(info["escaped"])
+    )
     return row
 
 
@@ -153,17 +156,26 @@ def paired_differences(rows: list[dict], policy_names: list[str]) -> list[dict]:
     ref = policy_names[0]
     out = []
     for name in policy_names[1:]:
-        for m in ("episode_return", "value_lost", "burned_ha"):
+        for m in ("episode_return", "escaped", "value_lost", "burned_ha"):
             base = {r["scenario"]: float(r[m]) for r in rows if r["policy"] == ref}
             diff = np.array([float(r[m]) - base[r["scenario"]] for r in rows if r["policy"] == name])
             mean, lo, hi = bootstrap_ci(diff)
-            wins = diff > 0 if m == "episode_return" else diff < 0  # higher return / lower loss is better
+            wins = (
+                diff > 0 if m == "episode_return" else diff < 0
+            )  # higher return / fewer escapes / lower loss is better
             out.append({"policy": name, "reference": ref, "metric": m, "mean_diff": mean, "lo": lo, "hi": hi,
                         "share_better": float(wins.mean()), "share_equal": float((diff == 0).mean())})  # fmt: skip
     return out
 
 
-SUMMARY_METRICS = ("episode_return", "value_lost", "burned_ha", "fire_out", "value_at_risk_at_cutoff")
+SUMMARY_METRICS = (
+    "episode_return",
+    "escaped",
+    "value_lost",
+    "burned_ha",
+    "fire_out",
+    "value_at_risk_at_cutoff",
+)
 
 
 def summarize(rows: list[dict], policy_names: list[str]) -> list[dict]:
@@ -230,7 +242,7 @@ def main() -> None:
     for s in summary:
         print(f"{s['policy']:12s} {s['group']:18s} n={s['n']:3d}  return {s['episode_return']:7.2f} [{s['episode_return_lo']:.2f}, {s['episode_return_hi']:.2f}]"
               f"  value lost {s['value_lost']:8.0f} [{s['value_lost_lo']:.0f}, {s['value_lost_hi']:.0f}]"
-              f"  burned {s['burned_ha']:6.1f} ha  fires out {s['fire_out'] * 100:4.0f} %")  # fmt: skip
+              f"  burned {s['burned_ha']:6.1f} ha  escaped {s['escaped'] * 100:4.0f} %  fires out {s['fire_out'] * 100:4.0f} %")  # fmt: skip
 
     for d in paired:
         print(f"{d['policy']:12s} − {d['reference']:10s} {d['metric']:15s} paired {d['mean_diff']:+9.2f} "

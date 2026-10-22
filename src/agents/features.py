@@ -1,12 +1,14 @@
-"""Feature extractor for the commander's Dict observation {grid [14,128,128], vec [85]} (PPO smoke test, Phase S).
+"""Feature extractor for the commander's Dict observation {grid [14,96,96], vec [85]} (PPO smoke test, Phase S).
 
 Why not SB3's default MultiInputPolicy: our grid is float32 with 14 channels, so SB3 does not treat it as an image and
-flattens 229,376 numbers into an MLP (~15 M parameters, no notion of "nearby"). A small CNN sees neighbourhoods and
-keeps the parameter count low. The layer sizes are a smoke-test default (proposed, PROJECT.md §16); the learning brief
-decides the real architecture.
+flattens 129,024 numbers into an MLP (millions of parameters, no notion of "nearby"). A small CNN sees neighbourhoods
+and keeps the parameter count low. The layer sizes are a smoke-test default (proposed D71, PROJECT.md §16); the
+learning brief decides the real architecture.
 
-Shape walk-through: 14×128×128 → conv 5×5 stride 2 → 32×64×64 → conv 3×3 s2 → 64×32×32 → conv 3×3 s2 → 64×16×16
-→ conv 3×3 s2 → 64×8×8 (one value per command sector: 8×8 = 64 sectors) → flatten 4,096 → linear 256.
+Shape walk-through (contract v2, 96 × 96 agent grid, 12 × 12 pixels per command sector):
+14×96×96 → conv 5×5 stride 2 → 32×48×48 → conv 3×3 s2 → 64×24×24 → conv 3×3 s3 → 64×8×8 (one value per command
+sector: 8×8 = 64 sectors; stride 2·2·3 = 12 = pixels per sector, so each output never mixes two sectors' centres)
+→ conv 3×3 s1 → 64×8×8 (neighbouring sectors) → flatten 4,096 → linear 256.
 The status vector (85 numbers) goes through one linear layer of 64. Output: 256 + 64 = 320 features.
 """
 
@@ -27,8 +29,8 @@ class GridVecExtractor(BaseFeaturesExtractor):
         self.cnn = nn.Sequential(
             nn.Conv2d(channels, 32, kernel_size=5, stride=2, padding=2), nn.ReLU(),
             nn.Conv2d(32, 64, kernel_size=3, stride=2, padding=1), nn.ReLU(),
-            nn.Conv2d(64, 64, kernel_size=3, stride=2, padding=1), nn.ReLU(),
-            nn.Conv2d(64, 64, kernel_size=3, stride=2, padding=1), nn.ReLU(),
+            nn.Conv2d(64, 64, kernel_size=3, stride=3, padding=0), nn.ReLU(),
+            nn.Conv2d(64, 64, kernel_size=3, stride=1, padding=1), nn.ReLU(),
             nn.Flatten(),
         )  # fmt: skip
         with torch.no_grad():  # size of the flattened CNN output, measured on a dummy grid

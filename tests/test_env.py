@@ -14,8 +14,10 @@ from src.contract import (
     CONTRACT_VERSION,
     EPISODE_MAX_DECISIONS,
     N_CHANNELS,
+    CellState,
     Channel,
     HeliMode,
+    obs_cells,
     vec_size,
 )
 from src.env.mock_env import MockWildfireEnv
@@ -40,7 +42,8 @@ def test_mock_env_has_the_same_spaces(env):
 
 def test_contract_shapes(env):
     obs, info = env.reset(seed=0)
-    assert obs["grid"].shape == (N_CHANNELS, 128, 128) and obs["grid"].dtype == np.float32
+    n = obs_cells(env.n_cells)
+    assert obs["grid"].shape == (N_CHANNELS, n, n) and obs["grid"].dtype == np.float32
     assert obs["vec"].shape == (vec_size(6),)
     assert list(env.action_space.nvec) == ACTION_NVEC_V1
     assert env.action_masks().shape == (sum(ACTION_NVEC_V1),)
@@ -82,10 +85,13 @@ def test_same_seed_gives_identical_episode():
 def test_reward_value_term_adds_up_to_value_lost():
     env = WildfireEnv(map_source="synthetic")
     info = run_episode(env, POLICIES["do_nothing"], seed=3)
-    # do-nothing: no flights, no crews caught; reward = −(value_lost − B_out·[fire out]) / V_norm
+    # do-nothing: no flights, no crews caught; reward = −(value_lost − B_out·[fire out] + C_escape·[escaped]) / V_norm
     rcfg = env.cfg["reward"]
-    bonus = rcfg["fire_out_bonus"] if info["fire_out"] else 0.0
-    assert info["episode_return"] == pytest.approx(-(info["value_lost"] - bonus) / rcfg["value_norm"])
+    bonus = rcfg["fire_out_bonus"] if info["fire_out"] and not info["escaped"] else 0.0
+    escape = rcfg["escape_penalty"] if info["escaped"] else 0.0
+    assert info["episode_return"] == pytest.approx(
+        -(info["value_lost"] - bonus + escape) / rcfg["value_norm"]
+    )
     assert info["flight_min"] == 0.0
 
 
@@ -99,9 +105,10 @@ def test_reward_single_divisor_matches_project_examples():
     assert decision_reward(0.0, 0.0, 1, False, rcfg)[0] == pytest.approx(-5.0)
     assert decision_reward(0.0, 0.0, 0, True, rcfg)[0] == pytest.approx(0.5)
     assert decision_reward(0.0, 10.0, 0, False, rcfg)[0] == pytest.approx(-0.01)
+    assert decision_reward(0.0, 0.0, 0, False, rcfg, escaped=True)[0] == pytest.approx(-10.0)
 
 
-def test_episode_ends_by_truncation_or_fire_out():
+def test_episode_ends_by_truncation_fire_out_or_escape():
     env = WildfireEnv(map_source="synthetic")
     obs, _ = env.reset(seed=5)
     for _ in range(EPISODE_MAX_DECISIONS):
@@ -109,8 +116,25 @@ def test_episode_ends_by_truncation_or_fire_out():
         if term or trunc:
             break
     assert term or trunc
-    assert term == info["fire_out"]
+    assert term == (info["fire_out"] or info["escaped"])
     assert trunc == (env.t >= 360 and not term)
+
+
+def test_fire_on_the_window_border_escapes():
+    """Contract v2: a BURNING border cell = initial attack failed → terminated, info["escaped"], escape penalty,
+    an 'escape' event in the episode file, and no fire-out bonus."""
+    env = WildfireEnv(map_source="synthetic", record=True)
+    obs, _ = env.reset(seed=5)
+    rows, cols = np.nonzero(env.window.burnable[0:1, :])
+    env.fire.ignite(rows[:1], cols[:1])  # a burnable cell on the top border
+    obs, r, term, trunc, info = env.step(POLICIES["do_nothing"](obs, env.action_masks(), env.fleet, None))
+    assert term and not trunc and info["escaped"]
+    assert info["reward_terms"]["escape"] == pytest.approx(
+        -env.cfg["reward"]["escape_penalty"] / env.cfg["reward"]["value_norm"]
+    )
+    assert info["reward_terms"]["fire_out_bonus"] == 0.0
+    assert env.t < 5  # ends in the first minute it is seen, not at the end of the decision
+    assert any(e["type"] == "escape" for f in env.recorder.frames for e in f["events"])
 
 
 def test_test_tiles_are_never_used_for_training():
@@ -253,6 +277,9 @@ def test_six_hour_limit_reaches_sb3_as_a_truncation():
     venv.seed(0)
     obs = venv.reset()
     env = venv.envs[0]
+    # Contract v2: a fire reaching the border escapes (terminated). Isolate the ignition cell(s) so the fire can
+    # neither spread to the border nor go out (cells burn 10 h): only the 6 h limit can end this episode.
+    env.fire.state[env.fire.state != CellState.BURNING] = CellState.NONFUEL
     rng = np.random.default_rng(0)
     steps = 0
     while True:

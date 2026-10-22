@@ -56,7 +56,7 @@ def test_helicopter_refill_cycle_time(units_cfg):
     target_x, target_y = cell_center(24, 8)
     ctx = make_ctx(grid, dip=(target_x, target_y - 6000.0))  # dip site 6 km north
     heli = Helicopter(0, 1, units_cfg["helicopter"], 0.0, (target_x, target_y))
-    heli.set_order(sector_of_cell(24, 8), HeliMode.DROP)
+    heli.set_order(sector_of_cell(24, 8, 128), HeliMode.DROP)
     drop_minutes = []
     for minute in range(1, 61):
         n_before = len(ctx.events)
@@ -75,7 +75,7 @@ def test_helicopter_is_grounded_at_night(units_cfg):
     grid.ignite(np.array([64]), np.array([64]))
     ctx = make_ctx(grid, hour=18.5, base=(1920.0, -6000.0))
     heli = Helicopter(0, 1, units_cfg["helicopter"], 0.0, (1920.0, 1920.0))
-    heli.set_order(sector_of_cell(64, 64), HeliMode.DROP)
+    heli.set_order(sector_of_cell(64, 64, 128), HeliMode.DROP)
     run_minutes([heli], ctx, 30)
     assert heli.status == UnitStatus.GROUNDED
     assert (heli.x, heli.y) == (1920.0, -6000.0)
@@ -88,7 +88,7 @@ def test_helicopter_returns_to_refuel(units_cfg):
     grid.ignite(np.arange(16, 32), np.full(16, 8))
     ctx = make_ctx(grid, base=(240.0, -4000.0))
     heli = Helicopter(0, 1, cfg, 0.0, (240.0, 720.0))
-    heli.set_order(sector_of_cell(24, 8), HeliMode.DROP)
+    heli.set_order(sector_of_cell(24, 8, 128), HeliMode.DROP)
     statuses = []
     for _ in range(40):
         run_minutes([heli], ctx, 1)
@@ -101,7 +101,7 @@ def test_crew_line_cuts_firebreak_on_edge_facing_fire(units_cfg):
     grid, _ = make_fire(size=128, overrides={"fire": {"spotting": {"enabled": False}}})
     grid.ignite(np.array([10]), np.array([40]))  # fire north of sector (row 2, col 2) = 18
     sector = 2 * 8 + 2
-    r0, r1, c0, c1 = sector_bounds(sector)
+    r0, r1, c0, c1 = sector_bounds(sector, 128)
     ctx = make_ctx(grid, staging=cell_center(r1 - 1, c0))
     crew = Crew(2, 1, units_cfg["crew"], 0.0, ctx.staging_xy)
     crew.set_order(sector, CrewMode.LINE)
@@ -120,7 +120,7 @@ def test_crew_attack_uses_tank_then_refills(units_cfg):
     grid.ignite(np.arange(40, 56), np.full(16, 40))
     ctx = make_ctx(grid, staging=cell_center(48, 30))
     crew = Crew(2, 1, units_cfg["crew"], 0.0, ctx.staging_xy)
-    crew.set_order(sector_of_cell(48, 40), CrewMode.ATTACK)
+    crew.set_order(sector_of_cell(48, 40, 128), CrewMode.ATTACK)
     run_minutes([crew], ctx, 40)
     sprays = [e for e in ctx.events if e["type"] == "spray"]
     tank, per_cell = units_cfg["crew"]["tank_L"], units_cfg["crew"]["water_per_cell_L"]
@@ -134,7 +134,7 @@ def test_crew_retreats_when_fire_is_close(units_cfg):
     grid.ignite(np.array([64]), np.array([65]))
     ctx = make_ctx(grid, staging=cell_center(64, 30))
     crew = Crew(2, 1, units_cfg["crew"], 0.0, cell_center(64, 64))
-    crew.set_order(sector_of_cell(64, 64), CrewMode.LINE)
+    crew.set_order(sector_of_cell(64, 64, 128), CrewMode.LINE)
     run_minutes([crew], ctx, 3)
     r, c = int(crew.y // 30), int(crew.x // 30)
     assert max(abs(r - 64), abs(c - 65)) > units_cfg["crew"]["safety_radius_cells"]
@@ -149,7 +149,7 @@ def test_crew_never_retreats_into_another_part_of_the_fire(units_cfg):
     grid.ignite(block_r.ravel(), block_c.ravel())  # second front to the west
     ctx = make_ctx(grid, staging=cell_center(64, 30))
     crew = Crew(2, 1, units_cfg["crew"], 0.0, cell_center(64, 64))
-    crew.set_order(sector_of_cell(64, 64), CrewMode.LINE)
+    crew.set_order(sector_of_cell(64, 64, 128), CrewMode.LINE)
     rows, cols = np.nonzero(grid.state == CellState.BURNING)
     old_x, old_y = crew._away_from_nearest(ctx, rows, cols)
     assert grid.state[int(old_y // 30), int(old_x // 30)] == CellState.BURNING  # the trap is real
@@ -166,14 +166,14 @@ def test_drone_scan_reveals_sector_and_swaps_battery(units_cfg):
     grid, _ = make_fire(size=128)
     ctx = make_ctx(grid, staging=(100.0, 100.0))
     drone = Drone(4, 1, cfg, 0.0, ctx.staging_xy)
-    drone.set_order(sector_of_cell(40, 40), DroneMode.SCAN)
+    drone.set_order(sector_of_cell(40, 40, 128), DroneMode.SCAN)
     seen = np.zeros((128, 128), dtype=bool)
     phases = []
     for _ in range(30):
         run_minutes([drone], ctx, 1)
         seen |= drone.revealed
         phases.append(drone.status)
-    r0, r1, c0, c1 = sector_bounds(sector_of_cell(40, 40))
+    r0, r1, c0, c1 = sector_bounds(sector_of_cell(40, 40, 128), 128)
     assert seen[r0:r1, c0:c1].mean() > 0.9
     assert UnitStatus.REFILLING in phases  # battery swap happened
     assert drone.battery_min > 0
@@ -213,7 +213,7 @@ def test_crew_cornered_at_the_window_edge_escapes_off_the_window(units_cfg):
     grid.ignite(np.full(4, 69), np.arange(124, 128))
     ctx = make_ctx(grid, staging=cell_center(64, 30))
     crew = Crew(2, 1, units_cfg["crew"], 0.0, cell_center(65, 127))
-    crew.set_order(sector_of_cell(65, 120), CrewMode.LINE)
+    crew.set_order(sector_of_cell(65, 120, 128), CrewMode.LINE)
     grid.ignite(np.array([65]), np.array([125]))  # fire 2 cells away → retreat
     run_minutes([crew], ctx, 3)  # units only
     assert crew.x >= 128 * 30  # left the window to the east

@@ -68,7 +68,13 @@ class Crew(Unit):
         """
         far = np.hypot(tx - self.x, ty - self.y) > 3 * CELL_SIZE_M
         old = (self.x, self.y)
-        if far and not escaping and ctx.router is not None and on_map(self.x, self.y) and on_map(tx, ty):
+        if (
+            far
+            and not escaping
+            and ctx.router is not None
+            and on_map(self.x, self.y, ctx.n_cells)
+            and on_map(tx, ty, ctx.n_cells)
+        ):
             arrived, left = self._drive_route(ctx, tx, ty, budget)
         else:
             self.route_goal = None  # walking / escaping moves the crew off any planned route
@@ -116,9 +122,9 @@ class Crew(Unit):
 
     def _fire_distance_cells(self, ctx: WorldContext) -> float:
         """Chebyshev distance (cells) from the crew to the nearest burning cell (inf if none/off-map)."""
-        if not on_map(self.x, self.y):
+        if not on_map(self.x, self.y, ctx.n_cells):
             return np.inf
-        r, c = cell_of(self.x, self.y)
+        r, c = cell_of(self.x, self.y, ctx.n_cells)
         k = self.cfg["retreat_clearance_cells"] + 1  # only look in a small box around the crew
         top, left = max(r - k, 0), max(c - k, 0)
         rows, cols = np.nonzero(ctx.fire.state[top : r + k + 1, left : c + k + 1] == BURNING)
@@ -161,7 +167,7 @@ class Crew(Unit):
         self, ctx: WorldContext, rows: np.ndarray, cols: np.ndarray
     ) -> tuple[float, float]:
         """Fallback escape (every direction crosses fire): straight away from the nearest burning cell."""
-        r, c = cell_of(self.x, self.y)
+        r, c = cell_of(self.x, self.y, ctx.n_cells)
         d2 = (rows - r) ** 2 + (cols - c) ** 2
         i = int(np.argmin(d2))
         fx, fy = cell_center(int(rows[i]), int(cols[i]))
@@ -179,7 +185,7 @@ class Crew(Unit):
     # ------------------------------------------------------------ LINE
     def _plan_line(self, ctx: WorldContext) -> None:
         """Cells along the sector edge that faces the fire, nearest end first (§5.4 LINE)."""
-        r0, r1, c0, c1 = sector_bounds(self.order_sector)
+        r0, r1, c0, c1 = sector_bounds(self.order_sector, ctx.n_cells)
         rows, cols = np.nonzero(ctx.fire.state == BURNING)
         if rows.size == 0:
             self.line_cells = []
@@ -192,7 +198,7 @@ class Crew(Unit):
         else:
             edge_col = c0 if dc < 0 else c1 - 1
             cells = [(r, edge_col) for r in range(r0, r1)]
-        cr, cc = cell_of(self.x, self.y)
+        cr, cc = cell_of(self.x, self.y, ctx.n_cells)
         if (cells[-1][0] - cr) ** 2 + (cells[-1][1] - cc) ** 2 < (cells[0][0] - cr) ** 2 + (
             cells[0][1] - cc
         ) ** 2:
@@ -228,11 +234,11 @@ class Crew(Unit):
     # ------------------------------------------------------------ ATTACK
     def _attack_target(self, ctx: WorldContext) -> tuple[int, int] | None:
         """Nearest burning cell in the ordered sector."""
-        r0, r1, c0, c1 = sector_bounds(self.order_sector)
+        r0, r1, c0, c1 = sector_bounds(self.order_sector, ctx.n_cells)
         rows, cols = np.nonzero(ctx.fire.state[r0:r1, c0:c1] == BURNING)
         if rows.size == 0:
             return None
-        r, c = cell_of(self.x, self.y)
+        r, c = cell_of(self.x, self.y, ctx.n_cells)
         rows, cols = rows + r0, cols + c0
         i = int(np.argmin((rows - r) ** 2 + (cols - c) ** 2))
         return int(rows[i]), int(cols[i])
@@ -241,7 +247,7 @@ class Crew(Unit):
         """Closest cell exactly `hose_reach` cells from the target that is outside the safety zone."""
         reach, safety = self.cfg["hose_reach_cells"], self.cfg["safety_radius_cells"]
         burning = np.argwhere(ctx.fire.state == BURNING)
-        r, c = cell_of(self.x, self.y)
+        r, c = cell_of(self.x, self.y, ctx.n_cells)
         best, best_d = None, np.inf
         for dr in range(-reach, reach + 1):
             for dc in range(-reach, reach + 1):
@@ -260,12 +266,12 @@ class Crew(Unit):
     def _work_attack(self, ctx: WorldContext, budget: float) -> float:
         target = self._attack_target(ctx)
         if target is None:
-            arrived, _ = self._go(ctx, *sector_center_m(self.order_sector), budget)
+            arrived, _ = self._go(ctx, *sector_center_m(self.order_sector, ctx.n_cells), budget)
             self.status = UnitStatus.IDLE if arrived else UnitStatus.TRAVELING
             return 0.0
-        r, c = cell_of(self.x, self.y)
+        r, c = cell_of(self.x, self.y, ctx.n_cells)
         reach = self.cfg["hose_reach_cells"]
-        if max(abs(target[0] - r), abs(target[1] - c)) > reach or not on_map(self.x, self.y):
+        if max(abs(target[0] - r), abs(target[1] - c)) > reach or not on_map(self.x, self.y, ctx.n_cells):
             standoff = self._standoff_cell(ctx, target)
             if standoff is not None:
                 self._go(ctx, *cell_center(*standoff), budget)
@@ -351,9 +357,9 @@ class Crew(Unit):
 
     def check_caught(self, ctx: WorldContext) -> bool:
         """After the fire moves: is the crew standing in a burning cell? (−10 reward, crew lost)."""
-        if self.injured or not on_map(self.x, self.y) or not self.available(ctx.t_min):
+        if self.injured or not on_map(self.x, self.y, ctx.n_cells) or not self.available(ctx.t_min):
             return False
-        if ctx.fire.state[cell_of(self.x, self.y)] == BURNING:
+        if ctx.fire.state[cell_of(self.x, self.y, ctx.n_cells)] == BURNING:
             self.injured = self.caught = True
             self.status = UnitStatus.GROUNDED
             ctx.events.append({"type": "caught", "x": self.x, "y": self.y, "unit": self.uid})

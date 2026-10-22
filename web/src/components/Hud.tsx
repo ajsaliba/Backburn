@@ -70,7 +70,7 @@ export function TransportBar({ replay, playhead, frame, playing, onChange }: Tra
         </button>
       </div>
 
-      <div className="w-[7.5rem] shrink-0 leading-tight">
+      <div className="w-30 shrink-0 leading-tight">
         <div className="font-mono text-[15px] font-medium tabular-nums text-ink">
           T+{elapsed(replay.frames[frame].t)}
           <span className="text-faint"> / {elapsed(replay.frames[last].t)}</span>
@@ -84,7 +84,7 @@ export function TransportBar({ replay, playhead, frame, playing, onChange }: Tra
 
       <div className="flex shrink-0 items-center gap-2">
         <span className="eyebrow hidden sm:inline">Speed</span>
-        <div className="flex rounded-lg border border-line bg-white/[0.02] p-0.5" role="radiogroup" aria-label="Playback speed">
+        <div className="flex rounded-lg border border-line bg-white/2 p-0.5" role="radiogroup" aria-label="Playback speed">
           {SPEEDS.map((s) => (
             <button
               key={s}
@@ -177,11 +177,11 @@ function Timeline({ replay, playhead, onChange }: { replay: Replay; playhead: Re
       }}
       onPointerLeave={() => setHover(null)}
     >
-      <div className="absolute inset-x-0 h-1.5 overflow-hidden rounded-full bg-white/[0.08]">
+      <div className="absolute inset-x-0 h-1.5 overflow-hidden rounded-full bg-white/8">
         {marks.nights.map(([a, w], i) => (
           <div key={i} className="absolute inset-y-0 bg-indigo-400/25" style={{ left: `${a * 100}%`, width: `${w * 100}%` }} />
         ))}
-        <div ref={fill} className="absolute inset-y-0 left-0 bg-gradient-to-r from-ember/70 to-ember" />
+        <div ref={fill} className="absolute inset-y-0 left-0 bg-linear-to-r from-ember/70 to-ember" />
       </div>
       {marks.ticks.map((t, i) => (
         <div
@@ -192,7 +192,7 @@ function Timeline({ replay, playhead, onChange }: { replay: Replay; playhead: Re
       ))}
       <div
         ref={thumb}
-        className="pointer-events-none absolute h-3.5 w-3.5 -translate-x-1/2 rounded-full border-2 border-ember bg-white shadow transition-transform group-hover:scale-110"
+        className="pointer-events-none absolute h-3.5 w-3.5 -translate-x-1/2 rounded-full border-2 border-ember bg-white shadow-sm transition-transform group-hover:scale-110"
       />
       {hover && (
         <div className="pointer-events-none absolute -top-8 -translate-x-1/2 rounded-md bg-[#1b2027] px-2 py-0.5 font-mono text-[11px] text-ink shadow-float" style={{ left: hover.x }}>
@@ -345,7 +345,7 @@ const STATUS_STYLE: Record<string, string> = {
   traveling: "bg-sky-400/15 text-sky-300",
   working: "bg-ember/15 text-orange-300",
   refilling: "bg-cyan-400/15 text-cyan-300",
-  idle: "bg-white/[0.06] text-muted",
+  idle: "bg-white/6 text-muted",
   grounded: "bg-slate-500/20 text-slate-300",
 };
 const TYPE_ICON: Record<UnitTypeName, (p: { size?: number }) => JSX.Element> = { heli: IconHeli, crew: IconTruck, drone: IconDrone };
@@ -392,10 +392,10 @@ export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePa
           <h2 className="eyebrow">Damage over time</h2>
           <div className="flex gap-3 text-[11px] text-muted">
             <span className="flex items-center gap-1">
-              <span className="h-0.5 w-3 rounded bg-[#ff9b54]" /> burned ha
+              <span className="h-0.5 w-3 rounded-sm bg-[#ff9b54]" /> burned ha
             </span>
             <span className="flex items-center gap-1">
-              <span className="h-0.5 w-3 rounded bg-[#c08cff]" /> value lost
+              <span className="h-0.5 w-3 rounded-sm bg-[#c08cff]" /> value lost
             </span>
           </div>
         </div>
@@ -422,7 +422,7 @@ export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePa
                   bus.follow = active ? null : target;
                   bus.goal = null;
                 }}
-                className={`group flex items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors ${active ? "border-ember/50 bg-ember/[0.07]" : "border-line bg-raised hover:border-white/15 hover:bg-white/[0.04]"}`}
+                className={`group flex items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors ${active ? "border-ember/50 bg-ember/[0.07]" : "border-line bg-raised hover:border-white/15 hover:bg-white/4"}`}
               >
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md" style={{ background: `${UNIT_COLORS[u.type]}1f`, color: UNIT_COLORS[u.type] }}>
                   <Icon size={17} />
@@ -432,7 +432,7 @@ export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePa
                     <span className="truncate text-[13px] font-medium text-ink">
                       {TYPE_NAME[u.type]} {u.id.split("_")[1]}
                     </span>
-                    <span className={`rounded px-1.5 py-px text-[10.5px] font-medium capitalize ${STATUS_STYLE[u.status] ?? STATUS_STYLE.idle}`}>{u.status}</span>
+                    <span className={`rounded-sm px-1.5 py-px text-[10.5px] font-medium capitalize ${STATUS_STYLE[u.status] ?? STATUS_STYLE.idle}`}>{u.status}</span>
                   </span>
                   <span className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-muted">
                     <span className="font-mono">
@@ -486,7 +486,7 @@ export function Legend({ unitTypes }: { unitTypes?: UnitTypeName[] }) {
               <div className="grid grid-cols-2 gap-x-2 gap-y-1">
                 {items.map(([c, l, kind]) => (
                   <span key={l} className="flex items-center gap-1.5 text-[11px] text-muted">
-                    <span className={`inline-block h-2.5 w-2.5 shrink-0 ${kind === "ring" ? "rounded-full border-2" : "rounded-sm"}`} style={kind === "ring" ? { borderColor: c } : { background: c }} />
+                    <span className={`inline-block h-2.5 w-2.5 shrink-0 ${kind === "ring" ? "rounded-full border-2" : "rounded-xs"}`} style={kind === "ring" ? { borderColor: c } : { background: c }} />
                     {l}
                   </span>
                 ))}

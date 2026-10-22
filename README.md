@@ -225,7 +225,7 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 ### `.github/` and `.claude/`: automation
 | Path | What |
 |---|---|
-| `.github/workflows/` | `ci.yml` (lint, contract sync, C++ compile, pytest) · **`integration.yml`** (current simulator records an episode → viewer build → headless browser plays it; artifact `viewer-current-sim`) · `pr-checks.yml` (team rules) · **`pr-format.yml`** (PR title + description) · `weekly.yml` (benchmark + val baselines) · **`release-notes.yml`** (GitHub Releases from `docs/releases/`) · `label.yml` |
+| `.github/workflows/` | `ci.yml` (lint, contract sync, C++ compile, pytest) · **`integration.yml`** (current simulator records an episode and `scripts/check_episode.py` checks it; the frozen v1 viewer builds and plays a committed episode headless; artifacts `episode-current-sim`, `viewer-build`) · **`security.yml`** (pip-audit + npm audit) · **`workflow-lint.yml`** (actionlint) · `pr-checks.yml` (team rules) · **`pr-format.yml`** (PR title + description) · `weekly.yml` (benchmark + val baselines) · **`release-notes.yml`** (GitHub Releases from `docs/releases/`) · `label.yml` |
 | `.github/dependabot.yml` · `labeler.yml` · `pull_request_template.md` | action updates · PR labels by path · PR description (What / Why / How it was tested) |
 | `.claude/skills/` | `/session-ritual` `/env-dev` `/fire-physics` `/map-tiles` `/viewer-dev` `/experiment-run` `/contract-change` `/feature-branch` `/sanity-check` `/realism-audit` `/physics-acceptance` `/sim-release` (`/parity-port` is legacy) |
 | `.claude/agents/` | `test-runner`, `physics-reviewer`, `contract-guardian`, `module-explainer` |

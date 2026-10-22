@@ -1,11 +1,17 @@
-# Simulator ↔ viewer integration: the CURRENT Python simulator records an episode and the CURRENT web viewer
-# plays it in a headless browser (software WebGL). A change on one side that breaks the other (recorder format,
-# contract, map JSON, loader, scene) fails here, before it reaches main.
+# Simulator ↔ viewer integration. Two jobs, because since contract v2 (2026-10-22, PROJECT.md §16 D72) the two
+# sides speak different contract versions on purpose: the Python simulator records v2 episodes, the web viewer is
+# FROZEN at v1 (SIMV2_BRIEF S14: "keep it building in CI as the fallback"). Playing a fresh v2 episode in the v1
+# viewer can only fail ("This episode uses contract v2, the viewer expects v1"), so:
 #
-# Steps: record (scripts/make_sample_episode.py, a training tile, never test) → production build of web/ with that
-# episode → Playwright web/tests/ci/integration.spec.ts (loads, no errors, playback advances).
-# The built viewer WITH the fresh episode is uploaded as the artifact `viewer-current-sim`: download it from the
-# run page, unzip, `npx serve .`, and you watch what the simulator does on this branch, without installing Python.
+#   simulator-episode : the CURRENT simulator records an episode (scripts/make_sample_episode.py, a training tile,
+#                       never test) and scripts/check_episode.py checks the file against the episode format in
+#                       src/contract.py (PROJECT.md §10.2), which the Unreal viewer reads. Uploaded as the artifact
+#                       `episode-current-sim` (episode + map file) for watching it in Unreal.
+#   viewer            : production build of web/ (includes `tsc --noEmit`) → headless Chromium with software WebGL
+#                       plays a COMMITTED v1 episode (web/tests/ci/integration.spec.ts). Proves the frozen fallback
+#                       viewer still builds and runs after a dependency or code change. Uploads the built viewer as
+#                       `viewer-build` (unzip, `npx serve .`).
+#
 # Run by hand (Actions → Integration → Run workflow) to record another tile / seed / policy.
 name: Integration
 
@@ -18,6 +24,7 @@ on:
       - "data/maps/**"
       - "web/**"
       - "scripts/make_sample_episode.py"
+      - "scripts/check_episode.py"
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/integration.yml"
@@ -29,6 +36,7 @@ on:
       - "data/maps/**"
       - "web/**"
       - "scripts/make_sample_episode.py"
+      - "scripts/check_episode.py"
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/integration.yml"
@@ -54,10 +62,10 @@ permissions:
   contents: read
 
 jobs:
-  sim-to-viewer:
-    name: Simulator episode plays in the viewer
+  simulator-episode:
+    name: Simulator records a valid episode
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     env:
       PYTHONUTF8: "1"
       MPLBACKEND: Agg
@@ -77,12 +85,33 @@ jobs:
       - name: Record an episode with the current simulator
         run: |
           uv run python scripts/make_sample_episode.py --policy "$POLICY" --seed "$SEED" --tile "$TILE" | tee record.log
-          run_id=$(uv run python -c "import json; print(json.load(open('web/public/data/runs/index.json'))[-1]['id'])")
-          echo "RUN_ID=$run_id" >> "$GITHUB_ENV"
           {
-            echo "## Recorded \`$run_id\` (config_hash $(uv run python -c 'from src.config import load_config, config_hash; print(config_hash(load_config()))'))"
+            echo "## Recorded with the current simulator (config_hash $(uv run python -c 'from src.config import load_config, config_hash; print(config_hash(load_config()))'))"
             echo '```'; cat record.log; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check the episode file format
+        run: uv run python scripts/check_episode.py | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the episode and its map
+        uses: actions/upload-artifact@v7
+        with:
+          name: episode-current-sim
+          path: |
+            web/public/data/runs/*.json.gz
+            web/public/data/runs/index.json
+            web/public/data/maps/*.json
+          retention-days: 14
+
+  viewer:
+    name: Frozen v1 viewer builds and plays an episode
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # A committed v1 episode on a training tile (web/public/data/runs/index.json).
+      RUN_ID: chouf_01_r10c24k1_nearest_s3
+    steps:
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
         with:
@@ -90,7 +119,7 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      - name: Build the viewer with the episode
+      - name: Build the viewer
         working-directory: web
         run: |
           npm ci
@@ -104,11 +133,11 @@ jobs:
         working-directory: web
         run: npm run test:ci
 
-      - name: Upload the viewer with this episode
+      - name: Upload the built viewer
         if: success()
         uses: actions/upload-artifact@v7
         with:
-          name: viewer-current-sim
+          name: viewer-build
           path: web/dist
           retention-days: 14
 

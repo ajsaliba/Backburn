@@ -60,7 +60,7 @@ sim-v1, the standalone `unreal/Wildfire` physics is retired (§5).
 | Map building (`--extra gis`) | Python | rasterio 1.4.4 (+ bundled GDAL/PROJ) | Reads the DEM / WorldCover rasters |
 | Learning (`--extra rl`) | Python | PyTorch 2.14.1 **+cu130** · Stable-Baselines3 2.9.0 · sb3-contrib 2.9.0 (MaskablePPO) · TensorBoard 2.21 | Standard PPO with action masks, on the RTX 4050 |
 | Quality | Python | pytest 9.1.1 · ruff 0.17.0 | Tests + lint (CI runs both) |
-| Web viewer | **TypeScript** | React 18.3.1 · three 0.169 · @react-three/fiber 8.17.10 · drei 9.122 · Tailwind 3.4.14 · Vite 8.3.4 · uPlot 1.6.31 · Playwright 1.61.1 | Static replay viewer, deployable without a server |
+| Web viewer | **TypeScript** | React 18.3.1 · three 0.169 · @react-three/fiber 8.17.10 · drei 9.122 · Tailwind 4.3.3 (D80) · Vite 8.3.4 · uPlot 1.6.31 · Playwright 1.61.1 | Static replay viewer, deployable without a server |
 | C++ core (port, **frozen at sim-v1**) | **C++17**, no Unreal types | own JSON + xoshiro256** RNG · CMake (+ Ninja / MSVC / MinGW g++) | Was the sim-v1 physics inside Unreal; since D59 only kept compiling (CI build check), not updated |
 | Unreal projects | **C++ (UE 5.8)** + editor Python | ProceduralMeshComponent · (standalone: SunPosition, GeoReferencing, Enhanced Input, Slate, Automation tests, commandlets) | 3D view, demo, packaged .exe |
 | Automation | YAML (GitHub Actions) + Python | `scripts/ci_pr_checks.py` (stdlib only) | Enforces the team rules on every PR |

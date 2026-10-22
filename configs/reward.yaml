@@ -6,6 +6,12 @@ value_norm: 1000.0            # V_norm                                          
 heli_flight_min_cost: 1.0     # c_fly, value units per helicopter flight minute          🔴
 crew_caught_penalty: 5000.0   # C_crew, value units per crew caught by fire (= 50 village cells) 🔴
 fire_out_bonus: 500.0         # B_out, value units, once, when no cell burns before the 6 h limit 🔴
+# Contract v2 (team 2026-10-22): a burning cell on the window border = the fire ESCAPED initial attack → the episode
+# ends (terminated) with this penalty, standing in for what the fire still burns outside the window.
+# Placeholder: Phase 2 measured do-nothing fires losing ~19,000 more value in a 256- than in a 128-cell window, i.e.
+# outside the small window, over the rest of 6 h; 10,000 (= 2 crews caught, = 100 village cells) is the same order.
+# Phase 5 calibrates it.
+escape_penalty: 10000.0       # C_escape, value units, once, when the fire reaches the window border 🔴
 # D10 (team decision Q7, 2026-10-14): at truncation, still-burning cells are NOT added to the training
 # reward (SB3 bootstraps the critic's value there instead). They are reported as evaluation metrics
 # (info: burning_at_cutoff_ha, value_at_risk_at_cutoff).

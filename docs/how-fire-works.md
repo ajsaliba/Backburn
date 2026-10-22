@@ -1,6 +1,6 @@
 # How the fire engine works (`src/fire/`)
 
-**Purpose.** Spread a surface fire over a 128×128 grid of 30 m cells, one sim-minute at a time,
+**Purpose.** Spread a surface fire over the W × W window of 30 m cells (W = 128 or 192, contract v2), one sim-minute at a time,
 using the Rothermel (1972) model for speed and a probabilistic cellular rule for shape.
 
 ```

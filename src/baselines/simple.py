@@ -11,7 +11,6 @@ from __future__ import annotations
 import numpy as np
 
 from src.contract import (
-    MAP_CELLS,
     MODES,
     N_SECTORS,
     VEC_GLOBAL_FIELDS,
@@ -62,22 +61,26 @@ def nearest_flames(
     """Baseline 3: every unit works on the burning cell nearest to it.
 
     Helicopters DROP, crews ATTACK, drones SCAN the sector with the most burning cells.
-    Unit positions come from the status vector (x, y as fractions of the map).
+    Unit positions come from the status vector (x, y as fractions of the map). Everything is done on the agent's
+    grid (contract v2: 96 × 96 pooled blocks, 12 × 12 blocks per sector), like a learned policy would see it.
     """
+    n = obs["grid"].shape[-1]  # side of the agent's grid
     burning = obs["grid"][Channel.BURNING] > 0.5
     rows, cols = np.nonzero(burning)
     if rows.size == 0:
         return do_nothing(obs, mask, fleet, rng)
-    counts = np.bincount([sector_of_cell(r, c) for r, c in zip(rows, cols, strict=True)], minlength=N_SECTORS)
+    counts = np.bincount(
+        [sector_of_cell(r, c, n) for r, c in zip(rows, cols, strict=True)], minlength=N_SECTORS
+    )
     busiest = int(np.argmax(counts))
     vec = obs["vec"]
     action = []
     for slot, unit_type in enumerate(fleet):
         base = len(VEC_GLOBAL_FIELDS) + slot * len(VEC_UNIT_FIELDS)
-        ux = np.clip(vec[base + 1], 0, 0.999) * MAP_CELLS  # column
-        uy = np.clip(vec[base + 2], 0, 0.999) * MAP_CELLS  # row
+        ux = np.clip(vec[base + 1], 0, 0.999) * n  # column
+        uy = np.clip(vec[base + 2], 0, 0.999) * n  # row
         i = int(np.argmin((rows - uy) ** 2 + (cols - ux) ** 2))
-        sector = busiest if unit_type == UnitType.DRONE else sector_of_cell(int(rows[i]), int(cols[i]))
+        sector = busiest if unit_type == UnitType.DRONE else sector_of_cell(int(rows[i]), int(cols[i]), n)
         allowed = _mode_mask(mask, fleet, slot)
         action += [sector, _pick(WORK[unit_type], allowed, STAND_DOWN[unit_type])]
     return np.array(action, dtype=np.int64)

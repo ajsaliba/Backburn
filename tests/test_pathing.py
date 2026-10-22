@@ -74,7 +74,7 @@ def test_crew_drives_around_a_lake_instead_of_through_it(crew_cfg):
     ctx = make_ctx(grid, staging=cell_center(32, 20))
     ctx.router = GroundRouter(np.zeros((64, 64)), lc, crew_cfg["routing"])
     crew = Crew(2, 1, crew_cfg, 0.0, ctx.staging_xy)
-    crew.set_order(sector_of_cell(32, 44), CrewMode.ATTACK)  # no fire → drive to the sector centre
+    crew.set_order(sector_of_cell(32, 44, 64), CrewMode.ATTACK)  # no fire → drive to the sector centre
     visited = []
     for _ in range(30):
         crew.tick(ctx, 1.0)

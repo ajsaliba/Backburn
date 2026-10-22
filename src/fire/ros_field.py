@@ -158,9 +158,14 @@ def directional_ros(
     # Cap the HEAD before the ellipse, so a capped fire's flanks and back are scaled down with it.
     r_head = np.minimum(r_head, table.caps["max_ros_m_min"])
 
-    theta = np.radians(table.bearings[:, None, None] - head_bearing[None])
-    ros = r_head[None] * (1.0 - ecc[None]) / (1.0 - ecc[None] * np.cos(theta))
-    ros = np.minimum(ros, table.caps["max_ros_m_min"])  # guard (the head cap above already holds)
+    # Ellipse → the n directions in float32 (Phase 1b speed-up): these [n, H, W] arrays are most of this function's
+    # time, and the result is stored as float32 anyway. The per-cell physics above stays float64.
+    # float32 keeps ~7 significant digits: ROS changes by <= 7e-6 relative (measured 2026-10-21, 7.9 -> 5.4 ms per call).
+    theta = np.radians(
+        table.bearings.astype(np.float32)[:, None, None] - head_bearing.astype(np.float32)[None]
+    )
+    ecc32 = ecc.astype(np.float32)[None]
+    ros = r_head.astype(np.float32)[None] * (1.0 - ecc32) / (1.0 - ecc32 * np.cos(theta))
+    ros = np.minimum(ros, np.float32(table.caps["max_ros_m_min"]))  # guard (the head cap above already holds)
     ros[:, ~burnable] = 0.0
-    ros = ros.astype(np.float32)
     return (ros, crown) if return_crown else ros

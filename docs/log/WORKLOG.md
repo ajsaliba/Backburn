@@ -167,3 +167,59 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
   grass→forest spread (backing/downhill); thinner-band rule broke the 16-gon. All fixed or reverted; see `docs/audit/simv2/phase1.md`.
 - 2026-10-18 · Claude · Learned · NumPy speed: flat indices into contiguous arrays and active-pair compaction ≈ 2× on the spread
   step; threat weights per direction on 2-D slices 4× faster; proven behaviour-neutral (8-dir mode = sim-v1 bit for bit).
+- 2026-10-21 · Claude · Work · Sync + verification report `docs/audit/2026-10-21-sync-report.md` (local): #10/#11 merged
+  by Antonios, main 166/14/3, UE 5.8.3 installed without Visual Studio, 21 merged branches safe to delete, docs drift list.
+- 2026-10-21 · Charbel · Decision · PLAN UNTIL TRAINING approved: env frozen Oct 28; order 1b → S → 2 → 4 → 5 → (3, 4b) → 6 → 7.
+- 2026-10-21 · Claude · Roadblock → Fix · Benchmarks on battery: 386 steps/s, 11.7 dec/s (3× slow). Laptop plugged in; rerun.
+- 2026-10-21 · Charbel · Decision · Smoulder rule X = 120 (of 60/120/240 measured), D67.
+- 2026-10-21 · Claude · Work · `479f95f` target-fuel smoulder rule: val do-nothing cells burning at end 577 → 214, burned ha
+  −4 %, villages still burn at 11 m/s. Side effect: timber backing against ≥ 2 m/s wind and calm village creep abandoned (tested).
+- 2026-10-21 · Claude · Fix · Smoulder rule v1 measured "from now" let staggered fronts chain a source 340 min past flaming;
+  caught by the new test, rule now counts from the flaming time.
+- 2026-10-22 · Claude · Work · `88c7a30` float32 ellipse in directional_ros: 7.9 → 5.4 ms per ROS rebuild; env 67.6 → 73.6
+  dec/s; 10 workers 266.5 ± 17 → 281.9 ± 35 (< 300). Diag before/after identical except one rounding digit. i7-13650HX, AC.
+- 2026-10-22 · Claude · Learned · benchmark.py divides by the SLOWEST worker (6 scenarios each, 194–432 decisions): idle
+  workers count. Per busy worker (as SubprocVecEnv training) the same run is 324 dec/s.
+- 2026-10-22 · Claude · Fix · First alternating benchmark contaminated (working-tree edits; then the editable install imported
+  the main tree from a worktree). One worktree + one uv venv per version, import path printed.
+- 2026-10-22 · Claude · Work · `5027538` steps 4–6: L/B > 4 accepted (D68); training mix = val rates (second fire 0.32, shift
+  0.18, 1/3 day starts; own generator so no other draw moves) (D69); crown spotting 2–20 cells (D70). Edge reach 48 → 50 %.
+- 2026-10-22 · Claude · Work · Docs sync (sync report §9 + STATUS/WORKLOG/JOURNAL/REPORT_NOTES); `docs/audit/simv2/phase1b.md`.
+- 2026-10-22 · Claude · Work · Phase S prepared (uncommitted WIP: scripts/ppo_smoke.py, src/agents/features.py, run_set extra_policies); 2-worker dry run OK (0 masked actions, checkpoint reload identical). Paused by Charbel before compaction; full smoke run later.
+- 2026-10-22 · Claude · Work · `7928d3e` Phase S code: `scripts/ppo_smoke.py`, `src/agents/features.py` (GridVecExtractor, 1.43 M
+  params), `run_set.evaluate(extra_policies=, label=)`; D71 proposed.
+- 2026-10-22 · Claude · Work · PPO smoke run `experiments/20261022-0945_ppo_smoke` (102,400 decisions, 10 workers, RTX 4050): 0 masked
+  actions, checkpoint reload identical, val eval PPO = do-nothing (−22 [−96, +37] value lost). 73.5 dec/s incl. learning (2 M ≈ 7.6 h).
+- 2026-10-22 · Claude · Learned · Timing breakdown per 2,560 decisions: env via SubprocVecEnv ~17 s (153 dec/s alone, vs 279/342
+  in the pool benchmark), policy forward ~11 s (42 % of rollout), update ~9 s. Neither benchmark number predicts training.
+- 2026-10-22 · Claude · Work · `4f136ad` 2026-10-21 sync report + images committed as the verification record.
+- 2026-10-22 · Charbel · Decision · Throughput (a)+(b), no Numba; timber backing abandonment accepted (L5).
+- 2026-10-22 · Claude · Work · `benchmark.py` prints slowest-worker and busy-worker numbers (same day: 278.8 / 341.7);
+  `scripts/figure_phase1b.py` (X from config) regenerated phase1b_final_* with hash 9732ab8839b3 (numbers unchanged);
+  L5 in §8.1/D67/REPORT_NOTES; `docs/audit/simv2/phaseS.md`; docs pass (stale speed numbers in README, ARCHITECTURE,
+  how-env-works, how-eval-works fixed).
+- 2026-10-22 · Charbel · Decision · Phase S accepted; speed tuning moves into Phase 2, no Numba yet; D71 stays proposed; §15
+  300 target measured with the PPO smoke test. Phase 2 on `feat/simv2-phase2`.
+- 2026-10-22 · Claude · Work · Window sweep (`scripts/diag_window.py`, val, W 128/160/192/256): edge reach do-nothing
+  53/42/40/35 %, nearest 42/40/33/32 % — no window ≤ 256 meets ≤ 20 %. Val tiles rebuilt at 384².
+- 2026-10-22 · Claude · Fix · Tile builder built Bentael flat at 0 m after a failed DEM download ("no data = sea"); now raises.
+- 2026-10-22 · Charbel · Decision · Window + obs size become config (128→64, 192→96), pick by training speed (192 only if
+  ≥ 100 dec/s). Escape rule: burning border cell → terminated + C_escape, escape rate main metric, contract v2.
+- 2026-10-22 · Claude · Work · `f657455` contract v2 (window, 2×2 pooling, sectors W/8, escape, v1 mirrors frozen);
+  `51b413d` speed switches + compact obs; `9f1c6a9` profile_env; `477848a` border margin + figures + runs;
+  benchmark --window. Tests 202 (186/13/3).
+- 2026-10-22 · Claude · Work · Speed runs W 192 (one change at a time, ~20k decisions): base 59.8, compact 50.5, 1/2/4 threads
+  45.6/62.6/71.5, 12/14 workers 74.5/75.5, n_steps 512 69.3, n_steps 1024 out of memory; repeats drift −15–25 %; combo
+  float32 out of memory, combo compact 73.4. Interleaved: **128/64 138.3/134.2, 192/96 73.8/76.0 dec/s**.
+- 2026-10-22 · Claude · Learned · Env per decision 14.2 ms (128) / 24.5 ms (192); training is env-bound. Numba on fire +
+  crews est. 128 → 165–186, 192 → 89–99 dec/s; the threat map (SciPy) is the biggest part at 192.
+- 2026-10-22 · Claude · Work · Baselines with escape (val): W 128 escape 53/52/47 %, W 192 40/40/33 %; benchmark W 128
+  1,017 / 69.0 / 264.9 / 379.5, W 192 1,052 / 41.8 / 143.8 / 195.1; 100k smoke 128/64: 130.7 dec/s, PPO = do-nothing.
+- 2026-10-22 · Claude · Work · Docs pass + `docs/audit/simv2/phase2.md`.
+- 2026-10-22 · Charbel · Decision · Phase 2 §5: aim 192/96, final pick after a Numba speed step (≥ 100 dec/s, else 128/64); Numba approved for that step only; D77 yes; web contract v1; D73 OK until Phase 6; C_escape until Phase 5; freeze Oct 29. Remaining Phase 2 tasks listed in STATUS (acceptance script, brief update, docs audit, push).
+- 2026-10-22 · Claude · Work · `scripts/acceptance.py` + `docs/audit/simv2/ACCEPTANCE.md` (team targets). Run 1 W 192
+  (`experiments/20261022-1627_acceptance_W192`, commit `f564896`): 9 PASS / 5 FAIL (direction 0.947, L/B 1.28, train/val
+  escape 63/40 %, 1 env 31.5, PPO 83.5). 0 masked, identical reload, 186 passed / 13 skipped / 3 xfail.
+- 2026-10-22 · Claude · Fix · "Every direction ≥ 0.95" was a rounded 0.947 since Phase 1 → docs corrected, §16 row.
+- 2026-10-22 · Claude · Work · SIMV2_BRIEF revised (Numba + window pick step, Phase 4 Python/one owner, Phase 5 escape band +
+  labels + C_escape calibration, freeze Oct 29); docs audit; §16 team rows ✅ (D72 mirrors, D73, D74 C_escape, D75 aim, D77).

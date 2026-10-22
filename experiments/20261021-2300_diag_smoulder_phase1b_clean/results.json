@@ -1,0 +1,4158 @@
+{
+ "summary": [
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "n": 60,
+   "burning_end_mean": 577.0,
+   "burning_end_median": 496.5,
+   "fires_out": 0,
+   "burned_ha_mean": 232.6,
+   "burned_ha_median": 120.4,
+   "value_lost_mean": 10322.9,
+   "edge_share": 0.483,
+   "oldest_past_flaming_min": {
+    "grass": 358.0,
+    "shrub": 352.0,
+    "forest": 340.0,
+    "village": 330.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "n": 60,
+   "burning_end_mean": 437.6,
+   "burning_end_median": 429.0,
+   "fires_out": 20,
+   "burned_ha_mean": 202.1,
+   "burned_ha_median": 91.7,
+   "value_lost_mean": 9126.0,
+   "edge_share": 0.417,
+   "oldest_past_flaming_min": {
+    "grass": 358.0,
+    "shrub": 342.9,
+    "forest": 340.0,
+    "village": 330.0
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "n": 60,
+   "burning_end_mean": 213.7,
+   "burning_end_median": 190.5,
+   "fires_out": 1,
+   "burned_ha_mean": 222.9,
+   "burned_ha_median": 115.5,
+   "value_lost_mean": 11811.2,
+   "edge_share": 0.483,
+   "oldest_past_flaming_min": {
+    "grass": 113.9,
+    "shrub": 107.3,
+    "forest": 112.4,
+    "village": 112.0
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "n": 60,
+   "burning_end_mean": 170.9,
+   "burning_end_median": 115.0,
+   "fires_out": 21,
+   "burned_ha_mean": 198.1,
+   "burned_ha_median": 82.8,
+   "value_lost_mean": 10298.3,
+   "edge_share": 0.417,
+   "oldest_past_flaming_min": {
+    "grass": 113.9,
+    "shrub": 118.3,
+    "forest": 147.5,
+    "village": 114.1
+   }
+  }
+ ],
+ "rows": [
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_00",
+   "burning_end": 489,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 55.53,
+   "value_lost": 180.9,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 348.9,
+    "shrub": 308.3,
+    "forest": 340.0,
+    "village": 122.9
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_01",
+   "burning_end": 229,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 28.62,
+   "value_lost": 89.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 190.0,
+    "shrub": 219.2,
+    "forest": 340.0,
+    "village": 56.6
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_02",
+   "burning_end": 319,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 55.71,
+   "value_lost": 390.4,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 225.4,
+    "shrub": 192.1,
+    "forest": 209.4,
+    "village": 11.9
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_03",
+   "burning_end": 478,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 487.08,
+   "value_lost": 5370.3,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 76.9,
+    "shrub": 61.3,
+    "forest": 193.9,
+    "village": 15.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_04",
+   "burning_end": 634,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 109.8,
+   "value_lost": 329.4,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 351.8,
+    "shrub": 342.9,
+    "forest": 292.3,
+    "village": 199.7
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_05",
+   "burning_end": 300,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 49.86,
+   "value_lost": 224.7,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 336.1,
+    "shrub": 96.7,
+    "forest": 340.0,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_06",
+   "burning_end": 452,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 71.64,
+   "value_lost": 4919.1,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 358.0,
+    "shrub": 295.1,
+    "forest": 340.0,
+    "village": 125.3
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_07",
+   "burning_end": 522,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 91.98,
+   "value_lost": 900.6,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 261.5,
+    "shrub": 242.3,
+    "forest": 250.0,
+    "village": 123.1
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_08",
+   "burning_end": 118,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 14.58,
+   "value_lost": 37.1,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 175.6,
+    "shrub": 327.9,
+    "forest": 340.0,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_09",
+   "burning_end": 140,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 25.83,
+   "value_lost": 515.6,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 78.0,
+    "shrub": 139.0,
+    "forest": 340.0,
+    "village": 218.5
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_10",
+   "burning_end": 194,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 18.81,
+   "value_lost": 207.6,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 356.5,
+    "shrub": 352.0,
+    "forest": 330.0,
+    "village": 159.1
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_11",
+   "burning_end": 26,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 2.34,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": 340.0,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_12",
+   "burning_end": 1274,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 257.31,
+   "value_lost": 5820.0,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 340.0,
+    "shrub": 203.7,
+    "forest": 194.0,
+    "village": 113.9
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_13",
+   "burning_end": 27,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 2.43,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": 340.0,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_14",
+   "burning_end": 285,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 42.03,
+   "value_lost": 156.4,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 181.5,
+    "shrub": 180.5,
+    "forest": 340.0,
+    "village": -18.7
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_15",
+   "burning_end": 501,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 111.06,
+   "value_lost": 3215.2,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 358.0,
+    "shrub": 310.9,
+    "forest": 224.9,
+    "village": 74.3
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_16",
+   "burning_end": 667,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 127.08,
+   "value_lost": 4120.6,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 320.0,
+    "shrub": 301.4,
+    "forest": 340.0,
+    "village": 288.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_17",
+   "burning_end": 33,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 2.97,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 6.6,
+    "shrub": null,
+    "forest": 340.0,
+    "village": 7.5
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_18",
+   "burning_end": 1265,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 1128.42,
+   "value_lost": 100452.1,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 254.8,
+    "shrub": 184.4,
+    "forest": 253.3,
+    "village": 175.4
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_19",
+   "burning_end": 980,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 397.98,
+   "value_lost": 23711.3,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 330.7,
+    "shrub": 284.1,
+    "forest": 306.5,
+    "village": 192.6
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_20",
+   "burning_end": 394,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 56.88,
+   "value_lost": 209.8,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 103.5,
+    "shrub": 112.6,
+    "forest": 340.0,
+    "village": 5.2
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_21",
+   "burning_end": 100,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 10.35,
+   "value_lost": 212.3,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 197.0,
+    "shrub": 226.4,
+    "forest": 340.0,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_22",
+   "burning_end": 1536,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 241.65,
+   "value_lost": 37952.9,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 303.0,
+    "shrub": 282.2,
+    "forest": 314.4,
+    "village": 330.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_23",
+   "burning_end": 634,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 594.54,
+   "value_lost": 34372.9,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 263.5,
+    "shrub": 294.5,
+    "forest": 340.0,
+    "village": 230.1
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_24",
+   "burning_end": 567,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 752.22,
+   "value_lost": 62569.3,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 268.4,
+    "shrub": 108.2,
+    "forest": 244.8,
+    "village": 59.7
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_25",
+   "burning_end": 723,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 90.63,
+   "value_lost": 336.1,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 358.0,
+    "shrub": 326.4,
+    "forest": 278.9,
+    "village": 111.9
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_26",
+   "burning_end": 296,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 46.44,
+   "value_lost": 2974.6,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 287.3,
+    "shrub": 281.8,
+    "forest": 340.0,
+    "village": 190.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_27",
+   "burning_end": 570,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 429.57,
+   "value_lost": 32459.5,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 312.2,
+    "shrub": 231.6,
+    "forest": 281.4,
+    "village": 248.9
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_28",
+   "burning_end": 725,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 155.25,
+   "value_lost": 14454.4,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 328.5,
+    "shrub": 210.1,
+    "forest": 313.3,
+    "village": 288.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_29",
+   "burning_end": 665,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 105.75,
+   "value_lost": 605.9,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 205.9,
+    "shrub": 196.6,
+    "forest": 340.0,
+    "village": 86.5
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_30",
+   "burning_end": 860,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 626.31,
+   "value_lost": 75078.3,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 342.0,
+    "shrub": 297.2,
+    "forest": 322.7,
+    "village": 213.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_31",
+   "burning_end": 43,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 3.96,
+   "value_lost": 1.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": 21.0,
+    "forest": 340.0,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_32",
+   "burning_end": 107,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 10.71,
+   "value_lost": 12.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 122.3,
+    "shrub": 124.2,
+    "forest": 340.0,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_33",
+   "burning_end": 385,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 55.98,
+   "value_lost": 793.5,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 277.3,
+    "shrub": 255.7,
+    "forest": 340.0,
+    "village": 120.6
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_34",
+   "burning_end": 453,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 196.56,
+   "value_lost": 4873.3,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 180.6,
+    "shrub": 297.0,
+    "forest": 287.1,
+    "village": 211.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_35",
+   "burning_end": 167,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 23.85,
+   "value_lost": 57.4,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 172.1,
+    "shrub": 170.2,
+    "forest": 340.0,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_36",
+   "burning_end": 777,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 385.56,
+   "value_lost": 8535.1,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 356.3,
+    "shrub": 227.1,
+    "forest": 340.0,
+    "village": 164.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_37",
+   "burning_end": 297,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 31.23,
+   "value_lost": 36.1,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 312.0,
+    "shrub": 286.4,
+    "forest": 340.0,
+    "village": 227.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_38",
+   "burning_end": 1079,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 181.89,
+   "value_lost": 4928.9,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 320.8,
+    "shrub": 342.0,
+    "forest": 340.0,
+    "village": 320.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_39",
+   "burning_end": 474,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 234.09,
+   "value_lost": 5771.5,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 249.9,
+    "shrub": 227.2,
+    "forest": 286.3,
+    "village": 184.4
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_chouf_01_00",
+   "burning_end": 446,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 366.39,
+   "value_lost": 3115.0,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 174.3,
+    "shrub": 161.2,
+    "forest": 167.1,
+    "village": -27.4
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_chouf_01_01",
+   "burning_end": 146,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 26.19,
+   "value_lost": 80.7,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 358.0,
+    "shrub": 343.6,
+    "forest": 226.7,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_chouf_01_02",
+   "burning_end": 430,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 61.83,
+   "value_lost": 2338.4,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 244.1,
+    "shrub": 231.2,
+    "forest": 340.0,
+    "village": 156.9
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_chouf_01_03",
+   "burning_end": 539,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 278.37,
+   "value_lost": 1287.5,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 286.8,
+    "shrub": 214.9,
+    "forest": 198.1,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_chouf_01_04",
+   "burning_end": 1527,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 316.89,
+   "value_lost": 9663.9,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 326.1,
+    "shrub": 309.6,
+    "forest": 310.7,
+    "village": 290.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_chouf_01_05",
+   "burning_end": 793,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 242.73,
+   "value_lost": 898.8,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 216.4,
+    "shrub": 238.8,
+    "forest": 184.5,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_chouf_01_06",
+   "burning_end": 1509,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 309.15,
+   "value_lost": 8089.4,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 357.2,
+    "shrub": 272.9,
+    "forest": 224.3,
+    "village": 204.3
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_chouf_01_07",
+   "burning_end": 996,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 501.57,
+   "value_lost": 2314.4,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 286.7,
+    "shrub": 125.9,
+    "forest": 274.7,
+    "village": 2.5
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_chouf_01_08",
+   "burning_end": 231,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 34.56,
+   "value_lost": 432.4,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 146.5,
+    "shrub": 123.4,
+    "forest": 340.0,
+    "village": -26.5
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_chouf_01_09",
+   "burning_end": 644,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 136.98,
+   "value_lost": 601.1,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 222.4,
+    "shrub": 240.5,
+    "forest": 340.0,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_akkar_01_00",
+   "burning_end": 128,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 15.66,
+   "value_lost": 33.8,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 151.1,
+    "shrub": 188.2,
+    "forest": 229.9,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_akkar_01_01",
+   "burning_end": 449,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 299.16,
+   "value_lost": 3672.8,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 340.1,
+    "shrub": 216.9,
+    "forest": 340.0,
+    "village": 139.7
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_akkar_01_02",
+   "burning_end": 1349,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 1092.51,
+   "value_lost": 50459.1,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 179.9,
+    "shrub": 173.9,
+    "forest": 192.6,
+    "village": 149.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_akkar_01_03",
+   "burning_end": 1553,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 630.36,
+   "value_lost": 32117.5,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 192.3,
+    "shrub": 198.1,
+    "forest": 286.6,
+    "village": 236.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_akkar_01_04",
+   "burning_end": 623,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 135.54,
+   "value_lost": 1280.1,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 322.1,
+    "shrub": 313.8,
+    "forest": 340.0,
+    "village": 98.1
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_akkar_01_05",
+   "burning_end": 890,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 113.67,
+   "value_lost": 489.5,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 151.8,
+    "shrub": 270.9,
+    "forest": 340.0,
+    "village": 66.6
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_akkar_01_06",
+   "burning_end": 1009,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 800.37,
+   "value_lost": 43426.5,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 209.7,
+    "shrub": 182.8,
+    "forest": 208.6,
+    "village": 158.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_akkar_01_07",
+   "burning_end": 495,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 369.36,
+   "value_lost": 9593.6,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 214.1,
+    "shrub": 215.0,
+    "forest": 214.9,
+    "village": 97.1
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_akkar_01_08",
+   "burning_end": 579,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 248.67,
+   "value_lost": 2798.1,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 246.1,
+    "shrub": 270.4,
+    "forest": 222.3,
+    "village": 82.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "do_nothing",
+   "spec": "val_akkar_01_09",
+   "burning_end": 498,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 661.41,
+   "value_lost": 9808.1,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 100.0,
+    "shrub": 89.7,
+    "forest": 133.3,
+    "village": 29.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_00",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 56,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_01",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 122,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_02",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 31,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_03",
+   "burning_end": 466,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 475.11,
+   "value_lost": 5355.8,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 64.2,
+    "shrub": 58.6,
+    "forest": 190.3,
+    "village": 9.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_04",
+   "burning_end": 631,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 101.07,
+   "value_lost": 278.1,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 351.8,
+    "shrub": 342.9,
+    "forest": 292.3,
+    "village": 199.7
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_05",
+   "burning_end": 183,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 29.34,
+   "value_lost": 114.9,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 336.1,
+    "shrub": 305.0,
+    "forest": 249.9,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_06",
+   "burning_end": 341,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 45.27,
+   "value_lost": 1222.4,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 208.5,
+    "shrub": 218.5,
+    "forest": 340.0,
+    "village": 96.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_07",
+   "burning_end": 487,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 80.1,
+   "value_lost": 622.1,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 242.8,
+    "shrub": 213.4,
+    "forest": 256.1,
+    "village": 114.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_08",
+   "burning_end": 104,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 12.33,
+   "value_lost": 26.6,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 175.6,
+    "shrub": 322.7,
+    "forest": 340.0,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_09",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 53,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_10",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 291,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_11",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 40,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_12",
+   "burning_end": 1235,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 222.3,
+   "value_lost": 3784.4,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 340.0,
+    "shrub": 142.9,
+    "forest": 166.4,
+    "village": 111.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_13",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 40,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_14",
+   "burning_end": 85,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 10.53,
+   "value_lost": 32.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 117.8,
+    "shrub": null,
+    "forest": 262.3,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_15",
+   "burning_end": 468,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 97.11,
+   "value_lost": 2700.1,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 338.6,
+    "shrub": 291.2,
+    "forest": 224.9,
+    "village": 129.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_16",
+   "burning_end": 654,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 119.97,
+   "value_lost": 3567.2,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 324.7,
+    "shrub": 304.1,
+    "forest": 336.8,
+    "village": 288.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_17",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 21,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_18",
+   "burning_end": 1251,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 1132.65,
+   "value_lost": 101002.6,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 253.6,
+    "shrub": 183.6,
+    "forest": 251.9,
+    "village": 194.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_19",
+   "burning_end": 1037,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 395.28,
+   "value_lost": 22052.5,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 330.7,
+    "shrub": 335.9,
+    "forest": 299.8,
+    "village": 246.8
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_20",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 135,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_21",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 55,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_22",
+   "burning_end": 1071,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 186.75,
+   "value_lost": 33327.3,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 295.8,
+    "shrub": 276.7,
+    "forest": 302.8,
+    "village": 330.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_23",
+   "burning_end": 712,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 504.54,
+   "value_lost": 24217.7,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 222.9,
+    "shrub": 224.2,
+    "forest": 340.0,
+    "village": 129.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_24",
+   "burning_end": 578,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 751.32,
+   "value_lost": 61757.6,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 146.7,
+    "shrub": 143.2,
+    "forest": 248.0,
+    "village": 90.5
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_25",
+   "burning_end": 708,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 86.22,
+   "value_lost": 317.5,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 358.0,
+    "shrub": 326.4,
+    "forest": 266.6,
+    "village": 111.9
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_26",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 38,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_27",
+   "burning_end": 573,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 427.14,
+   "value_lost": 31936.9,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 324.1,
+    "shrub": 225.1,
+    "forest": 297.1,
+    "village": 248.9
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_28",
+   "burning_end": 639,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 130.86,
+   "value_lost": 12050.1,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 331.2,
+    "shrub": 210.1,
+    "forest": 317.4,
+    "village": 297.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_29",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 58,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_30",
+   "burning_end": 867,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 627.12,
+   "value_lost": 74091.9,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 342.0,
+    "shrub": 297.2,
+    "forest": 322.7,
+    "village": 241.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_31",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 42,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_32",
+   "burning_end": 22,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 1.98,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 122.3,
+    "shrub": 124.2,
+    "forest": 62.8,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_33",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 47,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_34",
+   "burning_end": 444,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 196.29,
+   "value_lost": 4879.3,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 180.6,
+    "shrub": 292.4,
+    "forest": 294.0,
+    "village": 169.8
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_35",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 44,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_36",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 77,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_37",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 22,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_38",
+   "burning_end": 961,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 150.12,
+   "value_lost": 2887.1,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 295.3,
+    "shrub": 217.4,
+    "forest": 276.8,
+    "village": 320.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_bentael_01_39",
+   "burning_end": 430,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 225.63,
+   "value_lost": 5138.7,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 234.0,
+    "shrub": 337.9,
+    "forest": 317.5,
+    "village": 138.5
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_chouf_01_00",
+   "burning_end": 428,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 356.85,
+   "value_lost": 3067.2,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 160.4,
+    "shrub": 171.9,
+    "forest": 167.1,
+    "village": -27.4
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_chouf_01_01",
+   "burning_end": 122,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 23.94,
+   "value_lost": 80.2,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 358.0,
+    "shrub": 332.0,
+    "forest": 226.7,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_chouf_01_02",
+   "burning_end": 395,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 54.09,
+   "value_lost": 1216.6,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 209.3,
+    "shrub": 200.2,
+    "forest": 340.0,
+    "village": 170.6
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_chouf_01_03",
+   "burning_end": 562,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 274.68,
+   "value_lost": 1257.1,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 286.8,
+    "shrub": 198.4,
+    "forest": 198.1,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_chouf_01_04",
+   "burning_end": 1494,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 308.34,
+   "value_lost": 8628.3,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 326.1,
+    "shrub": 309.6,
+    "forest": 310.7,
+    "village": 284.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_chouf_01_05",
+   "burning_end": 783,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 238.14,
+   "value_lost": 875.2,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 216.4,
+    "shrub": 237.0,
+    "forest": 174.5,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_chouf_01_06",
+   "burning_end": 1135,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 235.71,
+   "value_lost": 4297.6,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 273.3,
+    "shrub": 272.9,
+    "forest": 224.3,
+    "village": 156.8
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_chouf_01_07",
+   "burning_end": 980,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 491.4,
+   "value_lost": 2249.9,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 290.7,
+    "shrub": 120.6,
+    "forest": 274.7,
+    "village": 14.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_chouf_01_08",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 157,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_chouf_01_09",
+   "burning_end": 404,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 100.08,
+   "value_lost": 457.3,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 181.3,
+    "shrub": 250.8,
+    "forest": 227.8,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_akkar_01_00",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 19,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_akkar_01_01",
+   "burning_end": 439,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 298.71,
+   "value_lost": 3678.5,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 340.1,
+    "shrub": 222.1,
+    "forest": 340.0,
+    "village": 139.3
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_akkar_01_02",
+   "burning_end": 1555,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 1071.36,
+   "value_lost": 37409.9,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 168.6,
+    "shrub": 161.9,
+    "forest": 149.8,
+    "village": 118.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_akkar_01_03",
+   "burning_end": 1340,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 586.89,
+   "value_lost": 29442.4,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 184.5,
+    "shrub": 192.2,
+    "forest": 299.1,
+    "village": 231.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_akkar_01_04",
+   "burning_end": 106,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 27.63,
+   "value_lost": 108.6,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 322.1,
+    "shrub": 313.8,
+    "forest": 239.1,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_akkar_01_05",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 42,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_akkar_01_06",
+   "burning_end": 984,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 794.07,
+   "value_lost": 42969.1,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 204.9,
+    "shrub": 182.8,
+    "forest": 192.9,
+    "village": 179.0
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_akkar_01_07",
+   "burning_end": 506,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 355.95,
+   "value_lost": 8150.3,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 200.3,
+    "shrub": 200.7,
+    "forest": 205.9,
+    "village": 99.6
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_akkar_01_08",
+   "burning_end": 575,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 239.67,
+   "value_lost": 2711.7,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 228.1,
+    "shrub": 210.3,
+    "forest": 222.3,
+    "village": 79.6
+   }
+  },
+  {
+   "wait": "off",
+   "policy": "nearest",
+   "spec": "val_akkar_01_09",
+   "burning_end": 499,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 659.97,
+   "value_lost": 9595.0,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 93.2,
+    "shrub": 89.7,
+    "forest": 130.6,
+    "village": 2.7
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_00",
+   "burning_end": 212,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 50.4,
+   "value_lost": 714.3,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 99.2,
+    "shrub": 97.1,
+    "forest": 83.7,
+    "village": 18.4
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_01",
+   "burning_end": 73,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 27.63,
+   "value_lost": 227.8,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": 52.0,
+    "forest": 65.9,
+    "village": -1.0
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_02",
+   "burning_end": 147,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 54.63,
+   "value_lost": 408.6,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 106.9,
+    "shrub": 79.7,
+    "forest": 109.0,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_03",
+   "burning_end": 342,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 465.66,
+   "value_lost": 5252.1,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 34.2,
+    "shrub": 36.2,
+    "forest": 74.0,
+    "village": 5.0
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_04",
+   "burning_end": 96,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 103.59,
+   "value_lost": 890.7,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 113.9,
+    "shrub": 101.9,
+    "forest": 96.2,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_05",
+   "burning_end": 100,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 38.07,
+   "value_lost": 264.1,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 81.5,
+    "shrub": 24.6,
+    "forest": 92.8,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_06",
+   "burning_end": 152,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 68.67,
+   "value_lost": 5322.0,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 101.7,
+    "shrub": 81.7,
+    "forest": 106.3,
+    "village": 64.4
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_07",
+   "burning_end": 196,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 89.46,
+   "value_lost": 2294.7,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 99.0,
+    "shrub": 76.8,
+    "forest": 69.4,
+    "village": 58.8
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_08",
+   "burning_end": 16,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 11.88,
+   "value_lost": 90.7,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 61.2,
+    "shrub": null,
+    "forest": 79.9,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_09",
+   "burning_end": 61,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 25.38,
+   "value_lost": 678.8,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 51.1,
+    "shrub": 88.6,
+    "forest": 106.0,
+    "village": -3.6
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_10",
+   "burning_end": 90,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 31.68,
+   "value_lost": 200.6,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 6.0,
+    "shrub": 33.5,
+    "forest": 55.9,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_11",
+   "burning_end": 5,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 1.98,
+   "value_lost": 17.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": 42.6,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_12",
+   "burning_end": 480,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 250.2,
+   "value_lost": 12368.3,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 98.6,
+    "shrub": 98.5,
+    "forest": 83.1,
+    "village": 56.2
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_13",
+   "burning_end": 3,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 1.71,
+   "value_lost": 16.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": 19.8,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_14",
+   "burning_end": 115,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 38.7,
+   "value_lost": 240.8,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 86.7,
+    "shrub": 101.9,
+    "forest": 86.7,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_15",
+   "burning_end": 185,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 108.99,
+   "value_lost": 2642.4,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 84.4,
+    "shrub": 92.7,
+    "forest": 53.6,
+    "village": 47.3
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_16",
+   "burning_end": 208,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 122.04,
+   "value_lost": 6879.3,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 78.5,
+    "shrub": 107.3,
+    "forest": 86.6,
+    "village": 58.8
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_17",
+   "burning_end": 3,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 1.98,
+   "value_lost": 19.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": 56.2,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_18",
+   "burning_end": 661,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 1121.13,
+   "value_lost": 110783.3,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 110.5,
+    "shrub": 77.8,
+    "forest": 74.6,
+    "village": 74.3
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_19",
+   "burning_end": 248,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 376.47,
+   "value_lost": 12801.8,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 106.2,
+    "shrub": 83.6,
+    "forest": 83.8,
+    "village": 44.9
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_20",
+   "burning_end": 211,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 59.31,
+   "value_lost": 340.5,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 77.9,
+    "shrub": 76.9,
+    "forest": 33.8,
+    "village": 7.8
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_21",
+   "burning_end": 38,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 8.37,
+   "value_lost": 144.9,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 79.4,
+    "shrub": 87.1,
+    "forest": 73.0,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_22",
+   "burning_end": 280,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 183.24,
+   "value_lost": 49771.0,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 88.0,
+    "shrub": 57.6,
+    "forest": 105.3,
+    "village": 102.0
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_23",
+   "burning_end": 287,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 589.95,
+   "value_lost": 35395.0,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 66.6,
+    "shrub": 64.9,
+    "forest": 87.6,
+    "village": 12.0
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_24",
+   "burning_end": 398,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 749.97,
+   "value_lost": 59599.2,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 92.7,
+    "shrub": 78.7,
+    "forest": 77.8,
+    "village": 97.1
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_25",
+   "burning_end": 207,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 79.2,
+   "value_lost": 327.7,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 107.5,
+    "shrub": 97.3,
+    "forest": 94.3,
+    "village": -23.0
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_26",
+   "burning_end": 147,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 45.27,
+   "value_lost": 3796.3,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 18.8,
+    "shrub": 9.6,
+    "forest": 96.4,
+    "village": 40.8
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_27",
+   "burning_end": 132,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 425.97,
+   "value_lost": 37306.1,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 101.6,
+    "shrub": 80.5,
+    "forest": 91.3,
+    "village": 20.2
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_28",
+   "burning_end": 230,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 144.63,
+   "value_lost": 16427.4,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 74.6,
+    "shrub": 65.4,
+    "forest": 97.2,
+    "village": 112.0
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_29",
+   "burning_end": 205,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 30.87,
+   "value_lost": 517.6,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 59.4,
+    "shrub": 50.7,
+    "forest": 85.4,
+    "village": 24.4
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_30",
+   "burning_end": 244,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 622.8,
+   "value_lost": 81021.7,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 94.8,
+    "shrub": 67.1,
+    "forest": 98.7,
+    "village": 92.5
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_31",
+   "burning_end": 8,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 3.78,
+   "value_lost": 34.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": 21.0,
+    "forest": 44.4,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_32",
+   "burning_end": 26,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 8.73,
+   "value_lost": 63.8,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 32.3,
+    "shrub": 30.3,
+    "forest": 97.6,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_33",
+   "burning_end": 79,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 51.75,
+   "value_lost": 971.1,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": 69.8,
+    "forest": 80.6,
+    "village": -17.8
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_34",
+   "burning_end": 28,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 192.96,
+   "value_lost": 7325.3,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 61.3,
+    "shrub": 56.9,
+    "forest": 96.8,
+    "village": 50.8
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_35",
+   "burning_end": 47,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 18.0,
+   "value_lost": 107.2,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 46.0,
+    "shrub": 63.7,
+    "forest": 65.0,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_36",
+   "burning_end": 436,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 312.93,
+   "value_lost": 9413.4,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 100.2,
+    "shrub": 91.7,
+    "forest": 91.7,
+    "village": 63.6
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_37",
+   "burning_end": 43,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 29.7,
+   "value_lost": 816.6,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": 28.1,
+    "forest": 66.2,
+    "village": 99.0
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_38",
+   "burning_end": 395,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 168.3,
+   "value_lost": 4080.6,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 100.4,
+    "shrub": 86.5,
+    "forest": 100.1,
+    "village": 77.3
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_bentael_01_39",
+   "burning_end": 72,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 232.11,
+   "value_lost": 7004.0,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 91.9,
+    "shrub": 89.3,
+    "forest": 68.8,
+    "village": 47.7
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_chouf_01_00",
+   "burning_end": 207,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 365.76,
+   "value_lost": 3271.8,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 96.2,
+    "shrub": 94.9,
+    "forest": 62.0,
+    "village": -27.4
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_chouf_01_01",
+   "burning_end": 33,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 25.56,
+   "value_lost": 129.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": 103.2,
+    "forest": 94.4,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_chouf_01_02",
+   "burning_end": 166,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 58.68,
+   "value_lost": 3971.4,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 98.5,
+    "shrub": 92.4,
+    "forest": 97.4,
+    "village": 83.6
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_chouf_01_03",
+   "burning_end": 336,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 277.29,
+   "value_lost": 1309.4,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 90.5,
+    "shrub": 70.7,
+    "forest": 73.4,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_chouf_01_04",
+   "burning_end": 406,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 295.56,
+   "value_lost": 18947.2,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 88.8,
+    "shrub": 68.0,
+    "forest": 57.9,
+    "village": 56.3
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_chouf_01_05",
+   "burning_end": 559,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 241.11,
+   "value_lost": 1025.6,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 65.9,
+    "shrub": 102.4,
+    "forest": 112.4,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_chouf_01_06",
+   "burning_end": 407,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 313.47,
+   "value_lost": 13034.8,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 106.4,
+    "shrub": 102.1,
+    "forest": 105.9,
+    "village": 99.5
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_chouf_01_07",
+   "burning_end": 622,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 499.05,
+   "value_lost": 2280.9,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 87.9,
+    "shrub": 86.7,
+    "forest": 90.3,
+    "village": 7.0
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_chouf_01_08",
+   "burning_end": 104,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 33.75,
+   "value_lost": 535.3,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 43.8,
+    "shrub": 77.9,
+    "forest": 87.6,
+    "village": -26.5
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_chouf_01_09",
+   "burning_end": 328,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 134.01,
+   "value_lost": 779.9,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 102.9,
+    "shrub": 91.8,
+    "forest": 92.7,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_akkar_01_00",
+   "burning_end": 77,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 14.49,
+   "value_lost": 60.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 40.1,
+    "shrub": 87.9,
+    "forest": 92.5,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_akkar_01_01",
+   "burning_end": 146,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 297.0,
+   "value_lost": 4493.9,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 92.9,
+    "shrub": 45.2,
+    "forest": 80.1,
+    "village": 59.9
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_akkar_01_02",
+   "burning_end": 691,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 1076.04,
+   "value_lost": 62566.1,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 100.0,
+    "shrub": 67.5,
+    "forest": 96.9,
+    "village": 93.0
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_akkar_01_03",
+   "burning_end": 386,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 597.69,
+   "value_lost": 41920.6,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 95.5,
+    "shrub": 81.6,
+    "forest": 97.4,
+    "village": 86.0
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_akkar_01_04",
+   "burning_end": 276,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 131.13,
+   "value_lost": 1451.0,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 97.6,
+    "shrub": 98.9,
+    "forest": 84.2,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_akkar_01_05",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 201,
+   "burned_ha": 1.44,
+   "value_lost": 14.3,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_akkar_01_06",
+   "burning_end": 334,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 790.02,
+   "value_lost": 53367.6,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 83.1,
+    "shrub": 95.0,
+    "forest": 97.0,
+    "village": 88.0
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_akkar_01_07",
+   "burning_end": 149,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 367.47,
+   "value_lost": 9460.2,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 86.2,
+    "shrub": 70.6,
+    "forest": 84.1,
+    "village": 86.1
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_akkar_01_08",
+   "burning_end": 302,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 245.16,
+   "value_lost": 3779.2,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 95.1,
+    "shrub": 85.6,
+    "forest": 92.8,
+    "village": 60.9
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "do_nothing",
+   "spec": "val_akkar_01_09",
+   "burning_end": 387,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 661.41,
+   "value_lost": 9700.2,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 49.0,
+    "shrub": 83.7,
+    "forest": 99.4,
+    "village": -0.4
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_00",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 56,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_01",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 110,
+   "burned_ha": 0.18,
+   "value_lost": 2.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_02",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 31,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_03",
+   "burning_end": 344,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 480.33,
+   "value_lost": 5411.7,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 33.0,
+    "shrub": 54.2,
+    "forest": 72.4,
+    "village": 8.0
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_04",
+   "burning_end": 93,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 88.2,
+   "value_lost": 794.8,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 113.9,
+    "shrub": 101.9,
+    "forest": 96.2,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_05",
+   "burning_end": 76,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 29.52,
+   "value_lost": 193.1,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 81.5,
+    "shrub": 47.8,
+    "forest": 72.6,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_06",
+   "burning_end": 1,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 3.15,
+   "value_lost": 25.5,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": 30.1,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_07",
+   "burning_end": 208,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 77.94,
+   "value_lost": 981.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 99.0,
+    "shrub": 54.9,
+    "forest": 30.2,
+    "village": -24.0
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_08",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 324,
+   "burned_ha": 7.92,
+   "value_lost": 64.2,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_09",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 53,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_10",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 157,
+   "burned_ha": 1.53,
+   "value_lost": 9.4,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_11",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 40,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_12",
+   "burning_end": 477,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 218.52,
+   "value_lost": 7855.9,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 109.1,
+    "shrub": 87.5,
+    "forest": 102.4,
+    "village": 61.6
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_13",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 40,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_14",
+   "burning_end": 71,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 12.78,
+   "value_lost": 64.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 60.1,
+    "shrub": 44.3,
+    "forest": 147.5,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_15",
+   "burning_end": 171,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 87.75,
+   "value_lost": 2737.2,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 80.8,
+    "shrub": 102.5,
+    "forest": 80.4,
+    "village": 35.4
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_16",
+   "burning_end": 194,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 107.64,
+   "value_lost": 5269.6,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 78.5,
+    "shrub": 60.8,
+    "forest": 85.9,
+    "village": 58.8
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_17",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 21,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_18",
+   "burning_end": 672,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 1131.3,
+   "value_lost": 112664.7,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 110.5,
+    "shrub": 77.8,
+    "forest": 74.6,
+    "village": 86.0
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_19",
+   "burning_end": 249,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 369.0,
+   "value_lost": 12427.1,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 71.3,
+    "shrub": 72.7,
+    "forest": 90.7,
+    "village": 44.9
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_20",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 135,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_21",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 55,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_22",
+   "burning_end": 231,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 161.37,
+   "value_lost": 39983.2,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 88.0,
+    "shrub": 57.7,
+    "forest": 105.3,
+    "village": 105.5
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_23",
+   "burning_end": 393,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 487.35,
+   "value_lost": 25111.5,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 96.8,
+    "shrub": 25.0,
+    "forest": 84.6,
+    "village": 14.3
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_24",
+   "burning_end": 403,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 748.44,
+   "value_lost": 59385.8,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 109.3,
+    "shrub": 78.7,
+    "forest": 118.1,
+    "village": 90.5
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_25",
+   "burning_end": 171,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 68.22,
+   "value_lost": 277.1,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 107.5,
+    "shrub": 97.3,
+    "forest": 94.3,
+    "village": -23.0
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_26",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 38,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_27",
+   "burning_end": 137,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 428.85,
+   "value_lost": 38914.3,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 101.6,
+    "shrub": 80.5,
+    "forest": 91.3,
+    "village": 20.2
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_28",
+   "burning_end": 146,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 116.55,
+   "value_lost": 14308.3,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 73.9,
+    "shrub": 65.4,
+    "forest": 80.0,
+    "village": 104.6
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_29",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 58,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_30",
+   "burning_end": 252,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 620.55,
+   "value_lost": 78911.1,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 94.8,
+    "shrub": 67.1,
+    "forest": 98.7,
+    "village": 114.1
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_31",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 42,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_32",
+   "burning_end": 2,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 1.26,
+   "value_lost": 7.2,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": 46.0,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_33",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 47,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_34",
+   "burning_end": 37,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 191.61,
+   "value_lost": 7004.8,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 67.1,
+    "shrub": 62.0,
+    "forest": 96.8,
+    "village": 56.4
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_35",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 44,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_36",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 77,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_37",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 22,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_38",
+   "burning_end": 377,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 145.44,
+   "value_lost": 2122.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 86.5,
+    "shrub": 118.3,
+    "forest": 86.4,
+    "village": 74.5
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_bentael_01_39",
+   "burning_end": 90,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 230.31,
+   "value_lost": 6480.9,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 82.3,
+    "shrub": 74.5,
+    "forest": 83.6,
+    "village": 43.5
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_chouf_01_00",
+   "burning_end": 182,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 355.05,
+   "value_lost": 3216.9,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 96.2,
+    "shrub": 100.7,
+    "forest": 49.5,
+    "village": -27.2
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_chouf_01_01",
+   "burning_end": 21,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 22.77,
+   "value_lost": 119.6,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": 91.0,
+    "forest": 75.9,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_chouf_01_02",
+   "burning_end": 142,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 52.92,
+   "value_lost": 2949.8,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 100.8,
+    "shrub": 87.7,
+    "forest": 95.6,
+    "village": 65.4
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_chouf_01_03",
+   "burning_end": 382,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 275.22,
+   "value_lost": 1272.6,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 81.1,
+    "shrub": 70.7,
+    "forest": 73.4,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_chouf_01_04",
+   "burning_end": 421,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 296.28,
+   "value_lost": 17936.3,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 81.1,
+    "shrub": 53.7,
+    "forest": 57.9,
+    "village": 56.3
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_chouf_01_05",
+   "burning_end": 556,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 235.8,
+   "value_lost": 990.5,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 90.5,
+    "shrub": 102.4,
+    "forest": 112.4,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_chouf_01_06",
+   "burning_end": 388,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 238.14,
+   "value_lost": 8483.6,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 90.2,
+    "shrub": 102.1,
+    "forest": 90.0,
+    "village": 106.5
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_chouf_01_07",
+   "burning_end": 622,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 495.18,
+   "value_lost": 2262.8,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 80.8,
+    "shrub": 83.1,
+    "forest": 97.0,
+    "village": 2.5
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_chouf_01_08",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 157,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_chouf_01_09",
+   "burning_end": 191,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 92.79,
+   "value_lost": 542.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": 102.9,
+    "shrub": 91.8,
+    "forest": 49.0,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_akkar_01_00",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 19,
+   "burned_ha": 0.0,
+   "value_lost": 0.0,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_akkar_01_01",
+   "burning_end": 149,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 294.12,
+   "value_lost": 4375.3,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 78.8,
+    "shrub": 46.9,
+    "forest": 80.1,
+    "village": 60.3
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_akkar_01_02",
+   "burning_end": 788,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 1061.91,
+   "value_lost": 43408.5,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 91.8,
+    "shrub": 60.1,
+    "forest": 101.3,
+    "village": 87.0
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_akkar_01_03",
+   "burning_end": 360,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 572.67,
+   "value_lost": 37898.7,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 96.6,
+    "shrub": 72.2,
+    "forest": 97.3,
+    "village": 98.0
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_akkar_01_04",
+   "burning_end": 48,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 27.0,
+   "value_lost": 139.0,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 73.1,
+    "shrub": 79.8,
+    "forest": 32.2,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_akkar_01_05",
+   "burning_end": 0,
+   "fire_out": true,
+   "t_end": 30,
+   "burned_ha": 0.09,
+   "value_lost": 0.3,
+   "edge": false,
+   "oldest_past_flaming_min": {
+    "grass": null,
+    "shrub": null,
+    "forest": null,
+    "village": null
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_akkar_01_06",
+   "burning_end": 335,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 794.07,
+   "value_lost": 51169.8,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 92.3,
+    "shrub": 99.8,
+    "forest": 89.6,
+    "village": 85.6
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_akkar_01_07",
+   "burning_end": 152,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 354.06,
+   "value_lost": 8638.9,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 102.7,
+    "shrub": 70.8,
+    "forest": 74.0,
+    "village": 82.0
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_akkar_01_08",
+   "burning_end": 334,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 239.76,
+   "value_lost": 3906.7,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 95.1,
+    "shrub": 85.6,
+    "forest": 92.8,
+    "village": 53.6
+   }
+  },
+  {
+   "wait": "120",
+   "policy": "nearest",
+   "spec": "val_akkar_01_09",
+   "burning_end": 388,
+   "fire_out": false,
+   "t_end": 360,
+   "burned_ha": 659.79,
+   "value_lost": 9582.7,
+   "edge": true,
+   "oldest_past_flaming_min": {
+    "grass": 49.0,
+    "shrub": 83.7,
+    "forest": 99.4,
+    "village": -0.4
+   }
+  }
+ ]
+}

@@ -15,6 +15,7 @@ file shown; change it there, never in code.
 | Flaming time per cell | grass 2 · shrub 8 · forest 20 · village 30 min | 🔴 | PROJECT.md §5.8 (village ours) |
 | Spread rule | deterministic arrival-time accumulator, one front per incoming direction, ignite at progress 1; **16 directions** = 8 grid + 8 knight neighbours (`spread.neighbours: 16`); a knight move needs fuel (UNBURNED/BURNING) in the 2 cells it passes between | – / 🔴 | Fix A (team 2026-10-14); per-direction fronts proposed 2026-10-14; 16 neighbours = SIM-V2 S2 (team 2026-10-18), via rule ours (keeps 1-cell lines/roads/wet strips as barriers) |
 | Burn-out | flaming time, then keep burning while an UNBURNED neighbour (incl. a knight target) is still being reached; cap `max_edge_burn_min` after flaming, **per fuel since S10: grass 360 · shrub 360 · forest 360 · village 360 min** (sim-v1 values) | 🔴 | D2 amended 2026-10-14; S10 mechanism 2026-10-18. Shorter caps stop ordinary slow fronts (the wait is set by the NEXT cell): FM6/FM10 backing need up to 385/424 min per 30 m; grass at 180 stopped grass→forest entry when backing (1–4 m/s) or downhill (10–20°) in 4–130 of 144 edge cells (physics review 2026-10-18). Numbers wait for a team decision (target-fuel cap proposed) |
+| Smoulder rule X (target fuel) | a front keeps its source burning only if it arrives ≤ **120 min** after the source's flaming time (`spread.max_front_wait_min`) | 🔴 | team 2026-10-21 (D67). Evidence: validation sweep X = 60/120/240 (`experiments/*_diag_smoulder_*`, `docs/audit/simv2/phase1b.md`): 120 cuts cells still burning at 6 h by 63 %, keeps villages burning under strong wind, burned area −4 %. No field source: a modelling choice for how long heavy fuel at a fire edge keeps a slow front alive |
 | Per-cell ROS noise | lognormal, median 1, σ = 0.15, once per episode | 🔴 | team 2026-10-14; avoids identical octagon fronts |
 | Sub-steps | adaptive, Courant ≤ 1.0, max 4 per minute, "active" = within 2 cells of fire | – | team 2026-10-14 (Q5: 0.5 / 8); 1.0 / 4 measured equally accurate 2026-10-15 (REVIEW_ROUND2 claim 3, §16) |
 | Slope cap | tan θ ≤ 1.0 (45°) in the slope factor | 🔴 | team 2026-10-14 (Q5); Rothermel's lab slopes were gentle |
@@ -22,10 +23,10 @@ file shown; change it there, never in code.
 | Crown-fire proxy | forest cells, current moisture ≤ very dry, 10-m wind ≥ 7 m/s → head ≥ 3.34 × FM10 ROS at midflame 0.4 × U20 (U20 = U10 / 1.15); spotting × 2 | 🟡/🔴 | Rothermel (1991) INT-438 (3.34, 0.4 🟡); thresholds and ×2 ours 🔴; 10-m→20-ft factor 1.15 (Lawson & Armitage 2008) 🟡 |
 | Max L/B ratio | 8 | 🔴 | common cap in FARSITE-type models. **Grid limit (2026-10-18):** with 16 directions the burned shape matches Anderson's L/B within ±25 % up to L/B ≈ 3 (FM1 5 m/s: 1.02×); above ~4 it stays too narrow (FM4 5 m/s 1.28×, FM1 10 m/s 1.71×, FM4 10 m/s 2.63×) — `scripts/diag_fire_direction.py` |
 | Wet duration k | 30 min | 🔴 | §5.8. Water **delays** (D1, 2026-10-15): cells next to a WET cell smoulder until it dries, so a drop buys ≈ wet left + d/ROS. Sensitivity runs at 15 / 45 min |
-| Training start hour | 75 % in 08:00–18:00, rest in other hours | 🔴 | team 2026-10-15; agent mostly learns with helicopters available. Test/val sets keep their own hours |
+| Training start hour | 1/3 in 07:00–16:00, rest uniform over 16:00–07:00 (53 % outside 06–18) | 🔴 | team 2026-10-21 (D69): matches the frozen sets' day / dusk / night thirds (val 52 % outside 06–18). Was 75 % in 08–18 (team 2026-10-15) |
 | Crew escape directions | 16 directions checked, `retreat_clearance + 1` cells away | 🔴 | ours (2026-10-15, D15); escape is a straight line at truck speed that ignores impassable cells and wind (limitation) |
 | Effective water to put out a burning cell (D4) | grass 350 · shrub 700 · forest 700 · village 700 L | 🔴 | team 2026-10-14 (Q6); kept for v1 (REVIEW_ROUND2 D3). **Check against USFS coverage levels:** coverage level N = N US gal per 100 ft² (NWCG glossary, "coverage level"; levels 1–6, > 6 for heavy fuels) = N × 0.407 L/m² = N × 367 L per 900 m² cell → ours ≈ CL 1 (grass) and CL 2 (others), the optimistic end: Lebanese pine with maquis understory is likely CL 3–4 (review estimate; the fuel-model → coverage-level table in the NWCG Incident Response Pocket Guide, PMS 461, is **not yet verified** — USFS drop-test PDFs could not be downloaded). Sensitivity run planned at 1,050 / 1,400 L (≈ CL 3 / 4) |
-| Spotting | > 6 m/s, 0.004 /cell/min at 12 m/s, 2–5 cells, σ 0.7 cells sideways | 🔴 | §5.3 "small probability"; only cells still in their flaming time throw embers (2026-10-15) |
+| Spotting | > 6 m/s, 0.004 /cell/min at 12 m/s, 2–5 cells (surface) / **2–20 cells (crown cells, 600 m)**, σ 0.7 cells sideways | 🔴 | §5.3 "small probability"; only cells still in their flaming time throw embers (2026-10-15); crown range team 2026-10-21 (D70), order of magnitude from crown-fire spotting reports |
 
 ## Units (`configs/units.yaml`)
 | Parameter | Value | Conf. | Source / reasoning |
@@ -56,6 +57,25 @@ file shown; change it there, never in code.
 | Safety | retreat if fire ≤ 2 cells, until ≥ 5 cells | 🔴 | §5.4 |
 | Drone | 10 m/s · 7×7 cells · 30 min + 10 min swap | 🔴 | §5.8 |
 
+## Learning — PPO smoke test only (`scripts/ppo_smoke.py`, D71 proposed; the learning brief sets the real values)
+| Parameter | Value | Conf. | Source / reasoning |
+|---|---|---|---|
+| Network | 4 stride-2 convs (32/64/64/64) to 8×8 → 256, vec → 64, heads pi/vf [256]; 1.43 M params | 🔴 | 8×8 = one value per command sector; small so it trains fast; placeholder |
+| Rollout | 10 workers × n_steps 256 = 2,560 decisions per update, batch 512, 4 epochs | 🔴 | SB3 default n_steps 2,048 per env would mean 20,480 decisions between updates; placeholder |
+| PPO | lr 3e-4, γ 0.99 (contract), GAE λ 0.95, entropy 0.01, clip 0.2 | 🔴 | SB3 defaults except entropy 0.01; smoke test showed approx_kl 0.02–0.04 (large side) |
+| Smoke budget | 100k decisions, ≤ 50 min, seed 0, train split seeds 1000–1009 | 🔴 | pipeline check only (~5 % of a 2 M run) |
+| Speed settings (Phase 2, D77) | compact obs (uint8 + float16), 4 learner threads, 14 workers, n_steps 512 | 🟡 | measured 2026-10-22: 128/64 136 dec/s; float32 at 14 × 512 runs out of memory at 96² |
+
+## Window and escape (contract v2, SIM-V2 Phase 2)
+| Parameter | Value | Conf. | Source / reasoning |
+|---|---|---|---|
+| Window W (`scenario.window.cells`) | 128 (3.84 km) now; 192 (5.76 km) measured | 🟡 | edge reach 53 / 40 % (do-nothing, 6 h) vs training speed 136 / 75 dec/s; team 2026-10-22: **aim 192**, final pick after the Numba step (192 if PPO ≥ 100 dec/s, else 128; D75) |
+| Agent grid pooling | 2 × 2 (60 m pixels), max for burning/wet/threat/positions | 🟡 | contract v2; a single burning cell stays visible |
+| Escape penalty C_escape (`reward.yaml escape_penalty`) | 10,000 value units | 🔴 | placeholder: do-nothing fires lost ~19,000 more value in a 256- than in a 128-cell window; now ≈ 10× the mean in-window loss at W 128 → Phase 5 calibrates |
+| Border margin for extra fires (`ignition.border_margin_cells`) | 20 cells (600 m) | 🔴 | = min separation between fires; avoids instant escapes |
+| Acceptance: train ≈ val tolerance (`scripts/acceptance.py`) | do-nothing escape within 10 points, 60 sampled training fires | 🔴 | ours (D78); the team set "≈", not the number |
+| Acceptance: "nearest beats do-nothing" | higher episode return on the same fire; ties not counted | 🟡 | ours (D78); the return is what the agent optimises |
+
 ## Viewer flight rules (`web/src/lib/tracks.ts`, visual only — the physics has no altitude)
 | Parameter | Helicopter | Drone | Conf. | Reasoning |
 |---|---|---|---|---|
@@ -81,6 +101,7 @@ file shown; change it there, never in code.
 | Lebanon border for the bank | hand-drawn 21-vertex polygon, ±~2 km | 🔴 ours |
 | Horsh Ehden cedar box | lat 34.295–34.325, lon 35.955–35.995, ≥ 1,400 m | 🔴 ours (approximate reserve outline) |
 | Test-set second fire | starts 0 / 10 / 20 min after the first | 🔴 ours |
+| Training second fire / wind shift | P(second fire) 0.32, starts 0 / 10 / 20 min later; P(wind shift) 0.18, ±45–135° at 60–300 min, new speed = old + N(0, 2 m/s) | 🔴 | team 2026-10-21 (D69) = validation-set rates (19/60, 11/60); recipe copied from `scripts/make_scenario_set.py` |
 | Dip-site distance | 5–15 km (unless a real sea/reservoir is in the window) | 🔴 §5.7 |
 | Value weights | village 100 · cedar 50 · farm 20 · forest 1 · shrub 0.5 · grass 0.3 | 🔴 §5.2 |
 | Reward (single divisor) | V_norm 1,000 · C_crew 5,000 · c_fly 1 / heli-min · B_out 500 (value units) | 🔴 team 2026-10-14 (Q2) |

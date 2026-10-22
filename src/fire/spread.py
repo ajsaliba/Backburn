@@ -46,6 +46,11 @@ Each physics minute (split into sub-steps, see 3):
        AND it has no UNBURNED neighbour left that its front is still advancing into (ROS > 0)
        AND no WET neighbour (it smoulders until the water dries, then spreads again),
    or, at the latest, `max_edge_burn_min[fuel]` minutes after its flaming time (per-fuel cap, S10).
+   Target-fuel smoulder rule (Phase 1b, `spread.max_front_wait_min` = X): a front counts as "still advancing"
+   only if it will reach its target at most X minutes after the source's flaming time ends (source age + remaining
+   progress / speed ≤ flaming time + X). A slower front is abandoned: it does not keep its source burning. So a
+   cell burns at most flaming time + X, and goes out as soon as none of its fronts can make that deadline,
+   instead of up to 6 h next to a slow village or a backing front into forest. null = off (every front waits).
    Why: with an accumulator a neighbour only ignites if its source keeps burning d/ROS minutes, so a
    cell on the edge of the fire must keep burning until its slow (backing, village, grass→forest) fronts
    arrive — otherwise those fronts stall. A cell in the interior (all neighbours burning, burned, wet,
@@ -130,6 +135,10 @@ class FireGrid:
         self.dr, self.dc = offsets[:, 0], offsets[:, 1]
         self.dist_m = dist_cells * CELL_SIZE_M
         self.edge_burn_cap = np.asarray(edge_burn_cap, dtype=np.float32)
+        wait = fire_cfg["spread"].get(
+            "max_front_wait_min"
+        )  # None = off (every front waits, sim-v1 / Phase 1)
+        self.max_front_wait_min = None if wait is None else float(wait)
         self.state = np.where(burnable, UNBURNED, NONFUEL).astype(np.uint8)
         self.burn_minutes = burn_minutes.astype(np.float32)  # flaming time per cell
         self.spot_source = spot_source.astype(bool)  # fuel categories that can throw embers
@@ -365,7 +374,19 @@ class FireGrid:
         # the direct knight path). Cost, measured 2026-10-18: the burning band behind the front is ~60 % thicker than
         # with 8 neighbours; those extra cells are past their flaming time (no embers, drawn as embers). Restricting this
         # to knight pushes with unburned in-between cells turned the no-wind 16-gon back into an octagon (area 0.90).
-        waiting_src.ravel()[src[pushed & ~arrived]] = True
+        waiting = pushed & ~arrived
+        if self.max_front_wait_min is not None:
+            # Target-fuel smoulder rule (Phase 1b): a source stays lit only for a front that will reach its target
+            # at most X minutes after the source's own flaming time ends. A slower front (backing into forest,
+            # creeping into a village) is abandoned and no longer keeps the source burning, so fire edges stop
+            # "smouldering" for hours around slow fuel. The speed is the ROS INTO the target, so the target's fuel
+            # (and slope, wind) decides. Counted from the flaming time, not from "now": measured from now, a source
+            # whose fronts arrive one after another chained on for 340 min past flaming (test, 2026-10-21).
+            remaining_min = (1.0 - progress) / np.maximum(rate, 1e-9)
+            src_age = _padded(age).ravel()[src]
+            src_flaming = _padded(self.burn_minutes[r0:r1, c0:c1]).ravel()[src]
+            waiting &= src_age + remaining_min - src_flaming <= self.max_front_wait_min
+        waiting_src.ravel()[src[waiting]] = True
         still_spreading = waiting_src[PAD:-PAD, PAD:-PAD]
 
         ignites = overshoot >= 0.0
@@ -415,7 +436,11 @@ class FireGrid:
         rows, cols = rows[throws], cols[throws]
         if rows.size == 0:
             return np.empty(0, dtype=np.int64)
-        dist = self.rng.integers(cfg["min_cells"], cfg["max_cells"] + 1, size=rows.size)
+        # Long-range spotting (Phase 1b, 2026-10-21): crown-fire cells loft embers much farther than a surface fire
+        # (Mediterranean pine crown runs spot hundreds of metres), so they land up to `crown_max_cells` downwind;
+        # surface cells keep min..max_cells. Same number of random draws either way.
+        far = np.where(self.crown[rows, cols], cfg["crown_max_cells"], cfg["max_cells"])
+        dist = self.rng.integers(cfg["min_cells"], far + 1, size=rows.size)
         lateral = self.rng.normal(0.0, cfg["lateral_sigma_cells"], size=rows.size)
         east, north = bearing_to_vector(self.wind_from_deg + 180.0)  # downwind unit vector
         # Downwind displacement plus sideways scatter (perpendicular vector = (north, -east)).

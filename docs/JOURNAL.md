@@ -319,3 +319,66 @@
 - **Decisions:** §16 rows D60–D64 (proposed) + open questions (target-fuel cap, L/B > 4, throughput).
 - **For the report:** Environment (16 directions, wind walk) · Validation (L/B and direction tables) · Challenges (three caught bugs) · Limitations (L/B > 4).
 - **Next:** team decisions on the open questions, then Phase 2 (window size by edge reach).
+
+### 2026-10-21/22 · SIM-V2 Phase 1b: closing the physics before training
+- **Problem:** after Phase 1, cells at the fire edge stayed "burning" for up to 6 h next to slow fuel (1,265 cells in a
+  village run, including grass), long fires were still too narrow, training scenarios differed from the validation mix,
+  embers flew at most 150 m, and the 10-worker speed was below 300 decisions/s.
+- **What we did:** a target-fuel smoulder rule. A cell stays lit only for a front that arrives within X minutes of the end
+  of its flaming time. We measured X = 60/120/240 on the validation set and the team picked 120: 63 % fewer phantom flames,
+  villages still burn, burned area −4 %. Float32 for the 16-direction ROS step (+9 % single env). The L/B > 4 limit is
+  accepted and stated. Training now samples second fires, wind shifts and night starts at the validation rates. Crown
+  fires spot up to 600 m.
+- **What went wrong first:** counting X "from now" let a cell chain one front after another for 340 min. A test caught
+  it. Benchmarks on battery were 3× slow. Our first before/after benchmark accidentally ran edited code.
+- **Learned:** measure the thing training does. The benchmark divides by the slowest worker, but training workers never
+  wait (324 vs 282 decisions/s on the same run). New random draws must not move the old ones (own generator), or recorded
+  scenarios stop replaying.
+- **Evidence:** `docs/audit/simv2/phase1b.md`, `experiments/2026102*_diag_smoulder_*`, `…_diag_fire_direction_*_f32`.
+
+### 2026-10-22 · SIM-V2 Phase S: PPO smoke test
+- **What:** a first MaskablePPO run (100k decisions, 10 workers, GPU) to prove the training pipeline end to end before
+  the environment is frozen. Not a result.
+- **Why:** if masks, logging, checkpoints or evaluation are broken, we want to know now, not in the first overnight run.
+  It also gives the only speed number that matters: decisions per second while learning.
+- **How:** a small CNN reads the 14×128×128 map down to the 8×8 sector grid (SB3's default would flatten it into a
+  15 M-parameter MLP). A wrapper counts masked actions before the env could silently replace them. The trained model
+  is evaluated on the validation set next to baselines 1–3 through the normal harness. Then a timing breakdown.
+- **Evidence:** `docs/audit/simv2/phaseS.md`, `experiments/20261022-0945_ppo_smoke`, `…-1009_eval_val_ppo_smoke`.
+  0 masked actions, identical reload, value function learns (explained variance 0.01 → 0.86), PPO = do-nothing on val
+  (expected after 100k). **73.5 decisions/s → 2 M decisions ≈ 7.6 h**, 4× below the 300 budget.
+- **Learned:** the pool benchmark (279–342) does not predict training. In `SubprocVecEnv` all workers step in lock-step
+  and wait for the slowest fire, observations cross pipes, and the forward pass and update don't overlap with stepping
+  (17 s + 11 s + 9 s per 2,560 decisions).
+- **Decisions:** team 2026-10-22: benchmark prints both numbers, the smoke test decides, no Numba; timber backing
+  abandonment accepted (L5). Open: how to handle 7.6 h per 2 M (phaseS.md §5; recommended PPO-side speed work first).
+- **Next:** Phase 2 (simulation window), then re-measure training speed.
+
+### 2026-10-22 · SIM-V2 Phase 2: bigger area, escape rule, training speed
+- **What:** measured how big the simulated window must be, decoupled the physics window from what the agent sees
+  (contract v2: W × W window, 2 × 2 pooled grid, 8 × 8 sectors of W/8), added the escape rule, and tuned PPO speed.
+- **Why:** half of the validation fires reached the 3.84 km window edge, where cells stop burning, so losses outside were
+  free; and training at 73.5 decisions/s was too slow.
+- **How:** an edge-reach sweep over 128–256 cells on the frozen val set (tiles rebuilt at 384² around the same centres);
+  interleaved 20k PPO runs; a per-part profiler; baselines re-measured with escape.
+- **Evidence:** `docs/audit/simv2/phase2.md`, `experiments/20261022-1115_diag_window_phase2_sweep`, `…ppo_smoke_p2_*`,
+  `…eval_val_cells{128,192}`, `…1338_ppo_smoke_p2_final_W128`. No window ≤ 256 kept edge reach ≤ 20 % (35 % at 256).
+  128/64 trains at 136 decisions/s (2 M ≈ 4.1 h), 192/96 at 75. Escape rate: 53 % do-nothing, 47 % nearest (128).
+- **Decisions:** team: window/obs as config, pick by speed (192 only if ≥ 100 dec/s) → 128/64 by the rule (pick pending);
+  escape = terminated + C_escape (10,000 placeholder). Proposed: v1 mirrors frozen, 384² val tiles, border margin, speed settings.
+- **Learned:** wind-driven runners outrun any window we can afford, so the task has to be framed (initial attack); a silent
+  "no data = sea" fallback built a flat tile; back-to-back laptop runs drift 15–25 %, only interleaved comparisons count.
+- **Next:** the team picks the window; then Phase 4 (fleet/statuses) on top of contract v2.
+
+### 2026-10-22 · Phase 2 close-out: acceptance table, brief revised
+- **What:** one script that says PASS/FAIL for every sim-v2 requirement (physics, difficulty, speed, pipeline), run once
+  at the window we aim for (192); the brief updated with the team's decisions; every doc checked.
+- **Why:** "is sim-v2 ready?" needs one answer the team can re-run, not numbers spread over phase reports.
+- **How:** `scripts/acceptance.py` re-uses the existing diagnostics; difficulty on the 60 validation fires + 60 sampled
+  training fires; a 20k PPO smoke run for speed, masks and reload; the full test suite.
+- **Evidence:** `docs/audit/simv2/ACCEPTANCE.md`, `experiments/20261022-1627_acceptance_W192`: 9 PASS / 5 FAIL.
+- **Decisions:** team: aim 192/96, pick after a Numba step; Numba for that step only; freeze Oct 29; Phase 5 adds a
+  sturdier escape rule, labelled scenario mix and C_escape calibration. Proposed: how each target is measured (D78).
+- **Learned:** compare raw numbers with targets: "≥ 0.95" had been a rounded 0.947 for four days. The training mix is
+  harder than validation mostly because the held-out Bentael tile is easier (28 % vs 65 % escape), not because of the sampler.
+- **Next:** Numba + window pick (needs OK), then Phase 4.

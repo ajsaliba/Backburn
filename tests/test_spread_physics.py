@@ -16,19 +16,24 @@ from src.fire.ros_field import RosTable, directional_ros
 from tests.fire_helpers import make_fire
 
 QUIET = {"spotting": {"enabled": False}, "spread": {"ros_noise_sigma": 0.0}}
+# MECHANISM: QUIET + the target-fuel smoulder rule off (D67). For tests of the accumulator's own speeds and of the
+# per-fuel cap backstop: with X = 120 a front slower than ~30 m per (flaming + 120) min is abandoned on purpose
+# (timber backing against >= 2 m/s wind, calm village creep), which those tests are not about. The rule itself is
+# tested in tests/test_smoulder_rule.py.
+MECHANISM = {"spotting": {"enabled": False}, "spread": {"ros_noise_sigma": 0.0, "max_front_wait_min": None}}
 
 
 def planar_speeds(fuel: str, wind: float, moisture: int, noise: float = 0.0, seed: int = 0) -> dict:
     """Ignite a full north-south line; return Rothermel and measured head (east) / back (west) speeds, m/min."""
     probe, _ = make_fire(
-        size=8, fuel_key=fuel, moisture_class=moisture, wind_mps=wind, overrides={"fire": QUIET}
+        size=8, fuel_key=fuel, moisture_class=moisture, wind_mps=wind, overrides={"fire": MECHANISM}
     )
     head_ros, back_ros = float(probe.ros[2, 4, 4]), float(probe.ros[6, 4, 4])
     # Measure over ≥ 20 min of travel each way (1-min timing resolution), at least 4 cells.
     n_head = int(np.clip(np.ceil(20 * head_ros / 30), 4, 60))
     n_back = int(np.clip(np.ceil(20 * back_ros / 30), 4, 60))
     width = n_back + n_head + 8
-    overrides = {"fire": dict(QUIET, spread={"ros_noise_sigma": noise})}
+    overrides = {"fire": dict(MECHANISM, spread={"ros_noise_sigma": noise, "max_front_wait_min": None})}
     grid, _ = make_fire(
         size=width, fuel_key=fuel, moisture_class=moisture, wind_mps=wind, seed=seed, overrides=overrides
     )
@@ -104,7 +109,7 @@ def test_ros_noise_keeps_the_mean_head_speed():
 def test_slow_fronts_do_not_stall(fuel, moisture):
     """Slow fronts don't stall: FM8 village and FM10 at no wind keep advancing (real residence times)."""
     grid, _ = make_fire(
-        size=24, fuel_key=fuel, moisture_class=moisture, wind_mps=0.0, overrides={"fire": QUIET}
+        size=24, fuel_key=fuel, moisture_class=moisture, wind_mps=0.0, overrides={"fire": MECHANISM}
     )
     ros = float(grid.ros[0, 12, 12])
     grid.ignite(np.arange(24), np.full(24, 4))
@@ -288,6 +293,29 @@ def test_only_flaming_cells_throw_embers():
     assert flaming_throws > 0 and smouldering_throws == 0
 
 
+def test_only_crown_cells_spot_far():
+    """Phase 1b (team 2026-10-21): crown-fire cells throw embers up to spotting.crown_max_cells (20 = 600 m) downwind;
+    surface cells keep min_cells..max_cells (2-5). One burning cell, wind from the west, landing columns counted."""
+
+    def landing_distances(crown: bool) -> np.ndarray:
+        grid, cfg = make_fire(size=60, fuel_key="FM10", moisture_class=0, wind_mps=12.0, wind_from_deg=270.0)
+        grid.ignite(np.array([30]), np.array([5]))
+        grid.crown[30, 5] = crown
+        landed = []
+        for _ in range(20000):  # ~0.004 throws per minute: enough landings to see the far tail
+            for flat in grid._spotting(1.0):
+                landed.append(flat % 60 - 5)  # columns east (downwind) of the source
+                grid.state.ravel()[flat] = CellState.UNBURNED  # keep the target free for the next throws
+        return np.array(landed), cfg
+
+    surface, cfg = landing_distances(False)
+    crown, _ = landing_distances(True)
+    spot = cfg["fire"]["spotting"]
+    assert surface.size > 20 and crown.size > 20
+    assert surface.max() <= spot["max_cells"] + 1  # +1: lateral scatter rounding
+    assert crown.max() > spot["max_cells"] + 1 and crown.max() <= spot["crown_max_cells"] + 1
+
+
 def test_wet_neighbour_the_fire_cannot_reach_does_not_keep_a_cell_burning():
     """Only a wet neighbour the cell could spread into (ROS toward it > 0) keeps it smouldering."""
     grid, cfg = make_fire(size=9, fuel_key="FM10", moisture_class=2, wind_mps=0.0, overrides={"fire": QUIET})
@@ -307,7 +335,8 @@ from scripts.diag_fire_direction import direction_case, shape_case  # noqa: E402
 # Anderson L/B that a 16-direction grid cannot reach: the ellipse's widest point is less than 26.6° off the head.
 # Measured 2026-10-18 (FM4 5 m/s 1.28×, FM1 10 m/s 1.71×, FM4 10 m/s 2.63× of Anderson; 8 neighbours: 2.02/2.85/2.63).
 GRID_TOO_NARROW = (
-    "16-direction grid cannot reach L/B > ~4 (widest point < 26.6° off the head); team decision pending"
+    "16-direction grid cannot reach L/B > ~4 (widest point < 26.6° off the head); "
+    "accepted limitation (team 2026-10-21, D68, PROJECT.md §8.1 L3)"
 )
 
 
@@ -424,7 +453,9 @@ def test_phase0_real_terrain_run_leans_between_wind_and_slope():
 def test_smoulder_cap_is_per_fuel(category, fuel):
     """S10: a cell kept burning only by a hopelessly slow neighbour goes out flaming time + max_edge_burn_min[its fuel]
     minutes after it lit (grass 2 + 180, forest 20 + 360 with the 2026-10-18 numbers) — grass no longer 6 h."""
-    grid, cfg = make_fire(size=9, fuel_key=fuel, moisture_class=2, wind_mps=0.0, overrides={"fire": QUIET})
+    grid, cfg = make_fire(
+        size=9, fuel_key=fuel, moisture_class=2, wind_mps=0.0, overrides={"fire": MECHANISM}
+    )
     grid.ros[:] = 0.001  # every neighbour would take ~30,000 min to light: only the cap can end the source
     grid.max_ros[:] = 0.001
     grid.ignite(np.array([4]), np.array([4]))

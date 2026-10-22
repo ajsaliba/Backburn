@@ -1,0 +1,86 @@
+{
+ "phase0": {
+  "file": "phase1b_X120_phase0_chouf_01_s3.png",
+  "policy": "do_nothing",
+  "tile": "chouf_01",
+  "wind_mps": 2.94,
+  "wind_from": 153.5,
+  "wind_360": [
+   3.9909891093122436,
+   148.69446947683963
+  ],
+  "moisture": "dry",
+  "upslope": 29.1,
+  "phi_w": 4.22,
+  "phi_s": 4.82,
+  "ha": {
+   "60": 5.1,
+   "180": 57.9,
+   "360": 177.2
+  },
+  "village_cells": {
+   "60": 0,
+   "180": 1,
+   "360": 5
+  },
+  "burning_360": 189,
+  "t_end": 360,
+  "fire_out": false
+ },
+ "strong_wind": {
+  "file": "phase1b_X120_strong_wind_val_bentael_01_03.png",
+  "policy": "do_nothing",
+  "tile": "bentael_01",
+  "wind_mps": 11.94,
+  "wind_from": 245.5,
+  "wind_360": [
+   12.729340999601568,
+   220.72770930961065
+  ],
+  "moisture": "dry",
+  "upslope": 322.1,
+  "phi_w": 11.75,
+  "phi_s": 4.14,
+  "ha": {
+   "60": 2.2,
+   "180": 192.1,
+   "360": 465.7
+  },
+  "village_cells": {
+   "60": 0,
+   "180": 2,
+   "360": 13
+  },
+  "burning_360": 342,
+  "t_end": 360,
+  "fire_out": false
+ },
+ "village": {
+  "file": "phase1b_X120_village_val_bentael_01_18.png",
+  "policy": "do_nothing",
+  "tile": "bentael_01",
+  "wind_mps": 11.15,
+  "wind_from": 110.4,
+  "wind_360": [
+   13.314821418364023,
+   131.76535476081176
+  ],
+  "moisture": "very_dry",
+  "upslope": 58.5,
+  "phi_w": 86.71,
+  "phi_s": 2.25,
+  "ha": {
+   "60": 135.3,
+   "180": 778.9,
+   "360": 1121.1
+  },
+  "village_cells": {
+   "60": 2,
+   "180": 434,
+   "360": 1166
+  },
+  "burning_360": 661,
+  "t_end": 360,
+  "fire_out": false
+ }
+}

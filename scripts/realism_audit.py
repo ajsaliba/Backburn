@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.config import load_config  # noqa: E402
-from src.contract import CELL_SIZE_M, MAP_CELLS  # noqa: E402
+from src.contract import CELL_SIZE_M  # noqa: E402
 from src.eval import realism  # noqa: E402
 from src.experiments import new_run_dir  # noqa: E402
 from src.parallel import single_threaded_workers  # noqa: E402
@@ -54,7 +54,9 @@ def direction_episode(case_id: str, record_dir: Path | None) -> dict:
 
     _, speed, wind_from, slope, upslope, expected = DIRECTION_CASES[case_id]
     cfg = load_config()
-    window = uniform_map(MAP_CELLS, SHRUB, cfg, list(cfg["fire"]["fuel_models"]), slope, upslope)
+    window = uniform_map(
+        cfg["scenario"]["window"]["cells"], SHRUB, cfg, list(cfg["fire"]["fuel_models"]), slope, upslope
+    )
     window.tile_id = case_id
     window.meta.update(name=f"Direction check: {DIRECTION_CASES[case_id][0]}", split="synthetic")
     far = 20_000.0  # units wait far away: do-nothing anyway, nothing should touch the fire
@@ -77,7 +79,13 @@ def direction_episode(case_id: str, record_dir: Path | None) -> dict:
     frames = env.recorder.to_dict()["frames"]
     nonfuel = ~window.burnable
     last = frames[-1]["metrics"]
-    out = {"case": case_id, "expected_deg": expected, "burned_ha": last["burned_ha"], "value_lost": last["value_lost"], "minutes": frames[-1]["t"]}
+    out = {
+        "case": case_id,
+        "expected_deg": expected,
+        "burned_ha": last["burned_ha"],
+        "value_lost": last["value_lost"],
+        "minutes": frames[-1]["t"],
+    }
     for t in (30, 60):
         state, _ = realism.replay_states(frames, nonfuel, t)
         mask = realism.main_component(state, (64, 64))
@@ -390,7 +398,7 @@ def cmd_islands(args) -> None:
         map_json = json.loads(
             (VIEWER_DATA / "maps" / f"{ep['header']['map_id']}.json").read_text(encoding="utf-8")
         )
-        fuel = np.array(map_json["layers"]["fuel"]).reshape(MAP_CELLS, MAP_CELLS)
+        fuel = np.array(map_json["layers"]["fuel"]).reshape(map_json["size"])
         keys = map_json["fuel_keys"]
         fuel_category = np.array([categories[k] for k in keys] + [""])[fuel]
         state, ignite = realism.replay_states(ep["frames"], fuel < 0, args.minute)

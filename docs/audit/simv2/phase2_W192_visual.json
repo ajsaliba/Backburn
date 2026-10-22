@@ -1,0 +1,95 @@
+{
+ "strong_wind": {
+  "file": "phase2_W192_strong_wind_val_bentael_01_03.png",
+  "policy": "do_nothing",
+  "tile": "bentael_01",
+  "wind_mps": 11.94,
+  "wind_from": 245.5,
+  "wind_360": [
+   13.704346302362683,
+   253.27690293493976
+  ],
+  "moisture": "dry",
+  "upslope": 322.5,
+  "phi_w": 13.06,
+  "phi_s": 4.13,
+  "ha": {
+   "60": 1.9,
+   "180": 282.0,
+   "360": 282.0
+  },
+  "village_cells": {
+   "60": 0,
+   "180": 1,
+   "360": 1
+  },
+  "burning_360": 1681,
+  "t_end": 175,
+  "fire_out": false,
+  "escaped": true,
+  "window": 192,
+  "config_hash": "adeb891a7c70"
+ },
+ "village": {
+  "file": "phase2_W192_village_val_bentael_01_18.png",
+  "policy": "do_nothing",
+  "tile": "bentael_01",
+  "wind_mps": 11.15,
+  "wind_from": 110.4,
+  "wind_360": [
+   11.934269495513075,
+   147.59423285060842
+  ],
+  "moisture": "very_dry",
+  "upslope": 58.5,
+  "phi_w": 70.35,
+  "phi_s": 2.26,
+  "ha": {
+   "60": 189.4,
+   "180": 512.6,
+   "360": 512.6
+  },
+  "village_cells": {
+   "60": 5,
+   "180": 53,
+   "360": 53
+  },
+  "burning_360": 2205,
+  "t_end": 92,
+  "fire_out": false,
+  "escaped": true,
+  "window": 192,
+  "config_hash": "adeb891a7c70"
+ },
+ "window_matters": {
+  "file": "phase2_W192_window_matters_val_bentael_01_22.png",
+  "policy": "do_nothing",
+  "tile": "bentael_01",
+  "wind_mps": 10.69,
+  "wind_from": 99.8,
+  "wind_360": [
+   9.110111141900287,
+   33.00919937756026
+  ],
+  "moisture": "very_dry",
+  "upslope": 149.3,
+  "phi_w": 21.11,
+  "phi_s": 1.62,
+  "ha": {
+   "60": 18.4,
+   "180": 157.9,
+   "360": 239.7
+  },
+  "village_cells": {
+   "60": 24,
+   "180": 282,
+   "360": 766
+  },
+  "burning_360": 310,
+  "t_end": 360,
+  "fire_out": false,
+  "escaped": false,
+  "window": 192,
+  "config_hash": "adeb891a7c70"
+ }
+}

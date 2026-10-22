@@ -1,5 +1,8 @@
 """Check that web/src/contract.ts mirrors src/contract.py.
 
+Since contract v2 (2026-10-22, SIM-V2 Phase 2) the web viewer is frozen at v1: contract.ts must keep mirroring the
+v1 values, so the v1 numbers that v2 changed are compared against their frozen v1 values (V1_FROZEN below) and
+everything v2 kept unchanged is still compared against src/contract.py.
 Run: uv run python scripts/check_contract_sync.py   (exit code 1 on mismatch)
 Also used by the PostToolUse hook and tests/test_contract.py.
 """
@@ -14,6 +17,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src import contract as C  # noqa: E402
+
+# The frozen web viewer reads contract v1 episodes: these are the v1 values that contract v2 changed.
+V1_FROZEN = {
+    "CONTRACT_VERSION": 1,
+    "MAP_CELLS": C.WINDOW_CELLS_V1,
+    "SECTOR_CELLS": C.sector_cells(C.WINDOW_CELLS_V1),
+}
+V1_EVENT_TYPES = [e for e in C.EVENT_TYPES if e != "escape"]  # "escape" is new in v2
 
 
 def ts_number(text: str, name: str) -> float | None:
@@ -35,8 +46,8 @@ def compare() -> list[str]:
     text = (ROOT / "web" / "src" / "contract.ts").read_text(encoding="utf-8")
     problems: list[str] = []
     numbers = {
-        "CONTRACT_VERSION": C.CONTRACT_VERSION, "CELL_SIZE_M": C.CELL_SIZE_M, "MAP_CELLS": C.MAP_CELLS,
-        "SECTOR_CELLS": C.SECTOR_CELLS, "SECTORS_PER_SIDE": C.SECTORS_PER_SIDE, "N_SECTORS": C.N_SECTORS,
+        **V1_FROZEN, "CELL_SIZE_M": C.CELL_SIZE_M,
+        "SECTORS_PER_SIDE": C.SECTORS_PER_SIDE, "N_SECTORS": C.N_SECTORS,
         "PHYSICS_STEP_MIN": C.PHYSICS_STEP_MIN, "DECISION_EVERY_MIN": C.DECISION_EVERY_MIN,
         "EPISODE_MAX_DECISIONS": C.EPISODE_MAX_DECISIONS,
     }  # fmt: skip
@@ -54,7 +65,7 @@ def compare() -> list[str]:
         "DRONE_MODES": [m.name for m in C.DroneMode],
         "UNIT_STATUSES": C.UNIT_STATUS_NAMES,
         "ACTION_NVEC_V1": [str(n) for n in C.ACTION_NVEC_V1],
-        "EVENT_TYPES": C.EVENT_TYPES,
+        "EVENT_TYPES": V1_EVENT_TYPES,
     }
     for name, py_list in lists.items():
         ts_items = ts_list(text, name)
@@ -68,7 +79,7 @@ def main() -> None:
     if problems:
         print("\n".join(problems))
         sys.exit(1)
-    print(f"contract.py and contract.ts are in sync (v{C.CONTRACT_VERSION})")
+    print(f"contract.py (v{C.CONTRACT_VERSION}) and the frozen contract.ts (v1) agree on every shared value")
 
 
 if __name__ == "__main__":

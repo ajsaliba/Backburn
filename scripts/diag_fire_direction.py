@@ -34,8 +34,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.config import load_config  # noqa: E402
-from src.contract import CELL_SIZE_M, CellState  # noqa: E402
+from src.config import deep_merge, load_config  # noqa: E402
+from src.contract import CELL_SIZE_M, WINDOW_CELLS_V1, CellState  # noqa: E402
 
 QUIET = {"fire": {"spotting": {"enabled": False}, "spread": {"ros_noise_sigma": 0.0}}}
 CASES = [(fuel, wind) for fuel in ("FM1", "FM4") for wind in (2.0, 5.0, 10.0)]
@@ -153,26 +153,22 @@ def direction_case(fuel: str, wind: float, size: int = 121, max_min: int = 360) 
 
 # ------------------------------------------------------------------ Phase 0 run on real terrain
 def phase0_lean(overrides: dict | None = None) -> dict:
-    """Re-play the Phase 0 sample run from its seed (scenario checked against the recording) and measure the lean."""
+    """Re-play the Phase 0 sample run from its recorded scenario and measure the lean (always its 128-cell window)."""
     from src.baselines.simple import POLICIES
+    from src.env.scenario import scenario_from_record
     from src.env.wildfire_env import WildfireEnv
     from src.eval.realism import angle_diff, lean, main_component, wind_slope_factors
 
     with gzip.open(ROOT / "web/public/data/runs" / f"{PHASE0_RUN}.json.gz", "rt", encoding="utf-8") as fh:
         header = json.load(fh)["header"]
     rec = header["config"]["scenario"]
-    env = WildfireEnv(split="train", config_overrides=overrides or {})
-    obs, _ = env.reset(seed=header["seed"], options={"tile_id": rec["tile_id"]})
+    # Rebuilt from the recording (not re-sampled from the seed): the sampler, the training mix (Phase 1b) and the tile
+    # size (Phase 2: 384² tiles) all changed since sim-v1. The recording used a 128-cell window.
+    ov = deep_merge(overrides or {}, {"scenario": {"window": {"cells": WINDOW_CELLS_V1}}})
+    env = WildfireEnv(split="train", config_overrides=ov)
+    scenario, window = scenario_from_record(rec, env.cfg)
+    obs, _ = env.reset(seed=header["seed"], options={"scenario": scenario, "window": window})
     sc = env.scenario
-    pinned = (
-        list(sc.window_origin) == rec["window_origin"] and [list(i) for i in sc.ignitions] == rec["ignitions"]
-        and sc.wind_speed_mps == rec["wind_speed_mps"] and sc.wind_from_deg == rec["wind_from_deg"]
-        and sc.moisture == rec["moisture"] and sc.start_hour == rec["start_hour"] and sc.k_rot90 == rec["k_rot90"]
-    )  # fmt: skip
-    if not pinned:
-        raise SystemExit(
-            f"{PHASE0_RUN}: the seed no longer gives the recorded scenario — re-pin it before comparing"
-        )
     rc = tuple(int(v) for v in sc.ignitions[0])
     f7 = wind_slope_factors(env, rc, radius=3)
     down = (sc.wind_from_deg + 180.0) % 360.0

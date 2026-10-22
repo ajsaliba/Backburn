@@ -31,7 +31,9 @@ step(action) ─► orders (masked → default mode) ─► 5 × _physics_minute
    - `t += 1`; a delayed ignition (second/third fire of a scenario) is lit when `t == t0`;
    - belief update (v2 only) and, if recording, one frame.
    The loop stops early if no cell is burning **and** no ignition is still pending.
-3. **End flags.** `terminated` = fire out (no BURNING cell, no pending ignition). `truncated` = `not terminated and
+3. **End flags.** `terminated` = fire out (no BURNING cell, no pending ignition) **or escaped** (contract v2: a BURNING
+   cell on the window border, checked every physics minute; the loop stops that minute, adds an `escape` event and
+   `info["escaped"] = True`; see §6 for the penalty). `truncated` = `not terminated and
    t ≥ 360`. On truncation the still-burning cells are stored as `burning_at_cutoff_ha` / `value_at_risk_at_cutoff`
    (evaluation only, decision D10); they enter the reward only if `count_burning_at_truncation: true` (it is false).
 4. Threat map, noisy forecast, reward, observation, info.
@@ -50,9 +52,9 @@ Everything is drawn from the episode's `np_random`, so a seed reproduces the epi
 | Tile | uniform over the env's split (`load_tiles`); split comes from `tiles.yaml`/`tile_bank.yaml`, not `meta.json` | procedural tiles if none are built |
 | Fuel | `refresh_fuel` rebuilds fuel from land cover at load time, so adding a fuel model never shifts stored indices | – |
 | Ignition | burnable cell × fire-history density, ×4 within 1 km of a cell with value ≥ 20, ×0.25 *on* such a cell ("next to, not inside"); must be ≥ 64 cells from the tile edge | `near_value_boost 4.0` 🔴 |
-| Window | 128×128 crop centred on the ignition → ignition at cell (64, 64) | contract |
+| Window | W×W crop centred on the ignition → ignition at cell (W/2, W/2); W = `window.cells` (128 or 192, contract v2) | `window.cells` |
 | Variation | training only: rot90 × flip + fuel/canopy/terrain noise; the ignition and the wind bearing turn with the map | `variation.*` 🔴 |
-| Extra fires | `n_fires − 1` more, ≥ 20 cells (Chebyshev) from the others | `n_fires: 1` in v1 |
+| Extra fires | second fire with `second_fire_prob`, ≥ 20 cells (Chebyshev) from the others and ≥ 20 cells from the window border (else it would escape at once, D76) | `border_margin_cells: 20` 🔴 |
 | Wind | 20 %: hot dry easterly 8–12 m/s, 90° ± 20°, forces `very_dry`; else 2–12 m/s, 60 % from 250° ± 30°, 40 % from 90° ± 35° | 🔴 |
 | Wind walk (S9, 2026-10-18) | the sampled wind is the MEAN; around it an Ornstein–Uhlenbeck walk (exact AR(1) step every 15 min, ρ = e^(−15/60)) with long-run std 15° in direction and 15 % in speed; own generator seeded from the episode seed (same seed → same wind, no other draw moves); a scheduled shift moves the mean | `wind.walk.*` 🔴 |
 | Moisture | very dry / dry / moderate = 0.3 / 0.4 / 0.3 | 🔴 |
@@ -88,7 +90,11 @@ the map and snapped to a drivable cell (crew RETREAT target, drone home). Water 
 else one point 3 km further upwind of staging.
 
 ## 3. Observation — `observation.py` (contract, `PROJECT.md` §5.5)
-`grid` float32[14, 128, 128], every channel in 0–1:
+`grid` float32[14, W/2, W/2], every channel in 0–1 (contract v2). Each channel is built on the W × W window, then
+pooled in 2 × 2 blocks (`Pooler`: reshape [W, W] → [W/2, 2, W/2, 2]): burning, wet, threat and the unit positions take
+the block **max** (one burning cell stays visible), the rest the block **mean**. W is a multiple of 16, so a block never
+straddles two sectors. Static channels are pooled once at reset. Example: one burning cell at (5, 7) → block (2, 3) = 1 in
+channel 0, but 0.25 in channel 1 if that cell were BURNED.
 
 | # | Channel | How it is computed |
 |---|---|---|
@@ -135,14 +141,15 @@ night drop does nothing (`test_drop_is_masked_at_night`, `test_drones_are_masked
 
 ## 6. Reward — `reward.py` (contract terms, numbers in `configs/reward.yaml`, `PROJECT.md` §5.6)
 
-    r = −( Δvalue_lost + C_crew·Δcrews_caught + c_fly·Δheli_flight_min − B_out·[fire out] ) / V_norm
+    r = −( Δvalue_lost + C_crew·Δcrews_caught + c_fly·Δheli_flight_min − B_out·[fire out] + C_escape·[escaped] ) / V_norm
 
 | Term | Config key | Value | Unit |
 |---|---|---|---|
 | V_norm | `value_norm` | 1,000 | value units (1 = one forest cell) |
 | C_crew | `crew_caught_penalty` | 5,000 | value units per crew (= 50 village cells) |
 | c_fly | `heli_flight_min_cost` | 1 | value units per helicopter airborne minute |
-| B_out | `fire_out_bonus` | 500 | value units, once, when `terminated` |
+| B_out | `fire_out_bonus` | 500 | value units, once, when the fire is out (not on an escape) |
+| C_escape | `escape_penalty` | 10,000 🔴 | value units, once, when the fire escapes (contract v2; placeholder, Phase 5) |
 
 Δ = change during this decision. `info["reward_terms"]` holds the four terms already divided by V_norm.
 *Why one divisor:* every term is in the same currency, so their ratios are explicit (crew ≫ village 100 > cedar 50
@@ -168,8 +175,8 @@ The extras were added for the realism audit and eval tables (ff79153); they do n
   start_hour, config` where `config` holds `sim_version, config_hash, scenario` (the full `Scenario`),
   `fleet, drones_enabled, crew_routing, bases {helibase, station, staging}`.
   **One frame per physics minute** (frame 0 at reset): `t`, `fire` = only cells that changed, as
-  `[row·128 + col, "STATE"]` (frame 0 lists the ignitions relative to the static map), `units`, `events`
-  (`drop, spray, firebreak, spot, ignite, caught, wind_shift`), `wind {speed, dir}`,
+  `[row·W + col, "STATE"]` (frame 0 lists the ignitions relative to the static map), `units`, `events`
+  (`drop, spray, firebreak, spot, ignite, caught, wind_shift`, v2: `escape`), `wind {speed, dir}`,
   `metrics {burned_ha, value_lost, water_used_L, flight_min, hour}`. Positions in metres from the top-left.
 - `maps/<map_id>.json`: static layers (elevation, landcover, fuel, canopy, value, water_point, dip_site) as flat
   row-major lists + meta incl. staging, heli_base, ≤ 20 dip sites, ≤ 50 water points.
@@ -195,12 +202,18 @@ hillshade, fire states on top, ▲ heli, ■ crew, ● drone). Also `env.render(
 ## Speed
 Benchmark 2026-10-15 (i7-13650HX laptop, 60 frozen val scenarios, nearest-flames;
 `docs/audit/2026-10-15-progress-report-2.md`): full env 87.7–95.9 decisions/s single process (budget ≥ 50) ·
-415.5 decisions/s with 10 workers (budget ≥ 300). PPO itself runs at ~98 decisions/s, so learning, not the env,
-is the bottleneck.
+415.5 decisions/s with 10 workers (budget ≥ 300) — sim-v1. **Now (16 directions, 2026-10-22):** 70.5–75.6 decisions/s single process, 10 workers 282 ± 35 by `benchmark.py` (total ÷ slowest worker), 324 counted per busy worker (`benchmark.py` prints both numbers since 2026-10-22).
+**Real training** (PPO smoke test, 2026-10-22, `docs/audit/simv2/phaseS.md`): **73.5 decisions/s incl. learning** with 10 `SubprocVecEnv` workers (2 M decisions ≈ 7.6 h). Per 2,560 decisions: env stepping ~17 s — through
+`SubprocVecEnv` the env alone gives 153 decisions/s, because all workers step in lock-step and wait for the slowest fire, and 10 observations of 917 KB cross the pipes every step — policy forward ~11 s, PPO update ~9 s.
 
 **Running on the C++ core / in Unreal:** `src.ue_bridge.UnrealWildfireEnv` has the same API, spaces, masks and
 info; it samples the scenario with this env and runs every step in the C++ simulator (`transport="headless"`)
 or in the Unreal game (`transport="tcp"`). C++ core speed 130–384 decisions/s (i5-13420H, 2026-10-16).
+
+**Phase 2 (contract v2, 2026-10-22, escape on):** one process 69.0 dec/s at W 128, 41.8 at W 192 (budget ≥ 50 ❌);
+per decision 14.2 ms (W 128) / 24.5 ms (W 192): crews 3.4 / 5.8 (routing 2.0 / 4.4), threat map 3.0 / 6.2, fire step
+3.0 / 3.3, ROS rebuild 2.1 / 4.4, observation 1.1 / 2.3 (`scripts/profile_env.py`). PPO training (compact obs, 4 learner
+threads, 14 workers, n_steps 512): **136 dec/s at W 128 / obs 64**, 75 at W 192 / obs 96 — env-bound.
 
 ## Assumptions
 All flagged numbers, sources and confidence: [`knowledge/assumptions.md`](knowledge/assumptions.md)
@@ -220,7 +233,10 @@ it in Unreal: [`../unreal/README.md`](../unreal/README.md).
    fire known only under drones and within 3 cells of crews) is explicitly a POMDP.
 2. *Why decide every 5 min, not every minute?* Orders are temporally extended (units keep executing them), so there
    are 72 decisions instead of 360 → easier credit assignment; γ = 0.99 per decision ≈ an 8 h horizon.
-3. *Why is the 6 h limit `truncated`, and can the agent exploit it?* `terminated` would tell PPO that losses after
+3. *Why does reaching the border END the episode (terminated) with a penalty?* The task is initial attack. Cells outside
+   the window never burn, so without a penalty a fire pushed out of the window would cost nothing and the agent could
+   learn that. Escape = initial attack failed; C_escape stands for what the fire burns afterwards (placeholder, Phase 5).
+3b. *Why is the 6 h limit `truncated`, and can the agent exploit it?* `terminated` would tell PPO that losses after
    the cutoff are free. The agent cannot see elapsed episode time, so bootstrapping is valid (tested).
 4. *Can the agent farm reward?* No activity terms exist; only losses, flight cost, crew safety and the fire-out bonus.
 5. *How do you avoid overfitting to maps and weather?* Random tile, rotation/flip with the wind turned to match,

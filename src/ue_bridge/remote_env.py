@@ -21,7 +21,8 @@ from pathlib import Path
 import gymnasium as gym
 import numpy as np
 
-from src.contract import MAP_CELLS, N_CHANNELS
+from src.contract import N_CHANNELS
+from src.contract import WINDOW_CELLS_V1 as MAP_CELLS  # sim-v1 C++ core: contract v1 grid
 from src.env.recorder import save_map_json
 from src.env.wildfire_env import WildfireEnv
 from src.ue_bridge.setup import export_setup

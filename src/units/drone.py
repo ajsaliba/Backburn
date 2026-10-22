@@ -51,9 +51,9 @@ class Drone(Unit):
         if self.order_changed:
             self.waypoints = []
 
-    def _lawnmower(self) -> list[tuple[float, float]]:
+    def _lawnmower(self, n_cells: int) -> list[tuple[float, float]]:
         """Serpentine lanes across the sector spaced one footprint apart."""
-        r0, r1, c0, c1 = sector_bounds(self.order_sector)
+        r0, r1, c0, c1 = sector_bounds(self.order_sector, n_cells)
         half = self.cfg["footprint_cells"] // 2
         lanes = list(range(r0 + half, r1, self.cfg["footprint_cells"]))
         if lanes[-1] < r1 - 1 - half:
@@ -66,9 +66,9 @@ class Drone(Unit):
 
     def _reveal(self, shape: tuple[int, int]) -> None:
         """Mark the footprint around the current position as seen."""
-        if not on_map(self.x, self.y):
+        if not on_map(self.x, self.y, shape[0]):
             return
-        r, c = cell_of(self.x, self.y)
+        r, c = cell_of(self.x, self.y, shape[0])
         half = self.cfg["footprint_cells"] // 2
         self.revealed[max(r - half, 0) : r + half + 1, max(c - half, 0) : c + half + 1] = True
 
@@ -114,12 +114,12 @@ class Drone(Unit):
                     self.status = UnitStatus.IDLE
         elif self.order_mode == DroneMode.HOLD:
             self.flying = True
-            arrived, budget = self._fly(ctx, *sector_center_m(self.order_sector), budget)
+            arrived, budget = self._fly(ctx, *sector_center_m(self.order_sector, ctx.n_cells), budget)
             self.status = UnitStatus.WORKING if arrived else UnitStatus.TRAVELING
         else:  # SCAN
             self.flying = True
             if not self.waypoints:
-                self.waypoints = self._lawnmower()
+                self.waypoints = self._lawnmower(ctx.n_cells)
             for _ in range(len(self.waypoints) + 1):
                 if budget <= 1e-9:
                     break

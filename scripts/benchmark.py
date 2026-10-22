@@ -5,9 +5,12 @@ Measures:
   full env  — WildfireEnv.step (5 physics minutes + units + threat map + observation) with nearest-flames,
               over the FROZEN validation scenarios, so the number does not depend on what a seed happens to
               sample (resets included, like in training)
-  parallel  — the same with N worker processes (default 10); aggregate = all decisions / the slowest worker's
-              time. Process start-up and map loading are excluded. A plain process pool, so this is the env's
-              ceiling; the PPO smoke test measures the real SubprocVecEnv path with learning.
+  parallel  — the same with N worker processes (default 10), reported two ways (team decision 2026-10-22):
+              slowest-worker = all decisions / the slowest worker's time (idle workers count, as in a fixed batch
+              of scenarios); busy-worker = Σ (each worker's decisions / its own time), every worker busy all the
+              time as in training. Process start-up and map loading are excluded. A plain process pool, so this
+              is the env's ceiling; the PPO smoke test (scripts/ppo_smoke.py) measures the real SubprocVecEnv path
+              with learning, and that number decides.
 Run: uv run python scripts/benchmark.py [--workers 10] [--scenarios 60]
 Always report the numbers with the date and the machine.
 """
@@ -67,12 +70,17 @@ def run_scenarios(indices: list[int]) -> tuple[int, float]:
     return decisions, time.perf_counter() - start
 
 
-def bench_parallel(workers: int, scenarios: int) -> float:
-    """Aggregate decisions/s of `workers` processes sharing `scenarios` validation scenarios."""
+def bench_parallel(workers: int, scenarios: int) -> tuple[float, float]:
+    """Aggregate decisions/s of `workers` processes sharing `scenarios` validation scenarios.
+
+    Returns (slowest-worker rate, busy-worker rate); see the module docstring for why there are two.
+    """
     chunks = [list(range(w, scenarios, workers)) for w in range(workers)]
     with Pool(workers) as pool:
         results = pool.map(run_scenarios, chunks)
-    return sum(d for d, _ in results) / max(t for _, t in results)
+    slowest = sum(d for d, _ in results) / max(t for _, t in results)
+    busy = sum(d / t for d, t in results)
+    return slowest, busy
 
 
 def main() -> None:
@@ -86,8 +94,11 @@ def main() -> None:
     print(f"full env  : {decisions / seconds:8.1f} decisions/s over {decisions} decisions (target >= 50)")
     single_threaded_workers()  # 1 BLAS thread per worker, or 10 workers exhaust RAM on Windows
     if args.workers > 1:
-        rate = bench_parallel(args.workers, args.scenarios)
-        print(f"parallel  : {rate:8.1f} decisions/s aggregate with {args.workers} workers (target >= 300)")
+        slowest, busy = bench_parallel(args.workers, args.scenarios)
+        print(f"parallel  : {slowest:8.1f} decisions/s aggregate with {args.workers} workers, slowest-worker")
+        print(
+            f"parallel  : {busy:8.1f} decisions/s aggregate with {args.workers} workers, busy-worker (target >= 300)"
+        )
 
 
 if __name__ == "__main__":  # needed on Windows: worker processes re-import this file

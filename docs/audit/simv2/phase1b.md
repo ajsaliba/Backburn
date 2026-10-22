@@ -2,7 +2,7 @@
 
 **Branch:** `fix/simv2-physics-close` (off `main` @ `5038707`) · **Machine:** i7-13650HX / RTX 4050 / 16 GB, Windows 11, on AC power
 **Commits:** `479f95f` smoulder rule X = 120 · `88c7a30` float32 ROS · `5027538` steps 4–6 · (docs commit after this file)
-**Config hash:** `bbab7d2615a6` (Phase 1) → **`9732ab8839b3`** (end of Phase 1b; the figure titles show `dac175f460b0` because the figure script overrides X with the float 120.0 — same physics) · `sim_version` stays 1 until the Phase 6 freeze.
+**Config hash:** `bbab7d2615a6` (Phase 1) → **`9732ab8839b3`** (end of Phase 1b; the first `phase1b_final_*` figures showed `dac175f460b0` because the figure script overrode X with the float 120.0 — same physics; regenerated 2026-10-22 with X from the config, titles now show `9732ab8839b3`) · `sim_version` stays 1 until the Phase 6 freeze.
 
 ## 1. What was done
 1. **Target-fuel smoulder rule (D67, team X = 120).** A burning cell keeps burning for a front into a neighbour only if
@@ -118,6 +118,11 @@ Changed tests:
    timber are slow and are usually mopped up). (b) Make X per target fuel, e.g. forest 240 (one more config number +
    tests, about 1 h). **Recommendation: (a)**; burned area changed only −4 % and villages still burn.
 3. **Edge reach rose to 50 %** with crown spotting. Nothing to decide now; Phase 2 (bigger window) is the fix.
+
+**Decided by the team 2026-10-22:** (1) **(a) + (b)**, no Numba: `benchmark.py` now prints both numbers, and Phase S's
+real training speed decides (see `phaseS.md`). (2) **(a)**: accepted and stated as limitation L5 (PROJECT.md §8.1, D67
+text, REPORT_NOTES §9). The figure titles were regenerated with the real config hash `9732ab8839b3`
+(`scripts/figure_phase1b.py` reads X from the config).
 
 ## 6. Schedule
 **On time** for the Oct 28 freeze. Phase 1b took about one evening, as planned. Phase S next, then Phase 2 (Oct 22–23).

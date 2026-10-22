@@ -25,7 +25,8 @@
   },
   "burning_360": 189,
   "t_end": 360,
-  "fire_out": false
+  "fire_out": false,
+  "config_hash": "9732ab8839b3"
  },
  "strong_wind": {
   "file": "phase1b_final_strong_wind_val_bentael_01_03.png",
@@ -53,7 +54,8 @@
   },
   "burning_360": 365,
   "t_end": 360,
-  "fire_out": false
+  "fire_out": false,
+  "config_hash": "9732ab8839b3"
  },
  "village": {
   "file": "phase1b_final_village_val_bentael_01_18.png",
@@ -81,6 +83,7 @@
   },
   "burning_360": 634,
   "t_end": 360,
-  "fire_out": false
+  "fire_out": false,
+  "config_hash": "9732ab8839b3"
  }
 }

@@ -26,11 +26,12 @@ The last **frozen** physics is **sim-v1** (`python-sim-v1.0.0` = marker tag `sim
 [`docs/log/RELEASE-sim-v1.md`](docs/log/RELEASE-sim-v1.md)). The evaluation sets are frozen at tag `test-set-v1`.
 
 **Where the project stands:**
-- SIM-V2 Phase 1 is merged.
-- Fire-only and single-env speed budgets pass. **The 10-worker training throughput is 213 decisions/s, below the
-  300 budget**, so it needs work before PPO training.
-- Very elongated fires (L/B > 4) are still too narrow (a limit of the grid).
-- PPO training has not started. Baselines 4–6, the abstract MDP and the FastAPI live mode are planned (`PROJECT.md` §13).
+- SIM-V2 Phase 1 is merged; Phase 1b (smoulder rule, float32, training mix, crown spotting) and the Phase S PPO smoke
+  test are on branch `fix/simv2-physics-close` (`docs/audit/simv2/phase1b.md`, `phaseS.md`).
+- Fire-only and single-env speed budgets pass. **Real PPO training runs at 73.5 decisions/s incl. learning (2 M
+  decisions ≈ 7.6 h), below the 300 budget**; options in `phaseS.md` §5.
+- Very elongated fires (L/B > 4) are too narrow (a limit of the grid, accepted D68).
+- PPO training has not started (only the smoke test: the pipeline works). Baselines 4–6, the abstract MDP and the FastAPI live mode are planned (`PROJECT.md` §13).
 
 | Part | Where | Status | Doc |
 |---|---|---|---|

@@ -61,12 +61,16 @@
 
 **4.4 Units:** helicopter (700 L, 2 km/min, refill cycle 2d/v + fill + drop, 2 h fuel, night grounding), engine crews (line, spray,
 refill, auto-retreat, routed driving), alarm 10–20 min + turnout 5–10 min, bases off-map.
-**4.5 Speed:** fire 1,120 steps/s · env 96 decisions/s · 10 workers 415 decisions/s (2026-10-15, i7-13650HX).
+**4.5 Speed:** sim-v1: fire 1,120 steps/s · env 96 decisions/s · 10 workers 415 decisions/s (2026-10-15, i7-13650HX).
+Now (16 directions, 2026-10-22): fire 1,044 · env 73.6 · 10-worker pool 279 (÷ slowest) / 342 (busy) · **real PPO training
+73.5 decisions/s incl. learning** (RTX 4050; 2 M decisions ≈ 7.6 h; `docs/audit/simv2/phaseS.md`).
 
 ## 5. Methods · ⬜
 - 5.1 Abstract sector MDP + value iteration (exact optimum on the abstraction) · ⬜
 - 5.2 Tabular Q-learning on the same MDP vs the VI optimum (convergence plot) · ⬜
 - 5.3 MaskablePPO with a CNN on the full grid; hyper-parameters; curriculum / behaviour cloning if used · ⬜
+  (smoke test 2026-10-22: 4-conv CNN to the 8×8 sector grid, 1.43 M params, pipeline verified — masks, logging,
+  checkpoints, val eval; after 100k decisions PPO = do-nothing on val, as expected; D71 proposed)
 - 5.4 Baselines 1–6 (definitions in one table) · 🟡 (1–3 done, 4–5 next, 6 Should)
 
 ## 6. Experimental setup · ✅
@@ -94,13 +98,15 @@ refill, auto-retreat, routed driving), alarm 10–20 min + turnout 5–10 min, b
 - L1 crown fire is a proxy, not a physical crown model.
 - L2 grid anisotropy: with 16 directions a no-wind fire is a 16-gon (area 0.972 of the circle) and every direction spreads at ≥ 0.95 of its ellipse rate (8 neighbours in sim-v1: octagon, 0.90, up to 7.6 % slow at 22.5°); ROS is taken at the target cell.
 - L3 very elongated fires: L/B above ~4 stays too narrow (FM1 10 m/s 1.71×, FM4 10 m/s 2.63× vs Anderson); accepted as a stated limitation (D68).
-- Smoulder rule (D67): a cell burns at most its flaming time + 120 min; consequence: backing fire in dry timber against ≥ 2 m/s wind and calm village-to-village creep are abandoned (measured, tested).
+- L5 smoulder rule (D67): a cell burns at most its flaming time + 120 min; consequence: backing fire in dry timber against ≥ 2 m/s wind and calm village-to-village creep are abandoned, where a real fire could creep on for hours. Accepted by the team 2026-10-22: these fronts move metres per hour, and the rule removes 6-hour "flame rings" around villages (cells burning at 6 h 577 → 217). Measured, tested.
 - No Lebanese fuel-behaviour map: fuels are mapped from land cover.
 - Unit numbers (bucket, speeds, line rates, water per cell) come from news / US tables → 🔴 in `assumptions.md`.
 - L3 strong-wind fires ~3× too narrow on the 8-neighbour grid (lateral growth ≤ R(45°)·sin 45°); fix proposed (16 neighbours, B7).
 - 43 % of do-nothing fires reach the 3.84 km window edge within 6 h → the window is small for the worst fires (B5).
 - Trucks drive cross-country (no road network) and the station is close to the ignition → crews may be flattered (B4).
 - 2 test regions only; 6 h horizon.
+- Training compute: 73.5 decisions/s on one laptop → 2 M decisions ≈ 7.6 h, so few configurations × seeds fit before
+  the deadline (Phase S, 2026-10-22).
 - The standalone Unreal simulator (`unreal/Wildfire`) is not validated; none of its numbers are used.
 
 ## 10. Challenges & lessons (the "what went wrong" story the instructor likes) · ✅
@@ -122,6 +128,7 @@ refill, auto-retreat, routed driving), alarm 10–20 min + turnout 5–10 min, b
 | A second, untested C++ simulator appeared | repo audit 2026-10-17 | restricted to viewing/demos | write down which simulator may produce results |
 | "Refilling" shown while refuelling | realism audit A4 | contract v2 status (planned) | status names are part of the observation |
 | Unreal scene washed to white | first UE build | manual exposure + linear vertex colours | rendering defaults are not physics |
+| Benchmarks promised 282–342 dec/s, PPO trained at 73.5 | PPO smoke test + timing breakdown | (open: PPO-side speed work, phaseS.md §5) | measure the loop you will actually run: lock-step workers, pipes, forward pass and update all cost time |
 
 ## 11. Tools & process (short paragraph) · ✅
 Contract-first development; frozen test set; config-only numbers; every decision logged (§16); Claude Code as pair programmer
@@ -148,6 +155,7 @@ Unreal Engine 5.8 used as a 3D window only: Python is the only simulator (decisi
 | Why did the fire go right of the wind arrow? | Because the slope beat the wind. In that run the wind was light (2.9 m/s, blowing to 334°) and the ignition sat on a 23° slope rising to 29°. Rothermel adds the wind factor (φw = 2.5) and the slope factor (φs = 4.8) as vectors: the sum points to 11°, and the fire leaned 13–18°, i.e. uphill and to the right of the arrow. Same run in a second implementation: identical. With a strong wind (φw ≈ 14) our fires lean within ~5° of downwind. Figure: `docs/audit/simv2/phase0_*.png`. |
 | Why is the fire so narrow in strong wind? | It was (8 neighbours: ≈ 3× too narrow). With 16 directions shapes match Anderson within ±25 % up to L/B ≈ 3; only very elongated fires (L/B > 4, e.g. grass at 10 m/s) stay too narrow, because the grid can't spread closer than 26.6° to the head. Measured, tested (strict xfail) and stated as a limitation (D68). |
 | Is the agent just memorizing maps? | Train / validation / test are different regions, ≥ 3 km apart, plus per-episode map variation. |
+| Why is training so slow if the env passes its speed budget? | A single env does 74 decisions/s and a pool of 10 does 279–342, but PPO with 10 `SubprocVecEnv` workers does 73.5: the workers step in lock-step (each step waits for the biggest fire), 10 observations of 917 KB cross process pipes every step, and the policy forward pass and the update don't overlap with stepping. Measured: per 2,560 decisions 17 s env, 11 s forward, 9 s update (phaseS.md §2.3). |
 | What if RL doesn't beat the rules? | We report it honestly with CIs. Strong rules are a real benchmark (the firebreak literature shows ~1.6 % gains). |
 
 ## Claims we must NOT make

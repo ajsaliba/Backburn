@@ -186,3 +186,15 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
   0.18, 1/3 day starts; own generator so no other draw moves) (D69); crown spotting 2–20 cells (D70). Edge reach 48 → 50 %.
 - 2026-10-22 · Claude · Work · Docs sync (sync report §9 + STATUS/WORKLOG/JOURNAL/REPORT_NOTES); `docs/audit/simv2/phase1b.md`.
 - 2026-10-22 · Claude · Work · Phase S prepared (uncommitted WIP: scripts/ppo_smoke.py, src/agents/features.py, run_set extra_policies); 2-worker dry run OK (0 masked actions, checkpoint reload identical). Paused by Charbel before compaction; full smoke run later.
+- 2026-10-22 · Claude · Work · `7928d3e` Phase S code: `scripts/ppo_smoke.py`, `src/agents/features.py` (GridVecExtractor, 1.43 M
+  params), `run_set.evaluate(extra_policies=, label=)`; D71 proposed.
+- 2026-10-22 · Claude · Work · PPO smoke run `experiments/20261022-0945_ppo_smoke` (102,400 decisions, 10 workers, RTX 4050): 0 masked
+  actions, checkpoint reload identical, val eval PPO = do-nothing (−22 [−96, +37] value lost). 73.5 dec/s incl. learning (2 M ≈ 7.6 h).
+- 2026-10-22 · Claude · Learned · Timing breakdown per 2,560 decisions: env via SubprocVecEnv ~17 s (153 dec/s alone, vs 279/342
+  in the pool benchmark), policy forward ~11 s (42 % of rollout), update ~9 s. Neither benchmark number predicts training.
+- 2026-10-22 · Claude · Work · `4f136ad` 2026-10-21 sync report + images committed as the verification record.
+- 2026-10-22 · Charbel · Decision · Throughput (a)+(b), no Numba; timber backing abandonment accepted (L5).
+- 2026-10-22 · Claude · Work · `benchmark.py` prints slowest-worker and busy-worker numbers (same day: 278.8 / 341.7);
+  `scripts/figure_phase1b.py` (X from config) regenerated phase1b_final_* with hash 9732ab8839b3 (numbers unchanged);
+  L5 in §8.1/D67/REPORT_NOTES; `docs/audit/simv2/phaseS.md`; docs pass (stale speed numbers in README, ARCHITECTURE,
+  how-env-works, how-eval-works fixed).

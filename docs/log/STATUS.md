@@ -1,37 +1,34 @@
 # STATUS — where we are (read this first after a context compaction)
 
 **Updated:** 2026-10-22 (PLAN UNTIL TRAINING, approved 2026-10-21: env frozen by Tue Oct 28, then training)
-**Branch:** `fix/simv2-physics-close` (local, 4 commits, not pushed) off `main` @ `5038707`. Phase 0 (#10) and Phase 1 (#11)
-are **merged into main** (Antonios, 2026-10-18; tag `python-sim-v2.0.0-alpha.1`). **Tags:** `test-set-v1`, `sim-v1`, + D65 tags.
-**Plan order:** 1b ✅ → **S (prepared, not run — waits for OK)** → 2 window → 4 fleet/contract v2 → 5 calibration → (3, 4b if time)
-→ 6 freeze (Oct 27–28) → 7 Unreal later. Report after each phase in `docs/audit/simv2/phaseN.md`, then stop.
+**Branch:** `fix/simv2-physics-close` off `main` @ `5038707`, **pushed 2026-10-22** on Charbel's OK; Charbel opens the PR.
+Phase 0 (#10) and Phase 1 (#11) are merged into main. **Tags:** `test-set-v1`, `sim-v1`, + D65 tags.
+**Plan order:** 1b ✅ → S ✅ → **2 window (next)** → 4 fleet/contract v2 → 5 calibration → (3, 4b if time) → 6 freeze (Oct 27–28)
+→ 7 Unreal later. Report after each phase in `docs/audit/simv2/phaseN.md` (9 points; point 8 lists every doc), then stop.
 **Tests:** 181 passed · 13 skipped (C++ parity, D59) · 3 xfail (L/B > 4, accepted D68) · ruff clean. Config hash `9732ab8839b3`.
 
 ## SIMV2_BRIEF / plan until training
 - [x] Phase 0 `docs/audit/simv2/phase0.md` — verdict (a) correct physics (slope beats light wind). Merged #10.
 - [x] D59 (✅ team): Python is the only simulator; WildfireCore frozen at sim-v1.
 - [x] Phase 1 `docs/audit/simv2/phase1.md`: S2 16 directions, S9 wind walk, S10 mechanism. Merged #11; D60–D64 ✅.
-- [x] Sync report `docs/audit/2026-10-21-sync-report.md` (local, uncommitted at the user's request).
-- [x] **Phase 1b** `docs/audit/simv2/phase1b.md`: smoulder rule X = 120 (D67) · float32 ROS (+9 % single env) · L/B > 4
-  accepted (D68) · training mix = val rates (D69) · crown spotting 600 m (D70) · docs sync. Cells burning at 6 h 577 → 217.
-  Speed 2026-10-22: fire 1,044 ✅ · env 73.6 ✅ · 10 workers 282 ± 35 by benchmark.py (❌) / 324 per busy worker (✅).
-- [ ] Team: decisions in phase1b.md §5 (throughput metric, timber backing side effect).
-- [~] **Phase S PPO smoke test — PREPARED, NOT RUN (paused by Charbel 2026-10-22 before compaction; run later on his OK).**
-  Uncommitted WIP on the branch: `scripts/ppo_smoke.py` (MaskablePPO, 10 SubprocVecEnv, MaskCheck wrapper counts masked
-  actions before the env fallback, VecMonitor → TensorBoard, save/reload check, val-set eval next to baselines 1–3, GPU
-  sampler, report json), `src/agents/features.py` (GridVecExtractor: 4-conv CNN 14×128×128 → 64×8×8 → 256 + vec MLP 64;
-  1.43 M params with pi/vf [256] — smoke default, needs a §16 proposed row), `src/eval/run_set.py` (`evaluate(...,
-  extra_policies=, label=)`). Tests still 181/13/3, ruff clean.
-  Dry run only (2 workers, 5,120 decisions, --skip-eval, `experiments/20261022-0024_ppo_smoke`, commit +dirty → discard):
-  0 masked actions · checkpoint same weights + same actions ✅ · 39 dec/s incl. learning with 2 workers · GPU peak torch
-  1.5 GB, util mean 26 % · 73 episodes. To run for real: commit the WIP, move untracked docs aside (else "+dirty"),
-  `uv run python scripts/ppo_smoke.py` (100k decisions, 10 workers, ≤ 50 min + ~5 min val eval), then write phaseS.md.
-  NOTE: `uv sync --extra rl` alone REMOVES the gis extras → always `uv sync --extra rl --extra gis`.
-- [ ] Then Phase 2 → 4 → 5 → 6. `sim_version` stays 1 until Phase 6.
+- [x] Sync report `docs/audit/2026-10-21-sync-report.md`, committed 2026-10-22 as the verification record.
+- [x] **Phase 1b** `docs/audit/simv2/phase1b.md`: smoulder rule X = 120 (D67) · float32 ROS · L/B > 4 accepted (D68) ·
+  training mix = val rates (D69) · crown spotting 600 m (D70). Cells burning at 6 h 577 → 217.
+- [x] Team decisions 2026-10-22: throughput (a)+(b) — `benchmark.py` prints slowest-worker AND busy-worker numbers, the
+  PPO smoke test decides, **no Numba**; timber-backing abandonment accepted = limitation **L5** (§8.1, D67 text, REPORT_NOTES).
+  Figures regenerated with the real hash by `scripts/figure_phase1b.py` (X read from the config).
+- [x] **Phase S** `docs/audit/simv2/phaseS.md` (run `experiments/20261022-0945_ppo_smoke`, commit `7928d3e`): pipeline works —
+  0 masked actions, TensorBoard, checkpoint reload identical, val eval next to baselines (PPO = do-nothing after 100k, as
+  expected). **Training speed 73.5 dec/s incl. learning → 2 M ≈ 7.6 h (❌ 300).** Per 2,560 decisions: env via
+  SubprocVecEnv ~17 s (153 dec/s alone), forward ~11 s, update ~9 s. GPU 1.5 GB, util 27 %.
+- [ ] **Open (team):** phaseS.md §5 — (1) throughput: recommended PPO-side speed work at the start of the learning phase,
+  then plan overnight runs; (2) D71 stays proposed until the learning brief?; (3) §15 budget measured by the smoke test?
+- [ ] Phase 2 → 4 → 5 → 6. `sim_version` stays 1 until Phase 6. Re-measure training speed after Phase 2 (bigger window).
 - Traps: benchmarks need AC power (battery = 3× slower) and alternating runs; compare versions from separate worktrees
   each with its own `uv sync` venv (the main venv's editable install imports the main tree whatever sys.path says);
   `git_commit()` marks untracked docs as "+dirty" — move them aside for real experiment runs; `pytest -q` twice hides
-  the summary (addopts already has -q); UE 5.8.3 installed but no Visual Studio/MSVC/SDK yet.
+  the summary (addopts already has -q); `uv sync --extra rl` alone REMOVES gis → always `uv sync --extra rl --extra gis`;
+  UE 5.8.3 installed but no Visual Studio/MSVC/SDK yet.
 
 ## Unreal Engine 5.8 simulator (2026-10-16, branch `feat/unreal-sim`, merged into main and pushed)
 - [x] sim-v1 physics + units + env ported to pure C++ (`unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core`)

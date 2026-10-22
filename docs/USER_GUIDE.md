@@ -87,7 +87,9 @@ uv run python -m src.eval.run_set --set val                        # baselines o
 | All tests | `uv run pytest` | In Claude Code: the `test-runner` subagent |
 | Lint | `uv run ruff check .` | CI runs it too |
 | Contract check | `uv run python scripts/check_contract_sync.py` | Python ↔ TypeScript |
-| Speed benchmark | `uv run python scripts/benchmark.py [--workers 10] [--scenarios 60]` | Budgets: fire ≥ 1,000 steps/s · env ≥ 50 · 10 workers ≥ 300 decisions/s |
+| Speed benchmark | `uv run python scripts/benchmark.py [--workers 10] [--scenarios 60]` | Budgets: fire ≥ 1,000 steps/s · env ≥ 50 · 10 workers ≥ 300 decisions/s. Prints the 10-worker number two ways (÷ slowest worker, busy workers); real training speed comes from the smoke test |
+| PPO smoke test | `uv run python scripts/ppo_smoke.py [--decisions 100000] [--workers 10] [--max-minutes 50] [--skip-eval]` | Needs `uv sync --extra rl --extra gis` + GPU. ~25 min training + ~2 min val eval. Checks masks, TensorBoard, checkpoint, val eval; NOT a result |
+| Phase 1b figures | `uv run python scripts/figure_phase1b.py [--out docs/audit/simv2] [--prefix phase1b_final]` | 3 top-down fires with the current configs; title shows X and the config hash |
 | Record an episode | `uv run python scripts/make_sample_episode.py --policy do_nothing\|random\|nearest --seed N [--tile ID \| --split train\|val]` | Writes `web/public/data/runs/<run>.json.gz` + `maps/<map>.json` + `runs/index.json`. **Never a test tile** |
 | Evaluate (validation) | `uv run python -m src.eval.run_set --set val [--policies do_nothing random nearest] [--limit N]` | → `experiments/<run_id>/` (CSV, 95 % CIs, paired differences, plot) |
 | Sensitivity run | `... run_set --set val --config fire.wet.duration_min=15` | Any `section.key=value` |

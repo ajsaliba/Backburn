@@ -57,6 +57,14 @@ file shown; change it there, never in code.
 | Safety | retreat if fire ≤ 2 cells, until ≥ 5 cells | 🔴 | §5.4 |
 | Drone | 10 m/s · 7×7 cells · 30 min + 10 min swap | 🔴 | §5.8 |
 
+## Learning — PPO smoke test only (`scripts/ppo_smoke.py`, D71 proposed; the learning brief sets the real values)
+| Parameter | Value | Conf. | Source / reasoning |
+|---|---|---|---|
+| Network | 4 stride-2 convs (32/64/64/64) to 8×8 → 256, vec → 64, heads pi/vf [256]; 1.43 M params | 🔴 | 8×8 = one value per command sector; small so it trains fast; placeholder |
+| Rollout | 10 workers × n_steps 256 = 2,560 decisions per update, batch 512, 4 epochs | 🔴 | SB3 default n_steps 2,048 per env would mean 20,480 decisions between updates; placeholder |
+| PPO | lr 3e-4, γ 0.99 (contract), GAE λ 0.95, entropy 0.01, clip 0.2 | 🔴 | SB3 defaults except entropy 0.01; smoke test showed approx_kl 0.02–0.04 (large side) |
+| Smoke budget | 100k decisions, ≤ 50 min, seed 0, train split seeds 1000–1009 | 🔴 | pipeline check only (~5 % of a 2 M run) |
+
 ## Viewer flight rules (`web/src/lib/tracks.ts`, visual only — the physics has no altitude)
 | Parameter | Helicopter | Drone | Conf. | Reasoning |
 |---|---|---|---|---|

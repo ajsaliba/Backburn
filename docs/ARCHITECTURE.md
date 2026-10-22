@@ -221,10 +221,10 @@ sequenceDiagram
 
 | Measure | Value | When / where |
 |---|---|---|
-| Fire only, 128×128 | 1,052–1,120 steps/s (8 dir.) → **1,077–1,084** (16 dir., SIM-V2 Phase 1) | 2026-10-15 / 2026-10-18, i7-13650HX |
-| Full env, 1 process | 87.7–95.9 → **53.9–61.1** decisions/s | same |
-| 10 workers | 415.5 → **213** decisions/s (**below the 300 budget**, open question §16) | same (single-threaded BLAS) |
-| PPO incl. learning (throughput check) | 98 decisions/s, 927 MiB GPU | same, RTX 4050 |
+| Fire only, 128×128 | 1,052–1,120 steps/s (8 dir., sim-v1) → **1,044** (16 dir., end of Phase 1b) | 2026-10-15 / 2026-10-22, i7-13650HX |
+| Full env, 1 process | 87.7–95.9 (sim-v1) → **73.6** decisions/s (3-run mean, float32 ROS) | same |
+| 10 workers, process pool (`benchmark.py`) | 415.5 (sim-v1) → **278.8** ÷ slowest worker / **341.7** busy workers | same (single-threaded BLAS) |
+| **PPO training incl. learning** (`ppo_smoke.py`, CNN 1.43 M params) | **73.5 decisions/s** (2 M ≈ 7.6 h, **below the 300 budget**), 1.5 GB GPU, util 27 % | 2026-10-22, i7-13650HX + RTX 4050 |
 | C++ core headless | 130–384 decisions/s (Python 37–80 on that laptop) | 2026-10-16, i5-13420H |
 | Web viewer, High | 152 FPS (RTX 4050) · ~100 FPS (RTX 3050) | 2026-10-15/16 |
 | UE WildfireSim | ~65 fps at 1600×900 | 2026-10-17, RTX 4050 |

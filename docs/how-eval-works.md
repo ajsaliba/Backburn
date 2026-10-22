@@ -67,7 +67,9 @@ uv run python -m src.eval.run_set --set test --final --policies ...             
   flight_min, crews_caught, burning_at_cutoff_ha, value_at_risk_at_cutoff`. The policy's own RNG is also seeded
   with `sim_seed`, so even the random baseline gives the same numbers on every run.
 - **`evaluate()`** builds one env per tile split (the env replays a spec only in its tile's split), runs every
-  policy on every scenario, and writes the CSVs and the plot.
+  policy on every scenario, and writes the CSVs and the plot. `extra_policies={name: fn}` adds policies that are
+  not baselines (e.g. a trained PPO model, same signature `fn(obs, masks, fleet, rng) -> action`) and `label`
+  is added to the folder name (`eval_val_ppo_smoke`); used by `scripts/ppo_smoke.py` (2026-10-22, D71).
 - **`bootstrap_ci(values)`** returns (mean, 2.5th, 97.5th percentile) of 2,000 resampled means (seed 0).
 - **`summarize()`** gives mean ± CI per policy for `all`, per `split:*` and per `tile:*`.
   Why per group: the val set mixes held-out and training-tile scenarios, and the test set has only 2 regions;
@@ -173,12 +175,16 @@ They measure the simulator and change nothing in it. Full report: [`audit/2026-1
 | Script | Measures | Last result (i7-13650HX, 2026-10-15) | Budget (§15) |
 |---|---|---|---|
 | `scripts/benchmark.py` | fire-only steps/s; full env with nearest on the 60 val scenarios; 10-process pool | 1,120 steps/s · 95.9 dec/s · 415.5 dec/s (sim-v1 tag) | ≥ 1,000 · ≥ 50 · ≥ 300 |
-| `scripts/ppo_throughput_check.py` | MaskablePPO, default `MultiInputPolicy`, 10 `SubprocVecEnv`, GPU, time budget | 98.2 dec/s incl. learning, 927 MiB GPU, 29.4 M params | (≥ 300 is the env target) |
+| `scripts/benchmark.py` (2026-10-22, 16 directions) | same; 10 workers printed two ways: ÷ slowest worker and Σ per busy worker | 1,044 · 61.6 · 278.8 / 341.7 | ≥ 1,000 · ≥ 50 · ≥ 300 |
+| `scripts/ppo_smoke.py` (Phase S, 2026-10-22) | MaskablePPO + `GridVecExtractor` CNN (1.43 M params), 10 `SubprocVecEnv`, GPU; masks, checkpoint, val eval | **73.5 dec/s incl. learning**, 1.5 GB GPU, 0 masked actions | ≥ 300 ❌ |
+| `scripts/ppo_throughput_check.py` (older) | MaskablePPO, default `MultiInputPolicy`, 10 `SubprocVecEnv`, GPU, time budget | 98.2 dec/s incl. learning, 927 MiB GPU, 29.4 M params | (≥ 300 is the env target) |
 | `scripts/ros_stats.py` | head ROS per cell at reset, share at the 120 m/min cap, sub-steps used (300 training scenarios) | cell p90 29 m/min · 0.41 % capped · 27 % of steps at 4 sub-steps · crown in 28 % | – |
 
 The benchmark uses the frozen val scenarios so the number does not depend on what a seed happens to
 sample. The PPO check saves nothing learned; it flattens the 14×128×128 grid into an MLP, so the real CNN
-agent will cost differently. Learning, not the env, is the bottleneck (2 M decisions ≈ 5.7 h).
+agent will cost differently. Superseded by the smoke test: with the CNN and the 16-direction env, a PPO
+round of 2,560 decisions spends ~17 s stepping envs, ~11 s in the policy forward pass and ~9 s updating
+(2 M decisions ≈ 7.6 h; `docs/audit/simv2/phaseS.md`).
 
 ## Assumptions
 All numbers with sources and confidence: [`knowledge/assumptions.md`](knowledge/assumptions.md). Evaluation-specific:

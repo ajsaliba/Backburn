@@ -202,4 +202,7 @@ the 192 window it runs to the coast and stays inside for 6 h, 240 ha, 766 villag
 | Sample episode for the web viewer (contract-change step 6) | **not regenerated on purpose**: the web viewer is frozen at v1 and refuses v2 episodes; Unreal reads v2 in Phase 7 |
 
 ## 9. Git
-<FILL>
+Branch `feat/simv2-phase2` (local, **not pushed**) on top of `fix/simv2-physics-close` @ `42396f8`: `f657455` contract v2 + escape
++ 384² val tiles + diag_window · `51b413d` speed switches + compact obs · `9f1c6a9` profile_env · `477848a` border margin, figure
+script, run folders · `2d82f8c` benchmark --window · `6d0ec2e` docs + this report (+ this Git line). Crashed-run folders and the 256²
+tile backup are outside the repo (scratchpad); the 256² tiles are in git history.

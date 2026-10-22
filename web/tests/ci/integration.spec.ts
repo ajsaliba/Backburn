@@ -1,7 +1,7 @@
-// Integration test: an episode recorded by the CURRENT Python simulator plays in the CURRENT viewer.
-// Run by .github/workflows/integration.yml after `scripts/make_sample_episode.py` wrote the episode into
-// public/data/runs/, so a change on either side (recorder format, contract, loader, scene) that breaks the
-// other one fails here. RUN_ID picks the episode; without it the last entry of runs/index.json is used.
+// Integration test: the viewer builds, loads an episode and plays it in a headless browser.
+// Run by the `viewer` job of .github/workflows/integration.yml. Since contract v2 (2026-10-22) the web viewer is
+// frozen at v1, so CI plays a COMMITTED v1 episode (RUN_ID); the current simulator's v2 episodes are checked by
+// scripts/check_episode.py instead. RUN_ID picks the episode; without it the last entry of runs/index.json is used.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

@@ -1,0 +1,147 @@
+{
+ "phase0": {
+  "file": "sync1021_phase0_chouf_01_s3.png",
+  "policy": "do_nothing",
+  "tile": "chouf_01",
+  "wind_mps": 2.94,
+  "wind_from": 153.5,
+  "wind_360": [
+   3.9909891093122436,
+   148.69446947683963
+  ],
+  "moisture": "dry",
+  "upslope": 29.1,
+  "phi_w": 4.22,
+  "phi_s": 4.82,
+  "ha": {
+   "60": 5.1,
+   "180": 57.9,
+   "360": 178.9
+  },
+  "village_cells": {
+   "60": 0,
+   "180": 1,
+   "360": 16
+  },
+  "burning_360": 626,
+  "t_end": 360,
+  "fire_out": false
+ },
+ "strong_wind_do_nothing": {
+  "file": "sync1021_strong_wind_val_bentael_01_03_do_nothing.png",
+  "policy": "do_nothing",
+  "tile": "bentael_01",
+  "wind_mps": 11.94,
+  "wind_from": 245.5,
+  "wind_360": [
+   12.729340999601568,
+   220.72770930961065
+  ],
+  "moisture": "dry",
+  "upslope": 322.1,
+  "phi_w": 11.75,
+  "phi_s": 4.14,
+  "ha": {
+   "60": 2.2,
+   "180": 188.9,
+   "360": 487.1
+  },
+  "village_cells": {
+   "60": 0,
+   "180": 1,
+   "360": 23
+  },
+  "burning_360": 478,
+  "t_end": 360,
+  "fire_out": false,
+  "spec_id": "val_bentael_01_03"
+ },
+ "strong_wind_nearest": {
+  "file": "sync1021_strong_wind_val_bentael_01_03_nearest.png",
+  "policy": "nearest",
+  "tile": "bentael_01",
+  "wind_mps": 11.94,
+  "wind_from": 245.5,
+  "wind_360": [
+   12.729340999601568,
+   220.72770930961065
+  ],
+  "moisture": "dry",
+  "upslope": 322.1,
+  "phi_w": 11.75,
+  "phi_s": 4.14,
+  "ha": {
+   "60": 0.6,
+   "180": 155.9,
+   "360": 475.1
+  },
+  "village_cells": {
+   "60": 0,
+   "180": 2,
+   "360": 15
+  },
+  "burning_360": 466,
+  "t_end": 360,
+  "fire_out": false,
+  "spec_id": "val_bentael_01_03"
+ },
+ "village_do_nothing": {
+  "file": "sync1021_village_val_bentael_01_18_do_nothing.png",
+  "policy": "do_nothing",
+  "tile": "bentael_01",
+  "wind_mps": 11.15,
+  "wind_from": 110.4,
+  "wind_360": [
+   13.314821418364023,
+   131.76535476081176
+  ],
+  "moisture": "very_dry",
+  "upslope": 58.5,
+  "phi_w": 86.71,
+  "phi_s": 2.25,
+  "ha": {
+   "60": 135.3,
+   "180": 779.9,
+   "360": 1128.4
+  },
+  "village_cells": {
+   "60": 2,
+   "180": 444,
+   "360": 1219
+  },
+  "burning_360": 1265,
+  "t_end": 360,
+  "fire_out": false,
+  "spec_id": "val_bentael_01_18"
+ },
+ "village_nearest": {
+  "file": "sync1021_village_val_bentael_01_18_nearest.png",
+  "policy": "nearest",
+  "tile": "bentael_01",
+  "wind_mps": 11.15,
+  "wind_from": 110.4,
+  "wind_360": [
+   13.314821418364023,
+   131.76535476081176
+  ],
+  "moisture": "very_dry",
+  "upslope": 58.5,
+  "phi_w": 86.71,
+  "phi_s": 2.25,
+  "ha": {
+   "60": 134.2,
+   "180": 786.6,
+   "360": 1132.7
+  },
+  "village_cells": {
+   "60": 8,
+   "180": 457,
+   "360": 1213
+  },
+  "burning_360": 1251,
+  "t_end": 360,
+  "fire_out": false,
+  "spec_id": "val_bentael_01_18"
+ },
+ "village_screen_do_nothing_cells": 1219
+}

@@ -61,6 +61,11 @@ concurrency:
 permissions:
   contents: read
 
+# `shell: bash` adds pipefail, so a step like `script | tee file` fails when the script fails, not only when tee does.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   simulator-episode:
     name: Simulator records a valid episode

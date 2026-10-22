@@ -18,6 +18,8 @@
 #
 # What a red check means: "Upload preview" / "Deploy" failed = Cloudflare refused the upload (token expired, missing
 # "Workers Scripts: Edit", wrong account id, or the Worker does not exist yet for a preview). Fix it, then re-run.
+# "Cannot use the access token from location [code: 9109]" = the token has Client IP Address Filtering: GitHub's
+# runners use changing IPs, so edit the token in Cloudflare and remove the IP filter (keep the account limit).
 # Guide: docs/how-site-works.md, "Deploying to Cloudflare".
 name: Deploy site
 
@@ -55,6 +57,9 @@ jobs:
     defaults:
       run:
         working-directory: site
+        # `shell: bash` adds pipefail: without it `npm run cf:deploy | tee deploy.log` takes tee's exit code, so a
+        # refused upload showed a green check (2026-10-22).
+        shell: bash
     steps:
       - name: Check the Cloudflare secrets
         id: secrets
@@ -126,6 +131,9 @@ jobs:
     defaults:
       run:
         working-directory: site
+        # `shell: bash` adds pipefail: without it `npm run cf:deploy | tee deploy.log` takes tee's exit code, so a
+        # refused upload showed a green check (2026-10-22).
+        shell: bash
     steps:
       - name: Check the Cloudflare secrets
         id: secrets

@@ -137,7 +137,8 @@ same thing a Pages site with Functions would give, in one config file.
    npm run cf:deploy         # builds, then uploads; prints https://wildfire-rl-site.<subdomain>.workers.dev
    ```
 3. **Automatic deploys from GitHub**: Cloudflare dashboard → My Profile → API Tokens → Create Token → template
-   **"Edit Cloudflare Workers"** → limit it to your account → create. In GitHub: repository → Settings → Secrets and
+   **"Edit Cloudflare Workers"** → limit it to your account → leave **Client IP Address Filtering** empty (GitHub's
+   runners use changing IPs; a filtered token fails with `code: 9109`) → create. In GitHub: repository → Settings → Secrets and
    variables → Actions → add `CLOUDFLARE_API_TOKEN` (the token) and `CLOUDFLARE_ACCOUNT_ID`. From then on
    (`deploy-site.yml`):
    - every **PR into `main`** that touches `site/` gets its own **preview** at
@@ -145,6 +146,8 @@ same thing a Pages site with Functions would give, in one config file.
      the live site does not change;
    - every **merge into `main`** deploys to **production** (`https://wildfire-rl-site.<subdomain>.workers.dev`);
    - Actions → Deploy site → Run workflow deploys production by hand.
+   A refused upload turns the "Deploy" / "Upload preview" step red (the workflow runs bash with pipefail); the
+   Cloudflare error is at the end of that step's log.
    The first upload must be a production deploy (step 2 or a manual run): previews can only be added to a Worker that
    exists.
 4. **Own domain** (optional): Cloudflare dashboard → Workers & Pages → `wildfire-rl-site` → Settings → Domains &

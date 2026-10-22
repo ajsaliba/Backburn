@@ -169,7 +169,7 @@ isolates the fire (it would now escape), Phase 0 replay rebuilt from its recordi
 
 ## 6. Schedule
 **About half a day over** the Oct 22–23 slot because the window rule could not be met and became a decision (your two
-answers), plus the escape rule and the speed batch (~2.5 h of runs incl. repeats). Still on track for the Oct 27–28 freeze
+answers), plus the escape rule and the speed batch (~2.5 h of runs incl. repeats). Still on track for the Oct 27–28 freeze (moved to **Oct 29** by the team the same evening)
 if Phase 4 (fleet/statuses, contract v2 additions) starts after your pick. Not done in Phase 2: rebuilding the bank tiles
 at 384² (only needed if 192 is picked).
 
@@ -206,3 +206,31 @@ Branch `feat/simv2-phase2` (local, **not pushed**) on top of `fix/simv2-physics-
 + 384² val tiles + diag_window · `51b413d` speed switches + compact obs · `9f1c6a9` profile_env · `477848a` border margin, figure
 script, run folders · `2d82f8c` benchmark --window · `6d0ec2e` docs + this report (+ this Git line). Crashed-run folders and the 256²
 tile backup are outside the repo (scratchpad); the 256² tiles are in git history.
+
+## 10. Close-out (2026-10-22 evening, after the team's answers to §5)
+**Team decisions:** aim 192/96 (obs 96 × 96, 2 × 2 max-pool), 6 h episodes; final pick after a Numba speed step (192/96 if
+PPO training ≥ 100 dec/s, else 128/64); Numba approved for that step only; D77 speed defaults yes; web viewer contract stays
+v1; D73 OK until Phase 6; C_escape placeholder until Phase 5; freeze Oct 29. All logged in PROJECT.md §16 (✅ team).
+
+**Acceptance table** (`ACCEPTANCE.md`, `scripts/acceptance.py`), run 1 at W 192, 2026-10-22 16:27, commit `f564896`,
+i7-13650HX + RTX 4050, 7.6 min: **9 PASS / 5 FAIL**.
+
+| Row | Measured | Verdict |
+|---|---|---|
+| Every direction ≥ 0.95 | 0.947 (FM4 10 m/s; unchanged since Phase 1, earlier reports rounded) | FAIL |
+| Phase 0 lean ±15° | 10.9° | PASS |
+| L/B ±25 %, U ≤ 5 m/s | 1.28 (FM4 5 m/s; unchanged since Phase 1) | FAIL |
+| Caps ≤ 120 m/min | 120.0 | PASS |
+| Smoulder ≤ flaming + 120 | 111.4 min | PASS |
+| Do-nothing escape 35–55 % | 40 % | PASS |
+| Nearest escape 15–35 % | 33 % | PASS |
+| Nearest beats do-nothing ≥ 70 % paired | 73 % (44/60, 2 ties) | PASS |
+| Train mix ≈ val (±10 pts) | 63 % vs 40 % (val on training tiles 65 %, Bentael 28 %) | FAIL |
+| 1 env ≥ 50 dec/s | 31.5 | FAIL |
+| PPO training ≥ 100 dec/s | 83.5 | FAIL |
+| 0 masked actions | 0 | PASS |
+| Reload identical | identical | PASS |
+| 0 failed tests | 186 passed, 13 skipped, 3 xfailed | PASS |
+
+**Brief:** `docs/audit/SIMV2_BRIEF.md` revised (Numba + window-pick step; Phase 4 in Python, one owner; Phase 5 sturdier
+escape rule k = 1/3/5 in a 2-cell band for ≥ 10 min, easy/hard/extreme labels, C_escape calibration; freeze Oct 29).

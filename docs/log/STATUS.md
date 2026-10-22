@@ -1,10 +1,10 @@
 # STATUS — where we are (read this first after a context compaction)
 
-**Updated:** 2026-10-22 (PLAN UNTIL TRAINING, approved 2026-10-21: env frozen by Tue Oct 28, then training)
-**Branches:** `fix/simv2-physics-close` (Phase 1b + S, pushed, PR by Charbel) → **`feat/simv2-phase2`** (from it, local, not
-pushed). Phase 0 (#10) and Phase 1 (#11) are merged into main. **Tags:** `test-set-v1`, `sim-v1`, + D65 tags.
-**Plan order:** 1b ✅ → S ✅ → **2 ✅ (report `docs/audit/simv2/phase2.md`, waits for the window pick)** → 4 fleet/statuses
-(adds to contract v2) → 5 calibration → (3, 4b if time) → 6 freeze (Oct 27–28) → 7 Unreal later.
+**Updated:** 2026-10-22 evening (PLAN UNTIL TRAINING, approved 2026-10-21; **env frozen Oct 29** (team 2026-10-22), then training)
+**Branches:** `fix/simv2-physics-close` (Phase 1b + S, pushed, PR by Charbel) → **`feat/simv2-phase2`** (from it, pushed 2026-10-22 at the end of Phase 2; PR on top of
+`fix/simv2-physics-close`). Phase 0 (#10) and Phase 1 (#11) are merged into main. **Tags:** `test-set-v1`, `sim-v1`, + D65 tags.
+**Plan order:** 1b ✅ → S ✅ → **2 ✅ (`docs/audit/simv2/phase2.md` + `ACCEPTANCE.md`)** → **Numba + window pick (next, needs OK)**
+→ 4 fleet/statuses (adds to contract v2) → 5 calibration → (3, 4b if time) → 6 freeze (**Oct 29**) → 7 Unreal later.
 **Tests:** 202 = 186 passed · 13 skipped (C++ parity, D59) · 3 xfail (L/B > 4) · ruff clean. **Contract v2.**
 
 ## SIMV2_BRIEF / plan until training
@@ -21,20 +21,14 @@ pushed). Phase 0 (#10) and Phase 1 (#11) are merged into main. **Tags:** `test-s
 - [x] **Team decisions on phase2.md §5 (Charbel, 2026-10-22, evening):** AIM for window 192/96 (obs 96×96, 2×2 max-pool),
   6 h episodes; FINAL pick after a Numba speed step tomorrow (192/96 if PPO training ≥ 100 dec/s, else 128/64). Numba
   approved for that step ONLY. D77 speed defaults: yes. Web viewer contract stays v1: yes. D73: OK until Phase 6.
-  C_escape placeholder until Phase 5. **Freeze moves to Oct 29.** → still to log in PROJECT.md §16 (✅ team) + docs.
-- [ ] **NEXT — finish Phase 2 only, then STOP (on `feat/simv2-phase2`; do NOT start Numba or Phase 4):**
-  1. `docs/audit/simv2/ACCEPTANCE.md` + a PASS/FAIL script, run once (difficulty rows may FAIL):
-     physics: every direction ≥ 0.95 · Phase 0 lean ±15° · L/B ±25 % for U ≤ 5 m/s · caps · smoulder ≤ flaming + 120;
-     difficulty (Phase 5 targets): do-nothing escape 35–55 % · nearest 15–35 % · nearest beats do-nothing ≥ 70 % paired ·
-     train mix ≈ val; speed: PPO training ≥ 100 dec/s at the chosen window · 1 env ≥ 50;
-     pipeline: 0 masked actions · reload identical · 0 failed tests.
-  2. `docs/audit/SIMV2_BRIEF.md`: Phase 5 adds the sturdier escape rule (k = 1/3/5 burning cells in a 2-cell border band
-     for ≥ 10 min), a realistic scenario mix with easy/hard/extreme labels, and C_escape calibration. Phase 4: unit
-     behaviour in Python `src/units` (D59), one owner. Add a "Numba + window pick" step before Phase 4. Freeze Oct 29.
-  3. Docs audit: every doc checked against the code and today's decisions; list each as updated / already correct.
-  4. Tests, commit, **push `feat/simv2-phase2` (approved)**, give the PR description (it sits on top of
-     `fix/simv2-physics-close`). Then STOP.
-- [ ] Then (tomorrow, separate OK): Numba + window pick → Phase 4 → 5 → 6 (freeze Oct 29). `sim_version` stays 1 until
+  C_escape placeholder until Phase 5. **Freeze moves to Oct 29.** → logged in PROJECT.md §16 (✅ team) + docs.
+- [x] **Phase 2 close-out (2026-10-22 evening):** `docs/audit/simv2/ACCEPTANCE.md` + `scripts/acceptance.py`; run 1 at W 192
+  (commit `f564896`, 7.6 min): **9 PASS / 5 FAIL** — FAIL: every direction 0.947 (was reported rounded as 0.95), L/B 1.28
+  (FM4 5 m/s), train vs val do-nothing escape 63 / 40 % (val on training tiles 65 %, Bentael 28 %), 1 env 31.5, PPO 83.5.
+  SIMV2_BRIEF revised (Numba + window pick; Phase 4 Python, one owner; Phase 5 escape band k = 1/3/5, labels, C_escape;
+  freeze Oct 29). Docs audit (list in the PR description). §16: team rows ✅, D78 acceptance, 0.947 correction.
+  Pushed `feat/simv2-phase2`; Charbel opens the PR (on top of `fix/simv2-physics-close`).
+- [ ] **NEXT (tomorrow, needs a separate OK):** Numba + window pick → Phase 4 → 5 → 6 (freeze Oct 29). `sim_version` stays 1 until
   Phase 6. Frozen v1 sets keep 5 border-adjacent second fires until Phase 6.
 - Traps: benchmarks need AC power and interleaved runs (back-to-back drift 15–25 %); separate worktree + venv per version;
   `git_commit()` "+dirty" counts every tracked/untracked change outside experiments/ → don't edit files during runs;

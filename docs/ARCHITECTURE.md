@@ -178,7 +178,7 @@ sequenceDiagram
     E->>R: frame (sparse cell diffs, units, events, metrics)
   end
   E->>E: threat map (Dijkstra) + noisy 1-h forecast
-  E-->>A: obs (14×128×128 + 85), reward, terminated, truncated, info
+  E-->>A: obs (14×W/2×W/2 + 85), reward, terminated, truncated, info
 ```
 
 ---
@@ -224,7 +224,7 @@ sequenceDiagram
 | Fire only, 128×128 | 1,052–1,120 steps/s (8 dir., sim-v1) → 1,044 (Phase 1b) → **1,017** (Phase 2) | 2026-10-15 / 2026-10-22, i7-13650HX |
 | Full env, 1 process | 87.7–95.9 (sim-v1) → 73.6 (Phase 1b) → **69.0 at W 128 / 41.8 at W 192** (Phase 2, escape on) | same |
 | 10 workers, process pool (`benchmark.py`) | 415.5 (sim-v1) → W 128: **264.9** ÷ slowest / **379.5** busy · W 192: 143.8 / 195.1 (env ceiling) | same (single-threaded BLAS) |
-| **PPO training incl. learning** (`ppo_smoke.py`) | Phase S 73.5 → **Phase 2: 136.3 at W 128 / obs 64** (100k run 130.7, 2 M ≈ 4.1–4.3 h), 74.9 at W 192 / obs 96 (compact obs, 4 threads, 14 workers, n_steps 512); 555 MiB GPU | 2026-10-22, i7-13650HX + RTX 4050 |
+| **PPO training incl. learning** (`ppo_smoke.py`) | Phase S 73.5 → **Phase 2: 136.3 at W 128 / obs 64** (100k run 130.7, 2 M ≈ 4.1–4.3 h), 74.9 at W 192 / obs 96 (compact obs, 4 threads, 14 workers, n_steps 512); 555 MiB GPU; acceptance run 1 (16:27): 83.5 at W 192, 1 env 31.5 | 2026-10-22, i7-13650HX + RTX 4050 |
 | C++ core headless | 130–384 decisions/s (Python 37–80 on that laptop) | 2026-10-16, i5-13420H |
 | Web viewer, High | 152 FPS (RTX 4050) · ~100 FPS (RTX 3050) | 2026-10-15/16 |
 | UE WildfireSim | ~65 fps at 1600×900 | 2026-10-17, RTX 4050 |

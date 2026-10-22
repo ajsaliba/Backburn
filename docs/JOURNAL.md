@@ -369,3 +369,16 @@
 - **Learned:** wind-driven runners outrun any window we can afford, so the task has to be framed (initial attack); a silent
   "no data = sea" fallback built a flat tile; back-to-back laptop runs drift 15–25 %, only interleaved comparisons count.
 - **Next:** the team picks the window; then Phase 4 (fleet/statuses) on top of contract v2.
+
+### 2026-10-22 · Phase 2 close-out: acceptance table, brief revised
+- **What:** one script that says PASS/FAIL for every sim-v2 requirement (physics, difficulty, speed, pipeline), run once
+  at the window we aim for (192); the brief updated with the team's decisions; every doc checked.
+- **Why:** "is sim-v2 ready?" needs one answer the team can re-run, not numbers spread over phase reports.
+- **How:** `scripts/acceptance.py` re-uses the existing diagnostics; difficulty on the 60 validation fires + 60 sampled
+  training fires; a 20k PPO smoke run for speed, masks and reload; the full test suite.
+- **Evidence:** `docs/audit/simv2/ACCEPTANCE.md`, `experiments/20261022-1627_acceptance_W192`: 9 PASS / 5 FAIL.
+- **Decisions:** team: aim 192/96, pick after a Numba step; Numba for that step only; freeze Oct 29; Phase 5 adds a
+  sturdier escape rule, labelled scenario mix and C_escape calibration. Proposed: how each target is measured (D78).
+- **Learned:** compare raw numbers with targets: "≥ 0.95" had been a rounded 0.947 for four days. The training mix is
+  harder than validation mostly because the held-out Bentael tile is easier (28 % vs 65 % escape), not because of the sampler.
+- **Next:** Numba + window pick (needs OK), then Phase 4.

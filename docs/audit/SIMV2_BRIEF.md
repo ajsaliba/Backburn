@@ -4,6 +4,10 @@
 **Base:** `main` @ `806e4b3` (sim-v1, contract v1) · **Work on:** feature branches + PRs into `main` (CI must be green)
 **Goal:** one realistic, tested environment (**sim-v2, contract v2**) that the agent can learn on, shown in **one** Unreal project.
 **Scope rule:** environment, unit scripts, physics, data, Unreal integration. **No learning algorithms** in this brief.
+**Revised 2026-10-22 (team, after Phase 2):** sim-v2 **freeze Oct 29** (was Oct 27–28). New step **"Numba + window pick"**
+before Phase 4. Phase 4 unit behaviour in Python `src/units` (D59), **one owner**. Phase 5 adds a sturdier escape rule, a
+labelled scenario mix and the C_escape calibration. Every phase is checked against `docs/audit/simv2/ACCEPTANCE.md`
+(`scripts/acceptance.py`). Order: 2 ✅ → Numba + window pick → 4 → 5 → (3, 4b if time) → 6 freeze Oct 29 → 7.
 
 ## Ground rules
 1. **Python is the only simulator** (team decision 2026-10-18, §16). All physics, units, env, training, testing and evaluation run in
@@ -29,7 +33,9 @@
 | ✅ S9 | **Wind changes slowly** (seeded random walk) + the existing shifts. |
 | ✅ S10 | **Per-fuel smoulder cap** (grass short, forest/village longer) so villages aren't ringed by hours of "flames". |
 | ✅ S11 | **Drones ON + a sensor model.** The agent should only know what sensors tell it. Two observation modes, chosen in config: `full` (perfect knowledge, MDP, for the first training stage and as an upper bound) and `sensed` (POMDP: fire cells are known only where a drone, helicopter, crew or the initial report has seen them; the map shows the last seen state + time since seen). Weather comes from a station (noisy wind) + the noisy forecast; terrain/fuel/value maps are known. See Phase 4b. |
-| ✅ S12 | **Reward unchanged** (single-divisor form, numbers in `reward.yaml`). |
+| ✅ S12 | **Reward unchanged** (single-divisor form, numbers in `reward.yaml`). Phase 2 adds one term, `escape` (contract v2, D74). |
+| ✅ S13 (2026-10-22) | **Initial attack + escape:** a fire reaching the window border has escaped → `terminated` + C_escape (placeholder 10,000 until Phase 5). Escape rate is a main metric. |
+| ✅ S14 (2026-10-22) | **Window:** aim 192 / obs 96 (2 × 2 max-pool), 6 h episodes; final pick after the Numba step (192 if PPO training ≥ 100 dec/s, else 128 / 64). Web viewer contract stays v1. |
 
 ---
 
@@ -76,6 +82,20 @@ up to 54° at 120 min while the head climbed an east-side grass slope. Python re
 - Observation: average-pool to the agent's grid (burning, wet and threat channels max-pooled so a single burning cell stays visible). Sectors 8 × 8.
   Measure memory per observation and the env speed (budget ≥ 50 decisions/s per env, ≥ 300 aggregate).
 - **Acceptance:** an edge-reach table per window size, the chosen size, and the speed numbers.
+- **Outcome (2026-10-22, `docs/audit/simv2/phase2.md`):** ≤ 20 % is not reachable (W 256 still 35 %), so the task became
+  initial attack with an escape rule (S13). Contract v2 (window from config, obs W/2 pooled 2 × 2, sectors W/8). Speed
+  settings D77. PPO training 136 dec/s at 128 / 64, 75–84 at 192 / 96 → final pick in the next step (S14).
+
+## Numba + window pick (approved 2026-10-22, before Phase 4; Numba for this step only)
+- Numba on the hot paths of the Phase 2 profile (`docs/audit/simv2/phase2_profile.json`, ms per decision at W 192: threat map 6.2,
+  crews 5.8 of which routing 4.4, ROS field 4.4, fire 3.3). One path at a time, each measured alone.
+- Same numbers as NumPy: a test per path compares the Numba and NumPy results on the same input (exact for integer/state
+  outputs, float tolerance stated); the NumPy version stays as the reference and fallback. Numba goes in `pyproject.toml`
+  with a §16 row (CLAUDE.md: "Numba only if a benchmark proves it's needed"; Phase 2 is that benchmark).
+- Then a 20k-decision `ppo_smoke.py` at 192 / 96 with the D77 defaults, interleaved with 128 / 64 (laptop drift 15–25 %).
+  **≥ 100 dec/s → `scenario.window.cells: 192`, else 128.** Log the pick in §16.
+- **Acceptance:** `scripts/acceptance.py --window <picked>`: physics + pipeline rows unchanged, speed rows reported (PPO
+  ≥ 100 decides the pick; 1 env ≥ 50 is the §15 budget), all tests pass.
 
 ## Phase 3: Logistics on real geography
 - **Roads (S6):**
@@ -93,15 +113,18 @@ up to 54° at 120 min while the head climbed an east-side grass slope. Python re
   - the helicopter cycle uses the real dip distance;
   - ETA from routing ≥ straight-line distance / max speed.
 
-## Phase 4: Units, statuses, orders (contract v2, one bump for everything)
+## Phase 4: Units, statuses, orders (adds to contract v2 before the freeze)
+- **Unit behaviour lives in Python `src/units`** (D59: Python is the only simulator; nothing ported to C++). **One owner** for the
+  whole phase (named when it starts), so statuses, orders and re-targeting stay one design.
 - **S4 fleet slots** (3 · 5 · 2), sampled per episode; masks for absent slots; the Python baselines handle any fleet.
 - **S5 statuses:** `REFUELING`, `CAUGHT`, `WAITING`; fix "refuelling shows as refilling" and "caught crew shows grounded".
 - **S8 order persistence + intercept targeting:**
   - `set_order`: a repeated order keeps the current job (fixes `order_changed` never resetting); a new order re-plans.
   - Every minute the script **re-targets inside the ordered sector**, without re-planning from scratch: crews pick the line/attack cell where the fire's predicted arrival time (threat/arrival field) ≥ ETA + setup time + safety margin (🔴), closest to the asset being protected; helicopters drop on the cell the front reaches soonest after their ETA. Events (cell burned, path blocked, tank empty) trigger a re-plan.
 - **Decision log (S5):** each decision step records, per unit, the order, the status, the target cell and a short reason code ("intercept", "refuel", "retreat: fire 2 cells"). It goes in `info` and in the episode file.
-- `/contract-change` → `CONTRACT_VERSION = 2` in `contract.py` and `contract.ts`. Episode format v2 documented in PROJECT.md §10.2 (the Unreal
-  viewer reads it; `WfContract.h` stays at v1 with the frozen `WildfireCore`).
+- `/contract-change`: `CONTRACT_VERSION = 2` was bumped in Phase 2 (2026-10-22); Phase 4 adds its slots, statuses and the
+  decision log to v2 before the freeze (no v3). Only `contract.py` changes: `web/src/contract.ts` (frozen web viewer) and
+  `WfContract.h` (frozen `WildfireCore`) stay at v1. Episode format v2 documented in PROJECT.md §10.2 (the Unreal viewer reads it).
 - **Tests:**
   - shapes/masks for every fleet size;
   - a repeated LINE order → the line keeps growing (monotonic), with no replan;
@@ -130,19 +153,31 @@ up to 54° at 120 min while the head climbed an east-side grass slope. Python re
 
 ## Phase 5: Difficulty calibration (scenario mix, not physics)
 - Tune `scenario.yaml` distributions (moisture mix, wind speed distribution, start hours) so that on validation:
-  - nearest-flames puts out **30–50 %** of fires;
-  - do-nothing ≈ 0 %;
+  - ~~nearest-flames puts out **30–50 %** of fires; do-nothing ≈ 0 %~~ (2026-10-18 targets, replaced 2026-10-22 by the
+    escape-based difficulty rows of `ACCEPTANCE.md`: do-nothing escape 35–55 %, nearest 15–35 %, nearest beats do-nothing
+    on ≥ 70 % of fires (paired), training mix ≈ validation);
   - a hard tail stays (very dry + strong hot wind, like Oct 2019).
-- Report fires out, value lost and edge reach per policy, with CIs.
+- **Sturdier escape rule (added 2026-10-22):** escaped = at least **k** BURNING cells in the **2-cell border band** for
+  **≥ 10 min** (today: 1 border cell, at once). Measure k = 1 / 3 / 5 on validation (escape rates, false escapes from a
+  single ember or a flank touching the edge); the team picks k. Contract v2 text + `info["escaped"]` keep their names.
+- **Realistic scenario mix with labels (added 2026-10-22):** every training and validation scenario carries a label
+  **easy / hard / extreme** (from wind, moisture class and start hour; thresholds in `scenario.yaml`, 🔴), the mix shares
+  are config values, and every metric is reported per label. Acceptance run 1 showed why: training fires escape 63 %,
+  validation 40 % (validation fires on training tiles 65 %, held-out Bentael 28 %).
+- **C_escape calibration (added 2026-10-22):** replace the 10,000 placeholder (D74) with a measured value: replay the
+  escaped validation fires on a larger window and take the value they burn outside the original window (mean, with CI).
+- Report fires out, value lost, escape rate and edge reach per policy and per label, with CIs; `scripts/acceptance.py`
+  difficulty rows must PASS.
 
-## Phase 6: Freeze sim-v2
+## Phase 6: Freeze sim-v2 (Oct 29)
 1. `sim_version: 2`, new `config_hash`, tag `sim-v2`.
 2. **Regenerate the test and validation sets** (`test-set-v2`, fleet variety, new window), with a §16 row: allowed because no model was ever trained, tuned or evaluated on the test set. Keep `test-set-v1` as history.
 3. Re-run:
    - the realism audit A1–A3;
    - the benchmarks;
    - baselines 1–3 + **baselines 4–5 in Python** (head-fire first, protect assets first) on validation.
-4. Write `docs/log/RELEASE-sim-v2.md`.
+4. `scripts/acceptance.py` at the picked window: **every row PASS** (or a team-accepted exception logged in §16).
+5. Write `docs/log/RELEASE-sim-v2.md`.
 
 ## Phase 7: One Unreal project for demo and visualization (with Antonios)
 Decision 2026-10-18: **Unreal replays Python episode files (format v2); for the live demo, Python runs the env + model and streams frames

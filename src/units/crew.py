@@ -148,7 +148,7 @@ class Crew(Unit):
         steps = np.linspace(0.0, 1.0, 2 * n_cells + 1)[1:]  # check the path every half cell
         best, best_gap = None, -1.0
         for angle in np.arange(n_dir) * (2.0 * np.pi / n_dir):
-            # The end point may lie outside the 128×128 window: the terrain goes on there (a crew cornered
+            # The end point may lie outside the W×W window: the terrain goes on there (a crew cornered
             # at the window edge was caught in testing). Only the on-window part of the path is checked.
             tx = self.x + np.cos(angle) * n_cells * CELL_SIZE_M
             ty = self.y + np.sin(angle) * n_cells * CELL_SIZE_M

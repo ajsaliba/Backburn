@@ -186,6 +186,7 @@ They measure the simulator and change nothing in it. Full report: [`audit/2026-1
 | `scripts/profile_env.py` (Phase 2) | ms per decision per env part, one process | 14.2 ms (W 128) · 24.5 ms (W 192) | – |
 | `scripts/benchmark.py --window` (Phase 2) | as above, per window | W 128: 1,017 · 69.0 · 264.9 / 379.5 · W 192: 1,052 · 41.8 · 143.8 / 195.1 | – |
 | `scripts/ppo_smoke.py` Phase 2 settings | compact obs, 4 threads, 14 workers, n_steps 512 | **W 128 / obs 64: 136.3 dec/s** (100k run 130.7) · W 192 / obs 96: 74.9 | ≥ 300 (team: measured here) |
+| `scripts/acceptance.py` (2026-10-22, run 1, W 192) | the 14 acceptance rows (`docs/audit/simv2/ACCEPTANCE.md`) | **9 PASS / 5 FAIL**: direction 0.947, L/B 1.28, train/val escape 63/40 %, 1 env 31.5, PPO 83.5 | all PASS at the Oct 29 freeze |
 | `scripts/ppo_throughput_check.py` (older) | MaskablePPO, default `MultiInputPolicy`, 10 `SubprocVecEnv`, GPU, time budget | 98.2 dec/s incl. learning, 927 MiB GPU, 29.4 M params | (≥ 300 is the env target) |
 | `scripts/ros_stats.py` | head ROS per cell at reset, share at the 120 m/min cap, sub-steps used (300 training scenarios) | cell p90 29 m/min · 0.41 % capped · 27 % of steps at 4 sub-steps · crown in 28 % | – |
 

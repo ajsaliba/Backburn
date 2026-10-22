@@ -69,10 +69,12 @@ file shown; change it there, never in code.
 ## Window and escape (contract v2, SIM-V2 Phase 2)
 | Parameter | Value | Conf. | Source / reasoning |
 |---|---|---|---|
-| Window W (`scenario.window.cells`) | 128 (3.84 km) now; 192 (5.76 km) measured | 🟡 | edge reach 53 / 40 % (do-nothing, 6 h) vs training speed 136 / 75 dec/s; team rule picks 128 unless 192 ≥ 100 dec/s (D75, open) |
+| Window W (`scenario.window.cells`) | 128 (3.84 km) now; 192 (5.76 km) measured | 🟡 | edge reach 53 / 40 % (do-nothing, 6 h) vs training speed 136 / 75 dec/s; team 2026-10-22: **aim 192**, final pick after the Numba step (192 if PPO ≥ 100 dec/s, else 128; D75) |
 | Agent grid pooling | 2 × 2 (60 m pixels), max for burning/wet/threat/positions | 🟡 | contract v2; a single burning cell stays visible |
 | Escape penalty C_escape (`reward.yaml escape_penalty`) | 10,000 value units | 🔴 | placeholder: do-nothing fires lost ~19,000 more value in a 256- than in a 128-cell window; now ≈ 10× the mean in-window loss at W 128 → Phase 5 calibrates |
 | Border margin for extra fires (`ignition.border_margin_cells`) | 20 cells (600 m) | 🔴 | = min separation between fires; avoids instant escapes |
+| Acceptance: train ≈ val tolerance (`scripts/acceptance.py`) | do-nothing escape within 10 points, 60 sampled training fires | 🔴 | ours (D78); the team set "≈", not the number |
+| Acceptance: "nearest beats do-nothing" | higher episode return on the same fire; ties not counted | 🟡 | ours (D78); the return is what the agent optimises |
 
 ## Viewer flight rules (`web/src/lib/tracks.ts`, visual only — the physics has no altitude)
 | Parameter | Helicopter | Drone | Conf. | Reasoning |

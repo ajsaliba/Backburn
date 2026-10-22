@@ -87,8 +87,9 @@ uv run python -m src.eval.run_set --set val                        # baselines o
 | All tests | `uv run pytest` | In Claude Code: the `test-runner` subagent |
 | Lint | `uv run ruff check .` | CI runs it too |
 | Contract check | `uv run python scripts/check_contract_sync.py` | Python ↔ TypeScript |
-| Speed benchmark | `uv run python scripts/benchmark.py [--workers 10] [--scenarios 60] [--window 128\|192]` | Budgets: fire ≥ 1,000 steps/s · env ≥ 50 · 10 workers ≥ 300 decisions/s. Prints the 10-worker number two ways (÷ slowest worker, busy workers); real training speed comes from the smoke test |
+| Speed benchmark | `uv run python scripts/benchmark.py [--workers 10] [--scenarios 60] [--window 128\|192]` | Budgets: fire ≥ 1,000 steps/s · env ≥ 50 decisions/s (the ≥ 300 training target is measured by the PPO smoke test). Prints the 10-worker number two ways (÷ slowest worker, busy workers); real training speed comes from the smoke test |
 | PPO smoke test | `uv run python scripts/ppo_smoke.py [--decisions 100000] [--workers 14] [--window 128] [--compact-obs] [--torch-threads 4] [--n-steps 512] [--skip-eval] [--label x]` | Needs `uv sync --extra rl --extra gis` + GPU. ~25 min training + ~2 min val eval. Checks masks, TensorBoard, checkpoint, val eval; NOT a result |
+| SIM-V2 acceptance | `uv run python scripts/acceptance.py [--window 192] [--workers 14] [--skip-ppo] [--skip-tests]` | One PASS/FAIL table: physics, difficulty (Phase 5 targets), speed, pipeline (`docs/audit/simv2/ACCEPTANCE.md`). ~8 min; commit first (the PPO run records the commit) |
 | Window edge reach | `uv run python scripts/diag_window.py [--windows 128 160 192 256]` | Share of val fires reaching the window border, per size (Phase 2) |
 | Env profile | `uv run python scripts/profile_env.py [--windows 128 192] [--scenarios 20]` | ms per decision per env part, one process |
 | Fire figures | `uv run python scripts/figure_phase1b.py [--window 128\|192] [--specs name=val_id ...] [--prefix p]` | 3 top-down fires with the current configs; title shows X and the config hash |

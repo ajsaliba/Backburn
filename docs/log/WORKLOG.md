@@ -217,3 +217,9 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
   1,017 / 69.0 / 264.9 / 379.5, W 192 1,052 / 41.8 / 143.8 / 195.1; 100k smoke 128/64: 130.7 dec/s, PPO = do-nothing.
 - 2026-10-22 · Claude · Work · Docs pass + `docs/audit/simv2/phase2.md`.
 - 2026-10-22 · Charbel · Decision · Phase 2 §5: aim 192/96, final pick after a Numba speed step (≥ 100 dec/s, else 128/64); Numba approved for that step only; D77 yes; web contract v1; D73 OK until Phase 6; C_escape until Phase 5; freeze Oct 29. Remaining Phase 2 tasks listed in STATUS (acceptance script, brief update, docs audit, push).
+- 2026-10-22 · Claude · Work · `scripts/acceptance.py` + `docs/audit/simv2/ACCEPTANCE.md` (team targets). Run 1 W 192
+  (`experiments/20261022-1627_acceptance_W192`, commit `f564896`): 9 PASS / 5 FAIL (direction 0.947, L/B 1.28, train/val
+  escape 63/40 %, 1 env 31.5, PPO 83.5). 0 masked, identical reload, 186 passed / 13 skipped / 3 xfail.
+- 2026-10-22 · Claude · Fix · "Every direction ≥ 0.95" was a rounded 0.947 since Phase 1 → docs corrected, §16 row.
+- 2026-10-22 · Claude · Work · SIMV2_BRIEF revised (Numba + window pick step, Phase 4 Python/one owner, Phase 5 escape band +
+  labels + C_escape calibration, freeze Oct 29); docs audit; §16 team rows ✅ (D72 mirrors, D73, D74 C_escape, D75 aim, D77).

@@ -38,7 +38,7 @@ The last **frozen** physics is **sim-v1** (`python-sim-v1.0.0` = marker tag `sim
 | Part | Where | Status | Doc |
 |---|---|---|---|
 | Contract v2 (Python; the TypeScript mirror of the frozen viewer stays v1) | `src/contract.py`, `web/src/contract.ts` | v2 2026-10-22 (v1 frozen 2026-10-13) | [§5 of PROJECT.md](PROJECT.md) |
-| Rothermel fire engine: moisture cycle, wind/slope ellipse, **16 spread directions**, spotting, crown proxy, wet/firebreak, wind walk | `src/fire/`, `src/env/scenario.py` | every compass ray ≥ 0.95 of its ellipse rate; within 8 % of Anderson (1982) | [how-fire-works](docs/how-fire-works.md) |
+| Rothermel fire engine: moisture cycle, wind/slope ellipse, **16 spread directions**, spotting, crown proxy, wet/firebreak, wind walk | `src/fire/`, `src/env/scenario.py` | every compass ray ≥ 0.947 of its ellipse rate; within 8 % of Anderson (1982) | [how-fire-works](docs/how-fire-works.md) |
 | Real tiles + 60-tile Lebanon bank, geographic hold-out (test: Damour–Mechref, Horsh Ehden · val: Bentael) | `src/mapprep/`, `scripts/build_tile_bank.py` | built; test/val sets frozen (`test-set-v1`) | [how-maps-work](docs/how-maps-work.md) |
 | Helicopter / engine-crew / drone scripts, bases + alarm, terrain-aware crew routing (Dijkstra) | `src/units/` | drones disabled in v1 | [how-units-work](docs/how-units-work.md) |
 | Gymnasium `WildfireEnv` (threat map, masks, reward, recorder, mock env) | `src/env/` | passes the Gymnasium checker | [how-env-works](docs/how-env-works.md) |
@@ -91,7 +91,8 @@ To use an older version, check out its tag, for example `git checkout python-sim
 ## Run
 ```
 uv run pytest                                                       # unit + §15 sanity + acceptance tests (C++ parity skipped, D59)
-uv run python scripts/benchmark.py                                  # fire ≥1,000 steps/s · env ≥50 dec/s · 10 workers ≥300 dec/s
+uv run python scripts/benchmark.py                                  # fire ≥1,000 steps/s · env ≥50 dec/s · process-pool env ceiling
+uv run python scripts/acceptance.py --window 192                    # SIM-V2 PASS/FAIL table (physics, difficulty, speed, pipeline; ~8 min)
 uv run python scripts/diag_fire_direction.py                        # fire lean, L/B vs Anderson, 16 direction rates, edge reach
 uv run python -m src.mapprep.build_tile --tile chouf_01             # rebuild a named tile from public data
 uv run python scripts/build_tile_bank.py --build                    # rebuild the 60-tile training bank
@@ -168,7 +169,8 @@ Nested `CLAUDE.md` files in `src/fire/`, `src/units/`, `src/env/` hold the rules
 ### `scripts/`: command-line tools
 | Script | What |
 |---|---|
-| `benchmark.py` · `ppo_throughput_check.py` | speed budgets (fire, env, 10 workers) · PPO throughput check |
+| `benchmark.py` · `ppo_smoke.py` · `ppo_throughput_check.py` | speed budgets (fire, env, process-pool ceiling) · PPO smoke test = training speed (≥ 300 target) · older PPO check |
+| `acceptance.py` · `diag_window.py` · `profile_env.py` | SIM-V2 PASS/FAIL table (`docs/audit/simv2/ACCEPTANCE.md`) · edge reach per window size · ms per env part |
 | `diag_fire_direction.py` · `ros_stats.py` · `realism_audit.py` | fire lean / L/B / direction rates / edge reach · ROS statistics · realism audit |
 | `build_tile_bank.py` · `make_scenario_set.py` · `make_sample_episode.py` | build the tile bank · write the frozen sets · record viewer episodes |
 | `check_contract_sync.py` · `ci_pr_checks.py` · `inspect_artifact.py` | Python ↔ TypeScript contract check · PR team-rule checks (CI) · safe summary of rasters/`.npz`/episodes |

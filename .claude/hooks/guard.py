@@ -6,7 +6,7 @@ Reads the hook JSON from stdin and answers with a JSON decision on stdout.
 2. Deny any edit of the frozen evaluation sets configs/test_set.yaml and configs/val_set.yaml
    (frozen 2026-10-14, git tag test-set-v1; PROJECT.md §7).
 3. Ask the human before editing the contract files (src/contract.py,
-   web/src/contract.ts) - contract v1 is frozen (PROJECT.md §5, §10, §16).
+   web/src/contract.ts) - contract v2 is frozen (PROJECT.md §5, §10, §16).
 Stdlib only.
 """
 
@@ -83,7 +83,7 @@ def main() -> None:
         if path in FROZEN_SETS and (ROOT / path).exists():
             decide("deny", FROZEN_MSG)
         if path in CONTRACT_FILES and (ROOT / path).exists():  # first creation is not a change
-            decide("ask", "Contract v1 is FROZEN. Editing it needs: both sides (contract.py + contract.ts), "
+            decide("ask", "Contract v2 is FROZEN (web contract.ts stays at v1). Editing it needs: contract.py, "
                           "CONTRACT_VERSION + 1, and a PROJECT.md §16 decision-log row. See /contract-change.")
 
     if tool == "Bash":

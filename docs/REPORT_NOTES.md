@@ -57,7 +57,7 @@
 | Determinism | same seed → byte-identical episode | tests |
 | Fire direction end to end (wind from W → spreads E) | lean 89.9° (data) / 90.4° (screen) vs 90°; slope NE 44.7° vs 45°; 95 % of 60 val fires within ±60° of the predicted direction | `docs/audit/2026-10-16-realism.md` A1 |
 | Wind vs slope on real terrain (chouf_01 · seed 3 · do-nothing, light 2.9 m/s wind up a 23° slope) | φw 2.5 / φs 4.8 at the ignition → Rothermel vector sum **11°**; measured lean **13–18°** at 30/60/360 min (wind blew to 334°, upslope 29°); Python re-run and the C++ core identical (0 cells); all 16 directions burned by 360 min | `docs/audit/simv2/phase0.md`, figure `docs/audit/simv2/phase0_chouf_01_r10c24k1_do_nothing_s3.png` (2026-10-18, i7-13650HX) |
-| Every direction spreads at its Rothermel rate (16 neighbours, SIM-V2 S2) | all 16 compass rays ≥ 0.95 of the ellipse rate (8 neighbours: 0.59–0.83 off-axis) | `scripts/diag_fire_direction.py`, `experiments/20261018-1948_diag_fire_direction_after`, test `test_every_direction_spreads_at_its_ellipse_rate` |
+| Every direction spreads at its Rothermel rate (16 neighbours, SIM-V2 S2) | all 16 compass rays ≥ 0.947 of the ellipse rate (FM4 10 m/s slowest) (8 neighbours: 0.59–0.83 off-axis) | `scripts/diag_fire_direction.py`, `experiments/20261018-1948_diag_fire_direction_after`, test `test_every_direction_spreads_at_its_ellipse_rate` |
 | Fire shape vs Anderson (1983) L/B | measured/Anderson FM1 2/5/10 m/s 1.03/1.02/1.71, FM4 1.02/1.28/2.63 (8 neighbours: 1.03/1.21/2.85, 1.02/2.02/2.63) | same; L/B > 4 = known limit (xfail tests) |
 | C++ port = Python for **sim-v1** (Unreal `WildfireCore`) | 0 differing cells over 15 whole episodes (random draws off); re-checked 2026-10-18 on the Phase 0 run | `tests/test_ue_core.py` (13; skipped since the core was frozen, D59) |
 
@@ -68,6 +68,7 @@ Now (16 directions, 2026-10-22): fire 1,044 · env 73.6 · 10-worker pool 279 (�
 73.5 decisions/s incl. learning** (RTX 4050; 2 M decisions ≈ 7.6 h; `docs/audit/simv2/phaseS.md`).
 Phase 2 (contract v2, escape on): W 128 / obs 64: env 69.0 · **PPO training 136.3 decisions/s** (2 M ≈ 4.1 h; compact
 observations, 4 learner threads, 14 workers, n_steps 512) · W 192 / obs 96: env 41.8 · PPO 74.9 (`phase2.md`).
+Acceptance run 1 (W 192, same settings, 2026-10-22 16:27): env 31.5 · PPO 83.5 (laptop runs drift 15–25 %; quote ranges).
 
 ## 5. Methods · ⬜
 - 5.1 Abstract sector MDP + value iteration (exact optimum on the abstraction) · ⬜
@@ -92,6 +93,7 @@ observations, 4 learner threads, 14 workers, n_steps 512) · W 192 / obs 96: env
 | Difficulty profile (val, do-nothing → nearest) | fires out 0 % → 42 %; 43 % / 37 % reach the window edge in 6 h; decisions change the outcome in ~65 % of scenarios | realism report A3 |
 | Baselines with the escape rule (val, W 128) | escape 53 / 52 / 47 % (do-nothing / random / nearest); nearest − do-nothing: escape −7 pts [−17, +2], value lost −512 [−1,211, −78]; W 192: 40 / 40 / 33 % | `experiments/20261022-1327_eval_val_cells{128,192}`, `phase2.md` |
 | Edge reach by window (val do-nothing / nearest, 6 h, before the escape rule) | 128: 53/42 % · 160: 42/40 % · 192: 40/33 % · 256: 35/32 % | `experiments/20261022-1115_diag_window_phase2_sweep` |
+| SIM-V2 acceptance table, run 1 (W 192) | 9 PASS / 5 FAIL. PASS: lean 10.9°, caps 120, smoulder 111 min, escape do-nothing 40 % / nearest 33 %, nearest beats do-nothing on 73 % of fires (44/60), 0 masked actions, identical reload, 0 failed tests. FAIL: every direction 0.947 (target 0.95), L/B 1.28 at FM4 5 m/s, training fires escape 63 % vs val 40 % (val on training tiles 65 %, Bentael 28 %), 1 env 31.5, PPO 83.5 | `docs/audit/simv2/ACCEPTANCE.md`, `experiments/20261022-1627_acceptance_W192` |
 | RL vs baselines | ⬜ (100k smoke run = do-nothing, as expected) | |
 - Figures to make: ⬜ learning curves · ⬜ bar chart with CIs per method · ⬜ per-region results · ⬜ example replay frames (viewer screenshots) · ⬜ VI vs Q-learning convergence.
 
@@ -102,7 +104,7 @@ observations, 4 learner threads, 14 workers, n_steps 512) · W 192 / obs 96: env
 
 ## 9. Limitations (state them honestly) · ✅
 - L1 crown fire is a proxy, not a physical crown model.
-- L2 grid anisotropy: with 16 directions a no-wind fire is a 16-gon (area 0.972 of the circle) and every direction spreads at ≥ 0.95 of its ellipse rate (8 neighbours in sim-v1: octagon, 0.90, up to 7.6 % slow at 22.5°); ROS is taken at the target cell.
+- L2 grid anisotropy: with 16 directions a no-wind fire is a 16-gon (area 0.972 of the circle) and every direction spreads at ≥ 0.947 of its ellipse rate (slowest: FM4 at 10 m/s; earlier reports rounded this to 0.95) (8 neighbours in sim-v1: octagon, 0.90, up to 7.6 % slow at 22.5°); ROS is taken at the target cell.
 - L3 very elongated fires: L/B above ~4 stays too narrow (FM1 10 m/s 1.71×, FM4 10 m/s 2.63× vs Anderson); accepted as a stated limitation (D68).
 - L5 smoulder rule (D67): a cell burns at most its flaming time + 120 min; consequence: backing fire in dry timber against ≥ 2 m/s wind and calm village-to-village creep are abandoned, where a real fire could creep on for hours. Accepted by the team 2026-10-22: these fronts move metres per hour, and the rule removes 6-hour "flame rings" around villages (cells burning at 6 h 577 → 217). Measured, tested.
 - No Lebanese fuel-behaviour map: fuels are mapped from land cover.
@@ -139,8 +141,9 @@ observations, 4 learner threads, 14 workers, n_steps 512) · W 192 / obs 96: env
 | "Refilling" shown while refuelling | realism audit A4 | contract v2 status (planned) | status names are part of the observation |
 | Unreal scene washed to white | first UE build | manual exposure + linear vertex colours | rendering defaults are not physics |
 | A bigger window could not stop fires reaching the edge | edge-reach sweep 128–256 cells (Phase 2) | define the task as initial attack: border = escape (terminated + penalty) | measure the rule before trusting it; a 20 % target was not reachable |
+| "Every direction ≥ 0.95" was really 0.947 | the acceptance script compared the raw number with the target | docs corrected, the row stays FAIL until fixed or accepted | round only when printing, compare raw numbers |
 | A tile came out flat at 0 m | rebuilt tile compared with the old one | builder now refuses a failed DEM download | silent fallbacks ("no data = sea") hide failures |
-| Training at 192² was half the speed | interleaved 20k PPO runs at both sizes | stayed at 128² (pooled to 64²) by a speed rule | decide by a rule written before the measurement |
+| Training at 192² was half the speed | interleaved 20k PPO runs at both sizes | a speed rule written beforehand (192 only if ≥ 100 decisions/s); the team aims for 192 and decides after a Numba speed step | decide by a rule written before the measurement |
 | Benchmarks promised 282–342 dec/s, PPO trained at 73.5 | PPO smoke test + timing breakdown | (open: PPO-side speed work, phaseS.md §5) | measure the loop you will actually run: lock-step workers, pipes, forward pass and update all cost time |
 
 ## 11. Tools & process (short paragraph) · ✅
@@ -163,14 +166,14 @@ Unreal Engine 5.8 used as a 3D window only: Python is the only simulator (decisi
 |---|---|
 | Why model-free RL if you have a simulator? | The simulator is a sampler, not a written P(s′\|s,a). Its state space is astronomically large. DP is only possible on the abstract MDP, which we also solve. |
 | Why truncation, not termination, at 6 h? | The fire keeps burning after the cutoff. Truncation lets PPO bootstrap the future loss; termination would teach it that unfinished fires are free. |
-| How do you know the fire model is right? | Rothermel vs Anderson 1982 (≤ 8 %), emergent front speed within ±1 %, 16-gon area test, every one of 16 directions ≥ 0.95 of its ellipse rate, fire shape vs Anderson (1983) L/B, sanity tests, deterministic replays. |
+| How do you know the fire model is right? | Rothermel vs Anderson 1982 (≤ 8 %), emergent front speed within ±1 %, 16-gon area test, every one of 16 directions ≥ 0.947 of its ellipse rate, fire shape vs Anderson (1983) L/B, sanity tests, deterministic replays. |
 | Why not Unreal physics? | Unreal has no wildfire-spread model. We keep the validated Python engine as the **only** simulator (decision 2026-10-18): Unreal only draws Python episodes (replayed files, or frames streamed live over a TCP bridge). A C++ copy proven identical for sim-v1 exists but is frozen: porting every change twice was not worth it for a viewer. |
 | Why did the fire go right of the wind arrow? | Because the slope beat the wind. In that run the wind was light (2.9 m/s, blowing to 334°) and the ignition sat on a 23° slope rising to 29°. Rothermel adds the wind factor (φw = 2.5) and the slope factor (φs = 4.8) as vectors: the sum points to 11°, and the fire leaned 13–18°, i.e. uphill and to the right of the arrow. Same run in a second implementation: identical. With a strong wind (φw ≈ 14) our fires lean within ~5° of downwind. Figure: `docs/audit/simv2/phase0_*.png`. |
 | Why is the fire so narrow in strong wind? | It was (8 neighbours: ≈ 3× too narrow). With 16 directions shapes match Anderson within ±25 % up to L/B ≈ 3; only very elongated fires (L/B > 4, e.g. grass at 10 m/s) stay too narrow, because the grid can't spread closer than 26.6° to the head. Measured, tested (strict xfail) and stated as a limitation (D68). |
 | Is the agent just memorizing maps? | Train / validation / test are different regions, ≥ 3 km apart, plus per-episode map variation. |
 | Why is training so slow if the env passes its speed budget? | A single env does 74 decisions/s and a pool of 10 does 279–342, but PPO with 10 `SubprocVecEnv` workers does 73.5: the workers step in lock-step (each step waits for the biggest fire), 10 observations of 917 KB cross process pipes every step, and the policy forward pass and the update don't overlap with stepping. Measured: per 2,560 decisions 17 s env, 11 s forward, 9 s update (phaseS.md §2.3). |
 | Why does the episode end when the fire reaches the edge? | The task is initial attack. Cells outside the window are not simulated, so without a rule those losses would be free and the agent could learn to push fires out. Reaching the border = escape: the episode ends (terminated) with a penalty standing for the losses that follow. Escape rate is a main metric. |
-| Why a 3.84 km window and not bigger? | Measured: 192 cells cut the escape rate from 53 % to 40 % but halved training speed (136 → 75 decisions/s); even 256 cells left 35 % escaping. We fixed a rule beforehand (192 only if ≥ 100 decisions/s) and followed it. |
+| Why a 3.84 km window and not bigger? | Measured: 192 cells cut the escape rate from 53 % to 40 % but halved training speed (136 → 75 decisions/s); even 256 cells left 35 % escaping. We fixed a rule beforehand (192 only if ≥ 100 decisions/s). 192 aims at the bigger area; the final pick follows a Numba speed step (state the outcome here). |
 | Why does the agent see 64 × 64 if the fire runs on 128 × 128? | 2 × 2 pooling (60 m pixels) halves the network input; burning cells are max-pooled so a single burning cell stays visible; the units still act on the full 30 m grid. |
 | What if RL doesn't beat the rules? | We report it honestly with CIs. Strong rules are a real benchmark (the firebreak literature shows ~1.6 % gains). |
 

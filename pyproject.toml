@@ -28,6 +28,9 @@ dev = ["pytest>=8.0", "ruff>=0.6"]
 
 [tool.uv]
 package = false
+# Security floors for packages we only get through other packages (they are not installed because of this line).
+# certifi < 2026.10.19 trusts emSign roots whose intermediate keys leaked (Dependabot alert #20, via rasterio).
+constraint-dependencies = ["certifi>=2026.10.19"]
 
 # CUDA build of PyTorch for the RTX 4050 laptops (team decision Q3, 2026-10-14).
 # uv's official "Using uv with PyTorch" pattern: an explicit index that only torch may use.

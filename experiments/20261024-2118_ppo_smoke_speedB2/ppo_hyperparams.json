@@ -1,0 +1,28 @@
+{
+ "n_steps": 512,
+ "batch_size": 512,
+ "n_epochs": 4,
+ "learning_rate": 0.0003,
+ "gamma": 0.99,
+ "gae_lambda": 0.95,
+ "ent_coef": 0.01,
+ "clip_range": 0.2,
+ "policy_kwargs": {
+  "features_extractor_class": "GridVecExtractor",
+  "net_arch": {
+   "pi": [
+    256
+   ],
+   "vf": [
+    256
+   ]
+  },
+  "normalize_images": false
+ },
+ "window": 192,
+ "compact_obs": true,
+ "torch_threads": 4,
+ "workers": 14,
+ "threat_pool": 1,
+ "numba": true
+}

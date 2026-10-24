@@ -35,6 +35,11 @@ from tests.fire_helpers import make_fire  # noqa: E402
 
 def bench_fire(minutes: int = 300) -> float:
     """Physics steps per second with a growing fire (worst case: big bounding box)."""
+    warm, _ = make_fire(size=32, fuel_key="FM4", moisture_class=2, wind_mps=6.0, seed=0)
+    warm.ignite(np.arange(10, 20), np.full(10, 5))
+    warm.step(
+        1.0
+    )  # loads the optional compiled kernels (D86, ~0.4 s once per process) before the clock starts
     grid, _ = make_fire(size=128, fuel_key="FM4", moisture_class=2, wind_mps=6.0, seed=0)
     grid.ignite(np.arange(40, 88), np.full(48, 10))
     start = time.perf_counter()
@@ -43,7 +48,9 @@ def bench_fire(minutes: int = 300) -> float:
     return minutes / (time.perf_counter() - start)
 
 
-def run_scenarios(indices: list[int], window: int | None = None, threat_pool: int | None = None) -> tuple[int, float]:
+def run_scenarios(
+    indices: list[int], window: int | None = None, threat_pool: int | None = None
+) -> tuple[int, float]:
     """Play nearest-flames on the given validation scenarios (on a `window`-cell window, default: configs);
     return (decisions, seconds of play)."""
     from src.baselines.simple import nearest_flames
@@ -81,14 +88,16 @@ def run_scenarios(indices: list[int], window: int | None = None, threat_pool: in
     return decisions, time.perf_counter() - start
 
 
-def bench_parallel(workers: int, scenarios: int, window: int | None = None) -> tuple[float, float]:
+def bench_parallel(
+    workers: int, scenarios: int, window: int | None = None, threat_pool: int | None = None
+) -> tuple[float, float]:
     """Aggregate decisions/s of `workers` processes sharing `scenarios` validation scenarios.
 
     Returns (slowest-worker rate, busy-worker rate); see the module docstring for why there are two.
     """
     chunks = [list(range(w, scenarios, workers)) for w in range(workers)]
     with Pool(workers) as pool:
-        results = pool.map(partial(run_scenarios, window=window), chunks)
+        results = pool.map(partial(run_scenarios, window=window, threat_pool=threat_pool), chunks)
     slowest = sum(d for d, _ in results) / max(t for _, t in results)
     busy = sum(d / t for d, t in results)
     return slowest, busy
@@ -101,14 +110,17 @@ def main() -> None:
     parser.add_argument(
         "--window", type=int, default=None, help="window cells (default: configs; 128 or 192)"
     )
+    parser.add_argument(
+        "--threat-pool", type=int, default=None, help="threat map grid: 1 = 30 m, 2 = 60 m (D88)"
+    )
     args = parser.parse_args()
     fire_rate = bench_fire()
     print(f"fire-only : {fire_rate:8.0f} physics steps/s (target >= 1000)")
-    decisions, seconds = run_scenarios(list(range(args.scenarios)), args.window)
+    decisions, seconds = run_scenarios(list(range(args.scenarios)), args.window, args.threat_pool)
     print(f"full env  : {decisions / seconds:8.1f} decisions/s over {decisions} decisions (target >= 50)")
     single_threaded_workers()  # 1 BLAS thread per worker, or 10 workers exhaust RAM on Windows
     if args.workers > 1:
-        slowest, busy = bench_parallel(args.workers, args.scenarios, args.window)
+        slowest, busy = bench_parallel(args.workers, args.scenarios, args.window, args.threat_pool)
         print(f"parallel  : {slowest:8.1f} decisions/s aggregate with {args.workers} workers, slowest-worker")
         print(
             f"parallel  : {busy:8.1f} decisions/s aggregate with {args.workers} workers, busy-worker (env ceiling;"

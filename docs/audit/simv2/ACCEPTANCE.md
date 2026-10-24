@@ -1,12 +1,13 @@
 # SIM-V2 acceptance: one PASS / FAIL table
 
-**Targets:** team, 2026-10-22 (Charbel). **Script:** `scripts/acceptance.py` (measures only, re-uses the phase diagnostics).
+**Targets:** team, 2026-10-22 (Charbel); interpretations accepted, physics exceptions and the speed budget at 192 set on
+2026-10-24. **Script:** `scripts/acceptance.py` (measures only, re-uses the phase diagnostics).
 **When each group must pass:** physics + pipeline: always (every PR that touches them) · speed: at the window pick (the
 "Numba + window pick" step, SIMV2_BRIEF) · difficulty: end of Phase 5 (they are the Phase 5 targets) · **all rows: the sim-v2
-freeze (Phase 6, Oct 29)**.
+freeze (Phase 6, Oct 31 – Nov 1)**, as PASS or ACCEPTED EXCEPTION.
 
 ```
-uv sync --extra rl --extra gis
+uv sync --extra rl --extra gis --extra speed
 uv run python scripts/acceptance.py --window 192      # ~8 min on the i7-13650HX; --skip-ppo / --skip-tests for quick reruns
 ```
 Output: `experiments/<stamp>_acceptance_W<W>/results.json` (every episode, the PPO report) + the printed table. Commit
@@ -25,15 +26,20 @@ first: the PPO run records the commit hash and any uncommitted change outside `e
 | difficulty | Nearest escape | **15–35 %** | same fires, nearest-flames |
 | difficulty | Nearest beats do-nothing | **≥ 70 %** of fires, paired | same fire + seed; "beats" = higher episode return (value lost + escape + crews + flight, i.e. the reward); ties count as not better |
 | difficulty | Train mix ≈ val | do-nothing escape, **\|train − val\| ≤ 10 pts** | 60 training scenarios from the sampler (seeds 50,000–50,059) vs the 60 validation fires |
-| speed | PPO training | **≥ 100 dec/s** incl. learning, chosen window | `ppo_smoke.py`, 20k decisions, D77 defaults (`--compact-obs --torch-threads 4 --workers 14 --n-steps 512`) |
-| speed | 1 env | **≥ 50 dec/s**, one process | `benchmark.run_scenarios`: nearest-flames on the 60 validation fires, resets included |
+| speed | PPO training | **≥ 75 dec/s at W 192** (other windows ≥ 100) incl. learning | `ppo_smoke.py`, 20k decisions, D77 defaults (`--compact-obs --torch-threads 4 --workers 14 --n-steps 512`) |
+| speed | 1 env | **≥ 30 dec/s at W 192** (other windows ≥ 50), one process | `benchmark.run_scenarios`: nearest-flames on the 60 validation fires, resets included |
 | pipeline | Masked actions | **0** | the same PPO run: counted per step **before** the env's fallback could hide a bad action |
 | pipeline | Reload identical | identical | the same PPO run: checkpoint save → load → identical weights + identical deterministic actions on 5 fresh steps |
 | pipeline | Tests | **0 failed** | the full pytest suite |
 
-**Our interpretations (🟡 proposed, PROJECT.md §16):** lean checked at 60 min (as in Phase 1) · smoulder on do-nothing only ·
+**Our interpretations (✅ team 2026-10-24, PROJECT.md §16 D78):** lean checked at 60 min (as in Phase 1) · smoulder on do-nothing only ·
 "beats" = higher episode return, ties not counted · train ≈ val means the do-nothing escape rate within 10 points, on 60
 sampled training fires · "reload identical" = the PPO checkpoint (Phase S check), not an episode file.
+
+**ACCEPTED EXCEPTION (team 2026-10-24):** every direction **0.947** and L/B **1.28** (FM4 5 m/s) are grid limits the team
+accepted. The script prints ACCEPTED EXCEPTION while a row is no worse than that value and FAIL if it gets worse.
+**Speed budget at 192 (team 2026-10-24, D89):** training time is accepted (overnight runs on several machines), so the
+earlier rule "PPO ≥ 100 dec/s, else window 128" is replaced by PPO ≥ 75 and 1 env ≥ 30 at W 192.
 
 ## 2. Run 1: 2026-10-22 16:27, window 192 (obs 96²), commit `f564896` (clean)
 Machine: i7-13650HX + RTX 4050 Laptop, Windows 11, on AC. 7.6 min. `experiments/20261022-1627_acceptance_W192`,
@@ -71,3 +77,37 @@ PPO run `experiments/20261022-1630_ppo_smoke_accept_W192`. Rows: `acceptance_run
   1 env 31.5 (Phase 2: 41.8). Below both targets at 192 without Numba. This is the job of the Numba + window-pick step.
 - For reference at **W 128** (Phase 2, not re-run here): PPO 136.3 · 1 env 69.0 · do-nothing / nearest escape 53 / 47 %
   (nearest outside 15–35 %).
+
+## 3. Run 2 (verification, 2026-10-24 19:05, W 128, main `4f09f20`)
+9 PASS / 5 FAIL: physics as run 1 (0.947, 1.28 FAIL); difficulty at 128 FAILS where 192 passes: nearest escape **47 %**,
+nearest beats do-nothing **62 %**, train/val 73 / 53 %; speed passes at 128 (1 env 71.4, PPO 130.8); 190 tests passed.
+`experiments/20261024-1905_acceptance_W128`. So neither window passed every row; the team picked 192 and set its speed budget.
+
+## 4. Run 3 (after the speed step, 2026-10-24 21:27, W 192, commit `1c0d515`, clean)
+i7-13650HX + RTX 4050, AC power, Windows "Best performance"; Numba on, threat map on the pooled grid (D86, D88); 6.5 min.
+
+| Group | Check | Target | Measured | Verdict |
+|---|---|---|---|---|
+| physics | Every direction | ≥ 0.95 | 0.947 | **ACCEPTED EXCEPTION** |
+| physics | Phase 0 lean | ±15° | 10.9° | PASS |
+| physics | L/B | 1 ± 0.25 | 1.28 | **ACCEPTED EXCEPTION** |
+| physics | Caps | ≤ 120 m/min | 120.0 | PASS |
+| physics | Smoulder | ≤ 120 min | 111.4 | PASS |
+| difficulty | Do-nothing escape | 35–55 % | 40 % | PASS |
+| difficulty | Nearest escape | 15–35 % | 33 % | PASS |
+| difficulty | Nearest beats do-nothing | ≥ 70 % | 77 % | PASS |
+| difficulty | Train mix ≈ val | \|Δ\| ≤ 10 pts | 63 % vs 40 % | **FAIL** |
+| speed | 1 env | ≥ 30 dec/s | **59.9** | PASS |
+| speed | PPO training | ≥ 75 dec/s | **93.3** (2 M ≈ 6.0 h) | PASS |
+| pipeline | Masked actions | 0 | 0 | PASS |
+| pipeline | Reload identical | identical | identical | PASS |
+| pipeline | Tests | 0 failed | 197 passed, 13 skipped, 4 xfailed | PASS |
+
+**11 PASS · 2 ACCEPTED EXCEPTION · 1 FAIL.** `experiments/20261024-2127_acceptance_W192`. An earlier run the same evening
+(`20261024-2033`, commit `d36bbdd`, first version of the pooled threat map) gave the same verdicts with 1 env 52.9, PPO 88.5.
+Nearest beats do-nothing rose 73 → 77 % between run 1 and run 3: the pooled threat map changes which assets the helicopters
+protect (D88).
+
+**Still open:** train mix ≈ val (Phase 5: the held-out Bentael tile is easier than the training tiles) and, behind it, the
+256² training tiles: with a 192 window every training fire starts in the central 65 × 65 cells of its tile (D89 (b)).
+Rebuilding the bank at 384² is likely needed before this row can pass.

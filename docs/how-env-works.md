@@ -133,6 +133,15 @@ cached (`_grid_graph`); each call refills only the weights, direction by directi
 262,000 edges, 2026-10-18; gathering edge by edge took 1.6–7 ms). Helicopter targeting and the commander both
 use it. In v2 it is computed from the belief, not the true state.
 
+**On the pooled grid (D88, 2026-10-24, `scenario.threat.pool: 2`, default).** The agent sees the threat at 60 m anyway, so
+it is computed on 2 × 2 blocks: a block burns if one of its cells burns; it can receive fire if one is UNBURNED or WET;
+its wet delay is the smallest wet time left among those (0 if one is dry); its ROS per direction is the mean over its
+cells with ROS > 0 (cached until the wind walk replaces the ROS field); edges are 60, 84.9 or 134.2 m. The 60 m map is
+repeated back to 30 m for the helicopter script. Worked example: uniform fuel at 2 m/min, fire on the left edge → the
+block 10 blocks away is reached after 10 × 60 / 2 = 300 min (the 30 m map gives 285–300 min for its 4 cells). Measured
+on 60 val fires: mean difference 0.09 vs the old max-pooled 30 m map, same escape verdict on every fire, 5.7 → 2.9 ms
+per call (`scripts/compare_threat.py`). `pool: 1` restores the Phase 2 map.
+
 ## 5. Masks — `WildfireEnv.action_masks()`
 Flat boolean vector of length `sum(nvec)` = 6 × 64 + (3+3+4+4+3+3) = **404**, the format sb3-contrib expects.
 Sectors are always allowed. Modes: helicopter at night → HOLD only · injured crew → RETREAT only · drones while
@@ -214,6 +223,11 @@ or in the Unreal game (`transport="tcp"`). C++ core speed 130–384 decisions/s 
 per decision 14.2 ms (W 128) / 24.5 ms (W 192): crews 3.4 / 5.8 (routing 2.0 / 4.4), threat map 3.0 / 6.2, fire step
 3.0 / 3.3, ROS rebuild 2.1 / 4.4, observation 1.1 / 2.3 (`scripts/profile_env.py`). PPO training (compact obs, 4 learner
 threads, 14 workers, n_steps 512): **136 dec/s at W 128 / obs 64**, 75 at W 192 / obs 96 — env-bound.
+
+**Speed step (W 192, 2026-10-24, 3 alternating runs each, i7-13650HX + RTX 4050, AC, "Best performance"):** optional Numba
+for the fire front and the truck route (D86): 1 env 41.2 → 53.1 dec/s; + threat map on the pooled grid (D88): final
+acceptance run 59.9. PPO training: 74.6 → 75.7 with Numba (within noise) → 92.3 with the pooled threat map; final 93.3
+(2 M ≈ 6.0 h). At obs 96 the learner (CNN forward + PPO update), not the env, now sets the training speed.
 
 ## Assumptions
 All flagged numbers, sources and confidence: [`knowledge/assumptions.md`](knowledge/assumptions.md)

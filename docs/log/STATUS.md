@@ -1,11 +1,14 @@
 # STATUS — where we are (read this first after a context compaction)
 
-**Updated:** 2026-10-22 evening (PLAN UNTIL TRAINING, approved 2026-10-21; **env frozen Oct 29** (team 2026-10-22), then training)
-**Branches:** `fix/simv2-physics-close` (Phase 1b + S, pushed, PR by Charbel) → **`feat/simv2-phase2`** (from it, pushed 2026-10-22 at the end of Phase 2; PR on top of
-`fix/simv2-physics-close`). Phase 0 (#10) and Phase 1 (#11) are merged into main. **Tags:** `test-set-v1`, `sim-v1`, + D65 tags.
-**Plan order:** 1b ✅ → S ✅ → **2 ✅ (`docs/audit/simv2/phase2.md` + `ACCEPTANCE.md`)** → **Numba + window pick (next, needs OK)**
-→ 4 fleet/statuses (adds to contract v2) → 5 calibration → (3, 4b if time) → 6 freeze (**Oct 29**) → 7 Unreal later.
-**Tests:** 202 = 186 passed · 13 skipped (C++ parity, D59) · 3 xfail (L/B > 4) · ruff clean. **Contract v2.**
+**Updated:** 2026-10-24 evening (PLAN UNTIL TRAINING; **window 192**, **env frozen Oct 31 – Nov 1** (team 2026-10-24), then training)
+**Branches:** Phases 0, 1 (#10, #11), 1b + S (#18 into `fix/simv2-physics-close`) and 2 (#19 into main, merge commits by
+Antonios, 2026-10-22) are on **main**; also Antonios' #20–#27 (D79–D85: CI split, Tailwind 4 build fix, security CI,
+bot titles, project site `site/`, certifi). Old local branches deleted. **Current: `feat/simv2-speed`** (from main
+`4f09f20`, local, NOT pushed). **Tags:** `test-set-v1`, `sim-v1`, + D65 tags (`python-sim-v2.0.0-alpha.2` notes written, tag not created).
+**Plan order:** 1b ✅ → S ✅ → 2 ✅ → **Numba + window pick ✅ (192, branch `feat/simv2-speed`)** → 4 fleet/statuses (adds to
+contract v2; next, needs OK) → 5 calibration → (3, 4b only if time) → 6 freeze (**Oct 31 – Nov 1**) → 7 Unreal later.
+**Tests:** 214 = 197 passed · 13 skipped (C++ parity, D59) · 4 strict xfail (3 × L/B > 4, test set at W 192) · ruff clean.
+**Contract v2**, W 192 (`config_hash 3723aa4705e9` on the branch; main `adeb891a7c70` at W 128).
 
 ## SIMV2_BRIEF / plan until training
 - [x] Phase 0, Phase 1 (merged), Phase 1b, Phase S (`docs/audit/simv2/phase0/1/1b/S.md`); sync report committed.
@@ -28,8 +31,22 @@
   SIMV2_BRIEF revised (Numba + window pick; Phase 4 Python, one owner; Phase 5 escape band k = 1/3/5, labels, C_escape;
   freeze Oct 29). Docs audit (list in the PR description). §16: team rows ✅, D78 acceptance, 0.947 correction.
   Pushed `feat/simv2-phase2`; Charbel opens the PR (on top of `fix/simv2-physics-close`).
-- [ ] **NEXT (tomorrow, needs a separate OK):** Numba + window pick → Phase 4 → 5 → 6 (freeze Oct 29). `sim_version` stays 1 until
-  Phase 6. Frozen v1 sets keep 5 border-adjacent second fires until Phase 6.
+- [x] **2026-10-24 verification:** origin/main `4f09f20` has all our work + Antonios' CI/site PRs; no Phase 4, baselines 4–5
+  or MDP anywhere; D59 intact. Acceptance at W 128 on main: 9 PASS / 5 FAIL (speed passes, difficulty fails).
+- [x] **Team decisions 2026-10-24:** window 192/96, 6 h; §15 budget at 192 = PPO ≥ 75, 1 env ≥ 30 (training time accepted);
+  D78 accepted; 0.947 and L/B 1.28 = accepted grid-limit exceptions; D79–D85 accepted (D80 = build fix, web contract v1);
+  freeze Oct 31 – Nov 1; Phases 3, 4b only if time. Logged in PROJECT.md §16.
+- [x] **Speed step (`feat/simv2-speed`, 2026-10-24):** window 192 default (D89); optional Numba for the fire front + truck route
+  (D86, extra `speed`, identical on 5 long val fires: `scripts/check_accel.py`); fixed tie rule for equal routes (D87, changed
+  0/341 routes); threat map on the pooled grid (D88, measured alone: `scripts/compare_threat.py`). 3 alternating runs each:
+  1 env 41.2 → 53.1 (Numba); PPO 74.6 → 75.7 (Numba, noise) → 92.3 (+ pooled threat). **Acceptance run 3 (W 192, `1c0d515`):
+  11 PASS · 2 ACCEPTED EXCEPTION · 1 FAIL** (train vs val escape 63 / 40 %); 1 env 59.9, PPO 93.3.
+- [ ] **Open before the freeze (team):** (a) frozen test tiles 256² → 54/60 test fires cannot replay at W 192 (strict xfail);
+  (b) training bank tiles 256² → every training fire starts in the central 65 × 65 cells; both need the 384² rebuild
+  (Phase 2 §5 item 5; needs data downloads + hold-out re-screening → ask first). Push `feat/simv2-speed` (needs OK). Tag
+  `python-sim-v2.0.0-alpha.2` on `146bb02` (needs OK). Site `site/shared/content.ts` says W2 "done" (baselines 4–5 / MDP not
+  started) and W3 from Oct 26 (Antonios' area, not edited).
+- [ ] **NEXT (needs a separate OK):** Phase 4 → 5 → 6 (freeze Oct 31 – Nov 1). `sim_version` stays 1 until Phase 6.
 - Traps: benchmarks need AC power and interleaved runs (back-to-back drift 15–25 %); separate worktree + venv per version;
   `git_commit()` "+dirty" counts every tracked/untracked change outside experiments/ → don't edit files during runs;
   float32 rollouts ≥ 14 × 512 at 96² run out of memory (use --compact-obs); `uv sync --extra rl --extra gis` together;

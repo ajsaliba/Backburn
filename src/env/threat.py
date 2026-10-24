@@ -12,8 +12,10 @@ edge also needs fuel in the two cells it passes between (UNBURNED or BURNING), e
 
 On the pooled grid (`scenario.threat.pool` = 2, D88, 2026-10-24): the agent only sees the threat at 60 m (the
 observation max-pools it 2 × 2), so it is computed directly on 2 × 2 blocks — 4× fewer cells for Dijkstra. A block is
-BURNING if any of its cells burns, can receive fire if any cell is UNBURNED or WET, has the mean ROS of those cells
-(per direction) and the smallest wet time left among them (0 if one is dry), and its neighbours are 60 m away.
+BURNING if any of its cells burns, can receive fire if any cell is UNBURNED or WET, has the smallest wet time left
+among those (0 if one is dry), and its neighbours are 60 m away. Its ROS per direction is the mean over the block's cells
+that spread in that direction at all (ROS > 0, so water/rock cells do not dilute it); it depends only on the ROS field,
+so it is computed once per field (the field changes with the wind walk every 15 min) instead of at every decision.
 The 60 m map is repeated back to 30 m for the helicopter script (most-threatened asset = value × threat).
 """
 
@@ -27,6 +29,7 @@ from src.contract import CELL_SIZE_M, CellState
 from src.fire.terrain import neighbourhood
 
 _GRAPHS: dict[tuple, tuple] = {}  # (h, w, n_dirs, cell_m) → cached graph structure (see _grid_graph)
+_POOLED_ROS: list = [None, None]  # [ROS field object, its pooled version]: recomputed only when the field is replaced
 
 
 def _shift(sl: tuple[slice, slice], dr: int, dc: int) -> tuple[slice, slice]:
@@ -109,13 +112,22 @@ def pooled_inputs(
     out[any_block(state == CellState.WET)] = CellState.WET
     out[any_block(state == CellState.UNBURNED)] = CellState.UNBURNED
     out[any_block(state == CellState.BURNING)] = CellState.BURNING
-    receive = (state == CellState.UNBURNED) | (state == CellState.WET)
-    count = receive.reshape(blk).sum(axis=(1, 3))
-    ros_sum = np.where(receive[None], ros, 0.0).reshape(ros.shape[0], *blk).sum(axis=(2, 4))
-    ros_mean = (ros_sum / np.maximum(count, 1)).astype(np.float32)
     wet = np.where(state == CellState.WET, wet_left, np.inf).reshape(blk).min(axis=(1, 3))
     wet = np.where(out == CellState.WET, wet, 0.0).astype(np.float32)  # a dry cell in the block: no wait
-    return out, ros_mean, wet
+    return out, pooled_ros(ros, pool), wet
+
+
+def pooled_ros(ros: np.ndarray, pool: int) -> np.ndarray:
+    """Per direction, the mean ROS of each block's cells with ROS > 0 (cached while the field object is the same:
+    FireGrid.set_conditions always installs a new array, and nothing changes one in place)."""
+    if _POOLED_ROS[0] is not ros:
+        # One strided slice per position in the block (ros[:, i::pool, j::pool]): several times faster than a reshaped
+        # sum over the 16 × W × W field.
+        parts = [ros[:, i::pool, j::pool] for i in range(pool) for j in range(pool)]
+        total = sum(parts[1:], parts[0].copy())
+        count = sum((part > 0).astype(np.float32) for part in parts)
+        _POOLED_ROS[:] = [ros, (total / np.maximum(count, 1.0)).astype(np.float32)]
+    return _POOLED_ROS[1]
 
 
 def threat_map(

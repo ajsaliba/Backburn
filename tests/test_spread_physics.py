@@ -282,6 +282,24 @@ def test_threat_map_arrival_time_on_a_strip_is_distance_over_ros():
     assert minutes[1, 19] == pytest.approx(19 * 30.0 / 2.0)
 
 
+def test_pooled_threat_map_matches_the_fine_one_on_uniform_fuel():
+    """D88: on 60 m blocks the arrival time is still distance / ROS (the 60 m map, repeated to 30 m, differs from the
+    30 m map by at most one block of travel), and a firebreak line still stops it."""
+    from src.env.threat import pooled_inputs, threat_map
+
+    state = np.zeros((8, 40), dtype=np.uint8)
+    state[:, :2] = CellState.BURNING
+    ros = np.full((16, 8, 40), 2.0, dtype=np.float32)
+    wet = np.zeros((8, 40), dtype=np.float32)
+    fine = arrival_minutes(state, ros, wet, horizon_min=1e6)
+    coarse = arrival_minutes(*pooled_inputs(state, ros, wet, 2), 1e6, 60.0)
+    assert coarse[2, 10] == pytest.approx(10 * 60.0 / 2.0)  # block 10 = cells 20-21, burning edge = block 0
+    assert np.abs(coarse.repeat(2, 0).repeat(2, 1) - fine).max() <= 60.0 / 2.0
+    state[:, 30:32] = CellState.FIREBREAK  # a 2-cell line = one full block column of non-fuel
+    pooled = threat_map(state, ros, wet, horizon_min=1e6, pool=2)
+    assert pooled.shape == state.shape and (pooled[:, 32:] == 0.0).all() and (pooled[:, :2] == 1.0).all()
+
+
 def test_only_flaming_cells_throw_embers():
     """Embers come from flaming combustion: cells past their flaming time (smouldering) never spot (review 2026-10-15)."""
     grid, cfg = make_fire(size=40, fuel_key="FM4", moisture_class=0, wind_mps=12.0)

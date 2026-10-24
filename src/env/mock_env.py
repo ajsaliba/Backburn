@@ -3,7 +3,7 @@
 For Person B to develop baselines, evaluation and the server without waiting for the engine:
 a blob of fire grows randomly, units teleport to their ordered sectors, and the reward uses the
 real formula (src/env/reward.py with configs/reward.yaml). Obs/action/info shapes are identical to the contract
-(v2: the mock fire grows directly on the agent's 64 × 64 grid, so its "window" is that grid).
+(v2: the mock fire grows directly on the agent's W/2 × W/2 grid, W from configs, so its "window" is that grid).
 """
 
 from __future__ import annotations
@@ -19,7 +19,6 @@ from src.contract import (
     EPISODE_MAX_DECISIONS,
     N_CHANNELS,
     V1_FLEET,
-    WINDOW_CELLS_V1,
     Channel,
     action_nvec,
     obs_cells,
@@ -28,8 +27,6 @@ from src.contract import (
 )
 from src.env.reward import decision_reward
 
-OBS = obs_cells(WINDOW_CELLS_V1)  # the mock grows its blob directly on a 64 × 64 agent grid
-
 
 class MockWildfireEnv(gym.Env):
     metadata = {"render_modes": []}
@@ -37,20 +34,22 @@ class MockWildfireEnv(gym.Env):
     def __init__(self):
         super().__init__()
         self.fleet = list(V1_FLEET)
+        cfg = load_config()
+        self.obs = obs_cells(int(cfg["scenario"]["window"]["cells"]))  # the blob grows on the agent grid
         self.observation_space = spaces.Dict(
             {
-                "grid": spaces.Box(0.0, 1.0, (N_CHANNELS, OBS, OBS), dtype=np.float32),
+                "grid": spaces.Box(0.0, 1.0, (N_CHANNELS, self.obs, self.obs), dtype=np.float32),
                 "vec": spaces.Box(-5.0, 5.0, (vec_size(len(self.fleet)),), dtype=np.float32),
             }
         )
         self.action_space = spaces.MultiDiscrete(action_nvec(self.fleet))
-        self.reward_cfg = load_config()["reward"]
+        self.reward_cfg = cfg["reward"]
 
     def reset(self, *, seed=None, options=None):
         super().reset(seed=seed)
-        self.burning = np.zeros((OBS, OBS), dtype=bool)
+        self.burning = np.zeros((self.obs, self.obs), dtype=bool)
         self.burned = np.zeros_like(self.burning)
-        self.burning[OBS // 2, OBS // 2] = True
+        self.burning[self.obs // 2, self.obs // 2] = True
         self.value = self.np_random.choice(
             [0.3, 1.0, 20.0, 100.0], size=self.burning.shape, p=[0.4, 0.5, 0.07, 0.03]
         )
@@ -61,7 +60,7 @@ class MockWildfireEnv(gym.Env):
     def step(self, action):
         action = np.asarray(action).reshape(-1)
         for slot in range(len(self.fleet)):
-            self.positions[slot] = sector_center_m(int(action[2 * slot]), OBS)
+            self.positions[slot] = sector_center_m(int(action[2 * slot]), self.obs)
         grow = (
             binary_dilation(self.burning) & ~self.burned & (self.np_random.random(self.burning.shape) < 0.3)
         )
@@ -85,7 +84,7 @@ class MockWildfireEnv(gym.Env):
         return np.ones(int(np.sum(self.action_space.nvec)), dtype=bool)
 
     def _obs(self):
-        grid = np.zeros((N_CHANNELS, OBS, OBS), dtype=np.float32)
+        grid = np.zeros((N_CHANNELS, self.obs, self.obs), dtype=np.float32)
         grid[Channel.BURNING] = self.burning
         grid[Channel.BURNED] = self.burned
         grid[Channel.VALUE] = np.log1p(self.value) / np.log1p(100.0)

@@ -20,7 +20,13 @@ ignition:
 window:
   # Contract v2 (SIM-V2 Phase 2): the physics window W × W cells of 30 m, centred on the fire; a multiple of 8
   # (8 × 8 sectors of W / 8 cells) and ≥ 96 (the agent's pooled grid). Chosen by measurement (edge reach).
-  cells: 128
+  # Team 2026-10-24 (D89): 192 (5.76 km, agent grid 96 × 96); training time accepted (overnight, several machines).
+  cells: 192
+
+threat:
+  # Threat map (obs channel 9 + helicopter targets, src/env/threat.py). 1 = computed on the 30 m physics grid (Phase 2);
+  # 2 = on 2 × 2 blocks (60 m), the grid the agent sees anyway: ~4× less Dijkstra work (D88, 2026-10-24).
+  pool: 2
 
 variation:                      # §5.7 map variation (training only)
   enabled: true

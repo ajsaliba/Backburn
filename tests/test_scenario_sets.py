@@ -59,9 +59,12 @@ def test_frozen_sets_have_the_agreed_composition():
     assert len({e["id"] for e in s + v}) == 120
 
 
+V1_WINDOW = {"scenario": {"window": {"cells": 128}}}  # the frozen v1 sets were cut for this window
+
+
 def test_a_test_scenario_replays_exactly_and_train_envs_refuse_it():
     spec = next(e for e in SETS["test"]["scenarios"] if len(e["ignitions"]) == 2 and e["ignitions"][1][2] > 0)
-    env = WildfireEnv(split="test", map_source="tiles")
+    env = WildfireEnv(split="test", map_source="tiles", config_overrides=V1_WINDOW)
     env.reset(seed=spec["sim_seed"], options={"spec": spec})
     sc = env.scenario
     assert (sc.wind_speed_mps, sc.wind_from_deg, sc.moisture) == (
@@ -77,7 +80,21 @@ def test_a_test_scenario_replays_exactly_and_train_envs_refuse_it():
         env.step(np.array([0, 2, 0, 2, 0, 3, 0, 3, 0, 2, 0, 2]))  # stand down
     assert env.fire.state[r2, c2] in (1, 2)  # it started at its minute
     with pytest.raises(ValueError):
-        WildfireEnv(split="train", map_source="tiles").reset(seed=0, options={"spec": spec})
+        WildfireEnv(split="train", map_source="tiles", config_overrides=V1_WINDOW).reset(seed=0, options={"spec": spec})
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="test tiles are 256 x 256: a 192 window around most v1 test fires leaves the tile. The sets are regenerated "
+    "on bigger tiles at the sim-v2 freeze (D73, Phase 6); until then the test set replays only at W 128.",
+)
+def test_every_test_scenario_fits_the_default_window():
+    from src.config import load_config
+    from src.env.scenario import scenario_from_spec
+
+    cfg = load_config()
+    for spec in SETS["test"]["scenarios"]:
+        scenario_from_spec(spec, cfg)  # raises ValueError if the window leaves the tile
 
 
 def test_training_start_hours_follow_day_prob():

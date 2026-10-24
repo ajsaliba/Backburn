@@ -11,7 +11,8 @@ Measures:
               time as in training. Process start-up and map loading are excluded. A plain process pool, so this
               is the env's ceiling; the PPO smoke test (scripts/ppo_smoke.py) measures the real SubprocVecEnv path
               with learning, and that number decides.
-Run: uv run python scripts/benchmark.py [--workers 10] [--scenarios 60] [--window 128|192]
+Run: uv run python scripts/benchmark.py [--workers 10] [--scenarios 60] [--window 128|192] [--threat-pool 1|2]
+     (WILDFIRE_NUMBA=0 runs without the optional Numba kernels, D86)
 Always report the numbers with the date and the machine.
 """
 
@@ -42,7 +43,7 @@ def bench_fire(minutes: int = 300) -> float:
     return minutes / (time.perf_counter() - start)
 
 
-def run_scenarios(indices: list[int], window: int | None = None) -> tuple[int, float]:
+def run_scenarios(indices: list[int], window: int | None = None, threat_pool: int | None = None) -> tuple[int, float]:
     """Play nearest-flames on the given validation scenarios (on a `window`-cell window, default: configs);
     return (decisions, seconds of play)."""
     from src.baselines.simple import nearest_flames
@@ -52,7 +53,11 @@ def run_scenarios(indices: list[int], window: int | None = None) -> tuple[int, f
     from src.eval.run_set import load_set
     from src.mapprep.tilemap import TileMap
 
-    overrides = {"scenario": {"window": {"cells": window}}} if window else None
+    overrides: dict = {"scenario": {}}
+    if window:
+        overrides["scenario"]["window"] = {"cells": window}
+    if threat_pool:
+        overrides["scenario"]["threat"] = {"pool": threat_pool}
     specs, cfg = load_set("val"), load_config(overrides)
     # The val set is 40 held-out Bentael scenarios + 20 on training tiles; the env replays a spec only in its
     # tile's split, so build one env per split (set-up and map loading are not timed).

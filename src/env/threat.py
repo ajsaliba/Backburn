@@ -9,6 +9,12 @@ solved with Dijkstra's algorithm from all burning cells at once (scipy.sparse.cs
 
 Firebreaks, burned and non-fuel cells block the paths; WET cells add their remaining wet time. A knight
 edge also needs fuel in the two cells it passes between (UNBURNED or BURNING), exactly as in the engine.
+
+On the pooled grid (`scenario.threat.pool` = 2, D88, 2026-10-24): the agent only sees the threat at 60 m (the
+observation max-pools it 2 × 2), so it is computed directly on 2 × 2 blocks — 4× fewer cells for Dijkstra. A block is
+BURNING if any of its cells burns, can receive fire if any cell is UNBURNED or WET, has the mean ROS of those cells
+(per direction) and the smallest wet time left among them (0 if one is dry), and its neighbours are 60 m away.
+The 60 m map is repeated back to 30 m for the helicopter script (most-threatened asset = value × threat).
 """
 
 from __future__ import annotations
@@ -20,7 +26,7 @@ from scipy.sparse.csgraph import dijkstra
 from src.contract import CELL_SIZE_M, CellState
 from src.fire.terrain import neighbourhood
 
-_GRAPHS: dict[tuple[int, int, int], tuple] = {}  # (h, w, n_dirs) → cached graph structure (see _grid_graph)
+_GRAPHS: dict[tuple, tuple] = {}  # (h, w, n_dirs, cell_m) → cached graph structure (see _grid_graph)
 
 
 def _shift(sl: tuple[slice, slice], dr: int, dc: int) -> tuple[slice, slice]:
@@ -29,7 +35,7 @@ def _shift(sl: tuple[slice, slice], dr: int, dc: int) -> tuple[slice, slice]:
     return slice(rows.start + dr, rows.stop + dr), slice(cols.start + dc, cols.stop + dc)
 
 
-def _grid_graph(h: int, w: int, n_dirs: int) -> tuple:
+def _grid_graph(h: int, w: int, n_dirs: int, cell_m: float = CELL_SIZE_M) -> tuple:
     """Every edge of an h×w grid with `n_dirs` spread directions, built once per shape.
 
     Edges are listed direction by direction: for direction k, every source cell in the block `src` of the grid
@@ -38,7 +44,7 @@ def _grid_graph(h: int, w: int, n_dirs: int) -> tuple:
     endpoints one by one. Returns (per-direction blocks, perm, indices, indptr): `perm` puts the direction-major
     edge list into CSR order, so only the weights change between calls (no re-sorting of the sparse matrix).
     """
-    if (h, w, n_dirs) not in _GRAPHS:
+    if (h, w, n_dirs, cell_m) not in _GRAPHS:
         offsets, _, dist_cells, via = neighbourhood(n_dirs)
         idx = np.arange(h * w).reshape(h, w)
         blocks, srcs, dsts = [], [], []
@@ -47,7 +53,7 @@ def _grid_graph(h: int, w: int, n_dirs: int) -> tuple:
             src = slice(max(0, -dr), h - max(0, dr)), slice(max(0, -dc), w - max(0, dc))
             dst = _shift(src, dr, dc)
             vias = [_shift(src, *via[k, i]) for i in range(2)] if k >= 8 else []  # always inside when dst is
-            blocks.append((k, float(dist_cells[k] * CELL_SIZE_M), src, dst, vias))
+            blocks.append((k, float(dist_cells[k] * cell_m), src, dst, vias))
             srcs.append(idx[src].ravel())
             dsts.append(idx[dst].ravel())
         src_all, dst_all = np.concatenate(srcs), np.concatenate(dsts)
@@ -55,12 +61,12 @@ def _grid_graph(h: int, w: int, n_dirs: int) -> tuple:
             (np.arange(1, src_all.size + 1, dtype=np.float64), (src_all, dst_all)), shape=(h * w, h * w)
         )
         perm = order.data.astype(np.int64) - 1  # which edge (in direction-major order) sits at each CSR slot
-        _GRAPHS[(h, w, n_dirs)] = (blocks, perm, order.indices, order.indptr)
-    return _GRAPHS[(h, w, n_dirs)]
+        _GRAPHS[(h, w, n_dirs, cell_m)] = (blocks, perm, order.indices, order.indptr)
+    return _GRAPHS[(h, w, n_dirs, cell_m)]
 
 
 def arrival_minutes(
-    state: np.ndarray, ros: np.ndarray, wet_left: np.ndarray, horizon_min: float
+    state: np.ndarray, ros: np.ndarray, wet_left: np.ndarray, horizon_min: float, cell_m: float = CELL_SIZE_M
 ) -> np.ndarray:
     """Earliest fire arrival time (minutes) per cell; inf where the fire can't arrive within the horizon."""
     h, w = state.shape
@@ -73,7 +79,7 @@ def arrival_minutes(
     # horizon here, while the engine reopens it once the water dries; the grid paths (with the wet delay) cover most of
     # that, so the estimate errs slightly late (physics review 2026-10-18: accepted, small).
     fuel_left = (state == CellState.UNBURNED) | burning
-    blocks, perm, indices, indptr = _grid_graph(h, w, ros.shape[0])
+    blocks, perm, indices, indptr = _grid_graph(h, w, ros.shape[0], cell_m)
     parts = []
     for k, dist_m, src, dst, vias in blocks:
         rate = ros[k][dst].astype(np.float64)  # float64 maths like the rest of the module
@@ -89,9 +95,37 @@ def arrival_minutes(
     return dist.reshape(h, w)
 
 
+def pooled_inputs(
+    state: np.ndarray, ros: np.ndarray, wet_left: np.ndarray, pool: int
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The threat-map inputs on pool × pool blocks (module docstring): (state, ros [n_dirs], wet_left) per block."""
+    h, w = state.shape
+    blk = (h // pool, pool, w // pool, pool)
+
+    def any_block(mask: np.ndarray) -> np.ndarray:
+        return mask.reshape(blk).any(axis=(1, 3))
+
+    out = np.full((h // pool, w // pool), CellState.BURNED, dtype=np.uint8)  # nothing left to burn = blocks paths
+    out[any_block(state == CellState.WET)] = CellState.WET
+    out[any_block(state == CellState.UNBURNED)] = CellState.UNBURNED
+    out[any_block(state == CellState.BURNING)] = CellState.BURNING
+    receive = (state == CellState.UNBURNED) | (state == CellState.WET)
+    count = receive.reshape(blk).sum(axis=(1, 3))
+    ros_sum = np.where(receive[None], ros, 0.0).reshape(ros.shape[0], *blk).sum(axis=(2, 4))
+    ros_mean = (ros_sum / np.maximum(count, 1)).astype(np.float32)
+    wet = np.where(state == CellState.WET, wet_left, np.inf).reshape(blk).min(axis=(1, 3))
+    wet = np.where(out == CellState.WET, wet, 0.0).astype(np.float32)  # a dry cell in the block: no wait
+    return out, ros_mean, wet
+
+
 def threat_map(
-    state: np.ndarray, ros: np.ndarray, wet_left: np.ndarray, horizon_min: float = 360.0
+    state: np.ndarray, ros: np.ndarray, wet_left: np.ndarray, horizon_min: float = 360.0, pool: int = 1
 ) -> np.ndarray:
-    """Channel 9 of the observation: 0–1, higher = the fire arrives sooner."""
-    minutes = arrival_minutes(state, ros, wet_left, horizon_min)
+    """Channel 9 of the observation: 0–1, higher = the fire arrives sooner. [H, W] at 30 m in both modes;
+    with pool > 1 it is computed on pool × pool blocks and repeated back (D88)."""
+    if pool > 1:
+        coarse = arrival_minutes(*pooled_inputs(state, ros, wet_left, pool), horizon_min, CELL_SIZE_M * pool)
+        minutes = coarse.repeat(pool, axis=0).repeat(pool, axis=1)
+    else:
+        minutes = arrival_minutes(state, ros, wet_left, horizon_min)
     return np.clip(1.0 - minutes / horizon_min, 0.0, 1.0).astype(np.float32)

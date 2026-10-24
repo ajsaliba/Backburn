@@ -28,7 +28,7 @@ The last **frozen** physics is **sim-v1** (`python-sim-v1.0.0` = marker tag `sim
 **Where the project stands:**
 - SIM-V2 Phases 1, 1b, S and 2 are merged into `main` (PRs #18, #19, 2026-10-22): physics window W × W from config,
   agent grid pooled 2 × 2, 8 × 8 sectors of W/8, and **escape**: a fire reaching the window border ends the episode with a
-  penalty (initial attack). Reports: `docs/audit/simv2/phase1b.md`, `phaseS.md`, `phase2.md`, `ACCEPTANCE.md`.
+  penalty (initial attack). Reports: `docs/audit/simv2/phase1b.md`, `phaseS.md`, `phase2.md`, `speed.md`, `ACCEPTANCE.md`.
 - **Speed step** (`feat/simv2-speed`, 2026-10-24, team): window **192** (obs 96 × 96); optional Numba kernels with identical
   results (D86); threat map on the pooled grid (D88). PPO smoke test incl. learning **93.3 decisions/s at W 192** (2 M ≈
   6.0 h; budget at 192 ≥ 75, team), 1 env 59.9 (≥ 30). Validation escape at 192: 40 % do-nothing, 33 % nearest-flames.

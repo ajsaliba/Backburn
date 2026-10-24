@@ -36,7 +36,7 @@ contract v2; next, needs OK) → 5 calibration → (3, 4b only if time) → 6 fr
 - [x] **Team decisions 2026-10-24:** window 192/96, 6 h; §15 budget at 192 = PPO ≥ 75, 1 env ≥ 30 (training time accepted);
   D78 accepted; 0.947 and L/B 1.28 = accepted grid-limit exceptions; D79–D85 accepted (D80 = build fix, web contract v1);
   freeze Oct 31 – Nov 1; Phases 3, 4b only if time. Logged in PROJECT.md §16.
-- [x] **Speed step (`feat/simv2-speed`, 2026-10-24):** window 192 default (D89); optional Numba for the fire front + truck route
+- [x] **Speed step (`feat/simv2-speed`, 2026-10-24; report `docs/audit/simv2/speed.md`):** window 192 default (D89); optional Numba for the fire front + truck route
   (D86, extra `speed`, identical on 5 long val fires: `scripts/check_accel.py`); fixed tie rule for equal routes (D87, changed
   0/341 routes); threat map on the pooled grid (D88, measured alone: `scripts/compare_threat.py`). 3 alternating runs each:
   1 env 41.2 → 53.1 (Numba); PPO 74.6 → 75.7 (Numba, noise) → 92.3 (+ pooled threat). **Acceptance run 3 (W 192, `1c0d515`):

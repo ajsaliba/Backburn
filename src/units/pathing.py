@@ -21,6 +21,12 @@ travel cost in "flat open-ground metres" = metres / (factor × Tobler); divide b
 (m/min) to get minutes. The graph is built once per map; per route we only cut (weight = ∞) the edges that
 touch burning cells and run Dijkstra from the truck's cell. The viewer (web/src/lib/tracks.ts) mirrors these rules to draw the
 truck between the 1-minute samples of the episode file.
+
+Which of several equally quick routes (D87, 2026-10-24): on flat ground many routes have exactly the same cost, and
+"the predecessor Dijkstra happened to record" depends on the order of its heap. So the route is read back from the goal
+by a fixed rule instead: from each cell, step to the neighbour u with dist[u] + cost(u → cell) == dist[cell] (exactly),
+the lowest cell index if several qualify. SciPy (default) and the optional Numba search (src/accel.py, stops at the goal)
+compute the same distances, so they return the same route.
 """
 
 from __future__ import annotations
@@ -31,6 +37,7 @@ import numpy as np
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 
+from src import accel
 from src.contract import CELL_SIZE_M
 
 # ESA WorldCover class codes → names used as keys of crew.routing.speed_factor.
@@ -86,6 +93,7 @@ class GroundRouter:
         self.factor = speed_factor_grid(landcover, routing_cfg)
         self.max_grade = float(routing_cfg["max_grade"])
         self.rows, self.cols = self.factor.shape
+        self._passable = np.nonzero(self.factor > 0)  # parking cells for nearest_passable (the map never changes)
         self._build_edges()
 
     def _build_edges(self) -> None:
@@ -124,6 +132,13 @@ class GroundRouter:
         )
         self._csr_edge = order.data.astype(np.int64) - 1
         self._csr_indices, self._csr_indptr = order.indices, order.indptr
+        # The same edges in CSR order (for the Numba search) and grouped by TARGET cell (for reading a route back).
+        self._csr_cost = self.e_cost[self._csr_edge]
+        self._csr_a, self._csr_b = self.e_side_a[self._csr_edge], self.e_side_b[self._csr_edge]
+        by_dst = np.argsort(self.e_dst, kind="stable")
+        self._in_ptr = np.concatenate([[0], np.cumsum(np.bincount(self.e_dst, minlength=n))]).astype(np.int64)
+        self._in_src, self._in_cost = self.e_src[by_dst], self.e_cost[by_dst]
+        self._in_a, self._in_b = self.e_side_a[by_dst], self.e_side_b[by_dst]
 
     # ------------------------------------------------------------ cells
     def cell_of(self, x: float, y: float) -> tuple[int, int]:
@@ -150,7 +165,7 @@ class GroundRouter:
         r, c = self.cell_of(x, y)
         if self.factor[r, c] > 0:
             return float(x), float(y)
-        rows, cols = np.nonzero(self.factor > 0)
+        rows, cols = self._passable
         if rows.size == 0:
             return float(x), float(y)
         i = int(np.argmin((rows - r) ** 2 + (cols - c) ** 2))
@@ -171,27 +186,46 @@ class GroundRouter:
         s, g = sr * self.cols + sc, gr * self.cols + gc
         if s == g:
             return [goal], True
-        weights = self.e_cost[self._csr_edge]  # a fresh copy in CSR order
-        if blocked is not None and blocked.any():
-            b = blocked.ravel()
-            cut = b[self.e_dst] | b[self.e_side_a] | b[self.e_side_b]
-            weights[cut[self._csr_edge]] = np.inf
         n = self.rows * self.cols
-        graph = csr_matrix((weights, self._csr_indices, self._csr_indptr), shape=(n, n))
-        dist, parent = dijkstra(graph, indices=s, return_predecessors=True)
+        b = np.zeros(n, dtype=bool) if blocked is None else np.ascontiguousarray(blocked, dtype=bool).ravel()
+        if accel.enabled():
+            dist = accel.route_distances(self._csr_indptr, self._csr_indices, self._csr_cost, self._csr_a,
+                                         self._csr_b, b, s, g)  # fmt: skip
+        else:
+            weights = self._csr_cost.copy()
+            if b.any():
+                cut = b[self._csr_indices] | b[self._csr_a] | b[self._csr_b]
+                weights[cut] = np.inf
+            graph = csr_matrix((weights, self._csr_indices, self._csr_indptr), shape=(n, n))
+            dist = dijkstra(graph, indices=s)
         end = g
         if not np.isfinite(dist[g]):
             # Unreachable: stop at the reachable cell closest (straight line) to the goal.
             reach = np.flatnonzero(np.isfinite(dist))
             d2 = (reach // self.cols - gr) ** 2 + (reach % self.cols - gc) ** 2
             end = int(reach[np.argmin(d2)])
-        cells = []
-        while end != s:
-            cells.append(end)
-            end = int(parent[end])
-        cells.reverse()
+        cells = self._path_back(dist, b, s, end)
         waypoints = [self.center(i // self.cols, i % self.cols) for i in cells]
         reached = bool(cells) and cells[-1] == g
         if reached:
             waypoints[-1] = goal
         return waypoints, reached
+
+    def _path_back(self, dist: np.ndarray, b: np.ndarray, s: int, end: int) -> list[int]:
+        """Cells of the route from s (exclusive) to `end`, read back by the canonical rule (module docstring, D87).
+
+        From each cell v, step to the lowest-index neighbour u whose edge u → v is not cut and satisfies
+        dist[u] + cost == dist[v] exactly. Every step lowers dist, so it always ends at s.
+        """
+        if accel.enabled():
+            return [int(c) for c in accel.route_path(self._in_ptr, self._in_src, self._in_cost, self._in_a,
+                                                     self._in_b, b, dist, s, end)]  # fmt: skip
+        cells, v = [], end
+        while v != s:
+            cells.append(v)
+            lo, hi = self._in_ptr[v], self._in_ptr[v + 1]
+            u = self._in_src[lo:hi]
+            ok = ~(b[self._in_a[lo:hi]] | b[self._in_b[lo:hi]]) & (dist[u] + self._in_cost[lo:hi] == dist[v])
+            v = int(u[ok].min())
+        cells.reverse()
+        return cells

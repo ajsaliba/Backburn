@@ -62,7 +62,8 @@ Each physics minute (split into sub-steps, see 3):
 5. WET cells count down and return to UNBURNED.
 6. Spotting: under strong wind, burning shrub/forest/village cells can throw embers 2–5 cells
    downwind (this can jump firebreaks); crown-fire cells throw them `crown.spot_multiplier` × as often.
-Only the bounding box around the fire is computed, which keeps the step fast.
+Only the bounding box around the fire is computed, which keeps the step fast. The accumulator part of a sub-step
+(`_front_numpy`) also exists as a compiled loop (src/accel.py, D86, optional): same arithmetic, identical results.
 """
 
 from __future__ import annotations
@@ -72,6 +73,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.ndimage import maximum_filter
 
+from src import accel
 from src.contract import CELL_SIZE_M, CellState
 from src.fire.terrain import bearing_to_vector, neighbourhood
 
@@ -315,8 +317,27 @@ class FireGrid:
 
     def _spread_substep(self, r0: int, r1: int, c0: int, c1: int, dt: float) -> None:
         """One accumulator + burn-out update inside the box rows r0:r1, cols c0:c1."""
-        state = self.state[r0:r1, c0:c1]  # views: writing to them writes the full arrays
-        edge = self.edge_progress[:, r0:r1, c0:c1]
+        burning = self.state[r0:r1, c0:c1] == BURNING  # at the start of the sub-step
+        if accel.enabled():  # the same accumulator as _front_numpy, as one compiled loop (D86)
+            wait = self.max_front_wait_min
+            overshoot, still_spreading = accel.front_update(
+                self.state, self.edge_progress, self.ros, self.lead, self.burn_age, self.burn_minutes, self.dist_m,
+                self.dr, self.dc, self.via, r0, r1, c0, c1, dt, -1.0 if wait is None else wait, wait is not None,
+            )  # fmt: skip
+            new_fire = np.nonzero(overshoot >= 0.0)
+            # head start of the new cells, at most one sub-step
+            new_lead = np.minimum(overshoot[new_fire], dt)
+        else:
+            new_fire, new_lead, still_spreading = self._front_numpy(r0, r1, c0, c1, dt)
+        self._burn_out(r0, r1, c0, c1, dt, burning, still_spreading, new_fire, new_lead)
+
+    def _front_numpy(self, r0: int, r1: int, c0: int, c1: int, dt: float):
+        """Accumulator step (module docstring, 1): advance every front, find the cells that ignite this sub-step.
+
+        Returns (new_fire = (rows, cols) in box coordinates, new_lead = their head start, still_spreading = [h, w]
+        sources that keep burning for a front still on its way). Writes edge_progress in place.
+        """
+        state = self.state[r0:r1, c0:c1]
         lead = self.lead[r0:r1, c0:c1]
         age = self.burn_age[r0:r1, c0:c1]
         burning = state == BURNING
@@ -392,7 +413,15 @@ class FireGrid:
         ignites = overshoot >= 0.0
         new_fire = (ti[ignites], tj[ignites])
         new_lead = np.minimum(overshoot[ignites], dt)  # head start of the new cells, at most one sub-step
+        return new_fire, new_lead, still_spreading
 
+    def _burn_out(self, r0, r1, c0, c1, dt, burning, still_spreading, new_fire, new_lead) -> None:
+        """Burn-out + ignition bookkeeping of a sub-step (module docstring, 4) inside the box."""
+        state = self.state[r0:r1, c0:c1]
+        edge = self.edge_progress[:, r0:r1, c0:c1]
+        lead = self.lead[r0:r1, c0:c1]
+        age = self.burn_age[r0:r1, c0:c1]
+        h, w = burning.shape
         lead[burning] = 0.0  # a source's head start is used once
         # A source that burns out during this sub-step still pushed for the whole sub-step (<= 1/4 min error).
         age[burning] += dt

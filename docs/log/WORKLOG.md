@@ -239,3 +239,10 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
   `146bb02` approved (pushing the tag needs a separate OK); rebuild bank + test tiles at 384² now (`feat/simv2-tiles384`).
 - 2026-10-25 · Claude · Work · §16 D86–D88 → ✅ team; annotated tag `python-sim-v2.0.0-alpha.2` created locally on `146bb02`
   (`LATEST` stays alpha.1 until the tag is pushed); pushed `feat/simv2-speed`.
+- 2026-10-25 · Claude · Work · `feat/simv2-tiles384`: bank + test tiles at 384², central 256² read on its own grid
+  (D90) → 62/62 identical to the old tiles (`check_tile_centres.py`); hold-out sizes (D91: 4 × 336², bank_22 256²);
+  same 60 centres; all 60 test fires fit W 192. Acceptance run 4: 11 PASS · 2 ACC. EXC. · 1 FAIL (train 67 / val 40 %).
+- 2026-10-25 · Claude · Roadblock · Per-tile HTTP reads ~50 MB per tile (~3 GB for the bank) → stopped after 7 tiles,
+  asked; Charbel approved downloading the 6 whole source files once (233 MB); local builds identical to HTTP builds.
+- 2026-10-25 · Claude · Learned · A plain 384² build changes the old centre (GDAL row interpolation); the train/val
+  escape gap is the validation tile mix (Bentael 28 %, Chouf/Akkar 65 %, training 67 %), not the start positions.

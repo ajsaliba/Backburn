@@ -1,0 +1,51 @@
+{
+ "counts": {
+  "outside_old_box": 53,
+  "seeds": 60,
+  "by_size": {
+   "336": 3,
+   "384": 57
+  }
+ },
+ "fires": [
+  {
+   "seed": 50001,
+   "tile": "bank_36",
+   "start_cell": [
+    264,
+    242
+   ],
+   "wind_mps": 11.2,
+   "moisture": "very_dry",
+   "burned_ha": 26.64,
+   "escaped": true,
+   "fire_out": false
+  },
+  {
+   "seed": 50003,
+   "tile": "bank_46",
+   "start_cell": [
+    131,
+    101
+   ],
+   "wind_mps": 11.24,
+   "moisture": "moderate",
+   "burned_ha": 173.25,
+   "escaped": true,
+   "fire_out": false
+  },
+  {
+   "seed": 50004,
+   "tile": "bank_09",
+   "start_cell": [
+    270,
+    216
+   ],
+   "wind_mps": 8.14,
+   "moisture": "very_dry",
+   "burned_ha": 308.78999999999996,
+   "escaped": true,
+   "fire_out": false
+  }
+ ]
+}

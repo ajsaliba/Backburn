@@ -1,0 +1,1743 @@
+{
+ "old_dir": "data\\cache\\tiles256",
+ "passed": 62,
+ "tiles": 62,
+ "results": [
+  {
+   "tile": "bank_00",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 15,
+     "max_cells_from_old_edge": 18,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_01",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 27,
+     "max_cells_from_old_edge": 31,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_02",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 11,
+     "max_cells_from_old_edge": 16,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_03",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 6,
+     "max_cells_from_old_edge": 7,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_04",
+   "old_cells": 256,
+   "new_cells": 336,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 11,
+     "max_cells_from_old_edge": 16,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_05",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 5,
+     "max_cells_from_old_edge": 2,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_06",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 2,
+     "max_cells_from_old_edge": 2,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_07",
+   "old_cells": 256,
+   "new_cells": 336,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 14,
+     "max_cells_from_old_edge": 41,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_08",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 4,
+     "max_cells_from_old_edge": 6,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_09",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 11,
+     "max_cells_from_old_edge": 35,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_10",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_11",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 7,
+     "max_cells_from_old_edge": 6,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_12",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_13",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_14",
+   "old_cells": 256,
+   "new_cells": 336,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 1,
+     "max_cells_from_old_edge": 1,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_15",
+   "old_cells": 256,
+   "new_cells": 336,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_16",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 2,
+     "max_cells_from_old_edge": 11,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_17",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 5,
+     "max_cells_from_old_edge": 49,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_18",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 9,
+     "max_cells_from_old_edge": 22,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_19",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_20",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_21",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 6,
+     "max_cells_from_old_edge": 29,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_22",
+   "old_cells": 256,
+   "new_cells": 256,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_23",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 7,
+     "max_cells_from_old_edge": 59,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_24",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_25",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 19,
+     "max_cells_from_old_edge": 15,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_26",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 3,
+     "max_cells_from_old_edge": 4,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_27",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 13,
+     "max_cells_from_old_edge": 22,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_28",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 7,
+     "max_cells_from_old_edge": 63,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_29",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 1,
+     "max_cells_from_old_edge": 4,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_30",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 1,
+     "max_cells_from_old_edge": 1,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_31",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 17,
+     "max_cells_from_old_edge": 60,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_32",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 5,
+     "max_cells_from_old_edge": 7,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_33",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 2,
+     "max_cells_from_old_edge": 9,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_34",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 6,
+     "max_cells_from_old_edge": 23,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_35",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 4,
+     "max_cells_from_old_edge": 27,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_36",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 14,
+     "max_cells_from_old_edge": 57,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_37",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 2,
+     "max_cells_from_old_edge": 5,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_38",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 7,
+     "max_cells_from_old_edge": 17,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_39",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 6,
+     "max_cells_from_old_edge": 96,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_40",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 5,
+     "max_cells_from_old_edge": 44,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_41",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 1,
+     "max_cells_from_old_edge": 0,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_42",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 4,
+     "max_cells_from_old_edge": 2,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_43",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 5,
+     "max_cells_from_old_edge": 21,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_44",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 4,
+     "max_cells_from_old_edge": 7,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_45",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 28,
+     "max_cells_from_old_edge": 29,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_46",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 4,
+     "max_cells_from_old_edge": 5,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_47",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 21,
+     "max_cells_from_old_edge": 110,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_48",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 6,
+     "max_cells_from_old_edge": 14,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_49",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 20,
+     "max_cells_from_old_edge": 41,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_50",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 7,
+     "max_cells_from_old_edge": 5,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_51",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 10,
+     "max_cells_from_old_edge": 67,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_52",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 18,
+     "max_cells_from_old_edge": 26,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_53",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 14,
+     "max_cells_from_old_edge": 34,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_54",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 7,
+     "max_cells_from_old_edge": 8,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_55",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 13,
+     "max_cells_from_old_edge": 12,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_56",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 6,
+     "max_cells_from_old_edge": 4,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_57",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 7,
+     "max_cells_from_old_edge": 12,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_58",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 4,
+     "max_cells_from_old_edge": 5,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "bank_59",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 10,
+     "max_cells_from_old_edge": 17,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "damour_test",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 16,
+     "max_cells_from_old_edge": 43,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  },
+  {
+   "tile": "horsh_ehden_test",
+   "old_cells": 256,
+   "new_cells": 384,
+   "raw_cells_differ": {
+    "elevation": 0,
+    "landcover": 0,
+    "fuel": 0,
+    "value": 0,
+    "canopy": 0,
+    "villages": 0,
+    "reserves": 0,
+    "water": 0
+   },
+   "derived": {
+    "water_point": {
+     "cells_differ": 4,
+     "max_cells_from_old_edge": 16,
+     "not_explained_by_old_edge": 0
+    },
+    "dip_site": {
+     "cells_differ": 0,
+     "max_cells_from_old_edge": null,
+     "not_explained_by_old_edge": 0
+    }
+   },
+   "pass": true
+  }
+ ]
+}

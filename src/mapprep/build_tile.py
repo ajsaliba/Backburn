@@ -6,7 +6,11 @@
     WorldCover water bodies + village centroids                      → crew water points, helicopter dip sites
 
 Both sources are COGs, so we read only the small window around the tile over HTTP (a few MB),
-then reproject to a square grid of 30 m cells in UTM zone 36N. Output: data/maps/<tile_id>/
+then reproject to a square grid of 30 m cells in UTM zone 36N. Bigger tiles, same centre (SIM-V2, D90): tiles are
+`tile_cells` (384) wide, but the central `centre_cells` (256) are read on their own 256-cell grid, exactly as the v1
+tiles were. GDAL's reprojection interpolates the coordinate transform along each row, so the same cell read on a
+wider grid can come out ~0.3 m (elevation) or one class (land cover) different; reading the centre on its own grid
+keeps it identical, cell for cell, to the v1 tile. Output: data/maps/<tile_id>/
 static.npz + meta.json (small, committed) — see src/mapprep/tilemap.py for the layers.
 
 Usage:
@@ -52,6 +56,16 @@ def use_bundled_proj_data() -> None:
 
 
 use_bundled_proj_data()
+# Whole source files downloaded once by scripts/fetch_tile_sources.py (gitignored). Reading a COG over HTTP fetches
+# its blocks again for every tile (measured 2026-10-25: ~50 MB per 384² tile, ~3 GB for the bank), while the six files
+# that cover Lebanon are 233 MB in total. Same files, same pixels: a tile built from them is identical.
+LOCAL_SOURCES_DIR = ROOT / "data" / "raw" / "sources"
+
+
+def source_path(url: str) -> str:
+    """The local copy of a source file if scripts/fetch_tile_sources.py downloaded it, else the URL itself."""
+    local = LOCAL_SOURCES_DIR / url.rsplit("/", 1)[-1]
+    return str(local) if local.exists() else url
 
 
 def _target_grid(center_lat: float, center_lon: float, cells: int, cell_m: float, crs: str):
@@ -80,7 +94,7 @@ def _read_reprojected(
     right, bottom = left + cells * dst_transform.a, top + cells * dst_transform.e
     out = np.full((cells, cells), nodata, dtype=dtype)
     with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_MAX_RETRY="4"):
-        with rasterio.open(url) as src:
+        with rasterio.open(source_path(url)) as src:
             bounds = transform_bounds(dst_crs, src.crs, left, bottom, right, top, densify_pts=21)
             pad = 4 * max(abs(src.res[0]), abs(src.res[1]))  # small margin for resampling
             window = from_bounds(
@@ -196,22 +210,44 @@ def water_layers(landcover: np.ndarray, tiles_cfg: dict) -> tuple[np.ndarray, np
     return water_point, dip_site
 
 
-def build_tile(tile_id: str, cfg: dict) -> TileMap:
-    """Download (windowed), reproject and assemble one tile; returns the TileMap."""
+def _read_layer(
+    urls: list[str], lat: float, lon: float, cells: int, centre: int, crs: str, resampling, dtype, nodata
+) -> np.ndarray:
+    """One layer on the cells × cells grid, its central centre × centre cells read on their own grid (D90).
+
+    Both grids are centred on (lat, lon) with 30 m cells, so the centre lands at offset (cells − centre) / 2.
+    """
+    out = _read_mosaic(urls, _target_grid(lat, lon, cells, 30.0, crs), crs, cells, resampling, dtype, nodata)
+    if centre < cells:
+        off = (cells - centre) // 2
+        out[off : off + centre, off : off + centre] = _read_mosaic(
+            urls, _target_grid(lat, lon, centre, 30.0, crs), crs, centre, resampling, dtype, nodata
+        )
+    return out
+
+
+def build_tile(tile_id: str, cfg: dict, cells: int | None = None) -> TileMap:
+    """Download (windowed), reproject and assemble one tile; returns the TileMap.
+
+    `cells` overrides `tiles.tile_cells` (bank tiles near a held-out tile are built smaller, see build_tile_bank.py).
+    """
     from rasterio.enums import Resampling
 
     tiles_cfg = cfg["tiles"]
     spec = tiles_cfg["tiles"][tile_id]
     lat, lon = spec["center"]
-    cells, crs = tiles_cfg["tile_cells"], tiles_cfg["crs"]
+    cells, crs = int(cells or tiles_cfg["tile_cells"]), tiles_cfg["crs"]
+    centre = min(int(tiles_cfg["centre_cells"]), cells)
+    if (cells - centre) % 2:
+        raise ValueError(f"a {cells}-cell tile cannot hold a centred {centre}-cell centre")
     dst_transform = _target_grid(lat, lon, cells, 30.0, crs)
     urls = _source_urls(_grid_bounds_latlon(dst_transform, crs, cells), tiles_cfg["sources"])
 
     print(f"[{tile_id}] DEM  ← {len(urls['dem'])} tile(s): {urls['dem']}")
-    elevation = _read_mosaic(urls["dem"], dst_transform, crs, cells, Resampling.bilinear, np.float32, np.nan)
+    elevation = _read_layer(urls["dem"], lat, lon, cells, centre, crs, Resampling.bilinear, np.float32, np.nan)
     dem_missing = np.isnan(elevation)
     print(f"[{tile_id}] land ← {len(urls['worldcover'])} tile(s): {urls['worldcover']}")
-    landcover = _read_mosaic(urls["worldcover"], dst_transform, crs, cells, Resampling.mode, np.uint8, 0)
+    landcover = _read_layer(urls["worldcover"], lat, lon, cells, centre, crs, Resampling.mode, np.uint8, 0)
     # "No DEM tile" means open sea, but a failed download looks the same to _read_mosaic. Land with no elevation at
     # all is a failed read, not sea (2026-10-22: a network error built Bentael as a flat 0 m tile).
     land = (landcover != 0) & (landcover != WATER)
@@ -245,6 +281,8 @@ def build_tile(tile_id: str, cfg: dict) -> TileMap:
             "crs": crs,
             "transform": list(dst_transform)[:6],
             "cell_m": 30.0,
+            "cells": cells,
+            "centre_cells": centre,  # read on its own grid = identical to the v1 tile of that size (D90)
             "sources": urls,
             "canopy_source": "fixed fraction per WorldCover class (fallback, §5.2)",
             "cedar_cells": int(cedar.sum()),

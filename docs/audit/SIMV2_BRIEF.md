@@ -104,7 +104,9 @@ threat map on the pooled grid (D88, measured alone, `scripts/compare_threat.py`)
 rebuilt every 15 min) — PPO is learner-bound at obs 96, so it would not move the training number. Results (3 alternating
 runs each): 1 env 41.2 → 53.1 (Numba) → final 59.9; PPO 74.6 → 75.7 (Numba, within noise) → 92.3 (+ pooled threat) →
 final 93.3. Acceptance run 3: 11 PASS · 2 ACCEPTED EXCEPTION · 1 FAIL (train mix ≈ val). New facts: the 256² test
-and bank tiles cannot hold 192 windows well (D89 (a), (b)): plan the 384² rebuild before Phase 6.
+and bank tiles cannot hold 192 windows well (D89 (a), (b)): plan the 384² rebuild before Phase 6. **Done 2026-10-25
+(`feat/simv2-tiles384`, `simv2/tiles384.md`): 62 tiles rebuilt, centre identical (D90), hold-out kept (D91); acceptance
+run 4 still FAIL on train vs val (67 / 40 %): the validation tile mix, not the start positions.**
 
 ## Phase 3: Logistics on real geography
 - **Roads (S6):**
@@ -180,8 +182,9 @@ and bank tiles cannot hold 192 windows well (D89 (a), (b)): plan the 384² rebui
 
 ## Phase 6: Freeze sim-v2 (Oct 31 – Nov 1)
 1. `sim_version: 2`, new `config_hash`, tag `sim-v2`.
-2. **Regenerate the test and validation sets** (`test-set-v2`, fleet variety, new window; the test tiles must first be
-   rebuilt at 384², since 54 of 60 v1 test windows leave the 256² tiles at W 192, D89), with a §16 row: allowed because no model was ever trained, tuned or evaluated on the test set. Keep `test-set-v1` as history.
+2. **Regenerate the test and validation sets** (`test-set-v2`, fleet variety, new window; test tiles rebuilt at 384²
+   on 2026-10-25 (D90): all 60 v1 test fires fit W 192; consider a validation set over several held-out regions, see
+   `simv2/tiles384.md` §3.5), with a §16 row: allowed because no model was ever trained, tuned or evaluated on the test set. Keep `test-set-v1` as history.
 3. Re-run:
    - the realism audit A1–A3;
    - the benchmarks;

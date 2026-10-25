@@ -1,8 +1,9 @@
 # Terrain tiles (PROJECT.md §5.2, §18). Each tile is a square cut from real data around a
 # centre point, reprojected to 30 m cells in UTM zone 36N (EPSG:32636), larger than the
-# 128-cell window so episodes can crop a window centred on the fire.
+# physics window (scenario.window.cells) so episodes can crop a window centred on the fire.
 crs: EPSG:32636
-tile_cells: 256                 # 256 × 30 m = 7.68 km square
+tile_cells: 384                 # 384 × 30 m = 11.52 km square (SIM-V2, D90; v1: 256) so a 192 window can move  🟡
+centre_cells: 256               # the central 256² is read on its own grid = identical to the v1 tile (D90)
 sources:
   dem: https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N{lat:02d}_00_E{lon:03d}_00_DEM/Copernicus_DSM_COG_10_N{lat:02d}_00_E{lon:03d}_00_DEM.tif
   worldcover: https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N{lat3:02d}E{lon3:03d}_Map.tif

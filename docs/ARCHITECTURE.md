@@ -74,8 +74,8 @@ sim-v1, the standalone `unreal/Wildfire` physics is retired (§5).
 ### L0 · Data: from rasters to tiles
 | File | Role |
 |---|---|
-| `src/mapprep/build_tile.py` | Cuts a 256×256-cell (7.7 km) tile from Copernicus DEM + ESA WorldCover. Mosaics source tiles (fixes the fake-sea bug). Land cover → fuel / value / water layers. Uses rasterio's bundled PROJ data. |
-| `scripts/build_tile_bank.py` | Screens Lebanon (120 m overviews), keeps windows with enough fuel, ≥ 6 km apart, ≥ 3 km from test/val regions → `configs/tile_bank.yaml` (60 tiles). `--build` writes them. |
+| `src/mapprep/build_tile.py` | Cuts a 384×384-cell (11.5 km) tile from Copernicus DEM + ESA WorldCover; the central 256² is read on its own grid, so it is identical to the v1 tile (D90). Reads `data/raw/sources/` copies when present (`scripts/fetch_tile_sources.py`). Mosaics source tiles (fixes the fake-sea bug). Land cover → fuel / value / water layers. Uses rasterio's bundled PROJ data. |
+| `scripts/build_tile_bank.py` | Screens Lebanon (120 m overviews), keeps windows with enough fuel, ≥ 6 km apart, ≥ 3 km from test/val regions → `configs/tile_bank.yaml` (60 tiles). `--build` builds the listed tiles (no re-pick) at 384², or smaller where needed to keep 3 km from test/val (D91). |
 | `src/mapprep/tilemap.py` · `variation.py` · `synthetic.py` | Load a tile (`TileMap`); per-episode rotate/flip/noise/warp (wind rotated consistently); procedural maps for unit tests only. |
 | `configs/tiles.yaml` | Tile list + **split** (train / val / test). |
 | `configs/test_set.yaml` · `val_set.yaml` | 🔒 60 + 60 **explicit** scenarios, tag `test-set-v1`; edits blocked by a hook and by CI. |

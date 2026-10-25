@@ -70,10 +70,18 @@ the numbers from build time (see "Known gaps").
 `canopy` (0–1), `value`, `load_mult` (1.0 = standard fuel load), `water_point`, `dip_site`, `fire_history`, plus `meta`.
 - `crop(row0, col0, size)`: a W×W window (contract v2: W = `scenario.window.cells`, 128 or 192); raises if it leaves the
   tile, so a window never has blank edges.
-- **384² tiles (Phase 2, D73):** `bentael_01`, `chouf_01`, `akkar_01` were rebuilt at 384² around the same centres
-  (`tiles.tile_cells` override), so a 256 window fits around their v1 scenarios. The inner 256² equals the old tile up to
-  resampling (elevation 0.2–0.3 m mean, 0.25 % land-cover cells, hydrants near the old edge moved). v1 specs/recordings
-  replay on them with a coordinate shift of (384 − 256)/2 = 64 cells. Bank tiles and test tiles are still 256².
+- **384² tiles (Phase 2, D73; all tiles since 2026-10-25, D90):** `tiles.tile_cells: 384`. v1 specs/recordings replay
+  with a coordinate shift of (384 − 256)/2 = 64 cells. **Identical centre:** `build_tile` reads the central
+  `centre_cells` (256) on their own 256-cell grid, the ring on the 384 grid. Why: GDAL's reprojection interpolates the
+  coordinate transform along each row of the target grid, so the same cell read on a wider grid comes out slightly
+  different (damour_test plain 384²: 62,262 elevation cells up to 1.46 m and 147 land-cover cells changed). With the
+  rule, all 62 rebuilt tiles (bank + test) equal the old 256² tiles cell for cell in every raw layer
+  (`scripts/check_tile_centres.py`); only crew water points near the old edge move, because villages and lakes the old
+  edge cut are now whole. The val tiles (`bentael_01`, `chouf_01`, `akkar_01`) were rebuilt in Phase 2 *before* this
+  rule: their inner 256² differs from v1 by resampling (elevation 0.2–0.3 m mean, 0.25 % land-cover cells).
+- **Source files once:** `scripts/fetch_tile_sources.py` downloads the 6 whole COGs that cover every tile (233 MB) to
+  `data/raw/sources/`; `build_tile` opens them instead of the URL (same pixels, same tiles). Reading over HTTP per tile
+  re-fetched ~50 MB per tile.
 - **Failed downloads:** `build_tile` treats "no DEM tile" as open sea; a failed download looked the same and built Bentael
   as a flat 0 m tile once. It now raises if no land cell got an elevation.
 - `transformed(k, flip)`: `np.rot90` k times counter-clockwise, then optional left-right flip, on every layer.
@@ -95,7 +103,8 @@ the numbers from build time (see "Known gaps").
 ![Damour test tile (held out)](figures/tile_damour_test.png)
 
 **Tile bank (`scripts/build_tile_bank.py`, `configs/tile_bank.yaml`, §16 2026-10-14, accepted).** Three
-hand-picked training tiles would let the agent memorise one region, so the bank slides a 256² tile over Lebanon:
+hand-picked training tiles would let the agent memorise one region, so the bank slides a 256² tile over Lebanon
+(steps 1–4 always use this v1 size, `tiles.centre_cells`, so re-running them gives the same 60 centres):
 1. `pick_tiles`: candidate centres every 4 km on the UTM grid. The centre and all four corners of the central
    128² window must lie inside a hand-drawn 21-vertex Lebanon polygon (±~2 km, 🔴), so no Syrian or Israeli land enters.
 2. `screening_landcover` + `window_stats`: a coarse 120 m WorldCover mosaic read from COG overviews (a few MB for
@@ -104,14 +113,17 @@ hand-picked training tiles would let the agent memorise one region, so the bank 
 3. `heldout_squares` + `square_gap_m`: drop a candidate if its 256² square comes within 3 km of any test or val tile.
 4. Seeded greedy pick (seed 20261014): shuffle the survivors and accept each one ≥ 6 km from all accepted centres
    (🔴), up to 60. Ids `bank_00…bank_59` are sorted north→south, then west→east, so they are stable.
-5. `--build`: build each tile at 30 m with `build_tile`, re-check the same criteria on the real data, save only
-   tiles that pass. `.npz` files are gitignored; the config makes the bank reproducible.
+5. `--build`: build every tile listed in `tile_bank.yaml` (no re-pick) at 30 m with `build_tile`, re-check the same
+   criteria on the central 128² of the real data, save only tiles that pass. `.npz` files are gitignored; the config
+   makes the bank reproducible. **Size (D91):** 384², or the largest size in steps of 16 that keeps 3 km from every
+   held-out tile at its 384² size: `bank_04/07/14/15` are 336², `bank_22` 256² (at 384² they came 1.25–2.51 km from
+   Horsh Ehden / Bentael). `--check-holdout` prints every training tile's size and gap (closest 3.13 km).
 
 All bank tiles are `train`. They have **no cedar boxes**, so cedar value appears in training only on `chouf_01`.
 
 **Which split a tile belongs to: `tile_split()`.** `configs/tiles.yaml` first, then the bank (always train),
 then `meta.json`. The config wins, so a stale `meta.json` (e.g. `bentael_01` still says `train`) can't leak a val
-tile into training (§16 2026-10-14). If no tiles are built, `load_tiles` falls back to four procedural 256² maps
+tile into training (§16 2026-10-14). If no tiles are built, `load_tiles` falls back to four procedural `tile_cells` maps
 (seeds 0–3 for train, 10,000–10,003 otherwise).
 
 ## 5. Frozen evaluation sets — `scripts/make_scenario_set.py`
@@ -153,7 +165,7 @@ Tested in `tests/test_maps.py`: a slope rising east rises north after one rotati
   points, and `log1p(value)`.
 
 ## 8. Worked example: test scenario `test_damour_test_00` (from `configs/test_set.yaml`)
-1. **Tile.** `damour_test`, centre 33.715 N 35.480 E, 256 × 30 m = 7.68 km square in UTM 36N.
+1. **Tile.** `damour_test`, centre 33.715 N 35.480 E, 384 × 30 m = 11.52 km square in UTM 36N (v1: 256, its central 256² unchanged).
 2. **Window.** `window_center = [127, 82]` (tile row, col) → origin = (127 − 64, 82 − 64) = **(63, 18)**. The
    window covers tile rows 63–190, cols 18–145. `crop` succeeds because 18 + 128 = 146 ≤ 256.
 3. **Ignition.** `[64, 64, 0]`: the window centre, starting at minute 0. `near_asset: true`, so this cell is within
@@ -191,14 +203,20 @@ All numbers with sources and confidence: [`knowledge/assumptions.md`](knowledge/
   `value_weights` in `tiles.yaml` changes nothing for already-built tiles until they are rebuilt.
 - **Variation guard reads `meta.json`.** `sample_scenario` skips variation only when `tile.meta["split"] == "test"`,
   not via `tile_split()`. Evaluation uses frozen specs (no variation), so current results are unaffected.
-- **No bank tiles are built on this laptop yet** (`data/maps/` has only the five named tiles). Training then uses
-  `chouf_01` + `akkar_01` only. Run `scripts/build_tile_bank.py --build` first.
+- **Bank tiles are not in git.** On a fresh clone `data/maps/` has only the five named tiles and training uses
+  `chouf_01` + `akkar_01` only. Run `scripts/fetch_tile_sources.py` then `scripts/build_tile_bank.py --build` first.
+- **Start region depends on tile and window size.** A training fire needs room for a centred W window: (tile − W + 1)²
+  cells, i.e. 193² on 384², 145² on 336², 65² on 256² at W 192.
 
 ## Commands
 ```
 uv sync --extra gis
 uv run python -m src.mapprep.build_tile --tile chouf_01      # or --all (named tiles)
-uv run python scripts/build_tile_bank.py --build             # screen + pick + build the 60 bank tiles
+uv run python scripts/fetch_tile_sources.py                  # the 6 source files once (233 MB, data/raw/sources/)
+uv run python scripts/build_tile_bank.py                     # screen + pick → configs/tile_bank.yaml (same 60 centres)
+uv run python scripts/build_tile_bank.py --build             # build the 60 listed bank tiles (~20 s from local files)
+uv run python scripts/build_tile_bank.py --check-holdout     # size + gap to the held-out tiles, per training tile
+uv run python scripts/check_tile_centres.py --old <backup> --all   # central 256² identical to the old tiles?
 uv run python -m src.mapprep.preview --tile chouf_01         # → docs/figures/tile_chouf_01.png
 uv run --no-sync python scripts/inspect_artifact.py data/maps/chouf_01/static.npz
 ```

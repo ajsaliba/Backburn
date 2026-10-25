@@ -28,7 +28,7 @@ The last **frozen** physics is **sim-v1** (`python-sim-v1.0.0` = marker tag `sim
 **Where the project stands:**
 - SIM-V2 Phases 1, 1b, S and 2 are merged into `main` (PRs #18, #19, 2026-10-22): physics window W × W from config,
   agent grid pooled 2 × 2, 8 × 8 sectors of W/8, and **escape**: a fire reaching the window border ends the episode with a
-  penalty (initial attack). Reports: `docs/audit/simv2/phase1b.md`, `phaseS.md`, `phase2.md`, `speed.md`, `ACCEPTANCE.md`.
+  penalty (initial attack). Reports: `docs/audit/simv2/phase1b.md`, `phaseS.md`, `phase2.md`, `speed.md`, `tiles384.md`, `ACCEPTANCE.md`.
 - **Speed step** (`feat/simv2-speed`, 2026-10-24, team): window **192** (obs 96 × 96); optional Numba kernels with identical
   results (D86); threat map on the pooled grid (D88). PPO smoke test incl. learning **93.3 decisions/s at W 192** (2 M ≈
   6.0 h; budget at 192 ≥ 75, team), 1 env 59.9 (≥ 30). Validation escape at 192: 40 % do-nothing, 33 % nearest-flames.
@@ -41,7 +41,7 @@ The last **frozen** physics is **sim-v1** (`python-sim-v1.0.0` = marker tag `sim
 |---|---|---|---|
 | Contract v2 (Python; the TypeScript mirror of the frozen viewer stays v1) | `src/contract.py`, `web/src/contract.ts` | v2 2026-10-22 (v1 frozen 2026-10-13) | [§5 of PROJECT.md](PROJECT.md) |
 | Rothermel fire engine: moisture cycle, wind/slope ellipse, **16 spread directions**, spotting, crown proxy, wet/firebreak, wind walk | `src/fire/`, `src/env/scenario.py` | every compass ray ≥ 0.947 of its ellipse rate; within 8 % of Anderson (1982) | [how-fire-works](docs/how-fire-works.md) |
-| Real tiles + 60-tile Lebanon bank, geographic hold-out (test: Damour–Mechref, Horsh Ehden · val: Bentael) | `src/mapprep/`, `scripts/build_tile_bank.py` | built; test/val sets frozen (`test-set-v1`) | [how-maps-work](docs/how-maps-work.md) |
+| Real tiles + 60-tile Lebanon bank, geographic hold-out (test: Damour–Mechref, Horsh Ehden · val: Bentael) | `src/mapprep/`, `scripts/build_tile_bank.py` | built at 384² (central 256² = v1, D90; hold-out sizes D91); test/val sets frozen (`test-set-v1`) | [how-maps-work](docs/how-maps-work.md) |
 | Helicopter / engine-crew / drone scripts, bases + alarm, terrain-aware crew routing (Dijkstra) | `src/units/` | drones disabled in v1 | [how-units-work](docs/how-units-work.md) |
 | Gymnasium `WildfireEnv` (threat map, masks, reward, recorder, mock env) | `src/env/` | passes the Gymnasium checker | [how-env-works](docs/how-env-works.md) |
 | Baselines 1–3, evaluation harness (bootstrap CIs, paired differences), realism probes | `src/baselines/`, `src/eval/` | sim-v1 validation results in `experiments/` | [how-eval-works](docs/how-eval-works.md) |
@@ -99,6 +99,7 @@ uv run python scripts/benchmark.py                                  # fire ≥1,
 uv run python scripts/acceptance.py --window 192                    # SIM-V2 PASS/FAIL table (physics, difficulty, speed, pipeline; ~8 min)
 uv run python scripts/diag_fire_direction.py                        # fire lean, L/B vs Anderson, 16 direction rates, edge reach
 uv run python -m src.mapprep.build_tile --tile chouf_01             # rebuild a named tile from public data
+uv run python scripts/fetch_tile_sources.py                         # the 6 map source files once (233 MB)
 uv run python scripts/build_tile_bank.py --build                    # rebuild the 60-tile training bank
 uv run python -m src.eval.run_set --set val --policies do_nothing random nearest   # evaluation → experiments/
 uv run python scripts/realism_audit.py val                          # realism probes (direction, islands, difficulty)
@@ -178,11 +179,12 @@ Nested `CLAUDE.md` files in `src/fire/`, `src/units/`, `src/env/` hold the rules
 | `acceptance.py` · `diag_window.py` · `profile_env.py` | SIM-V2 PASS/FAIL table (`docs/audit/simv2/ACCEPTANCE.md`) · edge reach per window size · ms per env part |
 | `check_accel.py` · `compare_threat.py` | Numba vs NumPy: whole val episodes compared minute by minute (D86) · threat map 30 m vs 60 m: map difference, ms, outcomes (D88) |
 | `diag_fire_direction.py` · `ros_stats.py` · `realism_audit.py` | fire lean / L/B / direction rates / edge reach · ROS statistics · realism audit |
-| `build_tile_bank.py` · `make_scenario_set.py` · `make_sample_episode.py` | build the tile bank · write the frozen sets · record viewer episodes |
+| `build_tile_bank.py` · `make_scenario_set.py` · `make_sample_episode.py` | build the tile bank (`--check-holdout`) · write the frozen sets · record viewer episodes |
+| `fetch_tile_sources.py` · `check_tile_centres.py` · `diag_train_val.py` · `figure_tiles384.py` | map source files once (D90) · realism check: central 256² of rebuilt tiles = old tiles · train vs val escape inputs next to outcomes · training start positions figure |
 | `check_contract_sync.py` · `ci_pr_checks.py` · `inspect_artifact.py` | Python ↔ TypeScript contract check · PR team-rule checks (CI) · safe summary of rasters/`.npz`/episodes |
 | `build_ue_core.py` · `run_unreal.py` · `watch_in_unreal.py` · `export_ue_scenarios.py` · `sync_unreal_project.py` | Unreal: build the C++ core · build/run/package UE · drive Unreal from Python · export demo scenarios · copy the standalone project in |
 
-### `tests/`: pytest suite (214 tests: 197 pass, 13 C++ parity skipped, 4 strict xfail; 2026-10-24)
+### `tests/`: pytest suite (215 tests: 199 pass, 13 C++ parity skipped, 3 strict xfail; 2026-10-25)
 Fire physics and Rothermel (`test_rothermel.py`, `test_fire_sanity.py`, `test_spread_physics.py`, `test_wind_walk.py`),
 maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), env and contract (`test_env.py`,
 `test_contract.py`), evaluation and frozen sets (`test_eval.py`, `test_scenario_sets.py`, `test_realism.py`,

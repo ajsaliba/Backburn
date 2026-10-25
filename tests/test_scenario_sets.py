@@ -83,18 +83,17 @@ def test_a_test_scenario_replays_exactly_and_train_envs_refuse_it():
         WildfireEnv(split="train", map_source="tiles", config_overrides=V1_WINDOW).reset(seed=0, options={"spec": spec})
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="test tiles are 256 x 256: a 192 window around most v1 test fires leaves the tile. The sets are regenerated "
-    "on bigger tiles at the sim-v2 freeze (D73, Phase 6); until then the test set replays only at W 128.",
-)
-def test_every_test_scenario_fits_the_default_window():
+@pytest.mark.parametrize("which", ["test", "val"])
+def test_every_frozen_scenario_fits_the_default_window(which):
+    """Every v1 test and validation fire replays at the default window (192): the test tiles were rebuilt at 384²
+    around the same centres (2026-10-25, D90; strict xfail until then), the validation tiles in Phase 2."""
     from src.config import load_config
     from src.env.scenario import scenario_from_spec
 
     cfg = load_config()
-    for spec in SETS["test"]["scenarios"]:
-        scenario_from_spec(spec, cfg)  # raises ValueError if the window leaves the tile
+    for spec in SETS[which]["scenarios"]:
+        _, window = scenario_from_spec(spec, cfg)  # raises ValueError if the window leaves the tile
+        assert window.shape == (cfg["scenario"]["window"]["cells"],) * 2
 
 
 def test_training_start_hours_follow_day_prob():

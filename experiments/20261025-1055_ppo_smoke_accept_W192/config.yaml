@@ -1,0 +1,1015 @@
+fire:
+  fuel_models:
+    FM1:
+      name: short grass
+      category: grass
+      load_1h: 0.74
+      load_10h: 0.0
+      load_100h: 0.0
+      load_live: 0.0
+      sav_1h: 3500
+      sav_live: 1500
+      depth_ft: 1.0
+      mx_dead: 12
+    FM2:
+      name: timber grass and understory
+      category: forest
+      load_1h: 2.0
+      load_10h: 1.0
+      load_100h: 0.5
+      load_live: 0.5
+      sav_1h: 3000
+      sav_live: 1500
+      depth_ft: 1.0
+      mx_dead: 15
+    FM4:
+      name: chaparral / maquis
+      category: shrub
+      load_1h: 5.01
+      load_10h: 4.01
+      load_100h: 2.0
+      load_live: 5.01
+      sav_1h: 2000
+      sav_live: 1500
+      depth_ft: 6.0
+      mx_dead: 20
+    FM6:
+      name: dormant brush / garrigue
+      category: shrub
+      load_1h: 1.5
+      load_10h: 2.5
+      load_100h: 2.0
+      load_live: 0.0
+      sav_1h: 1750
+      sav_live: 1500
+      depth_ft: 2.5
+      mx_dead: 25
+    FM8:
+      name: closed timber litter (village / urban interface)
+      category: village
+      load_1h: 1.5
+      load_10h: 1.0
+      load_100h: 2.5
+      load_live: 0.0
+      sav_1h: 2000
+      sav_live: 1500
+      depth_ft: 0.2
+      mx_dead: 30
+    FM9:
+      name: hardwood litter
+      category: village
+      load_1h: 2.92
+      load_10h: 0.41
+      load_100h: 0.15
+      load_live: 0.0
+      sav_1h: 2500
+      sav_live: 1500
+      depth_ft: 0.2
+      mx_dead: 25
+    FM10:
+      name: timber litter and understory
+      category: forest
+      load_1h: 3.01
+      load_10h: 2.0
+      load_100h: 5.01
+      load_live: 2.0
+      sav_1h: 2000
+      sav_live: 1500
+      depth_ft: 1.0
+      mx_dead: 25
+  rothermel:
+    particle_density_lb_ft3: 32.0
+    heat_content_btu_lb: 8000.0
+    total_mineral: 0.0555
+    effective_mineral: 0.01
+    sav_10h: 109
+    sav_100h: 30
+    max_length_to_breadth: 8.0
+  load_multipliers:
+  - 0.7
+  - 0.85
+  - 1.0
+  - 1.15
+  - 1.3
+  wind_adjustment:
+    FM1: 0.36
+    FM2: 0.2
+    FM4: 0.55
+    FM6: 0.44
+    FM8: 0.2
+    FM9: 0.2
+    FM10: 0.2
+  burn_minutes:
+    grass: 2
+    shrub: 8
+    forest: 20
+    village: 30
+  moisture_classes:
+  - name: extreme
+    dead:
+    - 2
+    - 3
+    - 4
+    live: 60
+  - name: very_dry
+    dead:
+    - 3
+    - 4
+    - 5
+    live: 60
+  - name: dry
+    dead:
+    - 6
+    - 7
+    - 8
+    live: 90
+  - name: moderate
+    dead:
+    - 9
+    - 10
+    - 11
+    live: 120
+  - name: humid
+    dead:
+    - 12
+    - 13
+    - 14
+    live: 150
+  daily_cycle:
+    afternoon_hours:
+    - 12
+    - 18
+    night_hours:
+    - 20
+    - 6
+  spread:
+    max_courant: 1.0
+    max_substeps: 4
+    active_radius_cells: 2
+    neighbours: 16
+    max_edge_burn_min:
+      grass: 360
+      shrub: 360
+      forest: 360
+      village: 360
+    max_front_wait_min: 120
+    ros_norm_m_min: 30.0
+    ros_noise_sigma: 0.15
+  caps:
+    max_tan_slope: 1.0
+    max_ros_m_min: 120.0
+  crown:
+    enabled: true
+    categories:
+    - forest
+    max_moisture_class: very_dry
+    min_wind_mps: 7.0
+    reference_fuel: FM10
+    ros_factor: 3.34
+    midflame_factor: 0.4
+    wind_10m_to_20ft: 1.15
+    spot_multiplier: 2.0
+  wet:
+    duration_min: 30
+    extinguish_burning: true
+    extinguish_L:
+      grass: 350
+      shrub: 700
+      forest: 700
+      village: 700
+  spotting:
+    enabled: true
+    wind_threshold_mps: 6.0
+    prob_per_min_at_max: 0.004
+    max_wind_mps: 12.0
+    min_cells: 2
+    max_cells: 5
+    crown_max_cells: 20
+    lateral_sigma_cells: 0.7
+    source_categories:
+    - shrub
+    - forest
+    - village
+units:
+  fleet:
+  - heli
+  - heli
+  - crew
+  - crew
+  - drone
+  - drone
+  helicopter:
+    bucket_L: 700
+    fill_min: 1.5
+    speed_km_per_min: 2.0
+    drop_min: 0.5
+    coverage_L_per_m2: 1.0
+    aim_error_sigma_m: 12.0
+    drift_m_per_mps: 3.0
+    endurance_min: 120
+    refuel_min: 20
+    fuel_reserve_min: 10
+    night_hours:
+    - 18
+    - 6
+    base_distance_km:
+    - 8.0
+    - 25.0
+    turnout_min:
+    - 5
+    - 10
+    delivery_efficiency: 0.5
+  crew:
+    tank_L: 1500
+    water_per_cell_L: 200
+    spray_cells_per_min: 1
+    delivery_efficiency: 1.0
+    turnout_min:
+    - 5
+    - 10
+    station_min_cells: 6
+    offmap_station_km: 5.0
+    hose_reach_cells: 3
+    fill_min: 10
+    walk_speed_kmh: 3.0
+    drive_speed_kmh: 15.0
+    safety_radius_cells: 2
+    retreat_clearance_cells: 5
+    escape_directions: 16
+    line_rate_m_per_min:
+      grass: 4.0
+      shrub: 1.5
+      forest: 2.0
+      village: 1.0
+    max_walk_cells: 6
+    routing:
+      max_grade: 0.35
+      village_core_neighbours: 8
+      speed_factor:
+        tree: 0.35
+        shrub: 0.5
+        grass: 1.0
+        crop: 0.9
+        built: 0.6
+        bare: 0.8
+        snow: 0.2
+        water: 0.0
+        wetland: 0.0
+    staging_distance_cells: 50
+    offmap_water_point_km: 3.0
+  drone:
+    speed_mps: 10.0
+    footprint_cells: 7
+    endurance_min: 30
+    swap_min: 10
+    enabled: false
+scenario:
+  tiles_split: train
+  ignition:
+    n_fires: 1
+    second_fire_prob: 0.32
+    second_fire_delay_min:
+    - 0
+    - 10
+    - 20
+    near_value_boost: 4.0
+    near_value_radius_m: 1000
+    use_fire_history: true
+    min_separation_cells: 20
+    border_margin_cells: 20
+  window:
+    cells: 192
+  threat:
+    pool: 2
+  variation:
+    enabled: true
+    rotate_flip: true
+    fuel_load_sigma: 0.1
+    canopy_sigma: 0.05
+    noise_smooth_cells: 4
+    terrain_exaggeration:
+    - 0.85
+    - 1.15
+    terrain_noise_m: 5.0
+  wind:
+    speed_mps:
+    - 2.0
+    - 12.0
+    directions:
+    - weight: 0.6
+      mean_deg: 250
+      std_deg: 30
+    - weight: 0.4
+      mean_deg: 90
+      std_deg: 35
+    hot_dry_wind:
+      prob: 0.2
+      speed_mps:
+      - 8.0
+      - 12.0
+      mean_deg: 90
+      std_deg: 20
+      moisture: very_dry
+    forecast_noise:
+      speed_sigma_mps: 1.0
+      dir_sigma_deg: 15.0
+    walk:
+      enabled: true
+      update_min: 15
+      tau_min: 60
+      dir_sigma_deg: 15.0
+      speed_sigma_frac: 0.15
+    shift:
+      enabled: true
+      prob: 0.18
+      speed_sigma_mps: 2.0
+      time_min:
+      - 60
+      - 300
+      delta_deg:
+      - 45
+      - 135
+  moisture:
+    probs:
+      very_dry: 0.3
+      dry: 0.4
+      moderate: 0.3
+  start_hour:
+    day_hours:
+    - 7.0
+    - 16.0
+    day_prob: 0.333
+  alarm_delay_min:
+  - 10
+  - 20
+  dip_site_distance_km:
+  - 5.0
+  - 15.0
+  prefer_real_dip_sites: true
+  partial_observability: false
+reward:
+  value_norm: 1000.0
+  heli_flight_min_cost: 1.0
+  crew_caught_penalty: 5000.0
+  fire_out_bonus: 500.0
+  escape_penalty: 10000.0
+  count_burning_at_truncation: false
+tiles:
+  crs: EPSG:32636
+  tile_cells: 384
+  centre_cells: 256
+  sources:
+    dem: https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N{lat:02d}_00_E{lon:03d}_00_DEM/Copernicus_DSM_COG_10_N{lat:02d}_00_E{lon:03d}_00_DEM.tif
+    worldcover: https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N{lat3:02d}E{lon3:03d}_Map.tif
+  landcover:
+    10:
+      name: tree
+      fuel: FM10
+      value_class: forest
+      canopy: 0.6
+    20:
+      name: shrubland
+      fuel: FM4
+      value_class: shrub
+      canopy: 0.15
+    30:
+      name: grassland
+      fuel: FM1
+      value_class: grass
+      canopy: 0.0
+    40:
+      name: cropland
+      fuel: FM1
+      value_class: farm
+      canopy: 0.05
+    50:
+      name: built-up
+      fuel: FM8
+      value_class: village
+      canopy: 0.1
+    60:
+      name: bare
+      fuel: null
+      value_class: null
+      canopy: 0.0
+    70:
+      name: snow
+      fuel: null
+      value_class: null
+      canopy: 0.0
+    80:
+      name: water
+      fuel: null
+      value_class: null
+      canopy: 0.0
+    90:
+      name: wetland
+      fuel: null
+      value_class: null
+      canopy: 0.0
+    95:
+      name: mangrove
+      fuel: null
+      value_class: null
+      canopy: 0.0
+    100:
+      name: moss
+      fuel: null
+      value_class: null
+      canopy: 0.0
+  value_weights:
+    village: 100.0
+    cedar: 50.0
+    farm: 20.0
+    forest: 1.0
+    shrub: 0.5
+    grass: 0.3
+  village_min_cells: 6
+  water_point_min_cells: 2
+  dip_site_min_cells: 30
+  tiles:
+    chouf_01:
+      name: Chouf — Barouk / Shouf Biosphere Reserve edge
+      center:
+      - 33.69
+      - 35.64
+      split: train
+      cedar_boxes:
+      - lat:
+        - 33.655
+        - 33.72
+        lon:
+        - 35.655
+        - 35.7
+        min_elev_m: 1400
+    bentael_01:
+      name: Bentael (Byblos) — VALIDATION region
+      center:
+      - 34.13
+      - 35.69
+      split: val
+    akkar_01:
+      name: Akkar — Qobayat
+      center:
+      - 34.565
+      - 36.27
+      split: train
+    damour_test:
+      name: Damour / Mechref (Oct 2019 fires) — HELD OUT
+      center:
+      - 33.715
+      - 35.48
+      split: test
+    horsh_ehden_test:
+      name: Horsh Ehden (northern high-altitude mixed forest) — HELD OUT
+      center:
+      - 34.315
+      - 35.975
+      split: test
+      cedar_boxes:
+      - lat:
+        - 34.295
+        - 34.325
+        lon:
+        - 35.955
+        - 35.995
+        min_elev_m: 1400
+tile_bank:
+  seed: 20261014
+  stride_km: 4.0
+  max_tiles: 60
+  min_spacing_km: 6.0
+  holdout_buffer_km: 3.0
+  screening_res_m: 120
+  criteria:
+    min_burnable: 0.35
+    min_asset_cells: 1
+    max_water: 0.3
+  lebanon_polygon_latlon:
+  - - 33.09
+    - 35.1
+  - - 33.27
+    - 35.19
+  - - 33.56
+    - 35.37
+  - - 33.73
+    - 35.45
+  - - 33.9
+    - 35.47
+  - - 34.12
+    - 35.64
+  - - 34.45
+    - 35.81
+  - - 34.64
+    - 35.98
+  - - 34.69
+    - 36.1
+  - - 34.63
+    - 36.35
+  - - 34.53
+    - 36.45
+  - - 34.43
+    - 36.6
+  - - 34.2
+    - 36.6
+  - - 34.1
+    - 36.5
+  - - 33.9
+    - 36.28
+  - - 33.7
+    - 36.08
+  - - 33.55
+    - 35.95
+  - - 33.4
+    - 35.85
+  - - 33.3
+    - 35.62
+  - - 33.27
+    - 35.55
+  - - 33.1
+    - 35.5
+  - - 33.09
+    - 35.1
+  tiles:
+    bank_00:
+      center:
+      - 34.6137
+      - 36.2698
+      screening:
+        burnable: 0.999
+        water: 0.001
+        asset_cells: 152
+    bank_01:
+      center:
+      - 34.5833
+      - 36.0507
+      screening:
+        burnable: 0.995
+        water: 0.0
+        asset_cells: 615
+    bank_02:
+      center:
+      - 34.5091
+      - 36.1351
+      screening:
+        burnable: 1.0
+        water: 0.0
+        asset_cells: 70
+    bank_03:
+      center:
+      - 34.4649
+      - 36.4381
+      screening:
+        burnable: 1.0
+        water: 0.0
+        asset_cells: 843
+    bank_04:
+      center:
+      - 34.4414
+      - 35.9585
+      screening:
+        burnable: 0.996
+        water: 0.0
+        asset_cells: 33
+    bank_05:
+      center:
+      - 34.4348
+      - 36.2193
+      screening:
+        burnable: 0.985
+        water: 0.0
+        asset_cells: 5
+    bank_06:
+      center:
+      - 34.3904
+      - 36.522
+      screening:
+        burnable: 0.995
+        water: 0.0
+        asset_cells: 910
+    bank_07:
+      center:
+      - 34.3724
+      - 35.8256
+      screening:
+        burnable: 0.998
+        water: 0.0
+        asset_cells: 137
+    bank_08:
+      center:
+      - 34.358
+      - 36.3903
+      screening:
+        burnable: 0.991
+        water: 0.0
+        asset_cells: 114
+    bank_09:
+      center:
+      - 34.3013
+      - 35.7798
+      screening:
+        burnable: 0.998
+        water: 0.0
+        asset_cells: 89
+    bank_10:
+      center:
+      - 34.2907
+      - 36.2138
+      screening:
+        burnable: 0.967
+        water: 0.0
+        asset_cells: 33
+    bank_11:
+      center:
+      - 34.286
+      - 36.3874
+      screening:
+        burnable: 0.942
+        water: 0.0
+        asset_cells: 324
+    bank_12:
+      center:
+      - 34.2524
+      - 36.2992
+      screening:
+        burnable: 1.0
+        water: 0.0
+        asset_cells: 15
+    bank_13:
+      center:
+      - 34.2103
+      - 36.5145
+      screening:
+        burnable: 0.65
+        water: 0.0
+        asset_cells: 166
+    bank_14:
+      center:
+      - 34.1902
+      - 35.9063
+      screening:
+        burnable: 1.0
+        water: 0.0
+        asset_cells: 16
+    bank_15:
+      center:
+      - 34.186
+      - 36.0797
+      screening:
+        burnable: 0.942
+        water: 0.0
+        asset_cells: 16
+    bank_16:
+      center:
+      - 34.1815
+      - 36.2531
+      screening:
+        burnable: 0.999
+        water: 0.0
+        asset_cells: 23
+    bank_17:
+      center:
+      - 34.178
+      - 36.3831
+      screening:
+        burnable: 0.949
+        water: 0.0
+        asset_cells: 23
+    bank_18:
+      center:
+      - 34.1478
+      - 36.165
+      screening:
+        burnable: 0.998
+        water: 0.0
+        asset_cells: 43
+    bank_19:
+      center:
+      - 34.115
+      - 36.0338
+      screening:
+        burnable: 0.951
+        water: 0.02
+        asset_cells: 106
+    bank_20:
+      center:
+      - 34.106
+      - 36.3802
+      screening:
+        burnable: 0.738
+        water: 0.0
+        asset_cells: 5
+    bank_21:
+      center:
+      - 34.0735
+      - 36.2489
+      screening:
+        burnable: 0.999
+        water: 0.0
+        asset_cells: 236
+    bank_22:
+      center:
+      - 34.015
+      - 35.6838
+      screening:
+        burnable: 0.994
+        water: 0.0
+        asset_cells: 52
+    bank_23:
+      center:
+      - 34.0037
+      - 36.1597
+      screening:
+        burnable: 0.99
+        water: 0.0
+        asset_cells: 843
+    bank_24:
+      center:
+      - 33.9991
+      - 36.3326
+      screening:
+        burnable: 0.874
+        water: 0.0
+        asset_cells: 8
+    bank_25:
+      center:
+      - 33.942
+      - 35.7247
+      screening:
+        burnable: 0.988
+        water: 0.0
+        asset_cells: 94
+    bank_26:
+      center:
+      - 33.94
+      - 35.8112
+      screening:
+        burnable: 0.997
+        water: 0.0
+        asset_cells: 19
+    bank_27:
+      center:
+      - 33.9349
+      - 36.0273
+      screening:
+        burnable: 0.984
+        water: 0.0
+        asset_cells: 184
+    bank_28:
+      center:
+      - 33.9327
+      - 36.1138
+      screening:
+        burnable: 0.995
+        water: 0.0
+        asset_cells: 593
+    bank_29:
+      center:
+      - 33.9305
+      - 36.2002
+      screening:
+        burnable: 0.988
+        water: 0.0
+        asset_cells: 8
+    bank_30:
+      center:
+      - 33.902
+      - 35.8965
+      screening:
+        burnable: 0.995
+        water: 0.0
+        asset_cells: 2
+    bank_31:
+      center:
+      - 33.8727
+      - 35.5928
+      screening:
+        burnable: 1.0
+        water: 0.0
+        asset_cells: 294
+    bank_32:
+      center:
+      - 33.8689
+      - 35.7657
+      screening:
+        burnable: 1.0
+        water: 0.0
+        asset_cells: 38
+    bank_33:
+      center:
+      - 33.8596
+      - 36.1543
+      screening:
+        burnable: 0.997
+        water: 0.0
+        asset_cells: 14
+    bank_34:
+      center:
+      - 33.8257
+      - 36.0667
+      screening:
+        burnable: 0.99
+        water: 0.0
+        asset_cells: 14
+    bank_35:
+      center:
+      - 33.7959
+      - 35.8065
+      screening:
+        burnable: 0.976
+        water: 0.0
+        asset_cells: 141
+    bank_36:
+      center:
+      - 33.7218
+      - 35.8904
+      screening:
+        burnable: 0.991
+        water: 0.0
+        asset_cells: 662
+    bank_37:
+      center:
+      - 33.6878
+      - 35.803
+      screening:
+        burnable: 0.998
+        water: 0.002
+        asset_cells: 862
+    bank_38:
+      center:
+      - 33.6827
+      - 36.0185
+      screening:
+        burnable: 0.998
+        water: 0.0
+        asset_cells: 46
+    bank_39:
+      center:
+      - 33.6498
+      - 35.888
+      screening:
+        burnable: 0.999
+        water: 0.0
+        asset_cells: 159
+    bank_40:
+      center:
+      - 33.6167
+      - 35.7576
+      screening:
+        burnable: 1.0
+        water: 0.0
+        asset_cells: 418
+    bank_41:
+      center:
+      - 33.5483
+      - 35.5831
+      screening:
+        burnable: 0.999
+        water: 0.0
+        asset_cells: 52
+    bank_42:
+      center:
+      - 33.5465
+      - 35.6692
+      screening:
+        burnable: 0.932
+        water: 0.068
+        asset_cells: 61
+    bank_43:
+      center:
+      - 33.5446
+      - 35.7553
+      screening:
+        burnable: 1.0
+        water: 0.0
+        asset_cells: 68
+    bank_44:
+      center:
+      - 33.5427
+      - 35.8413
+      screening:
+        burnable: 0.997
+        water: 0.0
+        asset_cells: 190
+    bank_45:
+      center:
+      - 33.5158
+      - 35.4099
+      screening:
+        burnable: 0.999
+        water: 0.0
+        asset_cells: 66
+    bank_46:
+      center:
+      - 33.514
+      - 35.496
+      screening:
+        burnable: 1.0
+        water: 0.0
+        asset_cells: 19
+    bank_47:
+      center:
+      - 33.4437
+      - 35.4079
+      screening:
+        burnable: 1.0
+        water: 0.0
+        asset_cells: 114
+    bank_48:
+      center:
+      - 33.4365
+      - 35.7518
+      screening:
+        burnable: 1.0
+        water: 0.0
+        asset_cells: 24
+    bank_49:
+      center:
+      - 33.4093
+      - 35.321
+      screening:
+        burnable: 0.987
+        water: 0.0
+        asset_cells: 60
+    bank_50:
+      center:
+      - 33.4023
+      - 35.6648
+      screening:
+        burnable: 1.0
+        water: 0.0
+        asset_cells: 51
+    bank_51:
+      center:
+      - 33.3699
+      - 35.4919
+      screening:
+        burnable: 1.0
+        water: 0.0
+        asset_cells: 308
+    bank_52:
+      center:
+      - 33.3011
+      - 35.3181
+      screening:
+        burnable: 0.997
+        water: 0.0
+        asset_cells: 137
+    bank_53:
+      center:
+      - 33.2995
+      - 35.404
+      screening:
+        burnable: 1.0
+        water: 0.0
+        asset_cells: 6
+    bank_54:
+      center:
+      - 33.1945
+      - 35.2295
+      screening:
+        burnable: 1.0
+        water: 0.0
+        asset_cells: 52
+    bank_55:
+      center:
+      - 33.1905
+      - 35.4439
+      screening:
+        burnable: 0.998
+        water: 0.0
+        asset_cells: 115
+    bank_56:
+      center:
+      - 33.1561
+      - 35.3572
+      screening:
+        burnable: 0.998
+        water: 0.0
+        asset_cells: 52
+    bank_57:
+      center:
+      - 33.1232
+      - 35.1848
+      screening:
+        burnable: 0.999
+        water: 0.0
+        asset_cells: 2
+    bank_58:
+      center:
+      - 33.1216
+      - 35.2705
+      screening:
+        burnable: 0.999
+        water: 0.0
+        asset_cells: 13
+    bank_59:
+      center:
+      - 33.1184
+      - 35.4419
+      screening:
+        burnable: 1.0
+        water: 0.0
+        asset_cells: 299
+sim:
+  sim_version: 1

@@ -6,7 +6,8 @@ or the reprojection drifted, every frozen fire would land on different terrain. 
     raw layers   elevation · land cover · fuel · value · canopy · villages (built-up cells) · cedar reserves · water
     derived      crew water points · helicopter dip sites (from whole water bodies and village centres: a village or
                  lake cut by the old 256² edge is whole in the new tile, so these may move near that edge — reported
-                 with the distance of each difference from the old edge, not part of PASS)
+                 with the distance from the old edge and whether such a cut village / water body explains each
+                 difference; not part of PASS)
 
 PASS = every raw layer identical. Old tiles come from a backup folder (the bank tiles are gitignored).
 
@@ -23,6 +24,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -47,6 +49,37 @@ def raw_layers(tile: TileMap, cedar_value: float) -> dict[str, np.ndarray]:
     }
 
 
+def hydrant_cells(landcover: np.ndarray, min_cells: int, keep) -> np.ndarray:
+    """Hydrant cells (rounded village centroids, as in build_tile.water_layers) of the villages where keep(mask)."""
+    labels, n = ndimage.label(landcover == BUILT)
+    out = np.zeros(landcover.shape, dtype=bool)
+    for i in range(1, n + 1):
+        village = labels == i
+        if village.sum() >= min_cells and keep(village):
+            r, c = ndimage.center_of_mass(village)
+            out[int(round(r)), int(round(c))] = True
+    return out
+
+
+def cut_by_old_edge(old: TileMap, new: TileMap, off: int, min_cells: int) -> np.ndarray:
+    """Centre cells where a water-point difference is expected: the new hydrant of a village that crosses the old
+    edge, the old hydrant of a village the old edge cut, or a water body that crosses the old edge."""
+    n = old.shape[0]
+    centre = np.zeros(new.shape, dtype=bool)
+    centre[off : off + n, off : off + n] = True
+    edge = np.zeros((n, n), dtype=bool)
+    edge[0, :] = edge[-1, :] = edge[:, 0] = edge[:, -1] = True
+    ok = hydrant_cells(new.landcover, min_cells, lambda v: (v & centre).any() and (v & ~centre).any())
+    ok = ok[off : off + n, off : off + n] | hydrant_cells(
+        old.landcover, min_cells, lambda v: (v & edge).any()
+    )
+    labels, _ = ndimage.label(new.landcover == WATER)
+    crossing = np.intersect1d(
+        np.unique(labels[centre & (labels > 0)]), np.unique(labels[~centre & (labels > 0)])
+    )
+    return ok | np.isin(labels, crossing)[off : off + n, off : off + n]
+
+
 def compare_tile(tile_id: str, old_dir: Path, cfg: dict) -> dict:
     """Cell-for-cell comparison of the old tile with the same-size centre of the new tile."""
     old, new = TileMap.load(old_dir / tile_id), TileMap.load(MAPS_DIR / tile_id)
@@ -62,12 +95,14 @@ def compare_tile(tile_id: str, old_dir: Path, cfg: dict) -> dict:
         raw[name] = int((a != b).sum())
     rows, cols = np.indices((n, n))
     edge_dist = np.minimum.reduce([rows, cols, n - 1 - rows, n - 1 - cols])
+    explained = cut_by_old_edge(old, new, off, int(cfg["tiles"]["village_min_cells"]))
     derived = {}
     for name in ("water_point", "dip_site"):
         diff = getattr(old, name) != getattr(centre, name)
         derived[name] = {
             "cells_differ": int(diff.sum()),
             "max_cells_from_old_edge": int(edge_dist[diff].max()) if diff.any() else None,
+            "not_explained_by_old_edge": int((diff & ~explained).sum()),
         }
     return {
         "tile": tile_id,
@@ -98,6 +133,10 @@ def main() -> None:
         print(f"{r['tile']:>17} {r['old_cells']}² in {r['new_cells']}² {'PASS' if r['pass'] else 'FAIL'}"
               f"{'  raw differs: ' + str(bad) if bad else ''}{'  derived differs: ' + str(moved) if moved else ''}")  # fmt: skip
     passed = sum(r["pass"] for r in results)
+    unexplained = sum(v["not_explained_by_old_edge"] for r in results for v in r["derived"].values())
+    print(
+        f"derived differences not explained by a village / water body cut by the old edge: {unexplained} cells"
+    )
     print(f"{passed}/{len(results)} tiles PASS (raw layers identical)")
 
     from src.experiments import new_run_dir

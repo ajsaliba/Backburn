@@ -1,6 +1,6 @@
 # Python simulator v2.0.0-alpha.2: SIM-V2 Phases 1b, S and 2 (contract v2, escape, smoulder rule)
 
-**Tag:** `python-sim-v2.0.0-alpha.2` (to be created on `146bb02`, the merge of PR #19; ask the team before pushing it) ·
+**Tag:** `python-sim-v2.0.0-alpha.2` (on `146bb02`, the merge of PR #19; created 2026-10-25 with team OK, pushed only after a separate OK) ·
 **Date:** 2026-10-22 · **Track:** Python simulator · **`sim_version`:** still 1 · **`config_hash`:** `adeb891a7c70` (W 128)
 
 An *alpha* of sim-v2: physics and the contract changed, sim-v2 is not frozen. Results are told apart by `config_hash`.

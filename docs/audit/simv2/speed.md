@@ -177,12 +177,14 @@ with 1 env 52.9 and PPO 88.5.
 |---|---|---|
 | Speed step decisions | window 192, budget 75 / 30 at 192, D78, exceptions, D79–D85 (+ D80 note), freeze Oct 31 – Nov 1 | ✅ team 2026-10-24 |
 | D89 | window 192 default, per-window budgets; facts (a) test tiles, (b) training tiles | ✅ team (window) · (a), (b) open |
-| D86 | optional Numba kernels, identical results | 🟡 proposed |
-| D87 | fixed tie rule for equal-cost truck routes | 🟡 proposed |
-| D88 | threat map on the pooled grid (observation change) | 🟡 proposed |
+| D86 | optional Numba kernels, identical results | ✅ team 2026-10-25 |
+| D87 | fixed tie rule for equal-cost truck routes | ✅ team 2026-10-25 |
+| D88 | threat map on the pooled grid (observation change) | ✅ team 2026-10-25 |
 
 **For the team:** (1) accept D86–D88? (2) when to rebuild the bank + test tiles at 384² (downloads, hold-out re-screen)?
 (3) push `feat/simv2-speed` (you open the PR into `main`)? (4) create tag `python-sim-v2.0.0-alpha.2` on `146bb02`?
+
+**Answers (team, 2026-10-25):** (1) D86–D88 accepted; (2) rebuild now, branch `feat/simv2-tiles384` (report `docs/audit/simv2/tiles384.md` there); (3) push approved; (4) tag approved (pushing the tag needs a separate OK).
 
 ## 7. Schedule
 This step took one day (Oct 24) including the verification. Remaining before the freeze: Phase 4 (2–3 days), Phase 5

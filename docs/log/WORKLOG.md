@@ -235,3 +235,7 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
   training fires start in the central 65 × 65 cells) → 384² rebuild before the freeze, team to schedule.
 - 2026-10-24 · Claude · Fix · benchmark.py `--threat-pool` was missing from its CLI (first 9 one-env runs failed, rerun);
   fire-only now warms up the compiled kernels before timing.
+- 2026-10-25 · Charbel · Decision · D86–D88 accepted; push `feat/simv2-speed` approved; tag `python-sim-v2.0.0-alpha.2` on
+  `146bb02` approved (pushing the tag needs a separate OK); rebuild bank + test tiles at 384² now (`feat/simv2-tiles384`).
+- 2026-10-25 · Claude · Work · §16 D86–D88 → ✅ team; annotated tag `python-sim-v2.0.0-alpha.2` created locally on `146bb02`
+  (`LATEST` stays alpha.1 until the tag is pushed); pushed `feat/simv2-speed`.

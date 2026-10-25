@@ -4,7 +4,7 @@
 **Branches:** Phases 0, 1 (#10, #11), 1b + S (#18 into `fix/simv2-physics-close`) and 2 (#19 into main, merge commits by
 Antonios, 2026-10-22) are on **main**; also Antonios' #20–#27 (D79–D85: CI split, Tailwind 4 build fix, security CI,
 bot titles, project site `site/`, certifi). Old local branches deleted. **Current: `feat/simv2-speed`** (from main
-`4f09f20`, local, NOT pushed). **Tags:** `test-set-v1`, `sim-v1`, + D65 tags (`python-sim-v2.0.0-alpha.2` notes written, tag not created).
+`4f09f20`, pushed 2026-10-25 with OK; Charbel opens the PR). **Tags:** `test-set-v1`, `sim-v1`, + D65 tags (`python-sim-v2.0.0-alpha.2` created locally on `146bb02` 2026-10-25, push needs OK).
 **Plan order:** 1b ✅ → S ✅ → 2 ✅ → **Numba + window pick ✅ (192, branch `feat/simv2-speed`)** → 4 fleet/statuses (adds to
 contract v2; next, needs OK) → 5 calibration → (3, 4b only if time) → 6 freeze (**Oct 31 – Nov 1**) → 7 Unreal later.
 **Tests:** 214 = 197 passed · 13 skipped (C++ parity, D59) · 4 strict xfail (3 × L/B > 4, test set at W 192) · ruff clean.
@@ -43,8 +43,8 @@ contract v2; next, needs OK) → 5 calibration → (3, 4b only if time) → 6 fr
   11 PASS · 2 ACCEPTED EXCEPTION · 1 FAIL** (train vs val escape 63 / 40 %); 1 env 59.9, PPO 93.3.
 - [ ] **Open before the freeze (team):** (a) frozen test tiles 256² → 54/60 test fires cannot replay at W 192 (strict xfail);
   (b) training bank tiles 256² → every training fire starts in the central 65 × 65 cells; both need the 384² rebuild
-  (Phase 2 §5 item 5; needs data downloads + hold-out re-screening → ask first). Push `feat/simv2-speed` (needs OK). Tag
-  `python-sim-v2.0.0-alpha.2` on `146bb02` (needs OK). Site `site/shared/content.ts` says W2 "done" (baselines 4–5 / MDP not
+  (Phase 2 §5 item 5; needs data downloads + hold-out re-screening → ask first). **Team 2026-10-25: D86–D88 accepted; push approved; tag approved (local; pushing
+  it needs OK); 384² rebuild now (`feat/simv2-tiles384`).** Site `site/shared/content.ts` says W2 "done" (baselines 4–5 / MDP not
   started) and W3 from Oct 26 (Antonios' area, not edited).
 - [ ] **NEXT (needs a separate OK):** Phase 4 → 5 → 6 (freeze Oct 31 – Nov 1). `sim_version` stays 1 until Phase 6.
 - Traps: benchmarks need AC power and interleaved runs (back-to-back drift 15–25 %); separate worktree + venv per version;

@@ -62,7 +62,7 @@ Everything is drawn from the episode's `np_random`, so a seed reproduces the epi
 | Alarm | integer minutes from ignition until dispatch; counted once | `alarm_delay_min [10, 20]` 🔴 |
 | Turnout | per slot, integer minutes after the alarm | heli `[5, 10]` · crew `[5, 10]` 🔴 |
 | Helibase | off-map, 8–25 km from the window centre, random bearing | 🔴 |
-| Station | centre of the nearest built-up cluster ≥ 6 cells in the 256² tile; none → off-map 5 km away | 🔴 |
+| Station | centre of the nearest built-up cluster ≥ 6 cells in the tile (384² since D90); none → off-map 5 km away | 🔴 |
 | Dip sites | real sea/reservoir cells of the window if any (`prefer_real_dip_sites`), else one point 5–15 km away | 🔴 |
 
 *Why day-weighted start hours (06bad28, team 2026-10-15):* helicopters are grounded 18:00–06:00, so uniform 0–24 h

@@ -1,14 +1,14 @@
 # STATUS — where we are (read this first after a context compaction)
 
-**Updated:** 2026-10-24 evening (PLAN UNTIL TRAINING; **window 192**, **env frozen Oct 31 – Nov 1** (team 2026-10-24), then training)
+**Updated:** 2026-10-25 (PLAN UNTIL TRAINING; **window 192**, **env frozen Oct 31 – Nov 1** (team 2026-10-24), then training)
 **Branches:** Phases 0, 1 (#10, #11), 1b + S (#18 into `fix/simv2-physics-close`) and 2 (#19 into main, merge commits by
 Antonios, 2026-10-22) are on **main**; also Antonios' #20–#27 (D79–D85: CI split, Tailwind 4 build fix, security CI,
-bot titles, project site `site/`, certifi). Old local branches deleted. **Current: `feat/simv2-speed`** (from main
-`4f09f20`, pushed 2026-10-25 with OK; Charbel opens the PR). **Tags:** `test-set-v1`, `sim-v1`, + D65 tags (`python-sim-v2.0.0-alpha.2` created locally on `146bb02` 2026-10-25, push needs OK).
+bot titles, project site `site/`, certifi). Old local branches deleted. `feat/simv2-speed` (from main
+`4f09f20`, pushed 2026-10-25 with OK; Charbel opens the PR). **Current: `feat/simv2-tiles384`** (from the speed branch, pushed with OK). **Tags:** `test-set-v1`, `sim-v1`, + D65 tags (`python-sim-v2.0.0-alpha.2` created locally on `146bb02` 2026-10-25, push needs OK).
 **Plan order:** 1b ✅ → S ✅ → 2 ✅ → **Numba + window pick ✅ (192, branch `feat/simv2-speed`)** → 4 fleet/statuses (adds to
 contract v2; next, needs OK) → 5 calibration → (3, 4b only if time) → 6 freeze (**Oct 31 – Nov 1**) → 7 Unreal later.
-**Tests:** 214 = 197 passed · 13 skipped (C++ parity, D59) · 4 strict xfail (3 × L/B > 4, test set at W 192) · ruff clean.
-**Contract v2**, W 192 (`config_hash 3723aa4705e9` on the branch; main `adeb891a7c70` at W 128).
+**Tests:** 215 = 199 passed · 13 skipped (C++ parity, D59) · 3 strict xfail (L/B > 4) · ruff clean.
+**Contract v2**, W 192, 384² tiles (`config_hash 63acfd439b69` on tiles384; speed branch `3723aa4705e9`; main `adeb891a7c70` at W 128).
 
 ## SIMV2_BRIEF / plan until training
 - [x] Phase 0, Phase 1 (merged), Phase 1b, Phase S (`docs/audit/simv2/phase0/1/1b/S.md`); sync report committed.
@@ -46,6 +46,12 @@ contract v2; next, needs OK) → 5 calibration → (3, 4b only if time) → 6 fr
   (Phase 2 §5 item 5; needs data downloads + hold-out re-screening → ask first). **Team 2026-10-25: D86–D88 accepted; push approved; tag approved (local; pushing
   it needs OK); 384² rebuild now (`feat/simv2-tiles384`).** Site `site/shared/content.ts` says W2 "done" (baselines 4–5 / MDP not
   started) and W3 from Oct 26 (Antonios' area, not edited).
+- [x] **384² tiles (`feat/simv2-tiles384`, 2026-10-25; report `docs/audit/simv2/tiles384.md`):** bank + test tiles rebuilt,
+  central 256² read on its own grid = **62/62 identical** to the old tiles (D90; water points near the old edge moved,
+  all explained); hold-out: 5 bank tiles would be < 3 km at 384² → 4 × 336², bank_22 256² (D91); sources downloaded
+  once (233 MB, `data/raw/sources/`); all 60 test fires fit W 192 (strict xfail → test); 53/60 training fires start
+  outside the old 65 × 65 box. **Acceptance run 4: 11 PASS · 2 ACC. EXC. · 1 FAIL (train 67 vs val 40 %)** — the gap is
+  the val tile mix (Bentael 28 %, val on Chouf/Akkar 65 %), not the sampler. Team: D90, D91, the row, val tiles, tag push.
 - [ ] **NEXT (needs a separate OK):** Phase 4 → 5 → 6 (freeze Oct 31 – Nov 1). `sim_version` stays 1 until Phase 6.
 - Traps: benchmarks need AC power and interleaved runs (back-to-back drift 15–25 %); separate worktree + venv per version;
   `git_commit()` "+dirty" counts every tracked/untracked change outside experiments/ → don't edit files during runs;

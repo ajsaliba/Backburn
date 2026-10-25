@@ -111,3 +111,14 @@ protect (D88).
 **Still open:** train mix ≈ val (Phase 5: the held-out Bentael tile is easier than the training tiles) and, behind it, the
 256² training tiles: with a 192 window every training fire starts in the central 65 × 65 cells of its tile (D89 (b)).
 Rebuilding the bank at 384² is likely needed before this row can pass.
+
+## 5. Run 4 (384² bank + test tiles, 2026-10-25 10:53, W 192, commit `c67c141`, clean)
+Same table as run 3 except: train mix ≈ val **67 % vs 40 % → FAIL** (run 3: 63 %), 1 env **62.9**, PPO **107.7**, tests
+199 passed / 13 skipped / 3 xfailed. Physics and val rows identical (val tiles untouched).
+**11 PASS · 2 ACCEPTED EXCEPTION · 1 FAIL.** `experiments/20261025-1053_acceptance_W192`.
+
+The rebuild did **not** close the train/val gap. `scripts/diag_train_val.py` (`experiments/20261025-1101_diag_train_val`):
+the scenario inputs are matched (wind 8.2 vs 7.9 m/s, moisture, alarm, second fire); validation fires on the held-out
+Bentael tile (40 of 60) escape 28 %, validation fires on the training-region tiles Chouf + Akkar (20) escape 65 %, training
+fires 67 %. The gap is the validation set's tile mix, not the sampler. Proposal (`tiles384.md` §3.5): do not tune training
+toward Bentael; build the Phase 6 validation set from several held-out regions; until then report the row both ways.

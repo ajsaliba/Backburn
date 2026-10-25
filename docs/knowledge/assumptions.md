@@ -46,7 +46,7 @@ file shown; change it there, never in code.
 | One crew | one engine + ~15–20 people (Civil Defense + volunteers); sensitivity ÷4 later | 🔴 | team 2026-10-14 (Q6); line rates assume this size |
 | Truck tank | 1,500 L | 🔴 | light wildland engine |
 | Hose spray | 200 L per minute on one target cell, delivery efficiency 1.0 (a forest cell takes ~4 min / 700–800 L) | 🔴 | §5.8; D4 team 2026-10-14 |
-| Civil Defense station | nearest village ≥ 6 built-up cells in the 256² tile (else off-map 5 km); turnout 5–10 min | 🔴 | team 2026-10-14 |
+| Civil Defense station | nearest village ≥ 6 built-up cells in the tile (384² since D90; else off-map 5 km); turnout 5–10 min | 🔴 | team 2026-10-14 |
 | Hose reach | 3 cells (90 m) | 🔴 | hose lay from the truck |
 | Crew refill | travel + 10 min | 🔴 | §5.8 |
 | Walk / drive speed | 3 / 15 km/h × Tobler slope factor | 🔴 | §5.8; Tobler (1993) hiking function |
@@ -71,6 +71,7 @@ file shown; change it there, never in code.
 | Parameter | Value | Conf. | Source / reasoning |
 |---|---|---|---|
 | Window W (`scenario.window.cells`) | **192 (5.76 km)** since 2026-10-24 (was 128, 3.84 km) | 🟡 | edge reach 53 / 40 % (do-nothing, 6 h) at 128 / 192; team 2026-10-24 (D89): 192, training time accepted, budget at 192 PPO ≥ 75, 1 env ≥ 30 dec/s (replaces the 2026-10-22 rule "192 only if PPO ≥ 100", D75). Measured after the speed step: PPO 88.9–94.0, 1 env 59.9 |
+| Tile size (`tiles.tile_cells`) | **384² (11.52 km)** since 2026-10-25 (v1: 256²); central 256² identical to v1 (`centre_cells`, D90); bank tiles near a held-out tile 336² or 256² (D91) | 🟡 | a 192 window must move inside the tile: start region 193 × 193 cells on 384² (65 × 65 on 256²) |
 | Agent grid pooling | 2 × 2 (60 m pixels), max for burning/wet/threat/positions | 🟡 | contract v2; a single burning cell stays visible |
 | Escape penalty C_escape (`reward.yaml escape_penalty`) | 10,000 value units | 🔴 | placeholder: do-nothing fires lost ~19,000 more value in a 256- than in a 128-cell window; now ≈ 10× the mean in-window loss at W 128 → Phase 5 calibrates |
 | Border margin for extra fires (`ignition.border_margin_cells`) | 20 cells (600 m) | 🔴 | = min separation between fires; avoids instant escapes |

@@ -396,3 +396,16 @@
 - **Learned:** Numba sped up the env by 29 % but not training: at obs 96 the learner is the bottleneck. A smaller graph
   is not faster if building its inputs costs as much. Changing the window quietly shrank where training fires can start.
 - **Next:** team to schedule the 384² tile rebuild (test + bank); Phase 4 (needs OK).
+
+### 2026-10-25 · Tiles at 384² with an identical centre; why train and validation differ
+- **What:** rebuilt the 60 training tiles and the 2 test tiles at 384² around the same centres, so a 192 window can move;
+  checked cell for cell that the old 256² is unchanged; re-checked the 3 km hold-out; re-ran acceptance.
+- **Why:** at 256² every training fire started in the central 65 × 65 cells and 54/60 test fires could not replay at 192.
+- **How:** the centre is read on its own 256 grid (D90), bank tiles too close to a held-out tile are built smaller (D91),
+  the six source files downloaded once (233 MB); `scripts/check_tile_centres.py`, `scripts/diag_train_val.py`.
+- **Evidence:** 62/62 tiles identical in every raw layer; 65/65 training tiles ≥ 3 km; 60/60 test fires fit; 53/60
+  training fires start outside the old box; acceptance run 4: 11 PASS · 2 ACCEPTED EXCEPTION · 1 FAIL (67 vs 40 %).
+- **Decisions:** team: D86–D88 accepted, push, tag (local). Proposed: D90, D91.
+- **Learned:** "same place, bigger frame" is not automatic: the reprojection depends on the frame. A FAIL can be in
+  the yardstick: the validation set is two-thirds one easy region.
+- **Next:** team: D90/D91, how to measure train vs val, val tiles, tag push; then Phase 4 (needs OK).

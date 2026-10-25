@@ -93,7 +93,7 @@ core (`WfContract.h`) stay at v1; `scripts/check_contract_sync.py` compares them
 | `src/contract.py` | constants, enums, channel indices, action nvec, `CONTRACT_VERSION` |
 | `src/config.py` | loads `configs/*.yaml` into one `SimConfig` |
 | `src/fire/` | Rothermel table, moisture cycle, directional ROS field, `FireGrid` spread/spotting |
-| `src/mapprep/` | real tiles (DEM + WorldCover), synthetic maps, map variation, `TileMap` |
+| `src/mapprep/` | real tiles (DEM + WorldCover; 384², central 256² identical to v1, D90), synthetic maps, map variation, `TileMap` |
 | `src/units/` | helicopter / crew / drone scripts on a shared movement base |
 | `src/env/` | `WildfireEnv` (Gymnasium), scenario sampling, threat map (on the pooled grid, D88), obs, reward, recorder, mock env, debug view |
 | `src/accel.py` | optional Numba kernels (fire front, truck Dijkstra; D86), identical results, off with `WILDFIRE_NUMBA=0` (`scripts/check_accel.py`) |

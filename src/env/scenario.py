@@ -7,7 +7,7 @@ The frozen test / validation sets (configs/test_set.yaml, configs/val_set.yaml) 
 so changes to this sampler can never silently change them.
 
 Bases, no patrol (team decision 2026-10-14): helicopters wait at an off-map helibase 8–25 km away;
-crews wait at a Civil Defense station = the village (≥ station_min_cells built-up cells) of the 256² tile
+crews wait at a Civil Defense station = the village (≥ station_min_cells built-up cells) of the tile
 nearest to the ignition. Nobody moves before the alarm (10–20 min after ignition); then each unit needs
 its turnout time and the real trip from its base.
 """

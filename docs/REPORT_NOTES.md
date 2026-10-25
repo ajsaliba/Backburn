@@ -158,6 +158,8 @@ Numba for the fire front + truck route (identical results, D86) → 1 env 41.0�
 | Numba made the env 29 % faster but PPO no faster | 3 alternating 20k PPO runs per setting (2026-10-24) | kept Numba (free, identical); the threat map on the pooled grid gave the PPO gain (+10 %) | at obs 96 the learner, not the env, limits training: profile the whole loop before optimising a part |
 | The "pooled" threat map was first no faster | micro-benchmark per part | pooled ROS cached per wind update, strided block sums (5.7 → 2.9 ms) | a smaller graph does not help if building its inputs costs as much |
 | A 192 window does not fit the 256² test and training tiles | switching the default to 192: 3 tests failed | test-set replay pinned to W 128 + strict xfail; 384² rebuild planned before the freeze | changing one number can quietly shrink the data: check where the window may sit |
+| Rebuilding a tile bigger changed its centre | cell-for-cell check of a 384² rebuild vs the old 256² tile (62,262 elevation cells moved up to 1.46 m) | read the centre on its own grid (D90): 62/62 tiles identical | "same place, bigger frame" must be tested, not assumed |
+| Training fires escaped 67 % vs validation 40 % even after the rebuild | inputs next to outcomes per fire (`diag_train_val.py`) | (open) the validation set is 2/3 one easy region (Bentael 28 %); val fires on training-region tiles 65 % | check the yardstick before tuning the system to it |
 | Equal-cost truck routes depended on heap order | proving Numba = NumPy | fixed tie rule (lowest index), same in both | "identical" needs every tie broken the same way |
 
 ## 11. Tools & process (short paragraph) · ✅

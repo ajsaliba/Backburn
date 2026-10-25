@@ -1,0 +1,77 @@
+{
+ "window": 192,
+ "all_identical": true,
+ "episodes": [
+  {
+   "val_index": 12,
+   "id": "val_bentael_01_12",
+   "tile": "bentael_01",
+   "minutes": 360,
+   "decisions": 72,
+   "escaped": false,
+   "value_lost": 11238.100039422512,
+   "identical": true,
+   "first_minute_diff": null,
+   "first_decision_diff": null,
+   "route_requests": 33,
+   "routes_changed_by_tie_rule_vs_before": 0
+  },
+  {
+   "val_index": 45,
+   "id": "val_chouf_01_05",
+   "tile": "chouf_01",
+   "minutes": 360,
+   "decisions": 72,
+   "escaped": false,
+   "value_lost": 1000.5000094175339,
+   "identical": true,
+   "first_minute_diff": null,
+   "first_decision_diff": null,
+   "route_requests": 120,
+   "routes_changed_by_tie_rule_vs_before": 0
+  },
+  {
+   "val_index": 6,
+   "id": "val_bentael_01_06",
+   "tile": "bentael_01",
+   "minutes": 360,
+   "decisions": 72,
+   "escaped": false,
+   "value_lost": 32.6000000834465,
+   "identical": true,
+   "first_minute_diff": null,
+   "first_decision_diff": null,
+   "route_requests": 50,
+   "routes_changed_by_tie_rule_vs_before": 0
+  },
+  {
+   "val_index": 49,
+   "id": "val_chouf_01_09",
+   "tile": "chouf_01",
+   "minutes": 360,
+   "decisions": 72,
+   "escaped": false,
+   "value_lost": 762.7000004649162,
+   "identical": true,
+   "first_minute_diff": null,
+   "first_decision_diff": null,
+   "route_requests": 102,
+   "routes_changed_by_tie_rule_vs_before": 0
+  },
+  {
+   "val_index": 22,
+   "id": "val_bentael_01_22",
+   "tile": "bentael_01",
+   "minutes": 360,
+   "decisions": 72,
+   "escaped": false,
+   "value_lost": 50152.49985551834,
+   "identical": true,
+   "first_minute_diff": null,
+   "first_decision_diff": null,
+   "route_requests": 36,
+   "routes_changed_by_tie_rule_vs_before": 0
+  }
+ ],
+ "minutes": 0.6
+}

@@ -13,7 +13,8 @@ Read the one note you need; don't read everything.
 | [`../how-fire-works.md`](../how-fire-works.md) | Rothermel, moisture, directional spread, spotting, wet/firebreak cells |
 | [`../how-maps-work.md`](../how-maps-work.md) | DEM + WorldCover → tiles, the 60-tile Lebanon bank, synthetic maps, map variation, geographic hold-out, frozen test/val sets |
 | [`../how-units-work.md`](../how-units-work.md) | helicopter / crew / drone state machines and timing |
-| [`../how-env-works.md`](../how-env-works.md) | `WildfireEnv` step loop, observation, masks, reward, threat map, recorder |
+| [`../how-env-works.md`](../how-env-works.md) | `WildfireEnv` step loop, observation, masks, reward, threat map (60 m blocks, D88), recorder |
+| `src/accel.py` (in [`../how-fire-works.md`](../how-fire-works.md), [`../how-units-work.md`](../how-units-work.md)) | optional Numba kernels: fire front, truck route (D86, D87) |
 | [`../how-eval-works.md`](../how-eval-works.md) | baselines 1–3, the evaluation harness (frozen sets, bootstrap CIs, paired differences), run folders, worker pools, benchmarks |
 | [`../how-viewer-works.md`](../how-viewer-works.md) | the 2.5D React Three Fiber viewer (with screenshots) |
 | [`../how-site-works.md`](../how-site-works.md) | the descriptive project website in `site/`: Express API + React/Tailwind page, where its text lives (`shared/content.ts`), design and accessibility rules, CI (D83) |

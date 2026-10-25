@@ -69,6 +69,11 @@ Now (16 directions, 2026-10-22): fire 1,044 · env 73.6 · 10-worker pool 279 (�
 Phase 2 (contract v2, escape on): W 128 / obs 64: env 69.0 · **PPO training 136.3 decisions/s** (2 M ≈ 4.1 h; compact
 observations, 4 learner threads, 14 workers, n_steps 512) · W 192 / obs 96: env 41.8 · PPO 74.9 (`phase2.md`).
 Acceptance run 1 (W 192, same settings, 2026-10-22 16:27): env 31.5 · PPO 83.5 (laptop runs drift 15–25 %; quote ranges).
+**Speed step (2026-10-24, W 192 chosen by the team, 3 alternating runs per setting, AC + "Best performance"):** optional
+Numba for the fire front + truck route (identical results, D86) → 1 env 41.0–41.6 → 53.1–53.2 dec/s, fire only 1,006–1,031 →
+1,646–1,693 steps/s, PPO 71.5–76.3 → 59.6–85.0 (no clear change); threat map on the pooled grid (D88) → PPO 81.6–85.7 →
+88.9–94.0, 1 env 45.2–47.3 → 50.5–63.6 (second batch, drift between batches ~10 %). Final acceptance: 1 env 59.9 · PPO 93.3
+(2 M ≈ 6.0 h). Budget at 192 (team): PPO ≥ 75, 1 env ≥ 30.
 
 ## 5. Methods · ⬜
 - 5.1 Abstract sector MDP + value iteration (exact optimum on the abstraction) · ⬜
@@ -94,6 +99,10 @@ Acceptance run 1 (W 192, same settings, 2026-10-22 16:27): env 31.5 · PPO 83.5 
 | Baselines with the escape rule (val, W 128) | escape 53 / 52 / 47 % (do-nothing / random / nearest); nearest − do-nothing: escape −7 pts [−17, +2], value lost −512 [−1,211, −78]; W 192: 40 / 40 / 33 % | `experiments/20261022-1327_eval_val_cells{128,192}`, `phase2.md` |
 | Edge reach by window (val do-nothing / nearest, 6 h, before the escape rule) | 128: 53/42 % · 160: 42/40 % · 192: 40/33 % · 256: 35/32 % | `experiments/20261022-1115_diag_window_phase2_sweep` |
 | SIM-V2 acceptance table, run 1 (W 192) | 9 PASS / 5 FAIL. PASS: lean 10.9°, caps 120, smoulder 111 min, escape do-nothing 40 % / nearest 33 %, nearest beats do-nothing on 73 % of fires (44/60), 0 masked actions, identical reload, 0 failed tests. FAIL: every direction 0.947 (target 0.95), L/B 1.28 at FM4 5 m/s, training fires escape 63 % vs val 40 % (val on training tiles 65 %, Bentael 28 %), 1 env 31.5, PPO 83.5 | `docs/audit/simv2/ACCEPTANCE.md`, `experiments/20261022-1627_acceptance_W192` |
+| SIM-V2 acceptance, run 2 (verification, W 128, main `4f09f20`, 2026-10-24) | 9 PASS / 5 FAIL: difficulty fails at 128 (nearest escape 47 %, nearest beats do-nothing 62 %, train/val 73 / 53 %), speed passes (1 env 71.4, PPO 130.8) | `experiments/20261024-1905_acceptance_W128` |
+| SIM-V2 acceptance, run 3 (W 192, after the speed step, `1c0d515`, 2026-10-24) | **11 PASS · 2 ACCEPTED EXCEPTION · 1 FAIL**: exceptions = every direction 0.947, L/B 1.28 (grid limits, team); FAIL = training fires escape 63 % vs val 40 %. Escape do-nothing 40 % / nearest 33 %, nearest beats do-nothing 77 % (46/60), 1 env 59.9, PPO 93.3, 0 masked, identical reload, 197 tests passed | `docs/audit/simv2/ACCEPTANCE.md` §4, `experiments/20261024-2127_acceptance_W192` |
+| Numba = NumPy (D86) | 5 long val fires (6 h, 1,800 physics minutes, 360 decisions, 341 truck routes): identical after every minute (fire arrays, unit attributes, actions, rewards, observations); tie rule changed 0 of 341 routes | `experiments/20261024-1944_check_accel_W192` |
+| Threat map 30 m vs 60 m (D88) | mean |Δ| 0.09 (median per-fire p95 0.31); same escape verdict on 60/60 val fires; value lost 2,105 → 2,029, return −5.54 → −5.30 (nearest-flames); 5.7 → 2.9 ms per call | `experiments/20261024-2053_compare_threat_W192` |
 | RL vs baselines | ⬜ (100k smoke run = do-nothing, as expected) | |
 - Figures to make: ⬜ learning curves · ⬜ bar chart with CIs per method · ⬜ per-region results · ⬜ example replay frames (viewer screenshots) · ⬜ VI vs Q-learning convergence.
 
@@ -118,7 +127,8 @@ Acceptance run 1 (W 192, same settings, 2026-10-22 16:27): env 31.5 · PPO 83.5 
   ≤ 7.7 km within 6 h: 53 % of validation do-nothing fires escape a 3.84 km window, 40 % a 5.76 km one, 35 % a 7.68 km one.
   We report escape rate + value lost inside the window, never "total area burned".
 - Training compute: 73.5 decisions/s on one laptop → 2 M decisions ≈ 7.6 h, so few configurations × seeds fit before
-  the deadline (Phase S, 2026-10-22).
+  the deadline (Phase S, 2026-10-22). After the speed step at W 192: ~93 decisions/s → 2 M ≈ 6 h (2026-10-24).
+- The threat map the agent sees is computed at 60 m (D88), so its fine detail is coarser than the 30 m physics.
 - The standalone Unreal simulator (`unreal/Wildfire`) is not validated; none of its numbers are used.
 
 ## 10. Challenges & lessons (the "what went wrong" story the instructor likes) · ✅
@@ -143,8 +153,12 @@ Acceptance run 1 (W 192, same settings, 2026-10-22 16:27): env 31.5 · PPO 83.5 
 | A bigger window could not stop fires reaching the edge | edge-reach sweep 128–256 cells (Phase 2) | define the task as initial attack: border = escape (terminated + penalty) | measure the rule before trusting it; a 20 % target was not reachable |
 | "Every direction ≥ 0.95" was really 0.947 | the acceptance script compared the raw number with the target | docs corrected, the row stays FAIL until fixed or accepted | round only when printing, compare raw numbers |
 | A tile came out flat at 0 m | rebuilt tile compared with the old one | builder now refuses a failed DEM download | silent fallbacks ("no data = sea") hide failures |
-| Training at 192² was half the speed | interleaved 20k PPO runs at both sizes | a speed rule written beforehand (192 only if ≥ 100 decisions/s); the team aims for 192 and decides after a Numba speed step | decide by a rule written before the measurement |
+| Training at 192² was half the speed | interleaved 20k PPO runs at both sizes | a speed rule written beforehand (192 only if ≥ 100 decisions/s); the team aims for 192 and decides after a Numba speed step. Outcome (2026-10-24): neither window passed every row (128 fails difficulty, 192 fails speed), so the team picked 192 for the task and replaced the rule with a budget at 192 (≥ 75), stated openly | decide by a rule written before the measurement, and say so when you change it |
 | Benchmarks promised 282–342 dec/s, PPO trained at 73.5 | PPO smoke test + timing breakdown | (open: PPO-side speed work, phaseS.md §5) | measure the loop you will actually run: lock-step workers, pipes, forward pass and update all cost time |
+| Numba made the env 29 % faster but PPO no faster | 3 alternating 20k PPO runs per setting (2026-10-24) | kept Numba (free, identical); the threat map on the pooled grid gave the PPO gain (+10 %) | at obs 96 the learner, not the env, limits training: profile the whole loop before optimising a part |
+| The "pooled" threat map was first no faster | micro-benchmark per part | pooled ROS cached per wind update, strided block sums (5.7 → 2.9 ms) | a smaller graph does not help if building its inputs costs as much |
+| A 192 window does not fit the 256² test and training tiles | switching the default to 192: 3 tests failed | test-set replay pinned to W 128 + strict xfail; 384² rebuild planned before the freeze | changing one number can quietly shrink the data: check where the window may sit |
+| Equal-cost truck routes depended on heap order | proving Numba = NumPy | fixed tie rule (lowest index), same in both | "identical" needs every tie broken the same way |
 
 ## 11. Tools & process (short paragraph) · ✅
 Contract-first development; frozen test set; config-only numbers; every decision logged (§16); Claude Code as pair programmer
@@ -173,7 +187,8 @@ Unreal Engine 5.8 used as a 3D window only: Python is the only simulator (decisi
 | Is the agent just memorizing maps? | Train / validation / test are different regions, ≥ 3 km apart, plus per-episode map variation. |
 | Why is training so slow if the env passes its speed budget? | A single env does 74 decisions/s and a pool of 10 does 279–342, but PPO with 10 `SubprocVecEnv` workers does 73.5: the workers step in lock-step (each step waits for the biggest fire), 10 observations of 917 KB cross process pipes every step, and the policy forward pass and the update don't overlap with stepping. Measured: per 2,560 decisions 17 s env, 11 s forward, 9 s update (phaseS.md §2.3). |
 | Why does the episode end when the fire reaches the edge? | The task is initial attack. Cells outside the window are not simulated, so without a rule those losses would be free and the agent could learn to push fires out. Reaching the border = escape: the episode ends (terminated) with a penalty standing for the losses that follow. Escape rate is a main metric. |
-| Why a 3.84 km window and not bigger? | Measured: 192 cells cut the escape rate from 53 % to 40 % but halved training speed (136 → 75 decisions/s); even 256 cells left 35 % escaping. We fixed a rule beforehand (192 only if ≥ 100 decisions/s). 192 aims at the bigger area; the final pick follows a Numba speed step (state the outcome here). |
+| Why a 5.76 km window (192 cells)? | Measured: 192 cells cut the do-nothing escape rate from 53 % to 40 % and is the only size where the difficulty targets pass (nearest 33 %, beats do-nothing 77 %); even 256 cells left 35 % escaping. It halved training speed at first (136 → 75 decisions/s); after the speed step it trains at ~93 (2 M ≈ 6 h). The team accepted the longer training (overnight, several machines) and set the budget at 192 to ≥ 75 (2026-10-24). |
+| Does Numba change the simulation? | No: the compiled loops repeat the NumPy arithmetic step by step; 5 long validation fires were compared after every physics minute (every cell, unit, action, reward, observation) and matched exactly. Without Numba the same code runs, only slower. |
 | Why does the agent see 64 × 64 if the fire runs on 128 × 128? | 2 × 2 pooling (60 m pixels) halves the network input; burning cells are max-pooled so a single burning cell stays visible; the units still act on the full 30 m grid. |
 | What if RL doesn't beat the rules? | We report it honestly with CIs. Strong rules are a real benchmark (the firebreak literature shows ~1.6 % gains). |
 

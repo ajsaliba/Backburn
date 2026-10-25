@@ -118,6 +118,10 @@ village cells still in their flaming time throw embers 2–5 cells downwind (the
 burning source — about 1 in 4 — get the arithmetic, using flat indices into the full arrays. Fire only, 128 × 128 with
 a large fire: ~1,090 physics steps/s with 16 directions (≥ 1,000 budget; 2026-10-18, i7-13650HX). Set
 `spread.neighbours: 8` and the old 360-min cap and the engine reproduces sim-v1 bit for bit (checked).
+**Optional compiled loop (D86, 2026-10-24):** with the `speed` extra installed, the accumulator part of a sub-step runs
+as one Numba loop (`src/accel.py: front_update`) instead of `FireGrid._front_numpy`. It repeats the NumPy arithmetic step
+by step (float32 where NumPy stays float32, float64 where NumPy promotes), so the results are identical bit for bit
+(`tests/test_accel.py`, `scripts/check_accel.py`). Fire only: ~1,010 → ~1,660 steps/s. `WILDFIRE_NUMBA=0` turns it off.
 
 ## 4. Moisture — `moisture.py`
 Scott & Burgan (2005) standard scenarios as five classes, dry → wet: extreme · very dry (D1L1) ·

@@ -6,7 +6,7 @@ description: The only allowed procedure for changing the frozen v1 contract (PRO
 # Changing the contract
 
 The contract is FROZEN (v1 2026-10-13; **v2 2026-10-22**, D72/D74). A PreToolUse hook asks the human before any edit to
-`src/contract.py` or `web/src/contract.ts`. Until the sim-v2 freeze (Oct 29), Phase 4 adds to v2 (no v3). Follow every step:
+`src/contract.py` or `web/src/contract.ts`. Until the sim-v2 freeze (Oct 31 – Nov 1), Phase 4 adds to v2 (no v3). Follow every step:
 
 1. **Is it really a contract change?** Tuning a number in `configs/*.yaml` (speeds, ROS params, value
    weights) is NOT a contract change. Changing shapes, enums, channel order, modes, reward *terms*,

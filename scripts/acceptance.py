@@ -13,6 +13,8 @@ them, re-using the existing diagnostics so every number comes from the same code
   pipeline    masked actions and checkpoint reload, both from that PPO run; the full pytest suite
 
 Difficulty rows are the Phase 5 targets, so they may FAIL before Phase 5. A row that was skipped says NOT RUN.
+ACCEPTED EXCEPTION (team 2026-10-24, D78/§16): the row misses its target, but by no more than the grid limit the team
+accepted (every direction 0.947, L/B 1.28); a worse value is a FAIL again. Speed budgets depend on the window (D89).
 Run:  uv run python scripts/acceptance.py [--window 192] [--workers 14] [--skip-ppo] [--skip-tests]
       → experiments/<stamp>_acceptance_W<W>/results.json + the printed table. Report it with the date and machine.
 """
@@ -34,6 +36,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from src import accel  # noqa: E402
 from src.config import load_config  # noqa: E402
 from src.contract import CellState  # noqa: E402
 from src.parallel import single_threaded_workers  # noqa: E402
@@ -50,8 +53,13 @@ DO_NOTHING_ESCAPE = (0.35, 0.55)
 NEAREST_ESCAPE = (0.15, 0.35)
 NEAREST_BEATS_SHARE = 0.70  # share of validation fires where nearest's return > do-nothing's
 TRAIN_VAL_ESCAPE_GAP = 0.10  # |train − val| do-nothing escape rate (our tolerance for "train mix ≈ val")
-MIN_PPO_RATE = 100.0  # decisions/s incl. learning
-MIN_ENV_RATE = 50.0  # decisions/s, one process
+# Speed budgets (PROJECT.md §15) per window: (1 env decisions/s, PPO decisions/s incl. learning). Team 2026-10-24 (D89):
+# at 192 the training time is accepted (overnight runs on several machines), so 192 has its own, lower budget.
+SPEED_BUDGETS = {192: (30.0, 75.0)}
+DEFAULT_SPEED_BUDGET = (50.0, 100.0)
+# Accepted grid-limit exceptions (team 2026-10-24): the measured value at acceptance run 1, which may not get worse.
+ACCEPTED_MIN_DIRECTION_RATIO = 0.947
+ACCEPTED_MAX_LB_RATIO = 1.28
 TRAIN_SAMPLES = 60  # training scenarios sampled for the mix check (same count as the validation set)
 TRAIN_SEED0 = 50_000  # their seeds: 50,000 … 50,059 (any fixed seeds; written to results.json)
 PPO_DECISIONS = 20_000
@@ -74,6 +82,7 @@ def physics_rows() -> list[dict]:
             worst["min_ratio"] >= MIN_DIRECTION_RATIO,
             f"slowest: {worst['fuel']} {worst['wind_mps']} m/s at {worst['worst_bearing']}°",
             {"cases": [{k: d[k] for k in ("fuel", "wind_mps", "min_ratio", "worst_bearing")} for d in dirs]},
+            accepted=worst["min_ratio"] >= ACCEPTED_MIN_DIRECTION_RATIO,
         )
     )
     lean = phase0_lean()
@@ -101,6 +110,7 @@ def physics_rows() -> list[dict]:
             ok,
             f"worst: {worst['fuel']} {worst['wind_mps']} m/s ({worst['lb_measured']} vs {worst['lb_anderson']})",
             {"cases": shapes},
+            accepted=all(abs(s["ratio"] - 1.0) <= ACCEPTED_MAX_LB_RATIO - 1.0 for s in shapes),
         )
     )
     rows.append(caps_row())
@@ -245,12 +255,13 @@ def env_speed_row(window: int) -> dict:
 
     decisions, seconds = run_scenarios(list(range(60)), window)
     rate = decisions / seconds
+    min_rate = SPEED_BUDGETS.get(window, DEFAULT_SPEED_BUDGET)[0]
     return row(
         "speed",
         f"1 env, one process (nearest-flames, 60 val fires, W {window})",
-        f"≥ {MIN_ENV_RATE:.0f} dec/s",
+        f"≥ {min_rate:.0f} dec/s",
         round(rate, 1),
-        rate >= MIN_ENV_RATE,
+        rate >= min_rate,
         f"{decisions} decisions in {seconds:.0f} s",
     )
 
@@ -260,9 +271,10 @@ def ppo_rows(window: int, skip: bool) -> tuple[list[dict], dict]:
     names = (f"PPO training speed incl. learning (20k decisions, D77 defaults, W {window})",
              "Masked actions taken by PPO (counted before the env's fallback)",
              "Checkpoint save → reload: identical weights + identical actions")  # fmt: skip
+    min_rate = SPEED_BUDGETS.get(window, DEFAULT_SPEED_BUDGET)[1]
     if skip:
         return [
-            row("speed", names[0], f"≥ {MIN_PPO_RATE:.0f} dec/s", None, None),
+            row("speed", names[0], f"≥ {min_rate:.0f} dec/s", None, None),
             row("pipeline", names[1], "0", None, None),
             row("pipeline", names[2], "identical", None, None),
         ], {}
@@ -279,9 +291,9 @@ def ppo_rows(window: int, skip: bool) -> tuple[list[dict], dict]:
         row(
             "speed",
             names[0],
-            f"≥ {MIN_PPO_RATE:.0f} dec/s",
+            f"≥ {min_rate:.0f} dec/s",
             rate,
-            rate >= MIN_PPO_RATE,
+            rate >= min_rate,
             f"{rep['decisions']} decisions in {rep['train_seconds']} s; {rep['hours_for_2M_decisions']} h per 2M",
         ),
         row(
@@ -311,10 +323,11 @@ def tests_row(skip: bool) -> dict:
 
 # ------------------------------------------------------------------ table
 def row(
-    group: str, name: str, target: str, value, ok: bool | None, note: str = "", detail: dict | None = None
+    group: str, name: str, target: str, value, ok: bool | None, note: str = "", detail: dict | None = None,
+    accepted: bool = False,
 ) -> dict:
-    """One acceptance row; ok None = NOT RUN."""
-    verdict = "NOT RUN" if ok is None else ("PASS" if ok else "FAIL")
+    """One acceptance row; ok None = NOT RUN; `accepted` = within a team-accepted exception (used only if not ok)."""
+    verdict = "NOT RUN" if ok is None else ("PASS" if ok else ("ACCEPTED EXCEPTION" if accepted else "FAIL"))
     out = {
         "group": group,
         "check": name,
@@ -367,13 +380,14 @@ def main() -> None:
     result = {
         "date": time.strftime("%Y-%m-%d %H:%M"), "machine": f"{platform.processor()} · {platform.platform()}",
         "window": window, "obs_cells": window // 2, "minutes": round((time.perf_counter() - start) / 60, 1),
+        "numba": accel.enabled(), "threat_pool": int(cfg["scenario"]["threat"]["pool"]),
         "rows": rows, "ppo": ppo_info, "episodes": episodes,
     }  # fmt: skip
     (run_dir / "results.json").write_text(json.dumps(result, indent=1, default=str) + "\n", encoding="utf-8")
     print("| Group | Check | Target | Measured | Verdict |\n|---|---|---|---|---|")
     for r in rows:
         print(f"| {r['group']} | {r['check']} | {r['target']} | {r['measured']} | **{r['verdict']}** |")
-    counts = {v: sum(r["verdict"] == v for r in rows) for v in ("PASS", "FAIL", "NOT RUN")}
+    counts = {v: sum(r["verdict"] == v for r in rows) for v in ("PASS", "ACCEPTED EXCEPTION", "FAIL", "NOT RUN")}
     print(
         f"\n{counts} · window {window} (obs {window // 2}²) · {result['minutes']} min → {run_dir.relative_to(ROOT)}"
     )

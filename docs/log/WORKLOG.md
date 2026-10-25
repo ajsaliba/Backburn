@@ -223,3 +223,19 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
 - 2026-10-22 · Claude · Fix · "Every direction ≥ 0.95" was a rounded 0.947 since Phase 1 → docs corrected, §16 row.
 - 2026-10-22 · Claude · Work · SIMV2_BRIEF revised (Numba + window pick step, Phase 4 Python/one owner, Phase 5 escape band +
   labels + C_escape calibration, freeze Oct 29); docs audit; §16 team rows ✅ (D72 mirrors, D73, D74 C_escape, D75 aim, D77).
+- 2026-10-24 · Claude · Work · Verification of origin: Antonios merged #18/#19 (merge commits) + #20–#27; no Phase 4 / baselines
+  4–5 / MDP anywhere; acceptance W 128 on main 9 PASS / 5 FAIL (`experiments/20261024-1905_acceptance_W128`).
+- 2026-10-24 · Charbel · Decision · Window 192; budget at 192 PPO ≥ 75 / 1 env ≥ 30; D78 accepted; 0.947 + L/B 1.28 accepted
+  exceptions; D79–D85 accepted; freeze Oct 31 – Nov 1; Phases 3/4b only if time.
+- 2026-10-24 · Claude · Work · `feat/simv2-speed`: optional Numba (fire front, truck route; D86) identical on 5 long val fires;
+  route tie rule (D87); threat map on the pooled grid (D88); window 192 default (D89); acceptance budgets/exceptions.
+  PPO 74.6 → 92.3 dec/s (3 alternating runs each), 1 env 41.2 → 53.1 (Numba) / 59.9 (final). Acceptance run 3:
+  11 PASS · 2 ACCEPTED EXCEPTION · 1 FAIL (train vs val escape). 197 passed / 13 skipped / 4 xfail.
+- 2026-10-24 · Claude · Roadblock · 256² test + bank tiles cannot hold a 192 window well (54/60 test fires do not replay;
+  training fires start in the central 65 × 65 cells) → 384² rebuild before the freeze, team to schedule.
+- 2026-10-24 · Claude · Fix · benchmark.py `--threat-pool` was missing from its CLI (first 9 one-env runs failed, rerun);
+  fire-only now warms up the compiled kernels before timing.
+- 2026-10-25 · Charbel · Decision · D86–D88 accepted; push `feat/simv2-speed` approved; tag `python-sim-v2.0.0-alpha.2` on
+  `146bb02` approved (pushing the tag needs a separate OK); rebuild bank + test tiles at 384² now (`feat/simv2-tiles384`).
+- 2026-10-25 · Claude · Work · §16 D86–D88 → ✅ team; annotated tag `python-sim-v2.0.0-alpha.2` created locally on `146bb02`
+  (`LATEST` stays alpha.1 until the tag is pushed); pushed `feat/simv2-speed`.

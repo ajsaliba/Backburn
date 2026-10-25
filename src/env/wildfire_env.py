@@ -227,7 +227,7 @@ class WildfireEnv(gym.Env):
         self.escaped = False
         self.terminal_value_counted = False
         self.cutoff = {"burning_at_cutoff_ha": 0.0, "value_at_risk_at_cutoff": 0.0}
-        self.threat = threat_map(self.fire.state, self.fire.ros, self.fire.wet_left)
+        self.threat = self._threat(self.fire.state)
         self.static = static_channels(
             window.elevation, self.tan_slope, window.value, ~window.burnable, self.pooler
         )
@@ -347,7 +347,7 @@ class WildfireEnv(gym.Env):
                 self.value_lost += self.cutoff["value_at_risk_at_cutoff"]
                 self.terminal_value_counted = True
 
-        self.threat = threat_map(self._known_state(), self.fire.ros, self.fire.wet_left)
+        self.threat = self._threat(self._known_state())
         self.forecast = self._forecast()
         reward, terms = decision_reward(
             self.value_lost - value_before,
@@ -417,6 +417,10 @@ class WildfireEnv(gym.Env):
                 events.append({"type": "escape", "x": (c + 0.5) * CELL_SIZE_M, "y": (r + 0.5) * CELL_SIZE_M})
                 return True
         return False
+
+    def _threat(self, state: np.ndarray) -> np.ndarray:
+        """Threat map (obs channel 9, helicopter targets) on the grid set by scenario.threat.pool (D88)."""
+        return threat_map(state, self.fire.ros, self.fire.wet_left, pool=int(self.cfg["scenario"]["threat"]["pool"]))
 
     def _context(self) -> WorldContext:
         return WorldContext(

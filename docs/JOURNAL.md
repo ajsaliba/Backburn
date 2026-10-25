@@ -382,3 +382,17 @@
 - **Learned:** compare raw numbers with targets: "≥ 0.95" had been a rounded 0.947 for four days. The training mix is
   harder than validation mostly because the held-out Bentael tile is easier (28 % vs 65 % escape), not because of the sampler.
 - **Next:** Numba + window pick (needs OK), then Phase 4.
+
+### 2026-10-24 · Speed step: window 192, optional Numba, threat map on the pooled grid
+- **What:** verified what Antonios merged; the team picked window 192 and a speed budget for it; made the env faster without
+  changing what it computes (Numba), and the threat map cheaper by computing it at the resolution the agent sees.
+- **Why:** 192 is the only window where the difficulty targets pass, but it trained at 75–84 decisions/s.
+- **How:** `src/accel.py` (compiled fire front + truck Dijkstra, NumPy fallback), a fixed tie rule for equal routes,
+  `scenario.threat.pool: 2`; proof by `scripts/check_accel.py` (5 long val fires identical minute by minute) and
+  `scripts/compare_threat.py`; 3 alternating PPO and 1-env runs per setting on AC + "Best performance".
+- **Evidence:** PPO 74.6 → 75.7 (Numba) → 92.3 (+ pooled threat); 1 env 41.2 → 53.1 → 59.9; acceptance run 3: 11 PASS ·
+  2 ACCEPTED EXCEPTION · 1 FAIL (`docs/audit/simv2/ACCEPTANCE.md` §4).
+- **Decisions:** team: 192, budget 75 / 30, exceptions, D78, D79–D85, freeze Oct 31 – Nov 1. Proposed: D86–D88.
+- **Learned:** Numba sped up the env by 29 % but not training: at obs 96 the learner is the bottleneck. A smaller graph
+  is not faster if building its inputs costs as much. Changing the window quietly shrank where training fires can start.
+- **Next:** team to schedule the 384² tile rebuild (test + bank); Phase 4 (needs OK).

@@ -213,7 +213,8 @@ def test_units_start_at_their_bases_and_wait_for_the_alarm():
             assert (unit.x, unit.y) == pytest.approx(env.station)
         if unit.unit_type.name == "HELI":
             assert (unit.x, unit.y) == pytest.approx(env.heli_base)
-            assert np.hypot(unit.x - 1920.0, unit.y - 1920.0) == pytest.approx(
+            centre = env.size_m / 2  # the window centre (the fire), metres
+            assert np.hypot(unit.x - centre, unit.y - centre) == pytest.approx(
                 sc.helibase["dist_km"] * 1000, rel=1e-6
             )
 

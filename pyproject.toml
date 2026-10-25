@@ -22,6 +22,9 @@ rl = [
     "sb3-contrib>=2.3",
     "tensorboard>=2.15",
 ]
+# Compiled hot loops (fire front, crew routing; team 2026-10-22/24, D86). Optional: without it the same code runs
+# in NumPy/SciPy and gives identical results, only slower (tests/test_accel.py).
+speed = ["numba>=0.62"]
 
 [dependency-groups]
 dev = ["pytest>=8.0", "ruff>=0.6"]

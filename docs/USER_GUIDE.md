@@ -54,7 +54,7 @@ result records `sim_version` + `config_hash`, so numbers from different versions
 |---|---|---|
 | 1. uv (Python manager) | `powershell -c "irm https://astral.sh/uv/install.ps1 \| iex"`, then **open a new terminal** | `uv --version` |
 | 2. Python 3.11 | `uv python install 3.11` | — |
-| 3. Everything Python, **one command** | `uv sync --extra gis --extra rl` | `uv run python -c "import rasterio, torch"` |
+| 3. Everything Python, **one command** | `uv sync --extra gis --extra rl --extra speed` | `uv run python -c "import rasterio, torch, numba"` |
 | 4. GPU for training | `uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available())"` | `2.14.1+cu130 True` |
 | 5. Web viewer | `npm --prefix web ci` | — |
 | 6. Tests | `uv run pytest` | all green (the 13 C++ parity tests are skipped: `WildfireCore` frozen at sim-v1, decision 2026-10-18) |
@@ -72,7 +72,7 @@ Check: open the viewer with `?perf=1`; the overlay must end with **NVIDIA GeForc
 ## 4. Quick start (5 minutes)
 
 ```powershell
-uv sync --extra gis --extra rl
+uv sync --extra gis --extra rl --extra speed
 uv run pytest
 uv run python scripts/make_sample_episode.py --policy nearest --seed 7 --tile bank_28
 npm --prefix web run build ; npm --prefix web run preview          # open http://localhost:4173, pick the run
@@ -87,10 +87,12 @@ uv run python -m src.eval.run_set --set val                        # baselines o
 | All tests | `uv run pytest` | In Claude Code: the `test-runner` subagent |
 | Lint | `uv run ruff check .` | CI runs it too |
 | Contract check | `uv run python scripts/check_contract_sync.py` | Python ↔ TypeScript |
-| Speed benchmark | `uv run python scripts/benchmark.py [--workers 10] [--scenarios 60] [--window 128\|192]` | Budgets: fire ≥ 1,000 steps/s · env ≥ 50 decisions/s (the ≥ 300 training target is measured by the PPO smoke test). Prints the 10-worker number two ways (÷ slowest worker, busy workers); real training speed comes from the smoke test |
-| PPO smoke test | `uv run python scripts/ppo_smoke.py [--decisions 100000] [--workers 14] [--window 128] [--compact-obs] [--torch-threads 4] [--n-steps 512] [--skip-eval] [--label x]` | Needs `uv sync --extra rl --extra gis` + GPU. ~25 min training + ~2 min val eval. Checks masks, TensorBoard, checkpoint, val eval; NOT a result |
+| Speed benchmark | `uv run python scripts/benchmark.py [--workers 10] [--scenarios 60] [--window 128\|192] [--threat-pool 1\|2]` | Budgets: fire ≥ 1,000 steps/s · env ≥ 30 decisions/s at W 192 (≥ 50 at other windows; training speed is measured by the PPO smoke test). `WILDFIRE_NUMBA=0` runs without Numba. Prints the 10-worker number two ways (÷ slowest worker, busy workers); real training speed comes from the smoke test |
+| PPO smoke test | `uv run python scripts/ppo_smoke.py [--decisions 100000] [--workers 14] [--window 128] [--compact-obs] [--torch-threads 4] [--n-steps 512] [--threat-pool 1\|2] [--skip-eval] [--label x]` | Needs `uv sync --extra rl --extra gis --extra speed` + GPU. ~25 min training + ~2 min val eval. Checks masks, TensorBoard, checkpoint, val eval; NOT a result |
 | SIM-V2 acceptance | `uv run python scripts/acceptance.py [--window 192] [--workers 14] [--skip-ppo] [--skip-tests]` | One PASS/FAIL table: physics, difficulty (Phase 5 targets), speed, pipeline (`docs/audit/simv2/ACCEPTANCE.md`). ~8 min; commit first (the PPO run records the commit) |
 | Window edge reach | `uv run python scripts/diag_window.py [--windows 128 160 192 256]` | Share of val fires reaching the window border, per size (Phase 2) |
+| Numba = NumPy check | `uv run python scripts/check_accel.py [--episodes 12 45 6 49 22]` | Plays val fires with and without Numba, compares every minute (fire arrays, units, actions, rewards, obs); exit 1 if anything differs. ~2 min |
+| Threat map 30 m vs 60 m | `uv run python scripts/compare_threat.py` | D88 measured alone: map difference, ms per call, escape / value lost with pool 1 vs 2. ~1 min |
 | Env profile | `uv run python scripts/profile_env.py [--windows 128 192] [--scenarios 20]` | ms per decision per env part, one process |
 | Fire figures | `uv run python scripts/figure_phase1b.py [--window 128\|192] [--specs name=val_id ...] [--prefix p]` | 3 top-down fires with the current configs; title shows X and the config hash |
 | Record an episode | `uv run python scripts/make_sample_episode.py --policy do_nothing\|random\|nearest --seed N [--tile ID \| --split train\|val]` | Writes `web/public/data/runs/<run>.json.gz` + `maps/<map>.json` + `runs/index.json`. **Never a test tile** |

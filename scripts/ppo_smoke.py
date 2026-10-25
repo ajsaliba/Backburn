@@ -10,10 +10,12 @@ MaskablePPO (sb3-contrib) on the current WildfireEnv, 10 SubprocVecEnv workers, 
 Reports decisions/s INCLUDING learning, GPU memory/utilisation and the time 2 M decisions would take.
 Phase 2 speed switches (each measured alone with a ~20k-decision run): --window (physics window, 128 or 192),
 --compact-obs (uint8 + float16 observations through the pipes, src/agents/compact_obs.py), --torch-threads (CPU
-threads of the learner process), --workers, --n-steps (rollout length per worker).
+threads of the learner process), --workers, --n-steps (rollout length per worker). Speed step (2026-10-24):
+--threat-pool (threat map grid, D88); the Numba kernels (D86) are on when installed, off with WILDFIRE_NUMBA=0
+(the workers inherit the variable). Both are written to the report.
 
 Run: uv run python scripts/ppo_smoke.py [--decisions 100000] [--workers 10] [--max-minutes 50] [--window 192]
-     [--compact-obs] [--torch-threads 4] [--n-steps 256] [--skip-eval] [--label name]
+     [--compact-obs] [--torch-threads 4] [--n-steps 256] [--threat-pool 1|2] [--skip-eval] [--label name]
 """
 
 from __future__ import annotations
@@ -57,14 +59,13 @@ class MaskCheck(gym.Wrapper):
         return obs, reward, terminated, truncated, info
 
 
-def make_env(rank: int, window: int, compact: bool):
-    """Factory for one training-split env on a `window`-cell window, seeded per worker (first reset)."""
+def make_env(rank: int, overrides: dict, compact: bool):
+    """Factory for one training-split env with these config overrides (window, ...), seeded per worker (first reset)."""
 
     def _init():
         from src.agents.compact_obs import CompactObs
         from src.env.wildfire_env import WildfireEnv
 
-        overrides = {"scenario": {"window": {"cells": window}}}
         env = WildfireEnv(map_source="auto", split="train", config_overrides=overrides)
         env = MaskCheck(CompactObs(env) if compact else env)  # MaskCheck outermost: it serves action_masks()
         env.reset(seed=1000 + rank)
@@ -115,8 +116,10 @@ def main() -> None:
         "--torch-threads", type=int, default=None, help="CPU threads of the learner (step 3b)"
     )
     parser.add_argument("--n-steps", type=int, default=256, help="rollout length per worker (step 3d)")
+    parser.add_argument("--threat-pool", type=int, default=None, help="threat map grid: 1 = 30 m, 2 = 60 m (D88)")
     parser.add_argument("--label", default="", help="suffix of the experiment folder name")
     args = parser.parse_args()
+    from src import accel
 
     class Counters(BaseCallback):
         """Masked-action count + per-episode outcome terms → TensorBoard; wall-clock stop."""
@@ -144,7 +147,11 @@ def main() -> None:
             return time.perf_counter() - self.start < self.max_seconds
 
     window = args.window or load_config()["scenario"]["window"]["cells"]
-    cfg = load_config({"scenario": {"window": {"cells": window}}})
+    overrides = {"scenario": {"window": {"cells": window}}}
+    if args.threat_pool:
+        overrides["scenario"]["threat"] = {"pool": args.threat_pool}
+    cfg = load_config(overrides)
+    threat_pool = int(cfg["scenario"]["threat"]["pool"])
     run_name = "ppo_smoke" + (f"_{args.label}" if args.label else "")
     run_dir = new_run_dir(run_name, cfg, seed=SEED)
     single_threaded_workers()  # 1 BLAS thread per worker, or 10 workers exhaust RAM on Windows
@@ -157,12 +164,12 @@ def main() -> None:
         "policy_kwargs": {"features_extractor_class": "GridVecExtractor",
                           "net_arch": {"pi": [256], "vf": [256]}, "normalize_images": False},
         "window": window, "compact_obs": args.compact_obs, "torch_threads": torch.get_num_threads(),
-        "workers": args.workers,
+        "workers": args.workers, "threat_pool": threat_pool, "numba": accel.enabled(),
     }  # fmt: skip
     (run_dir / "ppo_hyperparams.json").write_text(json.dumps(hyper, indent=1) + "\n", encoding="utf-8")
 
     t0 = time.perf_counter()
-    venv = VecMonitor(SubprocVecEnv([make_env(i, window, args.compact_obs) for i in range(args.workers)]))
+    venv = VecMonitor(SubprocVecEnv([make_env(i, overrides, args.compact_obs) for i in range(args.workers)]))
     startup_s = time.perf_counter() - t0
     # normalize_images=False: our grid is already 0..1; without it SB3 would divide the uint8 part by 255.
     policy_kwargs = {
@@ -206,7 +213,7 @@ def main() -> None:
         torch.equal(a.cpu(), b.cpu()) for a, b in zip(model.policy.state_dict().values(),
                                                         loaded.policy.state_dict().values(), strict=True)
     )  # fmt: skip
-    probe = make_env(99, window, args.compact_obs)()
+    probe = make_env(99, overrides, args.compact_obs)()
     obs, _ = probe.reset(seed=4242)
     same_actions = True
     for _ in range(5):
@@ -229,7 +236,7 @@ def main() -> None:
             return action
 
         summary, _, eval_dir = evaluate(
-            "val", ["do_nothing", "random", "nearest", "ppo_smoke"], overrides=[f"scenario.window.cells={window}"],
+            "val", ["do_nothing", "random", "nearest", "ppo_smoke"], overrides=[f"scenario.window.cells={window}", f"scenario.threat.pool={threat_pool}"],
             extra_policies={"ppo_smoke": ppo_policy}, label="ppo_smoke",
         )  # fmt: skip
 
@@ -238,7 +245,8 @@ def main() -> None:
     eps = counters.episodes
     report = {
         "device": torch.cuda.get_device_name(0) if device == "cuda" else "cpu",
-        "window": window, "obs_cells": window // 2, "compact_obs": args.compact_obs,
+        "window": window, "obs_cells": window // 2, "compact_obs": args.compact_obs, "threat_pool": threat_pool,
+        "numba": accel.enabled(),
         "torch_threads": torch.get_num_threads(), "n_steps": args.n_steps, "workers": args.workers, "policy_parameters": n_params, "worker_startup_s": round(startup_s, 1),
         "decisions": decisions, "train_seconds": round(train_s, 1), "decisions_per_s_incl_learning": round(rate, 1),
         "hours_for_2M_decisions": round(2e6 / rate / 3600, 2),

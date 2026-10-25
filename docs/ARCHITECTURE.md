@@ -117,7 +117,8 @@ graph built once per episode, Dijkstra, blocked edges = ∞).
 | `scenario.py` | Samples an episode (tile by split, window, ignitions, wind, moisture, start hour 75 % day, bases, alarm/turnout); replays frozen specs exactly; refuses test tiles |
 | `observation.py` | 14 × W/2 × W/2 grid (W × W window pooled 2 × 2; contract channel order) + 85-float vector |
 | `reward.py` | `r = −(value + 5000·caught + 1·heli-min − 500·out + 10000·escaped) / 1000` |
-| `threat.py` | Channel 9: multi-source Dijkstra arrival time, horizon 360 min |
+| `threat.py` | Channel 9: multi-source Dijkstra arrival time, horizon 360 min; computed on 2 × 2 blocks (60 m) by default (D88) |
+| `../accel.py` | optional Numba kernels: fire accumulator step, truck Dijkstra (D86); identical results, `WILDFIRE_NUMBA=0` = off |
 | `recorder.py` | Episode file for the viewers (one frame per sim-minute, sparse cell diffs) |
 | `mock_env.py` · `debug_view.py` | Same spaces with fake dynamics (for early UI work) · matplotlib top-down view |
 
@@ -153,7 +154,7 @@ sim-v1 only; for sim-v2 the bridge carries frames **from** Python **to** Unreal 
 ### L8 · Quality and automation
 | Level | What | Count (2026-10-17) |
 |---|---|---|
-| Python unit + sanity + physics | `tests/` (spread speed ±1 %, 16-gon area, 16-direction rates, Anderson L/B (3 strict xfail, D68), smoulder rule, wind walk, Rothermel vs Anderson, units, env, maps, hooks, eval, realism) | 2026-10-22: 181 passed + 3 xfail, plus 13 C++ parity tests (skipped since 2026-10-18, D59) |
+| Python unit + sanity + physics | `tests/` (spread speed ±1 %, 16-gon area, 16-direction rates, Anderson L/B (3 strict xfail, D68), smoulder rule, wind walk, Rothermel vs Anderson, units, env, maps, hooks, eval, realism) | 2026-10-24: 197 passed + 4 strict xfail (incl. the test set at W 192, D89), plus 13 C++ parity tests (skipped since 2026-10-18, D59) |
 | C++ core self-tests | `unreal/core_build/tests/core_tests.cpp` | 56 checks (sim-v1; not run in CI since D59, CI only compiles the core) |
 | UE automation (standalone) | `unreal/Wildfire/.../Tests` | 16 (basic §15 set) |
 | Browser | `web/tests/*.spec.ts` (smoke, direction) | 5 (1 known flaky) |

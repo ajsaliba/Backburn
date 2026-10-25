@@ -11,13 +11,13 @@ dispatch rules and an optimization baseline on maps, fires and winds it never tr
 
 ![Viewer overview: nearest-flames baseline on Lebanon tile bank_28, T+2:30](docs/figures/screens/viewer-overview.jpg)
 
-## Current version (main, 2026-10-18)
+## Current version (main, 2026-10-24)
 The repository holds four version lines, one for each simulator or viewer. Each has its own tags and release notes
 ([rules](docs/releases/README.md#rules)).
 
 | Track | Current version | What it is |
 |---|---|---|
-| **Python simulator** (`src/`, `configs/`) | **[`python-sim-v2.0.0-alpha.1`](docs/releases/python-sim-v2.0.0-alpha.1.md)** ⭐ Latest | The only simulator used for training, testing and evaluation (team decision D59). It is SIM-V2 Phase 1: 16 spread directions, a wandering wind and a per-fuel smoulder-cap mechanism. sim-v2 is not frozen yet: `sim_version` is still 1, and results are identified by `config_hash bbab7d2615a6` |
+| **Python simulator** (`src/`, `configs/`) | **[`python-sim-v2.0.0-alpha.2`](docs/releases/python-sim-v2.0.0-alpha.2.md)** (tag created locally 2026-10-25, not pushed yet) · previous [`alpha.1`](docs/releases/python-sim-v2.0.0-alpha.1.md) ⭐ Latest | The only simulator used for training, testing and evaluation (team decision D59). alpha.2 = SIM-V2 Phases 1b + S + 2 on `main` (contract v2, escape rule, smoulder rule, training mix; `config_hash adeb891a7c70`, W 128). sim-v2 is not frozen yet: `sim_version` is still 1, so results are identified by `config_hash`. The speed step on `feat/simv2-speed` (W 192, optional Numba, pooled threat map) has `config_hash 3723aa4705e9` |
 | **Web viewer** (`web/`) | [`web-viewer-v1.0.1`](docs/releases/web-viewer-v1.0.1.md) | 2.5D React Three Fiber replay of recorded episodes: true size, continuous fire, quality presets |
 | **Unreal port** (`unreal/WildfireSim/`, `unreal/core_build/`, `src/ue_bridge/`) | [`unreal-wildfiresim-v1.1.1`](docs/releases/unreal-wildfiresim-v1.1.1.md) | sim-v1 physics in C++ with an Unreal Engine 5.8 view. Physics frozen at sim-v1; demo and visualization only |
 | **Standalone Unreal** (`unreal/Wildfire/`) | [`unreal-wildfire-v1.0.0`](docs/releases/unreal-wildfire-v1.0.0.md) | A fresh C++ build of the spec in UE 5.8 (16/16 automation tests). Final version; its physics is retired (D59) |
@@ -26,12 +26,14 @@ The last **frozen** physics is **sim-v1** (`python-sim-v1.0.0` = marker tag `sim
 [`docs/log/RELEASE-sim-v1.md`](docs/log/RELEASE-sim-v1.md)). The evaluation sets are frozen at tag `test-set-v1`.
 
 **Where the project stands:**
-- SIM-V2 Phase 1 is merged; Phase 1b + Phase S on `fix/simv2-physics-close`; **Phase 2 (contract v2) on
-  `feat/simv2-phase2`**: physics window W from config (128 or 192, decision open), agent grid pooled 2 × 2, 8 × 8
-  sectors of W/8, and **escape**: a fire reaching the window border ends the episode with a penalty (initial attack).
-  Reports: `docs/audit/simv2/phase1b.md`, `phaseS.md`, `phase2.md`.
-- PPO training speed (smoke test, incl. learning): **136 decisions/s at W 128 / obs 64** (2 M ≈ 4.1 h), 75 at W 192;
-  target ≥ 300 not met. Validation escape rate: 53 % do-nothing, 47 % nearest-flames (W 128).
+- SIM-V2 Phases 1, 1b, S and 2 are merged into `main` (PRs #18, #19, 2026-10-22): physics window W × W from config,
+  agent grid pooled 2 × 2, 8 × 8 sectors of W/8, and **escape**: a fire reaching the window border ends the episode with a
+  penalty (initial attack). Reports: `docs/audit/simv2/phase1b.md`, `phaseS.md`, `phase2.md`, `speed.md`, `ACCEPTANCE.md`.
+- **Speed step** (`feat/simv2-speed`, 2026-10-24, team): window **192** (obs 96 × 96); optional Numba kernels with identical
+  results (D86); threat map on the pooled grid (D88). PPO smoke test incl. learning **93.3 decisions/s at W 192** (2 M ≈
+  6.0 h; budget at 192 ≥ 75, team), 1 env 59.9 (≥ 30). Validation escape at 192: 40 % do-nothing, 33 % nearest-flames.
+  Acceptance table: 11 PASS · 2 accepted exceptions (grid limits) · 1 FAIL (training mix harder than validation).
+- sim-v2 freeze planned **Oct 31 – Nov 1** (team 2026-10-24).
 - Very elongated fires (L/B > 4) are too narrow (a limit of the grid, accepted D68).
 - PPO training has not started (only the smoke test: the pipeline works). Baselines 4–6, the abstract MDP and the FastAPI live mode are planned (`PROJECT.md` §13).
 
@@ -77,11 +79,12 @@ then `cd web && node scripts/docs-shots.mjs`.
 
 ## Setup (Windows, Python 3.11 via uv)
 ```
-uv sync --extra gis --extra rl   # everything: core + rasterio (tiles) + CUDA PyTorch, SB3, sb3-contrib, TensorBoard
+uv sync --extra gis --extra rl --extra speed   # everything: core + rasterio (tiles) + CUDA PyTorch, SB3, TensorBoard + Numba
 npm --prefix web ci              # viewer
 ```
 Run **one** `uv sync` that lists every extra you need. Each `uv sync` makes the environment match exactly what you
-asked for, so running `uv sync --extra rl` on its own uninstalls rasterio, and the reverse is also true.
+asked for, so running `uv sync --extra rl` on its own uninstalls rasterio, and the reverse is also true. `speed` (Numba) is
+optional: without it the same code runs in NumPy/SciPy with identical results, only slower (`WILDFIRE_NUMBA=0` forces that).
 
 **GPU:** `pyproject.toml` pins torch to the official CUDA 13.0 wheels (the `pytorch-cu130` index). These need an
 NVIDIA driver that supports CUDA ≥ 13.0. To check:
@@ -92,7 +95,7 @@ To use an older version, check out its tag, for example `git checkout python-sim
 ## Run
 ```
 uv run pytest                                                       # unit + §15 sanity + acceptance tests (C++ parity skipped, D59)
-uv run python scripts/benchmark.py                                  # fire ≥1,000 steps/s · env ≥50 dec/s · process-pool env ceiling
+uv run python scripts/benchmark.py                                  # fire ≥1,000 steps/s · env (≥30 at W 192) · process-pool env ceiling
 uv run python scripts/acceptance.py --window 192                    # SIM-V2 PASS/FAIL table (physics, difficulty, speed, pipeline; ~8 min)
 uv run python scripts/diag_fire_direction.py                        # fire lean, L/B vs Anderson, 16 direction rates, edge reach
 uv run python -m src.mapprep.build_tile --tile chouf_01             # rebuild a named tile from public data
@@ -173,12 +176,13 @@ Nested `CLAUDE.md` files in `src/fire/`, `src/units/`, `src/env/` hold the rules
 |---|---|
 | `benchmark.py` · `ppo_smoke.py` · `ppo_throughput_check.py` | speed budgets (fire, env, process-pool ceiling) · PPO smoke test = training speed (≥ 300 target) · older PPO check |
 | `acceptance.py` · `diag_window.py` · `profile_env.py` | SIM-V2 PASS/FAIL table (`docs/audit/simv2/ACCEPTANCE.md`) · edge reach per window size · ms per env part |
+| `check_accel.py` · `compare_threat.py` | Numba vs NumPy: whole val episodes compared minute by minute (D86) · threat map 30 m vs 60 m: map difference, ms, outcomes (D88) |
 | `diag_fire_direction.py` · `ros_stats.py` · `realism_audit.py` | fire lean / L/B / direction rates / edge reach · ROS statistics · realism audit |
 | `build_tile_bank.py` · `make_scenario_set.py` · `make_sample_episode.py` | build the tile bank · write the frozen sets · record viewer episodes |
 | `check_contract_sync.py` · `ci_pr_checks.py` · `inspect_artifact.py` | Python ↔ TypeScript contract check · PR team-rule checks (CI) · safe summary of rasters/`.npz`/episodes |
 | `build_ue_core.py` · `run_unreal.py` · `watch_in_unreal.py` · `export_ue_scenarios.py` · `sync_unreal_project.py` | Unreal: build the C++ core · build/run/package UE · drive Unreal from Python · export demo scenarios · copy the standalone project in |
 
-### `tests/`: pytest suite (202 tests: 186 pass, 13 C++ parity skipped, 3 strict xfail)
+### `tests/`: pytest suite (214 tests: 197 pass, 13 C++ parity skipped, 4 strict xfail; 2026-10-24)
 Fire physics and Rothermel (`test_rothermel.py`, `test_fire_sanity.py`, `test_spread_physics.py`, `test_wind_walk.py`),
 maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), env and contract (`test_env.py`,
 `test_contract.py`), evaluation and frozen sets (`test_eval.py`, `test_scenario_sets.py`, `test_realism.py`,

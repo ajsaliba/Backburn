@@ -25,6 +25,7 @@ file shown; change it there, never in code.
 | Wet duration k | 30 min | 🔴 | §5.8. Water **delays** (D1, 2026-10-15): cells next to a WET cell smoulder until it dries, so a drop buys ≈ wet left + d/ROS. Sensitivity runs at 15 / 45 min |
 | Training start hour | 1/3 in 07:00–16:00, rest uniform over 16:00–07:00 (53 % outside 06–18) | 🔴 | team 2026-10-21 (D69): matches the frozen sets' day / dusk / night thirds (val 52 % outside 06–18). Was 75 % in 08–18 (team 2026-10-15) |
 | Crew escape directions | 16 directions checked, `retreat_clearance + 1` cells away | 🔴 | ours (2026-10-15, D15); escape is a straight line at truck speed that ignores impassable cells and wind (limitation) |
+| Threat map grid | `scenario.threat.pool: 2`: 60 m blocks; block ROS = mean over cells with ROS > 0, wet delay = smallest among cells that can still burn | 🔴 | ours (2026-10-24, D88): the agent sees 60 m anyway; measured: mean difference 0.09 vs the 30 m map, same escape verdict on 60/60 val fires |
 | Effective water to put out a burning cell (D4) | grass 350 · shrub 700 · forest 700 · village 700 L | 🔴 | team 2026-10-14 (Q6); kept for v1 (REVIEW_ROUND2 D3). **Check against USFS coverage levels:** coverage level N = N US gal per 100 ft² (NWCG glossary, "coverage level"; levels 1–6, > 6 for heavy fuels) = N × 0.407 L/m² = N × 367 L per 900 m² cell → ours ≈ CL 1 (grass) and CL 2 (others), the optimistic end: Lebanese pine with maquis understory is likely CL 3–4 (review estimate; the fuel-model → coverage-level table in the NWCG Incident Response Pocket Guide, PMS 461, is **not yet verified** — USFS drop-test PDFs could not be downloaded). Sensitivity run planned at 1,050 / 1,400 L (≈ CL 3 / 4) |
 | Spotting | > 6 m/s, 0.004 /cell/min at 12 m/s, 2–5 cells (surface) / **2–20 cells (crown cells, 600 m)**, σ 0.7 cells sideways | 🔴 | §5.3 "small probability"; only cells still in their flaming time throw embers (2026-10-15); crown range team 2026-10-21 (D70), order of magnitude from crown-fire spotting reports |
 
@@ -69,7 +70,7 @@ file shown; change it there, never in code.
 ## Window and escape (contract v2, SIM-V2 Phase 2)
 | Parameter | Value | Conf. | Source / reasoning |
 |---|---|---|---|
-| Window W (`scenario.window.cells`) | 128 (3.84 km) now; 192 (5.76 km) measured | 🟡 | edge reach 53 / 40 % (do-nothing, 6 h) vs training speed 136 / 75 dec/s; team 2026-10-22: **aim 192**, final pick after the Numba step (192 if PPO ≥ 100 dec/s, else 128; D75) |
+| Window W (`scenario.window.cells`) | **192 (5.76 km)** since 2026-10-24 (was 128, 3.84 km) | 🟡 | edge reach 53 / 40 % (do-nothing, 6 h) at 128 / 192; team 2026-10-24 (D89): 192, training time accepted, budget at 192 PPO ≥ 75, 1 env ≥ 30 dec/s (replaces the 2026-10-22 rule "192 only if PPO ≥ 100", D75). Measured after the speed step: PPO 88.9–94.0, 1 env 59.9 |
 | Agent grid pooling | 2 × 2 (60 m pixels), max for burning/wet/threat/positions | 🟡 | contract v2; a single burning cell stays visible |
 | Escape penalty C_escape (`reward.yaml escape_penalty`) | 10,000 value units | 🔴 | placeholder: do-nothing fires lost ~19,000 more value in a 256- than in a 128-cell window; now ≈ 10× the mean in-window loss at W 128 → Phase 5 calibrates |
 | Border margin for extra fires (`ignition.border_margin_cells`) | 20 cells (600 m) | 🔴 | = min separation between fires; avoids instant escapes |

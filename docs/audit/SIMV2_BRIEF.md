@@ -4,10 +4,10 @@
 **Base:** `main` @ `806e4b3` (sim-v1, contract v1) · **Work on:** feature branches + PRs into `main` (CI must be green)
 **Goal:** one realistic, tested environment (**sim-v2, contract v2**) that the agent can learn on, shown in **one** Unreal project.
 **Scope rule:** environment, unit scripts, physics, data, Unreal integration. **No learning algorithms** in this brief.
-**Revised 2026-10-22 (team, after Phase 2):** sim-v2 **freeze Oct 29** (was Oct 27–28). New step **"Numba + window pick"**
+**Revised 2026-10-24 (team):** window **192**, freeze **Oct 31 – Nov 1**; Phases 3 and 4b only if time. **Revised 2026-10-22 (team, after Phase 2):** sim-v2 freeze Oct 29 (was Oct 27–28). New step **"Numba + window pick"**
 before Phase 4. Phase 4 unit behaviour in Python `src/units` (D59), **one owner**. Phase 5 adds a sturdier escape rule, a
 labelled scenario mix and the C_escape calibration. Every phase is checked against `docs/audit/simv2/ACCEPTANCE.md`
-(`scripts/acceptance.py`). Order: 2 ✅ → Numba + window pick → 4 → 5 → (3, 4b if time) → 6 freeze Oct 29 → 7.
+(`scripts/acceptance.py`). Order: 2 ✅ → Numba + window pick ✅ → 4 → 5 → (3, 4b if time) → 6 freeze Oct 31 – Nov 1 → 7.
 
 ## Ground rules
 1. **Python is the only simulator** (team decision 2026-10-18, §16). All physics, units, env, training, testing and evaluation run in
@@ -35,7 +35,7 @@ labelled scenario mix and the C_escape calibration. Every phase is checked again
 | ✅ S11 | **Drones ON + a sensor model.** The agent should only know what sensors tell it. Two observation modes, chosen in config: `full` (perfect knowledge, MDP, for the first training stage and as an upper bound) and `sensed` (POMDP: fire cells are known only where a drone, helicopter, crew or the initial report has seen them; the map shows the last seen state + time since seen). Weather comes from a station (noisy wind) + the noisy forecast; terrain/fuel/value maps are known. See Phase 4b. |
 | ✅ S12 | **Reward unchanged** (single-divisor form, numbers in `reward.yaml`). Phase 2 adds one term, `escape` (contract v2, D74). |
 | ✅ S13 (2026-10-22) | **Initial attack + escape:** a fire reaching the window border has escaped → `terminated` + C_escape (placeholder 10,000 until Phase 5). Escape rate is a main metric. |
-| ✅ S14 (2026-10-22) | **Window:** aim 192 / obs 96 (2 × 2 max-pool), 6 h episodes; final pick after the Numba step (192 if PPO training ≥ 100 dec/s, else 128 / 64). Web viewer contract stays v1. |
+| ✅ S14 (2026-10-22) | **Window:** aim 192 / obs 96 (2 × 2 max-pool), 6 h episodes; final pick after the Numba step (192 if PPO training ≥ 100 dec/s, else 128 / 64). Web viewer contract stays v1. **2026-10-24 (team): 192 picked; rule replaced by a budget at 192 (PPO ≥ 75, 1 env ≥ 30), D89.** |
 
 ---
 
@@ -96,6 +96,15 @@ up to 54° at 120 min while the head climbed an east-side grass slope. Python re
   **≥ 100 dec/s → `scenario.window.cells: 192`, else 128.** Log the pick in §16.
 - **Acceptance:** `scripts/acceptance.py --window <picked>`: physics + pipeline rows unchanged, speed rows reported (PPO
   ≥ 100 decides the pick; 1 env ≥ 50 is the §15 budget), all tests pass.
+
+**Outcome (2026-10-24, branch `feat/simv2-speed`):** the team picked **192** before the speed runs and replaced the rule:
+budget at 192 = PPO ≥ 75, 1 env ≥ 30 (training time accepted; D89). Done: Numba on the fire front and the truck route
+(D86; identical results on 5 long val fires, `scripts/check_accel.py`), a fixed tie rule for equal-cost routes (D87), the
+threat map on the pooled grid (D88, measured alone, `scripts/compare_threat.py`). Not done: ROS field (14 % of a decision,
+rebuilt every 15 min) — PPO is learner-bound at obs 96, so it would not move the training number. Results (3 alternating
+runs each): 1 env 41.2 → 53.1 (Numba) → final 59.9; PPO 74.6 → 75.7 (Numba, within noise) → 92.3 (+ pooled threat) →
+final 93.3. Acceptance run 3: 11 PASS · 2 ACCEPTED EXCEPTION · 1 FAIL (train mix ≈ val). New facts: the 256² test
+and bank tiles cannot hold 192 windows well (D89 (a), (b)): plan the 384² rebuild before Phase 6.
 
 ## Phase 3: Logistics on real geography
 - **Roads (S6):**
@@ -169,9 +178,10 @@ up to 54° at 120 min while the head climbed an east-side grass slope. Python re
 - Report fires out, value lost, escape rate and edge reach per policy and per label, with CIs; `scripts/acceptance.py`
   difficulty rows must PASS.
 
-## Phase 6: Freeze sim-v2 (Oct 29)
+## Phase 6: Freeze sim-v2 (Oct 31 – Nov 1)
 1. `sim_version: 2`, new `config_hash`, tag `sim-v2`.
-2. **Regenerate the test and validation sets** (`test-set-v2`, fleet variety, new window), with a §16 row: allowed because no model was ever trained, tuned or evaluated on the test set. Keep `test-set-v1` as history.
+2. **Regenerate the test and validation sets** (`test-set-v2`, fleet variety, new window; the test tiles must first be
+   rebuilt at 384², since 54 of 60 v1 test windows leave the 256² tiles at W 192, D89), with a §16 row: allowed because no model was ever trained, tuned or evaluated on the test set. Keep `test-set-v1` as history.
 3. Re-run:
    - the realism audit A1–A3;
    - the benchmarks;

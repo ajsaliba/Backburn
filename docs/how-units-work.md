@@ -48,7 +48,11 @@ neighbours are all built-up: lanes too narrow for the engine — it can use the 
 **burning**, or steeper than **35 %**; a diagonal step is refused if either cell beside it is impassable (no
 squeezing past a corner). All steps are precomputed once per episode as a graph and SciPy's Dijkstra finds the
 route (Dijkstra = A* without a heuristic; the pure-Python A* we tried first was ~40× too slow for training).
-The route is re-planned only when the goal cell changes or fire now blocks it. If the goal can't be reached by
+**Equal routes (D87):** on flat ground several routes cost exactly the same; the route is read back from the goal by a
+fixed rule (step to the neighbour u with dist[u] + cost = dist[cell] exactly, the lowest cell index if several do), so it
+does not depend on the order inside Dijkstra's heap. **Optional Numba (D86):** with the `speed` extra the search is a
+compiled Dijkstra that stops once the goal is reached (SciPy's searches the whole map); same distances, same rule → same
+route (`tests/test_accel.py`). The route is re-planned only when the goal cell changes or fire now blocks it. If the goal can't be reached by
 truck, the truck parks at the closest reachable cell and the crew walks the last ≤ 6 cells; further than that the
 crew waits (the order was impossible). Staging and water points are moved to the nearest drivable cell when the
 episode starts. Worked example: to reach a point 1.2 km east across a long lake, the truck drives round the end

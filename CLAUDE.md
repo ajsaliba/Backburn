@@ -77,7 +77,8 @@ core (`WfContract.h`) stay at v1; `scripts/check_contract_sync.py` compares them
 ## Fixed numbers you must not re-invent
 - Performance budget (`PROJECT.md` §15): fire only ≥ 1,000 physics steps/s · full env ≥ 50 decisions/s
   per process · training ≥ 300 decisions/s aggregate, measured with the PPO smoke test (`scripts/ppo_smoke.py`, team
-  2026-10-22). Report every benchmark
+  2026-10-22). **At the chosen window W 192 (team 2026-10-24, D89): full env ≥ 30, PPO training ≥ 75 decisions/s**
+  (training time accepted). Report every benchmark
   with date + machine. Any other budget number in nested docs is outdated.
 - Fire physics: in-house Rothermel (1972), validated vs Anderson (1982), e.g. FM10 ≈ 7.9 ch/h at
   Anderson's reference conditions. No `pyretechnics` in the core path (D1, accepted).
@@ -94,7 +95,8 @@ core (`WfContract.h`) stay at v1; `scripts/check_contract_sync.py` compares them
 | `src/fire/` | Rothermel table, moisture cycle, directional ROS field, `FireGrid` spread/spotting |
 | `src/mapprep/` | real tiles (DEM + WorldCover), synthetic maps, map variation, `TileMap` |
 | `src/units/` | helicopter / crew / drone scripts on a shared movement base |
-| `src/env/` | `WildfireEnv` (Gymnasium), scenario sampling, threat map, obs, reward, recorder, mock env, debug view |
+| `src/env/` | `WildfireEnv` (Gymnasium), scenario sampling, threat map (on the pooled grid, D88), obs, reward, recorder, mock env, debug view |
+| `src/accel.py` | optional Numba kernels (fire front, truck Dijkstra; D86), identical results, off with `WILDFIRE_NUMBA=0` (`scripts/check_accel.py`) |
 | `src/baselines/simple.py` | do-nothing, random, nearest-flames (baselines 1–3) |
 | `src/eval/` | `run_set.py` eval harness (frozen sets, CIs) · `realism.py` realism audit probes (`scripts/realism_audit.py`) |
 | `configs/` | `fire.yaml` `units.yaml` `scenario.yaml` `reward.yaml` `tiles.yaml` |
@@ -131,7 +133,8 @@ core (`WfContract.h`) stay at v1; `scripts/check_contract_sync.py` compares them
   Keep per-frame sim data in refs / `useFrame`, not React state.
 - Windows laptops (i7-13650HX, RTX 4050, 16 GB): install PyTorch **with CUDA**; scripts that
   use `SubprocVecEnv` need an `if __name__ == "__main__":` guard.
-- Setup: `uv sync` (core) · `uv sync --extra gis` (map building) · `uv sync --extra rl` (training).
+- Setup: `uv sync` (core) · `uv sync --extra gis` (map building) · `uv sync --extra rl` (training) · `--extra speed` (Numba).
+  Usually all together: `uv sync --extra rl --extra gis --extra speed`.
 
 ## Every session
 1. Read this file; read the `PROJECT.md` section for the area you'll touch.

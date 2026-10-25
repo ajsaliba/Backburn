@@ -29,7 +29,7 @@ sim-v2 with `/sim-release`, it becomes `python-sim-v2.0.0` + the marker tag `sim
 ## Before → after (2026-10-18, i7-13650HX)
 | Measure | sim-v1 (8 dir.) | this version | Target |
 |---|---|---|---|
-| Slowest compass direction / ellipse rate | 0.59 | **0.95** | ≥ 0.80 ✅ |
+| Slowest compass direction / ellipse rate | 0.59 | **0.95** (exactly 0.947; corrected 2026-10-22) | ≥ 0.80 ✅ |
 | L/B vs Anderson, FM1 at 10 m/s | 2.85 | 1.71 | ±25 % ❌ (grid limit, `xfail` tests) |
 | No-wind fire area / circle | 0.900 | 0.94 | ±5 % ✅ |
 | Window-edge reach, validation, do-nothing | 43 % | 48 % | ≤ 20 % (Phase 2) |

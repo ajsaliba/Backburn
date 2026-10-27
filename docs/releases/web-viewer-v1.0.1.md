@@ -1,8 +1,8 @@
-# Web viewer v1.0.1: build toolchain update · current version
+# Web viewer v1.0.1: build toolchain update
 
 **Tag:** `web-viewer-v1.0.1` · **Date:** 2026-10-17 · **Commit:** `7aa804f` (PR #6) · **Track:** web viewer
 
-**This is the current version of the web viewer.** The app itself is unchanged from v1.0.0; only build tools were updated.
+The app itself is unchanged from v1.0.0; only build tools were updated. Superseded by [v1.1.0](web-viewer-v1.1.0.md).
 
 ## Changes since v1.0.0
 - Dev dependencies (Dependabot): `vite` 5.4.10 → 8.3.4, `@vitejs/plugin-react` 4.3.3 → 4.7.0, `postcss` 8.4.47 → 8.5.30.

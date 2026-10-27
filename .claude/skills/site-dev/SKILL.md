@@ -5,8 +5,9 @@ description: Work on the descriptive project website in site/ — React + TypeSc
 
 # Project site development
 
-Read `site/CLAUDE.md` (rules) and `docs/how-site-works.md` (structure) first. The site **describes** the project; it
-never runs the simulator (replays are the viewer in `web/`, skill `/viewer-dev`).
+Read `site/CLAUDE.md` (rules) and `docs/how-site-works.md` (structure) first. The site **describes** the project and
+publishes the 3D viewer from `web/` at `/simulator/` (D97, `npm run build:viewer`); it never runs the Python simulator.
+Changes to the viewer itself: skill `/viewer-dev`.
 
 ## Commands (in `site/`)
 - `npm ci` once · `npm run dev` → page http://localhost:5174 (Vite) + API :3001 (Express via tsx watch)

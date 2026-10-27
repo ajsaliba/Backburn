@@ -6,6 +6,7 @@
  * Kept separate from index.ts (which only calls listen) so the tests can start the app on a random port.
  *
  *   /api/*          → handleApi() from shared/api.ts (health, content, JSON 404/405)
+ *   /simulator/     → the 3D viewer copy in build/client/simulator (`npm run build:viewer`, D97)
  *   everything else → the built page from build/client (only when it exists, i.e. after `npm run build`)
  */
 import express, { type Express } from "express";
@@ -43,6 +44,8 @@ export function createApp(clientDir: string = defaultClientDir()): Express {
   // The page. Vite puts a content hash in asset file names, so those can be cached for a long time.
   if (existsSync(path.join(clientDir, "index.html"))) {
     app.use("/assets", express.static(path.join(clientDir, "assets"), { immutable: true, maxAge: "1y" }));
+    // The 3D viewer published with the site (D97, `npm run build:viewer`): its own hashed assets, same rule.
+    app.use("/simulator/assets", express.static(path.join(clientDir, "simulator", "assets"), { immutable: true, maxAge: "1y" }));
     app.use(express.static(clientDir));
     // One page: any other path gets index.html, so a shared link like /#evaluation always loads.
     app.use((_req, res) => {

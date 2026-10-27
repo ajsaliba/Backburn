@@ -9,7 +9,10 @@ export function Hero({ project }: { project: SiteContent["project"] }) {
         <h1 className="mx-auto mt-5 max-w-4xl text-[2.75rem] leading-[1.05] text-balance sm:text-7xl">{project.title}</h1>
         <p className="mx-auto mt-6 max-w-2xl font-serif text-xl leading-relaxed text-muted sm:text-2xl">{project.tagline}</p>
         <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
-          <ButtonLink href="#approach">See how it works</ButtonLink>
+          <ButtonLink href="/simulator/">Open the live viewer</ButtonLink>
+          <ButtonLink href="#approach" variant="secondary">
+            See how it works
+          </ButtonLink>
           <ButtonLink href="#evaluation" variant="secondary">
             Evaluation and results
           </ButtonLink>

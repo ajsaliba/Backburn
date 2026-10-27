@@ -3,7 +3,8 @@
  *
  * Why one file: the Express server serves it at GET /api/content and the React page renders it, so the text lives in
  * exactly one place. Every number here is copied from PROJECT.md / README.md; when those change, change this file in
- * the same PR (site skill, `/site-dev`). Nothing here is computed: it is a description of the project, not a simulator.
+ * the same PR (site skill, `/site-dev`). Nothing here is computed: it describes the project. The one interactive part is
+ * the 3D viewer published next to the page at /simulator/ (`simulator.live`, D97), which replays recorded episodes.
  */
 
 export interface Stat {
@@ -77,6 +78,15 @@ export interface SiteContent {
     facts: Stat[];
     physics: Step[];
     units: Unit[];
+    /** The 3D viewer published with the site at /simulator/ (D97): recorded episodes, replayed in the browser. */
+    live: {
+      href: string;
+      title: string;
+      body: string;
+      note: string;
+      controls: string[];
+      episodes: { label: string; href: string }[];
+    };
   };
   learning: {
     observation: string[];
@@ -102,7 +112,7 @@ export interface SiteContent {
 }
 
 export const content: SiteContent = {
-  updated: "2026-10-22",
+  updated: "2026-10-27",
   project: {
     eyebrow: "Reinforcement learning · Wildfire response",
     title: "Wildfire Containment with Reinforcement Learning",
@@ -186,6 +196,28 @@ export const content: SiteContent = {
     },
   ],
   simulator: {
+    live: {
+      href: "/simulator/",
+      title: "Watch the simulator in your browser",
+      body:
+        "Open the 3D viewer and replay a recorded episode on real Lebanese terrain: the fire front, the smoke, the " +
+        "helicopters dropping water and the engine crews on the roads, minute by minute.",
+      note:
+        "These are recorded episodes of the Python simulator with the dispatch baselines, replayed in your browser. " +
+        "Nothing is computed on a server, and no learned policy is shown yet.",
+      controls: [
+        "Space plays and pauses; the timeline jumps to any minute",
+        "Drag to pan, right-drag to orbit, scroll to zoom",
+        "Click a unit in the side panel to follow it",
+        "H shows every control and shortcut",
+      ],
+      episodes: [
+        { label: "Chouf · nearest flames", href: "/simulator/?run=chouf_01_r10c24k1_nearest_s3" },
+        { label: "Chouf · do nothing", href: "/simulator/?run=chouf_01_r10c24k1_do_nothing_s3" },
+        { label: "Akkar · nearest flames", href: "/simulator/?run=akkar_01_r84c26k2_nearest_s7" },
+        { label: "Bentael · nearest flames", href: "/simulator/?run=bentael_01_r80c28k2_nearest_s7" },
+      ],
+    },
     facts: [
       { value: "30 m", label: "cell size" },
       { value: "128 or 192", label: "cells per side of the window around the fire" },

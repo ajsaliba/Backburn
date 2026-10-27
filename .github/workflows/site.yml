@@ -6,7 +6,8 @@
 #   "API tests"    → `npm test` fails: an endpoint answers differently, or shared/content.ts lost consistency
 #                    (e.g. a results row with a missing cell)
 #   "Build"        → `npm run build` fails: Vite could not bundle the page, or tsc could not compile the server
-#   "Smoke test"   → the BUILT server (`npm start`) did not answer /api/health, /api/content or / within 30 s
+#   "Smoke test"   → the BUILT server (`npm start`) did not answer /api/health, /api/content, / or the 3D viewer at
+#                    /simulator/ (built from web/ by `npm run build:viewer`, D97) within 30 s
 #   "Cloudflare bundle" → `npm run cf:check` fails: wrangler.jsonc is invalid or the Worker (worker/index.ts) does not
 #                    bundle. A dry run: no Cloudflare account or secret needed, nothing is deployed
 #                    (deploying is .github/workflows/deploy-site.yml)
@@ -17,10 +18,10 @@ name: Site
 on:
   pull_request:
     branches: [main]
-    paths: ["site/**", ".github/workflows/site.yml"]
+    paths: ["site/**", "web/**", ".github/workflows/site.yml"]
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/site.yml"]
+    paths: ["site/**", "web/**", ".github/workflows/site.yml"]
   workflow_dispatch:
 
 concurrency:
@@ -45,11 +46,17 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: site/package-lock.json
+          cache-dependency-path: |
+            site/package-lock.json
+            web/package-lock.json
 
       # `npm ci` installs exactly site/package-lock.json and fails if it disagrees with package.json.
       - name: Install dependencies
         run: npm ci --no-fund
+
+      # The site build also builds the 3D viewer from web/ into build/client/simulator (npm run build:viewer, D97).
+      - name: Install viewer dependencies
+        run: npm ci --no-fund --prefix ../web
 
       - name: Type check
         run: npm run typecheck
@@ -71,7 +78,9 @@ jobs:
           curl -fsS http://localhost:4310/api/health | grep -q '"status":"ok"'
           curl -fsS http://localhost:4310/api/content | grep -q '"title"'
           curl -fsS http://localhost:4310/ | grep -q '<div id="root">'
-          echo "Site server answers on /api/health, /api/content and /"
+          curl -fsS http://localhost:4310/simulator/ | grep -q 'Live viewer'
+          curl -fsS http://localhost:4310/simulator/data/runs/index.json | grep -q '"id"'
+          echo "Site server answers on /api/health, /api/content, / and the viewer at /simulator/"
 
       - name: Cloudflare bundle
         run: npm run cf:check

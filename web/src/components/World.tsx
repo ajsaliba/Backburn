@@ -7,9 +7,15 @@
 // ground; the haze (Environment.tsx) hides where the chunks stop.
 //
 // Each chunk is one mesh: heights from `groundY` (the same function as everything else), normals from
-// central differences on a one-vertex border (so lighting matches across chunk seams), vertex colours
-// from `coverAt`, and a short "skirt" hanging down its edges to hide cracks between detail levels.
-// Close chunks are finer (NEAR_RES) and carry forest clumps; far ones are coarse (FAR_RES).
+// central differences on a one-vertex border (so lighting matches across chunk seams), and a short "skirt"
+// hanging down its edges to hide cracks between detail levels. Three levels, by distance from the point looked at:
+// - DETAIL (within the quality preset's `worldDetailM`): drawn exactly like the episode window — 10 m mesh, the
+//   window's ground-texture recipe at the same 3.75 m texels, and individual cedars, pines, oaks, shrubs and houses
+//   from the same layout code (lib/patch.ts + Vegetation.tsx), so the land around the window is not "low quality".
+//   Building one takes a few hundred ms, so it is a generator run a slice per frame (BUILD_BUDGET_MS) while the
+//   chunk's cheap version stays on screen; then the two are swapped (never a hole).
+// - NEAR (within NEAR_RADIUS): 40 m mesh, vertex colours from `coverAt`, forest clumps.
+// - FAR: 160 m mesh, vertex colours.
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -19,9 +25,17 @@ import { LANDCOVER_RGB } from "../lib/colors";
 import type { MapFile } from "../lib/data";
 import { BUILT, coverAt, SHRUB, TREE } from "../lib/landscape";
 import { fbm, hash2 } from "../lib/noise";
+import { groundTexture, runAll, TEXELS_PER_CELL, worldPatch } from "../lib/patch";
+import type { Replay } from "../lib/replay";
+import { MESH_SUB } from "../lib/roads";
+import { waterSites } from "../lib/waterPoints";
 import { elevationAt, groundY, inFlat, mapSize, mulberry32, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
+import { sunHeight } from "./Environment";
+import { facadeTextures, layout, makeGeometries } from "./Vegetation";
 
 const CHUNK = 1920; // m: half the window width
+const CELLS = 64; // 30 m cells per chunk side
+const DETAIL_RES = CELLS * MESH_SUB + 1; // vertices per side (10 m spacing, the window's mesh)
 const NEAR_RES = 49; // vertices per side (40 m spacing)
 const FAR_RES = 13; // (160 m spacing)
 const NEAR_RADIUS = 4500; // m from the camera target: fine mesh + trees
@@ -33,8 +47,36 @@ const ROCK_RGB: [number, number, number] = [138, 128, 116];
 
 interface Chunk {
   ground: THREE.Mesh;
-  trees: THREE.InstancedMesh | null;
+  trees: THREE.InstancedMesh | null; // forest clumps (NEAR)
+  objects: THREE.InstancedMesh[]; // trees, shrubs, houses (DETAIL)
+  texture: THREE.Texture | null; // DETAIL: its own ground texture and material
   res: number;
+}
+
+/** Geometries and materials shared by every DETAIL chunk (the same look as Vegetation.tsx). */
+interface Kit {
+  geoms: ReturnType<typeof makeGeometries>;
+  crown: THREE.Material;
+  trunk: THREE.Material;
+  shrub: THREE.Material;
+  house: THREE.MeshStandardMaterial;
+  flatRoof: THREE.Material;
+  tiledRoof: THREE.Material;
+  facade: ReturnType<typeof facadeTextures>;
+}
+
+function makeKit(): Kit {
+  const facade = facadeTextures();
+  return {
+    geoms: makeGeometries(),
+    crown: new THREE.MeshStandardMaterial({ roughness: 0.9 }),
+    trunk: new THREE.MeshStandardMaterial({ roughness: 1 }),
+    shrub: new THREE.MeshStandardMaterial({ roughness: 0.95 }),
+    house: new THREE.MeshStandardMaterial({ map: facade.map, emissiveMap: facade.glow, emissive: "#ffffff", emissiveIntensity: 0, roughness: 0.85 }),
+    flatRoof: new THREE.MeshStandardMaterial({ roughness: 0.95 }),
+    tiledRoof: new THREE.MeshStandardMaterial({ roughness: 0.8, flatShading: true }),
+    facade,
+  };
 }
 
 /** Linear-space colour of a WorldCover class (the table is sRGB 0–255). */
@@ -83,14 +125,19 @@ function clumpGeometry(): THREE.BufferGeometry {
   return g;
 }
 
-function buildChunk(map: MapFile, info: TerrainInfo, ci: number, cj: number, res: number, material: THREE.Material, treeGeo: THREE.BufferGeometry, treeMat: THREE.Material): Chunk {
+/** The chunk's ground mesh (a generator: yields every few rows). `colored` = vertex colours from the cover (NEAR/FAR);
+ * a DETAIL chunk is white and takes its colour from its ground texture, mapped by `uv` over the whole chunk. */
+function* chunkGeometry(map: MapFile, info: TerrainInfo, ci: number, cj: number, res: number, colored: boolean): Generator<void, THREE.BufferGeometry> {
   const x0 = ci * CHUNK;
   const y0 = cj * CHUNK;
   const step = CHUNK / (res - 1);
   // Heights on a grid with a one-vertex border (for the normals).
   const R = res + 2;
   const h = new Float32Array(R * R);
-  for (let r = 0; r < R; r++) for (let c = 0; c < R; c++) h[r * R + c] = groundY(info, x0 + (c - 1) * step, y0 + (r - 1) * step);
+  for (let r = 0; r < R; r++) {
+    for (let c = 0; c < R; c++) h[r * R + c] = groundY(info, x0 + (c - 1) * step, y0 + (r - 1) * step);
+    if (r % 32 === 31) yield;
+  }
 
   const nVerts = res * res + 4 * res; // grid + skirt
   const pos = new Float32Array(nVerts * 3);
@@ -111,6 +158,11 @@ function buildChunk(map: MapFile, info: TerrainInfo, ci: number, cj: number, res
       normal.set(-dhdx, 1, -dhdy).normalize();
       pos.set([toWorldX(info, x), hc, toWorldZ(info, y)], 3 * i);
       nor.set([normal.x, normal.y, normal.z], 3 * i);
+      if (!colored) {
+        uv.set([c / (res - 1), r / (res - 1)], 2 * i); // texture row = map row (DataTextures are not flipped)
+        col.set([1, 1, 1], 3 * i);
+        continue;
+      }
       uv.set([x / 140, y / 140], 2 * i);
       const slope = Math.hypot(dhdx, dhdy) / ex;
       const elev = hc / ex + info.minElev;
@@ -123,6 +175,7 @@ function buildChunk(map: MapFile, info: TerrainInfo, ci: number, cj: number, res
       color.lerp(ROCK, rock);
       col.set([color.r, color.g, color.b], 3 * i);
     }
+    if (r % 32 === 31) yield;
   }
   // Skirt: a copy of each edge vertex, SKIRT_M lower.
   const edges: number[][] = [[], [], [], []];
@@ -158,13 +211,64 @@ function buildChunk(map: MapFile, info: TerrainInfo, ci: number, cj: number, res
   g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
   g.setIndex(index);
   g.computeBoundingSphere();
-  const ground = new THREE.Mesh(g, material);
+  return g;
+}
+
+/** A NEAR or FAR chunk, built in one go (cheap). */
+function buildChunk(map: MapFile, info: TerrainInfo, ci: number, cj: number, res: number, material: THREE.Material, treeGeo: THREE.BufferGeometry, treeMat: THREE.Material): Chunk {
+  const ground = new THREE.Mesh(runAll(chunkGeometry(map, info, ci, cj, res, true)), material);
   ground.receiveShadow = true;
   ground.matrixAutoUpdate = false;
+  const trees = res === NEAR_RES ? buildTrees(map, info, ci * CHUNK, cj * CHUNK, treeGeo, treeMat) : null;
+  return { ground, trees, objects: [], texture: null, res };
+}
 
-  let trees: THREE.InstancedMesh | null = null;
-  if (res === NEAR_RES) trees = buildTrees(map, info, x0, y0, treeGeo, treeMat);
-  return { ground, trees, res };
+/** An instanced mesh of one kind of object (null if the chunk has none). */
+function instanced(list: { matrix: THREE.Matrix4; color: THREE.Color }[], geo: THREE.BufferGeometry, mat: THREE.Material, shadows: boolean): THREE.InstancedMesh | null {
+  if (!list.length) return null;
+  const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+  list.forEach((inst, i) => {
+    mesh.setMatrixAt(i, inst.matrix);
+    mesh.setColorAt(i, inst.color);
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.computeBoundingSphere();
+  mesh.castShadow = shadows;
+  mesh.receiveShadow = true;
+  mesh.matrixAutoUpdate = false;
+  return mesh;
+}
+
+/**
+ * A DETAIL chunk, drawn like the episode window (see header). A generator: the caller runs it a slice per frame.
+ * The patch has a 1-cell border, so the ground texture's noise-shifted cover lookups (±20 m) never clamp at a seam.
+ */
+function* buildDetail(map: MapFile, info: TerrainInfo, ci: number, cj: number, kit: Kit, maxTrees: number, treeShadows: boolean): Generator<void, Chunk> {
+  const x0 = ci * CHUNK;
+  const y0 = cj * CHUNK;
+  const patch = worldPatch(map, info, x0 - info.cell, y0 - info.cell, CELLS + 2);
+  yield;
+  const geometry = yield* chunkGeometry(map, info, ci, cj, DETAIL_RES, false);
+  const texture = yield* groundTexture(patch, x0, y0, CHUNK, CELLS * TEXELS_PER_CELL);
+  const ground = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: texture, roughness: 0.97, metalness: 0 }));
+  ground.receiveShadow = true;
+  ground.matrixAutoUpdate = false;
+  yield;
+  const data = layout(patch, info, maxTrees, null, 1, Math.imul(ci + 7919, 31) ^ (cj + 104729), waterSites(map));
+  yield;
+  const { geoms } = kit;
+  const objects = [
+    instanced(data.crowns.cedar, geoms.cedar, kit.crown, treeShadows),
+    instanced(data.crowns.pine, geoms.pine, kit.crown, treeShadows),
+    instanced(data.crowns.oak, geoms.oak, kit.crown, treeShadows),
+    instanced(data.trunks, geoms.trunk, kit.trunk, treeShadows),
+    instanced(data.shrubs, geoms.shrub, kit.shrub, false),
+    instanced(data.houses, geoms.house, kit.house, true),
+    instanced(data.flatRoofs, geoms.flatRoof, kit.flatRoof, true),
+    instanced(data.tiledRoofs, geoms.tiledRoof, kit.tiledRoof, true),
+  ].filter((m): m is THREE.InstancedMesh => m !== null);
+  return { ground, trees: null, objects, texture, res: DETAIL_RES };
 }
 
 /** Forest clumps on a jittered grid wherever the cover is forest (and a few in maquis / villages). */
@@ -213,16 +317,32 @@ function buildTrees(map: MapFile, info: TerrainInfo, x0: number, y0: number, geo
   return mesh;
 }
 
-export default function World({ map, info, trees = true }: { map: MapFile; info: TerrainInfo; trees?: boolean }) {
+interface Props {
+  map: MapFile;
+  info: TerrainInfo;
+  replay: Replay;
+  trees?: boolean; // forest clumps of NEAR chunks (quality preset: hidden on Low)
+  vegetation?: boolean; // trees, shrubs and houses of DETAIL chunks (the Display menu's vegetation switch)
+  detailM: number; // DETAIL radius (quality preset worldDetailM), 0 = no DETAIL chunks
+  detailTrees: number; // tree budget per DETAIL chunk (quality preset)
+  treeShadows: boolean;
+}
+
+export default function World({ map, info, replay, trees = true, vegetation = true, detailM, detailTrees, treeShadows }: Props) {
   const group = useRef<THREE.Group>(null);
   const showTrees = useRef(trees); // quality preset: forest clumps are hidden on Low (lib/quality.ts)
   showTrees.current = trees;
+  const showObjects = useRef(vegetation);
+  showObjects.current = vegetation;
   const controls = useThree((s) => s.controls) as unknown as MapControlsImpl | null;
   const material = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, map: grainTexture(), roughness: 0.97, metalness: 0, side: THREE.DoubleSide }), []);
   const treeGeo = useMemo(clumpGeometry, []);
   const treeMat = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true }), []);
-  const chunks = useMemo(() => new Map<string, Chunk>(), [map, info]); // rebuilt when relief changes
+  const kit = useMemo(makeKit, []);
+  // Rebuilt when the relief or the quality preset changes.
+  const chunks = useMemo(() => new Map<string, Chunk>(), [map, info, detailM, detailTrees, treeShadows]);
   const wanted = useRef<{ key: string; i: number; j: number; res: number }[]>([]);
+  const job = useRef<{ key: string; gen: Generator<void, Chunk> } | null>(null); // the DETAIL chunk being built
   const centre = useRef("");
   const windowChunks = mapSize(info) / CHUNK; // 2
 
@@ -231,21 +351,46 @@ export default function World({ map, info, trees = true }: { map: MapFile; info:
     if (!c) return;
     group.current?.remove(c.ground);
     c.ground.geometry.dispose();
+    if (c.texture) {
+      c.texture.dispose();
+      (c.ground.material as THREE.Material).dispose();
+    }
     if (c.trees) {
       group.current?.remove(c.trees);
       c.trees.dispose();
     }
+    for (const m of c.objects) {
+      group.current?.remove(m);
+      m.dispose();
+    }
     chunks.delete(key);
+  };
+
+  /** Show a chunk, replacing what was there under the same key. */
+  const show = (key: string, c: Chunk) => {
+    drop(key);
+    group.current?.add(c.ground);
+    if (c.trees) {
+      c.trees.visible = showTrees.current;
+      group.current?.add(c.trees);
+    }
+    for (const m of c.objects) {
+      m.visible = showObjects.current;
+      group.current?.add(m);
+    }
+    chunks.set(key, c);
   };
 
   useEffect(() => {
     chunks.forEach((c) => {
       if (c.trees) c.trees.visible = trees;
+      for (const m of c.objects) m.visible = vegetation;
     });
-  }, [chunks, trees]);
+  }, [chunks, trees, vegetation]);
 
   useEffect(() => {
-    centre.current = ""; // force a new wanted-list for the new map / relief
+    centre.current = ""; // force a new wanted-list for the new map / relief / preset
+    job.current = null;
     return () => [...chunks.keys()].forEach(drop);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chunks]);
@@ -255,12 +400,19 @@ export default function World({ map, info, trees = true }: { map: MapFile; info:
       material.dispose();
       treeGeo.dispose();
       treeMat.dispose();
+      Object.values(kit.geoms).forEach((g) => g.dispose());
+      [kit.crown, kit.trunk, kit.shrub, kit.house, kit.flatRoof, kit.tiledRoof].forEach((m) => m.dispose());
+      kit.facade.map.dispose();
+      kit.facade.glow.dispose();
     },
-    [material, treeGeo, treeMat],
+    [material, treeGeo, treeMat, kit],
   );
 
-  useFrame(() => {
+  useFrame(({ clock }) => {
     if (!group.current) return;
+    // Village windows glow from dusk to dawn, as in the window (Vegetation.tsx).
+    const night = THREE.MathUtils.clamp(-sunHeight(replay.hourAt(replay.frame)) * 4 + 0.3, 0, 1);
+    kit.house.emissiveIntensity = night * (1.6 + 0.1 * Math.sin(clock.elapsedTime * 3));
     const tx = (controls?.target.x ?? 0) + info.half;
     const ty = (controls?.target.z ?? 0) + info.half;
     const ci = Math.floor(tx / CHUNK);
@@ -276,28 +428,41 @@ export default function World({ map, info, trees = true }: { map: MapFile; info:
           if (i >= 0 && i < windowChunks && j >= 0 && j < windowChunks) continue; // the window itself
           const d = Math.hypot((i + 0.5) * CHUNK - tx, (j + 0.5) * CHUNK - ty);
           if (d > FAR_RADIUS) continue;
-          list.push({ key: `${i},${j}`, i, j, res: d < NEAR_RADIUS ? NEAR_RES : FAR_RES });
+          // DETAIL by the distance to the chunk's nearest point: a chunk you look into is detailed even if its centre is far.
+          const edge = Math.hypot(Math.max(i * CHUNK - tx, 0, tx - (i + 1) * CHUNK), Math.max(j * CHUNK - ty, 0, ty - (j + 1) * CHUNK));
+          list.push({ key: `${i},${j}`, i, j, res: edge < detailM ? DETAIL_RES : d < NEAR_RADIUS ? NEAR_RES : FAR_RES });
         }
       }
       list.sort((a, b) => Math.hypot(a.i - ci, a.j - cj) - Math.hypot(b.i - ci, b.j - cj));
       wanted.current = list;
       const keep = new Set(list.map((w) => w.key));
       for (const k of [...chunks.keys()]) if (!keep.has(k)) drop(k);
+      // A DETAIL chunk being built that is no longer wanted at DETAIL: abandon it.
+      if (job.current && list.find((w) => w.key === job.current?.key)?.res !== DETAIL_RES) job.current = null;
     }
-    // Build (or re-detail) the nearest missing chunks, within the per-frame time budget.
     const start = performance.now();
+    const busy = () => performance.now() - start > BUILD_BUDGET_MS;
+    // 1) Cheap chunks first, so there is ground everywhere: NEAR/FAR as wanted, and a NEAR stand-in for a
+    //    DETAIL chunk until its DETAIL version is ready.
     for (const w of wanted.current) {
-      if (performance.now() - start > BUILD_BUDGET_MS) break;
+      if (busy()) return;
       const have = chunks.get(w.key);
-      if (have && have.res === w.res) continue;
-      if (have) drop(w.key);
-      const c = buildChunk(map, info, w.i, w.j, w.res, material, treeGeo, treeMat);
-      group.current.add(c.ground);
-      if (c.trees) {
-        c.trees.visible = showTrees.current;
-        group.current.add(c.trees);
+      if (w.res === DETAIL_RES ? have && have.res !== FAR_RES : have?.res === w.res) continue;
+      show(w.key, buildChunk(map, info, w.i, w.j, w.res === DETAIL_RES ? NEAR_RES : w.res, material, treeGeo, treeMat));
+    }
+    // 2) Then the nearest DETAIL chunk still missing, a slice at a time.
+    if (!job.current) {
+      const next = wanted.current.find((w) => w.res === DETAIL_RES && chunks.get(w.key)?.res !== DETAIL_RES);
+      if (!next) return;
+      job.current = { key: next.key, gen: buildDetail(map, info, next.i, next.j, kit, detailTrees, treeShadows) };
+    }
+    while (!busy()) {
+      const step = job.current.gen.next();
+      if (step.done) {
+        show(job.current.key, step.value);
+        job.current = null;
+        return;
       }
-      chunks.set(w.key, c);
     }
   });
 

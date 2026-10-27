@@ -1,0 +1,67 @@
+// Human words for the identifiers in the data files (policy, tile and map ids, moisture class, unit modes).
+// The files keep their ids (they are the contract and the experiment keys); only what is shown on screen changes.
+// Unknown ids fall back to `humanize` ("head_fire_first" → "Head fire first"), so a new policy or tile still reads well.
+
+/** "very_dry" → "Very dry" (underscores to spaces, first letter capital, the rest as written). */
+export function humanize(id: string): string {
+  const words = id.replace(/[_-]+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** Dispatch policies (src/baselines/simple.py POLICIES and the later baselines / the RL commander). */
+const POLICY: Record<string, string> = {
+  do_nothing: "Do nothing",
+  random: "Random",
+  nearest: "Nearest flames",
+  nearest_flames: "Nearest flames",
+  head_fire_first: "Head fire first",
+  protect_assets: "Protect assets",
+  ppo: "PPO commander",
+};
+export const policyLabel = (id: string) => POLICY[id] ?? humanize(id);
+
+/** Named tiles (configs/tiles.yaml) and the direction-check maps (scripts/realism_audit.py). */
+const TILE: Record<string, string> = {
+  chouf_01: "Chouf",
+  akkar_01: "Akkar",
+  bentael_01: "Bentael",
+  synthetic_wind_from_w: "Wind from the west",
+  synthetic_slope_ne: "Slope to the north-east",
+};
+
+/** A map id is a tile id plus the episode window: "chouf_01_r10c24k1" = tile chouf_01, window at row 10, col 24, turned once. */
+export const tileOf = (mapId: string) => mapId.replace(/_r\d+c\d+k\d+f?$/, "");
+
+/** "chouf_01_r10c24k1" → "Chouf"; "bank_28_r80c70k2" → "Tile bank 28"; unknown → humanized. */
+export function mapLabel(mapId: string): string {
+  const tile = tileOf(mapId);
+  if (TILE[tile]) return TILE[tile];
+  const bank = tile.match(/^bank_(\d+)$/);
+  if (bank) return `Tile bank ${Number(bank[1])}`;
+  return humanize(tile.replace(/_0*(\d+)$/, " $1"));
+}
+
+/** The map's own name for headings, unless it carries a raw id (bank tiles: "Lebanon tile bank bank_28"). */
+export const mapTitle = (map: { id: string; name: string }) => (map.name && !/[a-z]_\d|_[a-z]/i.test(map.name) ? map.name : mapLabel(map.id));
+
+/** Synthetic maps are the direction checks (REALISM_BRIEF A1), not real terrain. */
+export const isSynthetic = (mapId: string) => tileOf(mapId).startsWith("synthetic");
+
+/** Unit modes as words (contract names DROP, LINE, ...). */
+const MODE: Record<string, string> = {
+  DROP: "Drop",
+  REFILL: "Refill",
+  HOLD: "Hold",
+  LINE: "Cut line",
+  ATTACK: "Attack",
+  RETREAT: "Retreat",
+  SCAN: "Scan",
+  RETURN: "Return",
+};
+export const modeLabel = (mode: string) => MODE[mode] ?? humanize(mode.toLowerCase());
+
+/** "heli_1" → "Heli 1", "crew_2" → "Crew 2". */
+export const unitShortName = (id: string) => humanize(id);
+
+/** Hectares with one decimal and a thousands separator: 1485.19 → "1,485.2 ha". */
+export const hectares = (ha: number) => `${ha.toLocaleString("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} ha`;

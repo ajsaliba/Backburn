@@ -23,6 +23,9 @@ import { CELL_STATES, VALUE_WEIGHTS_V1 } from "../contract";
 import type { MapFile } from "../lib/data";
 import { valueNoise } from "../lib/noise";
 import type { Replay } from "../lib/replay";
+import { windowPatch, type Patch } from "../lib/patch";
+import { roadNet, type RoadNet } from "../lib/roads";
+import { reservedAt, waterSites, type WaterSite } from "../lib/waterPoints";
 import { groundY, inFlat, mulberry32, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import { sunHeight } from "./Environment";
 
@@ -33,6 +36,11 @@ const SIZE = 1.0;
 // crown covered 2.9× more ground, so 8 trees per cell gave the same cover that 24 true-size trees give now.
 const TREES_PER_FULL_CELL = 24;
 const CEDAR_ABOVE_M = 1500; // cedars grow ~1400–1900 m in the Chouf
+// Nothing stands on a road (D93): distance from the road edge to a tree trunk / a house's centre point.
+// A house's centre needs half its 8–13 m depth (≤ 6.5 m); it then fronts the street like a village house.
+const TREE_CLEARANCE_M = 1.5;
+const HOUSE_CLEARANCE_M = 7;
+const FACE_STREET_M = 25; // a house within this distance of a road is turned parallel to it
 const TREE = 10;
 const SHRUB = 20;
 const BUILT = 50;
@@ -75,7 +83,7 @@ function blob(radius: number, lumpiness: number, seed: number): THREE.BufferGeom
   return g;
 }
 
-function makeGeometries() {
+export function makeGeometries() {
   // Cedar of Lebanon: flat horizontal tiers of foliage, widest at the bottom (3 tiers × 80 = 240 triangles).
   const tiers = [0, 1, 2].map((k) => {
     const tier = blob(3.4 - k * 0.95, 0.18, k * 3.1);
@@ -107,7 +115,7 @@ function makeGeometries() {
 }
 
 /** Facade texture: plaster with two rows of windows. The alpha-free emissive copy lights the windows at night. */
-function facadeTextures(): { map: THREE.CanvasTexture; glow: THREE.CanvasTexture } {
+export function facadeTextures(): { map: THREE.CanvasTexture; glow: THREE.CanvasTexture } {
   const draw = (night: boolean) => {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 128;
@@ -141,13 +149,26 @@ function facadeTextures(): { map: THREE.CanvasTexture; glow: THREE.CanvasTexture
 
 // ---------- layout (where every object goes)
 
-function layout(map: MapFile, info: TerrainInfo, maxTrees: number) {
-  const rand = mulberry32(42);
+/**
+ * Every tree, shrub and house of a patch (lib/patch.ts): the episode window, or a terrain chunk around it (World.tsx).
+ * `margin` cells along the patch edge are skipped (a chunk's patch has a 1-cell border for its ground texture);
+ * `roads` keeps objects off the road surfaces and `sites` out of the water points' footprints (D95);
+ * `seed` makes each chunk's layout different but repeatable.
+ * Instance `cell` = the patch cell index (for the window: the map cell, which Vegetation restyles by fire state).
+ */
+export function layout(patch: Patch, info: TerrainInfo, maxTrees: number, roads: RoadNet | null, margin = 0, seed = 42, sites: WaterSite[] = []) {
+  const rand = mulberry32(seed);
+  const n = patch.n;
+  const inner = (cell: number) => {
+    const r = Math.floor(cell / n);
+    const c = cell % n;
+    return r >= margin && c >= margin && r < n - margin && c < n - margin;
+  };
   // Thin the forest EVENLY to the budget: keep each tree with probability budget / expected count
   // (a hard cap would fill the northern rows and leave the south of the map bare).
   let expected = 0;
-  for (let cell = 0; cell < info.n * info.n; cell++) {
-    if (map.layers.landcover[cell] === TREE) expected += map.layers.canopy[cell] * TREES_PER_FULL_CELL + 1;
+  for (let cell = 0; cell < n * n; cell++) {
+    if (inner(cell) && patch.landcover[cell] === TREE) expected += patch.canopy[cell] * TREES_PER_FULL_CELL + 1;
   }
   const keep = Math.min(1, maxTrees / Math.max(expected, 1));
   const crowns: Record<Species, Instance[]> = { cedar: [], pine: [], oak: [] };
@@ -163,29 +184,32 @@ function layout(map: MapFile, info: TerrainInfo, maxTrees: number) {
   const scale = new THREE.Vector3();
   let treeCount = 0;
 
-  /** A random point inside the cell, on the ground (world coordinates). */
-  const place = (cell: number) => {
-    const r = Math.floor(cell / info.n);
-    const c = cell % info.n;
-    const x = (c + 0.1 + rand() * 0.8) * info.cell;
-    const y = (r + 0.1 + rand() * 0.8) * info.cell;
+  /** A random point inside the cell, on the ground (world coordinates); null if it falls on a road (D93). */
+  const place = (cell: number, clearance: number) => {
+    const r = Math.floor(cell / n);
+    const c = cell % n;
+    const x = patch.x0 + (c + 0.1 + rand() * 0.8) * patch.cell;
+    const y = patch.y0 + (r + 0.1 + rand() * 0.8) * patch.cell;
+    if (roads?.onRoad(x, y, clearance) || reservedAt(sites, x, y, clearance)) return null;
     return new THREE.Vector3(toWorldX(info, x), groundY(info, x, y), toWorldZ(info, y));
   };
   const push = (list: Instance[], cell: number, color: THREE.Color) => list.push({ cell, matrix: m.clone(), color });
 
-  for (let cell = 0; cell < info.n * info.n; cell++) {
+  for (let cell = 0; cell < n * n; cell++) {
+    if (!inner(cell)) continue;
     // Keep the staging pad (and any other levelled place) clear.
-    if (inFlat(info, ((cell % info.n) + 0.5) * info.cell, (Math.floor(cell / info.n) + 0.5) * info.cell)) continue;
-    const lc = map.layers.landcover[cell];
-    const canopy = map.layers.canopy[cell];
+    if (inFlat(info, patch.x0 + ((cell % n) + 0.5) * patch.cell, patch.y0 + (Math.floor(cell / n) + 0.5) * patch.cell)) continue;
+    const lc = patch.landcover[cell];
+    const canopy = patch.canopy[cell];
     if (lc === TREE && treeCount < maxTrees) {
-      const cedarZone = map.layers.value[cell] === VALUE_WEIGHTS_V1.cedar || info.heights[cell] > CEDAR_ABOVE_M;
+      const cedarZone = patch.value[cell] === VALUE_WEIGHTS_V1.cedar || patch.heights[cell] > CEDAR_ABOVE_M;
       const count = Math.round(canopy * TREES_PER_FULL_CELL + rand() * 2);
       for (let k = 0; k < count; k++) {
         if (rand() >= keep) continue;
         treeCount++;
         const species: Species = cedarZone ? "cedar" : rand() < 0.6 ? "pine" : "oak";
-        const p = place(cell);
+        const p = place(cell, TREE_CLEARANCE_M);
+        if (!p) continue;
         const s = SIZE * (0.7 + rand() * 0.6);
         q.setFromAxisAngle(up, rand() * Math.PI * 2);
         // Trunk height per species: pines have long bare trunks, oaks short ones.
@@ -202,19 +226,25 @@ function layout(map: MapFile, info: TerrainInfo, maxTrees: number) {
       for (let k = 0; k < count; k++) {
         const s = SIZE * (0.6 + rand() * 0.7);
         q.setFromAxisAngle(up, rand() * Math.PI * 2);
-        m.compose(place(cell), q, scale.set(s, s, s));
+        const p = place(cell, 0.5);
+        if (!p) continue;
+        m.compose(p, q, scale.set(s, s, s));
         push(shrubs, cell, new THREE.Color().setHSL(0.19 + rand() * 0.06, 0.32, 0.2 + rand() * 0.08));
       }
     } else if (lc === BUILT) {
-      // 1–3 houses per built cell, aligned to a random street direction.
+      // 1–3 houses per built cell, facing the nearest real street (D93), else a random street direction.
       const count = 1 + Math.floor(rand() * 2);
       const street = Math.floor(rand() * 4) * (Math.PI / 2) + rand() * 0.4;
       for (let k = 0; k < count; k++) {
-        const p = place(cell);
+        const p = place(cell, HOUSE_CLEARANCE_M);
+        if (!p) continue;
         const w = (8 + rand() * 6) * SIZE; // footprint 8–14 m
         const d = (8 + rand() * 5) * SIZE;
         const h = (rand() < 0.6 ? 6.5 : 9.5) * SIZE; // 2 or 3 storeys
-        q.setFromAxisAngle(up, street + (rand() - 0.5) * 0.15);
+        const along = roads?.nearestDirection(p.x + info.half, p.z + info.half, FACE_STREET_M);
+        // Local X along the street: world X = dx, world Z = dy, so the turn about Y is atan2(−dy, dx).
+        const facing = along ? Math.atan2(-along[1], along[0]) : street;
+        q.setFromAxisAngle(up, facing + (rand() - 0.5) * 0.15);
         p.y -= 1.5; // sink a little so slopes don't show a gap under the house
         m.compose(p, q, scale.set(w, h + 1.5, d));
         const tone = [0.1, 0.11, 0.08][Math.floor(rand() * 3)];
@@ -278,7 +308,7 @@ function styleFor(state: string, kind: Kind, inst: Instance): [THREE.Matrix4, TH
 }
 
 export default function Vegetation({ map, info, replay, maxTrees, treeShadows }: Props) {
-  const data = useMemo(() => layout(map, info, maxTrees), [map, info, maxTrees]);
+  const data = useMemo(() => layout(windowPatch(map, info), info, maxTrees, roadNet(map), 0, 42, waterSites(map)), [map, info, maxTrees]);
   const groups: [ReturnType<typeof useInstanced>, Kind][] = [
     [useInstanced(data.crowns.cedar), "crown"],
     [useInstanced(data.crowns.pine), "crown"],

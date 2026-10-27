@@ -10,6 +10,7 @@ import { FLAGS, reactCommits } from "../lib/perf";
 import { AUTO_BOUNDS, QUALITY, type Quality } from "../lib/quality";
 import type { Replay } from "../lib/replay";
 import { makeTerrainInfo } from "../lib/terrain";
+import { buildTracks } from "../lib/tracks";
 import CameraRig from "./CameraRig";
 import Director, { type Playhead } from "./Director";
 import Effects from "./Effects";
@@ -18,10 +19,12 @@ import Fire from "./Fire";
 import Logistics from "./Logistics";
 import PerfProbe from "./PerfProbe";
 import PostFx from "./PostFx";
+import Roads from "./Roads";
 import SectorGrid from "./SectorGrid";
 import Terrain from "./Terrain";
 import Units from "./Units";
 import Vegetation from "./Vegetation";
+import WaterFx from "./WaterFx";
 import World from "./World";
 
 export interface SceneOptions {
@@ -52,6 +55,8 @@ export default memo(function Scene({ map, replay, playhead, options, bus, hover,
   const q = QUALITY[level];
   if (FLAGS.perf) reactCommits.scene += 1; // ?perf=1: how often the 3D tree re-renders (dev StrictMode counts twice)
   const info = useMemo(() => makeTerrainInfo(map, options.exaggeration), [map, options.exaggeration]);
+  // Built once per episode / relief setting: every unit's smooth track (Units draws them, WaterFx aims from them).
+  const tracks = useMemo(() => buildTracks(replay, info, map), [replay, info, map]);
   const labels = options.showLabels && FLAGS.labels; // URL flags (lib/perf.ts) can only switch layers off
   return (
     <Canvas
@@ -69,12 +74,25 @@ export default memo(function Scene({ map, replay, playhead, options, bus, hover,
       <Director replay={replay} playhead={playhead} onTick={onTick} />
       <Environment replay={replay} playhead={playhead} info={info} map={map} />
       <Terrain map={map} info={info} replay={replay} bus={bus} hover={hover} playhead={playhead} />
+      <Roads map={map} info={info} />
       {onAuto && <PerformanceMonitor bounds={() => AUTO_BOUNDS} onDecline={onAuto.decline} onIncline={onAuto.incline} />}
-      {FLAGS.world && <World map={map} info={info} trees={q.worldTrees} />}
+      {FLAGS.world && (
+        <World
+          map={map}
+          info={info}
+          replay={replay}
+          trees={q.worldTrees}
+          vegetation={options.showVegetation && FLAGS.trees}
+          detailM={q.worldDetailM}
+          detailTrees={q.worldDetailTrees}
+          treeShadows={q.treeShadows}
+        />
+      )}
       <Logistics map={map} info={info} replay={replay} playhead={playhead} showLabels={labels} />
       {options.showVegetation && FLAGS.trees && <Vegetation map={map} info={info} replay={replay} maxTrees={q.maxTrees} treeShadows={q.treeShadows} />}
       {FLAGS.flames && <Fire map={map} info={info} replay={replay} playhead={playhead} />}
-      <Units map={map} replay={replay} playhead={playhead} info={info} bus={bus} showLabels={labels} />
+      <Units map={map} replay={replay} playhead={playhead} info={info} bus={bus} showLabels={labels} tracks={tracks} />
+      <WaterFx replay={replay} playhead={playhead} info={info} tracks={tracks} />
       <Effects replay={replay} playhead={playhead} info={info} />
       {options.showSectors && <SectorGrid info={info} replay={replay} playhead={playhead} />}
       <CameraRig info={info} replay={replay} bus={bus} />

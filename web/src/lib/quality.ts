@@ -19,14 +19,18 @@ export interface QualitySettings {
   dpr: [number, number]; // device-pixel-ratio range (the browser's own value, clamped)
   bloom: boolean;
   worldTrees: boolean; // forest clumps outside the window
+  // Land around the window drawn like the window itself (World.tsx DETAIL chunks, 2026-10-27): every 1.92 km chunk whose
+  // nearest point is within worldDetailM of the point looked at, with up to worldDetailTrees individual trees each.
+  worldDetailM: number;
+  worldDetailTrees: number;
 }
 
 export const QUALITY: Record<Quality, QualitySettings> = {
   // Tree budgets raised 2026-10-16 with true-size trees (3× more per forest cell); the draw-call target was dropped
   // (REALISM_BRIEF Part C) — the RTX had 2.5× FPS headroom. Re-measured in docs/log/WORKLOG.md.
-  high: { maxTrees: 110000, treeShadows: true, shadows: true, dpr: [1, 1.5], bloom: true, worldTrees: true },
-  medium: { maxTrees: 50000, treeShadows: false, shadows: true, dpr: [1, 1.25], bloom: false, worldTrees: true },
-  low: { maxTrees: 16000, treeShadows: false, shadows: false, dpr: [1, 1], bloom: false, worldTrees: false },
+  high: { maxTrees: 110000, treeShadows: true, shadows: true, dpr: [1, 1.5], bloom: true, worldTrees: true, worldDetailM: 2400, worldDetailTrees: 20000 },
+  medium: { maxTrees: 50000, treeShadows: false, shadows: true, dpr: [1, 1.25], bloom: false, worldTrees: true, worldDetailM: 2000, worldDetailTrees: 10000 },
+  low: { maxTrees: 16000, treeShadows: false, shadows: false, dpr: [1, 1], bloom: false, worldTrees: false, worldDetailM: 2000, worldDetailTrees: 3000 },
 };
 
 /** One step down / up the ladder (clamped). */

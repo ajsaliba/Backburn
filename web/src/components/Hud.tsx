@@ -3,6 +3,7 @@
 // Reads the replay at the throttled frame index passed down from App (≈10 updates/s); the timeline
 // thumb itself moves every animation frame (it reads the playhead ref directly, no React render).
 
+import { humanize, modeLabel, policyLabel } from "../lib/labels";
 import { useEffect, useMemo, useRef, useState } from "react";
 import uPlot from "uplot";
 import type { EpisodeEvent, UnitTypeName } from "../contract";
@@ -218,7 +219,7 @@ export function IncidentCard({ replay, frame, bus }: { replay: Replay; frame: nu
         </div>
         <div className="font-mono text-[26px] font-medium leading-none tabular-nums text-ink">{clock(hour)}</div>
         <div className="mt-1 text-[11px] text-muted">
-          T+{elapsed(f.t)} since ignition{scenario.moisture ? ` · fuels ${scenario.moisture}` : ""}
+          T+{elapsed(f.t)} since ignition{scenario.moisture ? ` · fuels ${humanize(scenario.moisture).toLowerCase()}` : ""}
         </div>
       </div>
       <div className="h-12 w-px bg-white/10" />
@@ -436,7 +437,7 @@ export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePa
                   </span>
                   <span className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-muted">
                     <span className="font-mono">
-                      {u.order[1]} · sector {u.order[0]}
+                      {modeLabel(u.order[1])} · sector {u.order[0]}
                     </span>
                     {u.type !== "drone" && <span className="font-mono tabular-nums">{Math.round(u.water)} L</span>}
                   </span>
@@ -455,7 +456,7 @@ export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePa
 
       <section className="rounded-lg border border-line bg-raised/60 p-3 text-[11.5px] leading-relaxed text-muted">
         <div className="mb-1 font-medium text-ink">{mapName}</div>
-        Policy <span className="font-mono text-ink">{run.policy}</span> · seed <span className="font-mono text-ink">{run.seed}</span>. Physics runs on 30 m cells
+        <span className="text-ink">{policyLabel(run.policy)}</span> policy · seed <span className="font-mono text-ink">{run.seed}</span>. Physics runs on 30 m cells
         inside the 3.84 km window; the land around it is generated for context only. Everything is drawn at true size; beyond ~1 km units also get a round
         map icon (H helicopter, E engine) so they stay visible.
       </section>

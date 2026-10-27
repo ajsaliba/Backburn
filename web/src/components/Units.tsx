@@ -20,6 +20,7 @@
 // the firefighters stand in a line in front of the truck, digging/spraying. The truck tilts with the
 // slope it stands on.
 
+import { modeLabel, unitShortName } from "../lib/labels";
 import { Html } from "@react-three/drei";
 import { type ThreeEvent, useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -30,7 +31,7 @@ import { UNIT_COLORS } from "../lib/colors";
 import type { MapFile } from "../lib/data";
 import type { Replay } from "../lib/replay";
 import { groundY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
-import { buildTracks, makeSample, sampleTrack, type Track } from "../lib/tracks";
+import { makeSample, sampleTrack, type Track } from "../lib/tracks";
 import type { Playhead } from "./Director";
 
 const MODEL_LENGTH = { heli: 17, crew: 9, drone: 1.6 } as const; // model size in metres (drawn 1:1)
@@ -432,7 +433,7 @@ function Unit({ index, unit, tracks, siblings, replay, playhead, info, bus, show
       // Stacked units are merged by the label declutter (components/LabelDeclutter.tsx), not offset.
       // Compact: who · order · the one number that matters (water for engines, height for aircraft).
       const extra = type === "crew" ? `${Math.round(frame.water)} L` : landed ? "landed" : `${Math.round(sample.agl)} m`;
-      label.current.textContent = `${frame.id.replace("_", " ")} · ${frame.order[1]} S${frame.order[0]} · ${extra}`;
+      label.current.textContent = `${unitShortName(frame.id)} · ${modeLabel(frame.order[1])} S${frame.order[0]} · ${extra}`;
     }
   });
 
@@ -493,12 +494,12 @@ interface Props {
   info: TerrainInfo;
   bus: CameraBus;
   showLabels: boolean;
+  tracks: Track[]; // every unit's smooth track (built once per episode in Scene.tsx, shared with WaterFx)
 }
 
-export default function Units({ map, replay, playhead, info, bus, showLabels }: Props) {
+export default function Units({ replay, playhead, info, bus, showLabels, tracks }: Props) {
   const units = useMemo(() => replay.frames[0].units, [replay]);
-  // Built once per episode / relief setting: every unit's smooth track.
-  const tracks = useMemo(() => buildTracks(replay, info, map), [replay, info, map]);
+
   return (
     <group>
       {units.map((u, i) => (

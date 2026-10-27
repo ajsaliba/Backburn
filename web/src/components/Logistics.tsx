@@ -8,7 +8,8 @@
 //   from here, refuel here, and stay on the pads at night.
 // - Staging area / incident command post (ICP): where engines and drones wait and drones swap batteries.
 // - Water points: where engines refill their tank — hydrants/tanks at the village edges and lake
-//   shores (the sim parks them on cells a truck can actually reach).
+//   shores (the sim parks them on cells a truck can actually reach). Drawn at the roadside of that cell,
+//   clear of roads, trees and houses (lib/waterPoints.ts, D95).
 //
 // Positions come from the map file's meta (written by the env for this episode). Real sizes; the
 // labels say what each place is.
@@ -18,10 +19,11 @@ import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { MapFile } from "../lib/data";
+import { WATER_POINT_RADIUS_M, waterSites, type WaterSite } from "../lib/waterPoints";
 import { fbm } from "../lib/noise";
-import { sunHeight } from "./Environment";
 import type { Replay } from "../lib/replay";
-import { type Flat, groundY, lakeSurfaceY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
+import { SKY } from "../lib/sky";
+import { type Flat, groundY, LAKE_FREEBOARD_M, lakeSurfaceY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import type { Playhead } from "./Director";
 
 const WATER_POINT_SCALE = 1; // true size (REALISM_BRIEF Part C; was 2.2): a 3.6 m tank; the blue ring marks it from afar
@@ -169,9 +171,15 @@ function Staging({ info, x, y, showLabels }: { info: TerrainInfo; x: number; y: 
   );
 }
 
-// ---------- water shader: depth tint, sky reflection at grazing angles (fresnel), two scrolling ripple layers,
-// a sun glint and a pale foam line at the shore. uv comes from the undistorted disc, so the shore is always at
-// radius 1 in uv space even though the outline wobbles.
+// ---------- water shader (D96). Physically motivated, all in one pass:
+// - Waves: six directional deep-water waves around the wind direction (wavelength 0.8–9 m, dispersion ω = √(g k),
+//   slope ∝ wind speed) plus fine noise ripples; only their SLOPES are used, to tilt the normal (the mesh is flat).
+// - Reflection: the current sky (lib/sky.ts) along the reflected ray, weighted by Schlick's Fresnel term
+//   (F0 = 0.02 for water: ~2 % looking straight down, a mirror at grazing angles), plus the sun's glint.
+// - Body: light absorbed with depth (Beer–Lambert, red first): the shallow shore shows its brown bed and fades
+//   into the bank (transparent), deep water turns dark teal. Depth comes from the basin lib/terrain.ts carves:
+//   depth = LAKE_DEPTH (1 − ρ²) − freeboard, ρ = distance / radius.
+// - A thin broken foam line where the water is shallower than 0.3 m.
 const WATER_VERT = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vWorld;
@@ -187,7 +195,16 @@ const WATER_VERT = /* glsl */ `
 `;
 const WATER_FRAG = /* glsl */ `
   uniform float uTime;
-  uniform float uDaylight;
+  uniform vec3 uSunDir;
+  uniform vec3 uSunColor;
+  uniform float uSunIntensity;
+  uniform vec3 uHorizon;
+  uniform vec3 uZenith;
+  uniform float uDay;
+  uniform vec2 uWindDir;   // world XZ, the way the wind blows
+  uniform float uWind;     // m/s
+  uniform float uMaxDepth; // m, basin depth at the centre
+  uniform float uFreeboard;
   varying vec2 vUv;
   varying vec3 vWorld;
   #include <fog_pars_fragment>
@@ -197,29 +214,60 @@ const WATER_FRAG = /* glsl */ `
     f = f * f * (3.0 - 2.0 * f);
     return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
   }
+  vec3 skyAlong(vec3 dir) {
+    return mix(uHorizon, uZenith, pow(clamp(dir.y, 0.0, 1.0), 0.45));
+  }
   void main() {
-    float r = length(vUv - 0.5) * 2.0; // 0 centre … 1 shore
-    // Ripples: the gradient of two noise layers drifting in different directions tilts the normal a little.
-    vec2 p = vWorld.xz * 0.06;
-    float e = 0.05;
-    float h0 = noise(p + uTime * vec2(0.05, 0.03)) + 0.5 * noise(p * 2.7 - uTime * vec2(0.04, 0.06));
-    float hx = noise(p + vec2(e, 0.0) + uTime * vec2(0.05, 0.03)) + 0.5 * noise((p + vec2(e, 0.0)) * 2.7 - uTime * vec2(0.04, 0.06));
-    float hz = noise(p + vec2(0.0, e) + uTime * vec2(0.05, 0.03)) + 0.5 * noise((p + vec2(0.0, e)) * 2.7 - uTime * vec2(0.04, 0.06));
-    vec3 n = normalize(vec3((h0 - hx) * 0.35 / e * 0.1, 1.0, (h0 - hz) * 0.35 / e * 0.1));
+    vec2 p = vWorld.xz;
+    float dist = length(cameraPosition - vWorld);
+    // Waves fade with distance (they would only alias), and grow with the wind (calm ≈ glassy).
+    float sea = clamp(uWind / 8.0, 0.12, 1.2) * (1.0 - smoothstep(600.0, 3000.0, dist));
+    vec2 slope = vec2(0.0);
+    for (int i = 0; i < 6; i++) {
+      float fi = float(i);
+      float ang = (fi - 2.5) * 0.28 + 0.15 * sin(fi * 7.3);
+      vec2 d = vec2(uWindDir.x * cos(ang) - uWindDir.y * sin(ang), uWindDir.x * sin(ang) + uWindDir.y * cos(ang));
+      float lambda = 9.0 / pow(1.55, fi);          // 9 m … 1 m
+      float k = 6.2831853 / lambda;
+      float omega = sqrt(9.81 * k);                // deep-water dispersion
+      float steep = 0.09 * sea / (1.0 + 0.25 * fi); // slope amplitude (k·a)
+      slope += d * steep * cos(k * dot(d, p) - omega * uTime + fi * 1.7);
+    }
+    // Fine capillary ripples (noise gradient), drifting downwind.
+    vec2 q = p * 1.3 - uWindDir * uTime * 0.6;
+    float e = 0.1;
+    float n0 = noise(q);
+    slope += 0.05 * sea * vec2(noise(q + vec2(e, 0.0)) - n0, noise(q + vec2(0.0, e)) - n0) / e;
+    vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
+
     vec3 v = normalize(cameraPosition - vWorld);
-    float fresnel = pow(1.0 - max(dot(n, v), 0.0), 4.0);
-    vec3 deep = vec3(0.05, 0.20, 0.30);
-    vec3 shallow = vec3(0.16, 0.38, 0.40);
-    vec3 sky = vec3(0.62, 0.74, 0.86);
-    vec3 col = mix(deep, shallow, smoothstep(0.55, 1.0, r));
-    col = mix(col, sky, 0.15 + 0.6 * fresnel);
-    vec3 sun = normalize(vec3(0.35, 0.8, -0.45));
-    float glint = pow(max(dot(reflect(-v, n), sun), 0.0), 180.0);
-    col += vec3(1.0, 0.95, 0.85) * glint * 1.5;
-    float foam = smoothstep(0.93, 1.0, r) * (0.6 + 0.4 * noise(vWorld.xz * 0.4 + uTime * 0.3));
-    col = mix(col, vec3(0.86, 0.88, 0.84), foam * 0.7);
-    col *= 0.25 + 0.75 * uDaylight;
-    gl_FragColor = vec4(col, 0.94);
+    float cosT = max(dot(n, v), 0.0);
+    float fresnel = 0.02 + 0.98 * pow(1.0 - cosT, 5.0);
+    vec3 reflected = skyAlong(reflect(-v, n));
+    // Sun glint (Blinn-Phong, very sharp) — the sun's own colour and strength.
+    vec3 h = normalize(uSunDir + v);
+    float glint = pow(max(dot(n, h), 0.0), 600.0) * 40.0 + pow(max(dot(n, h), 0.0), 60.0) * 0.4;
+    vec3 sunLight = uSunColor * uSunIntensity * step(0.0, uSunDir.y);
+
+    // Depth of water under this point (from the carved basin), and the light it lets through.
+    float rho = length(vUv - 0.5) * 2.0 * 1.02;
+    float depth = max(uMaxDepth * (1.0 - rho * rho) - uFreeboard, 0.0);
+    vec3 absorb = vec3(0.45, 0.11, 0.07);               // per metre: red goes first (Beer–Lambert)
+    vec3 bed = vec3(0.20, 0.16, 0.11);                  // wet earth and stones
+    vec3 deep = vec3(0.010, 0.055, 0.065);              // the colour water scatters back when deep
+    vec3 through = exp(-absorb * 2.0 * depth);          // down to the bed and back up
+    float ambient = 0.25 + 0.75 * uDay;
+    vec3 body = (bed * through + deep * (1.0 - exp(-0.4 * depth))) * ambient * (0.6 + 0.4 * max(uSunDir.y, 0.0));
+
+    vec3 col = mix(body, reflected, fresnel) + sunLight * glint * fresnel * 2.0;
+    // Shore: a broken thin foam line where it is very shallow.
+    // Two noise scales (patches of a few metres, broken up finely) so the foam never forms an even dashed ring.
+    float patches = 0.6 * noise(p * 0.12 + uTime * 0.04) + 0.4 * noise(p * 0.9 - uTime * 0.15);
+    float foam = (1.0 - smoothstep(0.05, 0.3, depth)) * smoothstep(0.55, 0.85, patches);
+    col = mix(col, vec3(0.78, 0.8, 0.78) * ambient * (0.3 + 0.7 * uDay), foam * 0.35);
+    // Shallow water is clear: it fades into the bank instead of ending at a hard edge.
+    float alpha = clamp(1.0 - exp(-1.4 * depth) + fresnel * 0.5 + foam * 0.5, 0.0, 0.97);
+    gl_FragColor = vec4(col, alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     #include <fog_fragment>
@@ -246,17 +294,42 @@ function Reservoir({ info, lake, replay, playhead, showLabels }: { info: Terrain
       new THREE.ShaderMaterial({
         vertexShader: WATER_VERT,
         fragmentShader: WATER_FRAG,
-        uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uDaylight: { value: 1 } }]),
+        uniforms: THREE.UniformsUtils.merge([
+          THREE.UniformsLib.fog,
+          {
+            uTime: { value: 0 },
+            uSunDir: { value: new THREE.Vector3() },
+            uSunColor: { value: new THREE.Color() },
+            uSunIntensity: { value: 1 },
+            uHorizon: { value: new THREE.Color() },
+            uZenith: { value: new THREE.Color() },
+            uDay: { value: 1 },
+            uWindDir: { value: new THREE.Vector2(1, 0) },
+            uWind: { value: 3 },
+            uMaxDepth: { value: lake.depth },
+            uFreeboard: { value: LAKE_FREEBOARD_M },
+          },
+        ]),
         transparent: true,
         fog: true,
       }),
-    [],
+    [lake],
   );
   useFrame(({ clock }) => {
-    water.uniforms.uTime.value = clock.elapsedTime;
-    water.uniforms.uDaylight.value = THREE.MathUtils.clamp(sunHeight(replay.hourAt(playhead.current.position)) * 2.5 + 0.2, 0, 1);
-    // Is a helicopter filling its bucket here right now?
     const frame = replay.frames[Math.floor(playhead.current.position)];
+    const u = water.uniforms;
+    u.uTime.value = clock.elapsedTime;
+    u.uSunDir.value.copy(SKY.sunDir);
+    u.uSunColor.value.copy(SKY.sunColor);
+    u.uSunIntensity.value = SKY.sunIntensity;
+    u.uHorizon.value.copy(SKY.horizon);
+    u.uZenith.value.copy(SKY.zenith);
+    u.uDay.value = SKY.day;
+    // Waves run the way the wind blows ("from" + 180°; world X = east, Z = south) and grow with its speed.
+    const toward = THREE.MathUtils.degToRad(frame.wind.dir + 180);
+    u.uWindDir.value.set(Math.sin(toward), -Math.cos(toward));
+    u.uWind.value = frame.wind.speed;
+    // Is a helicopter filling its bucket here right now?
     const filling = frame.units.find((u) => u.type === "heli" && u.status === "refilling" && Math.hypot(u.x - lake.x, u.y - lake.y) < 200);
     ripples.current.forEach((m, i) => {
       if (!m) return;
@@ -285,14 +358,14 @@ function Reservoir({ info, lake, replay, playhead, showLabels }: { info: Terrain
 }
 
 /** Water points: elevated tanks with a standpipe, instanced (dozens of them). */
-function WaterPoints({ info, points }: { info: TerrainInfo; points: [number, number][] }) {
+function WaterPoints({ info, sites }: { info: TerrainInfo; sites: WaterSite[] }) {
   const tank = useRef<THREE.InstancedMesh>(null);
   const post = useRef<THREE.InstancedMesh>(null);
   const ring = useRef<THREE.InstancedMesh>(null);
   useLayoutEffect(() => {
     const m = new THREE.Matrix4();
     const flat = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
-    points.forEach(([x, y], i) => {
+    sites.forEach(({ x, y }, i) => {
       const g = groundY(info, x, y);
       const wx = toWorldX(info, x);
       const wz = toWorldZ(info, y);
@@ -302,20 +375,20 @@ function WaterPoints({ info, points }: { info: TerrainInfo; points: [number, num
       ring.current?.setMatrixAt(i, m.copy(flat).scale(new THREE.Vector3(s, s, s)).setPosition(wx, g + 0.4, wz));
     });
     for (const mesh of [tank.current, post.current, ring.current]) if (mesh) mesh.instanceMatrix.needsUpdate = true;
-  }, [info, points]);
-  if (!points.length) return null;
+  }, [info, sites]);
+  if (!sites.length) return null;
   return (
     <group>
-      <instancedMesh ref={tank} args={[undefined, undefined, points.length]} castShadow>
+      <instancedMesh ref={tank} args={[undefined, undefined, sites.length]} castShadow>
         <cylinderGeometry args={[1.8, 1.8, 3, 16]} />
         <meshStandardMaterial color="#2f7fd0" roughness={0.45} metalness={0.2} />
       </instancedMesh>
-      <instancedMesh ref={post} args={[undefined, undefined, points.length]}>
+      <instancedMesh ref={post} args={[undefined, undefined, sites.length]}>
         <cylinderGeometry args={[0.35, 0.45, 3.6, 8]} />
         <meshStandardMaterial color="#c9ccd1" metalness={0.5} roughness={0.4} />
       </instancedMesh>
-      <instancedMesh ref={ring} args={[undefined, undefined, points.length]} renderOrder={4}>
-        <ringGeometry args={[4.5, 6, 32]} />
+      <instancedMesh ref={ring} args={[undefined, undefined, sites.length]} renderOrder={4}>
+        <ringGeometry args={[WATER_POINT_RADIUS_M - 1.5, WATER_POINT_RADIUS_M, 32]} />
         <meshBasicMaterial color="#56b0ff" transparent opacity={0.8} depthWrite={false} />
       </instancedMesh>
     </group>
@@ -323,7 +396,7 @@ function WaterPoints({ info, points }: { info: TerrainInfo; points: [number, num
 }
 
 export default function Logistics({ map, info, replay, playhead, showLabels }: Props) {
-  const { heli_base, staging, water_points } = map.meta;
+  const { heli_base, staging } = map.meta;
   return (
     <group>
       {info.lakes.map((lake, i) => (
@@ -331,7 +404,7 @@ export default function Logistics({ map, info, replay, playhead, showLabels }: P
       ))}
       {heli_base && <Helibase info={info} x={heli_base[0]} y={heli_base[1]} showLabels={showLabels} />}
       {staging && <Staging info={info} x={staging[0]} y={staging[1]} showLabels={showLabels} />}
-      <WaterPoints info={info} points={water_points ?? []} />
+      <WaterPoints info={info} sites={waterSites(map)} />
     </group>
   );
 }

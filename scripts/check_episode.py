@@ -44,13 +44,17 @@ MAX_PROBLEMS = 20  # stop listing after this many: one broken field usually repe
 
 
 def check_map(map_file: dict) -> list[str]:
-    """Problems in the map file: every layer must have rows × cols values."""
+    """Problems in the map file: every layer must have rows × cols values; optional roads (D93) well formed."""
     rows, cols = map_file["size"]
-    return [
+    problems = [
         f"map layer {name!r} has {len(values)} values, expected {rows * cols}"
         for name, values in map_file["layers"].items()
         if len(values) != rows * cols
     ]
+    for k, road in enumerate(map_file.get("roads", [])):
+        if road.get("c") not in (1, 2, 3, 4) or len(road.get("p", [])) < 4 or len(road["p"]) % 2:
+            problems.append(f"road {k}: class {road.get('c')!r} with {len(road.get('p', []))} coordinates")
+    return problems
 
 
 def check_episode(episode: dict, rows: int, cols: int) -> list[str]:

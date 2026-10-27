@@ -119,6 +119,16 @@ file shown; change it there, never in code.
 | Flaming minutes (viewer mirror) | grass/crop 2 · shrub 8 · forest 20 · village 30 | 🔴 | mirror of `fire.burn_minutes` (`web/src/lib/fireTiming.ts`) |
 | Ash fade | char → grey over 120 min | 🔴 | look only |
 | Assumed dip-site lake | 260 m radius, 14 m basin | 🔴 | look only; position from scenario `dip_distance_km` |
+| Bucket drop (D96) | 700 L released over 1.6 s at 15 m/s; 70 % core vt 26–38 m/s, 30 % mist vt 3–5 m/s; bucket 11.5 m below the helicopter | 🔴 | look only; Bambi buckets empty in ~1.5–3 s, a coherent mass falls close to freely |
+| Hose stream (D96) | nozzle ≤ 22 m from the fire, 24 m/s, 1.2 m high | 🔴 | 1½" line at ~5 bar reaches ~25–30 m |
+| Reservoir water (D96) | waves λ 1–9 m, slope ∝ wind; absorption 0.45/0.11/0.07 per m (R/G/B) | 🟡/🔴 | deep-water dispersion and Beer–Lambert are physics; the coefficients are typical clear-lake values |
+| Water-point placement (D95) | roadside within 30 m of the sim point, 6 m footprint, ring 0.5 m from the road edge | 🔴 | look only; hydrants / village tanks stand where an engine pulls up |
+| Outer forest canopy (D94) | 0.45–0.9 from broad noise | 🔴 | map files carry canopy only inside the window (`lib/patch.ts`) |
+| Outer detail radius / trees (D94) | High 2,400 m / 20,000 per chunk · Medium 2,000 / 10,000 · Low 2,000 / 3,000 | – | measured 2026-10-27, RTX 3050 laptop: High stays ≥ 47 FPS (`lib/quality.ts`) |
+| Road widths (D93) | main 7 · street 4.5 · track 3.2 · footpath 1.2 m | 🔴 | typical Lebanese mountain roads; OSM has no widths here (`web/src/lib/roads.ts`) |
+| Engine road speeds (D93) | main 40 · street 25 · track 15 km/h; off-road × 0.4 | 🔴 | viewer path choice only (the sim's minute positions are fixed); off-road penalty = engines avoid cross-country driving |
+| Road-route speed limit (D93) | 70 km/h | 🔴 | above it the sim truck must have gone cross-country: the viewer draws the off-road route |
+| Clearances (D93) | trees 1.5 m · house centre 7 m from the road edge; houses within 25 m face the street | 🔴 | look only |
 
 ## Unreal view (visual only — `unreal/WildfireSim/Content/Visuals/objects.json`, D28; the physics never sees these)
 | Parameter | Value | Conf. | Source / reasoning |

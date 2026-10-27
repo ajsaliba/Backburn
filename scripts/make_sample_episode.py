@@ -31,6 +31,7 @@ from src.baselines.simple import POLICIES  # noqa: E402
 from src.config import load_config  # noqa: E402
 from src.env.scenario import MAPS_DIR, tile_split  # noqa: E402
 from src.env.wildfire_env import WildfireEnv  # noqa: E402
+from src.mapprep.roads import add_roads_to_map_file  # noqa: E402
 from src.mapprep.tilemap import TileMap  # noqa: E402
 
 OUT = ROOT / "web" / "public" / "data"
@@ -56,7 +57,8 @@ def record(policy: str, seed: int, tile: str | None, split: str) -> dict:
         total += reward
         done = term or trunc
     run_id = f"{env.window.tile_id}_{policy}_s{seed}"
-    env.save_recording(OUT, run_id)
+    map_path, _ = env.save_recording(OUT, run_id)
+    add_roads_to_map_file(map_path)  # viewer-only OSM roads (D93), from the data/roads cache when present
     entry = {
         "id": run_id,
         "map": env.window.tile_id,

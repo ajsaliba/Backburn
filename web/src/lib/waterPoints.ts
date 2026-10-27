@@ -1,0 +1,77 @@
+// Where each crew water point (the blue tank) stands — visual only (D95).
+//
+// The simulator only knows a water point's 30 m cell: the env puts it at the passable point nearest the cell
+// centre (src/env/wildfire_env.py). Drawn there, the tank stood in the middle of houses, trees and roads, which
+// were placed in the same cell without knowing it. A real hydrant / village water tank stands at the ROADSIDE,
+// where an engine can pull up next to it. So:
+// - If a drivable road passes within SEARCH_M of the sim point, the tank goes beside it, its marker ring just clear
+//   of the road edge, on the side closer to the sim point (the other side if that one is on a road, in water,
+//   or on another tank). The engine refilling there parks on the road next to it (`park`, used by tracks.ts).
+// - Otherwise (a lake shore without a mapped road) it stays at the sim point, pushed off any footpath.
+// Vegetation.tsx keeps trees, shrubs and houses out of every tank's footprint (`reservedAt`).
+
+import type { MapFile } from "./data";
+import { roadNet } from "./roads";
+
+/** Radius of the drawn footprint (the blue marker ring, Logistics.tsx); the tank itself is 1.8 m. True size. */
+export const WATER_POINT_RADIUS_M = 6;
+const SEARCH_M = 30; // 🔴 how far from the sim point a roadside spot may be (one cell)
+const SET_BACK_M = 0.5; // gap between the road edge and the marker ring
+const WATER = 80;
+
+export interface WaterSite {
+  x: number; // tank (episode metres)
+  y: number;
+  parkX: number; // where an engine stands while filling (on the road; the sim point if there is no road)
+  parkY: number;
+  simX: number; // the simulator's water point
+  simY: number;
+}
+
+const cache = new WeakMap<MapFile, WaterSite[]>();
+
+/** The drawn place of every water point of the map file (computed once per map). */
+export function waterSites(map: MapFile): WaterSite[] {
+  const hit = cache.get(map);
+  if (hit) return hit;
+  const roads = roadNet(map);
+  const n = map.size[0];
+  const cell = map.cell_m;
+  const inWater = (x: number, y: number) => {
+    const c = Math.floor(x / cell);
+    const r = Math.floor(y / cell);
+    return r >= 0 && c >= 0 && r < n && c < n && map.layers.landcover[r * n + c] === WATER;
+  };
+  const sites: WaterSite[] = [];
+  const clash = (x: number, y: number) => sites.some((s) => Math.hypot(s.x - x, s.y - y) < 2 * WATER_POINT_RADIUS_M);
+  for (const [sx, sy] of map.meta.water_points ?? []) {
+    let site: WaterSite = { x: sx, y: sy, parkX: sx, parkY: sy, simX: sx, simY: sy };
+    const road = roads.nearest(sx, sy, SEARCH_M, true);
+    if (road) {
+      // Both sides of the road at the same distance; the side nearer the sim point first.
+      const off = road.half + WATER_POINT_RADIUS_M + SET_BACK_M;
+      const sides = [1, -1]
+        .map((k) => ({ x: road.x - road.dy * off * k, y: road.y + road.dx * off * k }))
+        .sort((a, b) => Math.hypot(a.x - sx, a.y - sy) - Math.hypot(b.x - sx, b.y - sy));
+      const ok = sides.find((p) => !roads.onRoad(p.x, p.y, WATER_POINT_RADIUS_M) && !inWater(p.x, p.y) && !clash(p.x, p.y));
+      if (ok) site = { ...site, x: ok.x, y: ok.y, parkX: road.x, parkY: road.y };
+    } else {
+      const path = roads.nearest(sx, sy, WATER_POINT_RADIUS_M); // a footpath through the spot: step off it
+      if (path) {
+        const away = Math.hypot(sx - path.x, sy - path.y);
+        const [ux, uy] = away > 0.1 ? [(sx - path.x) / away, (sy - path.y) / away] : [-path.dy, path.dx];
+        const off = path.half + WATER_POINT_RADIUS_M + SET_BACK_M;
+        site = { ...site, x: path.x + ux * off, y: path.y + uy * off };
+      }
+    }
+    sites.push(site);
+  }
+  cache.set(map, sites);
+  return sites;
+}
+
+/** Is (x, y) inside a tank's footprint, widened by `clearance` m (the object's own half size)? */
+export function reservedAt(sites: WaterSite[], x: number, y: number, clearance: number): boolean {
+  for (const s of sites) if (Math.hypot(s.x - x, s.y - y) < WATER_POINT_RADIUS_M + clearance) return true;
+  return false;
+}

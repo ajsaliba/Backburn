@@ -1,5 +1,5 @@
-// Short-lived visual effects for episode events: helicopter water drops (a falling column of water),
-// crew spray (a short jet), spot fires (an ember flash), crews caught (a red pulse).
+// Short-lived visual effects for episode events: spot fires (an ember flash), crews caught (a red pulse).
+// Water (helicopter drops, crew sprays) is drawn by WaterFx.tsx as particles.
 // A fixed pool of meshes is reused, so nothing is allocated while playing.
 
 import { useFrame } from "@react-three/fiber";
@@ -11,8 +11,8 @@ import { groundY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import type { Playhead } from "./Director";
 
 const POOL = 32;
-const DURATION = { drop: 1.6, spray: 0.9, spot: 1.4, caught: 2.5 } as const;
-const COLOR = { drop: "#5aa9ff", spray: "#8cc8ff", spot: "#ffb030", caught: "#ff2020" } as const;
+const DURATION = { spot: 1.4, caught: 2.5 } as const;
+const COLOR = { spot: "#ffb030", caught: "#ff2020" } as const;
 type Kind = keyof typeof DURATION;
 
 interface Active {
@@ -56,18 +56,9 @@ export default function Effects({ replay, playhead, info }: { replay: Replay; pl
       mesh.visible = true;
       mat.color.set(COLOR[a.kind]);
       mat.opacity = 0.75 * (1 - k);
-      if (a.kind === "drop") {
-        const height = 110 * (1 - k * 0.6); // water column falling from the bucket
-        mesh.scale.set(1 + k, height, 1 + k);
-        mesh.position.set(toWorldX(info, a.x), ground + height / 2, toWorldZ(info, a.y));
-      } else if (a.kind === "spray") {
-        mesh.scale.set(0.35, 18, 0.35);
-        mesh.position.set(toWorldX(info, a.x), ground + 9, toWorldZ(info, a.y));
-      } else {
-        const r = a.kind === "spot" ? 1 + 2 * k : 1 + 4 * k;
-        mesh.scale.set(r, 4, r);
-        mesh.position.set(toWorldX(info, a.x), ground + 3, toWorldZ(info, a.y));
-      }
+      const r = a.kind === "spot" ? 1 + 2 * k : 1 + 4 * k;
+      mesh.scale.set(r, 4, r);
+      mesh.position.set(toWorldX(info, a.x), ground + 3, toWorldZ(info, a.y));
     });
   });
 

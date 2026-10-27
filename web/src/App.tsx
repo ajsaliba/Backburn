@@ -11,6 +11,8 @@ import type { Playhead } from "./components/Director";
 import { IncidentCard, Legend, SidePanel, TransportBar } from "./components/Hud";
 import LabelDeclutter from "./components/LabelDeclutter";
 import { IconClose, IconCompass, IconDroplet, IconFlame, IconHeli, IconHelp, IconLayers, IconMap, IconTarget } from "./components/icons";
+import EpisodePicker from "./components/EpisodePicker";
+import { hectares, mapLabel, mapTitle, unitShortName } from "./lib/labels";
 import Scene, { type SceneOptions } from "./components/Scene";
 import { CONTRACT_VERSION, MAP_CELLS } from "./contract";
 import { makeCameraBus } from "./lib/camera";
@@ -22,6 +24,8 @@ import { Replay } from "./lib/replay";
 // Deep links for demos/screenshots: ?run=<id>&t=<minute>&paused=1&view=fire|helibase|reservoir&follow=heli_1&quality=low|medium|high
 const params = new URLSearchParams(window.location.search);
 const START_T = Number(params.get("t") ?? 0);
+// Built with `vite build --mode site`: the copy inside the project website (/simulator/, D97), which names the project only.
+const IN_SITE = import.meta.env.MODE === "site";
 const START_PAUSED = params.get("paused") === "1";
 const START_QUALITY = (["auto", "low", "medium", "high"] as const).find((q) => q === params.get("quality")) ?? "auto"; // ?quality=low|medium|high
 
@@ -173,7 +177,7 @@ export default function App() {
 
   return (
     <div className="flex h-full flex-col bg-base text-ink">
-      <TopBar runs={runs} runId={runId} setRunId={setRunId} options={options} setOptions={setOptions} onHelp={() => setHelp(true)} mapName={loaded?.map.name} />
+      <TopBar runs={runs} runId={runId} setRunId={setRunId} options={options} setOptions={setOptions} onHelp={() => setHelp(true)} mapName={loaded ? mapTitle(loaded.map) : undefined} />
 
       <main className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <section className="relative min-h-[50vh] flex-1 overflow-hidden">
@@ -243,7 +247,7 @@ export default function App() {
               {followed && (
                 <div className="glass absolute left-1/2 top-3 z-10 flex -translate-x-1/2 items-center gap-2 py-1.5 pl-3 pr-1.5 text-[12.5px]">
                   <IconTarget size={14} className="text-ember" />
-                  Following <span className="font-medium">{followed.replace("_", " ")}</span>
+                  Following <span className="font-medium">{unitShortName(followed)}</span>
                   <button className="icon-btn h-6 w-6" aria-label="Stop following" onClick={() => (bus.follow = null)}>
                     <IconClose size={13} />
                   </button>
@@ -266,7 +270,7 @@ export default function App() {
 
         {loaded && (
           <aside className="scroll-thin w-full overflow-y-auto border-l border-line bg-surface lg:w-92">
-            <SidePanel replay={loaded.replay} frame={frame} run={loaded.run} mapName={loaded.map.name} bus={bus} followed={followed} />
+            <SidePanel replay={loaded.replay} frame={frame} run={loaded.run} mapName={mapTitle(loaded.map)} bus={bus} followed={followed} />
           </aside>
         )}
       </main>
@@ -299,31 +303,26 @@ function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName }:
         </span>
         <div className="leading-tight">
           <div className="text-[14px] font-semibold tracking-tight">Wildfire Commander</div>
-          <div className="text-[11px] text-muted">Episode replay · COE550</div>
+          <div className="text-[11px] text-muted">{IN_SITE ? "Episode replay" : "Episode replay · COE550"}</div>
         </div>
       </div>
+      {IN_SITE && (
+        <a href="../" className="text-[12px] text-muted hover:text-ink">
+          ← Project site
+        </a>
+      )}
       <div className="mx-1 h-7 w-px bg-white/10" />
-      <label className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2">
         <span className="eyebrow hidden md:inline">Episode</span>
-        <select
-          className="h-8 max-w-104 truncate rounded-lg border border-line bg-white/3 px-2.5 text-[12.5px] text-ink outline-hidden transition-colors hover:bg-white/6 focus-visible:ring-2 focus-visible:ring-ember/60"
-          value={runId}
-          onChange={(e) => setRunId(e.target.value)}
-          aria-label="Episode"
-        >
-          {runs.map((r) => (
-            <option key={r.id} value={r.id} className="bg-surface">
-              {r.policy} · seed {r.seed} · {r.map} · {String(r.metrics.burned_ha)} ha
-            </option>
-          ))}
-        </select>
-      </label>
+        <EpisodePicker runs={runs} value={runId} onChange={setRunId} />
+      </div>
       {run && (
         <span className="hidden items-center gap-1.5 rounded-full border border-line bg-white/3 px-2.5 py-1 text-[11.5px] text-muted lg:inline-flex">
-          policy <span className="font-mono text-ink">{run.policy}</span>
+          Seed <span className="font-mono text-ink">{run.seed}</span> · {hectares(Number(run.metrics.burned_ha))} burned by the end
         </span>
       )}
-      {mapName && <span className="hidden truncate text-[12px] text-faint xl:inline">{mapName}</span>}
+      {/* The full place name, when it says more than the picker's short one (Chouf → "Chouf — Barouk / Shouf …"). */}
+      {mapName && run && mapName !== mapLabel(run.map) && <span className="hidden truncate text-[12px] text-faint xl:inline">{mapName}</span>}
       <div className="ml-auto flex items-center gap-1.5">
         <DisplayMenu options={options} setOptions={setOptions} />
         <button className="btn" onClick={onHelp} aria-label="Help">

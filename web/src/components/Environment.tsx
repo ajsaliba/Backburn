@@ -13,6 +13,7 @@ import { Stars } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
+import { SKY } from "../lib/sky";
 import type { MapFile } from "../lib/data";
 import type { Replay } from "../lib/replay";
 import { type TerrainInfo } from "../lib/terrain";
@@ -116,6 +117,13 @@ export default function Environment({ replay, playhead, info, map }: { replay: R
       sun.current.color.set(dusk > 0.3 ? "#ffbf85" : "#fff4e2");
     }
     if (hemi.current) hemi.current.intensity = 0.1 + 0.6 * day;
+    // Share the sky with the water (lib/sky.ts).
+    SKY.sunDir.copy(sunDir);
+    SKY.sunColor.set(dusk > 0.3 ? "#ffbf85" : "#fff4e2");
+    SKY.sunIntensity = 0.1 + 2.6 * day;
+    SKY.horizon.copy(haze);
+    SKY.zenith.copy(zenith);
+    SKY.day = day;
   });
 
   return (

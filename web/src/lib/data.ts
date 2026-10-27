@@ -3,6 +3,7 @@
 // only means changing BASE.
 
 import type { EpisodeFile } from "../contract";
+import type { RoadPiece } from "./roads";
 
 const BASE = `${import.meta.env.BASE_URL}data`;
 
@@ -39,6 +40,8 @@ export interface MapFile {
     water_point: number[];
     dip_site: number[];
   };
+  /** Optional, viewer only (D93): OpenStreetMap roads cut to the window, episode metres (lib/roads.ts). */
+  roads?: RoadPiece[];
 }
 
 async function getJson<T>(url: string): Promise<T> {

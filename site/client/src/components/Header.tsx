@@ -87,12 +87,14 @@ export function Header(props: { repo: string }) {
           ))}
         </div>
 
-        <a
-          href={props.repo}
-          className="hidden h-9 items-center rounded-lg bg-fg px-4 text-[15px] font-medium text-bg transition-opacity hover:opacity-85 lg:inline-flex"
-        >
-          View on GitHub
-        </a>
+        <div className="hidden items-center gap-2 lg:flex">
+          <a href="/simulator/" className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-4 text-[15px] font-medium text-fg hover:bg-panel">
+            Live viewer
+          </a>
+          <a href={props.repo} className="inline-flex h-9 items-center rounded-lg bg-fg px-4 text-[15px] font-medium text-bg transition-opacity hover:opacity-85">
+            View on GitHub
+          </a>
+        </div>
 
         <button
           type="button"
@@ -121,7 +123,10 @@ export function Header(props: { repo: string }) {
                 {n.label}
               </a>
             ))}
-            <a href={props.repo} className="mt-4 flex h-11 items-center justify-center rounded-lg bg-fg text-[15px] font-medium text-bg">
+            <a href="/simulator/" className="mt-4 flex h-11 items-center justify-center rounded-lg border border-line bg-surface text-[15px] font-medium text-fg">
+              Live viewer
+            </a>
+            <a href={props.repo} className="mt-3 flex h-11 items-center justify-center rounded-lg bg-fg text-[15px] font-medium text-bg">
               View on GitHub
             </a>
           </div>

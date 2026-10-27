@@ -1,6 +1,8 @@
 # site/: the project website (React + Tailwind page, Express server)
 
-Descriptive one-page site about the project, not a simulator (`docs/how-site-works.md`, decision D83). Use `/site-dev`.
+Descriptive one-page site about the project (`docs/how-site-works.md`, decision D83), plus the 3D viewer from `web/`
+published at `/simulator/` (D97: `npm run build:viewer`, built with `--mode site`, checked by `scripts/check-viewer.mjs`).
+The Python simulator never runs here: the viewer replays recorded episodes. Use `/site-dev`.
 
 - **Text and numbers live only in `shared/content.ts`.** Copy them from `PROJECT.md` / `README.md`, never invent or
   round differently. Bump `content.updated` when you change them.
@@ -18,4 +20,7 @@ Descriptive one-page site about the project, not a simulator (`docs/how-site-wor
 - API behaviour only in `shared/api.ts` (used by Express `server/` and the Cloudflare Worker `worker/`); header changes
   also in `client/public/_headers`. Tests compare both servers.
 - Production is Cloudflare Workers (`wrangler.jsonc`, `deploy-site.yml`). Don't deploy without the humans asking.
+- The viewer copy obeys the site rules too (no course words, no external resources): change its site look in
+  `web/vite.config.ts` (`sitePage`) and `IN_SITE` in `web/src/App.tsx`, never by editing `build/`. The build needs
+  `web/`'s dependencies (`npm ci --prefix ../web`). Episode links (`content.simulator.live.episodes`) must be real runs.
 - Checks: `npm run typecheck`, `npm test`, `npm run build`, `npm run cf:check` (CI: `.github/workflows/site.yml`).

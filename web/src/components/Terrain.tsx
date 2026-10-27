@@ -3,7 +3,7 @@
 //
 // Three layers, each with one job:
 // 1. Geometry — SUB vertices per 30 m cell, heights from `groundY` (smooth interpolation + micro-relief).
-// 2. Ground texture (DETAIL² texels, built once per map) — land-cover colour with irregular borders,
+// 2. Ground texture (DETAIL² texels, built once per map, recipe in lib/patch.ts) — land-cover colour with irregular borders,
 //    fractal mottling, bare rock on steep slopes and darker undergrowth in forests. Never changes.
 // 3. Continuous fire (VIEWER_BRIEF V5): a 128² half-float "fire time" texture, built once per episode from the
 //    1-minute frames — R = minute the cell ignited, G = minute it stopped burning, B = 1 if it ever burns,
@@ -23,19 +23,19 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { CELL_STATES } from "../contract";
 import type { CameraBus } from "../lib/camera";
-import { LANDCOVER_NAMES, LANDCOVER_RGB, STATE_RGB } from "../lib/colors";
+import { LANDCOVER_NAMES, STATE_RGB } from "../lib/colors";
 import type { MapFile } from "../lib/data";
-import { fbm, hash2 } from "../lib/noise";
 import type { Replay } from "../lib/replay";
 import { NEVER } from "../lib/fireTiming";
+import { groundTexture, runAll, TEXELS_PER_CELL, windowPatch } from "../lib/patch";
+import { MESH_SUB, ROAD_STYLE, roadNet } from "../lib/roads";
 import { elevationAt, groundY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import type { Playhead } from "./Director";
 
-const SUB = 3; // mesh vertices per cell (visual smoothness)
-const DETAIL = 1024; // ground texture size (8 texels per cell)
+const SUB = MESH_SUB; // mesh vertices per cell (visual smoothness; lib/roads.ts drapes roads on the same grid)
+const DETAIL = 128 * TEXELS_PER_CELL; // ground texture size (8 texels per cell; lib/patch.ts, shared with World.tsx)
 const PICK_RES = 64; // vertices per side of the invisible mouse-picking mesh
 const SKIRT_DEPTH = 120; // metres the earth walls reach below the lowest point
-const ROCK_RGB = [138, 128, 116];
 const SOIL = "#4a3b2c";
 
 /** How strongly each state covers the ground texture (0 = invisible, 255 = opaque). */
@@ -155,63 +155,6 @@ function skirt(info: TerrainInfo, res: number): THREE.BufferGeometry {
 }
 
 /** Slope (rise/run) per cell from the DEM, by central differences. Used to show bare rock on cliffs. */
-function cellSlopes(info: TerrainInfo): Float32Array {
-  const { n, cell, heights } = info;
-  const out = new Float32Array(n * n);
-  const h = (r: number, c: number) => heights[Math.min(Math.max(r, 0), n - 1) * n + Math.min(Math.max(c, 0), n - 1)];
-  for (let r = 0; r < n; r++) {
-    for (let c = 0; c < n; c++) {
-      const gx = (h(r, c + 1) - h(r, c - 1)) / (2 * cell);
-      const gy = (h(r + 1, c) - h(r - 1, c)) / (2 * cell);
-      out[r * n + c] = Math.hypot(gx, gy);
-    }
-  }
-  return out;
-}
-
-/** The static ground texture (see header, layer 2). Built once per map, ~0.2 s. */
-function groundTexture(map: MapFile, info: TerrainInfo): THREE.DataTexture {
-  const { n, cell } = info;
-  const size = n * cell;
-  const slopes = cellSlopes(info);
-  const data = new Uint8Array(DETAIL * DETAIL * 4);
-  for (let ty = 0; ty < DETAIL; ty++) {
-    for (let tx = 0; tx < DETAIL; tx++) {
-      const x = ((tx + 0.5) / DETAIL) * size;
-      const y = ((ty + 0.5) / DETAIL) * size;
-      // Shift the lookup by noise so land-cover borders are irregular instead of 30 m squares.
-      const jx = x + (fbm(x / 45, y / 45, 2) - 0.5) * 40;
-      const jy = y + (fbm(x / 45 + 50, y / 45 + 50, 2) - 0.5) * 40;
-      const c = Math.min(n - 1, Math.max(0, Math.floor(jx / cell)));
-      const r = Math.min(n - 1, Math.max(0, Math.floor(jy / cell)));
-      const cellIdx = r * n + c;
-      const lc = map.layers.landcover[cellIdx];
-      const base = LANDCOVER_RGB[lc] ?? [150, 140, 120];
-      // Large patches (±18 %) + fine grain (±8 %) of brightness.
-      const patches = 0.82 + 0.36 * fbm(x / 90, y / 90, 3);
-      const grain = 0.92 + 0.16 * hash2(tx, ty);
-      let shade = patches * grain;
-      if (lc === 10) shade *= 0.78 + 0.2 * fbm(x / 8, y / 8, 2); // dappled forest floor
-      // Steep slopes show bare limestone (Mount Lebanon is mostly karst).
-      const rock = Math.min(1, Math.max(0, (slopes[cellIdx] - 0.45) / 0.5)) * (0.6 + 0.4 * fbm(x / 20, y / 20, 2));
-      const i = 4 * (ty * DETAIL + tx);
-      for (let k = 0; k < 3; k++) {
-        const v = base[k] * shade * (1 - rock) + ROCK_RGB[k] * grain * rock;
-        data[i + k] = Math.min(255, v);
-      }
-      data[i + 3] = 255;
-    }
-  }
-  const tex = new THREE.DataTexture(data, DETAIL, DETAIL, THREE.RGBAFormat);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.magFilter = THREE.LinearFilter;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.generateMipmaps = true;
-  tex.anisotropy = 8;
-  tex.needsUpdate = true;
-  return tex;
-}
-
 function cellTexture(n: number): THREE.DataTexture {
   const tex = new THREE.DataTexture(new Uint8Array(n * n * 4), n, n, THREE.RGBAFormat);
   tex.magFilter = THREE.LinearFilter;
@@ -228,7 +171,7 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
   const geometry = useMemo(() => heightGrid(info, n * SUB + 1), [info, n]);
   const pickGeometry = useMemo(() => heightGrid(info, PICK_RES), [info]);
   const skirtGeometry = useMemo(() => skirt(info, n * SUB + 1), [info, n]);
-  const ground = useMemo(() => groundTexture(map, info), [map, info]);
+  const ground = useMemo(() => runAll(groundTexture(windowPatch(map, info), 0, 0, n * info.cell, DETAIL)), [map, info, n]);
   const stateTex = useMemo(() => cellTexture(n), [n]);
   const fireTex = useMemo(() => fireTimeTexture(replay, n), [replay, n]);
   const uniforms = useMemo(() => ({ uNow: { value: 0 }, uFlicker: { value: 1 } }), []);
@@ -322,10 +265,11 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
     const r = Math.floor(y / info.cell);
     if (r < 0 || c < 0 || r >= n || c >= n) return;
     const i = r * n + c;
-    const lc = LANDCOVER_NAMES[map.layers.landcover[i]] ?? "?";
+    const roads = roadNet(map);
+    const lc = (roads.onRoad(x, y) ? `${ROAD_STYLE[roads.cellClass[i]]?.name ?? "road"} · ` : "") + (LANDCOVER_NAMES[map.layers.landcover[i]] ?? "?");
     hover.current.textContent =
       `cell (${r}, ${c}) · ${Math.round(elevationAt(info, x, y))} m · ${lc} · ` +
-      `${replay.smouldering(i) ? "smouldering" : CELL_STATES[replay.state[i]].toLowerCase()} · value ${map.layers.value[i]}`;
+      `${replay.smouldering(i) ? "smouldering" : CELL_STATES[replay.state[i]].toLowerCase()} · value ${Number(map.layers.value[i].toFixed(1))}`;
   };
 
   /** Double-click: fly the camera to the clicked point and zoom in. */

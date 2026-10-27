@@ -164,6 +164,18 @@ Tested in `tests/test_maps.py`: a slope rising east rises north after one rotati
 - `preview.render`: three panels, hillshade (light from 315°, 45° altitude), land cover over hillshade with water
   points, and `log1p(value)`.
 
+## 7b. Roads for the viewer — `roads.py` (visual only, D93)
+The simulator has no road layer: trucks move on land cover and slope. The **viewer** draws the real road network
+and routes its trucks on it between the sim's per-minute positions. `fetch_tile_roads` downloads every
+OpenStreetMap way tagged `highway=*` around a tile once (Overpass API) and caches it in `data/roads/<tile>.json` as
+polylines in the tile's own metres (x east, y south of its top-left corner); four classes: main road, street, track,
+footpath. Latitude/longitude → UTM is Snyder (1987) eq. 8-9/8-10, written out so the core environment needs no
+pyproj (`tests/test_roads.py` checks it lands every tile centre on the tile builder's grid within 1 m).
+`window_roads` shifts them to an episode window, clips them (Liang–Barsky) and applies the same rot90/flip as the map
+(`variation.transform_point`); `scripts/add_viewer_roads.py` writes the result as the optional `roads` field of the
+viewer map files. Nothing here reaches `TileMap`, the physics or the observation. Data © OpenStreetMap
+contributors, ODbL 1.0.
+
 ## 8. Worked example: test scenario `test_damour_test_00` (from `configs/test_set.yaml`)
 1. **Tile.** `damour_test`, centre 33.715 N 35.480 E, 384 × 30 m = 11.52 km square in UTM 36N (v1: 256, its central 256² unchanged).
 2. **Window.** `window_center = [127, 82]` (tile row, col) → origin = (127 − 64, 82 − 64) = **(63, 18)**. The

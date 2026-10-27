@@ -82,6 +82,11 @@ turns that into believable motion, precomputed once per episode (so scrubbing ba
 - **Fire engines** drive between samples with the **same routing rules as the simulator** (`src/units/pathing.py`
   mirrored: no water, no cliffs > 35 %, no village cores, no burning cells, slow in forest), then the zig-zag
   grid path is straightened wherever the straight line is drivable. The truck tilts with the slope it is on.
+  **On real maps they use the real roads** (OpenStreetMap, D93): road cells drive at road speed (main road
+  40, street 25, track 15 km/h; also through village cores, over bridges, up engineered hairpins), off-road
+  costs 2.5× more, and the drawn path follows the road line itself (the point of the road nearest each cell
+  centre). Only off-road stretches are straightened. If the road route would need more than 70 km/h to reach
+  the sim's next position in time, the sim's truck must have gone cross-country, and that is what is drawn.
 - **Aircraft** follow a centripetal Catmull-Rom curve through the samples (no loops or overshoot), turn at a
   limited rate, **bank** into turns (tan bank = speed × turn rate / g) and pitch nose-down with speed.
 - **Altitude** (aircraft): at least the terrain of the next 30 s + a clearance, cruise 150 m (drones 90 m) above
@@ -92,7 +97,46 @@ turns that into believable motion, precomputed once per episode (so scrubbing ba
   rate-limited (7.5 / 6 m/s), and a backward pass starts climbs early enough to clear the next ridge.
 All of these heights are viewer assumptions (the physics has no altitude) — listed in `assumptions.md`.
 
+## The land around the window (`World.tsx`, `lib/patch.ts`)
+The physics only runs in the 3.84 km window, but the world has no edge. Around the window the land is procedural
+(`lib/landscape.ts`) and streamed in 1.92 km chunks. Chunks near the point the camera looks at (within 2–2.4 km,
+by quality preset) are drawn **exactly like the window**: the same 10 m mesh, the same ground-texture recipe at the
+same 3.75 m texels, and individual cedars, pines, oaks, shrubs and houses from the same layout code. Each such
+chunk takes a few hundred ms to build, so it is built a slice per frame while a cheaper version stands in. Farther
+chunks keep forest clumps, then a coarse mesh, and the haze hides the far edge. Flying anywhere, the land you look
+at is detailed.
+
+## Water (`WaterFx.tsx`, reservoir shader in `Logistics.tsx`)
+- **Reservoir:** wind waves (six directional deep-water waves around the episode's wind, steeper in strong wind)
+  and fine ripples tilt the surface normal; the surface reflects the current sky (Fresnel: ~2 % looking down, a
+  mirror at grazing angles) and the real sun's glint; below it, light is absorbed with depth (red first), so the
+  shallow shore is clear over its brown bed and fades into the bank while the middle is dark teal.
+- **Helicopter drop:** ~3,000 particles leave the Bambi bucket over 1.6 s. Most are the coherent core that falls
+  almost freely (it hits the ground ~2.7 s later from 35 m); a third is mist that falls slowly and drifts with the
+  wind; on the ground they splash and vanish (the wet ground is the WET overlay). The release point is upwind of the
+  target, like a pilot aims, so the water lands where the sim wetted. The helicopter is over the drop point at
+  that moment: a frame's drop happened during the minute before it, and the track now flies the drop run then.
+- **Hose spray:** while an engine sprays, its crew has laid a hose from the truck to a nozzle near the flames, and
+  a jet arcs from the nozzle onto the burning cell.
+Every particle's flight is one formula with air drag, evaluated on the GPU. Water effects run in real seconds, so
+at fast playback the helicopter has moved on while its water is still falling.
+
+## Roads, tracks and footpaths (`Roads.tsx`, `lib/roads.ts`)
+Real maps carry the OpenStreetMap road network of their window (`roads` in the map file, written by
+`scripts/add_viewer_roads.py` from the cache in `data/roads/`, already rotated/flipped like the map). Drawn as
+flat ribbons at true width: asphalt main roads (7 m) and village streets (4.5 m), dirt tracks (3.2 m) and
+footpaths (1.2 m). Every ribbon vertex sits on the exact height of the terrain mesh (`meshGroundY`: the same two
+triangles per quad the mesh uses), plus 0.25 m and a polygon offset, so roads never sink into slopes or flicker.
+No tree or house stands on a road, and houses near a street are turned parallel to it, so villages line their
+streets. The cursor readout names the road under the mouse. Synthetic maps have no roads.
+Road data © OpenStreetMap contributors (ODbL 1.0).
+
 ## Water sources and bases (`Logistics.tsx`)
+Water points (the blue tanks) are drawn at the **roadside** of their cell, not at the bare cell point the simulator
+gives: beside the nearest drivable road within 30 m, the marker ring just clear of the road, never in water or on
+another tank (`lib/waterPoints.ts`). No tree, shrub or house is placed in a tank's footprint, and an engine that
+is refilling there is drawn parked on the road next to it.
+
 - **Dip site (assumed)** — where the helicopters fill their bucket. The viewer only draws a lake when the env had
   to **assume** one several km outside the window (58 of the 60 validation scenarios: the map has no real water
   big enough), so the label says "Dip site (assumed)". Smooth shoreline (low-frequency noise, 256 segments) and a

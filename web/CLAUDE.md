@@ -12,7 +12,10 @@ Fiber + drei, uPlot for charts. Human explanation: `docs/how-viewer-works.md`.
 | `src/lib/frameSource.ts` | `FrameSource` seam for the Director (Replay now, LiveSource later, V9) |
 | `src/lib/terrain.ts` | world frame (1 unit = 1 m, X east, Z south, centred), `elevationAt()`/`groundY()` height **anywhere** (DEM in the window, procedural outside, levelled pads + reservoir basin) — the only height function |
 | `src/lib/landscape.ts` | land cover anywhere (real map in the window, procedural outside) |
-| `src/lib/tracks.ts` | precomputed unit tracks: routed trucks (mirror of `src/units/pathing.py`), Catmull-Rom aircraft paths, altitude rules, heading/bank/pitch |
+| `src/lib/tracks.ts` | precomputed unit tracks: routed trucks (mirror of `src/units/pathing.py`, preferring real roads, D93), Catmull-Rom aircraft paths, altitude rules, heading/bank/pitch |
+| `src/lib/labels.ts` | ids → words for the screen (policy, map/tile, moisture, unit modes, unit names, hectares); the data files keep their ids |
+| `src/components/EpisodePicker.tsx` | top-bar episode list: grouped by real terrain / direction checks and map, policies in words, burned area, keyboard (listbox) |
+| `src/lib/roads.ts` | OpenStreetMap roads of the map file (D93): per-cell road class + nearest road point (truck router), `onRoad()` / `nearestDirection()` (vegetation), `meshGroundY()` exact terrain-mesh height |
 | `src/lib/noise.ts` | deterministic value noise / fBm for procedural detail |
 | `src/lib/camera.ts` | `CameraBus` mailbox: fly-to goal, followed unit, preset view |
 | `src/components/Director.tsx` | advances the playhead in `useFrame` (priority −1), throttled `onTick` to React |
@@ -22,11 +25,16 @@ Fiber + drei, uPlot for charts. Human explanation: `docs/how-viewer-works.md`.
 | `src/components/Units.tsx` | primitive helicopter / fire engine + crew / drone driven by `tracks.ts`, **true size** + constant-size icon beyond ~1 km, halo rings, overlap offset, click-to-follow |
 | `src/components/LabelDeclutter.tsx` | 10 Hz pass: labels never overlap each other or the HUD; stacked unit labels merged as "+N" |
 | `src/components/CameraRig.tsx` | MapControls + keyboard, fly-to (snap for deep links), follow, north-up, compass, ground clearance — no map clamp |
-| `src/components/World.tsx` | endless terrain: chunks streamed around the camera (time budget per frame), forest clumps |
+| `src/components/Roads.tsx` | road / street / track / footpath ribbons at true width on the terrain mesh, one mesh per class |
+| `src/components/World.tsx` | endless terrain: chunks streamed around the camera (time budget per frame); near the point looked at DETAIL chunks drawn exactly like the window (D94), then forest clumps, then coarse |
+| `src/lib/waterPoints.ts` | where each water-point tank is drawn (roadside of its cell, D95), its footprint kept free of trees/houses, where a refilling engine parks |
+| `src/lib/patch.ts` | a square of cells anywhere (window or chunk) + the shared ground-texture recipe, so outside the window looks like inside |
 | `src/components/Logistics.tsx` | assumed dip site (smooth shore + water shader), helibase, staging/ICP, water points — true size |
 | `src/components/icons.tsx` | inline SVG icons (no icon library) |
 | `src/components/PostFx.tsx` | bloom (three's EffectComposer + UnrealBloomPass), toggle "glow" |
-| `src/components/Effects.tsx` | pooled meshes for drops, sprays, spot fires, crews caught |
+| `src/components/Effects.tsx` | pooled meshes for spot fires and crews caught |
+| `src/components/WaterFx.tsx` | water released on the fire as GPU particles (D96): bucket drops (core + mist, aimed, splash) and hose streams (hose line + jet), closed-form drag flight in the vertex shader |
+| `src/lib/sky.ts` | the current sun / sky colours, written by Environment each frame, read by the water |
 | `src/components/Environment.tsx` | gradient sky dome, sun, haze, stars from the sim clock (night = grounded), sea plane |
 | `src/components/SectorGrid.tsx` | debug overlay: 8×8 sectors + each unit's ordered sector |
 | `src/components/Hud.tsx` | transport bar + timeline, incident card (clock, wind), side panel (KPIs, uPlot chart, resource roster), legend |
@@ -37,9 +45,15 @@ Rules
   `replay.version` changes.
 - No model files: units are built from primitives.
 - Checks: `npm --prefix web run typecheck` and `npm --prefix web run build`.
-- Demo data: `uv run python scripts/make_sample_episode.py` (never hand-edit `public/data/`).
+- The project website publishes this viewer at `/simulator/` (D97): `vite build --mode site` (in `vite.config.ts`:
+  no Google Fonts, neutral page text; `IN_SITE` in `App.tsx`: no course name, "← Project site" link). Keep both modes
+  working; `site/scripts/check-viewer.mjs` fails the site build if the site copy names the course or loads external files.
+  Screenshots of the site copy: `node scripts/site-shots.mjs <dir>` with the site server running.
+- Demo data: `uv run python scripts/make_sample_episode.py` (never hand-edit `public/data/`). Roads only:
+  `uv run --no-sync python scripts/add_viewer_roads.py` (uses the `data/roads/` cache; `--refresh` downloads again).
 - **True size** (REALISM_BRIEF Part C): never scale trees, houses or unit models up to make them visible; use an
   icon/halo of constant screen size instead, and say it in the UI.
 - Browser tests: `npx playwright test` (add `PW_CHANNEL=chrome` if Playwright's Chromium is missing);
   `tests/direction.spec.ts` = the end-to-end wind/slope direction check (`?view=top`).
-- Screenshots of any deep link: `node scripts/quick-shot.mjs <dir> "name=query"` (preview server on 4173).
+- Screenshots of any deep link: `node scripts/quick-shot.mjs <dir> "name=query"` (preview server on 4173). Things that
+  happen while playing (a drop): `SPEED=1 node scripts/burst-shot.mjs <dir> <name> "<query>" 500,1500` (`STEP=1` steps one frame paused).

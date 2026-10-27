@@ -3,7 +3,7 @@
  * Each test starts the app on a random free port and calls it with fetch, like the browser does.
  */
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -65,6 +65,37 @@ test("any other path serves the built page", async () => {
       assert.match(await res.text(), /test page/);
     }
   });
+});
+
+test("the viewer copy is served at /simulator/, and /simulator redirects there", async () => {
+  // build:viewer puts the 3D viewer in build/client/simulator; relative asset and data paths need the trailing slash.
+  const dir = mkdtempSync(path.join(tmpdir(), "site-client-"));
+  writeFileSync(path.join(dir, "index.html"), "<!doctype html><title>test page</title>");
+  mkdirSync(path.join(dir, "simulator"));
+  writeFileSync(path.join(dir, "simulator", "index.html"), "<!doctype html><title>viewer page</title>");
+  await withServer(dir, async (base) => {
+    const res = await fetch(`${base}/simulator/`);
+    assert.equal(res.status, 200);
+    assert.match(await res.text(), /viewer page/);
+    assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+    const bare = await fetch(`${base}/simulator`, { redirect: "manual" });
+    assert.equal(bare.status, 301);
+    assert.equal(bare.headers.get("location"), "/simulator/");
+  });
+});
+
+test("every live-viewer link opens an episode the viewer has", () => {
+  // The site links straight into recorded episodes (D97); a renamed or removed run must fail here, not for visitors.
+  const runs = JSON.parse(readFileSync(path.join(siteRoot, "../web/public/data/runs/index.json"), "utf8")) as { id: string }[];
+  const ids = new Set(runs.map((r) => r.id));
+  const live = content.simulator.live;
+  assert.equal(live.href, "/simulator/");
+  assert.ok(live.episodes.length > 0);
+  for (const e of live.episodes) {
+    const url = new URL(e.href, "http://site");
+    assert.equal(url.pathname, "/simulator/", e.href);
+    assert.ok(ids.has(url.searchParams.get("run") ?? ""), `${e.label}: run ${url.searchParams.get("run")} not in web/public/data/runs/index.json`);
+  }
 });
 
 test("only GET and HEAD are allowed on the API", async () => {

@@ -1,5 +1,43 @@
 import type { SiteContent } from "../../../shared/content";
-import { Card, Figure, Pill, Point, Section, StatGrid } from "../components/ui";
+import { ButtonLink, Card, Figure, Pill, Point, Section, StatGrid } from "../components/ui";
+
+/** The 3D viewer published with the site (/simulator/): open it, or jump straight into one recorded episode. */
+function LiveViewer({ live }: { live: SiteContent["simulator"]["live"] }) {
+  return (
+    <div className="grid items-center gap-10 rounded-[24px] bg-panel p-6 sm:p-10 lg:grid-cols-[1fr_1.15fr] lg:gap-14">
+      <div>
+        <h3 className="text-3xl leading-tight sm:text-4xl">{live.title}</h3>
+        <p className="mt-4 leading-relaxed text-muted">{live.body}</p>
+        <div className="mt-7">
+          <ButtonLink href={live.href}>Open the live viewer</ButtonLink>
+        </div>
+        <p className="mt-8 text-sm font-medium text-faint">Or start with an episode</p>
+        <ul className="mt-3 flex flex-wrap gap-2">
+          {live.episodes.map((e) => (
+            <li key={e.href}>
+              <a href={e.href} className="inline-flex rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm hover:bg-panel-strong">
+                {e.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <ul className="mt-7 space-y-1.5 text-sm text-muted">
+          {live.controls.map((c) => (
+            <li key={c}>· {c}</li>
+          ))}
+        </ul>
+        <p className="mt-6 text-sm leading-relaxed text-faint">{live.note}</p>
+      </div>
+      <a href={live.href} className="block rounded-[20px] transition hover:opacity-90" aria-label="Open the live viewer">
+        <Figure
+          src="/images/viewer-live.jpg"
+          alt="The live 3D viewer: a fire on a forested Lebanese hillside with roads, villages, helicopters and engine crews, and the side panel with burned area and resources"
+          caption="The viewer as it opens in your browser: timeline, wind, burned area, and every helicopter and engine crew."
+        />
+      </a>
+    </div>
+  );
+}
 
 export function Simulator({ simulator }: { simulator: SiteContent["simulator"] }) {
   return (
@@ -9,7 +47,11 @@ export function Simulator({ simulator }: { simulator: SiteContent["simulator"] }
       title="A fire model you can check line by line"
       intro="The fire spreads on a window of real terrain centred on the ignition. Physics advances every minute; the commander decides every five."
     >
-      <StatGrid compact stats={simulator.facts} columns="grid-cols-2 md:grid-cols-3 lg:grid-cols-6" />
+      <LiveViewer live={simulator.live} />
+
+      <div className="mt-20">
+        <StatGrid compact stats={simulator.facts} columns="grid-cols-2 md:grid-cols-3 lg:grid-cols-6" />
+      </div>
 
       <div className="mt-20 grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
         <div className="space-y-9">

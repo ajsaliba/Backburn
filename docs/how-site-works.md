@@ -1,10 +1,11 @@
 # How the project site works (`site/`)
 
 The project site is a **descriptive** website: one page that explains the project from start to finish, covering the
-problem, the approach, the simulator, the learning setup, the evaluation, the roadmap, the code and the team. It is
-**not** a simulator and plays no episodes; for replays use the 3D viewer in `web/`. It runs locally on Node.js +
-Express and is deployed on **Cloudflare Workers**. Decisions: `PROJECT.md` §16 D83 (site) and D84 (Cloudflare), both
-proposed.
+problem, the approach, the simulator, the learning setup, the evaluation, the roadmap, the code and the team. Next to
+the page it publishes the project's **3D viewer at `/simulator/`** (D97): visitors click "Open the live viewer" and
+replay recorded episodes in their browser. The simulator itself (Python) does not run there; the viewer plays the
+episode files in `web/public/data/`. It runs locally on Node.js + Express and is deployed on **Cloudflare Workers**.
+Decisions: `PROJECT.md` §16 D83 (site), D84 (Cloudflare) and D97 (viewer at /simulator/), all proposed.
 
 Contents: [Run it](#run-it) · [The pieces](#the-pieces-and-why-each-exists) · [How a request is answered](#how-a-request-is-answered) ·
 [Design rules](#design-rules) · [Team photos](#team-photos) · [Checks](#checks-ci) ·
@@ -44,7 +45,10 @@ site/
                            StatGrid, Point, Figure, ButtonLink, aligned = subgrid row alignment)
   client/src/index.css   ← Tailwind 4 + the design tokens (light and dark colours, serif/sans fonts)
   client/public/_headers ← security + cache headers for the static files Cloudflare serves
-  client/public/images/  ← 4 viewer screenshots + team/ portraits (see below)
+  client/public/images/  ← 5 viewer screenshots (viewer-live.jpg = the /simulator/ copy) + team/ portraits (see below)
+  scripts/check-viewer.mjs ← after `build:viewer`: the viewer copy has no course words (gzipped episodes included)
+                           and loads nothing from other sites; the build fails otherwise
+  build/client/simulator/ ← (built) the 3D viewer from web/, `vite build --mode site` (see "The live viewer" below)
   tsconfig*.json         ← page (tsconfig.json), Express (tsconfig.server.json, also compiles it), Worker (tsconfig.worker.json)
 ```
 
@@ -60,6 +64,17 @@ test calls both and checks they answer byte for byte the same, so the two cannot
 
 **Why one shared TypeScript file for the content?** The server sends it and the page imports its *type*, so a renamed
 field is a compile error on both sides, the same idea as `src/contract.py` ↔ `web/src/contract.ts`, without a second copy.
+
+## The live viewer (`/simulator/`, D97)
+`npm run build` runs `build:viewer` after the page: `npm --prefix ../web run build -- --mode site --outDir
+../site/build/client/simulator`, then `scripts/check-viewer.mjs`. So the site needs `web/`'s dependencies too
+(`npm ci --prefix ../web`; CI does it). The viewer is built with `base: "./"`, so its scripts and data load relative
+to `/simulator/` (both servers redirect `/simulator` to `/simulator/`). `--mode site` (in `web/vite.config.ts`) makes it
+follow this site's rules: no Google Fonts (CSP `default-src 'self'`; it uses the system UI font), page text that names
+the project only, and a "← Project site" link. The Simulator section opens it, or deep-links into one recorded episode
+(`content.simulator.live.episodes`, `/simulator/?run=<id>`); a test checks every linked run exists in
+`web/public/data/runs/index.json`. Its hashed assets are cached for a year (`/simulator/assets/*`, both servers). The
+episodes are the sample set made by `scripts/make_sample_episode.py` (baselines only); new ones appear on the next build.
 
 ## How a request is answered
 ```
@@ -115,8 +130,8 @@ name (or change `photo` in `content.credits`), and run `npm test` (it checks the
 ## Checks (CI)
 | Workflow | When | What |
 |---|---|---|
-| `.github/workflows/site.yml` | PRs and pushes touching `site/` | `npm ci` → type check (page, server, Worker) → `npm test` → `npm run build` → start the built Express server and call `/api/health`, `/api/content`, `/` → `npm run cf:check` (Worker bundles; nothing deployed) → artifact `site-build` |
-| `.github/workflows/deploy-site.yml` | a PR into `main` touching `site/` is opened/updated; a merge into `main`; by hand | **preview** job (PRs): `npm test` → `npm run cf:preview -- pr-<number>` → comments the preview URL on the PR (one comment, updated per push). **production** job (merge/manual): `npm test` → `npm run cf:deploy`. Both skip with a notice until the two Cloudflare secrets exist (and for PRs from forks) |
+| `.github/workflows/site.yml` | PRs and pushes touching `site/` or `web/` | `npm ci` (site and `../web`) → type check (page, server, Worker) → `npm test` → `npm run build` (page + viewer) → start the built Express server and call `/api/health`, `/api/content`, `/`, `/simulator/` and its run list → `npm run cf:check` (Worker bundles; nothing deployed) → artifact `site-build` |
+| `.github/workflows/deploy-site.yml` | a PR into `main` touching `site/` or `web/` is opened/updated; a merge into `main`; by hand | **preview** job (PRs): `npm test` → `npm run cf:preview -- pr-<number>` → comments the preview URL on the PR (one comment, updated per push). **production** job (merge/manual): `npm test` → `npm run cf:deploy`. Both skip with a notice until the two Cloudflare secrets exist (and for PRs from forks) |
 | `.github/workflows/security.yml` | lockfile changes, Mondays | `npm audit --audit-level=high` on `site/package-lock.json` |
 
 Details of every workflow: `docs/how-ci-works.md`.
@@ -154,7 +169,8 @@ same thing a Pages site with Functions would give, in one config file.
    Routes → Add → Custom domain (the domain must be on the same Cloudflare account).
 
 ### What gets uploaded
-`npm run cf:deploy` = `npm run build` (type check, `vite build` → `build/client`, `tsc` → `build/server`) then
+`npm run cf:deploy` = `npm run build` (type check, `vite build` → `build/client`, the viewer → `build/client/simulator`,
+`tsc` → `build/server`) then
 `wrangler deploy`, which bundles `worker/index.ts` (+ `shared/`) and uploads it with the files of `build/client`,
 including `_headers`. Only changed files are uploaded. `build/server` (Express) is not used on Cloudflare.
 

@@ -195,6 +195,7 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 | Path | What |
 |---|---|
 | `data/maps/<tile>/` | built named tiles (`meta.json` + `static.npz`): `chouf_01`, `akkar_01` (train), `bentael_01` (val), `damour_test`, `horsh_ehden_test` (test). Raw rasters (`data/raw/`) and the bank tiles (`bank_*`) are rebuilt, not committed |
+| `data/roads/<tile>.json` | OpenStreetMap roads, tracks and footpaths per tile (tile metres), cache for the viewer's road layer (D93; `scripts/add_viewer_roads.py`). © OpenStreetMap contributors, ODbL 1.0 |
 | `experiments/<run_id>/` | one folder per run: `config.yaml`, `seed.txt`, `commit.txt`, `sim.txt`, results. Includes the sim-v1 validation baselines + sensitivity runs (2026-10-15), realism audit runs (2026-10-15) and the SIM-V2 Phase 1 before/after diagnostics (2026-10-18) |
 
 ### `web/`: the 2.5D replay viewer

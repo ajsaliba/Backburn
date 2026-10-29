@@ -1,9 +1,9 @@
 # STATUS — where we are (read this first after a context compaction)
 
-**Updated:** 2026-10-29 (PLAN UNTIL TRAINING; **window 192**, **freeze Nov 6 (hard)** (team 2026-10-29), then training)
+**Updated:** 2026-10-30 (PLAN UNTIL TRAINING; **window 192**, **freeze Nov 6 (hard)** (team 2026-10-29), then training)
 **Branches:** main `9c528ed` has Phases 0–2, speed (#28), tiles384 (merge `235741e`) and Antonios' `feat/viewer-roads`
 (merge `3389bbd`, D93–D97, `web-viewer-v1.1.0`). Team 2026-10-29: merges into main **only through PRs**. **Current:
-`feat/simv2-phase4`** (from main, local; 4.0 housekeeping + 4a design). **Tags:** `test-set-v1`, `sim-v1`, D65 tags incl.
+`feat/simv2-phase4`** (from main; pushed 2026-10-29 with OK up to the D100 acceptance; 4b commits local). **Tags:** `test-set-v1`, `sim-v1`, D65 tags incl.
 `python-sim-v2.0.0-alpha.2` (pushed 2026-10-29), `web-viewer-v1.1.0`.
 **Roles (team 2026-10-29):** Phase 4 simulation = Charbel (Python); viewer = Antonios (`web/`, the demo viewer, D98;
 Unreal frozen). The viewer draws only Python's recorded paths.

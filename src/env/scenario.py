@@ -22,6 +22,7 @@ from scipy import ndimage
 from scipy.ndimage import distance_transform_edt
 
 from src.contract import CELL_SIZE_M, WINDOW_CELLS_V1
+from src.mapprep.roads import attach_roads
 from src.mapprep.synthetic import BUILT, landcover_to_layers, procedural_map
 from src.mapprep.tilemap import TileMap
 from src.mapprep.variation import rotate_bearing, transform_point, vary
@@ -117,6 +118,7 @@ def load_tiles(split: str, cfg: dict, source: str = "auto") -> list[TileMap]:
             if (directory / "meta.json").exists():
                 tile = TileMap.load(directory)
                 if tile_split(tile, cfg) == split:
+                    attach_roads(tile)  # OSM road layer when data/roads has a frame-checked cache (D101)
                     tiles.append(tile)
     if source == "tiles" and not tiles:
         raise FileNotFoundError(f"no built '{split}' tiles in {MAPS_DIR}; run src.mapprep.build_tile")
@@ -177,6 +179,7 @@ def scenario_from_spec(spec: dict, cfg: dict) -> tuple[Scenario, TileMap]:
     """
     tile = TileMap.load(MAPS_DIR / spec["tile"])
     refresh_fuel(tile, cfg)
+    attach_roads(tile)
     # Same world, bigger frame (SIM-V2 Phase 2, D73): a v1 spec is centred in the same place of the real map; a tile
     # built larger around the same centre shifts tile coordinates by dt, a larger window shifts window coordinates
     # (ignitions, station) by dw. With a 256² tile and a 128² window both shifts are 0 = the v1 replay.
@@ -225,6 +228,7 @@ def scenario_from_record(rec: dict, cfg: dict) -> tuple[Scenario, TileMap]:
             f"recording has a {rec.get('window_cells', WINDOW_CELLS_V1)}-cell window, config says {n}"
         )
     tile = TileMap.load(MAPS_DIR / rec["tile_id"])
+    attach_roads(tile)
     refresh_fuel(tile, cfg)
     dt = (tile.shape[0] - int(rec.get("tile_cells", SET_V1_TILE_CELLS))) // 2
     origin = (int(rec["window_origin"][0]) + dt, int(rec["window_origin"][1]) + dt)

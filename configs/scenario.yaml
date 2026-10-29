@@ -85,5 +85,13 @@ start_hour:
 alarm_delay_min: [10, 20]       # 🔴
 dip_site_distance_km: [5.0, 15.0]
 prefer_real_dip_sites: true     # use sea/large-reservoir cells of the tile when present
+# Real geography on real tiles (Phase 4b, D101; src/mapprep/places.py). Off = the old random helibase/dip rules.
+real_geography:
+  enabled: true
+  dip_min_width_cells: 3        # a dip water body must hold a 3 × 3 all-water block (≈ 90–100 m across) 🔴
+  dip_sites:                    # off-map dip sites, nearest used (helicopters also use dippable cells of the window)
+    - {name: Mediterranean Sea, kind: sea}                               # nearest OSM coastline point; buckets are filled from the sea (globalsecurity.org, Lebanese Air Force) 🟡
+    - {name: Lake Qaraoun, kind: reservoir, lat: 33.5725, lon: 35.6975, area_ha: 1190}   # en.wikipedia.org/wiki/Lake_Qaraoun 🟡
+    - {name: Chabrouh reservoir, kind: reservoir, lat: 34.0303, lon: 35.8353, area_ha: 0} # dam point, en.wikipedia.org/wiki/Chabrouh_Dam (area unknown → dam point) 🟡
 
 partial_observability: false    # v1 false (fire fully visible); v2 true (drones reveal)

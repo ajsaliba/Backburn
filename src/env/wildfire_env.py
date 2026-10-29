@@ -54,6 +54,7 @@ from src.fire.moisture import class_at, class_index, in_hours
 from src.fire.ros_field import RosTable, directional_ros
 from src.fire.spread import FireGrid
 from src.fire.terrain import slope_and_upslope
+from src.mapprep.places import dippable_cells, georeferenced, nearest_place, offmap_dip_sites, roadside_cell
 from src.mapprep.tilemap import TileMap
 from src.units.base import Unit, WorldContext, cell_center, offset_point
 from src.units.crew import Crew
@@ -183,16 +184,32 @@ class WildfireEnv(gym.Env):
         self.router = GroundRouter(window.elevation, window.landcover, units_cfg["crew"]["routing"])
         self.staging = self.router.nearest_passable(*self.staging)
         center = self.size_m / 2
-        # Bases, no patrol (team decision 2026-10-14): the helibase is off-map, distance and bearing come
-        # from the scenario; crews start at the Civil Defense station (snapped to a drivable cell if on-map).
-        self.heli_base = offset_point(
-            center, center, sc.helibase["bearing_deg"], sc.helibase["dist_km"] * 1000.0
-        )
+        # Real geography on real tiles (Phase 4b, D101): nearest Air Force base, real dip sites, roadside water
+        # points. Synthetic maps (and real_geography.enabled: false) keep the old random rules.
+        geo_cfg = self.cfg["scenario"]["real_geography"]
+        real = bool(geo_cfg["enabled"]) and georeferenced(window)
+        self.places: dict = {}
+        # Bases, no patrol (team decision 2026-10-14): the helibase is off-map; crews start at the Civil Defense
+        # station (snapped to a drivable cell if on-map).
+        if real:
+            base = nearest_place(units_cfg["helicopter"]["bases"], window)
+            self.heli_base = (base["x"], base["y"])
+            self.places["helibase"] = {k: base[k] for k in ("name", "x", "y", "dist_km")}
+        else:
+            self.heli_base = offset_point(
+                center, center, sc.helibase["bearing_deg"], sc.helibase["dist_km"] * 1000.0
+            )
         self.station = tuple(float(v) for v in sc.station_xy)
         if 0 <= self.station[0] < self.size_m and 0 <= self.station[1] < self.size_m:
             self.station = self.router.nearest_passable(*self.station)
-        dips = np.argwhere(window.dip_site)
-        if dips.size and self.cfg["scenario"]["prefer_real_dip_sites"]:
+        if real:  # dippable water of the window + the real off-map sites; helicopters use the nearest
+            dips = np.argwhere(dippable_cells(window, geo_cfg["dip_min_width_cells"]))
+            on_map = [cell_center(r, c) for r, c in dips[:: max(1, len(dips) // 200)]]
+            off_map = offmap_dip_sites(window, geo_cfg["dip_sites"])
+            self.dip_sites = np.array(on_map + [(d["x"], d["y"]) for d in off_map])
+            self.places["dip_sites"] = off_map
+            self.places["dip_cells_in_window"] = len(dips)
+        elif (dips := np.argwhere(window.dip_site)).size and self.cfg["scenario"]["prefer_real_dip_sites"]:
             self.dip_sites = np.array([cell_center(r, c) for r, c in dips[:: max(1, len(dips) // 200)]])
         else:
             self.dip_sites = np.array(
@@ -200,7 +217,12 @@ class WildfireEnv(gym.Env):
             )
         wps = np.argwhere(window.water_point)
         if wps.size:
-            self.water_points = np.array([self.router.nearest_passable(*cell_center(r, c)) for r, c in wps])
+            road_m = units_cfg["roads"]["water_point_road_m"]
+            points = []
+            for r, c in wps:  # on the nearest drivable road cell (D95 rule), else the nearest passable cell
+                road = roadside_cell(window.road_class, int(r), int(c), road_m) if real else None
+                points.append(cell_center(*road) if road else self.router.nearest_passable(*cell_center(r, c)))
+            self.water_points = np.array(points)
         else:
             away = (self.wind_from + 180.0 + 180.0) % 360  # further upwind, away from the fire
             self.water_points = np.array(

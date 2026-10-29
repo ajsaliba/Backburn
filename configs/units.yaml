@@ -15,7 +15,14 @@ helicopter:
   fuel_reserve_min: 10          # return to base when fuel left < time-to-base + reserve 🔴
   night_hours: [18, 6]          # grounded 18:00–06:00 (§5.8, simplified)             🟡
   # Bases, no patrol (team decision 2026-10-14): the helicopters wait at an off-map helibase.
-  base_distance_km: [8.0, 25.0] # helibase distance from the window centre, uniform, random bearing 🔴
+  base_distance_km: [8.0, 25.0] # synthetic maps only: helibase distance, uniform, random bearing 🔴
+  # Real tiles (Phase 4b, D101): the nearest of these Lebanese Air Force bases, off-map at its true bearing and
+  # distance. Squadron assignments differ between sources, so all four count as helicopter bases 🟡.
+  bases:
+    - {name: Beirut Air Base, lat: 33.8211, lon: 35.4883}        # en.wikipedia.org/wiki/Beirut_Air_Base 🟡
+    - {name: Rayak Air Base, lat: 33.8522, lon: 35.9903}         # en.wikipedia.org/wiki/Rayak_Air_Base 🟡
+    - {name: Hamat Air Base, lat: 34.2833, lon: 35.7000}         # en.wikipedia.org/wiki/Wujah_Al_Hajar_Air_Base 🟡
+    - {name: Kleyate Air Base, lat: 34.5894, lon: 36.0114}       # en.wikipedia.org/wiki/Rene_Mouawad_Air_Base 🟡
   turnout_min: [5, 10]          # crew to the aircraft + start-up after the alarm      🔴
   delivery_efficiency: 0.5      # share of a drop that reaches the fuel (drift, canopy interception) 🔴
 
@@ -61,6 +68,12 @@ crew:
       wetland: 0.0
   staging_distance_cells: 50    # staging/ICP (retreat point, drone home) distance upwind of the ignition 🔴
   offmap_water_point_km: 3.0    # used only if the window has no water point          🔴
+
+# OSM road network in the simulator (Phase 4b, D101; src/mapprep/roads.py, src/units/roadgraph.py). Engines drive
+# only on drivable classes (major, minor, track) from 4d; footpaths are walk-only.
+roads:
+  speed_kmh: {major: 40.0, minor: 25.0, track: 15.0}  # engine speed by road class, no slope factor (engineered grades) 🔴
+  water_point_road_m: 30.0      # a crew water point moves to the nearest drivable road cell within this (D95 rule) 🔴
 
 drone:
   speed_mps: 10.0               # 🔴

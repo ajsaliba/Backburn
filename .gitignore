@@ -62,3 +62,8 @@ unreal/Wildfire/Data/
 
 # VisibleSim: local reference clone only (not part of this repo)
 VisibleSim/
+
+# OSM road caches of the bank tiles stay local like the bank tiles (scripts/fetch_tile_roads.py, D101);
+# held-out tiles and the viewer demo tile bank_28 are committed.
+data/roads/bank_*.json.gz
+!data/roads/bank_28.json.gz

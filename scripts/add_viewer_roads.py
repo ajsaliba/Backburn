@@ -1,7 +1,7 @@
 """Add real OpenStreetMap roads to the viewer's map files (decision D93).
 
 For every web/public/data/maps/<map_id>.json of a real tile: downloads the tile's roads once
-(cached in data/roads/<tile>.json, committed), cuts them to the episode window, turns them like
+(cached in data/roads/<tile>.json.gz, frame-checked, D101), cuts them to the episode window, turns them like
 the map (rot90/flip) and writes them as the map's optional `roads` field. Synthetic maps are skipped.
 No episode is re-run; scripts/make_sample_episode.py calls the same function for new maps.
 

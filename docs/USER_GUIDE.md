@@ -103,6 +103,7 @@ uv run python -m src.eval.run_set --set val                        # baselines o
 | Fire direction / shape check | `uv run python scripts/diag_fire_direction.py [lean\|shape\|dirs\|edge]` | Phase 0 lean, L/B vs Anderson, 16 direction rates, edge reach |
 | Smoulder rule check | `uv run python scripts/diag_smoulder.py [--waits off 60 120 240]` | Cells still burning, fires out, burned ha, edge reach per X (validation set) |
 | Fire-speed statistics | `uv run python scripts/ros_stats.py` | Max / p90 ROS, % at cap |
+| Roads + real places (D101) | `uv run python scripts/fetch_tile_roads.py [tile ...]` then `uv run python scripts/phase4b_geography.py` | Overpass API, ~0.4 MB gz per tile, 1–10 min per tile depending on the server |
 | Lebanon tile bank | `uv run python scripts/fetch_tile_sources.py` then `uv run python scripts/build_tile_bank.py [--build] [--check-holdout]` | Needs `--extra gis`; sources 233 MB once, then the bank builds in ~20 s |
 | Rebuilt tiles = old centre? | `uv run python scripts/check_tile_centres.py --old <backup dir> --all` | Central 256² cell for cell vs the old tiles (D90) |
 | Scenario sets | `uv run python scripts/make_scenario_set.py --set test\|val` | 🔒 refuses to overwrite a frozen set |

@@ -61,9 +61,10 @@ Everything is drawn from the episode's `np_random`, so a seed reproduces the epi
 | Start hour | `sample_start_hour`: 75 % uniform in 08:00–18:00, 25 % uniform in 18:00–08:00 (wraps midnight) | `day_prob 0.75` 🔴 |
 | Alarm | integer minutes from ignition until dispatch; counted once | `alarm_delay_min [10, 20]` 🔴 |
 | Turnout | per slot, integer minutes after the alarm | heli `[5, 10]` · crew `[5, 10]` 🔴 |
-| Helibase | off-map, 8–25 km from the window centre, random bearing | 🔴 |
+| Helibase | real tiles: nearest real Air Force base at its true bearing/distance (D101, 🟡); synthetic: 8–25 km, random bearing | 🔴/🟡 |
 | Station | centre of the nearest built-up cluster ≥ 6 cells in the tile (384² since D90); none → off-map 5 km away | 🔴 |
-| Dip sites | real sea/reservoir cells of the window if any (`prefer_real_dip_sites`), else one point 5–15 km away | 🔴 |
+| Dip sites | real tiles (D101): window water with a 3 × 3 all-water block + sea (OSM coast), Qaraoun, Chabrouh; synthetic: window water, else one point 5–15 km away | 🟡/🔴 |
+| Water points | on the nearest drivable OSM road cell within 30 m (D101, D95 rule), else the nearest passable cell | 🔴 |
 
 *Why day-weighted start hours (06bad28, team 2026-10-15):* helicopters are grounded 18:00–06:00, so uniform 0–24 h
 starts gave about half the training episodes without air support. The frozen sets keep their own day/dusk/night mix.

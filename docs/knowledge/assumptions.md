@@ -40,7 +40,11 @@ file shown; change it there, never in code.
 | Drop error σ / drift | 12 m / 3 m per m/s | 🔴 | |
 | Endurance / refuel / reserve | 120 / 20 / 10 min | 🔴 | §5.8 |
 | Night grounding | 18:00–06:00 | 🟡 | §5.8 simplified |
-| Helibase distance | 8–25 km from the window centre, random bearing (off-map) | 🔴 | team 2026-10-14 (bases, no patrol) |
+| Helibase | real tiles: nearest of Beirut / Rayak / Hamat / Kleyate Air Base, true bearing + distance; synthetic maps: 8–25 km, random bearing | 🟡 / 🔴 | D101 (Wikipedia coordinates; squadron lists disagree) |
+| Off-map dip sites | sea (nearest OSM coastline vertex), Lake Qaraoun (1,190 ha, near shore = centre moved by √(area/π)), Chabrouh dam point | 🟡 | D101 (Wikipedia, GlobalSecurity) |
+| Dip size rule | window water body ≥ 30 cells holding a 3 × 3 all-water block | 🔴 | D101 |
+| Engine road speeds | major 40 · minor 25 · track 15 km/h, no slope factor | 🔴 | D101 (same as the viewer's D93) |
+| Water point on the road | nearest drivable road cell within 30 m | 🔴 | D101 (D95 rule) |
 | Helicopter turnout | 5–10 min after the alarm | 🔴 | proposed 2026-10-14 (brief gave crew turnout only) |
 | Helicopter delivery efficiency | 0.5 (drift + canopy interception) → 350 effective L per drop | 🔴 | team 2026-10-14 (D4) |
 | One crew | one engine + ~15–20 people (Civil Defense + volunteers); sensitivity ÷4 later | 🔴 | team 2026-10-14 (Q6); line rates assume this size |

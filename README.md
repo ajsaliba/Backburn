@@ -100,6 +100,7 @@ uv run python scripts/acceptance.py --window 192                    # SIM-V2 PAS
 uv run python scripts/diag_fire_direction.py                        # fire lean, L/B vs Anderson, 16 direction rates, edge reach
 uv run python -m src.mapprep.build_tile --tile chouf_01             # rebuild a named tile from public data
 uv run python scripts/fetch_tile_sources.py                         # the 6 map source files once (233 MB)
+uv run python scripts/fetch_tile_roads.py                           # OSM roads per tile + coastline (Overpass, ~0.4 MB gz per tile)
 uv run python scripts/build_tile_bank.py --build                    # rebuild the 60-tile training bank
 uv run python -m src.eval.run_set --set val --policies do_nothing random nearest   # evaluation → experiments/
 uv run python scripts/realism_audit.py val                          # realism probes (direction, islands, difficulty)
@@ -180,11 +181,12 @@ Nested `CLAUDE.md` files in `src/fire/`, `src/units/`, `src/env/` hold the rules
 | `check_accel.py` · `compare_threat.py` | Numba vs NumPy: whole val episodes compared minute by minute (D86) · threat map 30 m vs 60 m: map difference, ms, outcomes (D88) |
 | `diag_fire_direction.py` · `ros_stats.py` · `realism_audit.py` | fire lean / L/B / direction rates / edge reach · ROS statistics · realism audit |
 | `build_tile_bank.py` · `make_scenario_set.py` · `make_sample_episode.py` | build the tile bank (`--check-holdout`) · write the frozen sets · record viewer episodes |
+| `fetch_tile_roads.py` · `phase4b_geography.py` | OSM road caches + coastline (D101) · per-tile helibase / dip / road-reach table |
 | `fetch_tile_sources.py` · `check_tile_centres.py` · `diag_train_val.py` · `figure_tiles384.py` | map source files once (D90) · realism check: central 256² of rebuilt tiles = old tiles · train vs val escape inputs next to outcomes · training start positions figure |
 | `check_contract_sync.py` · `ci_pr_checks.py` · `inspect_artifact.py` | Python ↔ TypeScript contract check · PR team-rule checks (CI) · safe summary of rasters/`.npz`/episodes |
 | `build_ue_core.py` · `run_unreal.py` · `watch_in_unreal.py` · `export_ue_scenarios.py` · `sync_unreal_project.py` | Unreal: build the C++ core · build/run/package UE · drive Unreal from Python · export demo scenarios · copy the standalone project in |
 
-### `tests/`: pytest suite (290 tests: 274 pass, 13 C++ parity skipped, 3 strict xfail; 2026-10-29)
+### `tests/`: pytest suite (308 tests: 292 pass, 13 C++ parity skipped, 3 strict xfail; 2026-10-30)
 Fire physics and Rothermel (`test_rothermel.py`, `test_fire_sanity.py`, `test_spread_physics.py`, `test_wind_walk.py`),
 maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), env and contract (`test_env.py`,
 `test_contract.py`), evaluation and frozen sets (`test_eval.py`, `test_scenario_sets.py`, `test_realism.py`,
@@ -195,7 +197,8 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 | Path | What |
 |---|---|
 | `data/maps/<tile>/` | built named tiles (`meta.json` + `static.npz`): `chouf_01`, `akkar_01` (train), `bentael_01` (val), `damour_test`, `horsh_ehden_test` (test). Raw rasters (`data/raw/`) and the bank tiles (`bank_*`) are rebuilt, not committed |
-| `data/roads/<tile>.json` | OpenStreetMap roads, tracks and footpaths per tile (tile metres), cache for the viewer's road layer (D93; `scripts/add_viewer_roads.py`). © OpenStreetMap contributors, ODbL 1.0 |
+| `data/roads/<tile>.json.gz` | OpenStreetMap roads, tracks and footpaths per tile (tile metres, frame-checked, D101): the simulator's road layer and the viewer's (D93). Held-out tiles + `bank_28` committed; bank caches local (`scripts/fetch_tile_roads.py`). © OpenStreetMap contributors, ODbL 1.0 |
+| `data/geo/coastline_lb.json` | OpenStreetMap coastline of Lebanon (lat/lon), for the sea dip site (D101). © OpenStreetMap contributors, ODbL 1.0 |
 | `experiments/<run_id>/` | one folder per run: `config.yaml`, `seed.txt`, `commit.txt`, `sim.txt`, results. Includes the sim-v1 validation baselines + sensitivity runs (2026-10-15), realism audit runs (2026-10-15) and the SIM-V2 Phase 1 before/after diagnostics (2026-10-18) |
 
 ### `web/`: the 2.5D replay viewer

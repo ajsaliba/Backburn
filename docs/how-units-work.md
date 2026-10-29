@@ -6,7 +6,8 @@ into realistic behaviour with real travel, fill, refuel and work times. Units ne
 Every physics minute the env calls `unit.tick(ctx)`. A tick has a **1-minute time budget**; each phase
 (flying, filling, dropping, cutting, spraying, swapping) spends part of it, so a refill cycle takes exactly
 `2·d/v + fill + drop` minutes (tested). Positions are metres from the window's top-left corner; the
-helibase and far dip sites are off-map points.
+helibase and far dip sites are off-map points: on real tiles the nearest real Air Force base and the real dip
+sites (sea, Qaraoun, Chabrouh, window water ≥ 3 × 3 cells; Phase 4b, D101, `src/mapprep/places.py`).
 
 ## Helicopter (`helicopter.py`) — 700 L bucket, 2 km/min, ~2 h endurance
 ```

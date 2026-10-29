@@ -1,7 +1,7 @@
 # Phase 4a design: realistic units (for team review, no code yet)
 
 **Date:** 2026-10-29 · **Owner:** Charbel (simulation) · **Viewer:** Antonios (reads §4) · **Freeze:** Nov 6 (hard)
-**Status:** D100, proposed. Builds on `PHASE4_GUIDE.md`, team decisions D98 (web viewer, draws only Python's paths) and
+**Status:** D100, **accepted by the team 2026-10-29** (🔴 numbers stay flagged for the sensitivity list; bucket 1,100 L = ablation). Builds on `PHASE4_GUIDE.md`, team decisions D98 (web viewer, draws only Python's paths) and
 D99 (fleet max 3 · 4 · 3 · 3). Physics (`src/fire/`) is not touched. Every new number goes in `configs/units.yaml`.
 
 ## 1. Decisions: what we will build

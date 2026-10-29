@@ -7,10 +7,10 @@
 `python-sim-v2.0.0-alpha.2` (pushed 2026-10-29), `web-viewer-v1.1.0`.
 **Roles (team 2026-10-29):** Phase 4 simulation = Charbel (Python); viewer = Antonios (`web/`, the demo viewer, D98;
 Unreal frozen). The viewer draws only Python's recorded paths.
-**Plan order:** 1b ✅ → S ✅ → 2 ✅ → speed + 384 tiles ✅ → **4a design (review)** → 4b–4h units (fleet 3·4·3·3, D99) →
+**Plan order:** 1b ✅ → S ✅ → 2 ✅ → speed + 384 tiles ✅ → 4a design ✅ (D100 team) → **4b geography ✅ (D101 proposed, review)** → 4c–4h units (fleet 3·4·3·3, D99) →
 5 calibration → 6 freeze (**Nov 6**) → 7 web viewer on format v2 (Antonios, in parallel).
-**Tests:** 290 = 274 passed · 13 skipped (C++ parity, D59) · 3 strict xfail (L/B > 4) · ruff clean (2026-10-29).
-**Contract v2**, W 192, 384² tiles, `config_hash 63acfd439b69`. Acceptance 2026-10-29 (= run 4): 10 PASS · 2 ACC. EXC. ·
+**Tests:** 308 = 292 passed · 13 skipped (C++ parity, D59) · 3 strict xfail (L/B > 4) · ruff clean (2026-10-30).
+**Contract v2**, W 192, 384² tiles, `config_hash 084ed190e279` (4b; main `63acfd439b69`). **4b (2026-10-30, `docs/audit/simv2/phase4b.md`):** road-cache frame check + road layer + road graph, nearest real helibase, real dip sites, roadside water points; nearest-flames now saves less (paired value −125 vs −529) → acceptance row "nearest beats do-nothing" 62 % FAIL; 18 bank tiles have no dip within 30 km; 59 bank road caches pending (needs OK, 1–3 h). Acceptance 2026-10-29 (= run 4): 10 PASS · 2 ACC. EXC. ·
 1 FAIL (train 67 / val 40 %); 1 env 55.6 dec/s, PPO 93.3 (`experiments/20261029-2135_acceptance_W192`).
 **Verification 2026-10-29 (open items):** web viewer reads only contract v1 / 128 × 128 (all demo episodes are sim-v1,
 Oct 17); `data/roads/*.json` caches are in the old 256² frame (1.92 km offset; fix in 4b); helicopter refuel shows

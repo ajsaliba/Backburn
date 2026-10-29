@@ -260,3 +260,12 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
 - 2026-10-29 · Claude · Work · `feat/simv2-phase4`: PHASE4_GUIDE + MAPS_SPEED_BRIEF committed (fleet 3·4·3·3, web
   viewer), docs drift fixed (ARCHITECTURE T2, SIMV2_BRIEF S1/Phase 7, CLAUDE.md, README, recorder docstring), Phase 4
   design `docs/audit/simv2/phase4_design.md` (D100, proposed).
+- 2026-10-29 · Charbel · Decision · D100 accepted as a whole; 🔴 numbers → sensitivity list; drones = visible scouts
+  until 4b; bucket 700 L (1,100 L ablation); cut order drones → heli intercept → WAITING → hose lay; push approved.
+- 2026-10-30 · Claude · Work · Phase 4b (D101, proposed): road caches with a frame check (CRS + origin + coverage,
+  exact translation, gz), `TileMap.road_class`, `RoadGraph`, nearest real helibase, real dip sites (sea via OSM
+  coastline, Qaraoun, Chabrouh, window water ≥ 3×3), roadside water points; 18 tests; per-tile table.
+- 2026-10-30 · Claude · Roadblock · Overpass: dead servers cost 180 s each try (now probed first); 1–9 min per tile,
+  a DNS outage mid-run → only the 6 tiles needed were fetched; 59 bank caches need an OK (1–3 h).
+- 2026-10-30 · Claude · Learned · Real bases/dips are far (median 34 / 18 km): nearest-flames saves a quarter of
+  what it did (paired value −125 vs −529); acceptance "nearest beats do-nothing" 77 → 62 % (FAIL).

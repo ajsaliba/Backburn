@@ -428,3 +428,15 @@
   merges; alpha.2 pushed. Proposed: Phase 4 design (D100).
 - **Learned:** a cache keyed only by name silently survives a change of frame (roads stayed in the 256² frame).
 - **Next:** team review of `phase4_design.md`, then 4b (geography in the sim).
+
+### 2026-10-30 · Phase 4b: real roads, bases and dip sites in the simulator
+- **What:** OSM road layer in the sim (with a frame check on the caches), a road graph, the nearest real Air Force
+  base, real dip sites (sea, Qaraoun, Chabrouh, window water), water points on the road.
+- **Why:** random bases and dips are not defensible; the road caches were in the wrong frame (1.92 km) and too small.
+- **How:** `roads.fit_roads_to_tile`, `places.py`, `roadgraph.py`; switch `real_geography.enabled`.
+- **Evidence:** 18 new tests, 292 passed; per-tile table (`phase4b.md`): Bentael → Hamat 17 km / sea 4 km, Chouf →
+  Beirut 20 km / Qaraoun 12 km; 18 bank tiles > 30 km from any dip. Baselines on val: nearest-flames paired value
+  saved 529 → 125; acceptance row 77 → 62 % (FAIL).
+- **Decisions:** proposed D101; team: the 70 % row, extra dip sites, bank road downloads.
+- **Learned:** realism costs the scripted response a lot: water and bases are far in much of Lebanon.
+- **Next:** team review; then 4c (unit types, 13 slots).

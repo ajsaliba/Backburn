@@ -198,3 +198,7 @@ Unreal Engine 5.8 used as a 3D window only: Python is the only simulator (decisi
 - "Realistic fire behaviour for Lebanon": we have *validated Rothermel*, not *validated against Lebanese fires*.
 - "Generalizes to any terrain": only to unseen *locations in Lebanon*.
 - Any RL number without the baselines and CIs next to it.
+- (2026-10-30, Phase 4b) Real geography: helicopters fly from the nearest real Air Force base (median 34 km) and dip
+  at the nearest real water (median 18 km; 18 of 65 tiles > 30 km). With it the dispatch baseline saves ~¼ of the
+  value it saved with random nearby bases/dips (paired −125 vs −529 on val): a finding about Lebanon's logistics,
+  worth a figure; RL results must use the same geography as the baselines.

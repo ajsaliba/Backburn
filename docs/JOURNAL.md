@@ -409,3 +409,22 @@
 - **Learned:** "same place, bigger frame" is not automatic: the reprojection depends on the frame. A FAIL can be in
   the yardstick: the validation set is two-thirds one easy region.
 - **Next:** team: D90/D91, how to measure train vs val, val tiles, tag push; then Phase 4 (needs OK).
+
+### 2026-10-27 · Antonios: the web viewer gets real roads, a detailed world and realistic water
+- **What:** OpenStreetMap roads drawn in the viewer, the land around the window drawn like the window, water tanks at the
+  roadside, wave/particle water, the viewer served by the project website (D93–D97, proposed); `web-viewer-v1.1.0`.
+- **Why:** the demo should look like Lebanon, and the website should show the simulator.
+- **Evidence:** release notes `docs/releases/web-viewer-v1.1.0.md` (47–84 FPS on an RTX 3050 laptop, High).
+- **Learned (found 2026-10-29):** everything is visual; the viewer still plays only sim-v1 episodes, and it re-routes
+  trucks on roads the simulator does not have — the picture can disagree with the simulation.
+
+### 2026-10-29 · Verification, team decisions, Phase 4 design
+- **What:** verified main after Antonios' merges; team decisions; started `feat/simv2-phase4` with housekeeping and a
+  2-page design for realistic units.
+- **Why:** freeze is close and Phase 4 had not started; the viewer could not play the current simulator.
+- **Evidence:** pytest 274/13/3; acceptance unchanged from run 4; browser: "uses contract v2, the viewer expects v1";
+  unit audit (no teleporting, refuel shows REFILLING, crews walk through impassable cells, synthetic dips up to 11.4 km).
+- **Decisions:** ✅ team: web viewer = demo viewer, Unreal frozen (D98); fleet 3·4·3·3 (D99); freeze Nov 6; PR-only
+  merges; alpha.2 pushed. Proposed: Phase 4 design (D100).
+- **Learned:** a cache keyed only by name silently survives a change of frame (roads stayed in the 256² frame).
+- **Next:** team review of `phase4_design.md`, then 4b (geography in the sim).

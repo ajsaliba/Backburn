@@ -1,14 +1,20 @@
 # STATUS — where we are (read this first after a context compaction)
 
-**Updated:** 2026-10-25 (PLAN UNTIL TRAINING; **window 192**, **env frozen Oct 31 – Nov 1** (team 2026-10-24), then training)
-**Branches:** Phases 0, 1 (#10, #11), 1b + S (#18 into `fix/simv2-physics-close`) and 2 (#19 into main, merge commits by
-Antonios, 2026-10-22) are on **main**; also Antonios' #20–#27 (D79–D85: CI split, Tailwind 4 build fix, security CI,
-bot titles, project site `site/`, certifi). Old local branches deleted. `feat/simv2-speed` (from main
-`4f09f20`, pushed 2026-10-25 with OK; Charbel opens the PR). **Current: `feat/simv2-tiles384`** (from the speed branch, pushed with OK). **Tags:** `test-set-v1`, `sim-v1`, + D65 tags (`python-sim-v2.0.0-alpha.2` created locally on `146bb02` 2026-10-25, push needs OK).
-**Plan order:** 1b ✅ → S ✅ → 2 ✅ → **Numba + window pick ✅ (192, branch `feat/simv2-speed`)** → 4 fleet/statuses (adds to
-contract v2; next, needs OK) → 5 calibration → (3, 4b only if time) → 6 freeze (**Oct 31 – Nov 1**) → 7 Unreal later.
-**Tests:** 215 = 199 passed · 13 skipped (C++ parity, D59) · 3 strict xfail (L/B > 4) · ruff clean.
-**Contract v2**, W 192, 384² tiles (`config_hash 63acfd439b69` on tiles384; speed branch `3723aa4705e9`; main `adeb891a7c70` at W 128).
+**Updated:** 2026-10-29 (PLAN UNTIL TRAINING; **window 192**, **freeze Nov 6 (hard)** (team 2026-10-29), then training)
+**Branches:** main `9c528ed` has Phases 0–2, speed (#28), tiles384 (merge `235741e`) and Antonios' `feat/viewer-roads`
+(merge `3389bbd`, D93–D97, `web-viewer-v1.1.0`). Team 2026-10-29: merges into main **only through PRs**. **Current:
+`feat/simv2-phase4`** (from main, local; 4.0 housekeeping + 4a design). **Tags:** `test-set-v1`, `sim-v1`, D65 tags incl.
+`python-sim-v2.0.0-alpha.2` (pushed 2026-10-29), `web-viewer-v1.1.0`.
+**Roles (team 2026-10-29):** Phase 4 simulation = Charbel (Python); viewer = Antonios (`web/`, the demo viewer, D98;
+Unreal frozen). The viewer draws only Python's recorded paths.
+**Plan order:** 1b ✅ → S ✅ → 2 ✅ → speed + 384 tiles ✅ → **4a design (review)** → 4b–4h units (fleet 3·4·3·3, D99) →
+5 calibration → 6 freeze (**Nov 6**) → 7 web viewer on format v2 (Antonios, in parallel).
+**Tests:** 290 = 274 passed · 13 skipped (C++ parity, D59) · 3 strict xfail (L/B > 4) · ruff clean (2026-10-29).
+**Contract v2**, W 192, 384² tiles, `config_hash 63acfd439b69`. Acceptance 2026-10-29 (= run 4): 10 PASS · 2 ACC. EXC. ·
+1 FAIL (train 67 / val 40 %); 1 env 55.6 dec/s, PPO 93.3 (`experiments/20261029-2135_acceptance_W192`).
+**Verification 2026-10-29 (open items):** web viewer reads only contract v1 / 128 × 128 (all demo episodes are sim-v1,
+Oct 17); `data/roads/*.json` caches are in the old 256² frame (1.92 km offset; fix in 4b); helicopter refuel shows
+REFILLING; Phase 4 not started before today.
 
 ## SIMV2_BRIEF / plan until training
 - [x] Phase 0, Phase 1 (merged), Phase 1b, Phase S (`docs/audit/simv2/phase0/1/1b/S.md`); sync report committed.

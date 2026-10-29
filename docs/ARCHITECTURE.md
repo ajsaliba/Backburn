@@ -252,7 +252,7 @@ sequenceDiagram
 | # | Item | Impact | Owner / next step |
 |---|---|---|---|
 | T1 | Standalone `unreal/Wildfire` physics untested against Python (§5) | wrong fire if anyone trains, evaluates or reports on it | **closed 2026-10-18:** physics retired (S1), Python only (D59) |
-| T2 | Three viewers (web, UE WildfireSim, UE Wildfire) | duplicated effort | **decided 2026-10-18:** Unreal is the main viewer (S1); web viewer frozen as fallback |
+| T2 | Three viewers (web, UE WildfireSim, UE Wildfire) | duplicated effort | **revised 2026-10-29 (team, D98):** the web viewer (TypeScript + three.js) is the demo viewer; both Unreal projects are frozen (no new work). The viewer draws only what Python recorded (no re-routing of its own). (2026-10-18: Unreal was the main viewer, S1) |
 | T3 | `order_changed` never reset (`src/units/base.py`): crews re-plan every decision | behaviour quirk | fixed in SIMV2 Phase 4 (S8) |
 | T4 | REFUELING reported as REFILLING; caught crews report `grounded` | ambiguous observation | contract v2 (with fleet slots) |
 | T5 | Very elongated fires (L/B > 4) still too narrow on the 16-direction grid (accepted limitation, D68); 48 % of do-nothing fires reach the window edge | realism of the training env | SIMV2_BRIEF Phase 2 (window) |

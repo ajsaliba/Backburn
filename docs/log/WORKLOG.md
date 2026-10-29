@@ -246,3 +246,17 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
   asked; Charbel approved downloading the 6 whole source files once (233 MB); local builds identical to HTTP builds.
 - 2026-10-25 · Claude · Learned · A plain 384² build changes the old centre (GDAL row interpolation); the train/val
   escape gap is the validation tile mix (Bentael 28 %, Chouf/Akkar 65 %, training 67 %), not the start positions.
+- 2026-10-27 · Antonios · Work · `feat/viewer-roads` merged into main (`3389bbd`, local merge, no PR): OSM roads in the
+  web viewer (D93, `src/mapprep/roads.py`, `data/roads/`), detailed world around the window (D94), roadside water points
+  (D95), realistic water (D96), viewer on the website at `/simulator/` (D97); tag `web-viewer-v1.1.0`. All visual; viewer
+  still contract v1. Also merged `feat/simv2-tiles384` (`235741e`, renumbered his undici decision to D92).
+- 2026-10-29 · Claude · Work · Verification of main (no code): pytest 274/13/3, acceptance = run 4, 1 env 55.6 dec/s;
+  viewer refuses current v2 / W 192 episodes (browser check); unit audit on 3 val fires (no teleporting; walking/escape
+  cross impassable cells; refuel shows REFILLING; Chouf dips at a synthetic point 11.4 km away).
+- 2026-10-29 · Claude · Fix · Road caches `data/roads/*.json` are in the old 256² frame (origin 1,920 m E / S of the 384²
+  tile corner); `fetch_tile_roads` never checks the frame → new recordings would misplace roads. Fix planned in 4b.
+- 2026-10-29 · Charbel · Decision · Demo viewer = web viewer, Unreal frozen (D98); fleet max 3·4·3·3 (D99); Phase 4 sim
+  is ours, viewer Antonios; freeze Nov 6; merges only through PRs; tag alpha.2 pushed.
+- 2026-10-29 · Claude · Work · `feat/simv2-phase4`: PHASE4_GUIDE + MAPS_SPEED_BRIEF committed (fleet 3·4·3·3, web
+  viewer), docs drift fixed (ARCHITECTURE T2, SIMV2_BRIEF S1/Phase 7, CLAUDE.md, README, recorder docstring), Phase 4
+  design `docs/audit/simv2/phase4_design.md` (D100, proposed).

@@ -17,7 +17,7 @@ The repository holds four version lines, one for each simulator or viewer. Each 
 
 | Track | Current version | What it is |
 |---|---|---|
-| **Python simulator** (`src/`, `configs/`) | **[`python-sim-v2.0.0-alpha.2`](docs/releases/python-sim-v2.0.0-alpha.2.md)** (tag created locally 2026-10-25, not pushed yet) · previous [`alpha.1`](docs/releases/python-sim-v2.0.0-alpha.1.md) ⭐ Latest | The only simulator used for training, testing and evaluation (team decision D59). alpha.2 = SIM-V2 Phases 1b + S + 2 on `main` (contract v2, escape rule, smoulder rule, training mix; `config_hash adeb891a7c70`, W 128). sim-v2 is not frozen yet: `sim_version` is still 1, so results are identified by `config_hash`. The speed step on `feat/simv2-speed` (W 192, optional Numba, pooled threat map) has `config_hash 3723aa4705e9` |
+| **Python simulator** (`src/`, `configs/`) | **[`python-sim-v2.0.0-alpha.2`](docs/releases/python-sim-v2.0.0-alpha.2.md)** (tag pushed 2026-10-29) · previous [`alpha.1`](docs/releases/python-sim-v2.0.0-alpha.1.md) ⭐ Latest | The only simulator used for training, testing and evaluation (team decision D59). alpha.2 = SIM-V2 Phases 1b + S + 2 on `main` (contract v2, escape rule, smoulder rule, training mix; `config_hash adeb891a7c70`, W 128). sim-v2 is not frozen yet: `sim_version` is still 1, so results are identified by `config_hash`. The speed step on `feat/simv2-speed` (W 192, optional Numba, pooled threat map) has `config_hash 3723aa4705e9` |
 | **Web viewer** (`web/`) | [`web-viewer-v1.1.0`](docs/releases/web-viewer-v1.1.0.md) | 2.5D React Three Fiber replay of recorded episodes: true size, continuous fire, real OpenStreetMap roads, a detailed world around the window, realistic water; also on the project website at `/simulator/` |
 | **Unreal port** (`unreal/WildfireSim/`, `unreal/core_build/`, `src/ue_bridge/`) | [`unreal-wildfiresim-v1.1.1`](docs/releases/unreal-wildfiresim-v1.1.1.md) | sim-v1 physics in C++ with an Unreal Engine 5.8 view. Physics frozen at sim-v1; demo and visualization only |
 | **Standalone Unreal** (`unreal/Wildfire/`) | [`unreal-wildfire-v1.0.0`](docs/releases/unreal-wildfire-v1.0.0.md) | A fresh C++ build of the spec in UE 5.8 (16/16 automation tests). Final version; its physics is retired (D59) |
@@ -39,14 +39,14 @@ The last **frozen** physics is **sim-v1** (`python-sim-v1.0.0` = marker tag `sim
 
 | Part | Where | Status | Doc |
 |---|---|---|---|
-| Contract v2 (Python; the TypeScript mirror of the frozen viewer stays v1) | `src/contract.py`, `web/src/contract.ts` | v2 2026-10-22 (v1 frozen 2026-10-13) | [§5 of PROJECT.md](PROJECT.md) |
+| Contract v2 (Python; the web viewer's TypeScript mirror stays v1 until it reads episode format v2, Phase 4/7) | `src/contract.py`, `web/src/contract.ts` | v2 2026-10-22 (v1 frozen 2026-10-13) | [§5 of PROJECT.md](PROJECT.md) |
 | Rothermel fire engine: moisture cycle, wind/slope ellipse, **16 spread directions**, spotting, crown proxy, wet/firebreak, wind walk | `src/fire/`, `src/env/scenario.py` | every compass ray ≥ 0.947 of its ellipse rate; within 8 % of Anderson (1982) | [how-fire-works](docs/how-fire-works.md) |
 | Real tiles + 60-tile Lebanon bank, geographic hold-out (test: Damour–Mechref, Horsh Ehden · val: Bentael) | `src/mapprep/`, `scripts/build_tile_bank.py` | built at 384² (central 256² = v1, D90; hold-out sizes D91); test/val sets frozen (`test-set-v1`) | [how-maps-work](docs/how-maps-work.md) |
 | Helicopter / engine-crew / drone scripts, bases + alarm, terrain-aware crew routing (Dijkstra) | `src/units/` | drones disabled in v1 | [how-units-work](docs/how-units-work.md) |
 | Gymnasium `WildfireEnv` (threat map, masks, reward, recorder, mock env) | `src/env/` | passes the Gymnasium checker | [how-env-works](docs/how-env-works.md) |
 | Baselines 1–3, evaluation harness (bootstrap CIs, paired differences), realism probes | `src/baselines/`, `src/eval/` | sim-v1 validation results in `experiments/` | [how-eval-works](docs/how-eval-works.md) |
 | 2.5D replay viewer (React Three Fiber) | `web/` | static, no backend needed | [how-viewer-works](docs/how-viewer-works.md) |
-| Unreal Engine 5.8 (two projects) | `unreal/`, `src/ue_bridge/` | visualization only (D59); sim-v1 C++ core frozen | [how-unreal-works](docs/how-unreal-works.md) · [run guide](unreal/README.md) |
+| Unreal Engine 5.8 (two projects) | `unreal/`, `src/ue_bridge/` | **frozen** (team 2026-10-29, D98: the demo viewer is `web/`); sim-v1 C++ core frozen (D59) | [how-unreal-works](docs/how-unreal-works.md) · [run guide](unreal/README.md) |
 | GitHub Actions (tests, simulator ↔ viewer integration, team rules, PR format, weekly health, release notes) | `.github/` | runs on every PR into `main` | [how-ci-works](docs/how-ci-works.md) |
 | Project website (descriptive, not a simulator): React + Tailwind page, Express API, Cloudflare Worker | `site/` | runs locally; Cloudflare deploy ready (needs the two secrets, D84) | [how-site-works](docs/how-site-works.md) |
 | Baselines 4–6, abstract MDP, PPO, FastAPI live mode | — | planned (`PROJECT.md` §13) | |
@@ -184,7 +184,7 @@ Nested `CLAUDE.md` files in `src/fire/`, `src/units/`, `src/env/` hold the rules
 | `check_contract_sync.py` · `ci_pr_checks.py` · `inspect_artifact.py` | Python ↔ TypeScript contract check · PR team-rule checks (CI) · safe summary of rasters/`.npz`/episodes |
 | `build_ue_core.py` · `run_unreal.py` · `watch_in_unreal.py` · `export_ue_scenarios.py` · `sync_unreal_project.py` | Unreal: build the C++ core · build/run/package UE · drive Unreal from Python · export demo scenarios · copy the standalone project in |
 
-### `tests/`: pytest suite (215 tests: 199 pass, 13 C++ parity skipped, 3 strict xfail; 2026-10-25)
+### `tests/`: pytest suite (290 tests: 274 pass, 13 C++ parity skipped, 3 strict xfail; 2026-10-29)
 Fire physics and Rothermel (`test_rothermel.py`, `test_fire_sanity.py`, `test_spread_physics.py`, `test_wind_walk.py`),
 maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), env and contract (`test_env.py`,
 `test_contract.py`), evaluation and frozen sets (`test_eval.py`, `test_scenario_sets.py`, `test_realism.py`,

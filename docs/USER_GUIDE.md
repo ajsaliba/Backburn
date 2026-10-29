@@ -118,7 +118,7 @@ uv run python -m src.eval.run_set --set val                        # baselines o
 | Browser tests | `cd web ; npx playwright test` (set `PW_CHANNEL=chrome` to use your Chrome) |
 
 ### 5.3 Unreal `WildfireSim` (the 3D viewer; its C++ physics is frozen at sim-v1)
-Since 2026-10-18 (decision D59) Unreal is for demo and visualization only. Demo mode and `UnrealWildfireEnv` still run the frozen
+Since 2026-10-29 (team, D98) both Unreal projects are **frozen**: the demo viewer is the web viewer. Since 2026-10-18 (D59) Unreal had been for demo and visualization only. Demo mode and `UnrealWildfireEnv` still run the frozen
 sim-v1 C++ core, so use them only to show sim-v1; sim-v2 episodes will be replayed or streamed from Python (SIMV2_BRIEF Phase 7).
 | Task | Command |
 |---|---|

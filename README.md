@@ -13,13 +13,13 @@ dispatch rules and an optimization baseline on maps, fires and winds it never tr
 
 > **New here? Read [`START_HERE.md`](START_HERE.md) first** (state of the project, reading order, where to continue).
 
-## Current version (main, 2026-10-24)
+## Current version (main, 2026-10-30)
 The repository holds four version lines, one for each simulator or viewer. Each has its own tags and release notes
 ([rules](docs/releases/README.md#rules)).
 
 | Track | Current version | What it is |
 |---|---|---|
-| **Python simulator** (`src/`, `configs/`) | **[`python-sim-v2.0.0-alpha.2`](docs/releases/python-sim-v2.0.0-alpha.2.md)** (tag pushed 2026-10-29) · previous [`alpha.1`](docs/releases/python-sim-v2.0.0-alpha.1.md) ⭐ Latest | The only simulator used for training, testing and evaluation (team decision D59). alpha.2 = SIM-V2 Phases 1b + S + 2 on `main` (contract v2, escape rule, smoulder rule, training mix; `config_hash adeb891a7c70`, W 128). sim-v2 is not frozen yet: `sim_version` is still 1, so results are identified by `config_hash`. The speed step on `feat/simv2-speed` (W 192, optional Numba, pooled threat map) has `config_hash 3723aa4705e9` |
+| **Python simulator** (`src/`, `configs/`) | **[`python-sim-v2.0.0-alpha.3`](docs/releases/python-sim-v2.0.0-alpha.3.md)** ⭐ Latest (tag 2026-10-30) · previous [`alpha.2`](docs/releases/python-sim-v2.0.0-alpha.2.md) | The only simulator used for training, testing and evaluation (team decision D59). alpha.3 = SIM-V2 Phases 1b, S, 2, the speed step, 384² tiles and Phase 4a–4c on `main` (contract v2 amended: real helibases, dip sites and roads; heli · engine · hand crew · drone in 13 slots; `config_hash 2d7e4bfa5d95`, W 192). sim-v2 is not frozen yet: `sim_version` is still 1, so results are identified by `config_hash` |
 | **Web viewer** (`web/`) | [`web-viewer-v1.1.0`](docs/releases/web-viewer-v1.1.0.md) | 2.5D React Three Fiber replay of recorded episodes: true size, continuous fire, real OpenStreetMap roads, a detailed world around the window, realistic water; also on the project website at `/simulator/` |
 | **Unreal port** (`unreal/WildfireSim/`, `unreal/core_build/`, `src/ue_bridge/`) | [`unreal-wildfiresim-v1.1.1`](docs/releases/unreal-wildfiresim-v1.1.1.md) | sim-v1 physics in C++ with an Unreal Engine 5.8 view. Physics frozen at sim-v1; demo and visualization only |
 | **Standalone Unreal** (`unreal/Wildfire/`) | [`unreal-wildfire-v1.0.0`](docs/releases/unreal-wildfire-v1.0.0.md) | A fresh C++ build of the spec in UE 5.8 (16/16 automation tests). Final version; its physics is retired (D59) |

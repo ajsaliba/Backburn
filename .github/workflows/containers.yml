@@ -1,0 +1,243 @@
+# Container images (D113): builds the three Docker images, runs them in a throwaway Kubernetes cluster (kind), and
+# only then publishes them as GitHub Packages (ghcr.io, linked to this repository). Guide: docs/how-containers-work.md.
+#
+#   ghcr.io/ajsaliba/wildfire-sim     docker/sim.Dockerfile     Python simulator (no PyTorch)
+#   ghcr.io/ajsaliba/wildfire-viewer  docker/viewer.Dockerfile  web viewer, static files on nginx
+#   ghcr.io/ajsaliba/wildfire-site    docker/site.Dockerfile    project website + viewer at /simulator/
+#
+# Jobs: build (one per image, saved as an artifact) → kubernetes (kind cluster, deploy/k8s/overlays/local: site and
+# viewer must become ready and answer, the simulator Job must record a valid episode) → publish (the SAME image
+# files that passed, re-tagged and pushed; never on a pull request).
+#
+# Image tags:
+#   latest, main            every push to main
+#   sha-<7 chars>           every published build (pin this for a fixed version)
+#   chore-containers…       a push to a chore/containers* branch (publishes before the merge, like release-notes.yml)
+#   2.0.0-alpha.4 …         a version tag: python-sim-vX.Y.Z → wildfire-sim; web-viewer-vX.Y.Z → wildfire-viewer and
+#                           wildfire-site (the site ships that viewer). The other images of that run get sha-… only.
+#
+# What a red check means:
+#   "Build <image>"       the Dockerfile fails; `docker build -f docker/<image>.Dockerfile .` fails locally too
+#   "Kubernetes"          a pod never became ready, a page didn't answer, or the simulator Job failed; the last step
+#                         prints `kubectl describe` and the pod logs
+#   "Publish <image>"     GHCR refused the push: in the package's settings, "Manage Actions access" must give this
+#                         repository the "Write" role
+name: Containers
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "docker/**"
+      - ".dockerignore"
+      - "deploy/k8s/**"
+      - "src/**"
+      - "configs/**"
+      - "data/**"
+      - "scripts/**"
+      - "web/**"
+      - "site/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/containers.yml"
+  push:
+    branches: [main, "chore/containers*"]
+    tags: ["python-sim-v*", "web-viewer-v*"]
+    paths: # GitHub applies these to branch pushes only; a tag push always runs
+      - "docker/**"
+      - ".dockerignore"
+      - "deploy/k8s/**"
+      - "src/**"
+      - "configs/**"
+      - "data/**"
+      - "scripts/**"
+      - "web/**"
+      - "site/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/containers.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: containers-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }} # never cancel a half-done publish
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [sim, viewer, site]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      # Only the labels are used here (tags are set when publishing). org.opencontainers.image.source is what links
+      # the package to this repository on GitHub.
+      - name: Image labels
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/wildfire-${{ matrix.image }}
+
+      # Loaded into the runner's Docker as wildfire-<image>:local (the name deploy/k8s/overlays/local expects).
+      # Layers are cached between runs in the GitHub Actions cache, one scope per image.
+      - name: Build ${{ matrix.image }}
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/${{ matrix.image }}.Dockerfile
+          tags: wildfire-${{ matrix.image }}:local
+          labels: ${{ steps.meta.outputs.labels }}
+          load: true
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,scope=${{ matrix.image }},mode=max
+
+      - name: Save the image to a file
+        run: |
+          docker image ls "wildfire-${{ matrix.image }}:local"
+          docker save "wildfire-${{ matrix.image }}:local" | gzip -1 > "image-${{ matrix.image }}.tar.gz"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: image-${{ matrix.image }}
+          path: image-${{ matrix.image }}.tar.gz
+          retention-days: 1
+          compression-level: 0 # already gzipped
+
+  kubernetes:
+    name: Kubernetes
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: image-*
+          merge-multiple: true
+
+      - name: Create a kind cluster
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: wildfire
+
+      - name: Load the images into the cluster
+        run: |
+          for image in sim viewer site; do
+            docker load < "image-$image.tar.gz"
+            kind load docker-image --name wildfire "wildfire-$image:local"
+          done
+
+      - name: Deploy (deploy/k8s/overlays/local)
+        run: |
+          kubectl apply -k deploy/k8s/overlays/local
+          kubectl -n wildfire rollout status deployment/site --timeout=180s
+          kubectl -n wildfire rollout status deployment/viewer --timeout=180s
+
+      # Through the Services, the way a user of the cluster reaches them.
+      - name: Site and viewer answer
+        run: |
+          kubectl -n wildfire port-forward service/site 8080:80 &
+          kubectl -n wildfire port-forward service/viewer 8081:80 &
+          sleep 3
+          curl -fsS http://localhost:8080/api/health
+          curl -fsS http://localhost:8080/ | grep -q '<div id="root"'
+          curl -fsS http://localhost:8080/simulator/ | grep -q '<div id="root"'
+          curl -fsS http://localhost:8081/healthz
+          curl -fsS http://localhost:8081/data/runs/index.json | grep -q '"id"'
+          echo "site, /simulator/ and viewer answer"
+
+      # The Job's conditions become "Complete" (exit 0: episode recorded and valid) or "Failed". Checked every 5 s.
+      - name: Simulator Job records a valid episode
+        run: |
+          state=""
+          for _ in $(seq 180); do
+            state="$(kubectl -n wildfire get job sim -o jsonpath='{.status.conditions[?(@.status=="True")].type}')"
+            case "$state" in
+              *Complete*) break ;;
+              *Failed*) break ;;
+            esac
+            sleep 5
+          done
+          kubectl -n wildfire logs job/sim | tail -n 5
+          echo "job state: ${state:-still running after 15 min}"
+          [[ "$state" == *Complete* ]]
+
+      - name: Show the cluster state
+        if: failure()
+        run: |
+          kubectl -n wildfire get all
+          kubectl -n wildfire describe pods
+          for pod in $(kubectl -n wildfire get pods -o name); do
+            echo "== $pod"
+            kubectl -n wildfire logs "$pod" --tail=50
+          done
+
+  publish:
+    name: Publish ${{ matrix.image }}
+    needs: kubernetes
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io with the workflow's own token, no personal token needed
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: sim
+            version_tag: python-sim-v
+          - image: viewer
+            version_tag: web-viewer-v
+          - image: site
+            version_tag: web-viewer-v
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: image-${{ matrix.image }}
+
+      - name: Image tags
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/wildfire-${{ matrix.image }}
+          flavor: latest=false
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=ref,event=branch
+            type=sha,prefix=sha-
+            type=match,pattern=${{ matrix.version_tag }}(\d.*),group=1
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      # The tested image file, not a rebuild: what is published is exactly what passed the Kubernetes test.
+      - name: Publish ${{ matrix.image }}
+        env:
+          LOCAL: wildfire-${{ matrix.image }}:local
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          docker load < "image-${{ matrix.image }}.tar.gz"
+          while read -r tag; do
+            [ -z "$tag" ] && continue
+            docker tag "$LOCAL" "$tag"
+            docker push "$tag"
+            echo "pushed \`$tag\`" >> "$GITHUB_STEP_SUMMARY"
+          done <<< "$TAGS"

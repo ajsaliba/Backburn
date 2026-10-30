@@ -1,0 +1,63 @@
+# The standalone web viewer (nginx with static files, docker/viewer.Dockerfile).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: viewer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: viewer
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: viewer
+    spec:
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101 # the "nginx" user of nginx-unprivileged
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: viewer
+          image: wildfire-viewer # replaced by kustomization.yaml `images`
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          # nginx writes its pid file and temporary files to /tmp; the rest of the file system stays read-only.
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: viewer
+spec:
+  selector:
+    app.kubernetes.io/name: viewer
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

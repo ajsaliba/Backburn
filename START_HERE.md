@@ -55,6 +55,8 @@ uv run pytest -q
 uv run python scripts/acceptance.py      # optional, ~6 min
 npm --prefix web ci && npm --prefix web run build
 ```
+**Or no setup at all (D113):** `docker run --rm ghcr.io/ajsaliba/wildfire-sim:latest`, `docker compose up --build`,
+`kubectl apply -k deploy/k8s/base` (images published by `containers.yml`; guide `docs/how-containers-work.md`).
 **Data comes with the repo, just `git pull`** (D107): all 65 tiles in `data/maps/<tile>/` (`meta.json` + `static.npz`) and
 their OpenStreetMap road caches in `data/roads/<tile>.json.gz`, 53 MB in total. Nothing to download to run the simulator.
 Attribution: © OpenStreetMap contributors (ODbL 1.0) · Copernicus DEM GLO-30 (© DLR, © Airbus, provided under COPERNICUS by the

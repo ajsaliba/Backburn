@@ -40,3 +40,6 @@ by [`.github/workflows/release-notes.yml`](../../.github/workflows/release-notes
   2. Tag the merge commit on `main` (`git tag -a <tag> -m "<title>" <commit>`) and push the tag (ask the team first).
   3. Update this table, and `LATEST` if the new version should be GitHub's "Latest".
   4. Merge the PR. The workflow creates or updates the Releases. It can also be run by hand from the Actions tab.
+- **Container images follow the tags (D113):** pushing `python-sim-vX.Y.Z` publishes `ghcr.io/ajsaliba/wildfire-sim:X.Y.Z`,
+  pushing `web-viewer-vX.Y.Z` publishes `wildfire-viewer:X.Y.Z` and `wildfire-site:X.Y.Z` (`containers.yml`, after the
+  images pass the Kubernetes test). Every push to `main` moves `:latest`. Guide: `docs/how-containers-work.md`.

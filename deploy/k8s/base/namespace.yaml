@@ -1,0 +1,8 @@
+# Everything lives in its own namespace. "restricted" Pod Security: the cluster refuses any pod here that runs as
+# root, keeps Linux capabilities or can gain privileges, so the security settings in the other files are enforced.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: wildfire
+  labels:
+    pod-security.kubernetes.io/enforce: restricted

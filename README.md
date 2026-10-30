@@ -124,6 +124,18 @@ obs, reward, terminated, truncated, info = env.step(env.action_space.sample(mask
 env.action_masks()                       # for sb3-contrib MaskablePPO
 ```
 
+## Run with Docker or Kubernetes (no setup)
+Every push to `main` publishes three container images as GitHub Packages of this repository (D113, guide
+[`docs/how-containers-work.md`](docs/how-containers-work.md)): `ghcr.io/ajsaliba/wildfire-sim` (Python simulator, no
+PyTorch), `wildfire-viewer` (web viewer on nginx) and `wildfire-site` (project website + viewer at `/simulator/`).
+```
+docker run --rm ghcr.io/ajsaliba/wildfire-sim:latest                  # record + check one episode
+docker run --rm -p 8080:8080 ghcr.io/ajsaliba/wildfire-site:latest    # website on http://localhost:8080
+docker compose up --build                                             # site :8080 + viewer :8081 from your checkout
+kubectl apply -k deploy/k8s/base                                      # site, viewer and a simulator Job on a cluster
+```
+The packages are private like the repository: `docker login ghcr.io` with a token that has `read:packages` first.
+
 ## Run in Unreal Engine 5.8 (visualization)
 Needs Unreal Engine 5.8 (Epic Games Launcher) + Visual Studio 2022 17.14+/2026 with "Game development with C++".
 Full guide (install, build, editor, packaging, controls, troubleshooting): [`unreal/README.md`](unreal/README.md);
@@ -153,6 +165,7 @@ Every tracked directory, top to bottom.
 | `pyproject.toml` · `uv.lock` · `.python-version` | Python 3.11 project (`wildfire-rl`), extras `gis` and `rl`, CUDA 13.0 torch index, ruff settings · locked versions |
 | `.gitattributes` · `.gitignore` | line endings and binary files · ignored raw data, tile bank, checkpoints, `node_modules`, build output |
 | `.mcp.json` | project Playwright MCP server (pinned) for browser checks |
+| `compose.yaml` · `.dockerignore` | run the container images on one machine (`docker compose up`) · what never goes into an image build (D113) |
 
 ### `src/`: the Python simulator, environment and evaluation
 | Path | What |
@@ -236,12 +249,20 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 
 `VisibleSim/` (a reference project for the Unreal look) exists only on local machines and is ignored by git.
 
+### `docker/` and `deploy/k8s/`: containers (D113)
+| Path | What |
+|---|---|
+| `docker/sim.Dockerfile` · `viewer.Dockerfile` · `site.Dockerfile` | the three images (two-stage builds, non-root users), published as `ghcr.io/ajsaliba/wildfire-{sim,viewer,site}` |
+| `docker/viewer-nginx.conf` | nginx for the viewer image: static files, the site's security headers, `/healthz` |
+| `deploy/k8s/base/` | kustomize: namespace `wildfire` (Pod Security `restricted`), Deployments + Services `site` and `viewer`, Job `sim`; images from GHCR |
+| `deploy/k8s/overlays/local/` | the same with self-built `wildfire-*:local` images (kind, Docker Desktop, CI) |
+
 ### `docs/`: documentation
 | Path | What |
 |---|---|
 | `docs/README.md` | documentation map: which file answers which question |
 | `docs/USER_GUIDE.md` · `ARCHITECTURE.md` · `JOURNAL.md` · `REPORT_NOTES.md` | how to use it · all layers and interfaces · the project story · notes for the report and defence |
-| `docs/how-*-works.md` | one per module: fire, maps, units, env, eval, viewer, site, unreal, ci |
+| `docs/how-*-works.md` | one per module: fire, maps, units, env, eval, viewer, site, unreal, ci, containers |
 | `docs/unreal-setup-guide.md` | clean Windows PC → running Unreal simulator |
 | `docs/releases/` | **one notes file per version**, the version table and the release rules |
 | `docs/knowledge/` | `README.md` (module map) · `assumptions.md` (every assumed number) · `implementation-decisions.md` (D1–D65) |
@@ -252,9 +273,9 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 ### `.github/` and `.claude/`: automation
 | Path | What |
 |---|---|
-| `.github/workflows/` | `ci.yml` (lint, contract sync, C++ compile, pytest) · **`integration.yml`** (current simulator records an episode and `scripts/check_episode.py` checks it; the frozen v1 viewer builds and plays a committed episode headless; artifacts `episode-current-sim`, `viewer-build`) · **`site.yml`** (project website: type check, tests, build, smoke test, Cloudflare dry run; artifact `site-build`) · **`deploy-site.yml`** (site on Cloudflare Workers: a preview per PR, production on merge into `main`) · **`security.yml`** (pip-audit + npm audit) · **`workflow-lint.yml`** (actionlint) · `pr-checks.yml` (team rules) · **`pr-format.yml`** (PR title + description) · `weekly.yml` (benchmark + val baselines) · **`release-notes.yml`** (GitHub Releases from `docs/releases/`) · `label.yml` |
-| `.github/dependabot.yml` · `labeler.yml` · `pull_request_template.md` | action updates · PR labels by path · PR description (What / Why / How it was tested) |
-| `.claude/skills/` | `/session-ritual` `/env-dev` `/fire-physics` `/map-tiles` `/viewer-dev` `/experiment-run` `/contract-change` `/feature-branch` `/sanity-check` `/realism-audit` `/physics-acceptance` `/sim-release` `/site-dev` (`/parity-port` is legacy) |
+| `.github/workflows/` | `ci.yml` (lint, contract sync, C++ compile, pytest) · **`integration.yml`** (current simulator records an episode and `scripts/check_episode.py` checks it; the frozen v1 viewer builds and plays a committed episode headless; artifacts `episode-current-sim`, `viewer-build`) · **`site.yml`** (project website: type check, tests, build, smoke test, Cloudflare dry run; artifact `site-build`) · **`deploy-site.yml`** (site on Cloudflare Workers: a preview per PR, production on merge into `main`) · **`security.yml`** (pip-audit + npm audit) · **`containers.yml`** (build the three images → test them in a kind Kubernetes cluster → publish to GitHub Packages) · **`workflow-lint.yml`** (actionlint) · `pr-checks.yml` (team rules) · **`pr-format.yml`** (PR title + description) · `weekly.yml` (benchmark + val baselines) · **`release-notes.yml`** (GitHub Releases from `docs/releases/`) · `label.yml` |
+| `.github/dependabot.yml` · `labeler.yml` · `pull_request_template.md` | action + container base image updates · PR labels by path · PR description (What / Why / How it was tested) |
+| `.claude/skills/` | `/session-ritual` `/env-dev` `/fire-physics` `/map-tiles` `/viewer-dev` `/experiment-run` `/contract-change` `/feature-branch` `/sanity-check` `/realism-audit` `/physics-acceptance` `/sim-release` `/site-dev` `/containers` (`/parity-port` is legacy) |
 | `.claude/agents/` | `test-runner`, `physics-reviewer`, `contract-guardian`, `module-explainer` |
 | `.claude/hooks/` · `settings.json` | session context, guard (frozen sets, rasters, contract), ruff + contract check after edits |
 

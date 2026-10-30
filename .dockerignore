@@ -1,0 +1,39 @@
+# What `docker build .` may NOT send to the builder (D113). All three images build from the repo root because the
+# site image also needs web/ (it ships the viewer at /simulator/). Keep the context small: every file listed here is
+# never uploaded, never copied and can't invalidate a layer cache.
+
+# Git, editors, local tools
+.git
+.github
+.claude
+.vscode
+.idea
+.playwright-mcp
+**/.DS_Store
+**/Thumbs.db
+
+# Python leftovers
+**/__pycache__
+**/*.py[cod]
+.venv
+.pytest_cache
+.ruff_cache
+
+# Node: dependencies are installed inside the image with `npm ci`; build output is made there too
+**/node_modules
+web/dist
+web/test-results
+web/playwright-report
+site/build
+site/.wrangler
+
+# Not part of any image
+unreal
+VisibleSim
+docs
+experiments
+tests
+data/raw
+data/cache
+deploy
+compose.yaml

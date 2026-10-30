@@ -1,0 +1,20 @@
+# Same deployment, but with images built on this machine (tag "local") instead of the GHCR packages. Used by
+# .github/workflows/containers.yml (kind cluster) and for trying it on a laptop (kind or Docker Desktop Kubernetes):
+#
+#   docker build -f docker/site.Dockerfile   -t wildfire-site:local   .   (same for viewer, sim)
+#   kind load docker-image wildfire-site:local wildfire-viewer:local wildfire-sim:local   # kind only
+#   kubectl apply -k deploy/k8s/overlays/local
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - name: ghcr.io/ajsaliba/wildfire-site
+    newName: wildfire-site
+    newTag: local
+  - name: ghcr.io/ajsaliba/wildfire-viewer
+    newName: wildfire-viewer
+    newTag: local
+  - name: ghcr.io/ajsaliba/wildfire-sim
+    newName: wildfire-sim
+    newTag: local

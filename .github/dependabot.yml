@@ -12,3 +12,15 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: chore(ci)
+
+  # Base images of the container Dockerfiles (python, node, nginx-unprivileged, uv; D113): one grouped PR per month.
+  # The containers workflow builds and runs every bumped image in a kind cluster before anything is published.
+  - package-ecosystem: docker
+    directory: /docker
+    schedule:
+      interval: monthly
+    groups:
+      base-images:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore(docker)

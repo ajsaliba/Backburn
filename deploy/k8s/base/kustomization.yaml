@@ -1,0 +1,30 @@
+# Kubernetes deployment of the project (D113). Render with `kubectl kustomize deploy/k8s/base`, apply with
+# `kubectl apply -k deploy/k8s/base`. Guide: docs/how-containers-work.md.
+#
+#   site    Deployment + Service : the project website + viewer at /simulator/ (ghcr.io/ajsaliba/wildfire-site)
+#   viewer  Deployment + Service : the standalone web viewer               (ghcr.io/ajsaliba/wildfire-viewer)
+#   sim     Job                  : the Python simulator records + checks one episode (ghcr.io/ajsaliba/wildfire-sim)
+#
+# The images are the packages published by .github/workflows/containers.yml. `latest` = the last build of main;
+# pin a version or a commit by changing newTag below (e.g. "2.0.0-alpha.4" or "sha-1a2b3c4").
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: wildfire
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: wildfire-rl
+resources:
+  - namespace.yaml
+  - site.yaml
+  - viewer.yaml
+  - sim-job.yaml
+images:
+  - name: wildfire-site
+    newName: ghcr.io/ajsaliba/wildfire-site
+    newTag: latest
+  - name: wildfire-viewer
+    newName: ghcr.io/ajsaliba/wildfire-viewer
+    newTag: latest
+  - name: wildfire-sim
+    newName: ghcr.io/ajsaliba/wildfire-sim
+    newTag: latest

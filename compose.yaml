@@ -1,0 +1,33 @@
+# Run the containers on one machine with Docker Compose (D113). Guide: docs/how-containers-work.md.
+#
+#   docker compose up --build            # website on http://localhost:8080, viewer on http://localhost:8081
+#   docker compose run --rm --build sim  # the simulator records + checks one episode (default command)
+#   docker compose run --rm sim python scripts/make_sample_episode.py --policy do_nothing --seed 7 --tile bentael_01
+#
+# Episodes the simulator writes go to the named volume "episodes" (not into your checkout).
+# Without --build, Compose uses the published packages from ghcr.io instead of building.
+name: wildfire
+
+services:
+  site:
+    image: ghcr.io/ajsaliba/wildfire-site:latest
+    build: { context: ., dockerfile: docker/site.Dockerfile }
+    ports: ["8080:8080"]
+    read_only: true
+
+  viewer:
+    image: ghcr.io/ajsaliba/wildfire-viewer:latest
+    build: { context: ., dockerfile: docker/viewer.Dockerfile }
+    ports: ["8081:8080"]
+    read_only: true
+    tmpfs: [/tmp]
+
+  sim:
+    image: ghcr.io/ajsaliba/wildfire-sim:latest
+    build: { context: ., dockerfile: docker/sim.Dockerfile }
+    profiles: [sim] # not started by `docker compose up`; run it with `docker compose run`
+    volumes:
+      - episodes:/app/web/public/data/runs
+
+volumes:
+  episodes:

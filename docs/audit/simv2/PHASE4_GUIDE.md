@@ -1,6 +1,6 @@
 # Phase 4 guide: realistic units
 
-**Written:** 2026-10-25 · **Updated 2026-10-29 (team):** simulation owner **Charbel** (Python), viewer owner **Antonios** (`web/`) · **Freeze:** **Nov 6 (hard)**
+**Written:** 2026-10-25 · **Updated 2026-10-30 (team, D103–D106):** fleet fixed 3 helicopters · 4 engines (crew on foot) · 3 drones; interception a must; drones follow the fire front; escape = terminated + penalty; 4e–4h minimum, freeze Nov 1–2 (max Nov 6). **Updated 2026-10-29 (team):** simulation owner **Charbel** (Python), viewer owner **Antonios** (`web/`) · **Freeze:** **Nov 6 (hard)**
 **Read first:** `CLAUDE.md`, `PROJECT.md` §5 (env), §16 (decisions), `docs/audit/SIMV2_BRIEF.md`,
 `docs/audit/simv2/ACCEPTANCE.md`, `docs/how-units-work.md`, `configs/units.yaml`, `src/units/`.
 
@@ -46,11 +46,13 @@ After Phase 4, a firefighter should look at an episode and say "yes, that is how
 - [ ] Download size known before downloading (> 1 GB → ask).
 
 ### 3.2 Fleet and unit types
-- [ ] Max fleet: **3 helicopters · 4 engines · 3 hand crews · 3 drones** (team 2026-10-29, D99).
+- [x] Max fleet: **3 helicopters · 4 engines · 3 hand crews · 3 drones** (team 2026-10-29, D99) → 13 slots (D102, 4c).
+- **Fleet fixed 2026-10-30 (D103):** 3 helicopters · 4 engines · 3 drones. Each truck carries its crew, who walk out on
+  foot to cut lines; the truck stays on roads. Hand-crew slots stay in the contract, always masked as absent.
 - [ ] Ground units split into two types (4 engines + 3 hand crews):
   - **Engines (trucks):** drive only on roads/tracks; park at the nearest reachable point; pump water; hose lay from the truck.
   - **Hand crews:** arrive by road, then walk in; cut firelines / clear vegetation; no big water tank.
-- [ ] **Training:** fleet sampled per episode (masks hide absent slots).
+- [x] ~~**Training:** fleet sampled per episode~~ → built in 4c (off by default), not used: fixed fleet (D103).
 - [ ] **Hand-picked fleet:** a scenario field + a CLI option on every script that runs episodes (later used by the live demo).
 
 ### 3.3 Realistic travel and work (every number sourced or 🔴)
@@ -63,13 +65,13 @@ After Phase 4, a firefighter should look at an episode and say "yes, that is how
 
 ### 3.4 Orders, intercept and statuses
 - [ ] **Orders persist:** repeating an order continues the current job; a new order re-plans.
-- [ ] **Intercept:** units aim where the fire **will be** when they arrive (use the threat/arrival map),
+- [ ] **Intercept (MUST for helicopters + engines, D106):** units aim where the fire **will be** when they arrive (use the threat/arrival map),
       re-targeting every minute inside the ordered sector; events (path blocked, tank empty, cell burned) trigger a re-plan.
 - [ ] **Statuses:** correct REFUELING and CAUGHT; add WAITING; add others only if needed (document why).
 
 ### 3.5 Drones
-- [ ] Decide and document: **scouts with assignable areas** (one per area, two on one area, all together) **or off until Phase 4b**.
-      If on, they must not give the agent extra knowledge yet (full observability stays until 4b).
+- [x] Decided 2026-10-30 (D106): **visible scouts** that follow the fire front inside their assigned sector (prefer the
+      head), battery swaps; no interception; no change to what the agent observes.
 
 ### 3.6 Decision log + episode format v2 (needed for the web viewer)
 - [ ] Per unit, per decision: order, status, target cell, short reason code ("intercept", "refuel", "retreat: fire 2 cells").
@@ -123,7 +125,7 @@ behaviour, not just numbers.
 `implementation-decisions.md`, `how-units-work.md`, `how-env-works.md`, `ARCHITECTURE.md`, `USER_GUIDE.md`, `README.md`.
 
 ## 8. Out of scope for Phase 4
-Learning/PPO changes · reward numbers (Phase 5) · escape rule and weather mix (Phase 5) · sensors / partial observability (Phase 4b)
+Learning/PPO changes · reward numbers (Phase 5) · escape rule and weather mix (Phase 5: D104 escape = terminated + penalty + several border cells ≥ 10 min; D105 average spring/summer/fall day, medium difficulty, loophole tests) · sensors / partial observability (Phase 4b)
 · dozers and backburning (later, only if time) · viewer code (Antonios, reads episode format v2) · Unreal (frozen).
 
 ## 9. Still open on Antonios's side (course-critical, don't drop)

@@ -452,3 +452,13 @@
 - **Decisions:** proposed D102.
 - **Learned:** a variable number of random draws shifts every later draw: give optional parts their own streams.
 - **Next:** 4d movement (engines on roads, hand crews walking, helicopter dip choice).
+
+### 2026-10-30 · Delivery: team decisions, data in git, viewer guide
+- **What:** recorded D103–D107 (fixed fleet with crews on foot, escape ending, Phase 5 direction, interception a must and
+  drones as front-following scouts, data in git); committed all tiles and road caches; START_HERE.md + viewer guide.
+- **Why:** both teammates (and the viewer) need the same data and one entry point before the freeze.
+- **How:** `.gitignore` exceptions removed; guides checked line by line against `web/src`, `src/env/recorder.py`, `src/contract.py`.
+- **Evidence:** 53.4 MB data, largest file 0.67 MB (no LFS needed); full pytest green.
+- **Learned:** the guide had promised fields (`crew`, 9 statuses, `format_version`) that the recorder does not write yet; it now
+  says which arrive with 4e/4g.
+- **Next:** 4d movement (on OK).

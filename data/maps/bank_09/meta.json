@@ -1,0 +1,45 @@
+{
+  "name": "Lebanon tile bank bank_09",
+  "split": "train",
+  "center_latlon": [
+    34.3013,
+    35.7798
+  ],
+  "crs": "EPSG:32636",
+  "transform": [
+    30.0,
+    0.0,
+    750075.5094210888,
+    0.0,
+    -30.0,
+    3804823.4225144624
+  ],
+  "cell_m": 30.0,
+  "cells": 384,
+  "centre_cells": 256,
+  "sources": {
+    "dem": [
+      "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N34_00_E035_00_DEM/Copernicus_DSM_COG_10_N34_00_E035_00_DEM.tif"
+    ],
+    "worldcover": [
+      "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N33E033_Map.tif"
+    ]
+  },
+  "canopy_source": "fixed fraction per WorldCover class (fallback, \u00a75.2)",
+  "cedar_cells": 0,
+  "built": "2026-10-25",
+  "tile_id": "bank_09",
+  "fuel_keys": [
+    "FM1",
+    "FM2",
+    "FM4",
+    "FM6",
+    "FM8",
+    "FM9",
+    "FM10"
+  ],
+  "shape": [
+    384,
+    384
+  ]
+}

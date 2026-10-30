@@ -13,6 +13,7 @@ baseline on maps, fires and winds it never trained on.
 Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 
 ## Source of truth
+- **Read `START_HERE.md` (repo root) first:** where the project stands, what to read, where to continue.
 - `PROJECT.md` holds the full spec, plan and decisions. **Read only the section you need** (it is long):
   env/units/obs/action/reward/scenarios §5 · learning §6 · evaluation §7 · scope §8 · viewer §9 ·
   stack/API/episode file §10 · sync rules §11 · roles §12 · roadmap §13 · sanity tests §15 · decisions §16

@@ -57,7 +57,8 @@ result records `sim_version` + `config_hash`, so numbers from different versions
 | 3. Everything Python, **one command** | `uv sync --extra gis --extra rl --extra speed` | `uv run python -c "import rasterio, torch, numba"` |
 | 4. GPU for training | `uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available())"` | `2.14.1+cu130 True` |
 | 5. Web viewer | `npm --prefix web ci` | — |
-| 6. Tests | `uv run pytest` | all green (the 13 C++ parity tests are skipped: `WildfireCore` frozen at sim-v1, decision 2026-10-18) |
+| 6. Data | nothing to do: all 65 tiles (`data/maps/`) and their road caches (`data/roads/`) come with the repo (53 MB, D107); `git pull` updates them | `ls data/maps` shows 65 folders |
+| 7. Tests | `uv run pytest` | all green (the 13 C++ parity tests are skipped: `WildfireCore` frozen at sim-v1, decision 2026-10-18) |
 
 > [!WARNING]
 > Never run `uv sync --extra gis` and `uv sync --extra rl` separately: each `uv sync` removes the extras you didn't name.
@@ -202,6 +203,10 @@ Add a `docs/JOURNAL.md` entry → tick the tracker tasks → add a line to `docs
 | Unreal scene washed out / grey | `-WildfireExposure=-2`; see `unreal/README.md` §5 |
 | `ConnectionRefusedError` from Python | Unreal not in Bridge mode or another port; the HUD shows the port |
 | Browser test flaky "flying N,E,S,W" | known flake (~1 in 3) |
+
+## Data sources and attribution
+Copernicus DEM GLO-30 (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA) · ESA WorldCover 2021 v200 (© ESA WorldCover project, CC BY 4.0) · OpenStreetMap roads, places, coastline and water bodies (© OpenStreetMap contributors, ODbL 1.0, openstreetmap.org/copyright).
+The tiles in `data/maps/` are derived from Copernicus DEM + WorldCover; `data/roads/` and `data/geo/` come from OpenStreetMap and stay under the ODbL.
 
 ## 9. Glossary
 **Episode** one fire, ≤ 6 h = 72 decisions · **Sector** one of 8 × 8 = 64 squares of the window (480 m at W 128) · **Escape** the fire reached the window border: initial attack failed, the episode ends · **ROS** rate of spread (m/min) · **WET** recently

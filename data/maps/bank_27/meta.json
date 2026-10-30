@@ -1,0 +1,47 @@
+{
+  "name": "Lebanon tile bank bank_27",
+  "split": "train",
+  "center_latlon": [
+    33.9349,
+    36.0273
+  ],
+  "crs": "EPSG:32636",
+  "transform": [
+    30.0,
+    0.0,
+    774067.1056047336,
+    0.0,
+    -30.0,
+    3764827.0413514115
+  ],
+  "cell_m": 30.0,
+  "cells": 384,
+  "centre_cells": 256,
+  "sources": {
+    "dem": [
+      "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N33_00_E035_00_DEM/Copernicus_DSM_COG_10_N33_00_E035_00_DEM.tif",
+      "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N33_00_E036_00_DEM/Copernicus_DSM_COG_10_N33_00_E036_00_DEM.tif"
+    ],
+    "worldcover": [
+      "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N33E033_Map.tif",
+      "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N33E036_Map.tif"
+    ]
+  },
+  "canopy_source": "fixed fraction per WorldCover class (fallback, \u00a75.2)",
+  "cedar_cells": 0,
+  "built": "2026-10-25",
+  "tile_id": "bank_27",
+  "fuel_keys": [
+    "FM1",
+    "FM2",
+    "FM4",
+    "FM6",
+    "FM8",
+    "FM9",
+    "FM10"
+  ],
+  "shape": [
+    384,
+    384
+  ]
+}

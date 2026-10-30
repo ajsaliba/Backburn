@@ -280,3 +280,9 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
 - 2026-10-30 · Claude · Fix · With the fleet sampler on, the number of turnout draws moved the scenario's later draws
   (hour, alarm): sampled fleet and its turnouts now use their own seeded streams.
 - 2026-10-30 · Claude · Work · Bank road caches done: 59 bank tiles fetched, 0 failures → 65/65 tiles have OSM roads (10.9 MB gz, gitignored).
+- 2026-10-30 · Charbel + Antonios · Decision · D102 accepted; no unnamed water bodies; D103 fixed fleet 3 heli · 4 engines
+  (crew on foot) · 3 drones; D104 escape = terminated + penalty + sturdier rule; D105 Phase 5 weather/difficulty/loophole
+  tests; D106 interception a must, drones follow the fire front, 4e–4h minimum, freeze Nov 1–2 (max Nov 6); D107 data in git.
+- 2026-10-30 · Claude · Work · Delivery: 60 bank tiles + 59 road caches committed (all 65 tiles now in git, 53.4 MB, largest
+  file 0.67 MB); START_HERE.md (root) + VIEWER_V2_GUIDE.md checked against the code and committed; attributions in README +
+  USER_GUIDE; docs synced; 4d drafts committed as WIP; feat/simv2-phase4 pushed.

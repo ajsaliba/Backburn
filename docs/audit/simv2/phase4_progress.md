@@ -22,7 +22,7 @@ Branch `feat/simv2-phase4` · machine i7-13650HX + RTX 4050 laptop.
   caches passed the frame check (`scripts/fetch_tile_roads.py`, log `data/roads/fetch_progress.log`).
 - D101 marked accepted in `PROJECT.md` §16.
 
-## 1. Phase 4c: unit types, 13 slots, masks, fleet sampler, `--fleet` (D102, proposed)
+## 1. Phase 4c: unit types, 13 slots, masks, fleet sampler, `--fleet` (D102, accepted 2026-10-30)
 
 **What changed**
 - **Contract v2 amended** (CONTRACT_VERSION stays 2, as D100 planned; the frozen web viewer / C++ stay at v1, the sync
@@ -65,3 +65,12 @@ Branch `feat/simv2-phase4` · machine i7-13650HX + RTX 4050 laptop.
 **Not in 4c:** movement per type (4d: engines on roads, hand crews walking, helicopters' dip choice), the 9 statuses
 and orders persisting (4e), episode format v2 (4g). The D100 §3 numbers (engine tank 3,000 L, refill 3 min + 500 L/min,
 helicopter turnout 15–30 min) come with 4d, where the engines change.
+
+## 2. Delivery 2026-10-30 (no simulation code changed)
+- Team decisions recorded in `PROJECT.md` §16: D102 accepted, D103 fixed fleet 3 heli · 4 engines (crew on foot) · 3 drones
+  (hand-crew slots absent; `units.fleet` switches from 2 · 2 · 0 · 2 in 4d), D104 escape ending, D105 Phase 5 direction,
+  D106 interception a must + drones following the front + 4e–4h minimum, D107 data in git. Design doc updated (§1 note,
+  §4 `crew` field for engines, cut list).
+- Data in git: 60 bank tiles + 59 road caches added → all 65 tiles and 65 road caches tracked, 53.4 MB, largest file 0.67 MB.
+- `START_HERE.md` (repo root) and `VIEWER_V2_GUIDE.md` committed after checking every path and field against the code.
+- 4d drafts `src/units/engine.py`, `roaddrive.py` committed with a WIP header; nothing imports them.

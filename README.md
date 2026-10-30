@@ -11,6 +11,8 @@ dispatch rules and an optimization baseline on maps, fires and winds it never tr
 
 ![Viewer overview: nearest-flames baseline on Lebanon tile bank_28, T+2:30](docs/figures/screens/viewer-overview.jpg)
 
+> **New here? Read [`START_HERE.md`](START_HERE.md) first** (state of the project, reading order, where to continue).
+
 ## Current version (main, 2026-10-24)
 The repository holds four version lines, one for each simulator or viewer. Each has its own tags and release notes
 ([rules](docs/releases/README.md#rules)).
@@ -82,6 +84,9 @@ then `cd web && node scripts/docs-shots.mjs`.
 uv sync --extra gis --extra rl --extra speed   # everything: core + rasterio (tiles) + CUDA PyTorch, SB3, TensorBoard + Numba
 npm --prefix web ci              # viewer
 ```
+**Data comes with the repo** (since 2026-10-30, D107): all 65 tiles (`data/maps/`) and their OpenStreetMap road caches
+(`data/roads/`), 53 MB in total, so `git clone` / `git pull` is enough; nothing to download to run the simulator.
+Attribution: see [License and data](#license-and-data).
 Run **one** `uv sync` that lists every extra you need. Each `uv sync` makes the environment match exactly what you
 asked for, so running `uv sync --extra rl` on its own uninstalls rasterio, and the reverse is also true. `speed` (Numba) is
 optional: without it the same code runs in NumPy/SciPy with identical results, only slower (`WILDFIRE_NUMBA=0` forces that).
@@ -196,8 +201,8 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 ### `data/` and `experiments/`
 | Path | What |
 |---|---|
-| `data/maps/<tile>/` | built named tiles (`meta.json` + `static.npz`): `chouf_01`, `akkar_01` (train), `bentael_01` (val), `damour_test`, `horsh_ehden_test` (test). Raw rasters (`data/raw/`) and the bank tiles (`bank_*`) are rebuilt, not committed |
-| `data/roads/<tile>.json.gz` | OpenStreetMap roads, tracks and footpaths per tile (tile metres, frame-checked, D101): the simulator's road layer and the viewer's (D93). Held-out tiles + `bank_28` committed; bank caches local (`scripts/fetch_tile_roads.py`). © OpenStreetMap contributors, ODbL 1.0 |
+| `data/maps/<tile>/` | built named tiles (`meta.json` + `static.npz`): `chouf_01`, `akkar_01` (train), `bentael_01` (val), `damour_test`, `horsh_ehden_test` (test) **and the 60 bank tiles `bank_00`–`bank_59`** (committed since 2026-10-30, D107; rebuildable with `scripts/build_tile_bank.py --build`). 384² cells (D90; some bank tiles smaller, D91). Raw rasters (`data/raw/`) are not committed |
+| `data/roads/<tile>.json.gz` | OpenStreetMap roads, tracks and footpaths per tile (tile metres, frame-checked, D101): the simulator's road layer and the viewer's (D93). **All 65 committed** (2026-10-30, D107; refetch with `scripts/fetch_tile_roads.py`). © OpenStreetMap contributors, ODbL 1.0 |
 | `data/geo/coastline_lb.json` | OpenStreetMap coastline of Lebanon (lat/lon), for the sea dip site (D101). © OpenStreetMap contributors, ODbL 1.0 |
 | `experiments/<run_id>/` | one folder per run: `config.yaml`, `seed.txt`, `commit.txt`, `sim.txt`, results. Includes the sim-v1 validation baselines + sensitivity runs (2026-10-15), realism audit runs (2026-10-15) and the SIM-V2 Phase 1 before/after diagnostics (2026-10-18) |
 
@@ -257,5 +262,8 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 The code is released under the [MIT License](LICENSE). The map data comes from third parties and keeps its own
 licence:
 Copernicus DEM GLO-30 (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS
-by the European Union and ESA) · ESA WorldCover 2021 v200 (© ESA WorldCover project, CC BY 4.0).
+by the European Union and ESA) · ESA WorldCover 2021 v200 (© ESA WorldCover project, CC BY 4.0) · OpenStreetMap roads,
+helibase/dip-site/coastline and water-body data (© OpenStreetMap contributors, Open Database License ODbL 1.0,
+https://www.openstreetmap.org/copyright). The committed `data/maps/` tiles are derived from Copernicus DEM + WorldCover;
+`data/roads/` and `data/geo/` are derived from OpenStreetMap and stay under the ODbL.
 Fuel models come from Anderson (1982) and moisture scenarios from Scott & Burgan (2005).

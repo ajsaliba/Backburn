@@ -49,4 +49,6 @@ COPY --chown=10001:10001 web/public/data ./web/public/data
 USER 10001
 # Default: the integration workflow's check (a training tile, never test) — records one episode with the
 # nearest-flames baseline, then checks the file against the episode format (PROJECT.md §10.2).
-CMD ["sh", "-c", "python scripts/make_sample_episode.py --policy nearest --seed 3 --tile chouf_01 && python scripts/check_episode.py --run-id chouf_01_nearest_s3"]
+# check_episode.py without --run-id checks the last run in the index = the one just recorded. (Its id names the
+# window, e.g. chouf_01_r16c105k1_nearest_s3, not just the tile, so a hand-written id would not match.)
+CMD ["sh", "-c", "python scripts/make_sample_episode.py --policy nearest --seed 3 --tile chouf_01 && python scripts/check_episode.py"]

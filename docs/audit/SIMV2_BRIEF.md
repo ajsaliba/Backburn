@@ -4,7 +4,7 @@
 **Base:** `main` @ `806e4b3` (sim-v1, contract v1) · **Work on:** feature branches + PRs into `main` (CI must be green)
 **Goal:** one realistic, tested environment (**sim-v2, contract v2**) that the agent can learn on, shown in **one** Unreal project.
 **Scope rule:** environment, unit scripts, physics, data, Unreal integration. **No learning algorithms** in this brief.
-**Revised 2026-10-24 (team):** window **192**, freeze **Oct 31 – Nov 1**; Phases 3 and 4b only if time. **Revised 2026-10-22 (team, after Phase 2):** sim-v2 freeze Oct 29 (was Oct 27–28). New step **"Numba + window pick"**
+**Revised 2026-10-30 (team, `PROJECT.md` §16 D103–D107):** fleet **fixed** 3 helicopters · 4 engines (crew on foot) · 3 drones (S4 sampling dropped; 13 slots, hand-crew slots absent); drones = visible scouts following the fire front, **observation unchanged** (S11 sensor model not in sim-v2); escape = terminated + a penalty scaled to an escaped fire's typical loss + sturdier rule; Phase 5 weather = average spring/summer/fall day, medium difficulty, loophole tests; interception a must; freeze target **Nov 1–2 (max Nov 6)**; tiles + roads committed to git. **Revised 2026-10-24 (team):** window **192**, freeze **Oct 31 – Nov 1**; Phases 3 and 4b only if time. **Revised 2026-10-22 (team, after Phase 2):** sim-v2 freeze Oct 29 (was Oct 27–28). New step **"Numba + window pick"**
 before Phase 4. Phase 4 unit behaviour in Python `src/units` (D59), **one owner**. Phase 5 adds a sturdier escape rule, a
 labelled scenario mix and the C_escape calibration. Every phase is checked against `docs/audit/simv2/ACCEPTANCE.md`
 (`scripts/acceptance.py`). Order: 2 ✅ → Numba + window pick ✅ → 4 → 5 → (3, 4b if time) → 6 freeze Oct 31 – Nov 1 → 7.
@@ -22,7 +22,7 @@ labelled scenario mix and the C_escape calibration. Every phase is checked again
 ## Decisions (✅ = team-approved 2026-10-18; change only with Charbel's OK)
 | # | Decision |
 |---|---|
-| ✅ S1 | **Unreal is the main viewer, for demo and visualization only** (revised 2026-10-18). Python does all physics, training, testing and evaluation. Unreal replays Python episode files (format v2); for the live demo, Python runs the env + model and streams frames to Unreal over the existing TCP bridge (Phase 7). `WildfireCore` is frozen at sim-v1 (no more ports); the standalone `unreal/Wildfire` **physics is retired**, its view code (sun, vegetation, units, camera, HUD) is reused for the viewer. Nothing is trained or evaluated in C++. |
+| ✅ S1 | **Revised 2026-10-29 (team, D98): the web viewer (`web/`, TypeScript + three.js) is the demo viewer; Unreal is frozen.** The viewer replays Python episode files (format v2, `docs/audit/simv2/phase4_design.md` §f) and draws only Python's recorded paths. *Superseded text (2026-10-18):* **Unreal is the main viewer, for demo and visualization only**. Python does all physics, training, testing and evaluation. Unreal replays Python episode files (format v2); for the live demo, Python runs the env + model and streams frames to Unreal over the existing TCP bridge (Phase 7). `WildfireCore` is frozen at sim-v1 (no more ports); the standalone `unreal/Wildfire` **physics is retired**, its view code (sun, vegetation, units, camera, HUD) is reused for the viewer. Nothing is trained or evaluated in C++. |
 | ✅ S2 | **Wider fires:** 16-neighbour spread (add the 8 "knight" directions at 26.6°/63.4°, distance √5·30 m). |
 | ✅ S3 | **Bigger area:** choose the window by measurement (Phase 2). Default candidate: 192 × 192 cells (5.76 km) at 30 m physics; the agent observes a pooled 96 × 96 grid (60 m pixels, burning = max-pooled); 8 × 8 sectors of 720 m. |
 | ✅ S4 | **Fleet slots:** max 3 helicopters · 5 crews · 2 drones. **Training:** fleet sampled per episode (1–3 heli, 2–5 crews, 0–2 drones). **Manual:** the fleet can be fixed by hand everywhere: scenario spec field `fleet`, CLI `--fleet heli=2,crew=4,drone=2` on every script that runs episodes, and a fleet picker in Unreal. |
@@ -192,7 +192,13 @@ run 4 still FAIL on train vs val (67 / 40 %): the validation tile mix, not the s
 4. `scripts/acceptance.py` at the picked window: **every row PASS** (or a team-accepted exception logged in §16).
 5. Write `docs/log/RELEASE-sim-v2.md`.
 
-## Phase 7: One Unreal project for demo and visualization (with Antonios)
+## Phase 7: The web viewer for demo and visualization (Antonios)
+**Revised 2026-10-29 (team, D98):** the demo viewer is the web viewer (`web/`), not Unreal; both Unreal projects are frozen.
+The viewer reads episode format v2 (`docs/audit/simv2/phase4_design.md` §f), supports window 192 and the escape ending, and draws
+only the paths Python recorded (no viewer-side routing). Live mode, if time: Python streams the same frames (e.g. WebSocket). The
+Unreal plan below is kept as history only.
+
+*Superseded plan (2026-10-18):*
 Decision 2026-10-18: **Unreal replays Python episode files (format v2); for the live demo, Python runs the env + model and streams frames
 to Unreal over the existing TCP bridge.** No physics runs in Unreal for sim-v2.
 - Base: the `unreal/WildfireSim` project. Bring over the standalone project's view pieces (sun position, 12 km hills, instanced vegetation,

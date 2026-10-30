@@ -4,12 +4,12 @@ Every simulator in this repo has its own version line. Each version has an annot
 in this folder (`<tag>.md`), and a GitHub Release made from that file
 by [`.github/workflows/release-notes.yml`](../../.github/workflows/release-notes.yml).
 
-## Current versions (2026-10-27)
+## Current versions (2026-10-30)
 | Track | What | Current version | Status |
 |---|---|---|---|
-| **Python simulator** | `src/`, `configs/`: fire physics, maps, units, Gymnasium env, baselines, evaluation | [`python-sim-v2.0.0-alpha.2`](python-sim-v2.0.0-alpha.2.md) (tag created locally on `146bb02` 2026-10-25, not pushed) | The only simulator used for results (D59). sim-v2 not frozen yet |
-| **Web viewer** | `web/`: 2.5D React Three Fiber replay viewer (also served by the website at `/simulator/`) | [`web-viewer-v1.1.0`](web-viewer-v1.1.0.md) ⭐ "Latest" on GitHub since 2026-10-27 | active |
-| **Unreal port** | `unreal/WildfireSim/`, `unreal/core_build/`, `src/ue_bridge/`: sim-v1 C++ core + UE 5.8 view | [`unreal-wildfiresim-v1.1.1`](unreal-wildfiresim-v1.1.1.md) | physics frozen at sim-v1, visualization only |
+| **Python simulator** | `src/`, `configs/`: fire physics, maps, units, Gymnasium env, baselines, evaluation | [`python-sim-v2.0.0-alpha.3`](python-sim-v2.0.0-alpha.3.md) ⭐ "Latest" on GitHub (tag on the release PR merge, 2026-10-30) | The only simulator used for results (D59). sim-v2 not frozen yet (freeze Nov 1–2, max Nov 6) |
+| **Web viewer** | `web/`: 2.5D React Three Fiber replay viewer (also served by the website at `/simulator/`) | [`web-viewer-v1.1.0`](web-viewer-v1.1.0.md) ("Latest" on GitHub 2026-10-27 to 2026-10-30) | active |
+| **Unreal port** | `unreal/WildfireSim/`, `unreal/core_build/`, `src/ue_bridge/`: sim-v1 C++ core + UE 5.8 view | [`unreal-wildfiresim-v1.1.1`](unreal-wildfiresim-v1.1.1.md) | frozen (D59 physics; D98 2026-10-29: the web viewer is the demo viewer) |
 | **Standalone Unreal** | `unreal/Wildfire/`: fresh C++ build of the spec | [`unreal-wildfire-v1.0.0`](unreal-wildfire-v1.0.0.md) | final; its physics is retired (D59) |
 
 ## All versions
@@ -21,8 +21,9 @@ by [`.github/workflows/release-notes.yml`](../../.github/workflows/release-notes
 | 2026-10-16 | [v1.1.0](python-sim-v1.1.0.md) sensitivity runs, realism diagnostics | [v1.0.0](web-viewer-v1.0.0.md) true size, continuous fire | [v1.0.0](unreal-wildfiresim-v1.0.0.md) C++ port + UE project | |
 | 2026-10-17 | | [v1.0.1](web-viewer-v1.0.1.md) build tools | [v1.1.0](unreal-wildfiresim-v1.1.0.md) first build, objects as data | [v1.0.0](unreal-wildfire-v1.0.0.md) fresh build, 16 tests |
 | 2026-10-18 | [v2.0.0-alpha.1](python-sim-v2.0.0-alpha.1.md) 16 directions, wind walk | | [v1.1.1](unreal-wildfiresim-v1.1.1.md) frozen (D59) | |
-| 2026-10-22 | [v2.0.0-alpha.2](python-sim-v2.0.0-alpha.2.md) contract v2, escape, smoulder rule (tag pending) | | | |
+| 2026-10-22 | [v2.0.0-alpha.2](python-sim-v2.0.0-alpha.2.md) contract v2, escape, smoulder rule (tag pushed 2026-10-29) | | | |
 | 2026-10-27 | | [v1.1.0](web-viewer-v1.1.0.md) roads, detailed world, realistic water, on the website | | |
+| 2026-10-30 | [v2.0.0-alpha.3](python-sim-v2.0.0-alpha.3.md) real geography, four unit types, 13 slots | | | |
 
 ## Rules
 - **Tag names:** `python-sim-vX.Y.Z`, `web-viewer-vX.Y.Z`, `unreal-wildfiresim-vX.Y.Z`, `unreal-wildfire-vX.Y.Z`

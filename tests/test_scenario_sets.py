@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 import yaml
 
+from src.baselines.simple import do_nothing
 from src.config import ROOT, load_config
 from src.env.scenario import MAPS_DIR, tile_split
 from src.env.wildfire_env import WildfireEnv
@@ -77,10 +78,12 @@ def test_a_test_scenario_replays_exactly_and_train_envs_refuse_it():
     t2 = spec["ignitions"][1][2]
     assert env.fire.state[r1, c1] == 1 and env.fire.state[r2, c2] == 0  # second fire not yet started
     for _ in range(math.ceil(t2 / 5)):
-        env.step(np.array([0, 2, 0, 2, 0, 3, 0, 3, 0, 2, 0, 2]))  # stand down
+        env.step(do_nothing(None, env.action_masks(), env.fleet, None))  # stand down (13 slots, D102)
     assert env.fire.state[r2, c2] in (1, 2)  # it started at its minute
     with pytest.raises(ValueError):
-        WildfireEnv(split="train", map_source="tiles", config_overrides=V1_WINDOW).reset(seed=0, options={"spec": spec})
+        WildfireEnv(split="train", map_source="tiles", config_overrides=V1_WINDOW).reset(
+            seed=0, options={"spec": spec}
+        )
 
 
 @pytest.mark.parametrize("which", ["test", "val"])

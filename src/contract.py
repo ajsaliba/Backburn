@@ -4,8 +4,9 @@ v1 FROZEN on 2026-10-13; v2 (SIM-V2 Phase 2, 2026-10-22) decouples the physics w
 the fire and the units run on a W × W window of 30 m cells (W = `scenario.window.cells` in configs, a multiple of
 16, chosen by measurement: 128 or 192), the agent sees that window pooled 2 × 2 (W/2 × W/2: 64 or 96), and commands
 go to 8 × 8 sectors of the window (W / 8 cells each). v2 also defines ESCAPE (initial attack failed): a burning
-cell on the window border ends the episode (terminated) with the escape penalty. Phase 4 adds its fleet/status
-changes to v2 before the sim-v2 freeze.
+cell on the window border ends the episode (terminated) with the escape penalty. Phase 4 (D100, accepted
+2026-10-29) amends v2 before the sim-v2 freeze: four unit types and 13 fixed slots (fleet max 3 · 4 · 3 · 3, D99);
+absent slots are masked to one no-op action.
 `web/src/contract.ts` (frozen web viewer) and the C++ `WfContract.h` (frozen sim-v1 core) stay at v1.
 Changing anything here = PROJECT.md §16 row + CONTRACT_VERSION + 1 (see the `/contract-change` skill).
 Tunable *numbers* (speeds, ROS parameters, the window size...) are NOT here; they live in `configs/*.yaml`.
@@ -111,11 +112,14 @@ MOISTURE_SCENARIOS = ["very_dry", "dry", "moderate"]  # one-hot order in the vec
 # ---------------------------------------------------------------- units & actions (§5.4, §5.6)
 class UnitType(IntEnum):
     HELI = 0
-    CREW = 1
-    DRONE = 2
+    ENGINE = 1  # fire engine: truck + tank + crew, roads only (v1 "crew")
+    HANDCREW = 2  # hand crew on foot, cuts firelines (v2, D100)
+    DRONE = 3
+    CREW = 1  # v1 name of ENGINE (an alias: UnitType.CREW is UnitType.ENGINE)
 
 
-UNIT_TYPE_NAMES = ["heli", "crew", "drone"]  # names used in the episode file
+UNIT_TYPE_NAMES = ["heli", "engine", "handcrew", "drone"]  # names used in the episode file (v2)
+UNIT_TYPE_NAMES_V1 = ["heli", "crew", "drone"]  # the frozen v1 viewer / C++ core
 
 
 class HeliMode(IntEnum):
@@ -131,6 +135,15 @@ class CrewMode(IntEnum):
     RETREAT = 3
 
 
+EngineMode = CrewMode  # v2 name; LINE = hose lay (wet line from the road), same order as v1
+
+
+class HandCrewMode(IntEnum):
+    LINE = 0  # cut a fireline along the sector edge that faces the fire
+    RETREAT = 1  # walk back to the transport and wait at staging
+    HOLD = 2  # stay where it is
+
+
 class DroneMode(IntEnum):
     SCAN = 0
     HOLD = 1
@@ -139,8 +152,16 @@ class DroneMode(IntEnum):
 
 MODES: dict[UnitType, type[IntEnum]] = {
     UnitType.HELI: HeliMode,
-    UnitType.CREW: CrewMode,
+    UnitType.ENGINE: EngineMode,
+    UnitType.HANDCREW: HandCrewMode,
     UnitType.DRONE: DroneMode,
+}
+# The mode an absent slot is masked to (and the stand-down mode of a present unit before its first order).
+NO_OP_MODE: dict[UnitType, int] = {
+    UnitType.HELI: HeliMode.HOLD,
+    UnitType.ENGINE: EngineMode.RETREAT,
+    UnitType.HANDCREW: HandCrewMode.RETREAT,
+    UnitType.DRONE: DroneMode.RETURN,
 }
 
 
@@ -159,6 +180,29 @@ UNIT_STATUS_NAMES = [s.name.lower() for s in UnitStatus]
 # v1 fleet: 2 helicopters, 2 crews, 2 drones (fixed slot order).
 V1_FLEET = [UnitType.HELI, UnitType.HELI, UnitType.CREW, UnitType.CREW, UnitType.DRONE, UnitType.DRONE]
 
+# v2 slot layout (D99 fleet max, D100): 13 fixed slots, grouped by type. An episode's fleet fills the first
+# n slots of each group; the other slots are absent (masked to sector 0 + NO_OP_MODE, vec block all zeros).
+FLEET_SLOTS: dict[UnitType, int] = {
+    UnitType.HELI: 3,
+    UnitType.ENGINE: 4,
+    UnitType.HANDCREW: 3,
+    UnitType.DRONE: 3,
+}
+FLEET_LAYOUT: list[UnitType] = [t for t, n in FLEET_SLOTS.items() for _ in range(n)]
+N_SLOTS = len(FLEET_LAYOUT)  # 13
+
+
+def fleet_slots(fleet: dict[UnitType, int]) -> list[int]:
+    """Slots (indices into FLEET_LAYOUT) used by a fleet {type: count}, in slot order."""
+    slots, start = [], 0
+    for unit_type, n_max in FLEET_SLOTS.items():
+        n = int(fleet.get(unit_type, 0))
+        if not 0 <= n <= n_max:
+            raise ValueError(f"{UNIT_TYPE_NAMES[unit_type]}: {n} units, the fleet allows 0-{n_max}")
+        slots += range(start, start + n)
+        start += n_max
+    return slots
+
 
 def action_nvec(fleet: list[UnitType]) -> list[int]:
     """MultiDiscrete sizes: for every slot, (sector 0-63, mode)."""
@@ -169,6 +213,7 @@ def action_nvec(fleet: list[UnitType]) -> list[int]:
 
 
 ACTION_NVEC_V1 = action_nvec(V1_FLEET)  # [64,3, 64,3, 64,4, 64,4, 64,3, 64,3]
+ACTION_NVEC = action_nvec(FLEET_LAYOUT)  # v2: [64,3]×3 + [64,4]×4 + [64,3]×3 + [64,3]×3 = 26 dims, 875 logits
 
 # ---------------------------------------------------------------- reward (§5.6)
 # Terms are contract; their weights below are the v1 defaults (configs/reward.yaml may

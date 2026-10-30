@@ -409,3 +409,56 @@
 - **Learned:** "same place, bigger frame" is not automatic: the reprojection depends on the frame. A FAIL can be in
   the yardstick: the validation set is two-thirds one easy region.
 - **Next:** team: D90/D91, how to measure train vs val, val tiles, tag push; then Phase 4 (needs OK).
+
+### 2026-10-27 · Antonios: the web viewer gets real roads, a detailed world and realistic water
+- **What:** OpenStreetMap roads drawn in the viewer, the land around the window drawn like the window, water tanks at the
+  roadside, wave/particle water, the viewer served by the project website (D93–D97, proposed); `web-viewer-v1.1.0`.
+- **Why:** the demo should look like Lebanon, and the website should show the simulator.
+- **Evidence:** release notes `docs/releases/web-viewer-v1.1.0.md` (47–84 FPS on an RTX 3050 laptop, High).
+- **Learned (found 2026-10-29):** everything is visual; the viewer still plays only sim-v1 episodes, and it re-routes
+  trucks on roads the simulator does not have — the picture can disagree with the simulation.
+
+### 2026-10-29 · Verification, team decisions, Phase 4 design
+- **What:** verified main after Antonios' merges; team decisions; started `feat/simv2-phase4` with housekeeping and a
+  2-page design for realistic units.
+- **Why:** freeze is close and Phase 4 had not started; the viewer could not play the current simulator.
+- **Evidence:** pytest 274/13/3; acceptance unchanged from run 4; browser: "uses contract v2, the viewer expects v1";
+  unit audit (no teleporting, refuel shows REFILLING, crews walk through impassable cells, synthetic dips up to 11.4 km).
+- **Decisions:** ✅ team: web viewer = demo viewer, Unreal frozen (D98); fleet 3·4·3·3 (D99); freeze Nov 6; PR-only
+  merges; alpha.2 pushed. Proposed: Phase 4 design (D100).
+- **Learned:** a cache keyed only by name silently survives a change of frame (roads stayed in the 256² frame).
+- **Next:** team review of `phase4_design.md`, then 4b (geography in the sim).
+
+### 2026-10-30 · Phase 4b: real roads, bases and dip sites in the simulator
+- **What:** OSM road layer in the sim (with a frame check on the caches), a road graph, the nearest real Air Force
+  base, real dip sites (sea, Qaraoun, Chabrouh, window water), water points on the road.
+- **Why:** random bases and dips are not defensible; the road caches were in the wrong frame (1.92 km) and too small.
+- **How:** `roads.fit_roads_to_tile`, `places.py`, `roadgraph.py`; switch `real_geography.enabled`.
+- **Evidence:** 18 new tests, 292 passed; per-tile table (`phase4b.md`): Bentael → Hamat 17 km / sea 4 km, Chouf →
+  Beirut 20 km / Qaraoun 12 km; 18 bank tiles > 30 km from any dip. Baselines on val: nearest-flames paired value
+  saved 529 → 125; acceptance row 77 → 62 % (FAIL).
+- **Decisions:** proposed D101; team: the 70 % row, extra dip sites, bank road downloads.
+- **Learned:** realism costs the scripted response a lot: water and bases are far in much of Lebanon.
+- **Next:** team review; then 4c (unit types, 13 slots).
+
+### 2026-10-30 · Phase 4c: four unit types in 13 fixed slots
+- **What:** helicopter · engine · hand crew · drone in 13 slots (3 · 4 · 3 · 3); an episode's fleet fills some of them;
+  absent slots masked to one no-op action; fleet sampler for training, `--fleet` for hand-picked runs. Plus 9 extra
+  sourced dip sites.
+- **Why:** D99 fleet; one policy must work for every fleet size, so the action shape is fixed.
+- **How:** `contract.FLEET_SLOTS`, `src/env/fleet.py`, `env.slot_units`, `src/units/handcrew.py`.
+- **Evidence:** `tests/test_fleet.py` checks all 320 fleets; garbage actions in absent slots change nothing; 300 passed.
+  Dip sites: all 18 far tiles closer, 11 now within 30 km.
+- **Decisions:** proposed D102.
+- **Learned:** a variable number of random draws shifts every later draw: give optional parts their own streams.
+- **Next:** 4d movement (engines on roads, hand crews walking, helicopter dip choice).
+
+### 2026-10-30 · Delivery: team decisions, data in git, viewer guide
+- **What:** recorded D103–D107 (fixed fleet with crews on foot, escape ending, Phase 5 direction, interception a must and
+  drones as front-following scouts, data in git); committed all tiles and road caches; START_HERE.md + viewer guide.
+- **Why:** both teammates (and the viewer) need the same data and one entry point before the freeze.
+- **How:** `.gitignore` exceptions removed; guides checked line by line against `web/src`, `src/env/recorder.py`, `src/contract.py`.
+- **Evidence:** 53.4 MB data, largest file 0.67 MB (no LFS needed); full pytest green.
+- **Learned:** the guide had promised fields (`crew`, 9 statuses, `format_version`) that the recorder does not write yet; it now
+  says which arrive with 4e/4g.
+- **Next:** 4d movement (on OK).

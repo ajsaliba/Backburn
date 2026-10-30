@@ -1,6 +1,10 @@
 # Unit scripts parameters (PROJECT.md §5.4, §5.8). 🟡 sourced/approximate · 🔴 assumption.
 
-fleet: [heli, heli, crew, crew, drone, drone]   # v1 fixed slot order (contract V1_FLEET)
+# v2 fleet (D99, D100): the contract has 13 fixed slots, heli 3 · engine 4 · handcrew 3 · drone 3 (src/contract.py
+# FLEET_SLOTS). The units present by default; an episode may have others (src/env/fleet.py: --fleet, a set's
+# `fleet`, scenario.fleet_sampler). "crew" = engine (v1 name).
+fleet: {heli: 2, engine: 2, handcrew: 0, drone: 2}   # = the v1 fleet 2 · 2 · 2, no hand crews
+fleet_override: null            # set by --fleet "h,e,c,d": every episode gets this fleet (also over a set's own)
 
 helicopter:
   bucket_L: 700                 # Huey II / AB 212 Bambi bucket (news/interviews)     🟡
@@ -15,11 +19,18 @@ helicopter:
   fuel_reserve_min: 10          # return to base when fuel left < time-to-base + reserve 🔴
   night_hours: [18, 6]          # grounded 18:00–06:00 (§5.8, simplified)             🟡
   # Bases, no patrol (team decision 2026-10-14): the helicopters wait at an off-map helibase.
-  base_distance_km: [8.0, 25.0] # helibase distance from the window centre, uniform, random bearing 🔴
+  base_distance_km: [8.0, 25.0] # synthetic maps only: helibase distance, uniform, random bearing 🔴
+  # Real tiles (Phase 4b, D101): the nearest of these Lebanese Air Force bases, off-map at its true bearing and
+  # distance. Squadron assignments differ between sources, so all four count as helicopter bases 🟡.
+  bases:
+    - {name: Beirut Air Base, lat: 33.8211, lon: 35.4883}        # en.wikipedia.org/wiki/Beirut_Air_Base 🟡
+    - {name: Rayak Air Base, lat: 33.8522, lon: 35.9903}         # en.wikipedia.org/wiki/Rayak_Air_Base 🟡
+    - {name: Hamat Air Base, lat: 34.2833, lon: 35.7000}         # en.wikipedia.org/wiki/Wujah_Al_Hajar_Air_Base 🟡
+    - {name: Kleyate Air Base, lat: 34.5894, lon: 36.0114}       # en.wikipedia.org/wiki/Rene_Mouawad_Air_Base 🟡
   turnout_min: [5, 10]          # crew to the aircraft + start-up after the alarm      🔴
   delivery_efficiency: 0.5      # share of a drop that reaches the fuel (drift, canopy interception) 🔴
 
-crew:
+crew:   # = the ENGINE (v1 name kept as the config key)
   # One "crew" = one engine + ~15–20 people (Civil Defense + volunteers), team decision 2026-10-14 🔴
   # (line rates below assume that size; sensitivity run later at ÷4 for a small engine crew).
   tank_L: 1500                  # light wildland engine (check Civil Defense trucks)  🔴
@@ -61,6 +72,41 @@ crew:
       wetland: 0.0
   staging_distance_cells: 50    # staging/ICP (retreat point, drone home) distance upwind of the ignition 🔴
   offmap_water_point_km: 3.0    # used only if the window has no water point          🔴
+
+# OSM road network in the simulator (Phase 4b, D101; src/mapprep/roads.py, src/units/roadgraph.py). Engines drive
+# only on drivable classes (major, minor, track) from 4d; footpaths are walk-only.
+roads:
+  speed_kmh: {major: 40.0, minor: 25.0, track: 15.0}  # engine speed by road class, no slope factor (engineered grades) 🔴
+  water_point_road_m: 30.0      # a crew water point moves to the nearest drivable road cell within this (D95 rule) 🔴
+
+handcrew:
+  # One hand crew = ~20 people on foot with hand tools (D100). Rides its own transport on the roads to the
+  # road cell nearest the work, then walks over passable cells only and cuts the line. No water.
+  turnout_min: [10, 20]         # minutes from the alarm until the transport leaves     🔴
+  drive_speed_kmh: 15.0         # transport off the road graph (synthetic maps, off-map legs) 🔴
+  walk_speed_kmh: 3.0           # on foot (flat); × Tobler slope factor × land-cover walk factor 🔴
+  safety_radius_cells: 2        # same safety rule as the engine crews (§5.4)
+  retreat_clearance_cells: 5    # 🔴
+  escape_directions: 16
+  # Hand-line production (m of line per minute) by fuel category for the whole crew (the v1 crew rates). 🟡/🔴
+  line_rate_m_per_min:
+    grass: 4.0
+    shrub: 1.5
+    forest: 2.0
+    village: 1.0
+  walking:                      # on-foot routing over the window (src/units/pathing.py with these rules)
+    max_grade: 1.0              # steeper than 100 % (45°) on a 30 m step: not walkable  🔴
+    village_core_neighbours: 9  # 9 = never: people walk through village lanes
+    speed_factor:               # × walk speed by land cover; 0 = impassable              🔴
+      tree: 0.6
+      shrub: 0.4                # dense maquis
+      grass: 1.0
+      crop: 0.9
+      built: 1.0
+      bare: 0.8
+      snow: 0.4
+      water: 0.0
+      wetland: 0.0
 
 drone:
   speed_mps: 10.0               # 🔴

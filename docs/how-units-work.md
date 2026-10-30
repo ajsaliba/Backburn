@@ -6,7 +6,8 @@ into realistic behaviour with real travel, fill, refuel and work times. Units ne
 Every physics minute the env calls `unit.tick(ctx)`. A tick has a **1-minute time budget**; each phase
 (flying, filling, dropping, cutting, spraying, swapping) spends part of it, so a refill cycle takes exactly
 `2·d/v + fill + drop` minutes (tested). Positions are metres from the window's top-left corner; the
-helibase and far dip sites are off-map points.
+helibase and far dip sites are off-map points: on real tiles the nearest real Air Force base and the real dip
+sites (sea, Qaraoun, Chabrouh, window water ≥ 3 × 3 cells; Phase 4b, D101, `src/mapprep/places.py`).
 
 ## Helicopter (`helicopter.py`) — 700 L bucket, 2 km/min, ~2 h endurance
 ```
@@ -59,6 +60,18 @@ episode starts. Worked example: to reach a point 1.2 km east across a long lake,
 of the lake (≈1.9 km) — at 15 km/h on grass that is ~7.5 min instead of ~5 min straight through the water.
 Numbers: `configs/units.yaml → crew.routing` (all 🔴). Cost: the env runs at ~64 instead of ~89 decisions/s.
 Tests: `tests/test_pathing.py`.
+
+## Hand crew (`handcrew.py`, Phase 4c, D102) — ~20 people on foot, hand tools, no water
+| Mode | Behaviour |
+|---|---|
+| LINE | Same line rule as the engine crew's v1 LINE: cut a firebreak along the sector edge that faces the fire, at the fuel's line rate (`handcrew.line_rate_m_per_min`) |
+| RETREAT | Walk back to the staging point (default before the first order) |
+| HOLD | Stay where it is |
+
+Same safety rule as the engine crews (fire within 2 cells → away until ≥ 5 cells). 4c: walks straight at 3 km/h ×
+Tobler; 4d adds the ride on the road network and walking over passable cells only. Turnout 10–20 min (🔴).
+In v2 the engine crew is the type `engine` (`UnitType.CREW` is kept as an alias); engines and hand crews are both
+drawn in observation channel 11.
 
 ## Drone (`drone.py`) — 10 m/s, 7×7-cell camera footprint, 30 min battery
 SCAN flies serpentine lanes 7 cells apart over the sector and loops; HOLD hovers over the sector centre;

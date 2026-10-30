@@ -246,3 +246,43 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
   asked; Charbel approved downloading the 6 whole source files once (233 MB); local builds identical to HTTP builds.
 - 2026-10-25 · Claude · Learned · A plain 384² build changes the old centre (GDAL row interpolation); the train/val
   escape gap is the validation tile mix (Bentael 28 %, Chouf/Akkar 65 %, training 67 %), not the start positions.
+- 2026-10-27 · Antonios · Work · `feat/viewer-roads` merged into main (`3389bbd`, local merge, no PR): OSM roads in the
+  web viewer (D93, `src/mapprep/roads.py`, `data/roads/`), detailed world around the window (D94), roadside water points
+  (D95), realistic water (D96), viewer on the website at `/simulator/` (D97); tag `web-viewer-v1.1.0`. All visual; viewer
+  still contract v1. Also merged `feat/simv2-tiles384` (`235741e`, renumbered his undici decision to D92).
+- 2026-10-29 · Claude · Work · Verification of main (no code): pytest 274/13/3, acceptance = run 4, 1 env 55.6 dec/s;
+  viewer refuses current v2 / W 192 episodes (browser check); unit audit on 3 val fires (no teleporting; walking/escape
+  cross impassable cells; refuel shows REFILLING; Chouf dips at a synthetic point 11.4 km away).
+- 2026-10-29 · Claude · Fix · Road caches `data/roads/*.json` are in the old 256² frame (origin 1,920 m E / S of the 384²
+  tile corner); `fetch_tile_roads` never checks the frame → new recordings would misplace roads. Fix planned in 4b.
+- 2026-10-29 · Charbel · Decision · Demo viewer = web viewer, Unreal frozen (D98); fleet max 3·4·3·3 (D99); Phase 4 sim
+  is ours, viewer Antonios; freeze Nov 6; merges only through PRs; tag alpha.2 pushed.
+- 2026-10-29 · Claude · Work · `feat/simv2-phase4`: PHASE4_GUIDE + MAPS_SPEED_BRIEF committed (fleet 3·4·3·3, web
+  viewer), docs drift fixed (ARCHITECTURE T2, SIMV2_BRIEF S1/Phase 7, CLAUDE.md, README, recorder docstring), Phase 4
+  design `docs/audit/simv2/phase4_design.md` (D100, proposed).
+- 2026-10-29 · Charbel · Decision · D100 accepted as a whole; 🔴 numbers → sensitivity list; drones = visible scouts
+  until 4b; bucket 700 L (1,100 L ablation); cut order drones → heli intercept → WAITING → hose lay; push approved.
+- 2026-10-30 · Claude · Work · Phase 4b (D101, proposed): road caches with a frame check (CRS + origin + coverage,
+  exact translation, gz), `TileMap.road_class`, `RoadGraph`, nearest real helibase, real dip sites (sea via OSM
+  coastline, Qaraoun, Chabrouh, window water ≥ 3×3), roadside water points; 18 tests; per-tile table.
+- 2026-10-30 · Claude · Roadblock · Overpass: dead servers cost 180 s each try (now probed first); 1–9 min per tile,
+  a DNS outage mid-run → only the 6 tiles needed were fetched; 59 bank caches need an OK (1–3 h).
+- 2026-10-30 · Claude · Learned · Real bases/dips are far (median 34 / 18 km): nearest-flames saves a quarter of
+  what it did (paired value −125 vs −529); acceptance "nearest beats do-nothing" 77 → 62 % (FAIL).
+- 2026-10-30 · Charbel + Claude · Decision · Team: D101 accepted; extra dip sites only with a source each; bank road
+  caches approved in the background; then 4c → 4d.
+- 2026-10-30 · Claude · Work · 9 extra dip sites from OSM (named still water in Lebanon passing the 3 × 3 bucket rule),
+  each with its OSM link — all 18 far tiles closer, 11 now ≤ 30 km, median 17.7 → 11.8 km (8f087fa, run 20261030-0723).
+- 2026-10-30 · Claude · Work · Road fetch retries failed tiles and resumes (ac481de); 59 bank caches downloading (~3 min/tile).
+- 2026-10-30 · Claude · Work · Phase 4c (D102 proposed): 4 unit types, 13 slots 3·4·3·3, masks, fleet per episode
+  (`src/env/fleet.py`, sampler, `--fleet`), hand crew script; main test over all 320 fleets + absent slots never act;
+  316 tests (300 passed).
+- 2026-10-30 · Claude · Fix · With the fleet sampler on, the number of turnout draws moved the scenario's later draws
+  (hour, alarm): sampled fleet and its turnouts now use their own seeded streams.
+- 2026-10-30 · Claude · Work · Bank road caches done: 59 bank tiles fetched, 0 failures → 65/65 tiles have OSM roads (10.9 MB gz, gitignored).
+- 2026-10-30 · Charbel + Antonios · Decision · D102 accepted; no unnamed water bodies; D103 fixed fleet 3 heli · 4 engines
+  (crew on foot) · 3 drones; D104 escape = terminated + penalty + sturdier rule; D105 Phase 5 weather/difficulty/loophole
+  tests; D106 interception a must, drones follow the fire front, 4e–4h minimum, freeze Nov 1–2 (max Nov 6); D107 data in git.
+- 2026-10-30 · Claude · Work · Delivery: 60 bank tiles + 59 road caches committed (all 65 tiles now in git, 53.4 MB, largest
+  file 0.67 MB); START_HERE.md (root) + VIEWER_V2_GUIDE.md checked against the code and committed; attributions in README +
+  USER_GUIDE; docs synced; 4d drafts committed as WIP; feat/simv2-phase4 pushed.

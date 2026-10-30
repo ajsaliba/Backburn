@@ -164,17 +164,33 @@ Tested in `tests/test_maps.py`: a slope rising east rises north after one rotati
 - `preview.render`: three panels, hillshade (light from 315°, 45° altitude), land cover over hillshade with water
   points, and `log1p(value)`.
 
-## 7b. Roads for the viewer — `roads.py` (visual only, D93)
-The simulator has no road layer: trucks move on land cover and slope. The **viewer** draws the real road network
-and routes its trucks on it between the sim's per-minute positions. `fetch_tile_roads` downloads every
-OpenStreetMap way tagged `highway=*` around a tile once (Overpass API) and caches it in `data/roads/<tile>.json` as
-polylines in the tile's own metres (x east, y south of its top-left corner); four classes: main road, street, track,
-footpath. Latitude/longitude → UTM is Snyder (1987) eq. 8-9/8-10, written out so the core environment needs no
-pyproj (`tests/test_roads.py` checks it lands every tile centre on the tile builder's grid within 1 m).
-`window_roads` shifts them to an episode window, clips them (Liang–Barsky) and applies the same rot90/flip as the map
-(`variation.transform_point`); `scripts/add_viewer_roads.py` writes the result as the optional `roads` field of the
-viewer map files. Nothing here reaches `TileMap`, the physics or the observation. Data © OpenStreetMap
+## 7b. Roads — `roads.py` (simulator + viewer; D93, D101)
+`fetch_tile_roads` downloads every OpenStreetMap way tagged `highway=*` around a tile once (Overpass API; servers
+that answer first) and caches it gzipped in `data/roads/<tile>.json.gz` as polylines in the tile's own metres (x east,
+y south of its top-left corner); four classes: main road, street, track, footpath. Latitude/longitude → UTM is Snyder
+(1987) eq. 8-9/8-10, written out so the core environment needs no pyproj (`tests/test_roads.py` checks it within 1 m).
+
+**Frame check (D101).** A cache records its CRS, origin and the area it covers (`covers_m`). `load_tile_roads` uses
+it for a tile only if it covers that tile in the same CRS, and translates the polylines exactly into the tile's
+frame (same UTM grid); otherwise the cache is fetched again. Why: the first caches (D93) were made from the 256²
+viewer maps, 1,920 m (64 cells) off the 384² frame, and did not reach the outer ring; nothing checked it, so a new
+recording would have drawn its roads 1.9 km off. `tests/test_geography.py` tests the check.
+
+**Road layer.** `road_class_grid` rasterises the polylines on the tile's 30 m cells (sampled every 7.5 m, best
+class per cell) into `TileMap.road_class` (0 none, 1 major, 2 minor, 3 track, 4 path), attached when the env loads
+its tiles (`attach_roads`); it is cropped and turned with the window like every layer. `src/units/roadgraph.py`
+turns the drivable classes into a graph (engines drive on it from Phase 4d). For the viewer, `window_roads` cuts the
+polylines to an episode window and `scripts/add_viewer_roads.py` writes them into the map file.
+Commands: `scripts/fetch_tile_roads.py` (bank-tile caches stay local, like the bank tiles). Data © OpenStreetMap
 contributors, ODbL 1.0.
+
+### 7c. Real places — `places.py` (D101)
+On real tiles (`scenario.real_geography.enabled`): the helibase is the nearest of four Lebanese Air Force bases
+(`units.yaml` helicopter.bases), off-map at its true bearing and distance; dip sites are the window's water bodies
+that hold a 3 × 3 all-water block, plus the sea (nearest OSM coastline vertex, `data/geo/coastline_lb.json`), Lake
+Qaraoun (centre moved to its near shore by √(area/π)) and Chabrouh; crew water points move to the nearest drivable
+road cell within 30 m. All positions turn with the map (rot90/flip). Per-tile table: `scripts/phase4b_geography.py`
+→ `docs/audit/simv2/phase4b.md`.
 
 ## 8. Worked example: test scenario `test_damour_test_00` (from `configs/test_set.yaml`)
 1. **Tile.** `damour_test`, centre 33.715 N 35.480 E, 384 × 30 m = 11.52 km square in UTM 36N (v1: 256, its central 256² unchanged).

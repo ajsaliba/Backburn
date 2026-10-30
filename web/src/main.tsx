@@ -1,5 +1,8 @@
 import { Profiler, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+// Self-hosted fonts, the same as the project website (bundled by Vite, no font CDN; D112).
+import "@fontsource-variable/inter";
+import "@fontsource-variable/source-serif-4";
 import "uplot/dist/uPlot.min.css";
 import "./index.css";
 import App from "./App";

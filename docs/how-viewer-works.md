@@ -209,7 +209,9 @@ smooth fly-to, follow, and keeps the camera ≥ 12 m above the ground. Requests 
 through a tiny shared "mailbox" object (`lib/camera.ts`), so clicking never re-renders React.
 
 ## Interface
-Top bar: episode picker, policy, map, **Display** menu (layers, relief) and Help. Over the 3D view: incident card
+The interface wears the project website's look (D112): the same colour tokens, light or dark from the OS setting, the same mark and "Wildfire RL" wordmark, serif headings and big numbers, the site's outlined and solid-ink buttons, and fonts bundled from npm (no font CDN). Colours come only from the tokens in `web/src/index.css` (keep them equal to `site/client/src/index.css`); the 3D scene keeps its own colours.
+
+Top bar: logo, episode picker, policy, map, **Display** menu (layers, relief) and Help. Over the 3D view: incident card
 (local time, day/night, time since ignition, fuel moisture, wind compass), camera toolbar, legend, cursor
 readout and a "Following …" chip. Side panel: situation (burned, value lost, water, flight time, each with the
 last-10-minutes trend; active/out status), damage chart, the **ending** card once the playhead reaches it

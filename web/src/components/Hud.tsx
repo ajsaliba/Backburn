@@ -49,7 +49,7 @@ export function TransportBar({ replay, playhead, frame, playing, onChange }: Tra
     onChange();
   };
   return (
-    <div className="flex items-center gap-4 border-t border-line bg-surface px-4 py-2.5">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line-soft bg-bg px-4 py-2.5 sm:flex-nowrap sm:px-5">
       <div className="flex items-center gap-1">
         <button className="icon-btn" onClick={() => step(-p.position)} data-tip="Restart" data-tip-pos="top" aria-label="Restart">
           <IconRestart />
@@ -58,7 +58,7 @@ export function TransportBar({ replay, playhead, frame, playing, onChange }: Tra
           <IconStepBack />
         </button>
         <button
-          className="mx-1 inline-flex h-10 w-10 items-center justify-center rounded-full bg-ember text-black shadow-[0_0_0_4px_rgba(255,106,26,0.15)] transition hover:brightness-110"
+          className="mx-1 inline-flex h-10 w-10 items-center justify-center rounded-full bg-fg text-bg transition-opacity hover:opacity-85 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60"
           onClick={() => {
             if (p.position >= last) p.position = 0;
             p.playing = !p.playing;
@@ -74,7 +74,7 @@ export function TransportBar({ replay, playhead, frame, playing, onChange }: Tra
       </div>
 
       <div className="w-30 shrink-0 leading-tight">
-        <div className="font-mono text-[15px] font-medium tabular-nums text-ink">
+        <div className="font-serif text-[19px] leading-tight tabular-nums text-fg">
           T+{elapsed(replay.frames[frame].t)}
           <span className="text-faint"> / {elapsed(replay.frames[last].t)}</span>
         </div>
@@ -87,13 +87,13 @@ export function TransportBar({ replay, playhead, frame, playing, onChange }: Tra
 
       <div className="flex shrink-0 items-center gap-2">
         <span className="eyebrow hidden sm:inline">Speed</span>
-        <div className="flex rounded-lg border border-line bg-white/2 p-0.5" role="radiogroup" aria-label="Playback speed">
+        <div className="flex rounded-lg border border-line-soft bg-panel p-0.5" role="radiogroup" aria-label="Playback speed">
           {SPEEDS.map((s) => (
             <button
               key={s}
               role="radio"
               aria-checked={p.speed === s}
-              className={`rounded-md px-2 py-1 font-mono text-[11.5px] tabular-nums transition-colors ${p.speed === s ? "bg-white/10 text-ink" : "text-muted hover:text-ink"}`}
+              className={`rounded-md px-2 py-1 font-mono text-[11.5px] tabular-nums transition-colors ${p.speed === s ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg"}`}
               onClick={() => {
                 p.speed = s;
                 onChange();
@@ -180,25 +180,25 @@ function Timeline({ replay, playhead, onChange }: { replay: Replay; playhead: Re
       }}
       onPointerLeave={() => setHover(null)}
     >
-      <div className="absolute inset-x-0 h-1.5 overflow-hidden rounded-full bg-white/8">
+      <div className="absolute inset-x-0 h-1.5 overflow-hidden rounded-full bg-panel-strong">
         {marks.nights.map(([a, w], i) => (
-          <div key={i} className="absolute inset-y-0 bg-indigo-400/25" style={{ left: `${a * 100}%`, width: `${w * 100}%` }} />
+          <div key={i} className="absolute inset-y-0 bg-info/20" style={{ left: `${a * 100}%`, width: `${w * 100}%` }} />
         ))}
-        <div ref={fill} className="absolute inset-y-0 left-0 bg-linear-to-r from-ember/70 to-ember" />
+        <div ref={fill} className="absolute inset-y-0 left-0 bg-linear-to-r from-accent/70 to-accent" />
       </div>
       {marks.ticks.map((t, i) => (
         <div
           key={i}
-          className={`pointer-events-none absolute top-1 h-1.5 w-px ${t.kind === "caught" ? "bg-red-500" : "bg-sky-400/70"}`}
+          className={`pointer-events-none absolute top-1 h-1.5 w-px ${t.kind === "caught" ? "bg-danger" : "bg-info/70"}`}
           style={{ left: `${t.at * 100}%` }}
         />
       ))}
       <div
         ref={thumb}
-        className="pointer-events-none absolute h-3.5 w-3.5 -translate-x-1/2 rounded-full border-2 border-ember bg-white shadow-sm transition-transform group-hover:scale-110"
+        className="pointer-events-none absolute h-3.5 w-3.5 -translate-x-1/2 rounded-full border-2 border-accent bg-surface shadow-sm transition-transform group-hover:scale-110"
       />
       {hover && (
-        <div className="pointer-events-none absolute -top-8 -translate-x-1/2 rounded-md bg-[#1b2027] px-2 py-0.5 font-mono text-[11px] text-ink shadow-float" style={{ left: hover.x }}>
+        <div className="pointer-events-none absolute -top-8 -translate-x-1/2 rounded-md bg-fg px-2 py-0.5 font-mono text-[11px] text-bg shadow-float" style={{ left: hover.x }}>
           T+{elapsed(replay.frames[hover.frame].t)} · {clock(replay.hourAt(hover.frame))}
         </div>
       )}
@@ -214,17 +214,17 @@ export function IncidentCard({ replay, frame, bus }: { replay: Replay; frame: nu
   const night = isNight(hour);
   const scenario = (replay.config.scenario ?? {}) as { moisture?: string };
   return (
-    <div className="glass flex items-center gap-4 px-4 py-3">
+    <div className="glass flex items-center gap-3 px-3 py-3 sm:gap-4 sm:px-4">
       <div>
         <div className="eyebrow flex items-center gap-1.5">
           {night ? <IconMoon size={12} /> : <IconSun size={12} />} {night ? "Night · aircraft grounded" : "Day"}
         </div>
-        <div className="font-mono text-[26px] font-medium leading-none tabular-nums text-ink">{clock(hour)}</div>
+        <div className="mt-0.5 font-serif text-[30px] leading-none tracking-tight tabular-nums text-fg">{clock(hour)}</div>
         <div className="mt-1 text-[11px] text-muted">
           T+{elapsed(f.t)} since ignition{scenario.moisture ? ` · fuels ${humanize(scenario.moisture).toLowerCase()}` : ""}
         </div>
       </div>
-      <div className="h-12 w-px bg-white/10" />
+      <div className="h-12 w-px bg-line-soft" />
       <WindCompass speed={f.wind.speed} dir={f.wind.dir} bus={bus} />
     </div>
   );
@@ -236,23 +236,23 @@ function WindCompass({ speed, dir, bus }: { speed: number; dir: number; bus?: Ca
   return (
     <div className="flex items-center gap-2.5">
       <svg ref={(el) => bus && (bus.windDial = el as unknown as HTMLElement | null)} width="46" height="46" viewBox="-23 -23 46 46" aria-label={`Wind from ${Math.round(dir)} degrees`}>
-        <circle r="20" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.18)" />
+        <circle r="20" fill="var(--panel)" stroke="var(--line)" />
         {[0, 90, 180, 270].map((a) => (
-          <line key={a} y1="-20" y2="-16.5" stroke="rgba(255,255,255,0.35)" transform={`rotate(${a})`} />
+          <line key={a} y1="-20" y2="-16.5" stroke="var(--faint)" transform={`rotate(${a})`} />
         ))}
-        <text y="-9" textAnchor="middle" fontSize="7" fontWeight="600" fill="rgba(255,255,255,0.55)">
+        <text y="-9" textAnchor="middle" fontSize="7" fontWeight="600" fill="var(--muted)">
           N
         </text>
         <g transform={`rotate(${dir + 180})`}>
-          <line y1="11" y2="-10" stroke="#7fd3ff" strokeWidth="2.2" strokeLinecap="round" />
-          <polygon points="0,-15 -4.5,-8 4.5,-8" fill="#7fd3ff" />
+          <line y1="11" y2="-10" stroke="var(--info)" strokeWidth="2.2" strokeLinecap="round" />
+          <polygon points="0,-15 -4.5,-8 4.5,-8" fill="var(--info)" />
         </g>
       </svg>
       <div className="leading-tight">
         <div className="eyebrow">Wind</div>
-        <div className="font-mono text-[15px] tabular-nums text-ink">
+        <div className="font-serif text-[19px] leading-tight tabular-nums text-fg">
           {Math.round(speed * 3.6)} <span className="text-[11px] text-muted">km/h</span>
-          <span className="ml-1.5 text-[11px] text-muted">{speed.toFixed(1)} m/s</span>
+          <span className="ml-1.5 hidden font-mono text-[11px] text-muted sm:inline">{speed.toFixed(1)} m/s</span>
         </div>
         <div className="text-[11px] text-muted">
           from {cardinal(dir)} ({Math.round(dir)}°)
@@ -264,25 +264,44 @@ function WindCompass({ speed, dir, bus }: { speed: number; dir: number; bus?: Ca
 
 // ---------------------------------------------------------------- side panel
 
+/** One situation figure, like the website's StatGrid: a serif number with its unit, the label, the 10-minute trend. */
 function Kpi({ label, value, unit, trend, tone }: { label: string; value: string; unit: string; trend?: string; tone?: "bad" | "info" }) {
   return (
-    <div className="rounded-lg border border-line bg-raised px-3 py-2.5">
-      <div className="eyebrow">{label}</div>
-      <div className="mt-0.5 font-mono text-[20px] font-medium leading-tight tabular-nums text-ink">
-        {value} <span className="text-[11px] font-normal text-muted">{unit}</span>
+    <div className="flex flex-col border-l border-line py-0.5 pr-2 pl-3.5">
+      <div className="font-serif text-[28px] leading-none tracking-tight tabular-nums text-fg">
+        {value} <span className="font-sans text-[12px] tracking-normal text-muted">{unit}</span>
       </div>
-      {trend && <div className={`mt-0.5 text-[11px] tabular-nums ${tone === "bad" ? "text-orange-300/90" : "text-sky-300/80"}`}>{trend}</div>}
+      <div className="mt-1.5 text-[12px] text-muted">{label}</div>
+      {trend && <div className={`mt-0.5 font-mono text-[11px] tabular-nums ${tone === "bad" ? "text-accent-ink" : "text-info"}`}>{trend}</div>}
     </div>
   );
+}
+
+/** Light or dark, from the OS like the CSS; the chart re-reads its colours when it changes. */
+function useColorScheme(): "light" | "dark" {
+  const query = "(prefers-color-scheme: dark)";
+  const [dark, setDark] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const on = () => setDark(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return dark ? "dark" : "light";
 }
 
 function Chart({ replay, frame }: { replay: Replay; frame: number }) {
   const host = useRef<HTMLDivElement>(null);
   const plot = useRef<uPlot | null>(null);
   const cursorT = useRef(0);
+  const scheme = useColorScheme();
 
   useEffect(() => {
     if (!host.current) return;
+    // uPlot draws on a canvas, so it cannot use CSS classes: read the theme tokens from index.css.
+    const css = getComputedStyle(document.documentElement);
+    const token = (name: string) => css.getPropertyValue(name).trim();
+    const [fg, faint, line, c1, c2] = ["--fg", "--faint", "--line-soft", "--chart-1", "--chart-2"].map(token);
     const t = replay.frames.map((f) => f.t / 60);
     const burned = replay.frames.map((f) => f.metrics.burned_ha);
     const value = replay.frames.map((f) => f.metrics.value_lost);
@@ -292,7 +311,8 @@ function Chart({ replay, frame }: { replay: Replay; frame: number }) {
           const x = u.valToPos(cursorT.current, "x", true);
           const ctx = u.ctx;
           ctx.save();
-          ctx.strokeStyle = "rgba(255,255,255,0.55)";
+          ctx.strokeStyle = fg;
+          ctx.globalAlpha = 0.5;
           ctx.setLineDash([3, 3]);
           ctx.lineWidth = 1;
           ctx.beginPath();
@@ -303,9 +323,9 @@ function Chart({ replay, frame }: { replay: Replay; frame: number }) {
         },
       },
     };
-    const grid = { stroke: "rgba(255,255,255,0.05)", width: 1 };
-    const ticks = { stroke: "rgba(255,255,255,0.1)", width: 1, size: 4 };
-    const font = "10px Inter, system-ui, sans-serif";
+    const grid = { stroke: line, width: 1 };
+    const ticks = { stroke: line, width: 1, size: 4 };
+    const font = `10px ${token("--font-sans") || "system-ui, sans-serif"}`;
     plot.current = new uPlot(
       {
         width: host.current.clientWidth,
@@ -315,14 +335,14 @@ function Chart({ replay, frame }: { replay: Replay; frame: number }) {
         legend: { show: false },
         scales: { x: { time: false } },
         axes: [
-          { stroke: "#5c6470", grid, ticks, font, values: (_, v) => v.map((h) => `${h}h`) },
-          { stroke: "#ff9b54", scale: "ha", grid, ticks, font, size: 38 },
-          { stroke: "#c08cff", scale: "value", side: 1, grid: { show: false }, ticks, font, size: 44, values: (_, v) => v.map((x) => (x >= 1000 ? `${Math.round(x / 1000)}k` : `${x}`)) },
+          { stroke: faint, grid, ticks, font, values: (_, v) => v.map((h) => `${h}h`) },
+          { stroke: c1, scale: "ha", grid, ticks, font, size: 38 },
+          { stroke: c2, scale: "value", side: 1, grid: { show: false }, ticks, font, size: 44, values: (_, v) => v.map((x) => (x >= 1000 ? `${Math.round(x / 1000)}k` : `${x}`)) },
         ],
         series: [
           {},
-          { label: "burned ha", stroke: "#ff9b54", width: 2, scale: "ha", fill: "rgba(255,155,84,0.08)" },
-          { label: "value lost", stroke: "#c08cff", width: 1.6, scale: "value" },
+          { label: "burned ha", stroke: c1, width: 2, scale: "ha", fill: `color-mix(in srgb, ${c1} 12%, transparent)` },
+          { label: "value lost", stroke: c2, width: 1.6, scale: "value" },
         ],
       },
       [t, burned, value],
@@ -334,7 +354,7 @@ function Chart({ replay, frame }: { replay: Replay; frame: number }) {
       ro.disconnect();
       plot.current?.destroy();
     };
-  }, [replay]);
+  }, [replay, scheme]);
 
   useEffect(() => {
     cursorT.current = replay.frames[frame].t / 60;
@@ -345,15 +365,15 @@ function Chart({ replay, frame }: { replay: Replay; frame: number }) {
 }
 
 const STATUS_STYLE: Record<string, string> = {
-  traveling: "bg-sky-400/15 text-sky-300",
-  working: "bg-ember/15 text-orange-300",
-  refilling: "bg-cyan-400/15 text-cyan-300",
-  idle: "bg-white/6 text-muted",
-  waiting: "bg-white/6 text-muted",
-  grounded: "bg-slate-500/20 text-slate-300",
-  refueling: "bg-amber-400/15 text-amber-300",
-  retreating: "bg-violet-400/15 text-violet-300",
-  caught: "bg-red-500/25 text-red-300",
+  traveling: "bg-info/12 text-info",
+  working: "bg-accent/15 text-accent-ink",
+  refilling: "bg-info/12 text-info",
+  idle: "bg-panel text-muted",
+  waiting: "bg-panel text-muted",
+  grounded: "bg-panel-strong text-muted",
+  refueling: "bg-warning/15 text-warning",
+  retreating: "bg-chart-2/15 text-chart-2",
+  caught: "bg-danger/15 text-danger",
 };
 const TYPE_ICON: Record<UnitTypeName, (p: { size?: number }) => JSX.Element> = { heli: IconHeli, crew: IconTruck, drone: IconDrone };
 const TYPE_NAME: Record<UnitTypeName, string> = { heli: "Helicopter", crew: "Engine crew", drone: "Drone" };
@@ -379,16 +399,16 @@ export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePa
   const decision = decisionAt(replay, frame);
 
   return (
-    <div className="flex flex-col gap-5 p-4">
+    <div className="flex flex-col gap-7 p-5">
       <section>
         <div className="flex items-baseline justify-between">
-          <h2 className="eyebrow">Situation</h2>
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${burning ? "bg-ember/15 text-orange-300" : "bg-emerald-400/15 text-emerald-300"}`}>
-            <span className={`h-1.5 w-1.5 rounded-full ${burning ? "animate-pulse bg-ember" : "bg-emerald-400"}`} />
+          <h2 className="section-title">Situation</h2>
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${burning ? "bg-accent/15 text-accent-ink" : "bg-success/15 text-success"}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${burning ? "animate-pulse bg-accent" : "bg-success"}`} />
             {burning ? `Active · ${burning} burning cell${burning === 1 ? "" : "s"}` : "No active fire"}
           </span>
         </div>
-        <div className="mt-2.5 grid grid-cols-2 gap-2">
+        <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-5">
           <Kpi label="Burned" value={m.burned_ha.toFixed(1)} unit="ha" trend={spread > 0.05 ? `+${spread.toFixed(1)} ha / 10 min` : "stable"} tone="bad" />
           <Kpi label="Value lost" value={Math.round(m.value_lost).toLocaleString()} unit="pts" trend={`+${Math.round(m.value_lost - before.value_lost).toLocaleString()} / 10 min`} tone="bad" />
           <Kpi label="Water used" value={((m.water_used_L ?? 0) / 1000).toFixed(1)} unit="m³" trend={`${Math.round((m.water_used_L ?? 0) - (before.water_used_L ?? 0)).toLocaleString()} L / 10 min`} tone="info" />
@@ -398,17 +418,17 @@ export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePa
 
       <section>
         <div className="flex items-baseline justify-between">
-          <h2 className="eyebrow">Damage over time</h2>
+          <h2 className="section-title">Damage over time</h2>
           <div className="flex gap-3 text-[11px] text-muted">
             <span className="flex items-center gap-1">
-              <span className="h-0.5 w-3 rounded-sm bg-[#ff9b54]" /> burned ha
+              <span className="h-0.5 w-3 rounded-sm bg-chart-1" /> burned ha
             </span>
             <span className="flex items-center gap-1">
-              <span className="h-0.5 w-3 rounded-sm bg-[#c08cff]" /> value lost
+              <span className="h-0.5 w-3 rounded-sm bg-chart-2" /> value lost
             </span>
           </div>
         </div>
-        <div className="mt-2 rounded-lg border border-line bg-raised p-2">
+        <div className="mt-3 rounded-xl border border-line-soft bg-surface p-2">
           <Chart replay={replay} frame={frame} />
         </div>
       </section>
@@ -417,10 +437,10 @@ export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePa
 
       <section>
         <div className="flex items-baseline justify-between">
-          <h2 className="eyebrow">Resources</h2>
+          <h2 className="section-title">Resources</h2>
           <span className="text-[11px] text-faint">click to follow</span>
         </div>
-        <div className="mt-2 flex flex-col gap-1.5">
+        <div className="mt-3 flex flex-col gap-1.5">
           {f.units.map((u, i) => {
             const Icon = TYPE_ICON[u.type];
             const active = followed === u.id;
@@ -433,14 +453,14 @@ export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePa
                   bus.follow = active ? null : target;
                   bus.goal = null;
                 }}
-                className={`group flex items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors ${active ? "border-ember/50 bg-ember/[0.07]" : "border-line bg-raised hover:border-white/15 hover:bg-white/4"}`}
+                className={`group flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60 ${active ? "border-accent/60 bg-accent/[0.07]" : "border-line-soft bg-surface hover:border-line"}`}
               >
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md" style={{ background: `${UNIT_COLORS[u.type]}1f`, color: UNIT_COLORS[u.type] }}>
                   <Icon size={17} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
-                    <span className="truncate text-[13px] font-medium text-ink">
+                    <span className="truncate text-[13px] font-medium text-fg">
                       {TYPE_NAME[u.type]} {u.id.split("_")[1]}
                     </span>
                     <span className={`rounded-sm px-1.5 py-px text-[10.5px] font-medium ${STATUS_STYLE[u.status] ?? STATUS_STYLE.idle}`}>{statusLabel(u.status)}</span>
@@ -457,12 +477,12 @@ export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePa
                     </span>
                   </span>
                   {u.type !== "drone" && (
-                    <span className="mt-1 block h-1 overflow-hidden rounded-full bg-white/[0.07]">
-                      <span className="block h-full rounded-full bg-sky-400/80 transition-[width] duration-300" style={{ width: `${fill * 100}%` }} />
+                    <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-panel-strong">
+                      <span className="block h-full rounded-full bg-info transition-[width] duration-300" style={{ width: `${fill * 100}%` }} />
                     </span>
                   )}
                 </span>
-                {active && <IconTarget size={14} className="shrink-0 text-ember" />}
+                {active && <IconTarget size={14} className="shrink-0 text-accent-ink" />}
               </button>
             );
           })}
@@ -471,9 +491,9 @@ export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePa
 
       {decision && <DecisionLog decision={decision} />}
 
-      <section className="rounded-lg border border-line bg-raised/60 p-3 text-[11.5px] leading-relaxed text-muted">
-        <div className="mb-1 font-medium text-ink">{mapName}</div>
-        <span className="text-ink">{policyLabel(run.policy)}</span> policy · seed <span className="font-mono text-ink">{run.seed}</span>. Physics runs on 30 m cells
+      <section className="rounded-2xl bg-panel p-4 text-[12px] leading-relaxed text-muted">
+        <h2 className="mb-1.5 text-[16px] leading-snug text-fg">{mapName}</h2>
+        <span className="text-fg">{policyLabel(run.policy)}</span> policy · seed <span className="font-mono text-fg">{run.seed}</span>. Physics runs on 30 m cells
         inside the {((Math.sqrt(replay.state.length) * CELL_SIZE_M) / 1000).toFixed(2)} km window; the land around it is generated for context only. Everything is drawn at true size; beyond ~1 km units also get a round
         map icon (H helicopter, E engine) so they stay visible.
         <div className="mt-1.5 font-mono text-[10.5px] text-faint">
@@ -499,12 +519,12 @@ function EndingCard({ replay }: { replay: Replay }) {
   const e = replay.ending;
   const words = ENDING[e.reason] ?? { title: humanize(e.reason), line: "" };
   const tone =
-    e.reason === "fire_out" ? "border-emerald-400/40 bg-emerald-400/[0.07]" : e.reason === "escaped" ? "border-red-500/45 bg-red-500/[0.08]" : "border-amber-400/40 bg-amber-400/[0.07]";
+    e.reason === "fire_out" ? "border-success/40 bg-success/[0.07]" : e.reason === "escaped" ? "border-danger/45 bg-danger/[0.07]" : "border-warning/40 bg-warning/[0.07]";
   const cells = e.escape_cells?.length ?? 0;
   return (
-    <section className={`rounded-lg border p-3 text-[12px] ${tone}`} role="status">
+    <section className={`rounded-xl border p-4 text-[12px] ${tone}`} role="status">
       <div className="flex items-baseline justify-between">
-        <h2 className="text-[13px] font-semibold text-ink">{words.title}</h2>
+        <h2 className="section-title">{words.title}</h2>
         <span className="font-mono text-[11px] text-muted">{clockT(e.t)}</span>
       </div>
       <p className="mt-1 text-muted">{words.line}</p>
@@ -524,14 +544,14 @@ function DecisionLog({ decision }: { decision: Decision }) {
   return (
     <section>
       <div className="flex items-baseline justify-between">
-        <h2 className="eyebrow">Decision {decision.k}</h2>
+        <h2 className="section-title">Decision {decision.k}</h2>
         <span className="text-[11px] text-faint">
           {clockT(decision.t)} · {changed} new order{changed === 1 ? "" : "s"}
         </span>
       </div>
-      <div className="mt-2 overflow-hidden rounded-lg border border-line">
+      <div className="mt-3 overflow-hidden rounded-xl border border-line-soft bg-surface">
         <table className="w-full text-left text-[11px]">
-          <thead className="bg-raised text-faint">
+          <thead className="bg-panel text-muted">
             <tr>
               <th className="px-2 py-1 font-medium">Unit</th>
               <th className="px-2 py-1 font-medium">Order</th>
@@ -541,11 +561,11 @@ function DecisionLog({ decision }: { decision: Decision }) {
           </thead>
           <tbody className="font-mono">
             {decision.units.map((u) => (
-              <tr key={u.id} className={`border-t border-line ${u.new_order ? "text-ink" : "text-muted"}`}>
+              <tr key={u.id} className={`border-t border-line-soft ${u.new_order ? "text-fg" : "text-muted"}`}>
                 <td className="px-2 py-1 font-sans">{unitShortName(u.id)}</td>
                 <td className="px-2 py-1">
                   {u.masked ? "—" : `${modeLabel(u.order[1])} S${u.order[0]}`}
-                  {u.new_order && <span className="ml-1 rounded-sm bg-ember/20 px-1 text-[9.5px] font-semibold text-orange-300">NEW</span>}
+                  {u.new_order && <span className="ml-1 rounded-sm bg-accent/15 px-1 text-[9.5px] font-semibold text-accent-ink">NEW</span>}
                 </td>
                 {decision.recorded && <td className="px-2 py-1 tabular-nums">{u.eta_min != null ? `${u.eta_min.toFixed(1)} min` : "—"}</td>}
                 {decision.recorded && <td className="px-2 py-1 font-sans">{u.reason ? reasonLabel(u.reason) : "—"}</td>}
@@ -567,7 +587,7 @@ function DecisionLog({ decision }: { decision: Decision }) {
 // ---------------------------------------------------------------- legend
 
 export function Legend({ unitTypes }: { unitTypes?: UnitTypeName[] }) {
-  const [open, setOpen] = useState(() => window.innerHeight > 820); // collapsed on short screens
+  const [open, setOpen] = useState(() => window.innerHeight > 820 && window.innerWidth >= 640); // collapsed on short or phone screens
   const groups: [string, [string, string, string?][]][] = [
     ["Fire", [["#ff6010", "Flaming"], ["#7a2a08", "Smouldering"], ["#221e1c", "Burned"], ["#4682d2", "Wetted"], ["#805834", "Firebreak"]]],
     ["Land", [["#3a6034", "Forest"], ["#76803e", "Maquis"], ["#c4b870", "Grass"], ["#b0a096", "Village"]]],
@@ -583,7 +603,7 @@ export function Legend({ unitTypes }: { unitTypes?: UnitTypeName[] }) {
         <div className="flex flex-col gap-2 px-3 pb-3">
           {groups.map(([title, items]) => (
             <div key={title}>
-              <div className="mb-1 text-[10px] font-medium text-faint">{title}</div>
+              <div className="mb-1 text-[10.5px] font-medium text-faint">{title}</div>
               <div className="grid grid-cols-2 gap-x-2 gap-y-1">
                 {items.map(([c, l, kind]) => (
                   <span key={l} className="flex items-center gap-1.5 text-[11px] text-muted">
@@ -595,7 +615,7 @@ export function Legend({ unitTypes }: { unitTypes?: UnitTypeName[] }) {
             </div>
           ))}
           <div>
-            <div className="mb-1 text-[10px] font-medium text-faint">Units</div>
+            <div className="mb-1 text-[10.5px] font-medium text-faint">Units</div>
             <div className="flex gap-3 text-[11px] text-muted">
               {(unitTypes ?? (Object.keys(UNIT_COLORS) as UnitTypeName[])).map((t) => (
                 <span key={t} className="flex items-center gap-1.5">

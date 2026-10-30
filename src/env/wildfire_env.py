@@ -622,10 +622,13 @@ class WildfireEnv(gym.Env):
         """Write runs/<run_id>.json.gz and maps/<map_id>.json for the viewer."""
         from src.env.recorder import save_map_json
 
+        # Every dip site and water point the units can use (no cut: the off-map sea/reservoirs come after the window's own
+        # water cells, so a cut could hide them), plus the real places' names (helibase, off-map dip sites) for labels.
         map_path = save_map_json(
             self.window, self.window.tile_id, out_dir / "maps" / f"{self.window.tile_id}.json",
             extra={"staging": list(self.staging), "heli_base": list(self.heli_base),
-                   "dip_sites": self.dip_sites[:20].round(1).tolist(), "water_points": self.water_points[:50].round(1).tolist()},
+                   "dip_sites": self.dip_sites.round(1).tolist(), "water_points": self.water_points.round(1).tolist(),
+                   "places": self.places},
         )  # fmt: skip
         run_path = self.recorder.save(out_dir / "runs" / f"{run_id}.json.gz")
         return map_path, run_path

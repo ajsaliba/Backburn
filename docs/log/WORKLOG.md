@@ -286,3 +286,12 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
 - 2026-10-30 · Claude · Work · Delivery: 60 bank tiles + 59 road caches committed (all 65 tiles now in git, 53.4 MB, largest
   file 0.67 MB); START_HERE.md (root) + VIEWER_V2_GUIDE.md checked against the code and committed; attributions in README +
   USER_GUIDE; docs synced; 4d drafts committed as WIP; feat/simv2-phase4 pushed.
+- 2026-10-30 · Claude (Antonios, B) · Work · Viewer maps: old sim-v1 demo data deleted, demo set re-recorded with sim-v2 (window 192,
+  384² tiles, real roads, helibases, dip sites, water points, named in the viewer); viewer reads v2 episodes and any window size;
+  export no longer cuts dip sites / water points; direction + smoke browser tests fixed for window 192 (D108 proposed).
+- 2026-10-30 · Claude (Antonios, B) · Work · Viewer v2 (VIEWER_V2_GUIDE checklist done): one loader for today's files and
+  format v2; units only along recorded paths (viewer truck routing deleted; worst position gap 1 mm); crews on foot,
+  9 statuses, decision log, ending card + banner, data credits; new browser test for the v2 fields (D109 proposed).
+- 2026-10-30 · Claude (Antonios, B) · Work · Unit motion: a road-network / crews-on-foot version and then a simulator-recorded
+  path + height version (D110) were built and both reverted at the user's request; the viewer's own motion (routing, curves,
+  flight heights, parking, offsets) is back as on main. Demo results identical to main.

@@ -24,7 +24,6 @@ Speeds come from scripts/benchmark.py (not repeated here).
 from __future__ import annotations
 
 import argparse
-import gzip
 import json
 import sys
 from pathlib import Path
@@ -40,6 +39,7 @@ from src.contract import CELL_SIZE_M, WINDOW_CELLS_V1, CellState  # noqa: E402
 QUIET = {"fire": {"spotting": {"enabled": False}, "spread": {"ros_noise_sigma": 0.0}}}
 CASES = [(fuel, wind) for fuel in ("FM1", "FM4") for wind in (2.0, 5.0, 10.0)]
 PHASE0_RUN = "chouf_01_r10c24k1_do_nothing_s3"
+PHASE0_HEADER = ROOT / "tests" / "fixtures" / f"phase0_{PHASE0_RUN}_header.json"
 LEAN_MIN = (30, 60, 120, 180, 360)
 SECTOR_MIN = (60, 180, 360)
 # The 16 rays: the 8 grid directions, then the 8 knight directions, as (d_row, d_col) per step.
@@ -159,8 +159,8 @@ def phase0_lean(overrides: dict | None = None) -> dict:
     from src.env.wildfire_env import WildfireEnv
     from src.eval.realism import angle_diff, lean, main_component, wind_slope_factors
 
-    with gzip.open(ROOT / "web/public/data/runs" / f"{PHASE0_RUN}.json.gz", "rt", encoding="utf-8") as fh:
-        header = json.load(fh)["header"]
+    # Only the recorded header is kept (tests/fixtures): the viewer's demo data is re-recorded per simulator version.
+    header = json.loads(PHASE0_HEADER.read_text(encoding="utf-8"))["header"]
     rec = header["config"]["scenario"]
     # Rebuilt from the recording (not re-sampled from the seed): the sampler, the training mix (Phase 1b) and the tile
     # size (Phase 2: 384² tiles) all changed since sim-v1. The recording used a 128-cell window.

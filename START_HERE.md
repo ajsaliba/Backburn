@@ -17,11 +17,11 @@ what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios S
 | Phase 4b real geography in the sim: OSM roads (all 65 tiles), real helibases, real dip sites, roadside water | ✅ on `feat/simv2-phase4` (D101) |
 | Data in git: all 65 tiles + 65 road caches (53 MB) | ✅ on `feat/simv2-phase4` (D107) |
 | Phase 4c unit types + 13 fixed slots + masks + fleet per episode | ✅ on `feat/simv2-phase4` (D102 accepted) |
-| Phase 4d movement (engines on roads only, crews on foot from the truck; fleet default → 3 · 4 · 0 · 3) | ⬜ next (sim); WIP drafts `src/units/engine.py`, `roaddrive.py` (not used yet) |
+| Phase 4d movement (engines on roads only, crews on foot from the truck; fleet default → 3 · 4 · 0 · 3) | ⬜ next (sim); WIP drafts `src/units/engine.py`, `roaddrive.py` (not used yet). |
 | Phase 4e–4h minimum (statuses, intercept, drones as scouts, decision log + episode v2 writer, short audit) | ⬜ |
 | Phase 5 rules (escape + penalty, seasonal weather, medium difficulty, loophole tests) | ⬜ direction decided |
 | Phase 6 freeze sim-v2 | ⬜ target Nov 1–2 (max Nov 6) |
-| Viewer v2 (read contract/episode v2, 192 window, draw only Python paths) | ⬜ Antonios (`VIEWER_V2_GUIDE.md`) |
+| Viewer v2 (read contract/episode v2, 192 window, draw only Python paths) + demo re-recorded on the real tiles | ✅ on `feat/viewer-v2-maps` (D108, D109 proposed); full `path`/`crew`/`decision`/`ending` need Phase 4g |
 | Training: Q-learning on the abstract MDP + PPO on the full env; baselines 4–5 | ⬜ after the freeze (owners TBD) |
 
 ## 3. Key decisions to know (full list: `PROJECT.md` §16)
@@ -62,8 +62,8 @@ EU and ESA) · ESA WorldCover 2021 (CC BY 4.0). Full text: README "License and d
 
 ## 6. Where to continue
 - **Charbel (sim):** Phase 4d on `feat/simv2-phase4`, then the 4e–4h minimum, then Phase 5 and the freeze.
-- **Antonios (viewer):** `feat/viewer-v2` from `main` (or from `feat/simv2-phase4` for the data + spec), following
-  `docs/audit/simv2/VIEWER_V2_GUIDE.md`. PR into `main`, merge commit, never push to `main`.
+- **Antonios (viewer):** viewer v2 on `contract/v2-unit-paths` (VIEWER_V2_GUIDE: all but recorded-path drawing and crews on foot): open the PR into `main`
+  (merge commit), get D108/D109 accepted, then re-record the demo set once Phase 4g writes `path`/`crew`/`decision`/`ending`.
 - **Both, after the freeze:** pre-training lecture, owners for baselines 4–5 / abstract MDP / PPO, then training.
 
 ## 7. End of every session

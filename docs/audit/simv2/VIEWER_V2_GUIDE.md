@@ -32,31 +32,37 @@ simulated**. All your visual work (roads, houses, wells, tanks, water, models) s
    things the simulation never did.
 
 ## What to change (checklist)
-- [ ] Accept `contract_version: 2` and `format_version: 2` (today's files have `contract_version` 2 and no `format_version`
+- [x] Accept `contract_version: 2` and `format_version: 2` (today's files have `contract_version` 2 and no `format_version`
       yet; it arrives with 4g). Read window size (`header.map.window_cells`, 192), cell size (30 m),
       tile size, origin (`window_origin_rc`, `origin_utm_m`, `crs`), tile id and config hash **from the episode header**.
       No hard-coded 128 or 256 anywhere (`cellIndex` = `row * window_cells + col`).
-- [ ] Sectors: 8 × 8, each `window_cells / 8` = 24 cells (720 m) at window 192.
-- [ ] Terrain + land cover from the episode's map file (192 × 192 at window 192).
-- [ ] Roads, helicopter bases, dip sites, roadside water points: read them from the map file / episode header. Don't compute them.
+- [x] Sectors: 8 × 8, each `window_cells / 8` = 24 cells (720 m) at window 192.
+- [x] Terrain + land cover from the episode's map file (192 × 192 at window 192).
+- [x] Roads, helicopter bases, dip sites, roadside water points: read them from the map file / episode header. Don't compute them.
 - [ ] Units: draw each unit **only** from its recorded `path` per minute (straight segments at constant speed inside the minute;
       aircraft get a viewer-only altitude). **Delete the viewer's own truck routing** (A* in `lib/tracks.ts`).
-- [ ] Unit types (`fleet` in the header, D103): `heli` ×3, `engine` ×4, `drone` ×3. Hand-crew slots exist in the contract but are
+- [x] Unit types (`fleet` in the header, D103): `heli` ×3, `engine` ×4, `drone` ×3. Hand-crew slots exist in the contract but are
       always absent (never in `fleet`). Python's type names: `UNIT_TYPE_NAMES` in `src/contract.py`.
 - [ ] **Engines with their crew on foot (D103):** the truck stays on roads; its crew walks out to cut line. Each engine frame has
       `crew` = `{x, y, on_foot, path}` while the crew is out (`null` while aboard: draw them at the truck). Draw the crew as its own
       small group with its own path; the line it cuts arrives as `line_cut` events (cells become FIREBREAK).
-- [ ] **Drones follow the fire front (D106):** visible scouts over the burning edge of their sector (mostly the head), going back
+- [x] **Drones follow the fire front (D106):** visible scouts over the burning edge of their sector (mostly the head), going back
       for battery swaps. Nothing special in the viewer: draw their `path`; `fuel` = battery minutes. They don't change what the
       agent sees, so no "seen" overlay is needed.
-- [ ] Statuses: the 9 v2 names from `header.statuses` (`idle, waiting, traveling, working, refilling, refueling, retreating,
+- [x] Statuses: the 9 v2 names from `header.statuses` (`idle, waiting, traveling, working, refilling, refueling, retreating,
       grounded, caught`) as labels/colours. Take the list from the header, not from code: today's recorder still writes the 5 v1
       statuses (`UNIT_STATUS_NAMES` in `src/contract.py`: idle, traveling, working, refilling, grounded); the 9 come with Phase 4e.
-- [ ] Decision log panel: on decision minutes `frame.decision.units[]` has, for every unit, its order, whether it is new, target,
+- [x] Decision log panel: on decision minutes `frame.decision.units[]` has, for every unit, its order, whether it is new, target,
       ETA and a short reason code ("intercept", "refuel", "retreat: fire 2 cells").
-- [ ] **Episode ending banner** from `ending.reason`: `fire_out` · `escaped` (with `t` and `escape_cells`; D104: escape ends the
+- [x] **Episode ending banner** from `ending.reason`: `fire_out` · `escaped` (with `t` and `escape_cells`; D104: escape ends the
       episode, decided by a sturdier rule, several border cells burning ≥ 10 min, numbers in Phase 5) · `time_limit` (6 h).
-- [ ] Keep the old v1 demo episodes playable only if easy; otherwise drop them (they show a simulator we no longer have).
+- [x] Keep the old v1 demo episodes playable only if easy; otherwise drop them (they show a simulator we no longer have).
+
+**Done 2026-10-30 (D108, D109, branch `feat/viewer-v2-maps`).** The viewer reads today's files and the full format v2
+through one loader (`web/src/lib/episode.ts`); the v2-only fields are exercised by `web/tests/format-v2.spec.ts`, which
+upgrades a committed episode to format v2 in the test. **Not done:** unit motion stays the viewer's own (truck routing,
+aircraft curves and heights, parking, offsets): drawing only recorded / straight paths broke the look and was reverted
+(2026-10-30, user's request); crews on foot are not drawn. The old v1 demo episodes were dropped (D108).
 
 ## How to check it is right
 1. Load one new episode. Python: `uv run python scripts/make_sample_episode.py --policy nearest --seed 7 --tile bank_28` writes

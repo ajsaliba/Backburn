@@ -1,6 +1,6 @@
 """Top-down figures of fires with the CURRENT configs (SIM-V2 Phase 1b §2.4, Phase 2 window images).
 
-Three do-nothing runs: (1) the Phase 0 replay chouf_01 seed 3 (recorded header in web/public/data/runs), (2) the
+Three do-nothing runs: (1) the Phase 0 replay chouf_01 seed 3 (recorded header in tests/fixtures), (2) the
 strong-wind validation fire val_bentael_01_03, (3) the validation fire that burns the most village cells,
 val_bentael_01_18. Each image: hillshade + fuel side by side, burned area at 60/180/360 min, cells still BURNING at
 360 min, ignition, wind-to arrows (start and 360 min), upslope arrow (7×7 cells), unit positions at 360 min.
@@ -17,7 +17,6 @@ Run: uv run python scripts/figure_phase1b.py [--out docs/audit/simv2] [--prefix 
 from __future__ import annotations
 
 import argparse
-import gzip
 import json
 import sys
 from pathlib import Path
@@ -44,6 +43,7 @@ from src.mapprep.tilemap import TileMap  # noqa: E402
 SNAP = (60, 180, 360)
 BURNT = [int(CellState.BURNING), int(CellState.BURNED)]
 PHASE0_RUN = "chouf_01_r10c24k1_do_nothing_s3"
+PHASE0_HEADER = ROOT / "tests" / "fixtures" / f"phase0_{PHASE0_RUN}_header.json"
 VAL_RUNS = ["strong_wind=val_bentael_01_03", "village=val_bentael_01_18"]
 OVERRIDES: dict = {}  # set in main(): the window size to draw
 
@@ -79,8 +79,8 @@ def village_burned(state: np.ndarray, fuel_cat: np.ndarray) -> int:
 
 def phase0_env() -> tuple[WildfireEnv, dict, int]:
     """The Phase 0 replay, rebuilt from its recorded scenario (not re-sampled): same fire on the 384² tile."""
-    with gzip.open(ROOT / "web/public/data/runs" / f"{PHASE0_RUN}.json.gz", "rt", encoding="utf-8") as fh:
-        header = json.load(fh)["header"]
+    # Only the recorded header is kept (tests/fixtures): the viewer's demo data is re-recorded per simulator version.
+    header = json.loads(PHASE0_HEADER.read_text(encoding="utf-8"))["header"]
     env = WildfireEnv(split="train", config_overrides=OVERRIDES)
     scenario, window = scenario_from_record(header["config"]["scenario"], env.cfg)
     obs, _ = env.reset(seed=header["seed"], options={"scenario": scenario, "window": window})

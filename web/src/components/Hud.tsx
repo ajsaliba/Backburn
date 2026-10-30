@@ -3,10 +3,12 @@
 // Reads the replay at the throttled frame index passed down from App (≈10 updates/s); the timeline
 // thumb itself moves every animation frame (it reads the playhead ref directly, no React render).
 
-import { humanize, modeLabel, policyLabel } from "../lib/labels";
+import { ENDING, humanize, modeLabel, policyLabel, reasonLabel, statusLabel, unitShortName } from "../lib/labels";
+import { decisionAt, type Decision } from "../lib/decisions";
 import { useEffect, useMemo, useRef, useState } from "react";
 import uPlot from "uplot";
-import type { EpisodeEvent, UnitTypeName } from "../contract";
+import { CELL_SIZE_M, DECISION_EVERY_MIN, type UnitTypeName } from "../contract";
+import type { EpisodeEvent } from "../lib/episode";
 import type { CameraBus } from "../lib/camera";
 import { UNIT_COLORS } from "../lib/colors";
 import type { RunEntry } from "../lib/data";
@@ -347,7 +349,11 @@ const STATUS_STYLE: Record<string, string> = {
   working: "bg-ember/15 text-orange-300",
   refilling: "bg-cyan-400/15 text-cyan-300",
   idle: "bg-white/6 text-muted",
+  waiting: "bg-white/6 text-muted",
   grounded: "bg-slate-500/20 text-slate-300",
+  refueling: "bg-amber-400/15 text-amber-300",
+  retreating: "bg-violet-400/15 text-violet-300",
+  caught: "bg-red-500/25 text-red-300",
 };
 const TYPE_ICON: Record<UnitTypeName, (p: { size?: number }) => JSX.Element> = { heli: IconHeli, crew: IconTruck, drone: IconDrone };
 const TYPE_NAME: Record<UnitTypeName, string> = { heli: "Helicopter", crew: "Engine crew", drone: "Drone" };
@@ -369,6 +375,8 @@ export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePa
   const capacity = useMemo(() => replay.frames[0].units.map((_, i) => Math.max(1, ...replay.frames.map((fr) => fr.units[i].water))), [replay]);
   const burning = replay.burningAt[frame];
   const spread = m.burned_ha - before.burned_ha;
+  const ended = f.t >= replay.ending.t;
+  const decision = decisionAt(replay, frame);
 
   return (
     <div className="flex flex-col gap-5 p-4">
@@ -405,6 +413,8 @@ export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePa
         </div>
       </section>
 
+      {ended && <EndingCard replay={replay} />}
+
       <section>
         <div className="flex items-baseline justify-between">
           <h2 className="eyebrow">Resources</h2>
@@ -433,13 +443,18 @@ export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePa
                     <span className="truncate text-[13px] font-medium text-ink">
                       {TYPE_NAME[u.type]} {u.id.split("_")[1]}
                     </span>
-                    <span className={`rounded-sm px-1.5 py-px text-[10.5px] font-medium capitalize ${STATUS_STYLE[u.status] ?? STATUS_STYLE.idle}`}>{u.status}</span>
+                    <span className={`rounded-sm px-1.5 py-px text-[10.5px] font-medium ${STATUS_STYLE[u.status] ?? STATUS_STYLE.idle}`}>{statusLabel(u.status)}</span>
                   </span>
                   <span className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-muted">
-                    <span className="font-mono">
+                    <span className="truncate font-mono">
                       {modeLabel(u.order[1])} · sector {u.order[0]}
+                      {u.reason ? ` · ${reasonLabel(u.reason)}` : ""}
                     </span>
-                    {u.type !== "drone" && <span className="font-mono tabular-nums">{Math.round(u.water)} L</span>}
+                    <span className="shrink-0 font-mono tabular-nums">
+                      {u.fuel != null && `${Math.round(u.fuel)} min${u.type === "drone" ? " battery" : " fuel"}`}
+                      {u.fuel != null && u.type !== "drone" && " · "}
+                      {u.type !== "drone" && `${Math.round(u.water)} L`}
+                    </span>
                   </span>
                   {u.type !== "drone" && (
                     <span className="mt-1 block h-1 overflow-hidden rounded-full bg-white/[0.07]">
@@ -454,13 +469,98 @@ export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePa
         </div>
       </section>
 
+      {decision && <DecisionLog decision={decision} />}
+
       <section className="rounded-lg border border-line bg-raised/60 p-3 text-[11.5px] leading-relaxed text-muted">
         <div className="mb-1 font-medium text-ink">{mapName}</div>
         <span className="text-ink">{policyLabel(run.policy)}</span> policy · seed <span className="font-mono text-ink">{run.seed}</span>. Physics runs on 30 m cells
-        inside the 3.84 km window; the land around it is generated for context only. Everything is drawn at true size; beyond ~1 km units also get a round
+        inside the {((Math.sqrt(replay.state.length) * CELL_SIZE_M) / 1000).toFixed(2)} km window; the land around it is generated for context only. Everything is drawn at true size; beyond ~1 km units also get a round
         map icon (H helicopter, E engine) so they stay visible.
+        <div className="mt-1.5 font-mono text-[10.5px] text-faint">
+          {[
+            replay.header.tileId && `tile ${replay.header.tileId}`,
+            replay.header.windowOriginRc && `window r${replay.header.windowOriginRc[0]} c${replay.header.windowOriginRc[1]}`,
+            replay.header.configHash && `config ${replay.header.configHash}`,
+            replay.header.simVersion && `sim ${replay.header.simVersion}`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </div>
       </section>
     </div>
+  );
+}
+
+/** "T+2:05" from sim-minutes. */
+const clockT = (t: number) => `T+${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+
+/** How the episode ended (format v2 `ending`; before 4g read from the frames, and it says so). */
+function EndingCard({ replay }: { replay: Replay }) {
+  const e = replay.ending;
+  const words = ENDING[e.reason] ?? { title: humanize(e.reason), line: "" };
+  const tone =
+    e.reason === "fire_out" ? "border-emerald-400/40 bg-emerald-400/[0.07]" : e.reason === "escaped" ? "border-red-500/45 bg-red-500/[0.08]" : "border-amber-400/40 bg-amber-400/[0.07]";
+  const cells = e.escape_cells?.length ?? 0;
+  return (
+    <section className={`rounded-lg border p-3 text-[12px] ${tone}`} role="status">
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-[13px] font-semibold text-ink">{words.title}</h2>
+        <span className="font-mono text-[11px] text-muted">{clockT(e.t)}</span>
+      </div>
+      <p className="mt-1 text-muted">{words.line}</p>
+      <p className="mt-1 font-mono text-[11px] text-muted">
+        {e.burned_ha != null && `${e.burned_ha.toFixed(1)} ha burned`}
+        {cells > 0 && ` · ${cells} border cell${cells === 1 ? "" : "s"} burning`}
+        {e.crews_caught ? ` · ${e.crews_caught} crew${e.crews_caught === 1 ? "" : "s"} caught` : ""}
+      </p>
+      {!e.recorded && <p className="mt-1 text-[10.5px] text-faint">Read from the frames: this file has no recorded ending (before Phase 4g).</p>}
+    </section>
+  );
+}
+
+/** The commander's latest decision: every unit's order, new or kept, and (format v2) ETA and reason. */
+function DecisionLog({ decision }: { decision: Decision }) {
+  const changed = decision.units.filter((u) => u.new_order).length;
+  return (
+    <section>
+      <div className="flex items-baseline justify-between">
+        <h2 className="eyebrow">Decision {decision.k}</h2>
+        <span className="text-[11px] text-faint">
+          {clockT(decision.t)} · {changed} new order{changed === 1 ? "" : "s"}
+        </span>
+      </div>
+      <div className="mt-2 overflow-hidden rounded-lg border border-line">
+        <table className="w-full text-left text-[11px]">
+          <thead className="bg-raised text-faint">
+            <tr>
+              <th className="px-2 py-1 font-medium">Unit</th>
+              <th className="px-2 py-1 font-medium">Order</th>
+              {decision.recorded && <th className="px-2 py-1 font-medium">ETA</th>}
+              {decision.recorded && <th className="px-2 py-1 font-medium">Why</th>}
+            </tr>
+          </thead>
+          <tbody className="font-mono">
+            {decision.units.map((u) => (
+              <tr key={u.id} className={`border-t border-line ${u.new_order ? "text-ink" : "text-muted"}`}>
+                <td className="px-2 py-1 font-sans">{unitShortName(u.id)}</td>
+                <td className="px-2 py-1">
+                  {u.masked ? "—" : `${modeLabel(u.order[1])} S${u.order[0]}`}
+                  {u.new_order && <span className="ml-1 rounded-sm bg-ember/20 px-1 text-[9.5px] font-semibold text-orange-300">NEW</span>}
+                </td>
+                {decision.recorded && <td className="px-2 py-1 tabular-nums">{u.eta_min != null ? `${u.eta_min.toFixed(1)} min` : "—"}</td>}
+                {decision.recorded && <td className="px-2 py-1 font-sans">{u.reason ? reasonLabel(u.reason) : "—"}</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {!decision.recorded && (
+        <p className="mt-1 text-[10.5px] text-faint">
+          Orders as recorded at each decision minute (every {DECISION_EVERY_MIN} min). This file has no reason, target or ETA: they come
+          with Phase 4g.
+        </p>
+      )}
+    </section>
   );
 }
 

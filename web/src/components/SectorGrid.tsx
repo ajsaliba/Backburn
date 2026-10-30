@@ -4,7 +4,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
-import { SECTOR_CELLS, SECTORS_PER_SIDE } from "../contract";
+import { SECTORS_PER_SIDE } from "../contract";
 import { UNIT_COLORS } from "../lib/colors";
 import type { Replay } from "../lib/replay";
 import { groundY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
@@ -14,13 +14,13 @@ export default function SectorGrid({ info, replay, playhead }: { info: TerrainIn
   const geometry = useMemo(() => {
     const pts: number[] = [];
     const size = info.half * 2;
-    const step = SECTOR_CELLS * info.cell;
+    const step = (info.n / SECTORS_PER_SIDE) * info.cell; // a sector is window_cells / 8 cells (24 at window 192)
     const lift = 4;
     for (let k = 0; k <= SECTORS_PER_SIDE; k++) {
       const fixed = Math.min(k * step, size - 1);
-      for (let s = 0; s < 128; s++) {
-        const a = (s / 128) * size;
-        const b = ((s + 1) / 128) * size;
+      for (let s = 0; s < info.n; s++) {
+        const a = (s / info.n) * size;
+        const b = ((s + 1) / info.n) * size;
         // vertical line x = fixed
         pts.push(toWorldX(info, fixed), groundY(info, fixed, a) + lift, toWorldZ(info, a));
         pts.push(toWorldX(info, fixed), groundY(info, fixed, b) + lift, toWorldZ(info, b));
@@ -42,8 +42,8 @@ export default function SectorGrid({ info, replay, playhead }: { info: TerrainIn
       const m = markers.current[i];
       if (!m) return;
       const sector = u.order[0];
-      const cx = ((sector % SECTORS_PER_SIDE) + 0.5) * SECTOR_CELLS * info.cell;
-      const cy = (Math.floor(sector / SECTORS_PER_SIDE) + 0.5) * SECTOR_CELLS * info.cell;
+      const cx = ((sector % SECTORS_PER_SIDE) + 0.5) * (info.n / SECTORS_PER_SIDE) * info.cell;
+      const cy = (Math.floor(sector / SECTORS_PER_SIDE) + 0.5) * (info.n / SECTORS_PER_SIDE) * info.cell;
       m.position.set(toWorldX(info, cx) + (i - 2.5) * 18, groundY(info, cx, cy) + 60, toWorldZ(info, cy));
     });
   });

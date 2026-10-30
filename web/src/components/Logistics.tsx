@@ -1,11 +1,13 @@
 // Where the units come from and where they get their water (PROJECT.md §5.4), drawn in the world:
 //
-// - Reservoir (dip site): the lake the helicopters fill their Bambi buckets from. Drawn only when the env had to
-//   ASSUME one outside the window (scenario dip_distance_km; the map had no real water big enough), so it is
-//   labelled "Dip site (assumed)". It sits in a basin carved by lib/terrain.ts, with a smooth shore and a small water
-//   shader (WATER_FRAG); rings ripple on the water while a helicopter is filling there.
+// - Reservoir (dip site): the water the helicopters fill their Bambi buckets from, for each dip site outside the
+//   window. On real tiles these are real places (D101: the nearest sea point, Lake Qaraoun, Chabrouh, ...), labelled
+//   with their name from the map's `places`; the round lake is a stand-in for the shore (the world outside the window
+//   is procedural). Synthetic maps ASSUME one (scenario dip_distance_km), labelled "Dip site (assumed)". It sits in a
+//   basin carved by lib/terrain.ts, with a smooth shore and a small water shader (WATER_FRAG); rings ripple on the
+//   water while a helicopter is filling there.
 // - Helibase: concrete apron, two helipads, hangar, fuel tanks and a windsock. Helicopters take off
-//   from here, refuel here, and stay on the pads at night.
+//   from here, refuel here, and stay on the pads at night. On real tiles it is the nearest air base (named).
 // - Staging area / incident command post (ICP): where engines and drones wait and drones swap batteries.
 // - Water points: where engines refill their tank — hydrants/tanks at the village edges and lake
 //   shores (the sim parks them on cells a truck can actually reach). Drawn at the roadside of that cell,
@@ -27,6 +29,9 @@ import { type Flat, groundY, LAKE_FREEBOARD_M, lakeSurfaceY, toWorldX, toWorldZ,
 import type { Playhead } from "./Director";
 
 const WATER_POINT_SCALE = 1; // true size (REALISM_BRIEF Part C; was 2.2): a 3.6 m tank; the blue ring marks it from afar
+
+/** A real off-map dip site of the map file (D101). */
+type DipPlace = NonNullable<NonNullable<MapFile["meta"]["places"]>["dip_sites"]>[number];
 
 interface Props {
   map: MapFile;
@@ -72,7 +77,7 @@ function helipadTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function Helibase({ info, x, y, showLabels }: { info: TerrainInfo; x: number; y: number; showLabels: boolean }) {
+function Helibase({ info, x, y, name, showLabels }: { info: TerrainInfo; x: number; y: number; name?: string; showLabels: boolean }) {
   const pad = useMemo(helipadTexture, []);
   const sock = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
@@ -133,7 +138,7 @@ function Helibase({ info, x, y, showLabels }: { info: TerrainInfo; x: number; y:
           </mesh>
         </group>
       </group>
-      {showLabels && <PlaceLabel text="Helibase" sub="refuel · night parking" y={40} />}
+      {showLabels && <PlaceLabel text={name ?? "Helibase"} sub={name ? "helibase · refuel · night parking" : "refuel · night parking"} y={40} />}
     </group>
   );
 }
@@ -274,7 +279,7 @@ const WATER_FRAG = /* glsl */ `
   }
 `;
 
-function Reservoir({ info, lake, replay, playhead, showLabels }: { info: TerrainInfo; lake: Flat; replay: Replay; playhead: React.MutableRefObject<Playhead>; showLabels: boolean }) {
+function Reservoir({ info, lake, place, replay, playhead, showLabels }: { info: TerrainInfo; lake: Flat; place?: DipPlace; replay: Replay; playhead: React.MutableRefObject<Playhead>; showLabels: boolean }) {
   const ripples = useRef<(THREE.Mesh | null)[]>([]);
   const surface = lakeSurfaceY(info, lake);
   // Water outline: a circle whose radius wobbles gently (low-frequency noise, 2 octaves, 256 segments) so the shore
@@ -350,9 +355,13 @@ function Reservoir({ info, lake, replay, playhead, showLabels }: { info: Terrain
           <meshBasicMaterial color="#d8ecff" transparent depthWrite={false} />
         </mesh>
       ))}
-      {/* The env only places a dip site off the window when the map has no real water big enough (2 of 60 val
-          scenarios have one): its position and this lake are ASSUMED (scenario dip_distance_km), so the label says so. */}
-      {showLabels && <PlaceLabel text="Dip site (assumed)" sub="no real water nearby · helicopter refill" y={30} />}
+      {/* Real tiles name the place (sea, reservoir); without a name the env ASSUMED it (scenario dip_distance_km). */}
+      {showLabels &&
+        (place ? (
+          <PlaceLabel text={place.name} sub={`dip site · ${place.dist_km.toFixed(1)} km · helicopter refill`} y={30} />
+        ) : (
+          <PlaceLabel text="Dip site (assumed)" sub="no real water nearby · helicopter refill" y={30} />
+        ))}
     </group>
   );
 }
@@ -396,13 +405,15 @@ function WaterPoints({ info, sites }: { info: TerrainInfo; sites: WaterSite[] })
 }
 
 export default function Logistics({ map, info, replay, playhead, showLabels }: Props) {
-  const { heli_base, staging } = map.meta;
+  const { heli_base, staging, places } = map.meta;
+  // The named place at a lake's position (the map's dip_sites are rounded to 0.1 m, places are not).
+  const placeAt = (lake: Flat) => places?.dip_sites?.find((p) => Math.hypot(p.x - lake.x, p.y - lake.y) < 1);
   return (
     <group>
       {info.lakes.map((lake, i) => (
-        <Reservoir key={i} info={info} lake={lake} replay={replay} playhead={playhead} showLabels={showLabels} />
+        <Reservoir key={i} info={info} lake={lake} place={placeAt(lake)} replay={replay} playhead={playhead} showLabels={showLabels} />
       ))}
-      {heli_base && <Helibase info={info} x={heli_base[0]} y={heli_base[1]} showLabels={showLabels} />}
+      {heli_base && <Helibase info={info} x={heli_base[0]} y={heli_base[1]} name={places?.helibase?.name} showLabels={showLabels} />}
       {staging && <Staging info={info} x={staging[0]} y={staging[1]} showLabels={showLabels} />}
       <WaterPoints info={info} sites={waterSites(map)} />
     </group>

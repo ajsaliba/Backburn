@@ -5,7 +5,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
-import type { EpisodeEvent } from "../contract";
+import type { EpisodeEvent } from "../lib/episode";
 import type { Replay } from "../lib/replay";
 import { groundY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import type { Playhead } from "./Director";

@@ -29,6 +29,7 @@ sys.path.insert(0, str(ROOT))
 
 from src.baselines.simple import POLICIES  # noqa: E402
 from src.config import load_config  # noqa: E402
+from src.env.fleet import add_fleet_argument  # noqa: E402
 from src.env.scenario import MAPS_DIR, tile_split  # noqa: E402
 from src.env.wildfire_env import WildfireEnv  # noqa: E402
 from src.mapprep.roads import add_roads_to_map_file  # noqa: E402
@@ -40,14 +41,14 @@ DEMO_TILES = [(3, "chouf_01"), (7, "akkar_01"), (7, "bank_28"), (7, "bentael_01"
 DEMO_SET = [(policy, seed, tile) for seed, tile in DEMO_TILES for policy in ("do_nothing", "nearest")]
 
 
-def record(policy: str, seed: int, tile: str | None, split: str) -> dict:
+def record(policy: str, seed: int, tile: str | None, split: str, fleet: str | None = None) -> dict:
     if tile:
         split = tile_split(TileMap.load(MAPS_DIR / tile), load_config())
     if split == "test":
         raise SystemExit(
             f"refusing to record test tile {tile!r}: the frozen test set never appears in the viewer"
         )
-    env = WildfireEnv(record=True, policy_name=policy, split=split)
+    env = WildfireEnv(record=True, policy_name=policy, split=split, fleet=fleet)
     options = {"tile_id": tile} if tile else None
     obs, _ = env.reset(seed=seed, options=options)
     rng = np.random.default_rng(seed)
@@ -87,6 +88,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--tile")
     parser.add_argument("--split", default="train", help="only used without --tile")
+    add_fleet_argument(parser)
     args = parser.parse_args()
     jobs = [(args.policy, args.seed, args.tile)] if args.policy else DEMO_SET
     index_path = OUT / "runs" / "index.json"
@@ -94,7 +96,7 @@ def main() -> None:
     keep = args.policy and index_path.exists()
     index = json.loads(index_path.read_text(encoding="utf-8")) if keep else []
     for policy, seed, tile in jobs:
-        entry = record(policy, seed, tile, args.split)
+        entry = record(policy, seed, tile, args.split, args.fleet)
         index = [e for e in index if e["id"] != entry["id"]] + [entry]
     index_path.parent.mkdir(parents=True, exist_ok=True)
     index_path.write_text(json.dumps(index, indent=1), encoding="utf-8", newline="\n")

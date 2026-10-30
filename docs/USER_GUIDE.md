@@ -57,7 +57,8 @@ result records `sim_version` + `config_hash`, so numbers from different versions
 | 3. Everything Python, **one command** | `uv sync --extra gis --extra rl --extra speed` | `uv run python -c "import rasterio, torch, numba"` |
 | 4. GPU for training | `uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available())"` | `2.14.1+cu130 True` |
 | 5. Web viewer | `npm --prefix web ci` | — |
-| 6. Tests | `uv run pytest` | all green (the 13 C++ parity tests are skipped: `WildfireCore` frozen at sim-v1, decision 2026-10-18) |
+| 6. Data | nothing to do: all 65 tiles (`data/maps/`) and their road caches (`data/roads/`) come with the repo (53 MB, D107); `git pull` updates them | `ls data/maps` shows 65 folders |
+| 7. Tests | `uv run pytest` | all green (the 13 C++ parity tests are skipped: `WildfireCore` frozen at sim-v1, decision 2026-10-18) |
 
 > [!WARNING]
 > Never run `uv sync --extra gis` and `uv sync --extra rl` separately: each `uv sync` removes the extras you didn't name.
@@ -103,6 +104,7 @@ uv run python -m src.eval.run_set --set val                        # baselines o
 | Fire direction / shape check | `uv run python scripts/diag_fire_direction.py [lean\|shape\|dirs\|edge]` | Phase 0 lean, L/B vs Anderson, 16 direction rates, edge reach |
 | Smoulder rule check | `uv run python scripts/diag_smoulder.py [--waits off 60 120 240]` | Cells still burning, fires out, burned ha, edge reach per X (validation set) |
 | Fire-speed statistics | `uv run python scripts/ros_stats.py` | Max / p90 ROS, % at cap |
+| Roads + real places (D101) | `uv run python scripts/fetch_tile_roads.py [tile ...]` then `uv run python scripts/phase4b_geography.py` | Overpass API, ~0.4 MB gz per tile, 1–10 min per tile depending on the server |
 | Lebanon tile bank | `uv run python scripts/fetch_tile_sources.py` then `uv run python scripts/build_tile_bank.py [--build] [--check-holdout]` | Needs `--extra gis`; sources 233 MB once, then the bank builds in ~20 s |
 | Rebuilt tiles = old centre? | `uv run python scripts/check_tile_centres.py --old <backup dir> --all` | Central 256² cell for cell vs the old tiles (D90) |
 | Scenario sets | `uv run python scripts/make_scenario_set.py --set test\|val` | 🔒 refuses to overwrite a frozen set |
@@ -118,7 +120,7 @@ uv run python -m src.eval.run_set --set val                        # baselines o
 | Browser tests | `cd web ; npx playwright test` (set `PW_CHANNEL=chrome` to use your Chrome) |
 
 ### 5.3 Unreal `WildfireSim` (the 3D viewer; its C++ physics is frozen at sim-v1)
-Since 2026-10-18 (decision D59) Unreal is for demo and visualization only. Demo mode and `UnrealWildfireEnv` still run the frozen
+Since 2026-10-29 (team, D98) both Unreal projects are **frozen**: the demo viewer is the web viewer. Since 2026-10-18 (D59) Unreal had been for demo and visualization only. Demo mode and `UnrealWildfireEnv` still run the frozen
 sim-v1 C++ core, so use them only to show sim-v1; sim-v2 episodes will be replayed or streamed from Python (SIMV2_BRIEF Phase 7).
 | Task | Command |
 |---|---|
@@ -201,6 +203,10 @@ Add a `docs/JOURNAL.md` entry → tick the tracker tasks → add a line to `docs
 | Unreal scene washed out / grey | `-WildfireExposure=-2`; see `unreal/README.md` §5 |
 | `ConnectionRefusedError` from Python | Unreal not in Bridge mode or another port; the HUD shows the port |
 | Browser test flaky "flying N,E,S,W" | known flake (~1 in 3) |
+
+## Data sources and attribution
+Copernicus DEM GLO-30 (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA) · ESA WorldCover 2021 v200 (© ESA WorldCover project, CC BY 4.0) · OpenStreetMap roads, places, coastline and water bodies (© OpenStreetMap contributors, ODbL 1.0, openstreetmap.org/copyright).
+The tiles in `data/maps/` are derived from Copernicus DEM + WorldCover; `data/roads/` and `data/geo/` come from OpenStreetMap and stay under the ODbL.
 
 ## 9. Glossary
 **Episode** one fire, ≤ 6 h = 72 decisions · **Sector** one of 8 × 8 = 64 squares of the window (480 m at W 128) · **Escape** the fire reached the window border: initial attack failed, the episode ends · **ROS** rate of spread (m/min) · **WET** recently

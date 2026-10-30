@@ -13,6 +13,7 @@ baseline on maps, fires and winds it never trained on.
 Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 
 ## Source of truth
+- **Read `START_HERE.md` (repo root) first:** where the project stands, what to read, where to continue.
 - `PROJECT.md` holds the full spec, plan and decisions. **Read only the section you need** (it is long):
   env/units/obs/action/reward/scenarios §5 · learning §6 · evaluation §7 · scope §8 · viewer §9 ·
   stack/API/episode file §10 · sync rules §11 · roles §12 · roadmap §13 · sanity tests §15 · decisions §16
@@ -45,6 +46,9 @@ core (`WfContract.h`) stay at v1; `scripts/check_contract_sync.py` compares them
 - Action: MultiDiscrete, per unit slot = (sector 0–63, mode)
   - helicopter modes: DROP, REFILL, HOLD · crew modes: LINE, ATTACK, REFILL, RETREAT · drone modes: SCAN, HOLD, RETURN
   - v1 fleet 2·2·2 → `[64,3, 64,3, 64,4, 64,4, 64,3, 64,3]`; impossible actions masked
+  - v2 (D102): types heli · engine (= v1 crew) · handcrew (LINE, RETREAT, HOLD) · drone in 13 fixed slots 3·4·3·3 →
+    `ACTION_NVEC` 26 dims; episode fleet from `--fleet` / set / `scenario.fleet_sampler` / `units.fleet` (2·2·0·2);
+    absent slots masked to sector 0 + no-op, zero status block (`src/env/fleet.py`)
 - Reward per decision (terms frozen, numbers in `configs/reward.yaml`), all in **value units**, one divisor:
   `r = −(Σ value(newly burned) + C_crew·crews_caught + c_fly·heli_flight_min − B_out·fire_out) / V_norm`, γ = 0.99.
   Decided 2026-10-14 (`PROJECT.md` §5.6): V_norm 1,000 · C_crew 5,000 · c_fly 1/min · B_out 500.
@@ -93,9 +97,9 @@ core (`WfContract.h`) stay at v1; `scripts/check_contract_sync.py` compares them
 | `src/contract.py` | constants, enums, channel indices, action nvec, `CONTRACT_VERSION` |
 | `src/config.py` | loads `configs/*.yaml` into one `SimConfig` |
 | `src/fire/` | Rothermel table, moisture cycle, directional ROS field, `FireGrid` spread/spotting |
-| `src/mapprep/` | real tiles (DEM + WorldCover; 384², central 256² identical to v1, D90), synthetic maps, map variation, `TileMap` |
-| `src/units/` | helicopter / crew / drone scripts on a shared movement base |
-| `src/env/` | `WildfireEnv` (Gymnasium), scenario sampling, threat map (on the pooled grid, D88), obs, reward, recorder, mock env, debug view |
+| `src/mapprep/` | real tiles (DEM + WorldCover; 384², central 256² identical to v1, D90), synthetic maps, map variation, `TileMap`; OSM roads with frame check + road layer (`roads.py`), real helibases / dip sites / roadside water points (`places.py`, D101) |
+| `src/units/` | helicopter / engine (`crew.py`) / hand crew (`handcrew.py`, D102) / drone scripts on a shared movement base; terrain router (`pathing.py`), road graph (`roadgraph.py`, D101) |
+| `src/env/` | `WildfireEnv` (Gymnasium, 13 fixed unit slots), fleet per episode (`fleet.py`, D102), scenario sampling, threat map (on the pooled grid, D88), obs, reward, recorder, mock env, debug view |
 | `src/accel.py` | optional Numba kernels (fire front, truck Dijkstra; D86), identical results, off with `WILDFIRE_NUMBA=0` (`scripts/check_accel.py`) |
 | `src/baselines/simple.py` | do-nothing, random, nearest-flames (baselines 1–3) |
 | `src/eval/` | `run_set.py` eval harness (frozen sets, CIs) · `realism.py` realism audit probes (`scripts/realism_audit.py`) |
@@ -107,7 +111,7 @@ core (`WfContract.h`) stay at v1; `scripts/check_contract_sync.py` compares them
 | `site/` | **descriptive project website** (not a simulator): React + TS + Tailwind page (Vite) + Node/Express API; all text in `site/shared/content.ts`; API rules in `site/shared/api.ts` shared by Express and the Cloudflare Worker (`site/worker/`, `site/wrangler.jsonc`); CI `site.yml`, deploy `deploy-site.yml` (see `site/CLAUDE.md`, `docs/how-site-works.md`, D83, D84) |
 | `unreal/Wildfire/` | **standalone** UE 5.8 simulator (fresh C++ build of the spec: `WildfireSim` physics/env/bridge/tests, `Wildfire` view). Working copy lives in `Documents/Unreal Projects/Wildfire` — edit there, then `scripts/sync_unreal_project.py`; see `unreal/Wildfire/README.md` |
 | `unreal/WildfireSim/` | Unreal Engine 5.8 project + plugin `WildfireCore` — **demo/visualization only** (decision 2026-10-18, §16 D59). Its physics C++ in `.../Private/Core` is a copy of sim-v1, **frozen: never port Python changes there** (`tests/test_ue_core.py` skipped); view in `.../Private/View` (one visual class per kind of thing), looks as data in `Content/Visuals/objects.json` (`tests/test_ue_visuals.py`); see `unreal/README.md`, `docs/how-unreal-works.md` |
-| `src/ue_bridge/` | `UnrealWildfireEnv` (sim-v1 only: runs the frozen C++ core headless or in Unreal over TCP) + the TCP bridge that SIMV2 Phase 7 reuses to stream Python frames to Unreal; `setup.py` exports an episode |
+| `src/ue_bridge/` | `UnrealWildfireEnv` (sim-v1 only: runs the frozen C++ core headless or in Unreal over TCP) + TCP bridge; **frozen** with Unreal (team 2026-10-29, D98: the demo viewer is `web/`); `setup.py` exports an episode |
 
 ## Claude tooling in this repo (use it — it saves tokens)
 - **Skills** (`.claude/skills/`, load on demand): `/session-ritual` `/env-dev` `/fire-physics` `/map-tiles`

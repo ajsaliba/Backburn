@@ -29,6 +29,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from src.env.fleet import add_fleet_argument  # noqa: E402
 from src.parallel import single_threaded_workers  # noqa: E402
 from tests.fire_helpers import make_fire  # noqa: E402
 
@@ -49,12 +50,13 @@ def bench_fire(minutes: int = 300) -> float:
 
 
 def run_scenarios(
-    indices: list[int], window: int | None = None, threat_pool: int | None = None
+    indices: list[int], window: int | None = None, threat_pool: int | None = None, fleet: str | None = None
 ) -> tuple[int, float]:
     """Play nearest-flames on the given validation scenarios (on a `window`-cell window, default: configs);
     return (decisions, seconds of play)."""
     from src.baselines.simple import nearest_flames
     from src.config import load_config
+    from src.env.fleet import fleet_override
     from src.env.scenario import MAPS_DIR, tile_split
     from src.env.wildfire_env import WildfireEnv
     from src.eval.run_set import load_set
@@ -65,6 +67,7 @@ def run_scenarios(
         overrides["scenario"]["window"] = {"cells": window}
     if threat_pool:
         overrides["scenario"]["threat"] = {"pool": threat_pool}
+    overrides.update(fleet_override(fleet))  # --fleet: every scenario gets this fleet
     specs, cfg = load_set("val"), load_config(overrides)
     # The val set is 40 held-out Bentael scenarios + 20 on training tiles; the env replays a spec only in its
     # tile's split, so build one env per split (set-up and map loading are not timed).
@@ -89,7 +92,11 @@ def run_scenarios(
 
 
 def bench_parallel(
-    workers: int, scenarios: int, window: int | None = None, threat_pool: int | None = None
+    workers: int,
+    scenarios: int,
+    window: int | None = None,
+    threat_pool: int | None = None,
+    fleet: str | None = None,
 ) -> tuple[float, float]:
     """Aggregate decisions/s of `workers` processes sharing `scenarios` validation scenarios.
 
@@ -97,7 +104,9 @@ def bench_parallel(
     """
     chunks = [list(range(w, scenarios, workers)) for w in range(workers)]
     with Pool(workers) as pool:
-        results = pool.map(partial(run_scenarios, window=window, threat_pool=threat_pool), chunks)
+        results = pool.map(
+            partial(run_scenarios, window=window, threat_pool=threat_pool, fleet=fleet), chunks
+        )
     slowest = sum(d for d, _ in results) / max(t for _, t in results)
     busy = sum(d / t for d, t in results)
     return slowest, busy
@@ -113,14 +122,17 @@ def main() -> None:
     parser.add_argument(
         "--threat-pool", type=int, default=None, help="threat map grid: 1 = 30 m, 2 = 60 m (D88)"
     )
+    add_fleet_argument(parser)
     args = parser.parse_args()
     fire_rate = bench_fire()
     print(f"fire-only : {fire_rate:8.0f} physics steps/s (target >= 1000)")
-    decisions, seconds = run_scenarios(list(range(args.scenarios)), args.window, args.threat_pool)
+    decisions, seconds = run_scenarios(list(range(args.scenarios)), args.window, args.threat_pool, args.fleet)
     print(f"full env  : {decisions / seconds:8.1f} decisions/s over {decisions} decisions (target >= 50)")
     single_threaded_workers()  # 1 BLAS thread per worker, or 10 workers exhaust RAM on Windows
     if args.workers > 1:
-        slowest, busy = bench_parallel(args.workers, args.scenarios, args.window, args.threat_pool)
+        slowest, busy = bench_parallel(
+            args.workers, args.scenarios, args.window, args.threat_pool, args.fleet
+        )
         print(f"parallel  : {slowest:8.1f} decisions/s aggregate with {args.workers} workers, slowest-worker")
         print(
             f"parallel  : {busy:8.1f} decisions/s aggregate with {args.workers} workers, busy-worker (env ceiling;"

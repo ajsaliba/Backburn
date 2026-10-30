@@ -92,7 +92,7 @@ def test_cpp_contract_mirror_matches_python():
         return re.findall(r'"([^"]+)"', re.search(rf"{array} = \{{([^}}]*)\}}", text).group(1))
 
     assert names("kCellStateNames") == contract.CELL_STATE_NAMES
-    assert names("kUnitTypeNames") == contract.UNIT_TYPE_NAMES
+    assert names("kUnitTypeNames") == contract.UNIT_TYPE_NAMES_V1
     assert names("kUnitStatusNames") == contract.UNIT_STATUS_NAMES
     assert names("kHeliModeNames") == [m.name for m in contract.HeliMode]
     assert names("kCrewModeNames") == [m.name for m in contract.CrewMode]

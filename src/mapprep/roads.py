@@ -1,22 +1,24 @@
-"""Real roads, tracks and footpaths from OpenStreetMap for the web viewer (decision D93).
-
-The simulator has no road layer: engine crews move between per-minute positions, and the viewer
-filled in the drive between them over open cells, so trucks cut through forest and between
-houses. This module gives the viewer the real network:
+"""Real roads, tracks and footpaths from OpenStreetMap, for the simulator and the web viewer (D93, D101).
 
 1. `fetch_tile_roads`: download every OSM way tagged `highway=*` around a tile once (Overpass API)
-   and cache it as compact polylines in the tile's own UTM metres (`data/roads/<tile>.json`, in git,
-   so the viewer data rebuilds offline and identically).
-2. `window_roads`: cut those polylines to an episode window and apply the same rot90/flip as the
+   and cache it as compact polylines in the tile's own UTM metres (`data/roads/<tile>.json.gz`, in
+   git, so maps rebuild offline and identically).
+2. Frame check (D101): a cache records its CRS, origin and the area it covers. It is used for a tile
+   only if it covers that tile in the same CRS; its polylines are then translated into the tile's
+   frame. (The first caches were made for the 256² tiles, 1,920 m off the 384² frame, and did not
+   cover the outer ring; nothing checked that.)
+3. `road_class_grid`: the polylines rasterised onto the tile's 30 m cells (best class per cell),
+   the road layer the simulator's units use (`TileMap.road_class`).
+4. `window_roads`: cut those polylines to an episode window and apply the same rot90/flip as the
    map, giving the optional `roads` field of a viewer map file (web/public/data/maps/*.json).
 
-Viewer only: nothing here changes the physics, the observation or the episode format.
 Road data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright).
 """
 
 from __future__ import annotations
 
 import datetime as dt
+import gzip
 import json
 import math
 import time
@@ -123,14 +125,31 @@ def utm_zone(crs: str) -> int:
 # ---------------------------------------------------------------- download + cache
 
 
-def _overpass(bbox: tuple[float, float, float, float]) -> tuple[dict, str]:
-    """Every highway way in (south, west, north, east) with node coordinates; tries each server 3 times."""
+def _servers_alive_first(timeout_s: float = 8.0) -> list[str]:
+    """Overpass servers whose /status answers within timeout_s first, then the rest (a dead server costs 180 s)."""
+    alive = []
+    for server in OVERPASS_SERVERS:
+        request = urllib.request.Request(
+            server.replace("/interpreter", "/status"), headers={"User-Agent": USER_AGENT}
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=timeout_s):
+                alive.append(server)
+        except Exception:  # down, busy or blocked: try it last
+            pass
+    return alive + [s for s in OVERPASS_SERVERS if s not in alive]
+
+
+def _overpass(bbox: tuple[float, float, float, float], selector: str = '["highway"]') -> tuple[dict, str]:
+    """Every way matching `selector` in (south, west, north, east) with node coordinates; tries each server 3 times."""
     south, west, north, east = bbox
-    query = f'[out:json][timeout:120];way["highway"]({south:.6f},{west:.6f},{north:.6f},{east:.6f});out tags geom;'
+    query = (
+        f"[out:json][timeout:120];way{selector}({south:.6f},{west:.6f},{north:.6f},{east:.6f});out tags geom;"
+    )
     body = urllib.parse.urlencode({"data": query}).encode()
     errors = []
     for attempt in range(3):
-        for server in OVERPASS_SERVERS:
+        for server in _servers_alive_first():
             request = urllib.request.Request(server, data=body, headers={"User-Agent": USER_AGENT})
             try:
                 with urllib.request.urlopen(request, timeout=180) as response:
@@ -141,14 +160,77 @@ def _overpass(bbox: tuple[float, float, float, float]) -> tuple[dict, str]:
     raise RuntimeError("no Overpass server answered:\n  " + "\n  ".join(errors[-4:]))
 
 
+def _cache_path(tile_id: str) -> Path | None:
+    """The tile's road cache: gzipped (D101) or the first plain-JSON caches (D93); None if there is none."""
+    for path in (ROADS_DIR / f"{tile_id}.json.gz", ROADS_DIR / f"{tile_id}.json"):
+        if path.exists():
+            return path
+    return None
+
+
+def read_cache(path: Path) -> dict:
+    opener = gzip.open if path.suffix == ".gz" else open
+    with opener(path, "rt", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def cache_frame(cache: dict) -> tuple[str, float, float, list[float] | None]:
+    """(crs, origin E, origin N, covered area [x0, y0, x1, y1] in cache metres or None if unknown)."""
+    if "origin_e" in cache:
+        return cache["crs"], float(cache["origin_e"]), float(cache["origin_n"]), cache.get("covers_m")
+    # First caches (D93): only the frame sentence, no coverage.
+    words = cache["frame"].split()
+    return words[-1], float(words[words.index("E") + 1]), float(words[words.index("N") + 1]), None
+
+
+def fit_roads_to_tile(cache: dict, meta: dict) -> dict | None:
+    """The cache's roads in this tile's frame, or None if the cache cannot serve this tile (D101).
+
+    Same CRS required. The cache must cover the whole tile; a cache with unknown coverage (D93) is
+    accepted only for exactly its own origin. Translation is exact: both frames are the same UTM grid.
+    """
+    crs, ce, cn, covers = cache_frame(cache)
+    if crs != meta["crs"]:
+        return None
+    cell = float(meta["transform"][0])
+    te, tn = float(meta["transform"][2]), float(meta["transform"][5])
+    rows, cols = meta["shape"]
+    dx, dy = ce - te, tn - cn  # cache metres + (dx, dy) = tile metres
+    if covers is None:
+        if abs(dx) > 0.01 or abs(dy) > 0.01:
+            return None
+    else:
+        x0, y0, x1, y1 = covers[0] + dx, covers[1] + dy, covers[2] + dx, covers[3] + dy
+        if x0 > 0.5 or y0 > 0.5 or x1 < cols * cell - 0.5 or y1 < rows * cell - 0.5:
+            return None
+    if abs(dx) < 0.01 and abs(dy) < 0.01:
+        return cache
+    ways = []
+    for way in cache["ways"]:
+        p = np.asarray(way["p"], dtype=float).reshape(-1, 2) + (dx, dy)
+        ways.append({"c": way["c"], "p": p.round(1).ravel().tolist()})
+    out = dict(cache, ways=ways, origin_e=te, origin_n=tn)
+    if covers is not None:
+        out["covers_m"] = [round(v, 1) for v in (x0, y0, x1, y1)]
+    return out
+
+
+def load_tile_roads(tile_id: str, meta: dict) -> dict | None:
+    """Roads of a tile from the cache only (never downloads), in the tile's frame; None if unusable."""
+    path = _cache_path(tile_id)
+    return fit_roads_to_tile(read_cache(path), meta) if path else None
+
+
 def fetch_tile_roads(tile_id: str, meta: dict, refresh: bool = False, margin_m: float = 300.0) -> dict:
     """Roads of one tile in tile metres (x east, y south of the tile's top-left corner), cached in data/roads.
 
     `meta` needs crs, transform, shape and center_latlon (a tile's meta.json or a viewer map's meta).
+    A cache that fails the frame check (wrong CRS, does not cover the tile) is downloaded again.
     """
-    path = ROADS_DIR / f"{tile_id}.json"
-    if path.exists() and not refresh:
-        return json.loads(path.read_text(encoding="utf-8"))
+    if not refresh:
+        cached = load_tile_roads(tile_id, meta)
+        if cached is not None:
+            return cached
     zone = utm_zone(meta["crs"])
     cell = float(meta["transform"][0])
     e0, n0 = float(meta["transform"][2]), float(meta["transform"][5])
@@ -183,12 +265,44 @@ def fetch_tile_roads(tile_id: str, meta: dict, refresh: bool = False, margin_m: 
         "fetched": dt.date.today().isoformat(),
         "frame": "metres east (x) and south (y) of the tile's top-left corner, "
         f"origin E {e0:.3f} N {n0:.3f} in {meta['crs']}",
+        "crs": meta["crs"],
+        "origin_e": round(e0, 3),
+        "origin_n": round(n0, 3),
+        "covers_m": [-margin_m, -margin_m, cols * cell + margin_m, rows * cell + margin_m],
         "classes": {str(k): v for k, v in CLASS_NAMES.items()},
         "ways": ways,
     }
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8", newline="\n")
+    ROADS_DIR.mkdir(parents=True, exist_ok=True)
+    (ROADS_DIR / f"{tile_id}.json").unlink(missing_ok=True)  # replaced by the gzipped, frame-checked cache
+    with gzip.open(ROADS_DIR / f"{tile_id}.json.gz", "wt", encoding="utf-8") as fh:
+        json.dump(out, fh, separators=(",", ":"))
     return out
+
+
+def road_class_grid(
+    roads: dict, shape: tuple[int, int], cell_m: float = 30.0, step_m: float = 7.5
+) -> np.ndarray:
+    """The polylines on the tile's cells: uint8, 0 = no road, else the best (lowest) class crossing the cell.
+
+    Every segment is sampled every `step_m` (a quarter cell), so a road crossing a cell's corner still marks it.
+    """
+    if not roads["ways"]:
+        return np.zeros(shape, dtype=np.uint8)
+    pts = [np.asarray(w["p"], dtype=float).reshape(-1, 2) for w in roads["ways"]]
+    a = np.concatenate([p[:-1] for p in pts])  # every segment's start, end and class, all ways at once
+    b = np.concatenate([p[1:] for p in pts])
+    k = np.concatenate([np.full(len(p) - 1, w["c"], dtype=np.uint8) for p, w in zip(pts, roads["ways"], strict=True)])
+    n = (np.hypot(*(b - a).T) // step_m).astype(np.int64) + 2  # samples per segment
+    seg = np.repeat(np.arange(len(a)), n)
+    first = np.repeat(np.cumsum(n) - n, n)
+    t = ((np.arange(seg.size) - first) / (n[seg] - 1))[:, None]  # 0 … 1 along each segment
+    xy = a[seg] + t * (b[seg] - a[seg])
+    r, c = (xy[:, 1] // cell_m).astype(np.int64), (xy[:, 0] // cell_m).astype(np.int64)
+    inside = (r >= 0) & (r < shape[0]) & (c >= 0) & (c < shape[1])
+    grid = np.full(shape, 255, dtype=np.uint8)
+    np.minimum.at(grid, (r[inside], c[inside]), k[seg][inside])
+    grid[grid == 255] = 0
+    return grid
 
 
 # ---------------------------------------------------------------- cut to a window
@@ -283,3 +397,15 @@ def add_roads_to_map_file(map_path: Path, refresh: bool = False) -> int:
     meta["roads_source"] = roads["source"]
     map_path.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
     return len(data["roads"])
+
+
+def attach_roads(tile) -> bool:
+    """Set `tile.road_class` from the tile's road cache (frame-checked, never downloads); False if unusable."""
+    if not tile.meta.get("crs") or "transform" not in tile.meta:
+        return False
+    meta = dict(tile.meta, shape=list(tile.shape))
+    roads = load_tile_roads(tile.tile_id, meta)
+    if roads is None:
+        return False
+    tile.road_class = road_class_grid(roads, tile.shape, float(meta["transform"][0]))
+    return True

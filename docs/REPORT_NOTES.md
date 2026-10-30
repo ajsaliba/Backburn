@@ -198,3 +198,15 @@ Unreal Engine 5.8 used as a 3D window only: Python is the only simulator (decisi
 - "Realistic fire behaviour for Lebanon": we have *validated Rothermel*, not *validated against Lebanese fires*.
 - "Generalizes to any terrain": only to unseen *locations in Lebanon*.
 - Any RL number without the baselines and CIs next to it.
+- (2026-10-30, Phase 4b) Real geography: helicopters fly from the nearest real Air Force base (median 34 km) and dip
+  at the nearest real water (median 18 km; 18 of 65 tiles > 30 km). With it the dispatch baseline saves ~¼ of the
+  value it saved with random nearby bases/dips (paired −125 vs −529 on val): a finding about Lebanon's logistics,
+  worth a figure; RL results must use the same geography as the baselines.
+- (2026-10-30, Phase 4c) Fixed action shape for any fleet: 13 slots (3 heli · 4 engines · 3 hand crews · 3 drones),
+  absent slots masked to a single no-op — 875 logits instead of 404; one policy can be trained on random fleets
+  and tested on any. Worth a sentence in the method and a cost row in the PPO speed table.
+- (2026-10-30) Dip sites: 9 named reservoirs/lakes from OpenStreetMap, each sourced; median nearest dip 17.7 → 11.8 km.
+- (2026-10-30) Fleet fixed at 3 helicopters · 4 engines · 3 drones (D103), engines carry their own crew who cut line on foot:
+  matches how Lebanese Civil Defense trucks work; one fleet keeps RL vs baselines comparable. Escape = terminated with a
+  penalty scaled to an escaped fire's typical loss (D104). Data: Copernicus DEM, ESA WorldCover, OpenStreetMap (ODbL) —
+  cite in the report's data section.

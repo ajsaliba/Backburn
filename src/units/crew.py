@@ -28,7 +28,7 @@ UNBURNED, BURNING, BURNED, WET = 0, 1, 2, 3
 
 
 class Crew(Unit):
-    unit_type = UnitType.CREW
+    unit_type = UnitType.ENGINE  # v1 name: crew
     n_modes = 4
 
     def __init__(
@@ -316,12 +316,8 @@ class Crew(Unit):
         return 0.0
 
     # ------------------------------------------------------------ main script
-    def tick(self, ctx: WorldContext, dt_min: float = 1.0) -> None:
-        if not self.available(ctx.t_min):
-            self.status = UnitStatus.GROUNDED if self.injured else UnitStatus.IDLE
-            return
-        budget = dt_min
-        # Safety first (§5.4): fire within 2 cells → retreat until it is ≥ 5 cells away.
+    def _safety_retreat(self, ctx: WorldContext, budget: float = 1.0) -> bool:
+        """Safety first (§5.4): fire within 2 cells → move away until it is ≥ 5 cells away. True = retreated."""
         dist = self._fire_distance_cells(ctx)
         if dist <= self.cfg["safety_radius_cells"]:
             self.retreating = True
@@ -331,8 +327,17 @@ class Crew(Unit):
             else:
                 self._go(ctx, *self._escape_point(ctx), budget, escaping=True)
                 self.status = UnitStatus.TRAVELING
-                self.busy_min += dt_min
-                return
+                return True
+        return False
+
+    def tick(self, ctx: WorldContext, dt_min: float = 1.0) -> None:
+        if not self.available(ctx.t_min):
+            self.status = UnitStatus.GROUNDED if self.injured else UnitStatus.IDLE
+            return
+        budget = dt_min
+        if self._safety_retreat(ctx, budget):
+            self.busy_min += dt_min
+            return
         mode = self.order_mode
         if mode == CrewMode.ATTACK and self.water_L < self.cfg["water_per_cell_L"]:
             self.refilling = True  # auto-refill when the tank is empty

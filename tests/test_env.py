@@ -9,11 +9,12 @@ from gymnasium.utils.env_checker import check_env
 
 from src.baselines.simple import POLICIES, nearest_flames, run_episode
 from src.contract import (
-    ACTION_NVEC_V1,
+    ACTION_NVEC,
     CELL_STATE_NAMES,
     CONTRACT_VERSION,
     EPISODE_MAX_DECISIONS,
     N_CHANNELS,
+    N_SLOTS,
     CellState,
     Channel,
     HeliMode,
@@ -44,9 +45,9 @@ def test_contract_shapes(env):
     obs, info = env.reset(seed=0)
     n = obs_cells(env.n_cells)
     assert obs["grid"].shape == (N_CHANNELS, n, n) and obs["grid"].dtype == np.float32
-    assert obs["vec"].shape == (vec_size(6),)
-    assert list(env.action_space.nvec) == ACTION_NVEC_V1
-    assert env.action_masks().shape == (sum(ACTION_NVEC_V1),)
+    assert obs["vec"].shape == (vec_size(N_SLOTS),)  # 13 slots (D100)
+    assert list(env.action_space.nvec) == ACTION_NVEC
+    assert env.action_masks().shape == (sum(ACTION_NVEC),)
     for key in ("burned_ha", "value_lost", "water_used_L", "flight_min", "crew_min", "fire_out", "units"):
         assert key in info
     assert obs["grid"][Channel.BURNING].sum() >= 1  # the ignition is visible
@@ -187,8 +188,8 @@ def test_drones_are_masked_to_a_single_option_in_v1():
     env = WildfireEnv(map_source="synthetic")
     obs, _ = env.reset(seed=2)
     masks = env._mode_masks()
-    for unit, m in zip(env.units, masks, strict=True):
-        if unit.unit_type.name == "DRONE":
+    for unit, m in zip(env.slot_units, masks, strict=True):  # 13 slots (D102); absent slots are None
+        if unit is not None and unit.unit_type.name == "DRONE":
             assert m.sum() == 1
     for _ in range(6):
         obs, *_ = env.step(nearest_flames(obs, env.action_masks(), env.fleet, np.random.default_rng(0)))
@@ -206,10 +207,10 @@ def test_units_start_at_their_bases_and_wait_for_the_alarm():
     )
     lo, hi = cfg["units"]["helicopter"]["base_distance_km"]
     assert lo <= sc.helibase["dist_km"] <= hi
-    for unit in env.units:
-        assert unit.arrive_min == sc.alarm_delay_min + sc.turnout_min[unit.slot]
+    for i, unit in enumerate(env.units):  # turnout_min: one per present unit, in slot order (D102)
+        assert unit.arrive_min == sc.alarm_delay_min + sc.turnout_min[i]
         assert not unit.available(0)
-        if unit.unit_type.name == "CREW":
+        if unit.unit_type.name == "ENGINE":
             assert (unit.x, unit.y) == pytest.approx(env.station)
         if unit.unit_type.name == "HELI":
             assert (unit.x, unit.y) == pytest.approx(env.heli_base)

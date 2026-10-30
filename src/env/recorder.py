@@ -1,7 +1,7 @@
 """Episode recorder: writes what the viewer plays (PROJECT.md §10.2) + the map file it needs.
 
 Episode file (gzipped JSON):
-    {"contract_version": 1,
+    {"contract_version": CONTRACT_VERSION (2 since 2026-10-22; layout still v1 until episode format v2, Phase 4),
      "header": {"map_id", "policy", "seed", "config", "start_hour"},
      "frames": [{"t", "fire": [[cell_index, STATE], ...only changes], "units", "events", "wind", "metrics"}]}
 One frame per physics minute. Frame 0's "fire" lists the differences from the static map

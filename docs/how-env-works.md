@@ -17,8 +17,19 @@ step(action) ─► orders (masked → default mode) ─► 5 × _physics_minute
                ─► threat map ─► forecast ─► reward ─► obs {grid, vec} + info      (masks: env.action_masks())
 ```
 
+## 0. The fleet: 13 fixed slots (Phase 4c, D102) — `src/env/fleet.py`
+The action always has 13 slots, grouped by type: heli ×3 · engine ×4 · hand crew ×3 · drone ×3 (`contract.FLEET_LAYOUT`,
+fleet max D99). An episode's **fleet** says how many of each are really there and fills the first slots of each group
+(`env.slot_units`: the unit or None; `env.units`: present units only). Where the fleet comes from, first match wins:
+`--fleet h,e,c,d` (= `units.fleet_override`) → a set entry's `fleet` (v1 sets: 2 · 2 · 2) → `scenario.fleet_sampler`
+(training; off by default) → `units.fleet` = 2 · 2 · 0 · 2. An **absent slot** is masked to sector 0 + one no-op mode
+(heli HOLD · engine RETREAT · hand crew RETREAT · drone RETURN), its 12 status values are 0 and its action is ignored.
+Why a fixed shape: one policy can then train and be tested on every fleet size. Turnout times are drawn per present
+unit; a sampled fleet uses its own random streams so the rest of the scenario does not depend on it.
+
 ## 1. One step = one decision = 5 physics minutes — `wildfire_env.py`
-1. **Orders.** For each unit slot read `(sector, mode)` from the flat action (`action[2·slot]`, `action[2·slot+1]`).
+1. **Orders.** For each present unit read `(sector, mode)` of its slot from the flat action (`action[2·slot]`,
+   `action[2·slot+1]`); absent slots are skipped.
    If the mode is masked (a baseline may send one anyway), the unit's `default_mode()` is used instead.
 2. **Five physics minutes** (`DECISION_EVERY_MIN = 5`), each one:
    - `_update_conditions`: the moisture class follows the daily cycle, a scheduled wind shift may fire, and every
@@ -61,9 +72,10 @@ Everything is drawn from the episode's `np_random`, so a seed reproduces the epi
 | Start hour | `sample_start_hour`: 75 % uniform in 08:00–18:00, 25 % uniform in 18:00–08:00 (wraps midnight) | `day_prob 0.75` 🔴 |
 | Alarm | integer minutes from ignition until dispatch; counted once | `alarm_delay_min [10, 20]` 🔴 |
 | Turnout | per slot, integer minutes after the alarm | heli `[5, 10]` · crew `[5, 10]` 🔴 |
-| Helibase | off-map, 8–25 km from the window centre, random bearing | 🔴 |
+| Helibase | real tiles: nearest real Air Force base at its true bearing/distance (D101, 🟡); synthetic: 8–25 km, random bearing | 🔴/🟡 |
 | Station | centre of the nearest built-up cluster ≥ 6 cells in the tile (384² since D90); none → off-map 5 km away | 🔴 |
-| Dip sites | real sea/reservoir cells of the window if any (`prefer_real_dip_sites`), else one point 5–15 km away | 🔴 |
+| Dip sites | real tiles (D101): window water with a 3 × 3 all-water block + sea (OSM coast), Qaraoun, Chabrouh; synthetic: window water, else one point 5–15 km away | 🟡/🔴 |
+| Water points | on the nearest drivable OSM road cell within 30 m (D101, D95 rule), else the nearest passable cell | 🔴 |
 
 *Why day-weighted start hours (06bad28, team 2026-10-15):* helicopters are grounded 18:00–06:00, so uniform 0–24 h
 starts gave about half the training episodes without air support. The frozen sets keep their own day/dusk/night mix.
@@ -109,10 +121,10 @@ channel 0, but 0.25 in channel 1 if that cell were BURNED.
 | 10–12 | heli / crew / drone positions | 1 in the unit's cell if on-map and not injured; disabled drones never drawn |
 | 13 | seen mask | all 1 in v1 |
 
-`vec` float32[13 + 12 × 6 = **85**], clipped to [−5, 5]:
+`vec` float32[13 + 12 × 13 = **169**] (v1: 13 + 12 × 6 = 85), clipped to [−5, 5]:
 - **13 global:** time sin, cos (`2π·hour/24`) · night flag · minutes to dark / 720 (0 at night, capped 1) · wind
   speed / 15 · wind-from sin, cos · forecast speed / 15 · forecast sin, cos · moisture one-hot (very_dry, dry, moderate).
-- **12 per slot:** available · x / 3840 · y / 3840 (clipped −2…3, so off-map bases still show) · status one-hot
+- **12 per slot** (all zeros for an absent slot): available · x / 3840 · y / 3840 (clipped −2…3, so off-map bases still show) · status one-hot
   (idle, traveling, working, refilling, grounded) · water fraction · fuel/battery fraction · order sector / 63 · order mode / (n_modes − 1).
 
 The spec only says "VEC_DIM in `src/contract.py`"; 85 is what the per-slot list needs (decision D9).

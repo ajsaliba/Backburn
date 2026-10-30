@@ -1,0 +1,238 @@
+{
+ "source": "OpenStreetMap contributors (ODbL 1.0) via the Overpass API",
+ "server": "https://overpass-api.de/api/interpreter",
+ "rule": "named still water inside Lebanon; dippable = holds a 3x3 block of 30 m cells",
+ "unnamed_still_water_bodies": 1400,
+ "sites": [
+  {
+   "name": "Qaraaoun Lake",
+   "name_local": "بحيرة القرعون",
+   "water": "reservoir",
+   "lat": 33.58831,
+   "lon": 35.70263,
+   "area_ha": 1086.4,
+   "dippable": true,
+   "source": "https://www.openstreetmap.org/way/31577024"
+  },
+  {
+   "name": "Chabrouh Dam",
+   "name_local": "Chabrouh Dam",
+   "water": "reservoir",
+   "lat": 34.03468,
+   "lon": 35.83647,
+   "area_ha": 37.85,
+   "dippable": true,
+   "source": "https://www.openstreetmap.org/way/251808824"
+  },
+  {
+   "name": "Mseilha Reservoir",
+   "name_local": "Mseilha Reservoir",
+   "water": "reservoir",
+   "lat": 34.27528,
+   "lon": 35.69995,
+   "area_ha": 26.15,
+   "dippable": true,
+   "source": "https://www.openstreetmap.org/way/986614183"
+  },
+  {
+   "name": "Barrage de Nahr el Moussa",
+   "name_local": "سدّ نهر موسى",
+   "water": "reservoir",
+   "lat": 34.4401,
+   "lon": 36.0142,
+   "area_ha": 17.47,
+   "dippable": true,
+   "source": "https://www.openstreetmap.org/way/92482194"
+  },
+  {
+   "name": "Bouhairet Marj el Khail",
+   "name_local": "بحيرة مرج الخيل",
+   "water": "reservoir",
+   "lat": 34.6008,
+   "lon": 36.20508,
+   "area_ha": 11.52,
+   "dippable": true,
+   "source": "https://www.openstreetmap.org/way/110715347"
+  },
+  {
+   "name": "Brissa Reservoir",
+   "name_local": "Brissa Reservoir",
+   "water": "reservoir",
+   "lat": 34.37506,
+   "lon": 36.1077,
+   "area_ha": 7.2,
+   "dippable": true,
+   "source": "https://www.openstreetmap.org/way/1084731547"
+  },
+  {
+   "name": "Taanayel Lake",
+   "name_local": "بحيرة تعنايل",
+   "water": "lake",
+   "lat": 33.79159,
+   "lon": 35.86718,
+   "area_ha": 5.94,
+   "dippable": true,
+   "source": "https://www.openstreetmap.org/way/484065618"
+  },
+  {
+   "name": "Birket Jabbour",
+   "name_local": "بركة جبور",
+   "water": "pond",
+   "lat": 33.4724,
+   "lon": 35.60584,
+   "area_ha": 3.6,
+   "dippable": true,
+   "source": "https://www.openstreetmap.org/way/95598517"
+  },
+  {
+   "name": "Al Awali Lake",
+   "name_local": "Al Awali Lake",
+   "water": "reservoir",
+   "lat": 33.57616,
+   "lon": 35.50708,
+   "area_ha": 3.46,
+   "dippable": true,
+   "source": "https://www.openstreetmap.org/way/24777475"
+  },
+  {
+   "name": "Bnashi Lake",
+   "name_local": "بحيرة بنشعي",
+   "water": "reservoir",
+   "lat": 34.33346,
+   "lon": 35.88652,
+   "area_ha": 2.75,
+   "dippable": true,
+   "source": "https://www.openstreetmap.org/way/25569798"
+  },
+  {
+   "name": "Chouwen Lake",
+   "name_local": "سدّ شوان",
+   "water": "reservoir",
+   "lat": 34.08117,
+   "lon": 35.7839,
+   "area_ha": 2.71,
+   "dippable": false,
+   "source": "https://www.openstreetmap.org/way/92361562"
+  },
+  {
+   "name": "سدّ يحشوش",
+   "name_local": "سدّ يحشوش",
+   "water": "reservoir",
+   "lat": 34.07514,
+   "lon": 35.73546,
+   "area_ha": 1.84,
+   "dippable": false,
+   "source": "https://www.openstreetmap.org/way/92365256"
+  },
+  {
+   "name": "Zaarour Lake",
+   "name_local": "Zaarour Lake",
+   "water": "lake",
+   "lat": 33.92118,
+   "lon": 35.80713,
+   "area_ha": 1.24,
+   "dippable": true,
+   "source": "https://www.openstreetmap.org/way/556350891"
+  },
+  {
+   "name": "Kfar Tebnit lake",
+   "name_local": "بحيرة كفر تبنيت",
+   "water": "lake",
+   "lat": 33.35005,
+   "lon": 35.50446,
+   "area_ha": 0.65,
+   "dippable": false,
+   "source": "https://www.openstreetmap.org/way/94018079"
+  },
+  {
+   "name": "francois hajj pound",
+   "name_local": "بركة فرنسوا الحج",
+   "water": "pond",
+   "lat": 33.07833,
+   "lon": 35.3681,
+   "area_ha": 0.54,
+   "dippable": false,
+   "source": "https://www.openstreetmap.org/way/92055869"
+  },
+  {
+   "name": "بركة حداثا",
+   "name_local": "بركة حداثا",
+   "water": "pond",
+   "lat": 33.1675,
+   "lon": 35.38208,
+   "area_ha": 0.2,
+   "dippable": false,
+   "source": "https://www.openstreetmap.org/way/1482382630"
+  },
+  {
+   "name": "Birket Riche",
+   "name_local": "بركة ريشة",
+   "water": "untagged",
+   "lat": 33.09857,
+   "lon": 35.26222,
+   "area_ha": 0.13,
+   "dippable": false,
+   "source": "https://www.openstreetmap.org/way/91044321"
+  },
+  {
+   "name": "Artificial pond",
+   "name_local": "Artificial pond",
+   "water": "pond",
+   "lat": 33.91982,
+   "lon": 35.73986,
+   "area_ha": 0.03,
+   "dippable": false,
+   "source": "https://www.openstreetmap.org/way/1118301008"
+  },
+  {
+   "name": "بركة النعصة",
+   "name_local": "بركة النعصة",
+   "water": "reservoir",
+   "lat": 33.56761,
+   "lon": 35.55768,
+   "area_ha": 0.02,
+   "dippable": false,
+   "source": "https://www.openstreetmap.org/way/751024349"
+  },
+  {
+   "name": "ain bsaba",
+   "name_local": "عين بسابا",
+   "water": "untagged",
+   "lat": 33.80167,
+   "lon": 35.54485,
+   "area_ha": 0.01,
+   "dippable": false,
+   "source": "https://www.openstreetmap.org/way/303362793"
+  },
+  {
+   "name": "Rabieh Roundabout",
+   "name_local": "Rabieh Roundabout",
+   "water": "pond",
+   "lat": 34.44113,
+   "lon": 35.8576,
+   "area_ha": 0.01,
+   "dippable": false,
+   "source": "https://www.openstreetmap.org/way/1483112751"
+  },
+  {
+   "name": "المغراقة",
+   "name_local": "المغراقة",
+   "water": "pond",
+   "lat": 33.54227,
+   "lon": 35.8809,
+   "area_ha": 0.0,
+   "dippable": false,
+   "source": "https://www.openstreetmap.org/way/616932289"
+  },
+  {
+   "name": "برج المياه",
+   "name_local": "برج المياه",
+   "water": "reservoir",
+   "lat": 34.44851,
+   "lon": 35.82493,
+   "area_ha": 0.0,
+   "dippable": false,
+   "source": "https://www.openstreetmap.org/way/682217978"
+  }
+ ]
+}

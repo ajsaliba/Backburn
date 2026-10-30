@@ -103,7 +103,7 @@ def one_scenario(sid: str, tile: TileMap, two_fire: bool, shift: bool, hour_kind
     turnout = [
         int(rng.integers(units["helicopter" if n == "heli" else "crew"]["turnout_min"][0],
                          units["helicopter" if n == "heli" else "crew"]["turnout_min"][1] + 1))
-        for n in units["fleet"]
+        for n in ["heli", "heli", "crew", "crew", "drone", "drone"]  # the v1 sets: fleet 2 · 2 · 2 (below)
     ]  # fmt: skip
     return {
         "id": sid,

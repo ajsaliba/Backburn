@@ -77,6 +77,7 @@ sim-v1, the standalone `unreal/Wildfire` physics is retired (§5).
 | `src/mapprep/build_tile.py` | Cuts a 384×384-cell (11.5 km) tile from Copernicus DEM + ESA WorldCover; the central 256² is read on its own grid, so it is identical to the v1 tile (D90). Reads `data/raw/sources/` copies when present (`scripts/fetch_tile_sources.py`). Mosaics source tiles (fixes the fake-sea bug). Land cover → fuel / value / water layers. Uses rasterio's bundled PROJ data. |
 | `scripts/build_tile_bank.py` | Screens Lebanon (120 m overviews), keeps windows with enough fuel, ≥ 6 km apart, ≥ 3 km from test/val regions → `configs/tile_bank.yaml` (60 tiles). `--build` builds the listed tiles (no re-pick) at 384², or smaller where needed to keep 3 km from test/val (D91). |
 | `src/mapprep/tilemap.py` · `variation.py` · `synthetic.py` | Load a tile (`TileMap`); per-episode rotate/flip/noise/warp (wind rotated consistently); procedural maps for unit tests only. |
+| `src/mapprep/roads.py` · `places.py` · `src/units/roadgraph.py` | OSM roads per tile with a frame check, rasterised into `TileMap.road_class`; nearest real Air Force base, real dip sites (sea, Qaraoun, Chabrouh, window water), roadside water points; a 30 m drivable road graph (Phase 4b, D101). |
 | `configs/tiles.yaml` | Tile list + **split** (train / val / test). |
 | `configs/test_set.yaml` · `val_set.yaml` | 🔒 60 + 60 **explicit** scenarios, tag `test-set-v1`; edits blocked by a hook and by CI. |
 | `data/maps/<tile>/` | `static.npz` (layers) + `meta.json` (bbox, CRS, split). Committed: `chouf_01`, `akkar_01`, `bentael_01`, `damour_test`, `horsh_ehden_test`. The 60 `bank_*` tiles are git-ignored and rebuilt deterministically by `build_tile_bank.py --build`. |
@@ -252,7 +253,7 @@ sequenceDiagram
 | # | Item | Impact | Owner / next step |
 |---|---|---|---|
 | T1 | Standalone `unreal/Wildfire` physics untested against Python (§5) | wrong fire if anyone trains, evaluates or reports on it | **closed 2026-10-18:** physics retired (S1), Python only (D59) |
-| T2 | Three viewers (web, UE WildfireSim, UE Wildfire) | duplicated effort | **decided 2026-10-18:** Unreal is the main viewer (S1); web viewer frozen as fallback |
+| T2 | Three viewers (web, UE WildfireSim, UE Wildfire) | duplicated effort | **revised 2026-10-29 (team, D98):** the web viewer (TypeScript + three.js) is the demo viewer; both Unreal projects are frozen (no new work). The viewer draws only what Python recorded (no re-routing of its own). (2026-10-18: Unreal was the main viewer, S1) |
 | T3 | `order_changed` never reset (`src/units/base.py`): crews re-plan every decision | behaviour quirk | fixed in SIMV2 Phase 4 (S8) |
 | T4 | REFUELING reported as REFILLING; caught crews report `grounded` | ambiguous observation | contract v2 (with fleet slots) |
 | T5 | Very elongated fires (L/B > 4) still too narrow on the 16-direction grid (accepted limitation, D68); 48 % of do-nothing fires reach the window edge | realism of the training env | SIMV2_BRIEF Phase 2 (window) |

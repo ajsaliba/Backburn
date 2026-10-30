@@ -7,9 +7,9 @@ by [`.github/workflows/release-notes.yml`](../../.github/workflows/release-notes
 ## Current versions (2026-10-27)
 | Track | What | Current version | Status |
 |---|---|---|---|
-| **Python simulator** | `src/`, `configs/`: fire physics, maps, units, Gymnasium env, baselines, evaluation | [`python-sim-v2.0.0-alpha.2`](python-sim-v2.0.0-alpha.2.md) (tag created locally on `146bb02` 2026-10-25, not pushed) | The only simulator used for results (D59). sim-v2 not frozen yet |
+| **Python simulator** | `src/`, `configs/`: fire physics, maps, units, Gymnasium env, baselines, evaluation | [`python-sim-v2.0.0-alpha.2`](python-sim-v2.0.0-alpha.2.md) (tag on `146bb02`, pushed 2026-10-29) | The only simulator used for results (D59). sim-v2 not frozen yet |
 | **Web viewer** | `web/`: 2.5D React Three Fiber replay viewer (also served by the website at `/simulator/`) | [`web-viewer-v1.1.0`](web-viewer-v1.1.0.md) ⭐ "Latest" on GitHub since 2026-10-27 | active |
-| **Unreal port** | `unreal/WildfireSim/`, `unreal/core_build/`, `src/ue_bridge/`: sim-v1 C++ core + UE 5.8 view | [`unreal-wildfiresim-v1.1.1`](unreal-wildfiresim-v1.1.1.md) | physics frozen at sim-v1, visualization only |
+| **Unreal port** | `unreal/WildfireSim/`, `unreal/core_build/`, `src/ue_bridge/`: sim-v1 C++ core + UE 5.8 view | [`unreal-wildfiresim-v1.1.1`](unreal-wildfiresim-v1.1.1.md) | frozen (D59 physics; D98 2026-10-29: the web viewer is the demo viewer) |
 | **Standalone Unreal** | `unreal/Wildfire/`: fresh C++ build of the spec | [`unreal-wildfire-v1.0.0`](unreal-wildfire-v1.0.0.md) | final; its physics is retired (D59) |
 
 ## All versions
@@ -21,7 +21,7 @@ by [`.github/workflows/release-notes.yml`](../../.github/workflows/release-notes
 | 2026-10-16 | [v1.1.0](python-sim-v1.1.0.md) sensitivity runs, realism diagnostics | [v1.0.0](web-viewer-v1.0.0.md) true size, continuous fire | [v1.0.0](unreal-wildfiresim-v1.0.0.md) C++ port + UE project | |
 | 2026-10-17 | | [v1.0.1](web-viewer-v1.0.1.md) build tools | [v1.1.0](unreal-wildfiresim-v1.1.0.md) first build, objects as data | [v1.0.0](unreal-wildfire-v1.0.0.md) fresh build, 16 tests |
 | 2026-10-18 | [v2.0.0-alpha.1](python-sim-v2.0.0-alpha.1.md) 16 directions, wind walk | | [v1.1.1](unreal-wildfiresim-v1.1.1.md) frozen (D59) | |
-| 2026-10-22 | [v2.0.0-alpha.2](python-sim-v2.0.0-alpha.2.md) contract v2, escape, smoulder rule (tag pending) | | | |
+| 2026-10-22 | [v2.0.0-alpha.2](python-sim-v2.0.0-alpha.2.md) contract v2, escape, smoulder rule (tag pushed 2026-10-29) | | | |
 | 2026-10-27 | | [v1.1.0](web-viewer-v1.1.0.md) roads, detailed world, realistic water, on the website | | |
 
 ## Rules

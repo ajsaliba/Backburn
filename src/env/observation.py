@@ -33,7 +33,8 @@ from src.units.base import Unit, cell_of, on_map
 
 POS_CHANNEL = {
     UnitType.HELI: Channel.HELI_POS,
-    UnitType.CREW: Channel.CREW_POS,
+    UnitType.ENGINE: Channel.CREW_POS,  # channel 11 = ground crews: engines and hand crews
+    UnitType.HANDCREW: Channel.CREW_POS,
     UnitType.DRONE: Channel.DRONE_POS,
 }
 
@@ -124,12 +125,15 @@ def build_vec(
     forecast_speed: float,
     forecast_from: float,
     moisture: str,
-    units: list[Unit],
+    units: list[Unit | None],
     t_min: int,
     is_night: bool,
     window_cells: int,
 ) -> np.ndarray:
-    """Status vector; unit x / y are fractions of the window side (0–1 on the map)."""
+    """Status vector; unit x / y are fractions of the window side (0–1 on the map).
+
+    `units` has one entry per slot (13, contract v2 / D100); an absent slot (None) gets an all-zero block,
+    so `available` = 0 tells the policy the slot is empty."""
     window_m = window_cells * CELL_SIZE_M
     vec: list[float] = []
     angle = 2 * np.pi * hour / 24.0
@@ -141,6 +145,9 @@ def build_vec(
     vec += [float(moisture == m) for m in MOISTURE_SCENARIOS]
     assert len(vec) == len(VEC_GLOBAL_FIELDS)
     for unit in units:
+        if unit is None:
+            vec += [0.0] * len(VEC_UNIT_FIELDS)
+            continue
         status = [0.0] * len(UnitStatus)
         status[int(unit.status)] = 1.0
         block = [

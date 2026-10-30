@@ -59,7 +59,7 @@ def compare() -> list[str]:
         "CELL_STATES": C.CELL_STATE_NAMES,
         "CHANNELS": [c.name for c in C.Channel],
         "MOISTURE_SCENARIOS": C.MOISTURE_SCENARIOS,
-        "UNIT_TYPES": C.UNIT_TYPE_NAMES,
+        "UNIT_TYPES": C.UNIT_TYPE_NAMES_V1,  # v2 has four types (D100); the viewer stays at v1
         "HELI_MODES": [m.name for m in C.HeliMode],
         "CREW_MODES": [m.name for m in C.CrewMode],
         "DRONE_MODES": [m.name for m in C.DroneMode],

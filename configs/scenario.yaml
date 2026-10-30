@@ -85,5 +85,33 @@ start_hour:
 alarm_delay_min: [10, 20]       # 🔴
 dip_site_distance_km: [5.0, 15.0]
 prefer_real_dip_sites: true     # use sea/large-reservoir cells of the tile when present
+# Real geography on real tiles (Phase 4b, D101; src/mapprep/places.py). Off = the old random helibase/dip rules.
+fleet_sampler:                  # Phase 4c (D100): a random fleet per training episode; off = units.fleet
+  enabled: false                # turned on for PPO training (Phase 6); sets and baselines use their own fleet
+  counts:                       # uniform integer range per type (max = contract FLEET_SLOTS 3 · 4 · 3 · 3)
+    heli: [1, 3]
+    engine: [1, 4]
+    handcrew: [0, 3]
+    drone: [0, 3]
+
+real_geography:
+  enabled: true
+  dip_min_width_cells: 3        # a dip water body must hold a 3 × 3 all-water block (≈ 90–100 m across) 🔴
+  dip_sites:                    # off-map dip sites, nearest used (helicopters also use dippable cells of the window)
+    - {name: Mediterranean Sea, kind: sea}                               # nearest OSM coastline point; buckets are filled from the sea (globalsecurity.org, Lebanese Air Force) 🟡
+    - {name: Lake Qaraoun, kind: reservoir, lat: 33.5725, lon: 35.6975, area_ha: 1190}   # en.wikipedia.org/wiki/Lake_Qaraoun 🟡
+    - {name: Chabrouh reservoir, kind: reservoir, lat: 34.0303, lon: 35.8353, area_ha: 37.9}  # en.wikipedia.org/wiki/Chabrouh_Dam; area from osm.org/way/251808824 🟡
+    # Smaller named reservoirs / lakes (team 2026-10-30: sourced sites only). Found by scripts/fetch_dip_sites.py:
+    # named still water inside Lebanon's OSM boundary that holds a 3 × 3 block of 30 m cells; centroid + OSM area.
+    # Seasonal level not known: small lakes may be low or dry in late summer 🔴
+    - {name: Mseilha reservoir, kind: reservoir, lat: 34.27528, lon: 35.69995, area_ha: 26.2}   # osm.org/way/986614183 🟡
+    - {name: Nahr el Moussa reservoir, kind: reservoir, lat: 34.4401, lon: 36.0142, area_ha: 17.5}  # osm.org/way/92482194 🟡
+    - {name: Marj el Khail lake, kind: reservoir, lat: 34.6008, lon: 36.20508, area_ha: 11.5}  # osm.org/way/110715347 🟡
+    - {name: Brissa reservoir, kind: reservoir, lat: 34.37506, lon: 36.1077, area_ha: 7.2}      # osm.org/way/1084731547 🟡
+    - {name: Taanayel lake, kind: lake, lat: 33.79159, lon: 35.86718, area_ha: 5.9}            # osm.org/way/484065618 🟡
+    - {name: Birket Jabbour, kind: pond, lat: 33.4724, lon: 35.60584, area_ha: 3.6}            # osm.org/way/95598517 🟡
+    - {name: Al Awali lake, kind: reservoir, lat: 33.57616, lon: 35.50708, area_ha: 3.5}       # osm.org/way/24777475 🟡
+    - {name: Bnashi lake, kind: reservoir, lat: 34.33346, lon: 35.88652, area_ha: 2.8}         # osm.org/way/25569798 🟡
+    - {name: Zaarour lake, kind: lake, lat: 33.92118, lon: 35.80713, area_ha: 1.2}             # osm.org/way/556350891 🟡
 
 partial_observability: false    # v1 false (fire fully visible); v2 true (drones reveal)

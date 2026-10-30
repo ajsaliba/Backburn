@@ -48,6 +48,9 @@ class TileMap:
     dip_site: np.ndarray
     fire_history: np.ndarray
     meta: dict = field(default_factory=dict)  # name, centre lat/lon, crs, bbox, split, source...
+    # OSM road class per cell (0 none, 1 major, 2 minor, 3 track, 4 path; src/mapprep/roads.py, D101). Not in
+    # static.npz: attached from data/roads/ when the tiles are loaded for the env; None = no road data.
+    road_class: np.ndarray | None = None
 
     @property
     def shape(self) -> tuple[int, int]:
@@ -64,6 +67,8 @@ class TileMap:
             raise ValueError(f"window {row0},{col0}+{size} outside tile {h}x{w}")
         layers = {name: getattr(self, name)[row0 : row0 + size, col0 : col0 + size].copy() for name in LAYERS}
         meta = dict(self.meta, window_origin=[row0, col0], parent_tile=self.tile_id)
+        if self.road_class is not None:
+            layers["road_class"] = self.road_class[row0 : row0 + size, col0 : col0 + size].copy()
         return replace(self, tile_id=self.tile_id + suffix, meta=meta, **layers)
 
     def transformed(self, k_rot90: int, flip: bool) -> TileMap:
@@ -74,6 +79,8 @@ class TileMap:
             return np.ascontiguousarray(np.fliplr(out) if flip else out)
 
         layers = {name: tf(getattr(self, name)) for name in LAYERS}
+        if self.road_class is not None:
+            layers["road_class"] = tf(self.road_class)
         return replace(self, meta=dict(self.meta, rot90=k_rot90, flip=flip), **layers)
 
     # ------------------------------------------------------------ files

@@ -65,7 +65,9 @@ def test_burned_versions_exist(catalog):
 
 
 def test_every_unit_type_has_a_model(catalog):
-    names = {t.name.lower() for t in contract.UnitType}  # heli, crew, drone (as in the C++ kUnitTypeNames)
+    names = set(
+        contract.UNIT_TYPE_NAMES_V1
+    )  # heli, crew, drone: the frozen Unreal viewer stays at v1 (D98, D102)
     assert set(catalog["units"]) == names
     for unit_type, unit in catalog["units"].items():
         assert unit["object"] in catalog["objects"], unit_type

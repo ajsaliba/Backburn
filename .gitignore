@@ -39,8 +39,8 @@ Thumbs.db
 # Debug animations are regenerated on demand
 docs/figures/debug_*.gif
 
-# Lebanon tile bank: rebuilt deterministically by scripts/build_tile_bank.py --build
-data/maps/bank_*/
+# Lebanon tile bank (data/maps/bank_*/) is committed since 2026-10-30 so a git pull gives every tile
+# (rebuildable with scripts/build_tile_bank.py --build).
 .playwright-mcp/
 web/test-results/
 web/playwright-report/
@@ -62,3 +62,7 @@ unreal/Wildfire/Data/
 
 # VisibleSim: local reference clone only (not part of this repo)
 VisibleSim/
+
+# OSM road caches of all 65 tiles are committed since 2026-10-30 (scripts/fetch_tile_roads.py, D101);
+# only the download log stays local.
+data/roads/fetch_progress.log

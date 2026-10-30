@@ -7,7 +7,7 @@
 # Stage "build" runs the same `npm ci` + `npm run build` as CI (tsc --noEmit, then vite build). Stage "runtime" is
 # nginx's unprivileged image (runs as uid 101, listens on 8080), with only the built files.
 
-FROM node:22-bookworm-slim AS build
+FROM node:25-bookworm-slim AS build
 WORKDIR /web
 # Lock files first: `npm ci` (the slow layer) is reused until they change.
 COPY web/package.json web/package-lock.json ./
@@ -15,7 +15,7 @@ RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY web/ ./
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.29-alpine AS runtime
+FROM nginxinc/nginx-unprivileged:1.31-alpine AS runtime
 COPY docker/viewer-nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /web/dist /usr/share/nginx/html
 EXPOSE 8080

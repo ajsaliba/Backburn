@@ -46,6 +46,10 @@ file shown; change it there, never in code.
 | Engine road speeds | major 40 · minor 25 · track 15 km/h, no slope factor | 🔴 | D101 (same as the viewer's D93) |
 | Water point on the road | nearest drivable road cell within 30 m | 🔴 | D101 (D95 rule) |
 | Helicopter turnout | 5–10 min after the alarm | 🔴 | proposed 2026-10-14 (brief gave crew turnout only) |
+| Default fleet | 2 heli · 2 engines · 0 hand crews · 2 drones (= v1 2 · 2 · 2) in 13 slots 3 · 4 · 3 · 3 | 🟡 | D102 (D99 max) |
+| Fleet sampler (training) | heli 1–3 · engine 1–4 · hand crew 0–3 · drone 0–3, uniform; off by default | 🔴 | D102 |
+| Hand crew | ~20 people, hand tools, no water; turnout 10–20 min; walk 3 km/h × Tobler × land-cover walk factor (tree 0.6 · shrub 0.4 · grass 1 · crop 0.9 · built 1 · bare 0.8 · snow 0.4 · water/wetland 0); no step steeper than 100 %; line rates = the v1 crew rates | 🔴 | D102 (walking used from 4d) |
+| Extra dip sites | 9 named OSM reservoirs/lakes in Lebanon that hold a 3 × 3 block (Mseilha, Nahr el Moussa, Marj el Khail, Brissa, Taanayel, Birket Jabbour, Al Awali, Bnashi, Zaarour); seasonal level unknown | 🟡/🔴 | team 2026-10-30, `scripts/fetch_dip_sites.py` |
 | Helicopter delivery efficiency | 0.5 (drift + canopy interception) → 350 effective L per drop | 🔴 | team 2026-10-14 (D4) |
 | One crew | one engine + ~15–20 people (Civil Defense + volunteers); sensitivity ÷4 later | 🔴 | team 2026-10-14 (Q6); line rates assume this size |
 | Truck tank | 1,500 L | 🔴 | light wildland engine |

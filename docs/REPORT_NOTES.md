@@ -202,3 +202,7 @@ Unreal Engine 5.8 used as a 3D window only: Python is the only simulator (decisi
   at the nearest real water (median 18 km; 18 of 65 tiles > 30 km). With it the dispatch baseline saves ~¼ of the
   value it saved with random nearby bases/dips (paired −125 vs −529 on val): a finding about Lebanon's logistics,
   worth a figure; RL results must use the same geography as the baselines.
+- (2026-10-30, Phase 4c) Fixed action shape for any fleet: 13 slots (3 heli · 4 engines · 3 hand crews · 3 drones),
+  absent slots masked to a single no-op — 875 logits instead of 404; one policy can be trained on random fleets
+  and tested on any. Worth a sentence in the method and a cost row in the PPO speed table.
+- (2026-10-30) Dip sites: 9 named reservoirs/lakes from OpenStreetMap, each sourced; median nearest dip 17.7 → 11.8 km.

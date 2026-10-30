@@ -7,9 +7,10 @@
 `python-sim-v2.0.0-alpha.2` (pushed 2026-10-29), `web-viewer-v1.1.0`.
 **Roles (team 2026-10-29):** Phase 4 simulation = Charbel (Python); viewer = Antonios (`web/`, the demo viewer, D98;
 Unreal frozen). The viewer draws only Python's recorded paths.
-**Plan order:** 1b ✅ → S ✅ → 2 ✅ → speed + 384 tiles ✅ → 4a design ✅ (D100 team) → **4b geography ✅ (D101 proposed, review)** → 4c–4h units (fleet 3·4·3·3, D99) →
+**Plan order:** 1b ✅ → S ✅ → 2 ✅ → speed + 384 tiles ✅ → 4a design ✅ (D100 team) → 4b geography ✅ (D101 ✅ team 2026-10-30) → **4c unit types + 13 slots ✅ (D102 proposed, review)** → 4d–4h units →
 5 calibration → 6 freeze (**Nov 6**) → 7 web viewer on format v2 (Antonios, in parallel).
-**Tests:** 308 = 292 passed · 13 skipped (C++ parity, D59) · 3 strict xfail (L/B > 4) · ruff clean (2026-10-30).
+**Tests:** 316 = 300 passed · 13 skipped (C++ parity, D59) · 3 strict xfail (L/B > 4) · ruff clean (2026-10-30, after 4c).
+**4c (2026-10-30, `docs/audit/simv2/phase4_progress.md`):** types heli · engine · handcrew · drone, 13 fixed slots 3·4·3·3, absent slots masked to sector 0 + no-op, fleet per episode (`--fleet` / set / sampler / default 2·2·0·2), hand crew script (straight walking until 4d); 9 extra sourced dip sites (all 18 far tiles closer, 11 now ≤ 30 km); bank road caches downloading in the background (`data/roads/fetch_progress.log`). `config_hash 2d7e4bfa5d95`. **Next: 4d movement** (drafts `src/units/engine.py`, `roaddrive.py` uncommitted, not imported).
 **Contract v2**, W 192, 384² tiles, `config_hash 084ed190e279` (4b; main `63acfd439b69`). **4b (2026-10-30, `docs/audit/simv2/phase4b.md`):** road-cache frame check + road layer + road graph, nearest real helibase, real dip sites, roadside water points; nearest-flames now saves less (paired value −125 vs −529) → acceptance row "nearest beats do-nothing" 62 % FAIL; 18 bank tiles have no dip within 30 km; 59 bank road caches pending (needs OK, 1–3 h). Acceptance 2026-10-29 (= run 4): 10 PASS · 2 ACC. EXC. ·
 1 FAIL (train 67 / val 40 %); 1 env 55.6 dec/s, PPO 93.3 (`experiments/20261029-2135_acceptance_W192`).
 **Verification 2026-10-29 (open items):** web viewer reads only contract v1 / 128 × 128 (all demo episodes are sim-v1,

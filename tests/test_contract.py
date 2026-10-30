@@ -67,4 +67,5 @@ def test_python_and_typescript_contract_in_sync():
 def test_config_value_weights_match_contract_defaults():
     cfg = load_config()
     assert cfg["tiles"]["value_weights"] == C.VALUE_WEIGHTS_V1
-    assert cfg["units"]["fleet"] == [C.UNIT_TYPE_NAMES[t] for t in C.V1_FLEET]
+    # default fleet = the v1 fleet 2 · 2 · 2 in the v2 slot layout (D100), no hand crews
+    assert cfg["units"]["fleet"] == {"heli": 2, "engine": 2, "handcrew": 0, "drone": 2}

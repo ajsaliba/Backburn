@@ -13,18 +13,25 @@ import numpy as np
 from src.contract import (
     MODES,
     N_SECTORS,
+    NO_OP_MODE,
     VEC_GLOBAL_FIELDS,
     VEC_UNIT_FIELDS,
     Channel,
     CrewMode,
     DroneMode,
+    HandCrewMode,
     HeliMode,
     UnitType,
     sector_of_cell,
 )
 
-STAND_DOWN = {UnitType.HELI: HeliMode.HOLD, UnitType.CREW: CrewMode.RETREAT, UnitType.DRONE: DroneMode.RETURN}
-WORK = {UnitType.HELI: HeliMode.DROP, UnitType.CREW: CrewMode.ATTACK, UnitType.DRONE: DroneMode.SCAN}
+STAND_DOWN = NO_OP_MODE  # heli HOLD · engine RETREAT · hand crew RETREAT · drone RETURN
+WORK = {
+    UnitType.HELI: HeliMode.DROP,
+    UnitType.ENGINE: CrewMode.ATTACK,
+    UnitType.HANDCREW: HandCrewMode.LINE,
+    UnitType.DRONE: DroneMode.SCAN,
+}
 
 
 def _mode_mask(mask: np.ndarray, fleet: list[UnitType], slot: int) -> np.ndarray:

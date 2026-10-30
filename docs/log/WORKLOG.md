@@ -269,3 +269,13 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
   a DNS outage mid-run → only the 6 tiles needed were fetched; 59 bank caches need an OK (1–3 h).
 - 2026-10-30 · Claude · Learned · Real bases/dips are far (median 34 / 18 km): nearest-flames saves a quarter of
   what it did (paired value −125 vs −529); acceptance "nearest beats do-nothing" 77 → 62 % (FAIL).
+- 2026-10-30 · Charbel + Claude · Decision · Team: D101 accepted; extra dip sites only with a source each; bank road
+  caches approved in the background; then 4c → 4d.
+- 2026-10-30 · Claude · Work · 9 extra dip sites from OSM (named still water in Lebanon passing the 3 × 3 bucket rule),
+  each with its OSM link — all 18 far tiles closer, 11 now ≤ 30 km, median 17.7 → 11.8 km (8f087fa, run 20261030-0723).
+- 2026-10-30 · Claude · Work · Road fetch retries failed tiles and resumes (ac481de); 59 bank caches downloading (~3 min/tile).
+- 2026-10-30 · Claude · Work · Phase 4c (D102 proposed): 4 unit types, 13 slots 3·4·3·3, masks, fleet per episode
+  (`src/env/fleet.py`, sampler, `--fleet`), hand crew script; main test over all 320 fleets + absent slots never act;
+  316 tests (300 passed).
+- 2026-10-30 · Claude · Fix · With the fleet sampler on, the number of turnout draws moved the scenario's later draws
+  (hour, alarm): sampled fleet and its turnouts now use their own seeded streams.

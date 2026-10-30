@@ -21,7 +21,8 @@ import numpy as np
 from scipy import ndimage
 from scipy.ndimage import distance_transform_edt
 
-from src.contract import CELL_SIZE_M, WINDOW_CELLS_V1
+from src.contract import CELL_SIZE_M, UNIT_TYPE_NAMES, WINDOW_CELLS_V1
+from src.env.fleet import parse_fleet, sample_fleet
 from src.mapprep.roads import attach_roads
 from src.mapprep.synthetic import BUILT, landcover_to_layers, procedural_map
 from src.mapprep.tilemap import TileMap
@@ -51,9 +52,10 @@ class Scenario:
     wind_shift: dict | None = None  # {"t_min": int, "new_from_deg": float, optional "new_speed_mps": float}
     helibase: dict = field(default_factory=dict)  # {"dist_km", "bearing_deg"} from the window centre
     station_xy: tuple[float, float] | None = None  # Civil Defense station, metres in the (varied) window
-    turnout_min: list[float] = field(default_factory=list)  # per unit slot, after the alarm
+    turnout_min: list[float] = field(default_factory=list)  # per PRESENT unit in slot order, after the alarm
     ignition_times: list[int] = field(default_factory=list)  # minute each ignition starts (default all 0)
     extras: dict = field(default_factory=dict)
+    fleet: dict | None = None  # {type name: count} (src/env/fleet.py); None = units.fleet (old recordings)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -211,6 +213,7 @@ def scenario_from_spec(spec: dict, cfg: dict) -> tuple[Scenario, TileMap]:
         station_xy=tuple(float(v) + dw * CELL_SIZE_M for v in spec["station"]),
         turnout_min=[float(v) for v in spec["turnout_min"]],
         extras={"set_id": spec["id"], "sim_seed": int(spec["sim_seed"])},
+        fleet=parse_fleet(spec["fleet"]) if "fleet" in spec else None,
     )  # fmt: skip
     return scenario, window
 
@@ -241,6 +244,17 @@ def scenario_from_record(rec: dict, cfg: dict) -> tuple[Scenario, TileMap]:
     if fields.get("station_xy") is not None:
         fields["station_xy"] = tuple(fields["station_xy"])
     return Scenario(**fields), window
+
+
+def turnout_draws(fleet: dict[str, int], cfg: dict, rng: np.random.Generator) -> list[float]:
+    """Turnout minutes of every present unit, in slot order (heli: helicopter range; hand crew: its own range;
+    engine and drone: the engine crew's range, as in v1). With the v1 fleet these are exactly the v1 draws."""
+    ranges = {"heli": cfg["units"]["helicopter"], "handcrew": cfg["units"]["handcrew"]}
+    out = []
+    for name in UNIT_TYPE_NAMES:
+        lo, hi = ranges.get(name, cfg["units"]["crew"])["turnout_min"]
+        out += [float(rng.integers(lo, hi + 1)) for _ in range(fleet[name])]
+    return out
 
 
 def _station_cell(tile: TileMap, ignition_rc: tuple[int, int], min_cells: int) -> tuple[int, int] | None:
@@ -378,10 +392,15 @@ def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -
         "dist_km": round(float(rng.uniform(*heli_cfg["base_distance_km"])), 2),
         "bearing_deg": round(float(rng.uniform(0, 360)), 1),
     }
-    turnout = []
-    for name in cfg["units"]["fleet"]:
-        lo, hi = (heli_cfg if name == "heli" else cfg["units"]["crew"])["turnout_min"]
-        turnout.append(float(rng.integers(lo, hi + 1)))
+    # Fleet (Phase 4c): a sampled fleet and its turnout times come from their own streams, so the scenario's other
+    # draws (hour, alarm, ...) do not depend on the fleet size; the fixed fleet keeps the v1 draws exactly.
+    sampler = scen_cfg["fleet_sampler"]
+    if sampler["enabled"]:
+        fleet = sample_fleet(sampler, np.random.default_rng([var_seed, 11]))
+        turnout = turnout_draws(fleet, cfg, np.random.default_rng([var_seed, 12]))
+    else:
+        fleet = parse_fleet(cfg["units"]["fleet"])
+        turnout = turnout_draws(fleet, cfg, rng)
 
     scenario = Scenario(
         tile_id=tile.tile_id,
@@ -404,6 +423,7 @@ def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -
         helibase=helibase,
         station_xy=(round(float(station_xy[0]), 1), round(float(station_xy[1]), 1)),
         turnout_min=turnout,
+        fleet=fleet,
     )
     window.tile_id = f"{tile.tile_id}_r{origin[0]}c{origin[1]}k{k_rot90}{'f' if flip else ''}"
     return scenario, window

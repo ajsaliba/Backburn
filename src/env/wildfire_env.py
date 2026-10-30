@@ -5,9 +5,11 @@ One `step(action)` = one decision = 5 physics minutes:
     orders → for each minute: units.tick → fire.step → crews caught? → metrics → frame
            → threat map → reward → observation → masks
 
-Observation: Dict(grid=float32[14,W/2,W/2], vec=float32[13 + 12·slots]) — contract v2: the fire and units run on a
+Observation: Dict(grid=float32[14,W/2,W/2], vec=float32[13 + 12·13]) — contract v2: the fire and units run on a
 W × W window of 30 m cells (W = scenario.window.cells: 128 or 192), pooled 2 × 2 for the agent (src/env/observation.py).
-Action: MultiDiscrete([64, n_modes] per slot). Masks for MaskablePPO via `action_masks()`.
+Action: MultiDiscrete([64, n_modes] per slot) over the 13 fixed slots heli ×3 · engine ×4 · hand crew ×3 · drone ×3
+(D100); the episode's fleet (src/env/fleet.py) fills some of them, the absent slots are masked to sector 0 + one
+no-op mode and never act. Masks for MaskablePPO via `action_masks()`.
 Info: burned_ha, value_lost, water_used_L, flight_min, crew_min, fire_out, escaped, units (+ reward_terms).
 Ends: terminated when no cell burns (fire out) or when a window-border cell burns (ESCAPED, contract v2:
 initial attack failed, escape penalty); truncated at 6 h.
@@ -28,27 +30,37 @@ from gymnasium import spaces
 
 from src.config import config_hash, load_config
 from src.contract import (
+    ACTION_NVEC,
     CELL_AREA_HA,
     CELL_SIZE_M,
     DECISION_EVERY_MIN,
     EPISODE_MAX_MIN,
+    FLEET_LAYOUT,
     MODES,
     N_CHANNELS,
     N_SECTORS,
-    UNIT_TYPE_NAMES,
+    N_SLOTS,
+    NO_OP_MODE,
     CellState,
-    CrewMode,
     DroneMode,
     HeliMode,
     UnitType,
-    action_nvec,
+    fleet_slots,
     obs_cells,
     vec_size,
 )
+from src.env.fleet import fleet_label, fleet_types, parse_fleet
 from src.env.observation import Pooler, build_grid, build_vec, static_channels
 from src.env.recorder import EpisodeRecorder
 from src.env.reward import decision_reward
-from src.env.scenario import Scenario, WindWalk, load_tiles, sample_scenario, scenario_from_spec
+from src.env.scenario import (
+    Scenario,
+    WindWalk,
+    load_tiles,
+    sample_scenario,
+    scenario_from_spec,
+    turnout_draws,
+)
 from src.env.threat import threat_map
 from src.fire.moisture import class_at, class_index, in_hours
 from src.fire.ros_field import RosTable, directional_ros
@@ -59,10 +71,9 @@ from src.mapprep.tilemap import TileMap
 from src.units.base import Unit, WorldContext, cell_center, offset_point
 from src.units.crew import Crew
 from src.units.drone import Drone
+from src.units.handcrew import HandCrew
 from src.units.helicopter import Helicopter
 from src.units.pathing import GroundRouter
-
-TYPE_BY_NAME = {name: UnitType(i) for i, name in enumerate(UNIT_TYPE_NAMES)}
 
 
 class WildfireEnv(gym.Env):
@@ -77,11 +88,13 @@ class WildfireEnv(gym.Env):
         policy_name: str = "unknown",
         render_mode: str | None = None,
         seed: int | None = None,
+        fleet=None,
     ):
         """
         map_source: "auto" (built tiles, else procedural) · "tiles" (built tiles only) · "synthetic"
         split: "train" or "test" — the held-out tiles are only ever used with split="test"
         record: keep an EpisodeRecorder (env.recorder) for the 2.5D viewer
+        fleet: hand-picked fleet for every episode ("3,4,3,3" or {type: n}); overrides sets and the sampler
         """
         super().__init__()
         self.cfg = load_config(config_overrides)
@@ -89,8 +102,10 @@ class WildfireEnv(gym.Env):
         self.record = record
         self.policy_name = policy_name
         self.render_mode = render_mode
-        self.fleet = [TYPE_BY_NAME[name] for name in self.cfg["units"]["fleet"]]
-        self.nvec = action_nvec(self.fleet)
+        self.fleet = list(FLEET_LAYOUT)  # the type of every slot (fixed, contract v2 / D100)
+        self.nvec = list(ACTION_NVEC)
+        fleet = fleet if fleet is not None else self.cfg["units"].get("fleet_override")
+        self.fleet_override = parse_fleet(fleet) if fleet is not None else None
         self.table = RosTable(self.cfg["fire"])
         self.tiles = load_tiles(split, self.cfg, map_source)
         # Contract v2: physics window W × W cells (config, chosen by measurement), 8 × 8 sectors of W / 8 cells.
@@ -101,7 +116,7 @@ class WildfireEnv(gym.Env):
         self.observation_space = spaces.Dict(
             {
                 "grid": spaces.Box(0.0, 1.0, (N_CHANNELS, n_obs, n_obs), dtype=np.float32),
-                "vec": spaces.Box(-5.0, 5.0, (vec_size(len(self.fleet)),), dtype=np.float32),
+                "vec": spaces.Box(-5.0, 5.0, (vec_size(N_SLOTS),), dtype=np.float32),
             }
         )
         self.action_space = spaces.MultiDiscrete(self.nvec)
@@ -221,7 +236,9 @@ class WildfireEnv(gym.Env):
             points = []
             for r, c in wps:  # on the nearest drivable road cell (D95 rule), else the nearest passable cell
                 road = roadside_cell(window.road_class, int(r), int(c), road_m) if real else None
-                points.append(cell_center(*road) if road else self.router.nearest_passable(*cell_center(r, c)))
+                points.append(
+                    cell_center(*road) if road else self.router.nearest_passable(*cell_center(r, c))
+                )
             self.water_points = np.array(points)
         else:
             away = (self.wind_from + 180.0 + 180.0) % 360  # further upwind, away from the fire
@@ -229,18 +246,31 @@ class WildfireEnv(gym.Env):
                 [offset_point(*self.staging, away, units_cfg["crew"]["offmap_water_point_km"] * 1000)]
             )
 
-        # Units (fixed slots) wait at their base until alarm + their own turnout time, then travel for real.
-        self.units: list[Unit] = []
+        # Units of this episode's fleet fill their slots; they wait at their base until alarm + their own turnout
+        # time, then travel for real. Absent slots stay None (masked, all-zero status block).
+        self.episode_fleet = self.fleet_override or sc.fleet or parse_fleet(units_cfg["fleet"])
+        slots = fleet_slots(fleet_types(self.episode_fleet))
+        turnout = list(sc.turnout_min)
+        if len(turnout) != len(slots):  # a hand-picked fleet on a set entry: its own seeded draws (4c)
+            turnout = turnout_draws(
+                self.episode_fleet, self.cfg, np.random.default_rng([self.episode_seed, 13])
+            )
+        self.slot_units: list[Unit | None] = [None] * N_SLOTS
         counts = {t: 0 for t in UnitType}
-        for slot, unit_type in enumerate(self.fleet):
+        for slot, minutes in zip(slots, turnout, strict=True):
+            unit_type = self.fleet[slot]
             counts[unit_type] += 1
-            n, leave = counts[unit_type], sc.alarm_delay_min + sc.turnout_min[slot]
+            n, leave = counts[unit_type], sc.alarm_delay_min + minutes
             if unit_type == UnitType.HELI:
-                self.units.append(Helicopter(slot, n, units_cfg["helicopter"], leave, self.heli_base))
-            elif unit_type == UnitType.CREW:
-                self.units.append(Crew(slot, n, units_cfg["crew"], leave, self.station))
+                unit = Helicopter(slot, n, units_cfg["helicopter"], leave, self.heli_base)
+            elif unit_type == UnitType.ENGINE:
+                unit = Crew(slot, n, units_cfg["crew"], leave, self.station)
+            elif unit_type == UnitType.HANDCREW:
+                unit = HandCrew(slot, n, units_cfg["handcrew"], leave, self.station)
             else:
-                self.units.append(Drone(slot, n, units_cfg["drone"], leave, self.station))
+                unit = Drone(slot, n, units_cfg["drone"], leave, self.station)
+            self.slot_units[slot] = unit
+        self.units: list[Unit] = [u for u in self.slot_units if u is not None]
 
         # Bookkeeping
         self.value_lost = 0.0
@@ -266,7 +296,10 @@ class WildfireEnv(gym.Env):
                     "sim_version": self.cfg["sim"]["sim_version"],
                     "config_hash": config_hash(self.cfg),
                     "scenario": sc.to_dict(),
-                    "fleet": self.cfg["units"]["fleet"],
+                    "fleet": dict(self.episode_fleet),
+                    "slots": [
+                        {"id": u.uid, "type": u.unit_type.name.lower(), "slot": u.slot} for u in self.units
+                    ],
                     # v1: drones are masked; the viewer hides them instead of drawing idle drones (VIEWER_BRIEF V7).
                     "drones_enabled": bool(self.cfg["units"]["drone"]["enabled"]),
                     # Lets the viewer draw trucks between 1-minute samples with the same routing rules.
@@ -341,7 +374,7 @@ class WildfireEnv(gym.Env):
     def step(self, action):
         action = np.asarray(action, dtype=np.int64).reshape(-1)
         masks = self._mode_masks()
-        for unit in self.units:
+        for unit in self.units:  # present units only: an absent slot's action is ignored
             sector, mode = int(action[2 * unit.slot]), int(action[2 * unit.slot + 1])
             if not masks[unit.slot][mode]:
                 mode = unit.default_mode()  # baselines may send masked actions; fall back safely
@@ -442,7 +475,9 @@ class WildfireEnv(gym.Env):
 
     def _threat(self, state: np.ndarray) -> np.ndarray:
         """Threat map (obs channel 9, helicopter targets) on the grid set by scenario.threat.pool (D88)."""
-        return threat_map(state, self.fire.ros, self.fire.wet_left, pool=int(self.cfg["scenario"]["threat"]["pool"]))
+        return threat_map(
+            state, self.fire.ros, self.fire.wet_left, pool=int(self.cfg["scenario"]["threat"]["pool"])
+        )
 
     def _context(self) -> WorldContext:
         return WorldContext(
@@ -498,22 +533,27 @@ class WildfireEnv(gym.Env):
         )  # fmt: skip
         vec = build_vec(
             self.hour, self.cfg["units"]["helicopter"]["night_hours"], self.wind_speed, self.wind_from,
-            *self.forecast, self.scenario.moisture, self.units, self.t, self.is_night(), self.n_cells,
+            *self.forecast, self.scenario.moisture, self.slot_units, self.t, self.is_night(), self.n_cells,
         )  # fmt: skip
         return {"grid": grid, "vec": np.clip(vec, -5.0, 5.0)}
 
     def _mode_masks(self) -> list[np.ndarray]:
-        """Allowed modes per slot. Impossible actions are masked (§5.6)."""
+        """Allowed modes per slot (all 13). Impossible actions are masked (§5.6); an absent slot has only its no-op."""
         masks = []
         night = self.is_night()
-        for unit in self.units:
+        for slot, unit in enumerate(self.slot_units):
+            if unit is None:
+                m = np.zeros(len(MODES[self.fleet[slot]]), dtype=bool)
+                m[NO_OP_MODE[self.fleet[slot]]] = True
+                masks.append(m)
+                continue
             m = np.ones(len(MODES[unit.unit_type]), dtype=bool)
             if unit.unit_type == UnitType.HELI and night:
                 m[:] = False
                 m[HeliMode.HOLD] = True  # grounded: no DROP / REFILL after dark
-            elif unit.unit_type == UnitType.CREW and unit.injured:
+            elif unit.unit_type in (UnitType.ENGINE, UnitType.HANDCREW) and unit.injured:
                 m[:] = False
-                m[CrewMode.RETREAT] = True
+                m[NO_OP_MODE[unit.unit_type]] = True  # RETREAT
             elif unit.unit_type == UnitType.DRONE and not self.cfg["units"]["drone"]["enabled"]:
                 m[:] = False
                 m[DroneMode.RETURN] = True
@@ -523,8 +563,10 @@ class WildfireEnv(gym.Env):
     def action_masks(self) -> np.ndarray:
         """Flat boolean mask over all MultiDiscrete choices — the format sb3-contrib MaskablePPO expects."""
         parts = []
-        for m in self._mode_masks():
-            parts += [np.ones(N_SECTORS, dtype=bool), m]
+        absent_sector = np.zeros(N_SECTORS, dtype=bool)
+        absent_sector[0] = True
+        for unit, m in zip(self.slot_units, self._mode_masks(), strict=True):
+            parts += [np.ones(N_SECTORS, dtype=bool) if unit is not None else absent_sector, m]
         return np.concatenate(parts)
 
     def _flight_min(self) -> float:
@@ -550,6 +592,7 @@ class WildfireEnv(gym.Env):
                 for u in self.units
             ],  # fmt: skip
             "crews_caught": self.crews_caught,
+            "fleet": fleet_label(self.episode_fleet),
             **self.cutoff,
             "crown_cells": int(self.fire.crown.sum()),
             "sim_version": self.cfg["sim"]["sim_version"],

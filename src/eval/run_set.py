@@ -22,6 +22,7 @@ import yaml
 
 from src.baselines.simple import POLICIES
 from src.config import ROOT, load_config
+from src.env.fleet import add_fleet_argument, fleet_label, parse_fleet
 from src.env.scenario import MAPS_DIR, tile_split
 from src.env.wildfire_env import WildfireEnv
 from src.experiments import new_run_dir
@@ -234,7 +235,10 @@ def main() -> None:
         "--config", nargs="+", default=[], metavar="KEY=VALUE",
         help="sensitivity run: override config values, e.g. fire.wet.duration_min=15",
     )  # fmt: skip
+    add_fleet_argument(parser)
     args = parser.parse_args()
+    if args.fleet:  # same as --config units.fleet_override=h,e,c,d (recorded in the run's config)
+        args.config.append(f"units.fleet_override={fleet_label(parse_fleet(args.fleet))}")
     if args.set == "test" and not args.final:
         parser.error("the test set is for the final report only: add --final (and never tune on it)")
     summary, paired, run_dir = evaluate(args.set, args.policies, args.limit, args.config)

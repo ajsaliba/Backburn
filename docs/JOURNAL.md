@@ -440,3 +440,15 @@
 - **Decisions:** proposed D101; team: the 70 % row, extra dip sites, bank road downloads.
 - **Learned:** realism costs the scripted response a lot: water and bases are far in much of Lebanon.
 - **Next:** team review; then 4c (unit types, 13 slots).
+
+### 2026-10-30 · Phase 4c: four unit types in 13 fixed slots
+- **What:** helicopter · engine · hand crew · drone in 13 slots (3 · 4 · 3 · 3); an episode's fleet fills some of them;
+  absent slots masked to one no-op action; fleet sampler for training, `--fleet` for hand-picked runs. Plus 9 extra
+  sourced dip sites.
+- **Why:** D99 fleet; one policy must work for every fleet size, so the action shape is fixed.
+- **How:** `contract.FLEET_SLOTS`, `src/env/fleet.py`, `env.slot_units`, `src/units/handcrew.py`.
+- **Evidence:** `tests/test_fleet.py` checks all 320 fleets; garbage actions in absent slots change nothing; 300 passed.
+  Dip sites: all 18 far tiles closer, 11 now within 30 km.
+- **Decisions:** proposed D102.
+- **Learned:** a variable number of random draws shifts every later draw: give optional parts their own streams.
+- **Next:** 4d movement (engines on roads, hand crews walking, helicopter dip choice).

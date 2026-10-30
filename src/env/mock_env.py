@@ -17,8 +17,8 @@ from src.config import load_config
 from src.contract import (
     CELL_AREA_HA,
     EPISODE_MAX_DECISIONS,
+    FLEET_LAYOUT,
     N_CHANNELS,
-    V1_FLEET,
     Channel,
     action_nvec,
     obs_cells,
@@ -33,7 +33,7 @@ class MockWildfireEnv(gym.Env):
 
     def __init__(self):
         super().__init__()
-        self.fleet = list(V1_FLEET)
+        self.fleet = list(FLEET_LAYOUT)  # the 13 v2 slots (D100); the mock treats every slot as present
         cfg = load_config()
         self.obs = obs_cells(int(cfg["scenario"]["window"]["cells"]))  # the blob grows on the agent grid
         self.observation_space = spaces.Dict(

@@ -103,6 +103,7 @@ def main() -> None:
 
     from src.agents.features import GridVecExtractor
     from src.config import load_config
+    from src.env.fleet import add_fleet_argument, fleet_label, parse_fleet
     from src.experiments import new_run_dir
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -116,8 +117,11 @@ def main() -> None:
         "--torch-threads", type=int, default=None, help="CPU threads of the learner (step 3b)"
     )
     parser.add_argument("--n-steps", type=int, default=256, help="rollout length per worker (step 3d)")
-    parser.add_argument("--threat-pool", type=int, default=None, help="threat map grid: 1 = 30 m, 2 = 60 m (D88)")
+    parser.add_argument(
+        "--threat-pool", type=int, default=None, help="threat map grid: 1 = 30 m, 2 = 60 m (D88)"
+    )
     parser.add_argument("--label", default="", help="suffix of the experiment folder name")
+    add_fleet_argument(parser)
     args = parser.parse_args()
     from src import accel
 
@@ -150,6 +154,8 @@ def main() -> None:
     overrides = {"scenario": {"window": {"cells": window}}}
     if args.threat_pool:
         overrides["scenario"]["threat"] = {"pool": args.threat_pool}
+    if args.fleet:  # every training episode gets this fleet (otherwise units.fleet / the fleet sampler)
+        overrides["units"] = {"fleet_override": fleet_label(parse_fleet(args.fleet))}
     cfg = load_config(overrides)
     threat_pool = int(cfg["scenario"]["threat"]["pool"])
     run_name = "ppo_smoke" + (f"_{args.label}" if args.label else "")
@@ -236,7 +242,8 @@ def main() -> None:
             return action
 
         summary, _, eval_dir = evaluate(
-            "val", ["do_nothing", "random", "nearest", "ppo_smoke"], overrides=[f"scenario.window.cells={window}", f"scenario.threat.pool={threat_pool}"],
+            "val", ["do_nothing", "random", "nearest", "ppo_smoke"], overrides=[f"scenario.window.cells={window}", f"scenario.threat.pool={threat_pool}"]
+            + ([f"units.fleet_override={fleet_label(parse_fleet(args.fleet))}"] if args.fleet else []),
             extra_policies={"ppo_smoke": ppo_policy}, label="ppo_smoke",
         )  # fmt: skip
 

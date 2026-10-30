@@ -86,6 +86,14 @@ alarm_delay_min: [10, 20]       # 🔴
 dip_site_distance_km: [5.0, 15.0]
 prefer_real_dip_sites: true     # use sea/large-reservoir cells of the tile when present
 # Real geography on real tiles (Phase 4b, D101; src/mapprep/places.py). Off = the old random helibase/dip rules.
+fleet_sampler:                  # Phase 4c (D100): a random fleet per training episode; off = units.fleet
+  enabled: false                # turned on for PPO training (Phase 6); sets and baselines use their own fleet
+  counts:                       # uniform integer range per type (max = contract FLEET_SLOTS 3 · 4 · 3 · 3)
+    heli: [1, 3]
+    engine: [1, 4]
+    handcrew: [0, 3]
+    drone: [0, 3]
+
 real_geography:
   enabled: true
   dip_min_width_cells: 3        # a dip water body must hold a 3 × 3 all-water block (≈ 90–100 m across) 🔴

@@ -16,8 +16,10 @@ Branch `feat/simv2-phase4` · machine i7-13650HX + RTX 4050 laptop.
   **11 are now ≤ 30 km**, 7 remain > 30 km (max 45.7 km, bank_24). Median nearest dip over 65 tiles: 17.7 → 11.8 km.
   akkar_01 25.5 → 7.0 km (Marj el Khail); horsh_ehden_test 17.9 → 8.3 km (Bnashi); bentael, chouf, damour unchanged.
   Baselines were not re-run for this change (4h re-runs them with the new units).
-- **Bank road caches:** download approved; running in the background (`scripts/fetch_tile_roads.py`, failures retried,
-  re-running resumes; progress in `data/roads/fetch_progress.log`, ~3 min per tile).
+- **Bank road caches:** download approved; ✅ done 2026-10-30. All 59 bank tiles fetched (paused once on request,
+  resumed), 0 failures, so **65 of 65 tiles** now have an OSM road cache, 10.9 MB gzipped in `data/roads/` (gitignored).
+  It took 7,006 s for the 46 tiles after the resume: most took about 1 min, some Overpass calls 7–16 min. The 6 earlier
+  caches passed the frame check (`scripts/fetch_tile_roads.py`, log `data/roads/fetch_progress.log`).
 - D101 marked accepted in `PROJECT.md` §16.
 
 ## 1. Phase 4c: unit types, 13 slots, masks, fleet sampler, `--fleet` (D102, proposed)

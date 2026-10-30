@@ -279,3 +279,4 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
   316 tests (300 passed).
 - 2026-10-30 · Claude · Fix · With the fleet sampler on, the number of turnout draws moved the scenario's later draws
   (hour, alarm): sampled fleet and its turnouts now use their own seeded streams.
+- 2026-10-30 · Claude · Work · Bank road caches done: 59 bank tiles fetched, 0 failures → 65/65 tiles have OSM roads (10.9 MB gz, gitignored).

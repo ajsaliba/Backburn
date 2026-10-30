@@ -134,8 +134,14 @@ file shown; change it there, never in code.
 | Outer forest canopy (D94) | 0.45–0.9 from broad noise | 🔴 | map files carry canopy only inside the window (`lib/patch.ts`) |
 | Outer detail radius / trees (D94) | High 2,400 m / 20,000 per chunk · Medium 2,000 / 10,000 · Low 2,000 / 3,000 | – | measured 2026-10-27, RTX 3050 laptop: High stays ≥ 47 FPS (`lib/quality.ts`) |
 | Road widths (D93) | main 7 · street 4.5 · track 3.2 · footpath 1.2 m | 🔴 | typical Lebanese mountain roads; OSM has no widths here (`web/src/lib/roads.ts`) |
-| Engine road speeds (D93) | main 40 · street 25 · track 15 km/h; off-road × 0.4 | 🔴 | viewer path choice only (the sim's minute positions are fixed); off-road penalty = engines avoid cross-country driving |
+| Engine road speeds (D93, D111) | main 40 · street 25 · track 15 km/h; off-road 6 km/h | 🔴 | viewer route choice only (`ROAD_KMH`, `OFFROAD_KMH` in `web/src/lib/tracks.ts`); slow off-road = engines avoid cross-country driving |
 | Road-route speed limit (D93) | 70 km/h | 🔴 | above it the sim truck must have gone cross-country: the viewer draws the off-road route |
+| Truck comfortable speed (D111) | 40 km/h average per minute | 🔴 | above it the drive borrows still minutes before / after (`TRUCK_KMH`) |
+| Road access (D111) | joins a road ≤ 300 m away, 8 closest segments tried | 🔴 | `ACCESS_M`, `ACCESS_SEGS` |
+| On-road snap (D111) | recorded engine position ≤ 15 m from a road = on its centre line | 🔴 | half the sim's 30 m cell (`ROAD_SNAP_M`) |
+| Crew walk-out (D111) | truck parks ≤ 800 m from its crew; crew drawn on foot beyond 15 m | 🔴 | hose lays / walk-ins of a few hundred metres (`PARK_M`) |
+| Truck axles / convoy gap (D111) | ±3 m from the centre · 14 m between stacked trucks | 🔴 | 9 m engine (`AXLE_M`, `SPREAD_M.crew`) |
+| Stop-and-turn rule (D111) | a turn sharper than 90° between two minutes = speed 0 there | 🔴 | `STOP_TURN_COS` |
 | Clearances (D93) | trees 1.5 m · house centre 7 m from the road edge; houses within 25 m face the street | 🔴 | look only |
 
 ## Unreal view (visual only — `unreal/WildfireSim/Content/Visuals/objects.json`, D28; the physics never sees these)

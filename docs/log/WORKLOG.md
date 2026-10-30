@@ -295,3 +295,4 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
 - 2026-10-30 · Claude (Antonios, B) · Work · Unit motion: a road-network / crews-on-foot version and then a simulator-recorded
   path + height version (D110) were built and both reverted at the user's request; the viewer's own motion (routing, curves,
   flight heights, parking, offsets) is back as on main. Demo results identical to main.
+- 2026-10-30 · Claude (Antonios, B) · Work · Viewer unit motion (D111, branch `feat/viewer-road-motion`): trucks on the road graph (A*, per trip) on the road's centre line, crews on foot when the recorded position is off the road, smooth speed along one path per unit, convoy along the road, helicopter pitch with acceleration. 8 real demo episodes: trucks on a road centre line 96–100 % of the time, top 9–49 km/h, aircraft minute positions kept (≤ 0.8 m). Sim issue found: drop + return in one minute up to 335 km/h on some helicopter minutes.

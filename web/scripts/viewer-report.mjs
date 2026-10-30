@@ -12,7 +12,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 
 const label = process.argv[2] ?? "now";
 const BASE = "http://localhost:4173/";
-const RUN = "bank_28_r80c70k2_nearest_s7"; // villages, forest, both helicopters flying, daytime
+const RUN = "bank_28_r169c68k1_nearest_s13"; // villages, forest, helicopters flying, daytime, ends in an escape
 const T = 150; // sim-minute shown
 const OUT = "../docs/audit/screens";
 const VIEWS = {

@@ -27,7 +27,7 @@ const FLY_RATE = 3.5; // 1/s — how quickly fly-to and follow converge (exponen
 const KEY_PAN = 0.9; // × camera distance per second
 const KEY_ROTATE = 1.4; // rad/s
 const KEY_ZOOM = 1.6; // zoom factor per second
-const ROAM_BEYOND_WINDOW = 2000; // m: free navigation may leave the 3.84 km window by this much (VIEWER_BRIEF V1)
+const ROAM_BEYOND_WINDOW = 2000; // m: free navigation may leave the episode window by this much (VIEWER_BRIEF V1)
 const ROAM_NEAR_SITE = 1500; // m: … or stay this close to the helibase / a reservoir
 const ROAM_SNAP_M = 500; // m: closer than this to the area's edge → stop at the edge, farther → ease back
 const SCALE_BAR_MAX_PX = 110; // the scale bar is the longest "nice" length that fits in this many pixels
@@ -90,6 +90,7 @@ export default function CameraRig({ info, replay, bus }: Props) {
   const keys = useRef(new Set<string>());
   const areas = useMemo(() => roamAreas(info), [info]);
   const area = useRef(0); // which roam area the camera is in (0 = the window)
+  const wasInside = useRef(true); // the orbit point was inside an area on the last frame (so leaving it = user push)
   const north = useRef(false);
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
@@ -240,12 +241,15 @@ export default function CameraRig({ info, replay, bus }: Props) {
       const inside = areas.findIndex((a) => insideArea(a, c.target.x, c.target.z));
       if (inside >= 0) area.current = inside;
       else {
-        // Just past the edge = the user is pushing (keys / drag): stop at the edge. Far outside = we arrive from a
-        // follow or fly-to that ended out there: ease back. (Easing alone loses against a held key: measured 3 km overshoot.)
+        // Inside last frame, or just past the edge = the user is pushing (keys / drag): stop at the edge, however long
+        // this frame's step was (a fast pan from high up on the 5.76 km window can jump > ROAM_SNAP_M in one frame).
+        // Far outside = we arrive from a follow or fly-to that ended out there: ease back. (Easing alone loses against a
+        // held key: measured 3 km overshoot.)
         const edge = projectInto(areas[area.current] ?? areas[0], c.target, tmp.roam);
-        if (edge.distanceTo(c.target) < ROAM_SNAP_M) c.target.copy(edge);
+        if (wasInside.current || edge.distanceTo(c.target) < ROAM_SNAP_M) c.target.copy(edge);
         else c.target.lerp(edge, ease);
       }
+      wasInside.current = inside >= 0 || c.target.distanceTo(tmp.roam) < 1;
     }
 
     // Keep the camera above the ground (the orbit point itself may go anywhere: the world is endless).

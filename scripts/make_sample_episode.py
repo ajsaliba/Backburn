@@ -10,8 +10,8 @@ Usage:
     uv run python scripts/make_sample_episode.py --policy nearest --seed 4 --tile chouf_01
 
 The split of each tile comes from the configs. Test tiles are refused: the viewer demo must never show the frozen
-test set. The default demo set is regenerated per simulator version (sim-v1: 4 tiles incl. one validation tile,
-daytime starts so the helicopters fly, each with do-nothing and nearest-flames), plus the two synthetic
+test set. The default demo set is regenerated per simulator version (4 tiles incl. one validation tile, daytime starts
+so the helicopters fly, each with do-nothing and nearest-flames; DEMO_TILES), plus the two synthetic
 direction-check runs of scripts/realism_audit.py (wind from W, slope rising to the NE).
 """
 
@@ -36,8 +36,10 @@ from src.mapprep.roads import add_roads_to_map_file  # noqa: E402
 from src.mapprep.tilemap import TileMap  # noqa: E402
 
 OUT = ROOT / "web" / "public" / "data"
-# (seed, tile): picked 2026-10-15 for daytime starts (08–14 h) and a readable fire; both baselines on each.
-DEMO_TILES = [(3, "chouf_01"), (7, "akkar_01"), (7, "bank_28"), (7, "bentael_01")]
+# (seed, tile): picked 2026-10-30 for sim-v2 (window 192 on the 384² tiles, real roads and places, D101) among seeds 3–17:
+# daytime starts (08–14 h) and a fire that lasts, with different endings under nearest-flames (6 h · escape · 6 h held
+# small). Both baselines on each. The sim-v1 picks (chouf s3, akkar/bank_28/bentael s7) are now put out within 30 min.
+DEMO_TILES = [(13, "chouf_01"), (8, "akkar_01"), (13, "bank_28"), (7, "bentael_01")]
 DEMO_SET = [(policy, seed, tile) for seed, tile in DEMO_TILES for policy in ("do_nothing", "nearest")]
 
 

@@ -1,7 +1,7 @@
 // The endless world around the episode window: terrain chunks streamed around the camera.
 //
-// The world is cut into square chunks of CHUNK metres, aligned so the 3.84 km window is exactly 2×2
-// chunks (drawn in full detail by Terrain.tsx, skipped here). Every other chunk within FAR_RADIUS of
+// The world is cut into square chunks of CHUNK metres, aligned so the episode window is a whole number of
+// chunks (192 cells = 3×3 chunks of 64 cells; drawn in full detail by Terrain.tsx, skipped here). Every other chunk within FAR_RADIUS of
 // the point the camera looks at is built on demand — a few ms of work per frame, nearest first, so moving
 // around never stalls — and dropped again when the camera moves away. Wherever you fly there is
 // ground; the haze (Environment.tsx) hides where the chunks stop.
@@ -33,7 +33,7 @@ import { elevationAt, groundY, inFlat, mapSize, mulberry32, toWorldX, toWorldZ, 
 import { sunHeight } from "./Environment";
 import { facadeTextures, layout, makeGeometries } from "./Vegetation";
 
-const CHUNK = 1920; // m: half the window width
+const CHUNK = 1920; // m: 64 cells, a third of the 192-cell window (half of the old 128-cell one)
 const CELLS = 64; // 30 m cells per chunk side
 const DETAIL_RES = CELLS * MESH_SUB + 1; // vertices per side (10 m spacing, the window's mesh)
 const NEAR_RES = 49; // vertices per side (40 m spacing)
@@ -344,7 +344,7 @@ export default function World({ map, info, replay, trees = true, vegetation = tr
   const wanted = useRef<{ key: string; i: number; j: number; res: number }[]>([]);
   const job = useRef<{ key: string; gen: Generator<void, Chunk> } | null>(null); // the DETAIL chunk being built
   const centre = useRef("");
-  const windowChunks = mapSize(info) / CHUNK; // 2
+  const windowChunks = mapSize(info) / CHUNK; // 3 at window 192
 
   const drop = (key: string) => {
     const c = chunks.get(key);

@@ -1,0 +1,92 @@
+{
+ "header": {
+  "map_id": "chouf_01_r10c24k1",
+  "policy": "do_nothing",
+  "seed": 3,
+  "config": {
+   "sim_version": 1,
+   "config_hash": "018aa74ef341",
+   "scenario": {
+    "tile_id": "chouf_01",
+    "window_origin": [
+     10,
+     24
+    ],
+    "ignitions": [
+     [
+      63,
+      64
+     ]
+    ],
+    "wind_speed_mps": 2.94,
+    "wind_from_deg": 153.5,
+    "moisture": "dry",
+    "start_hour": 13.87,
+    "alarm_delay_min": 15.0,
+    "dip_distance_km": 12.38,
+    "k_rot90": 1,
+    "flip": false,
+    "variation_seed": 385346042,
+    "hot_dry_wind": false,
+    "wind_shift": null,
+    "helibase": {
+     "dist_km": 10.72,
+     "bearing_deg": 264.4
+    },
+    "station_xy": [
+     2655.0,
+     1935.0
+    ],
+    "turnout_min": [
+     6.0,
+     5.0,
+     5.0,
+     7.0,
+     7.0,
+     10.0
+    ],
+    "ignition_times": [],
+    "extras": {}
+   },
+   "fleet": [
+    "heli",
+    "heli",
+    "crew",
+    "crew",
+    "drone",
+    "drone"
+   ],
+   "drones_enabled": false,
+   "crew_routing": {
+    "max_grade": 0.35,
+    "village_core_neighbours": 8,
+    "speed_factor": {
+     "tree": 0.35,
+     "shrub": 0.5,
+     "grass": 1.0,
+     "crop": 0.9,
+     "built": 0.6,
+     "bare": 0.8,
+     "snow": 0.2,
+     "water": 0.0,
+     "wetland": 0.0
+    }
+   },
+   "bases": {
+    "helibase": [
+     -8748.83772780523,
+     2966.088685418086
+    ],
+    "station": [
+     2655.0,
+     1905.0
+    ],
+    "staging": [
+     2604.2967196647132,
+     3247.4015424030376
+    ]
+   }
+  },
+  "start_hour": 13.87
+ }
+}

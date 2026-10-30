@@ -8,7 +8,8 @@
 // minute it first stopped BURNING (burned out, or put out by water), so the scene can draw a continuous front and tell
 // flaming from smouldering cells (lib/fireTiming.ts).
 
-import { CELL_STATES, MAP_CELLS, type EpisodeFile, type EpisodeFrame } from "../contract";
+import { CELL_STATES } from "../contract";
+import type { Episode, EpisodeEnding, EpisodeFrame, EpisodeHeader } from "./episode";
 import { flamingMinutes } from "./fireTiming";
 import type { FrameSource } from "./frameSource";
 
@@ -21,7 +22,10 @@ export class Replay implements FrameSource {
   readonly frames: EpisodeFrame[];
   readonly startHour: number;
   readonly config: Record<string, unknown>; // episode header config (scenario, fleet, crew routing)
-  readonly state = new Uint8Array(MAP_CELLS * MAP_CELLS); // current cell states
+  readonly header: EpisodeHeader; // the normalised header (lib/episode.ts): ids, window, statuses, places
+  /** How the episode ended: Python's `ending` (format v2), or read from the frames before 4g (`recorded: false`). */
+  readonly ending: EpisodeEnding;
+  readonly state: Uint8Array; // current cell states (window_cells², from the map file)
   /** Cells changed by the last seek (for incremental tree updates); null = everything changed. */
   changed: number[] | null = null;
   version = 0; // bumps whenever `state` changes
@@ -39,16 +43,19 @@ export class Replay implements FrameSource {
   private keyframes = new Map<number, Uint8Array>();
   private base: Uint8Array;
 
-  constructor(episode: EpisodeFile, nonfuel: Uint8Array, landcover?: ArrayLike<number>) {
+  constructor(episode: Episode, nonfuel: Uint8Array, landcover?: ArrayLike<number>) {
     this.frames = episode.frames;
-    this.startHour = episode.header.start_hour;
-    this.config = episode.header.config ?? {};
-    this.base = new Uint8Array(MAP_CELLS * MAP_CELLS);
+    this.header = episode.header;
+    this.startHour = episode.header.startHour;
+    this.config = episode.header.config;
+    // The window size comes from the map file (one entry per cell), not from a constant: 128 in sim-v1, 192 since D89.
+    this.state = new Uint8Array(nonfuel.length);
+    this.base = new Uint8Array(nonfuel.length);
     for (let i = 0; i < nonfuel.length; i++) this.base[i] = nonfuel[i] ? STATE_CODE.NONFUEL : STATE_CODE.UNBURNED;
     // Build keyframes once (cheap: ~360 frames × a few dozen diffs).
     const s = this.base.slice();
     this.burningAt = new Int32Array(this.frames.length);
-    const n = MAP_CELLS * MAP_CELLS;
+    const n = nonfuel.length;
     this.igniteT = new Float32Array(n).fill(-1);
     this.leaveT = new Float32Array(n).fill(Infinity);
     this.flameMin = Float32Array.from({ length: n }, (_, i) => flamingMinutes(landcover ? landcover[i] : -1));
@@ -64,6 +71,7 @@ export class Replay implements FrameSource {
       this.burningAt[i] = burning;
       if (i % KEYFRAME_EVERY === 0) this.keyframes.set(i, s.slice());
     });
+    this.ending = episode.ending ?? endingFromFrames(this.frames, this.burningAt);
     // Frame at which each cell's flaming time is over (frames come every minute: frame index ≈ t).
     for (let c = 0; c < n; c++) {
       if (this.igniteT[c] < 0) continue;
@@ -134,4 +142,18 @@ export function unitPosition(frames: EpisodeFrame[], unitIndex: number, position
   const b = frames[j].units[unitIndex];
   const f = position - i;
   return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+}
+
+/** Before Phase 4g Python writes no `ending`; the frames still tell it: an `escape` event (a burning window-border cell,
+ * D104) ends the episode as escaped, no burning cell left = fire out, otherwise the 6 h limit stopped it. */
+function endingFromFrames(frames: EpisodeFrame[], burningAt: Int32Array): EpisodeEnding {
+  const last = frames.length - 1;
+  const t = frames[last].t;
+  const escape = frames.find((f) => f.events.some((e) => e.type === "escape"));
+  if (escape) {
+    const cells = escape.events.filter((e) => e.type === "escape").map((e) => e.cells?.[0]).filter((c): c is number => c != null);
+    return { t: escape.t, reason: "escaped", escape_cells: cells, burned_ha: frames[last].metrics.burned_ha, value_lost: frames[last].metrics.value_lost, recorded: false };
+  }
+  const reason = burningAt[last] === 0 ? "fire_out" : "time_limit";
+  return { t, reason, burned_ha: frames[last].metrics.burned_ha, value_lost: frames[last].metrics.value_lost, recorded: false };
 }

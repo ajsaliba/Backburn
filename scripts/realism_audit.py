@@ -58,10 +58,12 @@ def direction_episode(case_id: str, record_dir: Path | None) -> dict:
         cfg["scenario"]["window"]["cells"], SHRUB, cfg, list(cfg["fire"]["fuel_models"]), slope, upslope
     )
     window.tile_id = case_id
+    # Ignite at the window centre (96 at window 192), where the viewer's top view looks (web/tests/direction.spec.ts).
+    c = cfg["scenario"]["window"]["cells"] // 2
     window.meta.update(name=f"Direction check: {DIRECTION_CASES[case_id][0]}", split="synthetic")
     far = 20_000.0  # units wait far away: do-nothing anyway, nothing should touch the fire
     scenario = Scenario(
-        tile_id=case_id, window_origin=(0, 0), ignitions=[(64, 64)], wind_speed_mps=speed,
+        tile_id=case_id, window_origin=(0, 0), ignitions=[(c, c)], wind_speed_mps=speed,
         wind_from_deg=wind_from, moisture="moderate", start_hour=9.0, alarm_delay_min=15.0,
         dip_distance_km=10.0, helibase={"dist_km": 20.0, "bearing_deg": 180.0}, station_xy=(far, far),
         turnout_min=[10.0] * 6, extras={"direction_check": case_id},
@@ -88,16 +90,16 @@ def direction_episode(case_id: str, record_dir: Path | None) -> dict:
     }
     for t in (30, 60):
         state, _ = realism.replay_states(frames, nonfuel, t)
-        mask = realism.main_component(state, (64, 64))
-        bearing, dist = realism.lean(mask, (64, 64))
+        mask = realism.main_component(state, (c, c))
+        bearing, dist = realism.lean(mask, (c, c))
         rows, cols = np.nonzero(mask)
         out[f"lean_{t}m_deg"] = round(bearing, 1)
         out[f"lean_{t}m_m"] = round(dist, 1)
         out[f"error_{t}m_deg"] = round(realism.angle_diff(bearing, expected), 1)
         # extent east-west vs north-south (m): an eastward fire is longer to the east of the ignition
         out[f"extent_{t}m"] = {
-            "east_m": round((cols.max() - 64) * CELL_SIZE_M), "west_m": round((64 - cols.min()) * CELL_SIZE_M),
-            "north_m": round((64 - rows.min()) * CELL_SIZE_M), "south_m": round((rows.max() - 64) * CELL_SIZE_M),
+            "east_m": round((cols.max() - c) * CELL_SIZE_M), "west_m": round((c - cols.min()) * CELL_SIZE_M),
+            "north_m": round((c - rows.min()) * CELL_SIZE_M), "south_m": round((rows.max() - c) * CELL_SIZE_M),
         }  # fmt: skip
     if record_dir is not None:
         run_id = f"{case_id}_do_nothing_s0"

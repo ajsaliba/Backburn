@@ -1,7 +1,8 @@
 // Integration test: the viewer builds, loads an episode and plays it in a headless browser.
-// Run by the `viewer` job of .github/workflows/integration.yml. Since contract v2 (2026-10-22) the web viewer is
-// frozen at v1, so CI plays a COMMITTED v1 episode (RUN_ID); the current simulator's v2 episodes are checked by
-// scripts/check_episode.py instead. RUN_ID picks the episode; without it the last entry of runs/index.json is used.
+// Run by the `viewer` job of .github/workflows/integration.yml. CI plays a COMMITTED demo episode (RUN_ID, recorded by
+// scripts/make_sample_episode.py: contract v2, window 192, real roads and places); the episode the current simulator
+// records in CI is checked by scripts/check_episode.py. RUN_ID picks the episode; without it the last entry of
+// runs/index.json is used.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -26,7 +27,7 @@ test(`episode ${runId} loads and plays without errors`, async ({ page }) => {
   await expect.poll(() => page.evaluate(() => window.__perf?.fps ?? 0), { timeout: 120_000 }).toBeGreaterThan(0);
 
   // No loader error: a contract mismatch or a broken episode/map file shows one of these messages (App.tsx).
-  await expect(page.getByText(/uses contract v|Could not load|is not 128/)).toHaveCount(0);
+  await expect(page.getByText(/uses contract v|Could not load|is not square/)).toHaveCount(0);
 
   // Playback advances: the T+h:mm clock changes.
   const clock = page.locator("text=/T\\+\\d+:\\d\\d/").first();

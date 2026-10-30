@@ -24,7 +24,8 @@
 //
 // Altitude numbers are viewer assumptions (the physics has no altitude): see AIR below.
 
-import type { EpisodeEvent, UnitTypeName } from "../contract";
+import type { UnitTypeName } from "../contract";
+import type { EpisodeEvent } from "./episode";
 import type { MapFile } from "./data";
 import type { Replay } from "./replay";
 import { STATE_CODE } from "./replay";

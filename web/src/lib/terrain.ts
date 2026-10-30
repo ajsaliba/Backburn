@@ -1,7 +1,7 @@
 // Terrain helpers shared by the scene components.
 // World frame: 1 unit = 1 m. X = east, Z = south (= episode "y"), Y = up. The map is centred on 0.
 //
-// The world has no edge. Inside the 128×128 episode window the height is the real DEM. Outside it the
+// The world has no edge. Inside the n×n episode window (192×192 since D89) the height is the real DEM. Outside it the
 // DEM blends (over BLEND_M) into procedural mountains, so the camera can fly anywhere and units that
 // leave the window (helibase, the reservoir the helicopters dip from) are drawn where they really are.
 // Visual only: the physics only ever sees the window.
@@ -24,7 +24,7 @@ export interface Flat {
 }
 
 export interface TerrainInfo {
-  n: number; // cells per side (128)
+  n: number; // cells per side (window_cells of the map file: 192 since D89, 128 in sim-v1)
   cell: number; // metres per cell (30)
   half: number; // half the map width in metres
   minElev: number;

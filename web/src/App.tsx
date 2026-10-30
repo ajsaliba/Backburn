@@ -12,11 +12,10 @@ import { IncidentCard, Legend, SidePanel, TransportBar } from "./components/Hud"
 import LabelDeclutter from "./components/LabelDeclutter";
 import { IconClose, IconCompass, IconDroplet, IconFlame, IconHeli, IconHelp, IconLayers, IconMap, IconTarget } from "./components/icons";
 import EpisodePicker from "./components/EpisodePicker";
-import { hectares, mapLabel, mapTitle, unitShortName } from "./lib/labels";
+import { ENDING, hectares, mapLabel, mapTitle, unitShortName } from "./lib/labels";
 import Scene, { type SceneOptions } from "./components/Scene";
-import { CONTRACT_VERSION, MAP_CELLS } from "./contract";
 import { makeCameraBus } from "./lib/camera";
-import { listRuns, loadEpisode, loadMap, type MapFile, type RunEntry } from "./lib/data";
+import { listRuns, loadEpisode, loadMap, openEpisode, type MapFile, type RunEntry } from "./lib/data";
 import { FLAGS } from "./lib/perf";
 import { higher, lower, QUALITY_LEVELS, type Quality } from "./lib/quality";
 import { Replay } from "./lib/replay";
@@ -95,14 +94,10 @@ export default function App() {
     setLoading(true);
     setError("");
     Promise.all([loadEpisode(run.id), loadMap(run.map)])
-      .then(([episode, map]) => {
+      .then(([raw, map]) => {
         if (cancelled) return;
-        if (episode.contract_version !== CONTRACT_VERSION) {
-          setError(`This episode uses contract v${episode.contract_version}, the viewer expects v${CONTRACT_VERSION}.`);
-          return;
-        }
+        const episode = openEpisode(raw, map); // throws a readable message on a version / size mismatch
         const nonfuel = Uint8Array.from(map.layers.fuel, (f) => (f < 0 ? 1 : 0));
-        if (nonfuel.length !== MAP_CELLS * MAP_CELLS) throw new Error("map is not 128×128");
         const start = Math.max(0, Math.min(episode.frames.length - 1, episode.frames.findIndex((f) => f.t >= START_T)));
         playhead.current = { ...playhead.current, position: start, playing: !START_PAUSED };
         bus.follow = null;
@@ -251,6 +246,17 @@ export default function App() {
                   <button className="icon-btn h-6 w-6" aria-label="Stop following" onClick={() => (bus.follow = null)}>
                     <IconClose size={13} />
                   </button>
+                </div>
+              )}
+
+              {/* Episode ending banner (format v2 `ending`, D104), once the playhead reaches the end. */}
+              {loaded && loaded.replay.frames[frame].t >= loaded.replay.ending.t && (
+                <div
+                  role="status"
+                  className={`glass absolute left-1/2 z-10 -translate-x-1/2 px-3 py-1.5 text-[12.5px] ${followed ? "top-14" : "top-3"} ${loaded.replay.ending.reason === "escaped" ? "text-red-300" : loaded.replay.ending.reason === "fire_out" ? "text-emerald-300" : "text-amber-300"}`}
+                >
+                  <span className="font-semibold">{(ENDING[loaded.replay.ending.reason] ?? { title: loaded.replay.ending.reason }).title}</span>
+                  <span className="text-muted"> · {ENDING[loaded.replay.ending.reason]?.line}</span>
                 </div>
               )}
 
@@ -443,8 +449,13 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
           ))}
         </div>
         <div className="border-t border-line px-5 py-3 text-[12px] leading-relaxed text-muted">
-          The world has no edge: fly out to the helibase and the reservoir the helicopters dip from. Units are shown where the simulation put them; between its
-          1-minute samples trucks follow drivable ground and aircraft fly smooth, terrain-aware paths.
+          The world has no edge: fly out to the helibase and the water the helicopters dip from. Units are shown only where the simulation put them: inside
+          each minute they move along the path Python recorded (or straight between its 1-minute positions when the file has none). Aircraft height is
+          drawn by the viewer; the simulation has none.
+        </div>
+        <div className="border-t border-line px-5 py-3 text-[11px] leading-relaxed text-faint">
+          Map data: © OpenStreetMap contributors (ODbL 1.0) · Copernicus DEM GLO-30 (© DLR e.V., © Airbus Defence and Space, provided under COPERNICUS by
+          the EU and ESA) · ESA WorldCover 2021 (CC BY 4.0).
         </div>
       </div>
     </div>

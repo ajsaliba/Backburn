@@ -113,8 +113,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      # A committed v1 episode on a training tile (web/public/data/runs/index.json).
-      RUN_ID: chouf_01_r10c24k1_nearest_s3
+      # A committed demo episode on a training tile (web/public/data/runs/index.json, scripts/make_sample_episode.py).
+      RUN_ID: chouf_01_r167c152k1_nearest_s13
     steps:
       - uses: actions/checkout@v7
 

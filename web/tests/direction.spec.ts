@@ -4,20 +4,24 @@
 // measured them in the DATA (wind from W → fire leans 90°; slope rising NE → 45°). This test checks the last two
 // links of the chain: the viewer reads the same frames and draws them with east on the right and north at the top.
 //
-// How: open each run with ?view=top (straight down, north up), screenshot at T+0 (no fire yet) and T+60, and find the
+// How: open each run with ?view=top (straight down, north up), screenshot at T+0 (no fire yet) and T+t (CASES), and find the
 // pixels that got clearly darker (char, ash) or orange (flames). Their centroid, relative to the ignition at the
 // window centre, must point the same way as the data says. Screenshots are kept in docs/audit/screens/.
 
 import { expect, test, type Page } from "@playwright/test";
 
+// `t`: the minute compared with T+0. The slope fire (no wind) grows slowly: at T+60 it is ~4 ha, a few dozen pixels on
+// the 5.76 km top view (window 192), so it is read at T+120 (~18 ha), the end of its recording.
 const CASES = [
-  { run: "synthetic_wind_from_w_do_nothing_s0", expectedDeg: 90, label: "wind-from-west" },
-  { run: "synthetic_slope_ne_do_nothing_s0", expectedDeg: 45, label: "slope-up-to-ne" },
+  { run: "synthetic_wind_from_w_do_nothing_s0", expectedDeg: 90, label: "wind-from-west", t: 60 },
+  { run: "synthetic_slope_ne_do_nothing_s0", expectedDeg: 45, label: "slope-up-to-ne", t: 120 },
 ];
 const TOLERANCE_DEG = 30;
 
 async function shot(page: Page, run: string, t: number): Promise<Buffer> {
-  await page.goto(`/?perf=1&run=${run}&t=${t}&paused=1&quality=high&view=top&labels=0`);
+  // flames=0: no flame billboards or smoke (random puffs drift over a small fire); shadows=0: no tree shadows moving with
+  // the sun. What is left of the fire is the terrain's fire-time texture, drawn from the recorded cells only.
+  await page.goto(`/?perf=1&run=${run}&t=${t}&paused=1&quality=high&view=top&labels=0&flames=0&shadows=0`);
   await expect.poll(() => page.evaluate(() => window.__perf?.fps ?? 0), { timeout: 60_000 }).toBeGreaterThan(0);
   await page.waitForTimeout(2500);
   return page.locator("canvas").first().screenshot();
@@ -53,7 +57,9 @@ async function changedBearing(page: Page, before: Buffer, after: Buffer): Promis
           const l0 = 0.3 * p.data[i] + 0.59 * p.data[i + 1] + 0.11 * p.data[i + 2];
           const l1 = 0.3 * q.data[i] + 0.59 * q.data[i + 1] + 0.11 * q.data[i + 2];
           const orange = q.data[i] > 180 && q.data[i + 1] < 150 && q.data[i + 2] < 90;
-          if (l0 - l1 > 35 || orange) {
+          // Burned ground is dark (luminance ~55), not just darker: over two hours the sun moves and a whole slope
+          // darkens a little, which must not count as fire.
+          if ((l0 - l1 > 35 && l1 < 90) || orange) {
             sx += x - w / 2;
             sy += y - h / 2;
             n++;
@@ -68,9 +74,9 @@ async function changedBearing(page: Page, before: Buffer, after: Buffer): Promis
 }
 
 for (const c of CASES) {
-  test(`direction: ${c.label} → the fire grows towards ${c.expectedDeg}° on screen`, async ({ page }) => {
+  test(`direction: ${c.label} → the fire grows towards ${c.expectedDeg}° on screen (T+${c.t})`, async ({ page }) => {
     const before = await shot(page, c.run, 0);
-    const after = await shot(page, c.run, 60);
+    const after = await shot(page, c.run, c.t);
     await page.screenshot({ path: `../docs/audit/screens/direction-${c.label}.jpg`, type: "jpeg", quality: 85 });
     const { bearing, pixels } = await changedBearing(page, before, after);
     console.log(`direction ${c.label}: ${bearing.toFixed(1)}° from ${pixels} px`);

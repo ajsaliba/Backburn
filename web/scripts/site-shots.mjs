@@ -21,7 +21,7 @@ const watch = (page) => {
 if (!process.env.SKIP_VIEWER) {
   const viewer = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
   watch(viewer);
-  await viewer.goto(`${base}/simulator/?run=bentael_01_r80c28k2_nearest_s7&t=42&paused=1&view=fire&quality=high`);
+  await viewer.goto(`${base}/simulator/?run=bentael_01_r116c159k2_nearest_s7&t=42&paused=1&view=fire&quality=high`);
   await viewer.waitForTimeout(Number(process.env.SHOT_WAIT_MS ?? 14000));
   await viewer.screenshot({ path: `${outDir}/viewer.jpg`, type: "jpeg", quality: 78 });
 }

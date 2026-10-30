@@ -13,13 +13,14 @@ Fiber + drei, uPlot for charts. Human explanation: `docs/how-viewer-works.md`.
 | `src/lib/terrain.ts` | world frame (1 unit = 1 m, X east, Z south, centred), `elevationAt()`/`groundY()` height **anywhere** (DEM in the window, procedural outside, levelled pads + reservoir basin) — the only height function |
 | `src/lib/landscape.ts` | land cover anywhere (real map in the window, procedural outside) |
 | `src/lib/tracks.ts` | precomputed unit tracks: routed trucks (mirror of `src/units/pathing.py`, preferring real roads, D93), Catmull-Rom aircraft paths, altitude rules, heading/bank/pitch |
+| `src/lib/episode.ts` | the viewer's one episode shape: `normaliseEpisode` reads today's files and format v2 (`path`, `crew`, `decision`, `ending`, `statuses`, `places`, `header.map`) |
 | `src/lib/labels.ts` | ids → words for the screen (policy, map/tile, moisture, unit modes, unit names, hectares); the data files keep their ids |
 | `src/components/EpisodePicker.tsx` | top-bar episode list: grouped by real terrain / direction checks and map, policies in words, burned area, keyboard (listbox) |
 | `src/lib/roads.ts` | OpenStreetMap roads of the map file (D93): per-cell road class + nearest road point (truck router), `onRoad()` / `nearestDirection()` (vegetation), `meshGroundY()` exact terrain-mesh height |
 | `src/lib/noise.ts` | deterministic value noise / fBm for procedural detail |
 | `src/lib/camera.ts` | `CameraBus` mailbox: fly-to goal, followed unit, preset view |
 | `src/components/Director.tsx` | advances the playhead in `useFrame` (priority −1), throttled `onTick` to React |
-| `src/components/Terrain.tsx` | smooth DEM mesh, 1024² ground texture, half-float fire-time texture → continuous front (flaming / smouldering / burned), 128² WET/FIREBREAK overlay (onBeforeCompile), skirt, pick mesh |
+| `src/components/Terrain.tsx` | smooth DEM mesh, (8·n)² ground texture (n = window cells, 192), half-float fire-time texture → continuous front (flaming / smouldering / burned), n² WET/FIREBREAK overlay (onBeforeCompile), skirt, pick mesh |
 | `src/components/Vegetation.tsx` | instanced cedars/pines/oaks, shrubs, houses (facade texture, night windows); restyles only changed cells |
 | `src/components/Fire.tsx` | flame billboards on FLAMING cells only (shader), smoke particle pool, fire point light |
 | `src/components/Units.tsx` | primitive helicopter / fire engine + crew / drone driven by `tracks.ts`, **true size** + constant-size icon beyond ~1 km, halo rings, overlap offset, click-to-follow |
@@ -27,7 +28,7 @@ Fiber + drei, uPlot for charts. Human explanation: `docs/how-viewer-works.md`.
 | `src/components/CameraRig.tsx` | MapControls + keyboard, fly-to (snap for deep links), follow, north-up, compass, ground clearance — no map clamp |
 | `src/components/Roads.tsx` | road / street / track / footpath ribbons at true width on the terrain mesh, one mesh per class |
 | `src/components/World.tsx` | endless terrain: chunks streamed around the camera (time budget per frame); near the point looked at DETAIL chunks drawn exactly like the window (D94), then forest clumps, then coarse |
-| `src/lib/waterPoints.ts` | where each water-point tank is drawn (roadside of its cell, D95), its footprint kept free of trees/houses, where a refilling engine parks |
+| `src/lib/waterPoints.ts` | where each water-point tank is drawn (roadside of its cell, D95), its footprint kept free of trees/houses |
 | `src/lib/patch.ts` | a square of cells anywhere (window or chunk) + the shared ground-texture recipe, so outside the window looks like inside |
 | `src/components/Logistics.tsx` | assumed dip site (smooth shore + water shader), helibase, staging/ICP, water points — true size |
 | `src/components/icons.tsx` | inline SVG icons (no icon library) |

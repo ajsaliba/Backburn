@@ -137,12 +137,15 @@ gives: beside the nearest drivable road within 30 m, the marker ring just clear 
 another tank (`lib/waterPoints.ts`). No tree, shrub or house is placed in a tank's footprint, and an engine that
 is refilling there is drawn parked on the road next to it.
 
-- **Dip site (assumed)** — where the helicopters fill their bucket. The viewer only draws a lake when the env had
-  to **assume** one several km outside the window (58 of the 60 validation scenarios: the map has no real water
-  big enough), so the label says "Dip site (assumed)". Smooth shoreline (low-frequency noise, 256 segments) and a
-  small water shader: deep → shallow tint, sky reflection at grazing angles (fresnel), two drifting ripple layers,
-  a sun glint and a foam line at the shore; rings ripple while a helicopter is filling.
-- **Helibase** — apron, two helipads, hangar, fuel tanks, windsock: take-off, refuelling, night parking.
+- **Dip sites** — where the helicopters fill their bucket. Each dip site outside the window is drawn as a lake. On
+  real tiles these are **real places** (D101: the nearest sea point, Lake Qaraoun, Chabrouh, Marj el Khail, ...),
+  labelled with their name and distance from the map's `places`; the round lake stands in for the shore, because
+  the land outside the window is procedural. Synthetic maps **assume** one, labelled "Dip site (assumed)". Smooth
+  shoreline (low-frequency noise, 256 segments) and a small water shader: deep → shallow tint, sky reflection at
+  grazing angles (fresnel), two drifting ripple layers, a sun glint and a foam line at the shore; rings ripple while
+  a helicopter is filling.
+- **Helibase** — apron, two helipads, hangar, fuel tanks, windsock: take-off, refuelling, night parking. On real
+  tiles it is the nearest air base (Beirut, Rayak, Hamat or Kleyate), labelled by name.
 - **Staging / ICP** — command tent and gravel pad where engines and drones wait (drone battery swaps).
 - **Water points** — blue tanks with a ring marker where engines refill: hydrants at the edge of each village
   and at lake shores (the simulator puts them on a cell a truck can reach).
@@ -189,8 +192,12 @@ through a tiny shared "mailbox" object (`lib/camera.ts`), so clicking never re-r
 Top bar: episode picker, policy, map, **Display** menu (layers, relief) and Help. Over the 3D view: incident card
 (local time, day/night, time since ignition, fuel moisture, wind compass), camera toolbar, legend, cursor
 readout and a "Following …" chip. Side panel: situation (burned, value lost, water, flight time, each with the
-last-10-minutes trend; active/out status), damage chart, and the resource roster (status, order, tank level;
-click to follow). Bottom: transport bar with restart / step / play, a scrubbable timeline (night shaded, water
+last-10-minutes trend; active/out status), damage chart, the **ending** card once the playhead reaches it
+(fire out · escaped · time limit, D104), the resource roster (status in words — the 5 of today's files or the 9 of
+format v2 —, order, the script's reason and fuel/battery minutes when recorded, tank level; click to follow), the
+**decision log** (the latest decision: every unit's order, NEW when it changed, and in format v2 its ETA and
+reason; older files show the recorded orders only and say so) and the episode's identity (tile, window origin,
+config hash, simulator version). An ending banner also appears over the 3D view. Bottom: transport bar with restart / step / play, a scrubbable timeline (night shaded, water
 drops and crews caught as ticks, hover for the time) and the playback speed. A **scale bar** (bottom right) shows
 the longest round length (5 m … 5 km) that fits in ~110 px at the point the camera looks at. Deep links for demos:
 `?run=<id>&t=<min>&paused=1&view=fire|helibase|reservoir|top&follow=heli_1` (`top` = straight down, north up).
@@ -246,8 +253,8 @@ the 5-view before/after report: `node scripts/viewer-report.mjs <label>`.
 ## Next steps (owner: Person B)
 Open from VIEWER_BRIEF: V4 ground (10 m WorldCover blend, detail textures, seam), V6 villages (Poisson-disk houses),
 V7 unit animation (roads after B4), V5 extras (water-drop curtain, fading wet patch, growing firebreak strip),
-tree LOD/impostors. Known flaky test: the 4-direction flight's "stopped at the edge" check fails ~1 run in 3, also
-on the commit before Part C (camera still moving 300–2,700 m between the last two samples).
+tree LOD/impostors. (The 4-direction flight's "stopped at the edge" check was flaky; fixed 2026-10-30, D108: the
+camera now stops at the roam edge whenever it was inside the area the frame before.)
 
 P1 live mode via the FastAPI WebSocket (§10.1) — `lib/data.ts` already uses the same shapes as the API ·
 side-by-side RL vs baseline (two `Replay`s, one playhead) · P2 threat-map overlay (record channel 9),

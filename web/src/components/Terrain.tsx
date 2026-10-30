@@ -3,7 +3,7 @@
 //
 // Three layers, each with one job:
 // 1. Geometry — SUB vertices per 30 m cell, heights from `groundY` (smooth interpolation + micro-relief).
-// 2. Ground texture (DETAIL² texels, built once per map, recipe in lib/patch.ts) — land-cover colour with irregular borders,
+// 2. Ground texture ((8·n)² texels, built once per map, recipe in lib/patch.ts) — land-cover colour with irregular borders,
 //    fractal mottling, bare rock on steep slopes and darker undergrowth in forests. Never changes.
 // 3. Continuous fire (VIEWER_BRIEF V5): a 128² half-float "fire time" texture, built once per episode from the
 //    1-minute frames — R = minute the cell ignited, G = minute it stopped burning, B = 1 if it ever burns,
@@ -33,7 +33,6 @@ import { elevationAt, groundY, toWorldX, toWorldZ, type TerrainInfo } from "../l
 import type { Playhead } from "./Director";
 
 const SUB = MESH_SUB; // mesh vertices per cell (visual smoothness; lib/roads.ts drapes roads on the same grid)
-const DETAIL = 128 * TEXELS_PER_CELL; // ground texture size (8 texels per cell; lib/patch.ts, shared with World.tsx)
 const PICK_RES = 64; // vertices per side of the invisible mouse-picking mesh
 const SKIRT_DEPTH = 120; // metres the earth walls reach below the lowest point
 const SOIL = "#4a3b2c";
@@ -171,7 +170,7 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
   const geometry = useMemo(() => heightGrid(info, n * SUB + 1), [info, n]);
   const pickGeometry = useMemo(() => heightGrid(info, PICK_RES), [info]);
   const skirtGeometry = useMemo(() => skirt(info, n * SUB + 1), [info, n]);
-  const ground = useMemo(() => runAll(groundTexture(windowPatch(map, info), 0, 0, n * info.cell, DETAIL)), [map, info, n]);
+  const ground = useMemo(() => runAll(groundTexture(windowPatch(map, info), 0, 0, n * info.cell, n * TEXELS_PER_CELL)), [map, info, n]);
   const stateTex = useMemo(() => cellTexture(n), [n]);
   const fireTex = useMemo(() => fireTimeTexture(replay, n), [replay, n]);
   const uniforms = useMemo(() => ({ uNow: { value: 0 }, uFlicker: { value: 1 } }), []);

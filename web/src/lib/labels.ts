@@ -60,6 +60,30 @@ const MODE: Record<string, string> = {
 };
 export const modeLabel = (mode: string) => MODE[mode] ?? humanize(mode.toLowerCase());
 
+/** Unit statuses as words: the 5 of today's files and the 9 of format v2 (the file's `statuses` list decides). */
+const STATUS: Record<string, string> = {
+  idle: "Idle",
+  waiting: "Waiting",
+  traveling: "Traveling",
+  working: "Working",
+  refilling: "Refilling",
+  refueling: "Refueling",
+  retreating: "Retreating",
+  grounded: "Grounded",
+  caught: "Caught",
+};
+export const statusLabel = (status: string) => STATUS[status] ?? humanize(status);
+
+/** How an episode ended (format v2 `ending.reason`, D104), as a heading and one line. */
+export const ENDING: Record<string, { title: string; line: string }> = {
+  fire_out: { title: "Fire out", line: "No cell is burning any more." },
+  escaped: { title: "Fire escaped", line: "The fire reached the window border: the initial attack failed (D104)." },
+  time_limit: { title: "Time limit", line: "Six hours passed with the fire still burning." },
+};
+
+/** Script reason codes ("intercept", "refuel", "retreat: fire 2 cells") as words: underscores to spaces, first capital. */
+export const reasonLabel = (reason: string) => humanize(reason);
+
 /** "heli_1" → "Heli 1", "crew_2" → "Crew 2". */
 export const unitShortName = (id: string) => humanize(id);
 

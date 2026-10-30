@@ -124,7 +124,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: image-*
           merge-multiple: true
@@ -206,7 +206,7 @@ jobs:
           - image: site
             version_tag: web-viewer-v
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: image-${{ matrix.image }}
 

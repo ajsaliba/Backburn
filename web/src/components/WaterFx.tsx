@@ -25,7 +25,7 @@ import * as THREE from "three";
 import type { EpisodeEvent } from "../lib/episode";
 import type { Replay } from "../lib/replay";
 import { SKY } from "../lib/sky";
-import { makeSample, sampleTrack, type Track } from "../lib/tracks";
+import { makeSample, sampleCrew, sampleTrack, type Track } from "../lib/tracks";
 import { groundY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import type { Playhead } from "./Director";
 
@@ -38,6 +38,7 @@ const DROP_LIFE_S = 7;
 const DROP_SPEED = 15; // m/s, a slow drop pass
 const BUCKET_BELOW_HELI_M = 11.5; // Units.tsx: 10 m long line, bucket 1.8 m tall, model origin 2 m above the skids
 const SPRAY_POOL = 4; // engines spraying at once
+const HOSE_POINTS = 64; // hose drawn as a line on the ground: enough points to follow the slope over a long lay
 const SPRAY_PARTICLES = 900;
 const JET_SPEED = 24; // m/s at the nozzle (a 1½" line at ~5 bar)
 const JET_REACH_M = 22; // the crew works this close to the flames, then lays hose back to the truck
@@ -216,7 +217,7 @@ export default function WaterFx({ replay, playhead, info, tracks }: Props) {
   const sprays = useMemo(() => Array.from({ length: SPRAY_POOL }, () => particleMaterial([4, 18], [0.12, 1.2], 1.0)), []);
   const dropPoints = useRef<(THREE.Points | null)[]>([]);
   const sprayPoints = useRef<(THREE.Points | null)[]>([]);
-  const hoseGeo = useMemo(() => Array.from({ length: SPRAY_POOL }, () => new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(16 * 3), 3))), []);
+  const hoseGeo = useMemo(() => Array.from({ length: SPRAY_POOL }, () => new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(HOSE_POINTS * 3), 3))), []);
   const hoseMat = useMemo(() => new THREE.LineBasicMaterial({ color: "#c9b98f" }), []); // canvas fire hose
   const hoses = useMemo(() => hoseGeo.map((g) => Object.assign(new THREE.Line(g, hoseMat), { visible: false, frustumCulled: false })), [hoseGeo, hoseMat]);
   const active = useRef<(Drop | null)[]>(Array(DROP_POOL).fill(null));
@@ -224,6 +225,7 @@ export default function WaterFx({ replay, playhead, info, tracks }: Props) {
   const units = replay.frames[0].units;
   const crewIdx = useMemo(() => units.map((u, i) => (u.type === "crew" ? i : -1)).filter((i) => i >= 0).slice(0, SPRAY_POOL), [units]);
   const sample = useMemo(makeSample, []);
+  const crewAt = useMemo(() => ({ x: 0, y: 0, out: false }), []);
   const tmp = useMemo(() => ({ wind: new THREE.Vector3(), size: new THREE.Vector2(), light: new THREE.Color() }), []);
 
   useEffect(
@@ -306,9 +308,11 @@ export default function WaterFx({ replay, playhead, info, tracks }: Props) {
       pts.visible = hose.visible = !!e;
       if (!e) return;
       sampleTrack(tracks[ui], pos, sample);
-      const dist = Math.hypot(e.x - sample.x, e.y - sample.y) || 1;
-      const ux = (e.x - sample.x) / dist;
-      const uy = (e.y - sample.y) / dist;
+      // The jet comes from the crew: on foot away from the truck (D111), otherwise beside it.
+      const from = sampleCrew(tracks[ui], pos, sample, crewAt).out ? crewAt : sample;
+      const dist = Math.hypot(e.x - from.x, e.y - from.y) || 1;
+      const ux = (e.x - from.x) / dist;
+      const uy = (e.y - from.y) / dist;
       const reach = Math.min(dist, JET_REACH_M);
       const nx = e.x - ux * reach; // nozzle, episode metres
       const ny = e.y - uy * reach;
@@ -343,12 +347,12 @@ export default function WaterFx({ replay, playhead, info, tracks }: Props) {
       u.uScale.value = scale;
       u.uLight.value.copy(tmp.light);
       u.uSeed.value = k * 0.37;
-      // Hose: on the ground from the back of the truck to the nozzle.
+      // Hose: on the ground from the back of the truck to the nozzle (a long hose lay when the crew is out).
       const p = hoseGeo[k].attributes.position as THREE.BufferAttribute;
       const bx = sample.x - Math.sin(sample.heading) * 3.5;
       const by = sample.y - Math.cos(sample.heading) * 3.5;
-      for (let i = 0; i < 16; i++) {
-        const f = i / 15;
+      for (let i = 0; i < HOSE_POINTS; i++) {
+        const f = i / (HOSE_POINTS - 1);
         const x = bx + (nx - bx) * f + Math.sin(f * Math.PI * 3) * 0.8; // a hose never lies dead straight
         const y = by + (ny - by) * f + Math.cos(f * Math.PI * 2) * 0.6;
         p.setXYZ(i, toWorldX(info, x), groundY(info, x, y) + 0.12, toWorldZ(info, y));

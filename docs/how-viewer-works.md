@@ -79,16 +79,35 @@ App ─► Replay (diffs → full state, keyframes) ─► <Canvas>
 ## How the units move (`lib/tracks.ts`)
 The episode has one position per unit per sim-minute — a helicopter moves 2 km between two samples. The viewer
 turns that into believable motion, precomputed once per episode (so scrubbing backwards shows the same thing):
-- **Fire engines** drive between samples with the **same routing rules as the simulator** (`src/units/pathing.py`
-  mirrored: no water, no cliffs > 35 %, no village cores, no burning cells, slow in forest), then the zig-zag
-  grid path is straightened wherever the straight line is drivable. The truck tilts with the slope it is on.
-  **On real maps they use the real roads** (OpenStreetMap, D93): road cells drive at road speed (main road
-  40, street 25, track 15 km/h; also through village cores, over bridges, up engineered hairpins), off-road
-  costs 2.5× more, and the drawn path follows the road line itself (the point of the road nearest each cell
-  centre). Only off-road stretches are straightened. If the road route would need more than 70 km/h to reach
-  the sim's next position in time, the sim's truck must have gone cross-country, and that is what is drawn.
+- **One path per unit, smooth speed (D111).** Each unit's minute legs are joined into one polyline for the whole
+  episode, and the unit's position is read exactly off it (so a truck never cuts a road bend between two samples).
+  Inside a minute the distance along the path follows a cubic Hermite curve whose end speeds are shared with the
+  next minute: speed changes smoothly, the unit eases into every stop and out of it (speed 0 next to a still
+  minute or where it turns back), and it still passes every recorded minute position.
+- **Fire engines: the truck on the road, the crew on foot (D111, as D103 intends).** The recorded position is
+  where the crew is. Within 15 m of a road (inside the sim's 30 m cell) the truck stands on the road's centre
+  line with its crew aboard. Further off, the truck **parks** at the nearest road point (≤ 800 m) and stays there
+  while the crew works within 800 m of it; the crew is drawn **on foot** at the recorded position (4 firefighters
+  walking, then digging / spraying), and the hose is laid from the truck to the nozzle. With no road within
+  800 m (or outside the window) the truck itself drives there, off-road.
+- **Which roads the truck takes: A\* on the road graph (D111).** OpenStreetMap ways share the vertex where they
+  meet, so the road polylines form a graph (one node per vertex, one edge per segment, `lib/roads.ts`). The truck
+  router (`RoadRouter` in `lib/tracks.ts`) searches it with A\*: cost = driving time at the class speed (main road
+  40, street 25, track 15 km/h; footpaths and roads with a burning cell closed), estimate = straight distance at
+  40 km/h (never too high, so the route found is the quickest). Start and goal join the graph at the nearest
+  points of their 8 closest segments within 300 m by an off-road leg at 6 km/h, and a fully off-road route
+  competes too. Off-road legs use the **simulator's routing rules** (`src/units/pathing.py` mirrored: no water,
+  no cliffs > 35 %, no village cores, no burning cells, slow in forest), straightened where the straight line is
+  drivable. A **trip** (moving minutes between two stops, cut where the truck turns back) is routed as a whole,
+  and its minutes are spread along the route by the sim's own progress; routing minute by minute kept trucks
+  off the road whenever the sim drove them cross-country. A route needing more than 70 km/h on average is not
+  shown (the off-road route is); a minute needing more than 40 km/h borrows the still minutes before or after it
+  (the truck leaves earlier / arrives later). The truck's heading is the line from its rear to its front axle on
+  the path (±3 m), so it turns with the road, and it tilts with the slope it is on. Measured on the 8 real demo
+  episodes (2026-10-30): trucks on a road centre line 96–100 % of the time, top speed 9–49 km/h.
 - **Aircraft** follow a centripetal Catmull-Rom curve through the samples (no loops or overshoot), turn at a
-  limited rate, **bank** into turns (tan bank = speed × turn rate / g) and pitch nose-down with speed.
+  limited rate, **bank** into turns (tan bank = speed × turn rate / g), pitch nose-down with speed and tilt the
+  rotor with acceleration (tan = a / g: nose down to speed up, flare nose-up to slow down).
 - **Altitude** (aircraft): at least the terrain of the next 30 s + a clearance, cruise 150 m (drones 90 m) above
   ground, and **above the smoke column** — burning cells within 150 m raise the floor to the highest burning
   ground + 110 m (drones 70 m), so a fire high on a slope pushes the aircraft higher. For a water drop the
@@ -158,8 +177,8 @@ E = engine; `ICON_PX`, `ICON_NEAR/FAR` in `Units.tsx`). The icon is a symbol, no
 the model itself up to ~150 m at the overview, which made a helicopter look like a stadium. Every unit also has a
 coloured halo ring on the ground (true size close up, ≥ ~12 px far away), and aircraft a thin line down to it
 (height above ground). Units of the same type often share exactly the same position (same base, same order) —
-they are then drawn side by side (`SPREAD_M`, like a wingman / the next parking spot); the physics positions are
-unchanged.
+aircraft are then drawn side by side (`SPREAD_M`, like a wingman / the next parking spot) and fire engines queue
+14 m behind each other along the road they came on, so they stay on it (D111); the physics positions are unchanged.
 
 **Labels never overlap** (`LabelDeclutter.tsx`): ten times a second the screen rectangles of all labels are read
 and walked in priority order (units first, then places). A label that would overlap one already shown, or any HUD
@@ -167,7 +186,8 @@ panel, is hidden; when the hidden one is another unit's label, the visible one s
 merged). Drones are hidden everywhere in v1 (3D, labels, roster, legend) because the episode says
 `drones_enabled: false` (`lib/data.ts`). Off-map units (helibase, reservoir) are drawn where they really are. Labels show the order and the one
 number that matters (litres for engines, height above ground for aircraft). Fire engines show their
-4 firefighters (digging/spraying) in front of the truck while `working`; drones show a camera cone while
+4 firefighters (digging/spraying) in front of the truck while `working` with the truck at the work, or on foot
+away from it (walking, then working; D111); drones show a camera cone while
 scanning; helicopters have rotors that spool down on the ground and a Bambi bucket that is stowed on the pad.
 
 ## Navigating with the mouse

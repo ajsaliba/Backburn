@@ -1,7 +1,7 @@
 // Helicopters, fire engines with their crews, and drones — built from primitives (no model files).
 //
 // Motion comes from precomputed tracks (lib/tracks.ts): smooth curves between the sim's 1-minute
-// samples, trucks that follow drivable ground, aircraft that bank into turns, climb over ridges and
+// samples with smooth speed, trucks on the road's centre line (road-graph A*, D111), aircraft that bank into turns, climb over ridges and
 // the fire's smoke column, dive to drop height, hover over the reservoir to fill the bucket and land
 // on the helipad. Units are drawn where they really are, even far outside the episode window.
 //
@@ -13,11 +13,13 @@
 // - Ground marker: a ring in the unit's colour on the terrain under it, and for aircraft a thin line
 //   down to that ring, so you can read where an aircraft is over the map and how high it flies.
 // - Overlap: units of the same type often share exactly the same position (same base, same order).
-//   Then they are drawn side by side (wingman / next parking spot), SPREAD_M apart.
+//   Aircraft are then drawn side by side (wingman / next parking spot), SPREAD_M apart; fire engines queue
+//   SPREAD_M behind each other along the road they came on (D111), so they stay on it.
 // Click a unit (or its card in the side panel) to make the camera follow it.
 //
 // Crews: the engine carries the crew; while the unit is "working" (cutting LINE or ATTACKing the fire)
-// the firefighters stand in a line in front of the truck, digging/spraying. The truck tilts with the
+// the firefighters stand in a line in front of the truck, digging/spraying. When the recorded position is off the
+// road, the truck waits on the road and the crew is drawn on foot at that position, walking out and back (D111). The truck tilts with the
 // slope it stands on.
 
 import { modeLabel, unitShortName } from "../lib/labels";
@@ -32,7 +34,7 @@ import { UNIT_COLORS } from "../lib/colors";
 import type { MapFile } from "../lib/data";
 import type { Replay } from "../lib/replay";
 import { groundY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
-import { makeSample, sampleTrack, type Track } from "../lib/tracks";
+import { makeSample, sampleCrew, sampleTrack, type Track } from "../lib/tracks";
 import type { Playhead } from "./Director";
 
 const MODEL_LENGTH = { heli: 17, crew: 9, drone: 1.6 } as const; // model size in metres (drawn 1:1)
@@ -162,19 +164,25 @@ function Helicopter({ color, spin, bucket }: HeliProps) {
   );
 }
 
-function Firefighter({ x, z, phase }: { x: number; z: number; phase: number }) {
+function Firefighter({ x, z, phase, walking }: { x: number; z: number; phase: number; walking?: React.MutableRefObject<number> }) {
   const body = useRef<THREE.Group>(null);
+  const legs = useRef<(THREE.Group | null)[]>([]);
   useFrame(({ clock }) => {
-    // Bending forward and back: digging line or working the hose.
-    if (body.current) body.current.rotation.x = -0.25 - 0.25 * Math.max(0, Math.sin(clock.elapsedTime * 4 + phase));
+    const w = walking?.current ?? 0; // 0 = working, 1 = walking
+    const t = clock.elapsedTime;
+    // Working: bending forward and back (digging line or working the hose). Walking: upright, legs swinging.
+    if (body.current) body.current.rotation.x = (1 - w) * (-0.25 - 0.25 * Math.max(0, Math.sin(t * 4 + phase))) - w * 0.08;
+    legs.current.forEach((leg, i) => leg && (leg.rotation.x = w * 0.45 * Math.sin(t * 7 + phase + i * Math.PI)));
   });
   return (
     <group position={[x, 0, z]}>
-      {[-0.17, 0.17].map((lx) => (
-        <mesh key={lx} position={[lx, 0.45, 0]}>
-          <boxGeometry args={[0.22, 0.9, 0.25]} />
-          <meshStandardMaterial color="#3b3426" />
-        </mesh>
+      {[-0.17, 0.17].map((lx, i) => (
+        <group key={lx} ref={(g) => (legs.current[i] = g)} position={[lx, 0.9, 0]}>
+          <mesh position={[0, -0.45, 0]}>
+            <boxGeometry args={[0.22, 0.9, 0.25]} />
+            <meshStandardMaterial color="#3b3426" />
+          </mesh>
+        </group>
       ))}
       <group ref={body} position={[0, 0.9, 0]}>
         <mesh position={[0, 0.45, 0]}>
@@ -335,6 +343,10 @@ function Unit({ index, unit, tracks, siblings, replay, playhead, info, bus, show
   const tether = useRef<THREE.Mesh>(null); // line from the ground up to an aircraft
   const scan = useRef<THREE.Mesh>(null); // drone camera footprint
   const crew = useRef<THREE.Group>(null);
+  const foot = useRef<THREE.Group>(null); // the engine's crew on foot, away from the truck (D111)
+  const walking = useRef(0);
+  const crewAt = useMemo(() => ({ x: 0, y: 0, out: false }), []);
+  const crewNext = useMemo(() => ({ x: 0, y: 0, out: false }), []);
   const bucket = useRef<THREE.Group>(null);
   const spin = useRef(0);
   const labelAnchor = useRef<THREE.Group>(null);
@@ -370,9 +382,12 @@ function Unit({ index, unit, tracks, siblings, replay, playhead, info, bus, show
       sampleTrack(tracks[j], pos, other);
       if (Math.hypot(other.x - sample.x, other.y - sample.y) < OVERLAP_M) rank++;
     }
+    // Trucks queue behind each other along their path (they stay on the road); aircraft fly side by side.
+    if (type === "crew" && rank > 0) sampleTrack(track, pos, sample, rank * SPREAD_M.crew);
     const h = sample.heading;
-    const x = sample.x + Math.cos(h) * rank * SPREAD_M[type]; // perpendicular to the heading
-    const y = sample.y - Math.sin(h) * rank * SPREAD_M[type];
+    const side = type === "crew" ? 0 : rank * SPREAD_M[type];
+    const x = sample.x + Math.cos(h) * side; // perpendicular to the heading
+    const y = sample.y - Math.sin(h) * side;
     const ground = groundY(info, x, y);
     const frame = replay.frames[Math.floor(pos)].units[index];
 
@@ -422,7 +437,23 @@ function Unit({ index, unit, tracks, siblings, replay, playhead, info, bus, show
       scan.current.position.y = -altitude / 2;
       scan.current.scale.set(altitude * 0.7, altitude, altitude * 0.7);
     }
-    if (crew.current) crew.current.visible = frame.status === "working";
+    if (type === "crew" && foot.current) {
+      // Crew on foot: where the sim put the unit, while the truck waits on the road (lib/tracks.ts sampleCrew).
+      sampleCrew(track, pos, sample, crewAt);
+      foot.current.visible = crewAt.out;
+      if (crewAt.out) {
+        sampleCrew(track, pos + 0.05, sample, crewNext); // 3 sim-seconds later: which way and how fast it walks
+        const dx = crewNext.x - crewAt.x;
+        const dy = crewNext.y - crewAt.y;
+        const moving = Math.hypot(dx, dy) > 0.1; // > 2 m/min
+        // Walking: face the way it goes. Working: face away from the truck, towards the work.
+        const face = moving ? Math.atan2(dx, dy) : Math.atan2(crewAt.x - x, crewAt.y - y);
+        foot.current.position.set(toWorldX(info, crewAt.x), groundY(info, crewAt.x, crewAt.y), toWorldZ(info, crewAt.y));
+        foot.current.rotation.set(0, face + Math.PI, 0);
+        walking.current += ((moving ? 1 : 0) - walking.current) * Math.min(1, dt * 4);
+      }
+    }
+    if (crew.current) crew.current.visible = frame.status === "working" && !crewAt.out;
     if (icon.current) {
       icon.current.visible = iconAmount > 0.01;
       icon.current.scale.setScalar(iconSize);
@@ -444,7 +475,7 @@ function Unit({ index, unit, tracks, siblings, replay, playhead, info, bus, show
     bus.goal = null;
   };
 
-  return (
+  const truck = (
     <group ref={outer}>
       <group
         ref={model}
@@ -485,6 +516,17 @@ function Unit({ index, unit, tracks, siblings, replay, playhead, info, bus, show
         </group>
       )}
     </group>
+  );
+  if (type !== "crew") return truck;
+  return (
+    <>
+      {truck}
+      <group ref={foot} visible={false}>
+        {[-3, -1, 1, 3].map((cx, i) => (
+          <Firefighter key={cx} x={cx} z={-(i % 2) * 1.2} phase={i * 1.7} walking={walking} />
+        ))}
+      </group>
+    </>
   );
 }
 

@@ -11,8 +11,8 @@ import { hectares, isSynthetic, mapLabel, policyLabel } from "../lib/labels";
 import { IconChevron } from "./icons";
 
 /** Small colour per policy, the same in the button and the list. */
-const POLICY_DOT: Record<string, string> = { do_nothing: "bg-white/35", random: "bg-sky-400", nearest: "bg-ember" };
-const dot = (policy: string) => POLICY_DOT[policy] ?? "bg-violet-400";
+const POLICY_DOT: Record<string, string> = { do_nothing: "bg-faint", random: "bg-info", nearest: "bg-accent" };
+const dot = (policy: string) => POLICY_DOT[policy] ?? "bg-chart-2";
 
 interface Group {
   title: string;
@@ -93,7 +93,7 @@ export default function EpisodePicker({ runs, value, onChange }: { runs: RunEntr
     <div ref={box} className="relative min-w-0" onKeyDown={onKey}>
       <button
         type="button"
-        className="flex h-8 max-w-[22rem] min-w-0 items-center gap-2 rounded-lg border border-line bg-white/3 pr-2 pl-2.5 text-left text-[12.5px] text-ink outline-hidden transition-colors hover:bg-white/6 focus-visible:ring-2 focus-visible:ring-ember/60"
+        className="flex h-8 max-w-[22rem] min-w-0 items-center gap-2 rounded-lg border border-line bg-surface pr-2 pl-2.5 text-left text-[13px] text-fg outline-hidden transition-colors hover:bg-panel focus-visible:ring-2 focus-visible:ring-accent/60"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={current ? `Episode: ${mapLabel(current.map)}, ${policyLabel(current.policy)}` : "Episode"}
@@ -127,7 +127,7 @@ export default function EpisodePicker({ runs, value, onChange }: { runs: RunEntr
               {g.maps.map((m) => (
                 <div key={`${m.map}-${m.seed}`} className="mt-1">
                   <div className="flex items-baseline justify-between px-2.5 py-1">
-                    <span className="text-[12.5px] font-medium text-ink">{mapLabel(m.map)}</span>
+                    <span className="text-[12.5px] font-medium text-fg">{mapLabel(m.map)}</span>
                     <span className="text-[11px] text-faint">seed {m.seed}</span>
                   </div>
                   {m.runs.map((r) => {
@@ -142,12 +142,12 @@ export default function EpisodePicker({ runs, value, onChange }: { runs: RunEntr
                         aria-selected={selected}
                         onClick={() => pick(r.id)}
                         onPointerMove={() => setActive(r.id)}
-                        className={`flex cursor-pointer items-center gap-2.5 rounded-md py-1.5 pr-2.5 pl-4 text-[12.5px] ${highlighted ? "bg-white/8" : ""}`}
+                        className={`flex cursor-pointer items-center gap-2.5 rounded-md py-1.5 pr-2.5 pl-4 text-[12.5px] ${highlighted ? "bg-panel" : ""}`}
                       >
                         <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot(r.policy)}`} />
-                        <span className={selected ? "text-ink" : "text-muted"}>{policyLabel(r.policy)}</span>
+                        <span className={selected ? "text-fg" : "text-muted"}>{policyLabel(r.policy)}</span>
                         <span className="ml-auto font-mono text-[11.5px] text-faint tabular-nums">{hectares(Number(r.metrics.burned_ha))}</span>
-                        <span className={`w-3 text-center text-ember ${selected ? "" : "invisible"}`} aria-hidden="true">
+                        <span className={`w-3 text-center text-accent-ink ${selected ? "" : "invisible"}`} aria-hidden="true">
                           ✓
                         </span>
                       </div>

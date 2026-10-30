@@ -41,6 +41,7 @@ Fiber + drei, uPlot for charts. Human explanation: `docs/how-viewer-works.md`.
 | `src/components/Hud.tsx` | transport bar + timeline, incident card (clock, wind), side panel (KPIs, uPlot chart, resource roster), legend |
 
 Rules
+- Look = the project website's (D112): colours only via the tokens in `src/index.css` (`bg-surface`, `text-muted`, `border-line-soft`, `text-accent-ink`, `text-danger`…; values equal to `site/client/src/index.css`), never raw hex or `white/…` in HUD components, so dark mode keeps working. Buttons: `btn` (outlined), `btn-primary` (ink), `icon-btn`. The mark is `Logo` in `icons.tsx` (same SVG as the site's favicon). Check light **and** dark (Playwright `colorScheme`).
 - Per-frame data in refs + `useFrame`; React state only for the throttled frame index (≈10 Hz).
 - Never allocate in `useFrame` (reuse pools, matrices, colours); update textures/instances only when
   `replay.version` changes.

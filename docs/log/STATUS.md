@@ -4,7 +4,7 @@
 **Branches:** main `9c528ed` has Phases 0–2, speed (#28), tiles384 (merge `235741e`) and Antonios' `feat/viewer-roads`
 (merge `3389bbd`, D93–D97, `web-viewer-v1.1.0`). Team 2026-10-29: merges into main **only through PRs**. **Current:
 `feat/simv2-phase4`** (from main; pushed 2026-10-29 with OK up to the D100 acceptance; 4b commits local). **Tags:** `test-set-v1`, `sim-v1`, D65 tags incl.
-`python-sim-v2.0.0-alpha.2` (pushed 2026-10-29), `web-viewer-v1.1.0`, **`python-sim-v2.0.0-alpha.3`** on `9c5e79d` (2026-10-30: `feat/simv2-phase4` merged into main locally, Phase 4a–4c, `config_hash 2d7e4bfa5d95`, LATEST; push pending OK).
+`python-sim-v2.0.0-alpha.2` (pushed 2026-10-29), `web-viewer-v1.1.0`, **`python-sim-v2.0.0-alpha.3`** (2026-10-30: release PR `chore/release-python-sim-v2.0.0-alpha.3` brings `feat/simv2-phase4` into main, Phase 4a–4c, `config_hash 2d7e4bfa5d95`, LATEST; tag the PR merge commit after merging).
 **Roles (team 2026-10-29):** Phase 4 simulation = Charbel (Python); viewer = Antonios (`web/`, the demo viewer, D98;
 Unreal frozen). The viewer draws only Python's recorded paths.
 **Plan order:** 1b ✅ → S ✅ → 2 ✅ → speed + 384 tiles ✅ → 4a design ✅ (D100 team) → 4b geography ✅ (D101 ✅ team 2026-10-30) → **4c unit types + 13 slots ✅ (D102 proposed, review)** → 4d–4h units →

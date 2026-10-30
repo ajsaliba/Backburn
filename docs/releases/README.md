@@ -7,7 +7,7 @@ by [`.github/workflows/release-notes.yml`](../../.github/workflows/release-notes
 ## Current versions (2026-10-30)
 | Track | What | Current version | Status |
 |---|---|---|---|
-| **Python simulator** | `src/`, `configs/`: fire physics, maps, units, Gymnasium env, baselines, evaluation | [`python-sim-v2.0.0-alpha.3`](python-sim-v2.0.0-alpha.3.md) ⭐ "Latest" on GitHub (tag on `9c5e79d`, 2026-10-30) | The only simulator used for results (D59). sim-v2 not frozen yet (freeze Nov 1–2, max Nov 6) |
+| **Python simulator** | `src/`, `configs/`: fire physics, maps, units, Gymnasium env, baselines, evaluation | [`python-sim-v2.0.0-alpha.3`](python-sim-v2.0.0-alpha.3.md) ⭐ "Latest" on GitHub (tag on the release PR merge, 2026-10-30) | The only simulator used for results (D59). sim-v2 not frozen yet (freeze Nov 1–2, max Nov 6) |
 | **Web viewer** | `web/`: 2.5D React Three Fiber replay viewer (also served by the website at `/simulator/`) | [`web-viewer-v1.1.0`](web-viewer-v1.1.0.md) ("Latest" on GitHub 2026-10-27 to 2026-10-30) | active |
 | **Unreal port** | `unreal/WildfireSim/`, `unreal/core_build/`, `src/ue_bridge/`: sim-v1 C++ core + UE 5.8 view | [`unreal-wildfiresim-v1.1.1`](unreal-wildfiresim-v1.1.1.md) | frozen (D59 physics; D98 2026-10-29: the web viewer is the demo viewer) |
 | **Standalone Unreal** | `unreal/Wildfire/`: fresh C++ build of the spec | [`unreal-wildfire-v1.0.0`](unreal-wildfire-v1.0.0.md) | final; its physics is retired (D59) |

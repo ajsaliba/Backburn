@@ -67,3 +67,4 @@ VisibleSim/
 # held-out tiles and the viewer demo tile bank_28 are committed.
 data/roads/bank_*.json.gz
 !data/roads/bank_28.json.gz
+data/roads/fetch_progress.log

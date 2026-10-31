@@ -88,7 +88,9 @@ Kubernetes runs containers on a cluster of machines and keeps them in the state 
 **Probes:** Kubernetes calls `GET /api/health` (site) and `GET /healthz` (viewer). *Readiness* = send traffic only to
 pods that answer; *liveness* = restart a pod that stopped answering. **Resources:** each pod asks for some CPU/memory
 (`requests`, used to place it) and may not use more memory than `limits` (🟡 rough numbers, raise them if pods are
-`OOMKilled`). **Read-only file system** for site and viewer (nginx gets a writable `/tmp`); the simulator Job writes
+`OOMKilled`). The simulator asks for only 500m CPU but has no CPU limit, so it still uses every free core: a
+GitHub runner for a private repository has 2 vCPUs, and kind's own pods already reserve ~0.95 of them, so a 1-CPU
+request could never be placed (the pod stayed `Pending` and CI timed out after 15 min, D115). **Read-only file system** for site and viewer (nginx gets a writable `/tmp`); the simulator Job writes
 its episode, so its file system stays writable.
 
 **Kustomize** (built into `kubectl`) puts the files together. `base/kustomization.yaml` lists them and says which image

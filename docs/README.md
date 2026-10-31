@@ -36,6 +36,7 @@
 | `ARCHITECTURE.md` | whoever adds a module, layer, language or library | in the same PR |
 | `USER_GUIDE.md` | whoever changes a command or a workflow | in the same PR |
 | `REPORT_NOTES.md` | humans | whenever a result, figure or lesson appears |
+| every other `.md` that describes the changed code (`how-*-works.md`, READMEs, nested `CLAUDE.md`, skills) | whoever makes the change (skill `/docs-sync`) | in the same PR, every change |
 
 > [!TIP]
 > **End-of-session ritual (5 min):** one `JOURNAL.md` entry → tick the tracker tasks → a line in `REPORT_NOTES.md` if a result

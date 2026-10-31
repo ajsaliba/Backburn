@@ -45,7 +45,8 @@ site/
                            StatGrid, Point, Figure, ButtonLink, aligned = subgrid row alignment)
   client/src/index.css   ← Tailwind 4 + the design tokens (light and dark colours, serif/sans fonts)
   client/public/_headers ← security + cache headers for the static files Cloudflare serves
-  client/public/images/  ← 5 viewer screenshots (viewer-live.jpg = the /simulator/ copy) + team/ portraits (see below)
+  client/public/images/  ← 5 viewer v2 screenshots, 1600 × 1000, taken from the built site's /simulator/ copy
+                           (web/scripts/site-shots.mjs; viewer-live.jpg) + team/ portraits (see below)
   scripts/check-viewer.mjs ← after `build:viewer`: the viewer copy has no course words (gzipped episodes included)
                            and loads nothing from other sites; the build fails otherwise
   build/client/simulator/ ← (built) the 3D viewer from web/, `vite build --mode site` (see "The live viewer" below)
@@ -70,7 +71,7 @@ field is a compile error on both sides, the same idea as `src/contract.py` ↔ `
 ../site/build/client/simulator`, then `scripts/check-viewer.mjs`. So the site needs `web/`'s dependencies too
 (`npm ci --prefix ../web`; CI does it). The viewer is built with `base: "./"`, so its scripts and data load relative
 to `/simulator/` (both servers redirect `/simulator` to `/simulator/`). `--mode site` (in `web/vite.config.ts`) makes it
-follow this site's rules: no Google Fonts (CSP `default-src 'self'`; it uses the system UI font), page text that names
+follow this site's rules: no font CDN (CSP `default-src 'self'`; since D112 the viewer self-hosts the site's fonts from npm, in both modes), page text that names
 the project only, and a "← Project site" link. The Simulator section opens it, or deep-links into one recorded episode
 (`content.simulator.live.episodes`, `/simulator/?run=<id>`); a test checks every linked run exists in
 `web/public/data/runs/index.json`. Its hashed assets are cached for a year (`/simulator/assets/*`, both servers). The
@@ -101,7 +102,8 @@ API: `GET /api/health` → `{ "status": "ok", "updated": "<date>" }` · `GET /ap
   the site self-hosts open look-alikes, **Source Serif 4** (headings) and **Inter** (text), via `@fontsource-variable`.
 - **No course framing** (team request 2026-10-22). The site never mentions the course code, university, semester or
   instructor (a test in `server/app.test.ts` checks the content). Images must not show it either: the viewer
-  screenshots' "· COE550" subtitle is painted over in the site's copies.
+  screenshots are taken from the site's own `/simulator/` copy (built with `--mode site`, no course name), never from
+  `npm --prefix web run dev/preview`, whose header says "Live viewer · COE550". Refreshed 2026-10-31 with viewer v2.
 - **Credits.** The Team section (round profile pictures + names) and the footer credit **Antonios Saliba and Charbel Chaaya**
   (`content.credits`; tests check both names and that each photo file exists).
 - **Straight to the point.** One page, nine sections, short sentences. Every number is copied from `PROJECT.md` or

@@ -20,7 +20,7 @@ The repository holds four version lines, one for each simulator or viewer. Each 
 | Track | Current version | What it is |
 |---|---|---|
 | **Python simulator** (`src/`, `configs/`) | **[`python-sim-v2.0.0-alpha.3`](docs/releases/python-sim-v2.0.0-alpha.3.md)** ⭐ Latest (tag 2026-10-30) · previous [`alpha.2`](docs/releases/python-sim-v2.0.0-alpha.2.md) | The only simulator used for training, testing and evaluation (team decision D59). alpha.3 = SIM-V2 Phases 1b, S, 2, the speed step, 384² tiles and Phase 4a–4c on `main` (contract v2 amended: real helibases, dip sites and roads; heli · engine · hand crew · drone in 13 slots; `config_hash 2d7e4bfa5d95`, W 192). sim-v2 is not frozen yet: `sim_version` is still 1, so results are identified by `config_hash` |
-| **Web viewer** (`web/`) | [`web-viewer-v1.1.0`](docs/releases/web-viewer-v1.1.0.md) | 2.5D React Three Fiber replay of recorded episodes: true size, continuous fire, real OpenStreetMap roads, a detailed world around the window, realistic water; also on the project website at `/simulator/` |
+| **Web viewer** (`web/`) | [`web-viewer-v1.1.0`](docs/releases/web-viewer-v1.1.0.md) · **viewer v2 on `main`, not tagged yet** | 2.5D React Three Fiber replay of recorded episodes: true size, continuous fire, real OpenStreetMap roads, a detailed world around the window, realistic water; also on the project website at `/simulator/`. Since 2026-10-30 `main` has the **v2 interface**: reads episode format v2 and any window size, decision log, ending card, episode identity (D109), trucks on the road graph and crews on foot (D111), and the project website's look, light or dark (D112). See [The web viewer](#the-web-viewer) |
 | **Unreal port** (`unreal/WildfireSim/`, `unreal/core_build/`, `src/ue_bridge/`) | [`unreal-wildfiresim-v1.1.1`](docs/releases/unreal-wildfiresim-v1.1.1.md) | sim-v1 physics in C++ with an Unreal Engine 5.8 view. Physics frozen at sim-v1; demo and visualization only |
 | **Standalone Unreal** (`unreal/Wildfire/`) | [`unreal-wildfire-v1.0.0`](docs/releases/unreal-wildfire-v1.0.0.md) | A fresh C++ build of the spec in UE 5.8 (16/16 automation tests). Final version; its physics is retired (D59) |
 
@@ -47,10 +47,10 @@ The last **frozen** physics is **sim-v1** (`python-sim-v1.0.0` = marker tag `sim
 | Helicopter / engine-crew / drone scripts, bases + alarm, terrain-aware crew routing (Dijkstra) | `src/units/` | drones disabled in v1 | [how-units-work](docs/how-units-work.md) |
 | Gymnasium `WildfireEnv` (threat map, masks, reward, recorder, mock env) | `src/env/` | passes the Gymnasium checker | [how-env-works](docs/how-env-works.md) |
 | Baselines 1–3, evaluation harness (bootstrap CIs, paired differences), realism probes | `src/baselines/`, `src/eval/` | sim-v1 validation results in `experiments/` | [how-eval-works](docs/how-eval-works.md) |
-| 2.5D replay viewer (React Three Fiber) | `web/` | static, no backend needed | [how-viewer-works](docs/how-viewer-works.md) |
+| 2.5D replay viewer (React Three Fiber), v2 interface in the website's look | `web/` | static, no backend needed; reads episode format v1 and v2 | [how-viewer-works](docs/how-viewer-works.md) |
 | Unreal Engine 5.8 (two projects) | `unreal/`, `src/ue_bridge/` | **frozen** (team 2026-10-29, D98: the demo viewer is `web/`); sim-v1 C++ core frozen (D59) | [how-unreal-works](docs/how-unreal-works.md) · [run guide](unreal/README.md) |
 | GitHub Actions (tests, simulator ↔ viewer integration, team rules, PR format, weekly health, release notes) | `.github/` | runs on every PR into `main` | [how-ci-works](docs/how-ci-works.md) |
-| Project website (descriptive, not a simulator): React + Tailwind page, Express API, Cloudflare Worker | `site/` | runs locally; Cloudflare deploy ready (needs the two secrets, D84) | [how-site-works](docs/how-site-works.md) |
+| Project website (descriptive, not a simulator): one-page React + Tailwind site (light/dark), the live viewer at `/simulator/`, Express API, Cloudflare Worker | `site/` | runs locally; Cloudflare deploy ready (needs the two secrets, D84) | [how-site-works](docs/how-site-works.md) · [site/README](site/README.md) |
 | Baselines 4–6, abstract MDP, PPO, FastAPI live mode | — | planned (`PROJECT.md` §13) | |
 
 ### Baselines 1–3 on the frozen validation set (sim-v1, 60 scenarios)
@@ -64,20 +64,47 @@ on the current sim-v2 alpha; that happens at the sim-v2 freeze (`/sim-release`).
 | random | 7,028 [3,844, 10,533] | 177 [122, 235] | 0 % |
 | nearest flames | 5,755 [2,819, 9,137] | 146 [92, 206] | 42 % [30, 55] |
 
+## The web viewer
+`npm --prefix web run dev` (http://localhost:5173) or the website's `/simulator/` replays a recorded episode in 3D.
+Nothing is computed in the browser: it plays the files that `scripts/make_sample_episode.py` recorded with the
+Python simulator. The interface (v2, D109 + D112) uses the project website's look: ivory and ink with one clay accent,
+light or dark from the OS setting, serif headings and big numbers, fonts bundled from npm.
+
+| Where | What you see |
+|---|---|
+| **Top bar** | flame mark + "Wildfire RL", the **episode picker** (grouped by terrain and map, policies named in words), seed and final burned area, **Display** (trees & houses, labels, 8 × 8 sector grid, glow, quality Auto/Low/Medium/High, relief exaggeration) and **Help** (H) |
+| **Over the 3D view** | incident card (local time, day/night, time since ignition, fuel moisture, wind dial), camera toolbar (overview · fire · helibase · reservoir · north up · help), collapsible legend, cursor readout, "Following …" chip, scale bar, ending banner |
+| **Side panel** | **Situation** (burned ha, value lost, water used, flight time, each with its last-10-minutes trend, active/out status), **Damage over time** chart, the **ending** card (fire out · escaped · time limit), **Resources** (status in words, order, tank, fuel; click to follow), the **decision log** (every unit's order at the latest decision, NEW when it changed, ETA and reason in format v2) and the episode's identity (tile, window, config hash, simulator version) |
+| **Bottom** | restart · back/forward one minute · play, a scrubbable timeline (night shaded, water drops and crews caught as ticks), speed 1× to 40× sim-minutes per second |
+
+Mouse: left-drag pans, right-drag rotates/tilts, the wheel zooms to the cursor, double-click flies there, clicking a unit
+follows it (Esc releases). Keys: Space play/pause · `,` `.` one minute · W A S D / Q E / R F move, turn, zoom · H help.
+Deep links for demos: `?run=<id>&t=<min>&paused=1&view=overview|fire|helibase|reservoir|top&follow=heli_1&quality=high`.
+Full description: [how-viewer-works](docs/how-viewer-works.md#interface).
+
 ## Screenshots
+Viewer v2 on `main` (2026-10-31, RTX 3050 laptop GPU, quality High):
+
 | | |
 |---|---|
 | ![Fire close-up](docs/figures/screens/viewer-fire.jpg) | ![Top-down view of Chouf](docs/figures/screens/viewer-top.jpg) |
-| Fire close-up: burned ground and smouldering cells around village houses | Top view (north up), Chouf: the fire runs NW with a SE wind |
+| Fire close-up, bank_28 at T+2:30: burned ground and smouldering cells around village houses | Top view (north up), Chouf at T+3:20: the fire runs north under a south wind |
 | ![Helibase](docs/figures/screens/viewer-helibase.jpg) | ![Following a helicopter](docs/figures/screens/viewer-follow-heli.jpg) |
-| Helibase: pads, hangar and fuel tanks at true size | Following helicopter 1 on a DROP order |
+| Helibase: pads, hangar and fuel tanks at true size | Following helicopter 1 on a DROP order (height above ground in its label) |
+
+The project website ([`site/`](site/README.md)), light and dark:
+
+| | |
+|---|---|
+| ![Website, light](docs/figures/screens/site-hero-light.jpg) | ![Website, dark](docs/figures/screens/site-hero-dark.jpg) |
 
 | Chouf training tile (hillshade · land cover · value) | Matplotlib debug view (nearest flames) |
 |---|---|
 | ![Chouf tile](docs/figures/tile_chouf_01.png) | ![Debug view](docs/figures/debug_nearest_s3.gif) |
 
 To refresh the viewer screenshots, run `npm --prefix web run build`, then `npm --prefix web run preview -- --port 4173`,
-then `cd web && node scripts/docs-shots.mjs`.
+then `cd web && node scripts/docs-shots.mjs`. For the website: `npm --prefix site run build`, `PORT=3001 npm --prefix
+site start`, then `cd web && node scripts/site-shots.mjs <out-dir>`.
 
 ## Setup (Windows, Python 3.11 via uv)
 ```
@@ -222,11 +249,11 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 ### `web/`: the 2.5D replay viewer
 | Path | What |
 |---|---|
-| `web/src/App.tsx` · `main.tsx` · `contract.ts` | app shell · entry · TypeScript mirror of the contract |
-| `web/src/components/` | scene parts: `Terrain`, `Vegetation`, `Fire`, `Units`, `Logistics`, `World`, `Environment`, `Effects`, `PostFx`, `SectorGrid`, `CameraRig`, `Director`, `Hud`, `LabelDeclutter`, `PerfProbe`, `icons` |
-| `web/src/lib/` | data loading and replay (`data`, `replay`, `frameSource`, `fireTiming`, `tracks`), terrain/landscape/noise, camera, colours, quality presets, perf |
-| `web/public/data/` | sample episodes and their maps (training/validation tiles only) + `runs/index.json` |
-| `web/tests/` · `web/scripts/` | Playwright browser tests: laptop GPU (smoke, direction) and `tests/ci/` (headless integration, `npm run test:ci`, config `playwright.ci.config.ts`) · screenshot and report tools |
+| `web/src/App.tsx` · `main.tsx` · `index.css` · `contract.ts` | app shell (top bar, Display menu, camera toolbar, help) · entry · colour tokens shared with `site/` (D112) · TypeScript mirror of the contract |
+| `web/src/components/` | interface: `Hud` (incident card, situation, chart, ending, resources, decision log, transport bar), `EpisodePicker`, `LabelDeclutter`, `icons` · scene: `Scene`, `Terrain`, `Vegetation`, `Roads`, `Fire`, `Units`, `Logistics`, `WaterFx`, `World`, `Environment`, `Effects`, `PostFx`, `SectorGrid`, `CameraRig`, `Director`, `PerfProbe` |
+| `web/src/lib/` | episode loading for format v1 + v2 (`episode`, `data`), replay (`replay`, `frameSource`, `fireTiming`, `decisions`), unit motion (`tracks`, `roads`), words for ids (`labels`), terrain/landscape/patch/noise/sky, water points, camera, colours, quality presets, perf |
+| `web/public/data/` | sample episodes and their maps (training/validation tiles only, recorded with today's simulator at window 192, D108) + `runs/index.json` |
+| `web/tests/` · `web/scripts/` | Playwright browser tests: laptop GPU (smoke, direction, format v2) and `tests/ci/` (headless integration, `npm run test:ci`, config `playwright.ci.config.ts`) · screenshot (`docs-shots`, `site-shots`) and report tools |
 | `web/CLAUDE.md` | rules for viewer work |
 
 ### `site/`: the project website (descriptive, not a simulator)
@@ -236,7 +263,8 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 | `site/shared/api.ts` | the API rules + security headers, used by both servers below |
 | `site/server/` | Express 5 app for Node (local, `npm start`): the API and the built page + `app.test.ts` (Node test runner) |
 | `site/worker/` · `site/wrangler.jsonc` | Cloudflare Worker (production): `/api/*`; Cloudflare serves the built page as static assets |
-| `site/client/` | Vite + React + TypeScript + Tailwind 4 page: `src/sections/` (one file per section), `src/components/`, `public/images/` (screenshots, `team/` portraits), `public/_headers` |
+| `site/client/` | Vite + React + TypeScript + Tailwind 4 page: `src/sections/` (one file per section), `src/components/` (`Header`, `ui`), `src/index.css` (colour tokens, light + dark), `public/images/` (viewer v2 screenshots, `team/` portraits), `public/_headers` |
+| `site/scripts/check-viewer.mjs` · `site/build/client/simulator/` (built) | checks the viewer copy built into the site (no course words, no external files) · the live viewer at `/simulator/` (D97) |
 | `site/README.md` · `site/CLAUDE.md` | quick start · rules for site work (skill `/site-dev`, full doc `docs/how-site-works.md`) |
 
 ### `unreal/`: Unreal Engine 5.8 (visualization)
@@ -275,7 +303,7 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 |---|---|
 | `.github/workflows/` | `ci.yml` (lint, contract sync, C++ compile, pytest) · **`integration.yml`** (current simulator records an episode and `scripts/check_episode.py` checks it; the frozen v1 viewer builds and plays a committed episode headless; artifacts `episode-current-sim`, `viewer-build`) · **`site.yml`** (project website: type check, tests, build, smoke test, Cloudflare dry run; artifact `site-build`) · **`deploy-site.yml`** (site on Cloudflare Workers: a preview per PR, production on merge into `main`) · **`security.yml`** (pip-audit + npm audit) · **`containers.yml`** (build the three images → test them in a kind Kubernetes cluster → publish to GitHub Packages) · **`workflow-lint.yml`** (actionlint) · `pr-checks.yml` (team rules) · **`pr-format.yml`** (PR title + description) · `weekly.yml` (benchmark + val baselines) · **`release-notes.yml`** (GitHub Releases from `docs/releases/`) · `label.yml` |
 | `.github/dependabot.yml` · `labeler.yml` · `pull_request_template.md` | action + container base image updates · PR labels by path · PR description (What / Why / How it was tested) |
-| `.claude/skills/` | `/session-ritual` `/env-dev` `/fire-physics` `/map-tiles` `/viewer-dev` `/experiment-run` `/contract-change` `/feature-branch` `/sanity-check` `/realism-audit` `/physics-acceptance` `/sim-release` `/site-dev` `/containers` (`/parity-port` is legacy) |
+| `.claude/skills/` | `/session-ritual` `/env-dev` `/fire-physics` `/map-tiles` `/viewer-dev` `/experiment-run` `/contract-change` `/feature-branch` `/sanity-check` `/realism-audit` `/physics-acceptance` `/sim-release` `/site-dev` `/containers` `/docs-sync` (`/parity-port` is legacy) |
 | `.claude/agents/` | `test-runner`, `physics-reviewer`, `contract-guardian`, `module-explainer` |
 | `.claude/hooks/` · `settings.json` | session context, guard (frozen sets, rasters, contract), ruff + contract check after edits |
 

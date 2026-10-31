@@ -26,6 +26,7 @@ description: Start-of-session and end-of-session ritual for the wildfire RL proj
 - Tests through the `test-runner` subagent. New number → config YAML + `docs/knowledge/assumptions.md` row.
 
 ## Close (do all of it, even if the session was short)
+0. **`/docs-sync`:** every Markdown file that describes what changed this session is updated (not only `README.md`).
 1. **`docs/log/STATUS.md`:** where we are, the checklist, the next step, open questions, traps learned. It's the first thing the next session reads.
 2. **`docs/log/WORKLOG.md`:** one line per commit/result (date · who · type · what · result · commit).
 3. **`docs/JOURNAL.md`:** one entry in the template at the top of that file (Who · Type · Commits · Tasks · What · Why ·

@@ -77,6 +77,9 @@ core (`WfContract.h`) stay at v1; `scripts/check_contract_sync.py` compares them
    library, changed behavior) gets a `proposed` row in `PROJECT.md` §16 in the same PR, plus detail in
    `docs/knowledge/implementation-decisions.md`. If code and `PROJECT.md` disagree, stop and ask.
 8. Only the repo-root `PROJECT.md` / `CLAUDE.md` are real. Ignore any copy outside the repo.
+9. **Docs follow every change** (`/docs-sync`). After any update, update every concerned Markdown file in the same PR,
+   not only `README.md`: the `docs/how-*-works.md`, `USER_GUIDE`, `ARCHITECTURE`, `START_HERE`, `docs/knowledge/`,
+   nested `CLAUDE.md` files, `site/README.md`, skills and the work log, plus screenshots and their captions.
 
 ## Fixed numbers you must not re-invent
 - Performance budget (`PROJECT.md` §15): fire only ≥ 1,000 physics steps/s · full env ≥ 50 decisions/s
@@ -117,7 +120,7 @@ core (`WfContract.h`) stay at v1; `scripts/check_contract_sync.py` compares them
 ## Claude tooling in this repo (use it — it saves tokens)
 - **Skills** (`.claude/skills/`, load on demand): `/session-ritual` `/env-dev` `/fire-physics` `/map-tiles`
   `/viewer-dev` `/experiment-run` `/contract-change` `/feature-branch` `/sanity-check` `/realism-audit`
-  `/physics-acceptance` `/sim-release` `/site-dev` `/containers`
+  `/physics-acceptance` `/sim-release` `/site-dev` `/containers` `/docs-sync` (before every commit/PR: all concerned docs)
 - **Subagents** (`.claude/agents/`): `test-runner` (run tests, return only failures — use it instead of
   running pytest here) · `physics-reviewer` · `contract-guardian` · `module-explainer`
 - **Hooks** (`.claude/settings.json`): session context on start · guard blocks reading rasters/.npz/

@@ -67,8 +67,8 @@ export function Simulator({ simulator }: { simulator: SiteContent["simulator"] }
           />
           <Figure
             src="/images/viewer-top.jpg"
-            alt="Top-down view of the Chouf tile with the fire running north-west"
-            caption="Top view of Chouf, north up: the fire runs north-west under a south-east wind."
+            alt="Top-down view of the Chouf tile with the fire running north"
+            caption="Top view of Chouf, north up: the fire runs north under a south wind."
           />
         </div>
       </div>

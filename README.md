@@ -190,6 +190,7 @@ Every tracked directory, top to bottom.
 | `README.md` | this file |
 | `LICENSE` | MIT (code only; map data keeps its own licence, below) |
 | `CODE_OF_CONDUCT.md` | Code of Conduct (Contributor Covenant 2.1, adapted): expected behaviour, how to report a problem privately, enforcement steps |
+| `CONTRIBUTING.md` | how to contribute: architecture overview, setup, one change from start to PR, which checks per change, CI workflows, PR rules, AI-assisted development, coding standards, contract, generated files, adding tiles or baselines, bug reports |
 | `pyproject.toml` · `uv.lock` · `.python-version` | Python 3.11 project (`wildfire-rl`), extras `gis` and `rl`, CUDA 13.0 torch index, ruff settings · locked versions |
 | `.gitattributes` · `.gitignore` | line endings and binary files · ignored raw data, tile bank, checkpoints, `node_modules`, build output |
 | `.mcp.json` | project Playwright MCP server (pinned) for browser checks |
@@ -303,7 +304,7 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 | Path | What |
 |---|---|
 | `.github/workflows/` | `ci.yml` (lint, contract sync, C++ compile, pytest) · **`integration.yml`** (current simulator records an episode and `scripts/check_episode.py` checks it; the frozen v1 viewer builds and plays a committed episode headless; artifacts `episode-current-sim`, `viewer-build`) · **`site.yml`** (project website: type check, tests, build, smoke test, Cloudflare dry run; artifact `site-build`) · **`deploy-site.yml`** (site on Cloudflare Workers: a preview per PR, production on merge into `main`) · **`security.yml`** (pip-audit + npm audit) · **`containers.yml`** (build the three images → test them in a kind Kubernetes cluster → publish to GitHub Packages) · **`workflow-lint.yml`** (actionlint) · `pr-checks.yml` (team rules) · **`pr-format.yml`** (PR title + description) · `weekly.yml` (benchmark + val baselines) · **`release-notes.yml`** (GitHub Releases from `docs/releases/`) · `label.yml` |
-| `.github/dependabot.yml` · `labeler.yml` · `pull_request_template.md` | action + container base image updates · PR labels by path · PR description (What / Why / How it was tested) |
+| `.github/dependabot.yml` · `labeler.yml` · `pull_request_template.md` · `ISSUE_TEMPLATE/` | action + container base image updates · PR labels by path · PR description (What / Why / How it was tested) · bug report and feature request forms (D117) |
 | `.claude/skills/` | `/session-ritual` `/env-dev` `/fire-physics` `/map-tiles` `/viewer-dev` `/experiment-run` `/contract-change` `/feature-branch` `/sanity-check` `/realism-audit` `/physics-acceptance` `/sim-release` `/site-dev` `/containers` `/docs-sync` (`/parity-port` is legacy) |
 | `.claude/agents/` | `test-runner`, `physics-reviewer`, `contract-guardian`, `module-explainer` |
 | `.claude/hooks/` · `settings.json` | session context, guard (frozen sets, rasters, contract), ruff + contract check after edits |

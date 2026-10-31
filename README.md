@@ -189,6 +189,7 @@ Every tracked directory, top to bottom.
 | `CLAUDE.md` | rules and code map for Claude Code sessions (loaded automatically) |
 | `README.md` | this file |
 | `LICENSE` | MIT (code only; map data keeps its own licence, below) |
+| `CODE_OF_CONDUCT.md` | Code of Conduct (Contributor Covenant 2.1, adapted): expected behaviour, how to report a problem privately, enforcement steps |
 | `pyproject.toml` · `uv.lock` · `.python-version` | Python 3.11 project (`wildfire-rl`), extras `gis` and `rl`, CUDA 13.0 torch index, ruff settings · locked versions |
 | `.gitattributes` · `.gitignore` | line endings and binary files · ignored raw data, tile bank, checkpoints, `node_modules`, build output |
 | `.mcp.json` | project Playwright MCP server (pinned) for browser checks |

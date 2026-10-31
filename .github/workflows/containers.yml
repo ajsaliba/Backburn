@@ -171,15 +171,26 @@ jobs:
           expect http://localhost:8081/data/runs/index.json '"id"'
 
       # The Job's conditions become "Complete" (exit 0: episode recorded and valid) or "Failed". Checked every 5 s.
+      # A pod the scheduler cannot place (not enough CPU/memory on the node) would wait forever, so that fails at once
+      # with the scheduler's reason; the pod phase is printed every minute so a slow run is visible in the log.
       - name: Simulator Job records a valid episode
         run: |
           state=""
-          for _ in $(seq 180); do
+          for i in $(seq 180); do
             state="$(kubectl -n wildfire get job sim -o jsonpath='{.status.conditions[?(@.status=="True")].type}')"
             case "$state" in
               *Complete*) break ;;
               *Failed*) break ;;
             esac
+            unschedulable="$(kubectl -n wildfire get pods -l app.kubernetes.io/name=sim \
+              -o jsonpath='{.items[*].status.conditions[?(@.reason=="Unschedulable")].message}')"
+            if [ -n "$unschedulable" ] && [ "$i" -ge 6 ]; then # 30 s grace: the scheduler may retry once
+              echo "::error::simulator pod cannot be scheduled: $unschedulable"
+              exit 1
+            fi
+            if [ $((i % 12)) -eq 0 ]; then
+              echo "$((i / 12)) min: $(kubectl -n wildfire get pods -l app.kubernetes.io/name=sim --no-headers)"
+            fi
             sleep 5
           done
           kubectl -n wildfire logs job/sim | tail -n 5

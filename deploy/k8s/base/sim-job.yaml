@@ -27,9 +27,12 @@ spec:
         - name: sim
           image: wildfire-sim # replaced by kustomization.yaml `images`
           imagePullPolicy: IfNotPresent
-          # 🟡 one episode needs ~1 CPU and < 1 GB (the 384² tile + the 192² window); a benchmark with workers needs more.
+          # 🟡 one episode uses ~1 CPU and < 1 GB (the 384² tile + the 192² window); a benchmark with workers needs more.
+          # The request is only what the scheduler reserves (there is no CPU limit, so the pod still uses every free
+          # core). It stays at 500m because a 2-vCPU machine (GitHub runner for a private repo) has < 1 CPU left after
+          # kind's own pods (~0.95 CPU) + site + viewer: with `cpu: "1"` the pod stayed Pending forever.
           resources:
-            requests: { cpu: "1", memory: 1Gi }
+            requests: { cpu: 500m, memory: 1Gi }
             limits: { memory: 2Gi }
           securityContext:
             allowPrivilegeEscalation: false

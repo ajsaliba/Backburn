@@ -7,7 +7,7 @@
 #
 # The build context is the repo root because the site build also builds ../web.
 
-FROM node:22-bookworm-slim AS build
+FROM node:25-bookworm-slim AS build
 WORKDIR /repo
 # Lock files first for both packages: the `npm ci` layers are reused until they change.
 COPY web/package.json web/package-lock.json web/
@@ -18,7 +18,7 @@ COPY web/ web/
 COPY site/ site/
 RUN npm run build --prefix site
 
-FROM node:22-bookworm-slim AS runtime
+FROM node:25-bookworm-slim AS runtime
 ENV NODE_ENV=production \
     PORT=8080
 WORKDIR /app

@@ -1,3 +1,9 @@
+# Secrets: local env files and Cloudflare's local variables never go in git (SECURITY.md, D118)
+.env
+.env.*
+!.env.example
+.dev.vars
+
 # Python
 __pycache__/
 *.py[cod]

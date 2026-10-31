@@ -37,3 +37,8 @@ data/raw
 data/cache
 deploy
 compose.yaml
+
+# Secrets never go into an image (SECURITY.md, D118)
+**/.env
+**/.env.*
+**/.dev.vars

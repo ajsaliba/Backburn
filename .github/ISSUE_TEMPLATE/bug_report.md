@@ -5,6 +5,8 @@ title: "fix: <short summary>"
 labels: bug
 ---
 
+<!-- Security vulnerability? Do NOT file it here: see SECURITY.md to report it privately. -->
+
 ## What you ran
 <!-- The command, config overrides (section.key=value), seed, tile, and the commit: git rev-parse --short HEAD -->
 

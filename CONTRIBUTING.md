@@ -29,6 +29,7 @@ The project is graded, and the two of us must be able to explain every line in f
 - [Versions and releases](#versions-and-releases)
 - [Reporting bugs](#reporting-bugs)
 - [Feature requests](#feature-requests)
+- [Security](#security)
 - [Code of Conduct](#code-of-conduct)
 - [Licence](#licence)
 
@@ -355,6 +356,9 @@ Open an issue with the **Feature request** template and describe:
 - **Your proposal**, in as much detail as you can
 - **Alternatives** you considered
 - **Who benefits**, and whether it fits the project's scope (`PROJECT.md` §8) and deadline
+
+## Security
+Do not report vulnerabilities in a public issue. See [SECURITY.md](SECURITY.md) for how to report one privately.
 
 ## Code of Conduct
 This project follows its [Code of Conduct](CODE_OF_CONDUCT.md) (Contributor Covenant 2.1). By taking part you agree

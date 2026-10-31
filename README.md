@@ -191,8 +191,9 @@ Every tracked directory, top to bottom.
 | `LICENSE` | MIT (code only; map data keeps its own licence, below) |
 | `CODE_OF_CONDUCT.md` | Code of Conduct (Contributor Covenant 2.1, adapted): expected behaviour, how to report a problem privately, enforcement steps |
 | `CONTRIBUTING.md` | how to contribute: architecture overview, setup, one change from start to PR, which checks per change, CI workflows, PR rules, AI-assisted development, coding standards, contract, generated files, adding tiles or baselines, bug reports |
+| `SECURITY.md` | security policy: supported versions, how to report a vulnerability privately, response times, how each part is protected, scope |
 | `pyproject.toml` · `uv.lock` · `.python-version` | Python 3.11 project (`wildfire-rl`), extras `gis` and `rl`, CUDA 13.0 torch index, ruff settings · locked versions |
-| `.gitattributes` · `.gitignore` | line endings and binary files · ignored raw data, tile bank, checkpoints, `node_modules`, build output |
+| `.gitattributes` · `.gitignore` | line endings and binary files · ignored env files (D118), raw data, tile bank, checkpoints, `node_modules`, build output |
 | `.mcp.json` | project Playwright MCP server (pinned) for browser checks |
 | `compose.yaml` · `.dockerignore` | run the container images on one machine (`docker compose up`) · what never goes into an image build (D113) |
 

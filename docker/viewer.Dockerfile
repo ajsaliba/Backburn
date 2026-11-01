@@ -7,7 +7,7 @@
 # Stage "build" runs the same `npm ci` + `npm run build` as CI (tsc --noEmit, then vite build). Stage "runtime" is
 # nginx's unprivileged image (runs as uid 101, listens on 8080), with only the built files.
 
-FROM node:25-bookworm-slim AS build
+FROM node:26-bookworm-slim AS build
 WORKDIR /web
 # Lock files first: `npm ci` (the slow layer) is reused until they change.
 COPY web/package.json web/package-lock.json ./

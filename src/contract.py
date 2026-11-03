@@ -97,6 +97,7 @@ VEC_GLOBAL_FIELDS = [
 VEC_UNIT_FIELDS = [
     "available", "x", "y",
     "status_idle", "status_traveling", "status_working", "status_refilling", "status_grounded",
+    "status_waiting", "status_refueling", "status_caught",  # Phase 4e
     "water", "fuel_or_battery", "sector", "mode",
 ]  # fmt: skip
 
@@ -166,16 +167,26 @@ NO_OP_MODE: dict[UnitType, int] = {
 
 
 class UnitStatus(IntEnum):
-    """Status one-hot order in the vector; lowercase names go in the episode file."""
+    """Status one-hot order in the vector; lowercase names go in the episode file.
+
+    0–4 are the v1 statuses. Phase 4e (D100 minimum) appends three, so the v1 order stays a prefix:
+    WAITING = has an order it cannot carry out now (no road within reach, held back by the safety zone, nothing to drop
+    on yet) · REFUELING = helicopter refuelling at its base (was shown as REFILLING) · CAUGHT = crew caught by the fire
+    (was shown as GROUNDED, the night status of the helicopters).
+    """
 
     IDLE = 0
     TRAVELING = 1
     WORKING = 2
     REFILLING = 3
     GROUNDED = 4
+    WAITING = 5
+    REFUELING = 6
+    CAUGHT = 7
 
 
 UNIT_STATUS_NAMES = [s.name.lower() for s in UnitStatus]
+UNIT_STATUS_NAMES_V1 = UNIT_STATUS_NAMES[:5]  # the frozen v1 viewer / C++ core
 
 # v1 fleet: 2 helicopters, 2 crews, 2 drones (fixed slot order).
 V1_FLEET = [UnitType.HELI, UnitType.HELI, UnitType.CREW, UnitType.CREW, UnitType.DRONE, UnitType.DRONE]

@@ -19,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
-from src.contract import CELL_SIZE_M, CELL_STATE_NAMES, CONTRACT_VERSION, CellState
+from src.contract import CELL_SIZE_M, CELL_STATE_NAMES, CONTRACT_VERSION, UNIT_STATUS_NAMES, CellState
 from src.mapprep.tilemap import TileMap
 
 
@@ -35,6 +35,8 @@ class EpisodeRecorder:
             "seed": seed,
             "config": config,
             "start_hour": start_hour,
+            # The status vocabulary of this file (phase4_design §4): the viewer labels units from it (5 v1 + 3 in 4e).
+            "statuses": list(UNIT_STATUS_NAMES),
         }
         self.frames: list[dict] = []
         # Baseline = the static map (everything UNBURNED except non-fuel), so frame 0 shows the ignitions.

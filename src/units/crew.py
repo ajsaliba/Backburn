@@ -348,7 +348,7 @@ class Crew(Unit):
 
     def tick(self, ctx: WorldContext, dt_min: float = 1.0) -> None:
         if not self.available(ctx.t_min):
-            self.status = UnitStatus.GROUNDED if self.injured else UnitStatus.IDLE
+            self.status = UnitStatus.CAUGHT if self.injured else UnitStatus.IDLE
             return
         budget = dt_min
         if self._safety_retreat(ctx, budget):
@@ -386,7 +386,7 @@ class Crew(Unit):
             return False
         if ctx.fire.state[cell_of(self.x, self.y, ctx.n_cells)] == BURNING:
             self.injured = self.caught = True
-            self.status = UnitStatus.GROUNDED
+            self.status = UnitStatus.CAUGHT
             ctx.events.append({"type": "caught", "x": self.x, "y": self.y, "unit": self.uid})
             return True
         return False

@@ -31,6 +31,7 @@ helicopter:
     - {name: Kleyate Air Base, lat: 34.5894, lon: 36.0114}       # en.wikipedia.org/wiki/Rene_Mouawad_Air_Base 🟡
   turnout_min: [15, 30]         # crew to the aircraft + start-up after the alarm (D100 §3: military crews not on standby) 🔴
   delivery_efficiency: 0.5      # share of a drop that reaches the fuel (drift, canopy interception) 🔴
+  intercept_tie_min: 5          # interception: cells reached within this of the soonest count as equal (then value) 🔴
 
 crew:   # = the ENGINE (v1 name kept as the config key)
   # One "crew" = one engine + ~15–20 people (Civil Defense + volunteers), team decision 2026-10-14 🔴
@@ -63,6 +64,11 @@ crew:   # = the ENGINE (v1 name kept as the config key)
   max_walk_m: 500               # the crew walks at most this far (straight line) from the parked truck 🔴
   park_gap_cells: 2             # no two engines park closer than this (Chebyshev cells): no stacking 🔴
   target_gap_cells: 4           # no two engines pick ATTACK targets closer than this                 🔴
+  # Phase 4e interception (D106): engines aim where the fire will be when they can spray / cut.
+  intercept_drive_kmh: 20       # effective road speed (detours included) for ranking targets by ETA  🔴
+  setup_min: 2                  # hose set-up after parking                                           🔴
+  intercept_tie_min: 5          # cells reached within this of the soonest count as equal (then the nearest) 🔴
+  retreat_arrival_min: 10       # a crew on foot leaves a cell the fire reaches within this; LINE skips such cells 🔴
   walking: &walking             # on-foot routing over the window (src/units/pathing.py with these rules)
     max_grade: 1.0              # steeper than 100 % (45°) on a 30 m step: not walkable  🔴
     village_core_neighbours: 9  # 9 = never: people walk through village lanes

@@ -61,7 +61,7 @@ from src.env.scenario import (
     scenario_from_spec,
     turnout_draws,
 )
-from src.env.threat import threat_map
+from src.env.threat import THREAT_HORIZON_MIN, threat_map
 from src.fire.moisture import class_at, class_index, in_hours
 from src.fire.ros_field import RosTable, directional_ros
 from src.fire.spread import FireGrid
@@ -299,6 +299,7 @@ class WildfireEnv(gym.Env):
         self.terminal_value_counted = False
         self.cutoff = {"burning_at_cutoff_ha": 0.0, "value_at_risk_at_cutoff": 0.0}
         self.threat = self._threat(self.fire.state)
+        self.threat_t = self.t
         self.static = static_channels(
             window.elevation, self.tan_slope, window.value, ~window.burnable, self.pooler
         )
@@ -422,6 +423,7 @@ class WildfireEnv(gym.Env):
                 self.terminal_value_counted = True
 
         self.threat = self._threat(self._known_state())
+        self.threat_t = self.t
         self.forecast = self._forecast()
         reward, terms = decision_reward(
             self.value_lost - value_before,
@@ -529,7 +531,14 @@ class WildfireEnv(gym.Env):
             walk_router=self.walk_router,
             engine_water_points_xy=self.engine_water_points,
             claims=self.claims,
+            arrival_min=self._arrival_now(),
         )
+
+    def _arrival_now(self) -> np.ndarray:
+        """Minutes from now until the fire reaches each cell, from the last decision's threat map (Phase 4e):
+        arrival = (1 − threat) × horizon, minus the minutes since that map was made; inf where threat is 0."""
+        arrival = np.where(self.threat > 0, (1.0 - self.threat) * THREAT_HORIZON_MIN, np.inf)
+        return np.maximum(arrival - (self.t - self.threat_t), 0.0)
 
     # ================================================================ partial observability (v2)
     def _update_belief(self, seen_by_drones: np.ndarray) -> None:

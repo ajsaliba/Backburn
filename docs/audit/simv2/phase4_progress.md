@@ -130,3 +130,46 @@ interception skips cells the fire reaches before the crew can cut them.
 **Full suite:** 324 tests = **305 passed · 13 skipped · 3 xfailed · 0 failed** (1 min 58 s) · ruff clean · contract sync OK ·
 `config_hash 79cc108afa41`.
 Not in 4d: hand crews' road transport (no hand crews in the D103 fleet), drones (4f), `path` per minute (4g).
+
+## 4. Phase 4e (minimum): statuses, orders persist, interception (2026-11-03)
+
+**What changed**
+- **Statuses** (contract v2 amendment, `CONTRACT_VERSION` stays 2 as for 4c; the frozen viewer / C++ keep the 5 v1 names, the
+  sync check compares `UNIT_STATUS_NAMES_V1`). Three statuses are appended after the 5 v1 ones, so the v1 order is a prefix:
+  `WAITING` (an order it cannot carry out now: no road within hose reach, held back by the safety zone, nothing to drop on yet),
+  `REFUELING` (helicopter at its base; was shown as REFILLING), `CAUGHT` (crew caught; was shown as GROUNDED, the
+  helicopters' night status). `vec` per slot 12 → 15 fields, 169 → 208 in total. The episode header now lists `statuses`
+  (phase4_design §4), which the viewer already reads. RETREATING (in D100's list of 9) is not in the minimum.
+- **Orders persist:** the `order_changed` fix (§3). A repeated order keeps its job; only a different order re-plans.
+- **Interception** (D106), from the arrival map: minutes until the fire reaches each cell = (1 − threat) × 360, read from the
+  last decision's threat map minus the minutes since (`ctx.arrival_min`).
+  - Helicopters (DROP): among the sector's unburned cells that the fire reaches no sooner than the helicopter can drop
+    (flight, via the dip site if empty, + drop time), the one it reaches soonest; within `intercept_tie_min` 5 🔴 of that, the
+    most valuable, then the nearest. Re-picked every minute on the way. With no such cell, the v1 rule.
+  - Engines (ATTACK): the same rule with an ETA of straight distance at `intercept_drive_kmh` 20 🔴 + `setup_min` 2 🔴, away
+    from other engines' targets, nearest to the truck among equal cells. The target is kept while it still qualifies. Parked
+    within hose reach, the hose first hits a burning cell of the sector within reach (direct attack), else pre-wets the target.
+  - Engines (LINE): skip line cells the fire reaches before the crew could walk there, cut and get clear
+    (+ `retreat_arrival_min` 10 🔴).
+- **Arrival safety** (needed once engines aim ahead of the front): crews on foot and trucks also retreat when the fire will
+  reach their cell within `retreat_arrival_min`. Trucks never park on such a cell, and escape to a cell clear of it. The v1
+  2-cell rule alone is too short for a fire up to 4 cells/min.
+
+**Main test** (design §5), `tests/test_units_4e.py` (6 tests): a full helicopter cycle (low fuel) shows TRAVELING,
+REFILLING, a drop and REFUELING at base; a DROP order with no fire shows WAITING; a caught crew shows CAUGHT and stays so;
+a repeated LINE keeps its line (only finished cells leave it), a new order re-plans; the helicopter's and the engine's
+targets are unburned cells on the fire's side with arrival ≥ ETA (helicopter: within the tie window, so just ahead). The
+engine then parks on the road and sprays.
+
+**Audit, same 3 val fires:**
+
+| Policy | Off road | Crew on impassable | Stacked | Over cap | Crews caught | Drops on unburned cells ahead of the front |
+|---|---|---|---|---|---|---|
+| nearest-flames | 0 | 0 | 0 | 0 | 1 (escaping fire 01_03) | 35 / 36 · 4 / 4 (01_07 is a night fire: helicopters grounded) |
+| nearest + engines LINE | 0 | 0 | 0 | 0 | 1 (01_03; was 4 + 1 in 4d) | 37 / 38 · 2 / 2 |
+
+REFUELING is not seen in these 3 fires: the helicopters fly less than their 2 h endurance before an escape or the night.
+The unit test covers it.
+
+**Full suite:** 330 tests = **311 passed · 13 skipped · 3 xfailed · 0 failed** (1 min 46 s) · ruff clean · contract sync OK ·
+`config_hash 3d89e1804f6c`.

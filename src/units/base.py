@@ -56,6 +56,9 @@ class WorldContext:
     walk_router: GroundRouter | None = None
     engine_water_points_xy: np.ndarray | None = None
     claims: dict = field(default_factory=dict)
+    # Phase 4e: estimated minutes from now until the fire reaches each cell (inf = not within the threat horizon),
+    # read back from the threat map of the last decision. Interception aims where the fire will be on arrival.
+    arrival_min: np.ndarray | None = None
     _fire_gap: np.ndarray | None = None
 
     def fire_gap(self) -> np.ndarray:

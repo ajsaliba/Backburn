@@ -1,14 +1,12 @@
-# WIP, NOT USED YET (2026-10-30): Phase 4d draft. Nothing imports this module and no test runs it;
-# it needs RoadGraph.route / step_minutes / nearest_edge_cell and the 4d context fields, which do not exist yet.
-"""Driving on the road network: the engines, and the hand crews' transport (SIM-V2 Phase 4d, D100).
+"""Driving on the road network: the engines (SIM-V2 Phase 4d, D100; the hand crews' transport later).
 
 A vehicle on the map is always on a drivable road cell (`src/units/roadgraph.py`). To go somewhere it drives the
 quickest road route to the PARK CELL: the road cell it can reach (burning cells cut the road) that lies closest to
 the target. Off the map (an off-map station or water point) it drives a straight leg at `roads.offmap_speed_kmh`
 (🔴, the roads outside the window are not loaded) to or from the drivable cell of the window edge nearest to it.
 
-The route is planned once per goal cell and planned again only if a cell on it starts burning (re-route when a
-road burns, D100). Speeds: each step takes half a step at each cell's class speed (the road graph's cost).
+The route is planned once per goal cell and planned again only if a cell on it becomes blocked (re-route when a
+road burns, D100; the engine passes the burning cells, or the fire's safety zone). Speeds: each step takes half a step at each cell's class speed (the road graph's cost).
 """
 
 from __future__ import annotations
@@ -56,6 +54,17 @@ class RoadTrip:
                 self.reset()
                 continue
             here = (int(unit.y // CELL_SIZE_M), int(unit.x // CELL_SIZE_M))
+            if roads.speed[here] <= 0:
+                # On the map but off the road (only if a start point was not snapped): the shortest straight leg
+                # to the nearest road cell, at the off-map speed; from there the truck stays on the network.
+                road = roads.nearest_road_cell(*here)
+                if road is None:
+                    return False, 0.0
+                arrived, budget = unit.move_towards(*cell_center(*road), self.offmap_speed, budget)
+                if not arrived:
+                    return False, 0.0
+                self.reset()
+                continue
             if not there_on:
                 exit_cell = roads.nearest_edge_cell(tx, ty)
                 if exit_cell is None:

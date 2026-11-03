@@ -74,3 +74,59 @@ helicopter turnout 15–30 min) come with 4d, where the engines change.
 - Data in git: 60 bank tiles + 59 road caches added → all 65 tiles and 65 road caches tracked, 53.4 MB, largest file 0.67 MB.
 - `START_HERE.md` (repo root) and `VIEWER_V2_GUIDE.md` committed after checking every path and field against the code.
 - 4d drafts `src/units/engine.py`, `roaddrive.py` committed with a WIP header; nothing imports them.
+
+## 3. Phase 4d: engines on roads, crews on foot, fleet 3 · 4 · 0 · 3 (2026-11-03, branch `feat/simv2-phase4d`)
+
+**What changed**
+- **Engines drive only on the road graph** (`src/units/engine.py` `Engine`, `src/units/roaddrive.py`, `src/units/roadgraph.py`;
+  the 4d drafts, now used). Quickest road route (Dijkstra, class speeds 40 / 25 / 15 km/h 🔴), planned once per goal and
+  planned again when a cell on it gets blocked. Blocked = cells within the safety radius of the fire (a truck does not drive
+  past flames); when escaping, only burning cells. A truck parks at the reachable road cell nearest to its target.
+  Outside the window it drives a straight leg at `roads.offmap_speed_kmh` 40 🔴 to the nearest road cell on the window border.
+- **ATTACK** = hose from the road: park on a reachable road cell within `hose_reach_cells` (3) of the target, outside the
+  safety zone; with none, wait at the reachable road cell nearest to the target.
+- **LINE** = the crew gets off and **walks** (new walk router: `crew.walking`, the hand-crew walk factors, max grade 100 %,
+  × Tobler) over passable cells only, cuts at the v1 hand-line rates, and walks back when the next cell is more than
+  `max_walk_m` 500 m 🔴 from the truck. The truck then moves to a closer park cell. Any other order brings the crew back first.
+  Crew safety: on foot within 2 cells of the fire → walk to the truck if it is safe, else the safest clear direction
+  (always routed over passable cells). Caught = the people's cell burns (on foot, or the truck while aboard).
+  Episode frames: engines get `crew` = `{x, y, on_foot}` while on foot, `null` aboard (phase4_design §4; `path` comes in 4g).
+- **No stacking:** every engine claims its truck cell, its park cell, its ATTACK target and its line cell (`ctx.claims`, kept
+  by the env across minutes). No park within `park_gap_cells` 2 🔴 of another engine. No ATTACK target within
+  `target_gap_cells` 4 🔴 of another's. A crew whose line overlaps another's starts from the other end. When two trucks share a
+  spot, the higher-numbered one moves. One truck per hydrant when there is a choice.
+- **Not stuck on impassable village cells:** station and staging snap to the nearest cell of the main road piece; engine
+  water points snap to their nearest road cell; an engine only uses water points on its own piece of the network.
+- **Road pieces:** rasterising OSM onto 30 m cells leaves short breaks. chouf_01's window had 13 pieces, the two largest
+  3,716 and 2,539 cells. Gaps of up to `roads.bridge_gap_cells` 2 🔴 empty cells are joined. After that, the main piece holds
+  61–99 % of the road cells on the val windows. Roads that only meet outside the window are not modelled (🔴, the
+  engine waits at the nearest reachable cell).
+- **D100 §3 numbers (accepted 2026-10-29) now in:** engine tank 3,000 L 🟡, refill 3 min hook-up + tank / 500 L/min (= 9 min) 🔴,
+  helicopter turnout 15–30 min 🔴.
+- **Default fleet 3 · 4 · 0 · 3 (D103):** `units.fleet` and `units.fleet_override: "3,4,0,3"`, so the frozen sets' v1 fleets
+  (2 · 2 · 2) are replaced too; `--fleet` still wins.
+- **Orders persist (fix pulled forward from 4e):** `Unit.set_order` left `order_changed` True for ever after the first change,
+  so every later decision threw the job away (a repeated LINE started over). Now it is True only for the call that changes
+  the order.
+
+**Main test** (design §5: 0 engine minutes off the road graph, 0 impassable cells crossed, no speed above its cap),
+`tests/test_engine_roads.py` (6 tests):
+- road route on a toy L-road: parks at the nearest reachable cell, burning cell blocks it (parks before it); gap bridging;
+- val_bentael_01_07, nearest-flames, 2 h: every on-map engine minute on a road cell, ≤ 40 km/h, no two parked engines on one cell;
+- same fire, engines held on LINE, 6 h: trucks on roads, crews on foot only on walkable cells, ≤ walk cap per minute,
+  line cells cut; refill = 9 min for 3,000 L.
+
+**Audit, 3 val fires** (`val_bentael_01_07`, `val_bentael_01_03`, `val_chouf_01_00`; scratch script, not committed):
+
+| Policy | Engine minutes off road | Crew minutes on impassable cells | Stacked parked engines | Over speed cap | Crews caught |
+|---|---|---|---|---|---|
+| nearest-flames (ATTACK) | 0 | 0 (crews stay aboard) | 0 | 0 | 0 |
+| nearest + engines LINE | 0 | 0 | 0 | 0 | 4 + 1 (escaping fire 01_03, 6 h fire 01_07) |
+
+Seen, left for 4e: on LINE, crews spend most minutes walking and retreating (225 of about 1,400 engine minutes were safety
+retreats in the 6 h fire; 4 cells cut). The line is the sector edge facing the fire, often next to the flames. 4e's
+interception skips cells the fire reaches before the crew can cut them.
+
+**Full suite:** 324 tests = **305 passed · 13 skipped · 3 xfailed · 0 failed** (1 min 58 s) · ruff clean · contract sync OK ·
+`config_hash 79cc108afa41`.
+Not in 4d: hand crews' road transport (no hand crews in the D103 fleet), drones (4f), `path` per minute (4g).

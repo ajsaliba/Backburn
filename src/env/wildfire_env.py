@@ -71,9 +71,11 @@ from src.mapprep.tilemap import TileMap
 from src.units.base import Unit, WorldContext, cell_center, offset_point
 from src.units.crew import Crew
 from src.units.drone import Drone
+from src.units.engine import Engine
 from src.units.handcrew import HandCrew
 from src.units.helicopter import Helicopter
 from src.units.pathing import GroundRouter
+from src.units.roadgraph import RoadGraph
 
 
 class WildfireEnv(gym.Env):
@@ -214,9 +216,23 @@ class WildfireEnv(gym.Env):
             self.heli_base = offset_point(
                 center, center, sc.helibase["bearing_deg"], sc.helibase["dist_km"] * 1000.0
             )
+        # Phase 4d (D100, D103): on a real tile with a road layer the engines drive only on the road graph and their
+        # crews walk (passable cells, walk factor × Tobler); the station and staging sit on a road cell.
+        has_roads = real and window.road_class is not None
+        roads_cfg = units_cfg["roads"]
+        self.roads = (
+            RoadGraph(window.road_class, roads_cfg["speed_kmh"], roads_cfg["bridge_gap_cells"]) if has_roads else None
+        )
+        if self.roads is not None and self.roads.n_road_cells == 0:
+            self.roads = None
+        self.walk_router = (
+            GroundRouter(window.elevation, window.landcover, units_cfg["crew"]["walking"]) if self.roads else None
+        )
+        self.claims: dict = {}  # engine uid → claimed park / target cell (no stacking, 4d)
         self.station = tuple(float(v) for v in sc.station_xy)
         if 0 <= self.station[0] < self.size_m and 0 <= self.station[1] < self.size_m:
-            self.station = self.router.nearest_passable(*self.station)
+            self.station = self._on_road(self.router.nearest_passable(*self.station), main_only=True)
+        self.staging = self._on_road(self.staging, main_only=True)
         if real:  # dippable water of the window + the real off-map sites; helicopters use the nearest
             dips = np.argwhere(dippable_cells(window, geo_cfg["dip_min_width_cells"]))
             on_map = [cell_center(r, c) for r, c in dips[:: max(1, len(dips) // 200)]]
@@ -246,6 +262,9 @@ class WildfireEnv(gym.Env):
                 [offset_point(*self.staging, away, units_cfg["crew"]["offmap_water_point_km"] * 1000)]
             )
 
+        # Engines fill only at road cells: each water point moved to its nearest road cell (4d).
+        self.engine_water_points = np.array([self._on_road(tuple(p)) for p in self.water_points])
+
         # Units of this episode's fleet fill their slots; they wait at their base until alarm + their own turnout
         # time, then travel for real. Absent slots stay None (masked, all-zero status block).
         self.episode_fleet = self.fleet_override or sc.fleet or parse_fleet(units_cfg["fleet"])
@@ -264,7 +283,7 @@ class WildfireEnv(gym.Env):
             if unit_type == UnitType.HELI:
                 unit = Helicopter(slot, n, units_cfg["helicopter"], leave, self.heli_base)
             elif unit_type == UnitType.ENGINE:
-                unit = Crew(slot, n, units_cfg["crew"], leave, self.station)
+                unit = Engine(slot, n, units_cfg["crew"], leave, self.station, units_cfg["roads"]["offmap_speed_kmh"])
             elif unit_type == UnitType.HANDCREW:
                 unit = HandCrew(slot, n, units_cfg["handcrew"], leave, self.station)
             else:
@@ -473,6 +492,14 @@ class WildfireEnv(gym.Env):
                 return True
         return False
 
+    def _on_road(self, xy: tuple[float, float], main_only: bool = False) -> tuple[float, float]:
+        """Centre of the road cell nearest to an on-map point (unchanged without a road graph or off the map);
+        `main_only`: on the largest piece of the network (station, staging: every engine must reach them)."""
+        if self.roads is None or not (0 <= xy[0] < self.size_m and 0 <= xy[1] < self.size_m):
+            return (float(xy[0]), float(xy[1]))
+        cell = self.roads.nearest_road_cell(int(xy[1] // CELL_SIZE_M), int(xy[0] // CELL_SIZE_M), main_only)
+        return cell_center(*cell)
+
     def _threat(self, state: np.ndarray) -> np.ndarray:
         """Threat map (obs channel 9, helicopter targets) on the grid set by scenario.threat.pool (D88)."""
         return threat_map(
@@ -498,6 +525,10 @@ class WildfireEnv(gym.Env):
             water_points_xy=self.water_points,
             rng=self.np_random,
             router=self.router,
+            roads=self.roads,
+            walk_router=self.walk_router,
+            engine_water_points_xy=self.engine_water_points,
+            claims=self.claims,
         )
 
     # ================================================================ partial observability (v2)

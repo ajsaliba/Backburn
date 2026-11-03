@@ -64,9 +64,10 @@ Attribution: © OpenStreetMap contributors (ODbL 1.0) · Copernicus DEM GLO-30 (
 EU and ESA) · ESA WorldCover 2021 (CC BY 4.0). Full text: README "License and data".
 
 ## 6. Where to continue
-- **Charbel (sim):** Phase 4d on `feat/simv2-phase4`, then the 4e–4h minimum, then Phase 5 and the freeze.
-- **Antonios (viewer):** viewer v2 on `contract/v2-unit-paths` (VIEWER_V2_GUIDE: all but recorded-path drawing and crews on foot): open the PR into `main`
-  (merge commit), get D108/D109 accepted, then re-record the demo set once Phase 4g writes `path`/`crew`/`decision`/`ending`.
+- **Charbel (sim):** 4d + 4e minimum done on `feat/simv2-phase4d` (PR into `main`, D119/D120 for review); next 4f–4h, Phase 5, the freeze.
+- **Antonios (viewer):** viewer v2 is on `main` (PRs #32–#34, `feat/viewer-v2-maps`, `feat/viewer-road-motion`, `feat/viewer-site-look`;
+  D108, D109, D111, D112 proposed). Open: the viewer still routes trucks itself (D109/D111 vs D98). Re-record the demo set once
+  Phase 4g writes `path`/`crew`/`decision`/`ending`. After `git pull`, run `npm --prefix web ci` (new font packages since D112).
 - **Both, after the freeze:** pre-training lecture, owners for baselines 4–5 / abstract MDP / PPO, then training.
 
 ## 7. End of every session

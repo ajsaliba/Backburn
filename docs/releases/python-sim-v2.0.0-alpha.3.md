@@ -1,6 +1,6 @@
 # Python simulator v2.0.0-alpha.3: SIM-V2 Phase 4a-4c (real geography, four unit types, 13 slots)
 
-**Tag:** `python-sim-v2.0.0-alpha.3` (on the merge commit of the release PR into `main`, which brings in `feat/simv2-phase4`) ·
+**Tag:** `python-sim-v2.0.0-alpha.3`, planned on the merge commit of the release PR into `main` (`4683d75`, #31), which brings in `feat/simv2-phase4`. **Not created yet** (checked 2026-11-03); until it is, `LATEST` stays `python-sim-v2.0.0-alpha.2` ·
 **Date:** 2026-10-30 · **Track:** Python simulator · **`sim_version`:** still 1 · **`config_hash`:** `2d7e4bfa5d95` (W 192)
 
 An *alpha* of sim-v2: the geography and the fleet changed, sim-v2 is not frozen (freeze Nov 1–2, at the latest Nov 6).

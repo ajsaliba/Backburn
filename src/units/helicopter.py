@@ -1,7 +1,9 @@
 """Water-bombing helicopter script (PROJECT.md §5.4).
 
 Orders (sector, mode):
-  DROP   — fly to the sector, pick a target, drop 700 L, auto-refill at the dip site, come back, repeat
+  DROP   — fly to the sector, pick a target, drop 700 L, auto-refill at the dip site, come back, repeat.
+           Interception (Phase 4e, D106): the target is the unburned cell of the sector that the fire reaches soonest
+           but not before the helicopter can drop on it (arrival map ≥ ETA), re-picked every minute on the way.
   REFILL — fill the bucket, then wait landed at the sector (pre-positioning, no flight cost)
   HOLD   — stand down: fly back to base and stay landed (no flight cost)
 Automatic, whatever the order:
@@ -65,14 +67,50 @@ class Helicopter(Unit):
     def _needs_fuel(self, ctx: WorldContext) -> bool:
         return self.fuel_min < self._minutes_to(self._base(ctx)) + self.cfg["fuel_reserve_min"]
 
+    def _eta_min(self, ctx: WorldContext, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+        """Minutes until this helicopter can drop on points (x, y): fly there (via the dip site if the bucket is
+        empty, + fill time) + the drop time."""
+        if self.water_L > 0:
+            fly = np.hypot(x - self.x, y - self.y) / self.speed
+        else:
+            dx, dy = self._dip(ctx)
+            fly = (np.hypot(dx - self.x, dy - self.y) + np.hypot(x - dx, y - dy)) / self.speed + self.cfg["fill_min"]
+        return fly + self.cfg["drop_min"]
+
+    def intercept_target(self, ctx: WorldContext) -> tuple[int, int] | None:
+        """Interception (Phase 4e): among the sector's unburned cells the fire reaches no sooner than the helicopter's
+        ETA, the one it reaches soonest (= just ahead of the front on arrival); within `intercept_tie_min` of that,
+        the most valuable, then the nearest. None when the arrival map shows no such cell."""
+        if ctx.arrival_min is None:
+            return None
+        r0, r1, c0, c1 = sector_bounds(self.order_sector, ctx.n_cells)
+        arrival = ctx.arrival_min[r0:r1, c0:c1]
+        rows, cols = np.nonzero((ctx.fire.state[r0:r1, c0:c1] == UNBURNED) & np.isfinite(arrival))
+        if rows.size == 0:
+            return None
+        arr = arrival[rows, cols]
+        rows, cols = rows + r0, cols + c0
+        x, y = (cols + 0.5) * CELL_SIZE_M, (rows + 0.5) * CELL_SIZE_M
+        ok = arr >= self._eta_min(ctx, x, y)
+        if not ok.any():
+            return None
+        rows, cols, arr, x, y = rows[ok], cols[ok], arr[ok], x[ok], y[ok]
+        near = arr <= arr.min() + self.cfg["intercept_tie_min"]
+        rows, cols, x, y = rows[near], cols[near], x[near], y[near]
+        i = int(np.lexsort((np.hypot(x - self.x, y - self.y), -ctx.value[rows, cols]))[0])
+        return int(rows[i]), int(cols[i])
+
     def choose_target(self, ctx: WorldContext) -> tuple[int, int] | None:
-        """Target cell in the ordered sector (§5.4 script).
+        """Target cell in the ordered sector: the interception cell (Phase 4e), else the v1 rule (§5.4 script).
 
         1. Most-threatened asset = the unburned cell with the highest value × threat.
         2. Candidate = the burning cell of the sector closest to that asset.
         3. Aim one cell *ahead of the front*: the unburned neighbour of the candidate on the side
            of the asset (pre-wets fuel the fire is about to reach); otherwise the burning cell itself.
         """
+        target = self.intercept_target(ctx)
+        if target is not None:
+            return target
         r0, r1, c0, c1 = sector_bounds(self.order_sector, ctx.n_cells)
         rows, cols = np.nonzero(ctx.fire.state[r0:r1, c0:c1] == BURNING)
         if rows.size == 0:
@@ -164,7 +202,7 @@ class Helicopter(Unit):
             budget -= used
             if self.phase_left > 1e-9:
                 self.status = {"filling": UnitStatus.REFILLING, "dropping": UnitStatus.WORKING,
-                               "refueling": UnitStatus.REFILLING}[self.phase]  # fmt: skip
+                               "refueling": UnitStatus.REFUELING}[self.phase]  # fmt: skip
                 return 0.0
             if self.phase == "filling":
                 self.water_L = self.capacity_L
@@ -186,7 +224,7 @@ class Helicopter(Unit):
             # Refuel at base when low (or overnight); a half-full helicopter can launch again at once.
             if self.fuel_min < self.cfg["endurance_min"] * (1.0 if night else 0.5):
                 self.phase, self.phase_left = "refueling", float(self.cfg["refuel_min"])
-                self.status = UnitStatus.REFILLING
+                self.status = UnitStatus.REFUELING
                 return budget
             self.phase = "landed"
             self.status = UnitStatus.GROUNDED if night else UnitStatus.IDLE
@@ -204,8 +242,7 @@ class Helicopter(Unit):
         # goal == "sector"
         sx, sy = sector_center_m(self.order_sector, ctx.n_cells)
         if self.order_mode == HeliMode.DROP:
-            if self.target_cell is None or ctx.fire.state[self.target_cell] not in (BURNING, UNBURNED):
-                self.target_cell = self.choose_target(ctx)
+            self.target_cell = self.choose_target(ctx)  # re-target every minute on the way (interception, 4e)
             if self.target_cell is not None:
                 sx, sy = cell_center(*self.target_cell)
         arrived, budget = self.move_towards(sx, sy, self.speed, budget)
@@ -218,6 +255,7 @@ class Helicopter(Unit):
                 self.phase, self.phase_left = "dropping", float(self.cfg["drop_min"])
                 self.status = UnitStatus.WORKING
                 return budget
-        # Nothing to drop on (or REFILL done): land at the sector and wait without burning fuel.
-        self.phase, self.status = "landed", UnitStatus.IDLE
+        # Nothing to drop on (WAITING for a target) or REFILL done (IDLE): land at the sector, no fuel burnt.
+        self.phase = "landed"
+        self.status = UnitStatus.WAITING if self.order_mode == HeliMode.DROP else UnitStatus.IDLE
         return 0.0

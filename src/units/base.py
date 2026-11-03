@@ -15,11 +15,13 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 import numpy as np
+from scipy import ndimage
 
 from src.contract import CELL_SIZE_M, UNIT_TYPE_NAMES, UnitStatus, UnitType
 from src.fire.spread import FireGrid
 from src.fire.terrain import bearing_to_vector
 from src.units.pathing import GroundRouter
+from src.units.roadgraph import RoadGraph
 
 
 @dataclass
@@ -47,6 +49,28 @@ class WorldContext:
     # Truck routes over passable terrain (src/units/pathing.py). None = open flat ground everywhere,
     # crews then drive straight lines (used by the small unit tests).
     router: GroundRouter | None = None
+    # Phase 4d (D100, D103): the road network the engines drive on (None = no road layer: v1 terrain driving), the
+    # on-foot router of the engine crews (passable cells, walk factor × Tobler), the roadside water points the
+    # engines fill at, and each engine's claimed park / target cell (kept by the env across minutes: no stacking).
+    roads: RoadGraph | None = None
+    walk_router: GroundRouter | None = None
+    engine_water_points_xy: np.ndarray | None = None
+    claims: dict = field(default_factory=dict)
+    # Phase 4e: estimated minutes from now until the fire reaches each cell (inf = not within the threat horizon),
+    # read back from the threat map of the last decision. Interception aims where the fire will be on arrival.
+    arrival_min: np.ndarray | None = None
+    _fire_gap: np.ndarray | None = None
+
+    def fire_gap(self) -> np.ndarray:
+        """Chebyshev distance (cells) of every cell to the nearest burning cell (large where nothing burns), computed
+        once per minute (the units act before the fire moves, so it stays valid for the whole tick)."""
+        if self._fire_gap is None:
+            burning = self.fire.state == 1  # CellState.BURNING
+            if burning.any():
+                self._fire_gap = ndimage.distance_transform_cdt(~burning, metric="chessboard")
+            else:
+                self._fire_gap = np.full(burning.shape, 10**6, dtype=np.int32)
+        return self._fire_gap
 
     @property
     def n_cells(self) -> int:
@@ -111,9 +135,11 @@ class Unit:
         raise NotImplementedError
 
     def set_order(self, sector: int, mode: int) -> None:
-        """New order from the commander. Repeating the same order means 'keep doing it'."""
-        if (sector, mode) != (self.order_sector, self.order_mode):
-            self.order_changed = True
+        """New order from the commander. Repeating the same order means 'keep doing it' (Phase 4e: orders persist).
+
+        `order_changed` is True only for the call that changed the order. Before 4e it stayed True for ever after the
+        first change, so every later decision re-planned the job (a repeated LINE started over each time)."""
+        self.order_changed = (int(sector), int(mode)) != (self.order_sector, self.order_mode)
         self.order_sector, self.order_mode = int(sector), int(mode)
 
     def available(self, t_min: float) -> bool:

@@ -17,8 +17,9 @@ what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios S
 | Phase 4b real geography in the sim: OSM roads (all 65 tiles), real helibases, real dip sites, roadside water | ✅ on `feat/simv2-phase4` (D101) |
 | Data in git: all 65 tiles + 65 road caches (53 MB) | ✅ on `feat/simv2-phase4` (D107) |
 | Phase 4c unit types + 13 fixed slots + masks + fleet per episode | ✅ on `feat/simv2-phase4` (D102 accepted) |
-| Phase 4d movement (engines on roads only, crews on foot from the truck; fleet default → 3 · 4 · 0 · 3) | ⬜ next (sim); WIP drafts `src/units/engine.py`, `roaddrive.py` (not used yet). |
-| Phase 4e–4h minimum (statuses, intercept, drones as scouts, decision log + episode v2 writer, short audit) | ⬜ |
+| Phase 4d movement (engines on roads only, crews on foot from the truck; fleet default → 3 · 4 · 0 · 3) | ✅ on `feat/simv2-phase4d` (local, D119 proposed) |
+| Phase 4e minimum (statuses WAITING / REFUELING / CAUGHT, orders persist, interception) | ✅ on `feat/simv2-phase4d` (local, D120 proposed) |
+| Phase 4f–4h (drones as scouts, decision log + episode v2 writer, short audit) | ⬜ later |
 | Phase 5 rules (escape + penalty, seasonal weather, medium difficulty, loophole tests) | ⬜ direction decided |
 | Phase 6 freeze sim-v2 | ⬜ target Nov 1–2 (max Nov 6) |
 | Viewer v2 (read contract/episode v2, 192 window, draw only Python paths) + demo re-recorded on the real tiles | ✅ on `feat/viewer-v2-maps` (D108, D109 proposed); full `path`/`crew`/`decision`/`ending` need Phase 4g |
@@ -63,9 +64,10 @@ Attribution: © OpenStreetMap contributors (ODbL 1.0) · Copernicus DEM GLO-30 (
 EU and ESA) · ESA WorldCover 2021 (CC BY 4.0). Full text: README "License and data".
 
 ## 6. Where to continue
-- **Charbel (sim):** Phase 4d on `feat/simv2-phase4`, then the 4e–4h minimum, then Phase 5 and the freeze.
-- **Antonios (viewer):** viewer v2 on `contract/v2-unit-paths` (VIEWER_V2_GUIDE: all but recorded-path drawing and crews on foot): open the PR into `main`
-  (merge commit), get D108/D109 accepted, then re-record the demo set once Phase 4g writes `path`/`crew`/`decision`/`ending`.
+- **Charbel (sim):** 4d + 4e minimum done on `feat/simv2-phase4d` (PR into `main`, D119/D120 for review); next 4f–4h, Phase 5, the freeze.
+- **Antonios (viewer):** viewer v2 is on `main` (PRs #32–#34, `feat/viewer-v2-maps`, `feat/viewer-road-motion`, `feat/viewer-site-look`;
+  D108, D109, D111, D112 proposed). Open: the viewer still routes trucks itself (D109/D111 vs D98). Re-record the demo set once
+  Phase 4g writes `path`/`crew`/`decision`/`ending`. After `git pull`, run `npm --prefix web ci` (new font packages since D112).
 - **Both, after the freeze:** pre-training lecture, owners for baselines 4–5 / abstract MDP / PPO, then training.
 
 ## 7. End of every session

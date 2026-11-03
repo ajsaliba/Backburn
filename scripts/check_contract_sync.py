@@ -63,7 +63,7 @@ def compare() -> list[str]:
         "HELI_MODES": [m.name for m in C.HeliMode],
         "CREW_MODES": [m.name for m in C.CrewMode],
         "DRONE_MODES": [m.name for m in C.DroneMode],
-        "UNIT_STATUSES": C.UNIT_STATUS_NAMES,
+        "UNIT_STATUSES": C.UNIT_STATUS_NAMES_V1,  # v2 appends WAITING, REFUELING, CAUGHT (4e); the viewer stays at v1
         "ACTION_NVEC_V1": [str(n) for n in C.ACTION_NVEC_V1],
         "EVENT_TYPES": V1_EVENT_TYPES,
     }

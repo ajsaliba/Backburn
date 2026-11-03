@@ -43,6 +43,7 @@ class Crew(Unit):
         self.cut_progress_m = 0.0
         self.filling_left = 0.0
         self.refilling = False  # True while on an (auto-)refill trip
+        self.refill_xy: tuple[float, float] | None = None  # engine (4d): water point of the current trip
         self.retreating = False
         self.caught = False
         self.waypoints: list[tuple[float, float]] = []  # remaining truck route (cell centres)
@@ -120,11 +121,12 @@ class Crew(Unit):
             return self.move_towards(tx, ty, speed, budget)
         return False, 0.0
 
-    def _fire_distance_cells(self, ctx: WorldContext) -> float:
-        """Chebyshev distance (cells) from the crew to the nearest burning cell (inf if none/off-map)."""
-        if not on_map(self.x, self.y, ctx.n_cells):
+    def _fire_distance_cells(self, ctx: WorldContext, x: float | None = None, y: float | None = None) -> float:
+        """Chebyshev distance (cells) from the crew (or from (x, y)) to the nearest burning cell (inf if none/off-map)."""
+        x, y = (self.x, self.y) if x is None else (x, y)
+        if not on_map(x, y, ctx.n_cells):
             return np.inf
-        r, c = cell_of(self.x, self.y, ctx.n_cells)
+        r, c = cell_of(x, y, ctx.n_cells)
         k = self.cfg["retreat_clearance_cells"] + 1  # only look in a small box around the crew
         top, left = max(r - k, 0), max(c - k, 0)
         rows, cols = np.nonzero(ctx.fire.state[top : r + k + 1, left : c + k + 1] == BURNING)
@@ -132,8 +134,9 @@ class Crew(Unit):
             return np.inf
         return float(np.maximum(np.abs(rows + top - r), np.abs(cols + left - c)).min())
 
-    def _escape_point(self, ctx: WorldContext) -> tuple[float, float]:
-        """The safest point `retreat_clearance + 1` cells away, checked in `escape_directions` directions.
+    def _escape_point(self, ctx: WorldContext, x: float | None = None, y: float | None = None) -> tuple[float, float]:
+        """The safest point `retreat_clearance + 1` cells away from the crew (or from (x, y)), checked in
+        `escape_directions` directions.
 
         A direction is rejected if its straight path crosses a burning cell; of the rest, the end point
         farthest (Chebyshev, cells) from any burning cell wins. Why: running straight away from the
@@ -141,6 +144,7 @@ class Crew(Unit):
         fire. Seen in testing (2026-10-15): crews retreated onto already-burning cells and were caught.
         Off-window cells are never burning, so a crew there is safe and drives back once clear.
         """
+        x0, y0 = (self.x, self.y) if x is None else (x, y)
         burning = ctx.fire.state == BURNING
         rows, cols = np.nonzero(burning)
         n_dir = int(self.cfg["escape_directions"])
@@ -150,10 +154,10 @@ class Crew(Unit):
         for angle in np.arange(n_dir) * (2.0 * np.pi / n_dir):
             # The end point may lie outside the W×W window: the terrain goes on there (a crew cornered
             # at the window edge was caught in testing). Only the on-window part of the path is checked.
-            tx = self.x + np.cos(angle) * n_cells * CELL_SIZE_M
-            ty = self.y + np.sin(angle) * n_cells * CELL_SIZE_M
-            path_r = ((self.y + (ty - self.y) * steps) // CELL_SIZE_M).astype(int)
-            path_c = ((self.x + (tx - self.x) * steps) // CELL_SIZE_M).astype(int)
+            tx = x0 + np.cos(angle) * n_cells * CELL_SIZE_M
+            ty = y0 + np.sin(angle) * n_cells * CELL_SIZE_M
+            path_r = ((y0 + (ty - y0) * steps) // CELL_SIZE_M).astype(int)
+            path_c = ((x0 + (tx - x0) * steps) // CELL_SIZE_M).astype(int)
             inside = (path_r >= 0) & (path_r < ctx.fire.h) & (path_c >= 0) & (path_c < ctx.fire.w)
             if burning[path_r[inside], path_c[inside]].any():
                 continue  # this way runs through the fire
@@ -161,24 +165,25 @@ class Crew(Unit):
             gap = float(np.maximum(np.abs(rows - er), np.abs(cols - ec)).min())
             if gap > best_gap:
                 best, best_gap = (float(tx), float(ty)), gap
-        return best if best is not None else self._away_from_nearest(ctx, rows, cols)
+        return best if best is not None else self._away_from_nearest(ctx, rows, cols, x0, y0)
 
     def _away_from_nearest(
-        self, ctx: WorldContext, rows: np.ndarray, cols: np.ndarray
+        self, ctx: WorldContext, rows: np.ndarray, cols: np.ndarray, x0: float | None = None, y0: float | None = None
     ) -> tuple[float, float]:
         """Fallback escape (every direction crosses fire): straight away from the nearest burning cell."""
-        r, c = cell_of(self.x, self.y, ctx.n_cells)
+        x0, y0 = (self.x, self.y) if x0 is None else (x0, y0)
+        r, c = cell_of(x0, y0, ctx.n_cells)
         d2 = (rows - r) ** 2 + (cols - c) ** 2
         i = int(np.argmin(d2))
         fx, fy = cell_center(int(rows[i]), int(cols[i]))
-        away = np.array([self.x - fx, self.y - fy])
+        away = np.array([x0 - fx, y0 - fy])
         norm = np.linalg.norm(away)
         away = away / norm if norm > 0 else np.array([0.0, 1.0])
         dist = (self.cfg["retreat_clearance_cells"] + 1) * CELL_SIZE_M
         size = ctx.fire.w * CELL_SIZE_M
         tx, ty = (
-            np.clip(self.x + away[0] * dist, 15, size - 15),
-            np.clip(self.y + away[1] * dist, 15, size - 15),
+            np.clip(x0 + away[0] * dist, 15, size - 15),
+            np.clip(y0 + away[1] * dist, 15, size - 15),
         )
         return float(tx), float(ty)
 
@@ -232,14 +237,22 @@ class Crew(Unit):
         return 0.0
 
     # ------------------------------------------------------------ ATTACK
-    def _attack_target(self, ctx: WorldContext) -> tuple[int, int] | None:
-        """Nearest burning cell in the ordered sector."""
+    def _attack_target(self, ctx: WorldContext, avoid=()) -> tuple[int, int] | None:
+        """Nearest burning cell in the ordered sector; cells within `target_gap_cells` of an `avoid` cell (another
+        engine's target, 4d) are skipped while other burning cells remain."""
         r0, r1, c0, c1 = sector_bounds(self.order_sector, ctx.n_cells)
         rows, cols = np.nonzero(ctx.fire.state[r0:r1, c0:c1] == BURNING)
         if rows.size == 0:
             return None
         r, c = cell_of(self.x, self.y, ctx.n_cells)
         rows, cols = rows + r0, cols + c0
+        if len(avoid):
+            gap = self.cfg["target_gap_cells"]
+            far = np.ones(rows.size, dtype=bool)
+            for ar, ac in avoid:
+                far &= np.maximum(np.abs(rows - ar), np.abs(cols - ac)) >= gap
+            if far.any():
+                rows, cols = rows[far], cols[far]
         i = int(np.argmin((rows - r) ** 2 + (cols - c) ** 2))
         return int(rows[i]), int(cols[i])
 
@@ -304,7 +317,7 @@ class Crew(Unit):
             if not arrived:
                 self.status = UnitStatus.TRAVELING
                 return 0.0
-            self.filling_left = float(self.cfg["fill_min"])
+            self.filling_left = self._fill_minutes()
         used = min(budget, self.filling_left)
         self.filling_left -= used
         self.status = UnitStatus.REFILLING
@@ -312,8 +325,13 @@ class Crew(Unit):
             self.filling_left = 0.0
             self.water_L = self.capacity_L
             self.refilling = False
+            self.refill_xy = None  # the next refill trip picks its water point again
             return budget - used
         return 0.0
+
+    def _fill_minutes(self) -> float:
+        """Hook-up + tank / pump rate (D100: 3 min + 3,000 L at 500 L/min = 9 min) 🔴."""
+        return float(self.cfg["fill_hookup_min"] + self.capacity_L / self.cfg["fill_rate_L_per_min"])
 
     # ------------------------------------------------------------ main script
     def _safety_retreat(self, ctx: WorldContext, budget: float = 1.0) -> bool:
@@ -332,12 +350,16 @@ class Crew(Unit):
 
     def tick(self, ctx: WorldContext, dt_min: float = 1.0) -> None:
         if not self.available(ctx.t_min):
-            self.status = UnitStatus.GROUNDED if self.injured else UnitStatus.IDLE
+            self.status = UnitStatus.CAUGHT if self.injured else UnitStatus.IDLE
             return
         budget = dt_min
         if self._safety_retreat(ctx, budget):
             self.busy_min += dt_min
             return
+        self._run_order(ctx, budget, dt_min)
+
+    def _run_order(self, ctx: WorldContext, budget: float, dt_min: float) -> None:
+        """Carry out the current order for the rest of the minute (a few job changes can happen inside it)."""
         mode = self.order_mode
         if mode == CrewMode.ATTACK and self.water_L < self.cfg["water_per_cell_L"]:
             self.refilling = True  # auto-refill when the tank is empty
@@ -366,7 +388,7 @@ class Crew(Unit):
             return False
         if ctx.fire.state[cell_of(self.x, self.y, ctx.n_cells)] == BURNING:
             self.injured = self.caught = True
-            self.status = UnitStatus.GROUNDED
+            self.status = UnitStatus.CAUGHT
             ctx.events.append({"type": "caught", "x": self.x, "y": self.y, "unit": self.uid})
             return True
         return False

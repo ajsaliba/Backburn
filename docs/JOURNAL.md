@@ -462,3 +462,18 @@
 - **Learned:** the guide had promised fields (`crew`, 9 statuses, `format_version`) that the recorder does not write yet; it now
   says which arrive with 4e/4g.
 - **Next:** 4d movement (on OK).
+
+### 2026-11-03 · Phase 4d + 4e minimum: engines on roads, crews on foot, interception
+- **What:** engines drive only on OSM roads and their crews walk out to cut line; no stacking; fleet 3 · 4 · 0 · 3; three new
+  statuses; repeated orders keep their job; helicopters and engines aim where the fire will be on arrival.
+- **Why:** D100/D103/D106. Trucks crossing forest at 13 km/h and four engines on one path were the two most visible
+  unrealistic behaviours of the 2026-11-03 verification.
+- **How:** road graph + route re-plan; walk router (passable cells, Tobler); claims shared between engines; arrival map =
+  (1 − threat) × 360 min.
+- **Evidence:** 3 val fires × 2 policies: 0 off-road truck minutes, 0 crew minutes on impassable cells, 0 stacked parked engines,
+  0 speed-cap violations; drops ahead of the front 98 %; val eval nearest vs do-nothing value lost −507 [−908, −137].
+- **Learned:** (1) a flag that is never reset (`order_changed`) silently turned "keep doing it" into "start over"; (2) OSM
+  roads rasterised to 30 m break into pieces, so a truck could not reach half the window; (3) with interception the 2-cell
+  safety rule is too short: arrival time is the better trigger; (4) per-minute Python loops over ~1,000 water points cost
+  half the speed.
+- **Next:** 4f–4h and Phase 5 on OK; open: engines caught at stations that lie inside the early fire (frozen val stations).

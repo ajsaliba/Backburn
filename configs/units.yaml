@@ -3,8 +3,10 @@
 # v2 fleet (D99, D100): the contract has 13 fixed slots, heli 3 · engine 4 · handcrew 3 · drone 3 (src/contract.py
 # FLEET_SLOTS). The units present by default; an episode may have others (src/env/fleet.py: --fleet, a set's
 # `fleet`, scenario.fleet_sampler). "crew" = engine (v1 name).
-fleet: {heli: 2, engine: 2, handcrew: 0, drone: 2}   # = the v1 fleet 2 · 2 · 2, no hand crews
-fleet_override: null            # set by --fleet "h,e,c,d": every episode gets this fleet (also over a set's own)
+# D103 (team 2026-10-30): ONE fixed fleet for training and evaluation, 3 helicopters · 4 engines · 0 hand crews · 3 drones.
+# It is also the override, so the frozen sets' v1 fleets (2 · 2 · 2) are replaced too (Phase 4d); --fleet still wins.
+fleet: {heli: 3, engine: 4, handcrew: 0, drone: 3}
+fleet_override: "3,4,0,3"       # every episode gets this fleet (also over a set's own); --fleet "h,e,c,d" replaces it
 
 helicopter:
   bucket_L: 700                 # Huey II / AB 212 Bambi bucket (news/interviews)     🟡
@@ -27,13 +29,14 @@ helicopter:
     - {name: Rayak Air Base, lat: 33.8522, lon: 35.9903}         # en.wikipedia.org/wiki/Rayak_Air_Base 🟡
     - {name: Hamat Air Base, lat: 34.2833, lon: 35.7000}         # en.wikipedia.org/wiki/Wujah_Al_Hajar_Air_Base 🟡
     - {name: Kleyate Air Base, lat: 34.5894, lon: 36.0114}       # en.wikipedia.org/wiki/Rene_Mouawad_Air_Base 🟡
-  turnout_min: [5, 10]          # crew to the aircraft + start-up after the alarm      🔴
+  turnout_min: [15, 30]         # crew to the aircraft + start-up after the alarm (D100 §3: military crews not on standby) 🔴
   delivery_efficiency: 0.5      # share of a drop that reaches the fuel (drift, canopy interception) 🔴
+  intercept_tie_min: 5          # interception: cells reached within this of the soonest count as equal (then value) 🔴
 
 crew:   # = the ENGINE (v1 name kept as the config key)
   # One "crew" = one engine + ~15–20 people (Civil Defense + volunteers), team decision 2026-10-14 🔴
   # (line rates below assume that size; sensitivity run later at ÷4 for a small engine crew).
-  tank_L: 1500                  # light wildland engine (check Civil Defense trucks)  🔴
+  tank_L: 3000                  # D100 §3: between 1,000 L NGO units and 7,500 L engines (FAO 2000)  🟡
   water_per_cell_L: 200         # litres sprayed per minute on the target cell in ATTACK 🔴
   spray_cells_per_min: 1        # one target cell per minute                           🔴
   delivery_efficiency: 1.0      # hose stream: all of it reaches the fuel              🔴
@@ -43,7 +46,8 @@ crew:   # = the ENGINE (v1 name kept as the config key)
   station_min_cells: 6          # a village this big has a station                    🔴
   offmap_station_km: 5.0        # no such village in the tile → station off-map at this distance 🔴
   hose_reach_cells: 3           # hose lay reach from the truck/nozzle                 🔴
-  fill_min: 10                  # refill at a water point                              🔴
+  fill_hookup_min: 3            # D100 §3: refill = hook-up + tank / pump rate (= 9 min for 3,000 L)  🔴
+  fill_rate_L_per_min: 500      # weak village supply assumed                          🔴
   walk_speed_kmh: 3.0           # on foot along the line (flat); Tobler slope factor  🔴
   drive_speed_kmh: 15.0         # truck off-road/track speed (flat); Tobler slope factor 🔴
   safety_radius_cells: 2        # auto-retreat if fire is within 2 cells (§5.4)
@@ -55,7 +59,29 @@ crew:   # = the ENGINE (v1 name kept as the config key)
     shrub: 1.5
     forest: 2.0
     village: 1.0
-  max_walk_cells: 6             # crew walks from the parked truck at most this far   🔴
+  max_walk_cells: 6             # v1 terrain driving (no road layer): walk from the parked truck at most this far 🔴
+  # Phase 4d (D103): with a road layer the truck stays on the road and its crew walks out to cut line.
+  max_walk_m: 500               # the crew walks at most this far (straight line) from the parked truck 🔴
+  park_gap_cells: 2             # no two engines park closer than this (Chebyshev cells): no stacking 🔴
+  target_gap_cells: 4           # no two engines pick ATTACK targets closer than this                 🔴
+  # Phase 4e interception (D106): engines aim where the fire will be when they can spray / cut.
+  intercept_drive_kmh: 20       # effective road speed (detours included) for ranking targets by ETA  🔴
+  setup_min: 2                  # hose set-up after parking                                           🔴
+  intercept_tie_min: 5          # cells reached within this of the soonest count as equal (then the nearest) 🔴
+  retreat_arrival_min: 10       # a crew on foot leaves a cell the fire reaches within this; LINE skips such cells 🔴
+  walking: &walking             # on-foot routing over the window (src/units/pathing.py with these rules)
+    max_grade: 1.0              # steeper than 100 % (45°) on a 30 m step: not walkable  🔴
+    village_core_neighbours: 9  # 9 = never: people walk through village lanes
+    speed_factor:               # × walk speed by land cover; 0 = impassable              🔴
+      tree: 0.6
+      shrub: 0.4                # dense maquis
+      grass: 1.0
+      crop: 0.9
+      built: 1.0
+      bare: 0.8
+      snow: 0.4
+      water: 0.0
+      wetland: 0.0
   # Ground routing: the truck follows passable terrain (src/units/pathing.py, Dijkstra).
   routing:
     max_grade: 0.35             # steeper than 35 % (≈19°) on a 30 m step: no truck   🔴
@@ -78,6 +104,8 @@ crew:   # = the ENGINE (v1 name kept as the config key)
 roads:
   speed_kmh: {major: 40.0, minor: 25.0, track: 15.0}  # engine speed by road class, no slope factor (engineered grades) 🔴
   water_point_road_m: 30.0      # a crew water point moves to the nearest drivable road cell within this (D95 rule) 🔴
+  bridge_gap_cells: 2           # road pieces at most this many empty cells apart are joined (rasterisation breaks) 🔴
+  offmap_speed_kmh: 40.0        # engines outside the window (roads there are not loaded): straight leg at this speed 🔴
 
 handcrew:
   # One hand crew = ~20 people on foot with hand tools (D100). Rides its own transport on the roads to the
@@ -94,19 +122,7 @@ handcrew:
     shrub: 1.5
     forest: 2.0
     village: 1.0
-  walking:                      # on-foot routing over the window (src/units/pathing.py with these rules)
-    max_grade: 1.0              # steeper than 100 % (45°) on a 30 m step: not walkable  🔴
-    village_core_neighbours: 9  # 9 = never: people walk through village lanes
-    speed_factor:               # × walk speed by land cover; 0 = impassable              🔴
-      tree: 0.6
-      shrub: 0.4                # dense maquis
-      grass: 1.0
-      crop: 0.9
-      built: 1.0
-      bare: 0.8
-      snow: 0.4
-      water: 0.0
-      wetland: 0.0
+  walking: *walking             # the same on-foot rules as the engine crews (crew.walking)
 
 drone:
   speed_mps: 10.0               # 🔴

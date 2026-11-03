@@ -67,5 +67,6 @@ def test_python_and_typescript_contract_in_sync():
 def test_config_value_weights_match_contract_defaults():
     cfg = load_config()
     assert cfg["tiles"]["value_weights"] == C.VALUE_WEIGHTS_V1
-    # default fleet = the v1 fleet 2 · 2 · 2 in the v2 slot layout (D100), no hand crews
-    assert cfg["units"]["fleet"] == {"heli": 2, "engine": 2, "handcrew": 0, "drone": 2}
+    # default fleet = the fixed D103 fleet 3 · 4 · 0 · 3 (no hand crews), also the override of every episode (4d)
+    assert cfg["units"]["fleet"] == {"heli": 3, "engine": 4, "handcrew": 0, "drone": 3}
+    assert cfg["units"]["fleet_override"] == "3,4,0,3"

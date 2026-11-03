@@ -119,11 +119,12 @@ def test_crew_attack_uses_tank_then_refills(units_cfg):
     )
     grid.ignite(np.arange(40, 56), np.full(16, 40))
     ctx = make_ctx(grid, staging=cell_center(48, 30))
-    crew = Crew(2, 1, units_cfg["crew"], 0.0, ctx.staging_xy)
+    cfg = {**units_cfg["crew"], "tank_L": 1500}  # a small tank, so this short fire empties it (default 3,000 L, D100)
+    crew = Crew(2, 1, cfg, 0.0, ctx.staging_xy)
     crew.set_order(sector_of_cell(48, 40, 128), CrewMode.ATTACK)
     run_minutes([crew], ctx, 40)
     sprays = [e for e in ctx.events if e["type"] == "spray"]
-    tank, per_cell = units_cfg["crew"]["tank_L"], units_cfg["crew"]["water_per_cell_L"]
+    tank, per_cell = cfg["tank_L"], cfg["water_per_cell_L"]
     assert len(sprays) >= tank // per_cell  # emptied at least one tank (7 cells)
     assert ctx.water_used_L == pytest.approx(len(sprays) * per_cell)
     assert crew.water_L <= tank

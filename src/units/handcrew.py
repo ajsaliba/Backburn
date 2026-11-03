@@ -55,7 +55,7 @@ class HandCrew(Crew):
 
     def tick(self, ctx: WorldContext, dt_min: float = 1.0) -> None:
         if not self.available(ctx.t_min):
-            self.status = UnitStatus.GROUNDED if self.injured else UnitStatus.IDLE
+            self.status = UnitStatus.CAUGHT if self.injured else UnitStatus.IDLE
             return
         if self._safety_retreat(ctx):
             self.busy_min += dt_min

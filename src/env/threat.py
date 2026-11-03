@@ -28,6 +28,7 @@ from scipy.sparse.csgraph import dijkstra
 from src.contract import CELL_SIZE_M, CellState
 from src.fire.terrain import neighbourhood
 
+THREAT_HORIZON_MIN = 360.0  # threat = 1 − arrival / horizon; the units read arrival back from it (Phase 4e)
 _GRAPHS: dict[tuple, tuple] = {}  # (h, w, n_dirs, cell_m) → cached graph structure (see _grid_graph)
 _POOLED_ROS: list = [None, None]  # [ROS field object, its pooled version]: recomputed only when the field is replaced
 
@@ -131,7 +132,7 @@ def pooled_ros(ros: np.ndarray, pool: int) -> np.ndarray:
 
 
 def threat_map(
-    state: np.ndarray, ros: np.ndarray, wet_left: np.ndarray, horizon_min: float = 360.0, pool: int = 1
+    state: np.ndarray, ros: np.ndarray, wet_left: np.ndarray, horizon_min: float = THREAT_HORIZON_MIN, pool: int = 1
 ) -> np.ndarray:
     """Channel 9 of the observation: 0–1, higher = the fire arrives sooner. [H, W] at 30 m in both modes;
     with pool > 1 it is computed on pool × pool blocks and repeated back (D88)."""

@@ -20,6 +20,7 @@ export const FLAGS = {
   labels: on("labels"),
   world: on("world"),
   flames: on("flames"),
+  history: on("history"), // fire-history overlay (D128): its orange lines would count as fire in the direction check
   dpr: query.has("dpr") ? Number(query.get("dpr")) : null,
   shadowType: query.get("shadowtype") as "soft" | "percentage" | "basic" | null, // measuring only
 };

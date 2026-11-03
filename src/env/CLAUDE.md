@@ -15,6 +15,9 @@
 - Several fires (D121): `n_fires` (config / `WildfireEnv(n_fires=)` / `reset(options={"n_fires": K})` / `--fires`);
   extra fires drawn from `default_rng([variation_seed, 6])`; `fires.py` `FireTracker` labels cells per fire → `info["fires"]`.
   Call `self.fires.lit(k)` wherever fire k is ignited and `self.fires.spread(result.newly_burning)` after every fire step.
+- Episode format v2 (D122): the env builds the header (`_episode_header`), each unit's entry (`_unit_entry`: `path`,
+  `reason`, `target`, `fuel`, `water_L`), the decision log (`step`, also `info["decision"]`) and `ending`; key lists
+  `EPISODE_*` in `src/contract.py`; `scripts/check_episode.py` must stay clean on every recorded file.
 - Viewer data: `uv run python scripts/make_sample_episode.py` → `web/public/data/`.
 - Human explanation: `docs/how-env-works.md`.
 - **C++ mirror (Unreal):** `WfEnv.cpp`, `WfRouting.cpp` (threat), `WfProtocol.cpp` in `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core` is **frozen at sim-v1** (team decision 2026-10-18, PROJECT.md §16 D59). Python is the only simulator: do **not** port changes there; `tests/test_ue_core.py` is skipped.

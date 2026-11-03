@@ -45,11 +45,11 @@ class HandCrew(Crew):
         self, ctx: WorldContext, tx: float, ty: float, budget: float, escaping: bool = False
     ) -> tuple[bool, float]:
         """Walk straight towards (tx, ty), slowed by slope; never step into the safety zone unless escaping."""
-        old = (self.x, self.y)
+        old, n_points = (self.x, self.y), len(self.trail)
         speed = self.walk * tobler_factor(ctx, self.x, self.y, self.heading_to(tx, ty))
         arrived, left = self.move_towards(tx, ty, speed, budget)
         if not escaping and self._fire_distance_cells(ctx) <= self.cfg["safety_radius_cells"]:
-            self.x, self.y = old
+            self.back_to(old, n_points)
             return False, 0.0
         return arrived, left
 

@@ -112,6 +112,16 @@ viewer draws the crew at the truck. A line cut on foot shows as `line_cut` event
 viewer just draws their `path` like any other unit. Escape (D104): the `ending` with `reason: "escaped"` comes after the
 sturdier rule (several border cells burning ≥ 10 min, numbers in Phase 5); `escape_cells` lists the border cells.
 
+**Implemented 2026-11-03 (D122, Phase 4g; several fires D121).** Python writes this format (`src/env/recorder.py`,
+`WildfireEnv._episode_header` / `_unit_entry` / `_ending`), `scripts/check_episode.py` checks it. Differences from the
+sketch above: the header also keeps the v1 keys `map_id` and `config`, and adds `fires` (each fire's id, cell, x, y,
+start minute); every frame has `fires` (each fire's `id, started, burning_cells, burned_ha, out`) and `ending` has them
+too; `decision` also carries `t`; `statuses` lists the 8 contract names (no `retreating`: retreat is a reason, not a
+status); event names stay the v1 names the viewer already reads (`firebreak`, `spot`, `caught`, `escape` with x, y);
+aircraft paths are [x, y] (the viewer gives aircraft their height); `run_id` is set when the file is saved; `crew` is
+also written for the walk back in the minute the crew boards (`on_foot: false`); `escape_cells` = every burning border
+cell at the end (the sturdier escape rule is Phase 5).
+
 Rules for the viewer: draw each unit along `path` (straight segments at constant speed inside the minute; aircraft get
 viewer altitude only); never route a unit itself (D98). `decision` has an entry for every slot at every decision minute
 (`info["decision"]` carries the same). `scripts/check_episode.py` gains a v2 schema check.

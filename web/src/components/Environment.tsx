@@ -14,6 +14,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { SKY } from "../lib/sky";
+import { updateVehicleSky } from "../lib/vehicleLook";
 import type { MapFile } from "../lib/data";
 import type { Replay } from "../lib/replay";
 import { type TerrainInfo } from "../lib/terrain";
@@ -63,7 +64,7 @@ export default function Environment({ replay, playhead, info, map }: { replay: R
   const hemi = useRef<THREE.HemisphereLight>(null);
   const zenith = useMemo(() => new THREE.Color(), []);
   const stars = useRef<THREE.Points>(null);
-  const { scene } = useThree();
+  const { scene, gl } = useThree();
   const haze = useMemo(() => new THREE.Color(), []);
   const sunDir = useMemo(() => new THREE.Vector3(), []);
   const skyMaterial = useMemo(
@@ -124,6 +125,7 @@ export default function Environment({ replay, playhead, info, map }: { replay: R
     SKY.horizon.copy(haze);
     SKY.zenith.copy(zenith);
     SKY.day = day;
+    updateVehicleSky(gl); // vehicles reflect this sky (rebuilt only when the light changes, lib/vehicleLook.ts)
   });
 
   return (

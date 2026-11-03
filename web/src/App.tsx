@@ -8,16 +8,20 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Playhead } from "./components/Director";
-import { IncidentCard, Legend, SidePanel, TransportBar } from "./components/Hud";
+import { clock, IncidentCard, Legend } from "./components/Hud";
 import LabelDeclutter from "./components/LabelDeclutter";
 import { IconClose, IconCompass, IconDroplet, IconFlame, IconHeli, IconHelp, IconLayers, IconMap, IconTarget, Logo } from "./components/icons";
 import EpisodePicker from "./components/EpisodePicker";
 import { ENDING, hectares, mapLabel, mapTitle, unitShortName } from "./lib/labels";
 import Scene, { type SceneOptions } from "./components/Scene";
+import { RideCard, SensorPanel, ViewButtons } from "./components/RidePanels";
+import { Dock, Sidebar, type SidebarTab } from "./components/Shell";
+import type { SensorMode } from "./lib/selection";
 import { makeCameraBus } from "./lib/camera";
 import { listRuns, loadEpisode, loadMap, openEpisode, type MapFile, type RunEntry } from "./lib/data";
 import { FLAGS } from "./lib/perf";
 import { higher, lower, QUALITY_LEVELS, type Quality } from "./lib/quality";
+import { startLive, type LiveSession } from "./lib/live";
 import { Replay } from "./lib/replay";
 
 // Deep links for demos/screenshots: ?run=<id>&t=<minute>&paused=1&view=fire|helibase|reservoir&follow=heli_1&quality=low|medium|high
@@ -27,6 +31,8 @@ const START_T = Number(params.get("t") ?? 0);
 const IN_SITE = import.meta.env.MODE === "site";
 const START_PAUSED = params.get("paused") === "1";
 const START_QUALITY = (["auto", "low", "medium", "high"] as const).find((q) => q === params.get("quality")) ?? "auto"; // ?quality=low|medium|high
+// Live mode (D124): ?live=1&tile=<tile>&policy=<baseline>&seed=<n>[&speed=<sim-min/s>] watches the running simulator.
+const LIVE = params.get("live") === "1";
 
 interface Loaded {
   run: RunEntry;
@@ -49,10 +55,13 @@ export default function App() {
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [help, setHelp] = useState(false);
-  const [options, setOptions] = useState<SceneOptions>({ exaggeration: 1.5, showSectors: false, showLabels: true, showVegetation: true, bloom: true, quality: START_QUALITY });
+  const [options, setOptions] = useState<SceneOptions>({ exaggeration: 1.5, showSectors: false, showHistory: true, showPeaks: true, map2d: params.get("map") === "2d", showWind: params.get("wind") === "1", showLabels: true, showVegetation: true, bloom: true, quality: START_QUALITY });
   // Auto quality: start at Medium; PerformanceMonitor steps down below 30 FPS, up above 58 FPS — but never up
   // again after a step down, so it settles instead of oscillating (each step rebuilds the trees).
   const [autoLevel, setAutoLevel] = useState<Quality>("medium");
+  const [sensor, setSensor] = useState<SensorMode>((["eo", "ir", "off"] as const).find((m) => m === params.get("sensor")) ?? "eo"); // followed aircraft's camera (D129), ?sensor=ir|off
+  const [, redraw] = useState(0); // camera-view buttons: show the new choice at once
+  const [tab, setTab] = useState<SidebarTab>("command"); // sidebar tab (D132)
   const stepped = useRef(false);
   const onAuto = useMemo(
     () => ({
@@ -70,6 +79,19 @@ export default function App() {
   const [glLost, setGlLost] = useState(false);
   const playhead = useRef<Playhead>({ position: 0, playing: true, speed: 5 });
   const bus = useRef(makeCameraBus()).current; // camera requests from buttons / clicks
+  // The followed unit is set inside the 3D scene (a click) or by a deep link; while paused nothing else re-renders App,
+  // so check 4 times a second and redraw when it changes (the chip, ride card and sensor panel then appear).
+  useEffect(() => {
+    let last = "";
+    const id = window.setInterval(() => {
+      const now = bus.follow?.name ?? "";
+      if (now !== last) {
+        last = now;
+        redraw((k) => k + 1);
+      }
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [bus]);
   const hover = useRef<HTMLDivElement>(null); // "what's under the cursor" readout
 
   useEffect(() => {
@@ -77,6 +99,7 @@ export default function App() {
       .then((list) => {
         setRuns(list);
         const wanted = params.get("run");
+        if (LIVE) return; // the live episode is loaded by the effect below, not from the list
         if (list.length) setRunId(list.find((r) => r.id === wanted)?.id ?? list[0].id);
         else setLoading(false);
       })
@@ -103,7 +126,7 @@ export default function App() {
         bus.follow = null;
         setFrame(start);
         setPlaying(!START_PAUSED);
-        setLoaded({ run, map, replay: new Replay(episode, nonfuel, map.layers.landcover) });
+        setLoaded({ run, map, replay: new Replay(episode, nonfuel, map.layers.landcover, map.layers.flaming_min) });
         const view = params.get("view");
         if (view === "fire" || view === "helibase" || view === "reservoir" || view === "overview" || view === "top") {
           bus.preset = view;
@@ -116,6 +139,46 @@ export default function App() {
       cancelled = true;
     };
   }, [runId, runs, bus]);
+
+  // Live mode (D124): every batch of frames from the simulator becomes a new Replay of all frames so far; the playhead
+  // keeps its place (it plays up to the newest frame and waits there for the next decision).
+  useEffect(() => {
+    if (!LIVE) return;
+    let session: LiveSession | null = null;
+    let cancelled = false;
+    setLoading(true);
+    const policy = params.get("policy") ?? "nearest";
+    const seed = Number(params.get("seed") ?? 0);
+    const speed = params.get("speed") ? Number(params.get("speed")) : undefined;
+    startLive(
+      { tile: params.get("tile") ?? undefined, policy, seed, speed },
+      (raw, done) => {
+        if (cancelled || !session) return;
+        const map = session.map;
+        const episode = openEpisode(raw as unknown as Record<string, unknown>, map);
+        const nonfuel = Uint8Array.from(map.layers.fuel, (f) => (f < 0 ? 1 : 0));
+        const replay = new Replay(episode, nonfuel, map.layers.landcover, map.layers.flaming_min, !done);
+        const run: RunEntry = { id: session.runId, map: map.id, policy, seed, split: "live", metrics: {} };
+        setLoaded({ run, map, replay });
+        setLoading(false);
+      },
+      (message) => !cancelled && setError(message),
+    )
+      .then((s) => {
+        if (cancelled) s.close();
+        session = s;
+        bus.follow = null;
+        playhead.current = { ...playhead.current, position: 0, playing: !START_PAUSED };
+      })
+      .catch((e) => {
+        setError(String(e));
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+      session?.close();
+    };
+  }, [bus]);
 
   const onTick = useCallback((f: number) => {
     setFrame(f);
@@ -135,6 +198,8 @@ export default function App() {
       const unit = bus.units.get(id);
       if (!unit) return void (raf = requestAnimationFrame(poll));
       bus.follow = unit;
+      const ride = params.get("ride"); // ?ride=chase|cockpit (D129)
+      if (ride === "chase" || ride === "cockpit") bus.view = ride;
       bus.goal = { target: unit.position.clone(), distance: 420 };
       bus.snap = true;
     };
@@ -172,11 +237,23 @@ export default function App() {
 
   return (
     <div className="flex h-full flex-col bg-bg text-fg">
-      <TopBar runs={runs} runId={runId} setRunId={setRunId} options={options} setOptions={setOptions} onHelp={() => setHelp(true)} mapName={loaded ? mapTitle(loaded.map) : undefined} />
+      <TopBar
+        runs={runs}
+        runId={runId}
+        setRunId={setRunId}
+        options={options}
+        setOptions={setOptions}
+        onHelp={() => setHelp(true)}
+        mapName={loaded ? mapTitle(loaded.map) : undefined}
+        span={loaded ? `${clock(loaded.replay.startHour)} – ${clock(loaded.replay.hourAt(loaded.replay.frames.length - 1))}` : undefined}
+        live={loaded ? !loaded.replay.complete : false}
+      />
 
+      {/* Workspace (D132): the view and its dock on the left, the console sidebar full height on the right. */}
       <main className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <section className="relative min-h-[50vh] flex-1 overflow-hidden">
-          {loaded && <Scene map={loaded.map} replay={loaded.replay} playhead={playhead} options={options} bus={bus} hover={hover} onTick={onTick} level={level} onAuto={options.quality === "auto" ? onAuto : undefined} onContextLost={setGlLost} />}
+          {loaded && <Scene map={loaded.map} replay={loaded.replay} playhead={playhead} options={options} bus={bus} hover={hover} onTick={onTick} level={level} onAuto={options.quality === "auto" ? onAuto : undefined} onContextLost={setGlLost} sensor={sensor} />}
           {glLost && (
             <div className="absolute inset-0 z-30 grid place-items-center bg-bg/70 p-4 text-center backdrop-blur-xs">
               <div className="glass max-w-sm p-5">
@@ -244,6 +321,7 @@ export default function App() {
                 <div className="glass absolute left-1/2 top-3 z-10 flex -translate-x-1/2 items-center gap-2 py-1.5 pl-3 pr-1.5 text-[12.5px]">
                   <IconTarget size={14} className="text-accent-ink" />
                   Following <span className="font-medium">{unitShortName(followed)}</span>
+                  <ViewButtons bus={bus} onChange={() => redraw((k) => k + 1)} />
                   <button className="icon-btn h-6 w-6" aria-label="Stop following" onClick={() => (bus.follow = null)}>
                     <IconClose size={13} />
                   </button>
@@ -251,7 +329,7 @@ export default function App() {
               )}
 
               {/* Episode ending banner (format v2 `ending`, D104), once the playhead reaches the end. */}
-              {loaded && loaded.replay.frames[frame].t >= loaded.replay.ending.t && (
+              {loaded && loaded.replay.complete && loaded.replay.frames[Math.min(frame, loaded.replay.frames.length - 1)].t >= loaded.replay.ending.t && (
                 <div
                   role="status"
                   className={`glass absolute left-1/2 z-10 -translate-x-1/2 px-3 py-1.5 text-[12.5px] ${followed ? "top-14" : "top-3"} ${loaded.replay.ending.reason === "escaped" ? "text-danger" : loaded.replay.ending.reason === "fire_out" ? "text-success" : "text-warning"}`}
@@ -262,6 +340,29 @@ export default function App() {
               )}
 
               {options.showLabels && <LabelDeclutter />}
+              {followed && <RideCard />}
+              {/* 2D topographic map / 3D view (D130) */}
+              <div className="glass absolute bottom-[4.6rem] right-3 z-10 flex p-0.5 text-[12px]" role="group" aria-label="Map or 3D view">
+                {([false, true] as const).map((flat) => (
+                  <button
+                    key={String(flat)}
+                    className={`rounded px-2.5 py-1 ${options.map2d === flat ? "bg-fg text-bg" : "text-muted hover:text-fg"}`}
+                    onClick={() => setOptions((o) => ({ ...o, map2d: flat }))}
+                  >
+                    {flat ? "2D" : "3D"}
+                  </button>
+                ))}
+              </div>
+              {followed && loaded && (
+                <SensorPanel
+                  mode={sensor}
+                  setMode={setSensor}
+                  clock={(() => {
+                    const h = loaded.replay.hourAt(frame);
+                    return `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.floor((h % 1) * 60)).padStart(2, "0")} LOCAL`;
+                  })()}
+                />
+              )}
               {/* Scale bar at the orbit point (true-size scene, REALISM_BRIEF Part C) */}
               <div ref={(el) => (bus.scaleBar = el)} className="glass pointer-events-none absolute bottom-3 right-3 z-10 flex flex-col items-start gap-0.5 px-2.5 py-1.5" aria-label="Scale bar">
                 <span className="block h-1.5 border-x-2 border-b-2 border-fg" style={{ width: 60 }} />
@@ -275,14 +376,26 @@ export default function App() {
           )}
         </section>
 
+          {loaded && <Dock replay={loaded.replay} map={loaded.map} frame={frame} playing={playing} playhead={playhead} onChange={syncPlayhead} followed={followed} />}
+        </div>
+
         {loaded && (
-          <aside className="scroll-thin w-full overflow-y-auto border-t border-line-soft bg-bg lg:w-96 lg:border-t-0 lg:border-l">
-            <SidePanel replay={loaded.replay} frame={frame} run={loaded.run} mapName={mapTitle(loaded.map)} bus={bus} followed={followed} />
-          </aside>
+          <Sidebar
+            tab={tab}
+            setTab={setTab}
+            replay={loaded.replay}
+            map={loaded.map}
+            mapName={mapTitle(loaded.map)}
+            run={loaded.run}
+            frame={frame}
+            bus={bus}
+            followed={followed}
+            options={options}
+            setOptions={setOptions}
+          />
         )}
       </main>
 
-      {loaded && <TransportBar replay={loaded.replay} playhead={playhead} frame={frame} playing={playing} onChange={syncPlayhead} />}
       {help && <HelpDialog onClose={() => setHelp(false)} />}
     </div>
   );
@@ -298,9 +411,11 @@ interface TopBarProps {
   setOptions: React.Dispatch<React.SetStateAction<SceneOptions>>;
   onHelp: () => void;
   mapName?: string;
+  span?: string; // simulated local time covered by the episode
+  live?: boolean; // a live episode still running (D124)
 }
 
-function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName }: TopBarProps) {
+function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName, span, live }: TopBarProps) {
   const run = runs.find((r) => r.id === runId);
   // Laid out like the website's header (site/client/src/components/Header.tsx): the mark on the left, the episode in
   // the middle, the actions on the right; ivory bar, soft bottom line.
@@ -326,6 +441,15 @@ function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName }:
       )}
       {/* The full place name, when it says more than the picker's short one (Chouf → "Chouf — Barouk / Shouf …"). */}
       {mapName && run && mapName !== mapLabel(run.map) && <span className="hidden truncate text-[12.5px] text-faint 2xl:inline">{mapName}</span>}
+      {span && (
+        <span className="hidden items-center gap-2 lg:inline-flex">
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-line-soft px-2 py-0.5 text-[12px] text-muted">
+            <span className={`h-1.5 w-1.5 rounded-full ${live ? "animate-pulse bg-danger" : "bg-success"}`} />
+            {live ? "Live" : "Replay"}
+          </span>
+          <span className="rounded-md border border-line-soft px-2 py-0.5 font-mono text-[12px] text-muted">{span}</span>
+        </span>
+      )}
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <DisplayMenu options={options} setOptions={setOptions} />
         <button className="btn" onClick={onHelp} aria-label="Help">
@@ -342,19 +466,30 @@ function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName }:
   );
 }
 
-function Switch({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {
-  return (
-    <button role="switch" aria-checked={checked} onClick={onChange} className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-[13px] text-fg hover:bg-panel">
-      {label}
-      <span className={`relative h-[18px] w-8 rounded-full transition-colors ${checked ? "bg-accent" : "bg-line"}`}>
-        <span className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-surface shadow-sm transition-[left] ${checked ? "left-[16px]" : "left-[2px]"}`} />
-      </span>
-    </button>
-  );
+type Theme = "dark" | "light";
+/** The saved console theme (D132); storage can be blocked, so every access is guarded. */
+function savedTheme(): Theme {
+  const asked = params.get("theme");
+  if (asked === "light" || asked === "dark") return asked;
+  try {
+    return window.localStorage.getItem("viewer-theme") === "light" ? "light" : "dark";
+  } catch {
+    return "dark";
+  }
 }
+function applyTheme(t: Theme) {
+  document.documentElement.dataset.theme = t;
+  try {
+    window.localStorage.setItem("viewer-theme", t);
+  } catch {
+    /* private mode: the choice lasts for this page only */
+  }
+}
+applyTheme(savedTheme());
 
 function DisplayMenu({ options, setOptions }: { options: SceneOptions; setOptions: React.Dispatch<React.SetStateAction<SceneOptions>> }) {
   const [open, setOpen] = useState(false);
+  const [theme, setTheme] = useState<Theme>(savedTheme);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -362,20 +497,32 @@ function DisplayMenu({ options, setOptions }: { options: SceneOptions; setOption
     window.addEventListener("pointerdown", close);
     return () => window.removeEventListener("pointerdown", close);
   }, [open]);
-  const toggle = (key: "showVegetation" | "showLabels" | "showSectors" | "bloom") => setOptions((o) => ({ ...o, [key]: !o[key] }));
   return (
     <div ref={box} className="relative">
       <button className="btn" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <IconLayers size={15} />
-        <span className="hidden sm:inline">Display</span>
+        <span className="hidden sm:inline">View</span>
       </button>
       {open && (
         <div className="glass absolute right-0 top-10 w-64 p-2">
-          <div className="eyebrow px-2 pb-1 pt-0.5">Layers</div>
-          <Switch label="Trees & houses" checked={options.showVegetation} onChange={() => toggle("showVegetation")} />
-          <Switch label="Labels" checked={options.showLabels} onChange={() => toggle("showLabels")} />
-          <Switch label="Sector grid (8×8)" checked={options.showSectors} onChange={() => toggle("showSectors")} />
-          <Switch label="Fire glow (bloom, High only)" checked={options.bloom} onChange={() => toggle("bloom")} />
+          <div className="px-2 py-1">
+            <div className="text-[13px]">Theme</div>
+            <div className="mt-1.5 grid grid-cols-2 gap-1">
+              {(["dark", "light"] as const).map((t) => (
+                <button
+                  key={t}
+                  className={`rounded-md px-1 py-1 text-[11.5px] capitalize transition-colors ${theme === t ? "bg-fg text-bg" : "bg-panel text-muted hover:text-fg"}`}
+                  onClick={() => {
+                    applyTheme(t);
+                    setTheme(t);
+                  }}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="px-2 pb-1 pt-1 text-[11.5px] text-muted">Map layers are in the sidebar's Layers tab.</div>
           <div className="my-1.5 h-px bg-line-soft" />
           <div className="px-2 py-1">
             <div className="text-[13px]">Quality</div>

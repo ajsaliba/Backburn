@@ -3,23 +3,15 @@
 tiles_split: train              # which tiles to sample from (train | test); test = held out
 
 ignition:
-  n_fires: 1                    # fixed number of fires; with 1, a second one is added with second_fire_prob
-  # Phase 1b (team 2026-10-21): training matches the frozen validation set (19 of 60 two-fire = 0.32;
-  # the second fire starts 0 / 10 / 20 min after the first, as in scripts/make_scenario_set.py).
-  second_fire_prob: 0.32        # 🔴 = val-set rate
-  second_fire_delay_min: [0, 10, 20]
-  # Several fires on purpose (D121, 2026-11-03): n_fires > 1 here, `--fires K` on the scripts or
-  # reset(options={"n_fires": K}). Fire 1 starts at minute 0; every extra fire starts a delay drawn from this list
-  # (minutes after fire 1). [0] = all at once (the old n_fires > 1 behaviour, no extra draw).
-  extra_fire_delay_min: [0]     # 🔴 e.g. [0, 10, 20, 30] for staggered fires (arson, lightning, power lines)
+  # Exactly ONE fire per map (D121, user 2026-11-03): no second fire is sampled any more (was 32 % since D69).
+  # The frozen v1 val/test sets still hold 19 + 20 two-fire scenarios until Phase 6 regenerates them with one fire
+  # (scripts/make_scenario_set.py); the env replays them as they are.
   near_value_boost: 4.0         # weight multiplier for cells within 1 km of village/farm 🔴
   near_value_radius_m: 1000
   use_fire_history: true        # weight by NASA FIRMS density layer when the tile has it
-  min_separation_cells: 20      # between simultaneous fires
-  # Contract v2 escape rule (Phase 2): a second fire started on the window border would 'escape' at once
-  # (val set v1: val_akkar_01_04 starts 1 cell from the 128 border, escapes at minute 9). Extra fires keep
-  # this distance from the border, the same 600 m as between fires.
-  border_margin_cells: 20       # 🔴
+  # Used only by scripts/make_scenario_set.py for the two-fire entries of the frozen v1 sets (none from Phase 6 on):
+  min_separation_cells: 20      # between the two fires
+  border_margin_cells: 20       # 🔴 a second fire never starts within 600 m of the window border (instant escape)
 
 window:
   # Contract v2 (SIM-V2 Phase 2): the physics window W × W cells of 30 m, centred on the fire; a multiple of 8

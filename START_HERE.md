@@ -1,6 +1,6 @@
 # START HERE
 
-**Last updated:** 2026-10-30 · **Read this first** (people and AI assistants). It says where the project stands, what to read,
+**Last updated:** 2026-11-03 · **Read this first** (people and AI assistants). It says where the project stands, what to read,
 and where to continue. Keep it short and current: update it at the end of every work session.
 
 ## 1. The project in three lines
@@ -8,7 +8,7 @@ An RL **commander** learns to send helicopters, fire trucks (with their crews) a
 terrain. Python does all physics, unit behaviour, training and evaluation. The **web viewer** (TypeScript + three.js) only draws
 what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios Saliba · build done Nov 22, buffer to Nov 29.
 
-## 2. Where we are (2026-10-30)
+## 2. Where we are (2026-11-03)
 | Area | State |
 |---|---|
 | Fire physics (Rothermel, 16 directions, wind walk, smoulder cap, crown spotting) | ✅ validated, merged |
@@ -17,12 +17,14 @@ what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios S
 | Phase 4b real geography in the sim: OSM roads (all 65 tiles), real helibases, real dip sites, roadside water | ✅ on `feat/simv2-phase4` (D101) |
 | Data in git: all 65 tiles + 65 road caches (53 MB) | ✅ on `feat/simv2-phase4` (D107) |
 | Phase 4c unit types + 13 fixed slots + masks + fleet per episode | ✅ on `feat/simv2-phase4` (D102 accepted) |
-| Phase 4d movement (engines on roads only, crews on foot from the truck; fleet default → 3 · 4 · 0 · 3) | ✅ on `feat/simv2-phase4d` (local, D119 proposed) |
-| Phase 4e minimum (statuses WAITING / REFUELING / CAUGHT, orders persist, interception) | ✅ on `feat/simv2-phase4d` (local, D120 proposed) |
-| Phase 4f–4h (drones as scouts, decision log + episode v2 writer, short audit) | ⬜ later |
+| Phase 4d movement (engines on roads only, crews on foot from the truck; fleet default → 3 · 4 · 0 · 3) | ✅ merged (#45, D119 proposed) |
+| Phase 4e minimum (statuses WAITING / REFUELING / CAUGHT, orders persist, interception) | ✅ merged (#45, D120 proposed) |
+| **Several fires in one episode** (`--fires K`, `n_fires`, per-fire labels and `info["fires"]`) | ✅ on `feat/sim-multi-fire` (D121 proposed), PR into `main` |
+| **Phase 4g: episode format v2 written by Python** (per-minute `path`, crew walk, reasons, decision log, per-fire state, ending) | ✅ on `contract/v2-episode-format` (from `feat/sim-multi-fire`, D122 proposed), PR after the one above |
+| Phase 4f (drones follow the front), 4h (short audit) | ⬜ 4f after the freeze (handoff 2026-11-03 §5) |
 | Phase 5 rules (escape + penalty, seasonal weather, medium difficulty, loophole tests) | ⬜ direction decided |
-| Phase 6 freeze sim-v2 | ⬜ target Nov 1–2 (max Nov 6) |
-| Viewer v2 (read contract/episode v2, 192 window, draw only Python paths) + demo re-recorded on the real tiles | ✅ on `feat/viewer-v2-maps` (D108, D109 proposed); full `path`/`crew`/`decision`/`ending` need Phase 4g |
+| Phase 6 freeze sim-v2 | ⬜ target Nov 6–7 (handoff 2026-11-03) |
+| Viewer v2 (read contract/episode v2, 192 window, draw only Python paths) + demo re-recorded on the real tiles | ✅ D108/D109 on `main`; **draws only the recorded paths since D122** (truck router + crew guess deleted, fire labels for several fires), demo re-recorded in format v2 on `contract/v2-episode-format`. ⚠ every demo seed now starts at night (22:08 / 00:18, since 4d's fleet change), so helicopters stay grounded in the demo: re-pick daytime seeds |
 | Training: Q-learning on the abstract MDP + PPO on the full env; baselines 4–5 | ⬜ after the freeze (owners TBD) |
 
 ## 3. Key decisions to know (full list: `PROJECT.md` §16)
@@ -64,10 +66,13 @@ Attribution: © OpenStreetMap contributors (ODbL 1.0) · Copernicus DEM GLO-30 (
 EU and ESA) · ESA WorldCover 2021 (CC BY 4.0). Full text: README "License and data".
 
 ## 6. Where to continue
-- **Charbel (sim):** 4d + 4e minimum done on `feat/simv2-phase4d` (PR into `main`, D119/D120 for review); next 4f–4h, Phase 5, the freeze.
-- **Antonios (viewer):** viewer v2 is on `main` (PRs #32–#34, `feat/viewer-v2-maps`, `feat/viewer-road-motion`, `feat/viewer-site-look`;
-  D108, D109, D111, D112 proposed). Open: the viewer still routes trucks itself (D109/D111 vs D98). Re-record the demo set once
-  Phase 4g writes `path`/`crew`/`decision`/`ending`. After `git pull`, run `npm --prefix web ci` (new font packages since D112).
+- **Antonios:** open the PR of `feat/sim-multi-fire` (D121) into `main`, then the PR of `contract/v2-episode-format` (D122;
+  rebase on `main` after the first merge, or merge the first into it); get D121/D122 reviewed by Charbel (contract
+  addition). Daytime demo: done 2026-11-03 (D126, `DEMO_TILES` now fixes each start hour, 09–12 h, so helicopters fly in the
+  demo); check the viewer on the NVIDIA GPU (FPS, trucks on the ribbon, crews walking).
+- **Charbel (sim, handoff 2026-11-03 §2):** scenario fix (stations inside the early fire), Phase 5 rules (sturdier escape,
+  scaled escape penalty, seasonal weather, loophole tests), then the Phase 6 freeze (target Nov 6–7). With several fires
+  available, decide whether training keeps the default mix (P 0.32 of a second fire) or adds 3-fire episodes.
 - **Both, after the freeze:** pre-training lecture, owners for baselines 4–5 / abstract MDP / PPO, then training.
 
 ## 7. End of every session

@@ -12,36 +12,49 @@ Fiber + drei, uPlot for charts. Human explanation: `docs/how-viewer-works.md`.
 | `src/lib/frameSource.ts` | `FrameSource` seam for the Director (Replay now, LiveSource later, V9) |
 | `src/lib/terrain.ts` | world frame (1 unit = 1 m, X east, Z south, centred), `elevationAt()`/`groundY()` height **anywhere** (DEM in the window, procedural outside, levelled pads + reservoir basin) — the only height function |
 | `src/lib/landscape.ts` | land cover anywhere (real map in the window, procedural outside) |
-| `src/lib/tracks.ts` | precomputed unit tracks: routed trucks (mirror of `src/units/pathing.py`, preferring real roads, D93), Catmull-Rom aircraft paths, altitude rules, heading/bank/pitch |
-| `src/lib/episode.ts` | the viewer's one episode shape: `normaliseEpisode` reads today's files and format v2 (`path`, `crew`, `decision`, `ending`, `statuses`, `places`, `header.map`) |
+| `src/lib/tracks.ts` | precomputed unit tracks from the **recorded** per-minute `path` only (D98, D122): trucks on the drawn road (recorded road cells laid onto it), Catmull-Rom aircraft curves through the recorded points, the crew's recorded walk, Hermite timing, altitude rules, heading/bank/pitch. **Never route a unit here** |
+| `src/lib/episode.ts` | the viewer's one episode shape: `normaliseEpisode` reads format v2 (`path`, `crew`, `decision`, `ending`, `statuses`, `places`, `header.map`, `fires`) and older files |
 | `src/lib/labels.ts` | ids → words for the screen (policy, map/tile, moisture, unit modes, unit names, hectares); the data files keep their ids |
 | `src/components/EpisodePicker.tsx` | top-bar episode list: grouped by real terrain / direction checks and map, policies in words, burned area, keyboard (listbox) |
-| `src/lib/roads.ts` | OpenStreetMap roads of the map file (D93): per-cell road class + nearest road point (truck router), `onRoad()` / `nearestDirection()` (vegetation), `meshGroundY()` exact terrain-mesh height |
+| `src/lib/roads.ts` | OpenStreetMap roads of the map file (D93): per-cell road class + nearest road point (`nearest()`: recorded truck points onto the ribbon), `onRoad()` / `nearestDirection()` (vegetation), `meshGroundY()` exact terrain-mesh height |
 | `src/lib/noise.ts` | deterministic value noise / fBm for procedural detail |
 | `src/lib/camera.ts` | `CameraBus` mailbox: fly-to goal, followed unit, preset view |
 | `src/components/Director.tsx` | advances the playhead in `useFrame` (priority −1), throttled `onTick` to React |
 | `src/components/Terrain.tsx` | smooth DEM mesh, (8·n)² ground texture (n = window cells, 192), half-float fire-time texture → continuous front (flaming / smouldering / burned), n² WET/FIREBREAK overlay (onBeforeCompile), skirt, pick mesh |
-| `src/components/Vegetation.tsx` | instanced cedars/pines/oaks, shrubs, houses (facade texture, night windows); restyles only changed cells |
+| `src/components/Vegetation.tsx` | instanced cedars/pines/oaks, shrubs, houses (Lebanese facade texture, night windows, parapets, hip roofs, rooftop tanks, solar heaters, balconies, D127); restyles only changed cells |
 | `src/components/Fire.tsx` | flame billboards on FLAMING cells only (shader), smoke particle pool, fire point light |
-| `src/components/Units.tsx` | primitive helicopter / fire engine + crew / drone driven by `tracks.ts`, **true size** + constant-size icon beyond ~1 km, halo rings, overlap offset, click-to-follow |
+| `src/components/Units.tsx` | places the models along `tracks.ts`: **true size** + constant-size icon beyond ~1 km, halo rings, overlap offset, click-to-follow, wheel roll + steering, plumb bucket, contact shadows (D127) |
+| `src/components/UnitModels.tsx` | the primitive models (D127): lathe helicopter (glazing, droop blades, nav lights, Bambi bucket), 4×4 wildland engine (turning/steering wheels, night lights), firefighters, drone; geometries shared at module level |
+| `src/components/UnitFx.tsx` | followed unit's **recorded** route (Line2, solid past / dashed ahead), rotor downwash dust, engine dust on dirt (D127) |
+| `src/lib/vehicleLook.ts` | shared vehicle materials + PMREM sky reflection on vehicles only, rebuilt when the light changes (D127) |
 | `src/components/LabelDeclutter.tsx` | 10 Hz pass: labels never overlap each other or the HUD; stacked unit labels merged as "+N" |
-| `src/components/CameraRig.tsx` | MapControls + keyboard, fly-to (snap for deep links), follow, north-up, compass, ground clearance — no map clamp |
-| `src/components/Roads.tsx` | road / street / track / footpath ribbons at true width on the terrain mesh, one mesh per class |
+| `src/components/CameraRig.tsx` | MapControls + keyboard, fly-to (snap for deep links), follow (wheel zoom keeps it, a press on the map ends it), north-up, compass, ground clearance — no map clamp |
+| `src/components/Roads.tsx` | road / street / track / footpath ribbons at true width on the terrain mesh, one mesh per class, surface textures along the road (markings, ruts) + gravel shoulders (D127) |
 | `src/components/World.tsx` | endless terrain: chunks streamed around the camera (time budget per frame); near the point looked at DETAIL chunks drawn exactly like the window (D94), then forest clumps, then coarse |
 | `src/lib/waterPoints.ts` | where each water-point tank is drawn (roadside of its cell, D95), its footprint kept free of trees/houses |
 | `src/lib/patch.ts` | a square of cells anywhere (window or chunk) + the shared ground-texture recipe, so outside the window looks like inside |
-| `src/components/Logistics.tsx` | assumed dip site (smooth shore + water shader), helibase, staging/ICP, water points — true size |
+| `src/components/Logistics.tsx` | dip site (smooth shore + water shader + interactive patch), helibase, staging/ICP, water points — true size |
+| `src/lib/waterSim.ts` | dip-site wave simulation (D125): GPU heightfield in SI units, rotor downwash (momentum theory) + bucket displacement (Archimedes) |
 | `src/components/icons.tsx` | inline SVG icons (no icon library) |
-| `src/components/PostFx.tsx` | bloom (three's EffectComposer + UnrealBloomPass), toggle "glow" |
+| `src/components/PostFx.tsx` | bloom (three's EffectComposer + UnrealBloomPass, 4× MSAA target), toggle "glow" |
+| `src/components/FireLabels.tsx` | several fires (D121): one label per fire at its ignition cell (area burned / starts / out, from the frame's `fires`) |
+| `src/components/FireHistory.tsx` | hourly perimeter isochrones (marching squares on `igniteT`), spread path + arrows, ignition markers, DEM peak labels (D128) |
+| `src/components/SensorView.tsx` | followed aircraft's EO/IR camera, picture-in-picture (render target every 4th frame, scissor blit, D129) |
+| `src/components/RidePanels.tsx` | Orbit/Chase/Cockpit buttons, telemetry card, sensor HUD frame (D129) |
+| `src/lib/selection.ts` | followed unit's telemetry, PIP layout, SYMBOL_LAYER (map symbols the sensor does not see) (D129) |
+| `src/lib/mapMode.ts` | 2D topographic map: `TOPO` uniforms + `topoPatch` for every ground material (D130) |
+| `src/components/Analysis.tsx` | side-panel key events, rate of spread, elevation profile, water log (D131) |
+| `src/components/WindFlow.tsx` | wind streamlines from the recorded wind (D131) |
 | `src/components/Effects.tsx` | pooled meshes for spot fires and crews caught |
 | `src/components/WaterFx.tsx` | water released on the fire as GPU particles (D96): bucket drops (core + mist, aimed, splash) and hose streams (hose line + jet), closed-form drag flight in the vertex shader |
 | `src/lib/sky.ts` | the current sun / sky colours, written by Environment each frame, read by the water |
 | `src/components/Environment.tsx` | gradient sky dome, sun, haze, stars from the sim clock (night = grounded), sea plane |
 | `src/components/SectorGrid.tsx` | debug overlay: 8×8 sectors + each unit's ordered sector |
+| `src/components/Shell.tsx` | the workspace layout (D132): `Sidebar` (Command / Incident / Layers tabs) and `Dock` (transport + timeline + chart cards + events / water log) |
 | `src/components/Hud.tsx` | transport bar + timeline, incident card (clock, wind), side panel (KPIs, uPlot chart, resource roster), legend |
 
 Rules
-- Look = the project website's (D112): colours only via the tokens in `src/index.css` (`bg-surface`, `text-muted`, `border-line-soft`, `text-accent-ink`, `text-danger`…; values equal to `site/client/src/index.css`), never raw hex or `white/…` in HUD components, so dark mode keeps working. Buttons: `btn` (outlined), `btn-primary` (ink), `icon-btn`. The mark is `Logo` in `icons.tsx` (same SVG as the site's favicon). Check light **and** dark (Playwright `colorScheme`).
+- Look = the simulator console (D132; was the website's, D112): colours only via the tokens in `src/index.css` (`bg-surface`, `text-muted`, `border-line-soft`, `text-accent-ink`, `text-danger`…), dark by default (`:root`) and light under `[data-theme="light"]` (View → Theme, `?theme=light`); never raw hex or `white/…` in HUD components. One sans (Inter), tabular figures, `section-title` = small uppercase label. Buttons: `btn` (outlined), `btn-primary` (accent), `icon-btn`. The mark is `Logo` in `icons.tsx`. Layout: `components/Shell.tsx` (sidebar tabs Command / Incident / Layers, the dock under the view). Check dark **and** light (`?theme=light`). Exception: the sensor HUD over the camera picture uses `--sensor-ink` / `--sensor-rec`, the same in both themes (D129).
 - Per-frame data in refs + `useFrame`; React state only for the throttled frame index (≈10 Hz).
 - Never allocate in `useFrame` (reuse pools, matrices, colours); update textures/instances only when
   `replay.version` changes.

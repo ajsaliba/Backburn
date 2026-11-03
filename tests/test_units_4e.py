@@ -129,3 +129,30 @@ def test_engine_intercepts_ahead_of_the_front():
     assert (
         ctx.roads.speed[int(engine.y // CELL_SIZE_M), int(engine.x // CELL_SIZE_M)] > 0
     )  # still on the road
+
+
+# ---------------------------------------------------------------- Phase 4g: recorded paths (episode format v2)
+def test_recorded_paths_are_continuous_and_end_at_each_unit():
+    """Every unit's `path` starts where the unit was a minute earlier and ends at its recorded position, so the
+    viewer can draw it without routing (D98); the decision log sits on decision minutes with one entry per unit."""
+    import numpy as np
+
+    from src.baselines.simple import POLICIES
+    from src.env.wildfire_env import WildfireEnv
+
+    env = WildfireEnv(map_source="synthetic", record=True, policy_name="random")
+    obs, _ = env.reset(seed=3)
+    rng = np.random.default_rng(3)
+    for _ in range(12):
+        obs, _, term, trunc, info = env.step(POLICIES["random"](obs, env.action_masks(), env.fleet, rng))
+        if term or trunc:
+            break
+    frames = env.recorder.frames
+    for before, after in zip(frames, frames[1:], strict=False):
+        for a, b in zip(before["units"], after["units"], strict=True):
+            assert b["path"][0] == [a["x"], a["y"]], (after["t"], b["id"])
+            assert b["path"][-1] == [b["x"], b["y"]], (after["t"], b["id"])
+    decided = [f for f in frames if "decision" in f]
+    assert decided and all(f["t"] % 5 == 0 for f in decided)
+    assert all(len(f["decision"]["units"]) == len(f["units"]) for f in decided)
+    assert info["decision"]["units"][0]["reason"]

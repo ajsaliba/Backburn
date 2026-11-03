@@ -10,6 +10,12 @@ how much of a window an engine can reach (the per-tile table in docs/audit/simv2
 - Cost in minutes: half the step at each cell's class speed (`configs/units.yaml` roads.speed_kmh, 🔴).
   No slope factor: roads are engineered grades and the class speeds are already low.
 - Burning cells can be passed as `blocked` (edges into them cut), the re-route rule of 4d.
+- The real road line (D123, 2026-11-03): the graph decides WHICH cells a truck drives through; `set_geometry` lays each
+  road cell onto the OpenStreetMap polyline that crosses it. Its **anchor** is the point of that line nearest the
+  cell centre, inside the cell (on the cell's own road class when several roads cross it). `between(a, b)` is the line
+  from one anchor to the next: the polyline's own vertices when both anchors lie on the same road piece, a straight
+  step at a junction. So a truck drives on the road the viewer draws, bend by bend, instead of from cell centre to
+  cell centre (a staircase across the grid). Cells without a line (gaps joined by `bridge_gap_cells`) keep their centre.
 """
 
 from __future__ import annotations
@@ -35,6 +41,7 @@ class RoadGraph:
 
     def __init__(self, road_class: np.ndarray, speed_kmh: dict, bridge_gap_cells: int = 0):
         self.rows, self.cols = road_class.shape
+        self.road_class = road_class
         self.speed = np.zeros(road_class.shape, dtype=np.float64)  # m/min, 0 = not drivable
         for code, key in CLASS_KEYS.items():
             self.speed[road_class == code] = float(speed_kmh[key]) * 1000.0 / 60.0
@@ -50,6 +57,14 @@ class RoadGraph:
         border = np.zeros(self.speed.shape, dtype=bool)
         border[0, :] = border[-1, :] = border[:, 0] = border[:, -1] = True
         self._edge_rc = np.argwhere(border & (self.speed > 0))  # where a road enters the window
+        # Anchors (D123): the cell centres until set_geometry puts them on the real line.
+        rows, cols = np.mgrid[0 : self.rows, 0 : self.cols]
+        self.anchor_xy = np.stack([(cols + 0.5) * CELL_SIZE_M, (rows + 0.5) * CELL_SIZE_M], axis=-1)
+        self.anchor_piece = np.full(road_class.shape, -1, dtype=np.int64)  # road piece of the anchor (−1: none)
+        self.anchor_s = np.zeros(road_class.shape)  # metres along that piece
+        self.lines: list[np.ndarray] = []  # drivable road pieces of the window, (n, 2) points each
+        self.line_cum: list[np.ndarray] = []  # arc length at each point of a piece
+        self._vertex_at: dict[tuple[int, int], list[tuple[int, int]]] = {}  # point (0.1 m) → (piece, index): junctions
 
     def _build(self) -> None:
         rows, cols = np.mgrid[0 : self.rows, 0 : self.cols]
@@ -103,6 +118,135 @@ class RoadGraph:
         self.e_src, self.e_dst, self.e_cost = np.concatenate(src), np.concatenate(dst), np.concatenate(cost)
         n = self.rows * self.cols
         self.graph = csr_matrix((self.e_cost, (self.e_src, self.e_dst)), shape=(n, n))
+
+    # ------------------------------------------------------------ the real road line (D123)
+    def set_geometry(self, pieces: list[dict], margin_m: float = 0.01) -> None:
+        """Put every road cell's anchor on the real road line (module docstring).
+
+        `pieces`: the window's road polylines in window metres (`src/mapprep/roads.window_roads`, the same lines the
+        viewer draws). Each segment is sampled every quarter cell (like the rasterisation) to find the cells it
+        crosses; for every (segment, cell) pair the segment is clipped to the cell (shrunk by `margin_m`, so the anchor
+        is strictly inside it) and the clipped point nearest the cell centre is a candidate. A cell takes the candidate
+        on its own road class (the best class crossing it) nearest to its centre. All in NumPy (it runs every reset)."""
+        a_list, b_list, cls, piece, start = [], [], [], [], []
+        for road in pieces:
+            if road["c"] not in CLASS_KEYS:
+                continue  # footpaths: walk-only
+            pts = np.asarray(road["p"], dtype=float).reshape(-1, 2)
+            if len(pts) < 2:
+                continue
+            cum = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(pts, axis=0).T))])
+            k = len(self.lines)
+            self.lines.append(pts)
+            self.line_cum.append(cum)
+            for i, (x, y) in enumerate(pts):  # OSM ways meet at a shared vertex: that is the junction
+                self._vertex_at.setdefault((round(x * 10), round(y * 10)), []).append((k, i))
+            a_list.append(pts[:-1])
+            b_list.append(pts[1:])
+            cls.append(np.full(len(pts) - 1, road["c"]))
+            piece.append(np.full(len(pts) - 1, k))
+            start.append(cum[:-1])
+        if not a_list:
+            return
+        a, b = np.concatenate(a_list), np.concatenate(b_list)
+        cls, piece, start = np.concatenate(cls), np.concatenate(piece), np.concatenate(start)
+        length = np.hypot(*(b - a).T)
+        # 1) the cells each segment crosses: (segment, cell) pairs
+        n = (length // (CELL_SIZE_M / 4)).astype(np.int64) + 2
+        seg = np.repeat(np.arange(len(a)), n)
+        first = np.repeat(np.cumsum(n) - n, n)
+        t = ((np.arange(seg.size) - first) / (n[seg] - 1))[:, None]
+        xy = a[seg] + t * (b[seg] - a[seg])
+        r, c = (xy[:, 1] // CELL_SIZE_M).astype(np.int64), (xy[:, 0] // CELL_SIZE_M).astype(np.int64)
+        inside = (r >= 0) & (r < self.rows) & (c >= 0) & (c < self.cols)
+        seg, r, c = seg[inside], r[inside], c[inside]
+        keep = self.speed[r, c] > 0
+        pair = np.unique(np.stack([seg[keep], r[keep], c[keep]], axis=1), axis=0)
+        seg, r, c = pair[:, 0], pair[:, 1], pair[:, 2]
+        # 2) clip each segment to its cell (Liang-Barsky in the cell's own frame [m, 30 - m]²)
+        p = a[seg] - np.stack([c * CELL_SIZE_M, r * CELL_SIZE_M], axis=1)
+        d = b[seg] - a[seg]
+        t0, t1 = np.zeros(len(seg)), np.ones(len(seg))
+        ok = np.ones(len(seg), dtype=bool)
+        lo, hi = margin_m, CELL_SIZE_M - margin_m
+        for axis in (0, 1):
+            for den, num in ((-d[:, axis], p[:, axis] - lo), (d[:, axis], hi - p[:, axis])):
+                flat = den == 0
+                ok &= ~(flat & (num < 0))
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    ratio = np.where(flat, 0.0, num / np.where(flat, 1.0, den))
+                t0 = np.where(den < 0, np.maximum(t0, ratio), t0)
+                t1 = np.where(den > 0, np.minimum(t1, ratio), t1)
+        ok &= t0 <= t1
+        seg, r, c, p, d, t0, t1 = seg[ok], r[ok], c[ok], p[ok], d[ok], t0[ok], t1[ok]
+        # 3) the clipped point nearest the cell centre, and how far along its piece it lies
+        ca, cb = p + t0[:, None] * d, p + t1[:, None] * d
+        span = cb - ca
+        centre = np.full(2, CELL_SIZE_M / 2)
+        den = (span**2).sum(axis=1)
+        u = np.clip(((centre - ca) * span).sum(axis=1) / np.where(den > 0, den, 1.0), 0.0, 1.0)
+        q = ca + u[:, None] * span
+        dist = np.hypot(*(q - centre).T)
+        t_seg = t0 + u * (t1 - t0)
+        # the cell's own class first (the raster keeps the best class crossing a cell), then the nearest
+        score = np.where(cls[seg] == self.road_class[r, c], 0.0, 1e4) + dist
+        order = np.lexsort((score, r * self.cols + c))
+        cell_id = (r * self.cols + c)[order]
+        best = order[np.r_[True, cell_id[1:] != cell_id[:-1]]]
+        br, bc = r[best], c[best]
+        self.anchor_xy[br, bc] = q[best] + np.stack([bc * CELL_SIZE_M, br * CELL_SIZE_M], axis=1)
+        self.anchor_piece[br, bc] = piece[seg[best]]
+        self.anchor_s[br, bc] = start[seg[best]] + t_seg[best] * length[seg[best]]
+
+    def anchor(self, cell: tuple[int, int]) -> tuple[float, float]:
+        """Where a truck stands in road cell `cell`: on the real road line (D123), else the cell centre."""
+        x, y = self.anchor_xy[cell]
+        return float(x), float(y)
+
+    def between(self, a: tuple[int, int], b: tuple[int, int]) -> list[tuple[float, float]]:
+        """The road line from cell a's anchor to cell b's (b next on a route): the points to drive through, ending at
+        b's anchor. Same road piece: its own vertices in between (the bends of the road). Two pieces meeting at a
+        junction (a vertex they share, within 3 cells of both anchors): along the first piece to the junction, then
+        along the second. Anything else (a cell without a line, two roads that do not meet nearby): one straight step.
+        A piece that comes back on itself (anchors more than 3 cells apart along it, e.g. two legs of a hairpin in
+        neighbouring cells) is a straight step too: the graph never planned the loop."""
+        end = self.anchor(b)
+        ka, kb = int(self.anchor_piece[a]), int(self.anchor_piece[b])
+        if ka < 0 or kb < 0:
+            return [end]
+        sa, sb = float(self.anchor_s[a]), float(self.anchor_s[b])
+        reach = 3 * CELL_SIZE_M
+        if ka == kb:
+            return self._along(ka, sa, sb) + [end] if abs(sb - sa) <= reach else [end]
+        best = None  # (length, junction position on piece a, on piece b)
+        near = np.flatnonzero(np.abs(self.line_cum[ka] - sa) <= reach)
+        for i in near:
+            x, y = self.lines[ka][i]
+            for k2, j in self._vertex_at.get((round(x * 10), round(y * 10)), []):
+                if k2 == kb and abs(self.line_cum[kb][j] - sb) <= reach:
+                    total = abs(self.line_cum[ka][i] - sa) + abs(self.line_cum[kb][j] - sb)
+                    if best is None or total < best[0]:
+                        best = (total, float(self.line_cum[ka][i]), float(self.line_cum[kb][j]))
+        if best is None:
+            return [end]
+        _, ja, jb = best
+        junction = self.lines[ka][int(np.argmin(np.abs(self.line_cum[ka] - ja)))]
+        return self._along(ka, sa, ja) + [(float(junction[0]), float(junction[1]))] + self._along(kb, jb, sb) + [end]
+
+    def _along(self, k: int, s0: float, s1: float) -> list[tuple[float, float]]:
+        """The vertices of piece k strictly between arc lengths s0 and s1, in driving order."""
+        cum, pts = self.line_cum[k], self.lines[k]
+        inner = np.flatnonzero((cum > min(s0, s1) + 1e-6) & (cum < max(s0, s1) - 1e-6))
+        if s1 < s0:
+            inner = inner[::-1]
+        return [(float(pts[i, 0]), float(pts[i, 1])) for i in inner]
+
+    def step_speed(self, a: tuple[int, int], b: tuple[int, int]) -> float:
+        """Speed (m/min) for the step a → b: half the way at each cell's class speed, the same rule as the graph's
+        cost (harmonic mean), applied to the real length of the road line."""
+        speed_b = self.speed[b]
+        speed_a = self.speed[a] if self.speed[a] > 0 else speed_b
+        return 2.0 / (1.0 / speed_a + 1.0 / speed_b)
 
     @property
     def n_road_cells(self) -> int:

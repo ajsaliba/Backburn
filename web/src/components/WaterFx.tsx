@@ -308,8 +308,8 @@ export default function WaterFx({ replay, playhead, info, tracks }: Props) {
       pts.visible = hose.visible = !!e;
       if (!e) return;
       sampleTrack(tracks[ui], pos, sample);
-      // The jet comes from the crew: on foot away from the truck (D111), otherwise beside it.
-      const from = sampleCrew(tracks[ui], pos, sample, crewAt).out ? crewAt : sample;
+      // The jet comes from the crew: on foot where the simulator recorded it (D122), otherwise beside the truck.
+      const from = sampleCrew(tracks[ui], pos, crewAt).out ? crewAt : sample;
       const dist = Math.hypot(e.x - from.x, e.y - from.y) || 1;
       const ux = (e.x - from.x) / dist;
       const uy = (e.y - from.y) / dist;

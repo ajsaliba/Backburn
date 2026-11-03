@@ -34,9 +34,11 @@ from src.contract import CELL_SIZE_M  # noqa: E402
 from src.env.scenario import MAPS_DIR, _sample_wind, _station_cell, refresh_fuel  # noqa: E402
 from src.mapprep.tilemap import TileMap  # noqa: E402
 
+# Exactly one fire per map from Phase 6 on (D121, 2026-11-03): n_two_fire is 0. The frozen v1 sets (tag test-set-v1)
+# were written with 10 + 10 (test) and 13 + 3 + 3 (val) two-fire scenarios and stay as they are until the freeze.
 PLANS = {  # set → list of (tile, n_scenarios, n_two_fire, n_wind_shift)
-    "test": [("damour_test", 30, 10, 5), ("horsh_ehden_test", 30, 10, 5)],
-    "val": [("bentael_01", 40, 13, 7), ("chouf_01", 10, 3, 2), ("akkar_01", 10, 3, 2)],
+    "test": [("damour_test", 30, 0, 5), ("horsh_ehden_test", 30, 0, 5)],
+    "val": [("bentael_01", 40, 0, 7), ("chouf_01", 10, 0, 2), ("akkar_01", 10, 0, 2)],
 }
 HOURS = {"day": (7.0, 16.0), "dusk": (16.0, 19.5), "night": (19.5, 30.0)}  # night wraps past midnight
 

@@ -44,6 +44,7 @@ export interface MapFile {
     value: number[];
     water_point: number[];
     dip_site: number[];
+    flaming_min?: number[]; // the simulator's flaming minutes per cell (D123); absent in older map files
   };
   /** Optional, viewer only (D93): OpenStreetMap roads cut to the window, episode metres (lib/roads.ts). */
   roads?: RoadPiece[];

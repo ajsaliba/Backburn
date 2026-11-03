@@ -4,8 +4,8 @@
 //   window. On real tiles these are real places (D101: the nearest sea point, Lake Qaraoun, Chabrouh, ...), labelled
 //   with their name from the map's `places`; the round lake is a stand-in for the shore (the world outside the window
 //   is procedural). Synthetic maps ASSUME one (scenario dip_distance_km), labelled "Dip site (assumed)". It sits in a
-//   basin carved by lib/terrain.ts, with a smooth shore and a small water shader (WATER_FRAG); rings ripple on the
-//   water while a helicopter is filling there.
+//   basin carved by lib/terrain.ts, with a smooth shore and a small water shader (WATER_FRAG). Around the dip point
+//   the surface is a real wave simulation (lib/waterSim.ts, D125): rotor downwash and the bucket move the water.
 // - Helibase: concrete apron, two helipads, hangar, fuel tanks and a windsock. Helicopters take off
 //   from here, refuel here, and stay on the pads at night. On real tiles it is the nearest air base (named).
 // - Staging area / incident command post (ICP): where engines and drones wait and drones swap batteries.
@@ -17,14 +17,16 @@
 // labels say what each place is.
 
 import { Html } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { MapFile } from "../lib/data";
 import { WATER_POINT_RADIUS_M, waterSites, type WaterSite } from "../lib/waterPoints";
 import { fbm } from "../lib/noise";
 import type { Replay } from "../lib/replay";
 import { SKY } from "../lib/sky";
+import { makeSample, sampleTrack, type Track } from "../lib/tracks";
+import { bucketDepth, MAX_HELIS, ROTOR, rotorWash, WaterSim, WAVES, type Wash } from "../lib/waterSim";
 import { type Flat, groundY, LAKE_FREEBOARD_M, lakeSurfaceY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import type { Playhead } from "./Director";
 
@@ -39,6 +41,7 @@ interface Props {
   replay: Replay;
   playhead: React.MutableRefObject<Playhead>;
   showLabels: boolean;
+  tracks: Track[]; // the units' smooth tracks (Scene builds them once): helicopters force the water at the dip site
 }
 
 function PlaceLabel({ text, sub, y }: { text: string; sub?: string; y: number }) {
@@ -185,6 +188,10 @@ function Staging({ info, x, y, showLabels }: { info: TerrainInfo; x: number; y: 
 //   into the bank (transparent), deep water turns dark teal. Depth comes from the basin lib/terrain.ts carves:
 //   depth = LAKE_DEPTH (1 − ρ²) − freeboard, ρ = distance / radius.
 // - A thin broken foam line where the water is shallower than 0.3 m.
+// - Interactive water near the dip site (D125, lib/waterSim.ts): the slope of the GPU heightfield (bucket rings,
+//   downwash dimple and chop) is added to the wave slope. Under a helicopter the rotor's wall jet is a local wind:
+//   where it is stronger than the real wind, the waves run outward from the rotor at that speed, whitecap spray
+//   appears above 11 m/s (Beaufort 6, where whitecaps start) and water breaks where the heightfield slope passes 0.3.
 const WATER_VERT = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vWorld;
@@ -210,6 +217,11 @@ const WATER_FRAG = /* glsl */ `
   uniform float uWind;     // m/s
   uniform float uMaxDepth; // m, basin depth at the centre
   uniform float uFreeboard;
+  uniform vec2 uLakeCenter;  // world XZ of the lake (and of the wave patch)
+  uniform sampler2D uWaves;  // R = heightfield height (m)
+  uniform float uWaveSize;   // patch side, m
+  uniform float uWaveCell;   // patch cell, m
+  uniform vec4 uWash[${MAX_HELIS}]; // rotor discs: x, z (m from the lake centre), radius m, wall-jet speed m/s
   varying vec2 vUv;
   varying vec3 vWorld;
   #include <fog_pars_fragment>
@@ -224,14 +236,30 @@ const WATER_FRAG = /* glsl */ `
   }
   void main() {
     vec2 p = vWorld.xz;
+    vec2 local = p - uLakeCenter;
     float dist = length(cameraPosition - vWorld);
+    // Local wind: the real wind, or a rotor's wall jet where that is stronger (speed ~ 1/r beyond the disc,
+    // blowing outward from it).
+    float wind = uWind;
+    vec2 windDir = uWindDir;
+    for (int i = 0; i < ${MAX_HELIS}; i++) {
+      vec4 w = uWash[i];
+      if (w.w <= 0.0) continue;
+      vec2 off = local - w.xy;
+      float r = max(length(off), 0.5);
+      float jet = w.w * min(1.0, w.z / r);
+      float take = clamp((jet - wind) / 3.0, 0.0, 1.0);
+      windDir = normalize(mix(windDir, off / r, take) + 1e-4);
+      wind = max(wind, jet);
+    }
+    float spray = smoothstep(11.0, 14.0, wind);
     // Waves fade with distance (they would only alias), and grow with the wind (calm ≈ glassy).
-    float sea = clamp(uWind / 8.0, 0.12, 1.2) * (1.0 - smoothstep(600.0, 3000.0, dist));
+    float sea = clamp(wind / 8.0, 0.12, 1.2) * (1.0 - smoothstep(600.0, 3000.0, dist));
     vec2 slope = vec2(0.0);
     for (int i = 0; i < 6; i++) {
       float fi = float(i);
       float ang = (fi - 2.5) * 0.28 + 0.15 * sin(fi * 7.3);
-      vec2 d = vec2(uWindDir.x * cos(ang) - uWindDir.y * sin(ang), uWindDir.x * sin(ang) + uWindDir.y * cos(ang));
+      vec2 d = vec2(windDir.x * cos(ang) - windDir.y * sin(ang), windDir.x * sin(ang) + windDir.y * cos(ang));
       float lambda = 9.0 / pow(1.55, fi);          // 9 m … 1 m
       float k = 6.2831853 / lambda;
       float omega = sqrt(9.81 * k);                // deep-water dispersion
@@ -239,10 +267,20 @@ const WATER_FRAG = /* glsl */ `
       slope += d * steep * cos(k * dot(d, p) - omega * uTime + fi * 1.7);
     }
     // Fine capillary ripples (noise gradient), drifting downwind.
-    vec2 q = p * 1.3 - uWindDir * uTime * 0.6;
+    vec2 q = p * 1.3 - windDir * uTime * 0.6;
     float e = 0.1;
     float n0 = noise(q);
     slope += 0.05 * sea * vec2(noise(q + vec2(e, 0.0)) - n0, noise(q + vec2(0.0, e)) - n0) / e;
+    // The heightfield's own slope (central differences, one cell either side).
+    float steep = 0.0;
+    vec2 wuv = local / uWaveSize + 0.5;
+    if (wuv.x > 0.0 && wuv.x < 1.0 && wuv.y > 0.0 && wuv.y < 1.0) {
+      float t = uWaveCell / uWaveSize;
+      vec2 g = vec2(texture2D(uWaves, wuv + vec2(t, 0.0)).r - texture2D(uWaves, wuv - vec2(t, 0.0)).r,
+                    texture2D(uWaves, wuv + vec2(0.0, t)).r - texture2D(uWaves, wuv - vec2(0.0, t)).r) / (2.0 * uWaveCell);
+      slope += g;
+      steep = length(g);
+    }
     vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
 
     vec3 v = normalize(cameraPosition - vWorld);
@@ -268,8 +306,12 @@ const WATER_FRAG = /* glsl */ `
     // Shore: a broken thin foam line where it is very shallow.
     // Two noise scales (patches of a few metres, broken up finely) so the foam never forms an even dashed ring.
     float patches = 0.6 * noise(p * 0.12 + uTime * 0.04) + 0.4 * noise(p * 0.9 - uTime * 0.15);
-    float foam = (1.0 - smoothstep(0.05, 0.3, depth)) * smoothstep(0.55, 0.85, patches);
-    col = mix(col, vec3(0.78, 0.8, 0.78) * ambient * (0.3 + 0.7 * uDay), foam * 0.35);
+    float foam = (1.0 - smoothstep(0.05, 0.3, depth)) * smoothstep(0.55, 0.85, patches) * 0.35;
+    // Spray under the rotor (streaks running outward) and white water where the heightfield breaks.
+    float streaks = noise(p * 0.7 - windDir * uTime * 3.0);
+    foam = max(foam, spray * smoothstep(0.35, 0.75, streaks) * 0.8);
+    foam = max(foam, smoothstep(0.3, 0.5, steep) * 0.7);
+    col = mix(col, vec3(0.78, 0.8, 0.78) * ambient * (0.3 + 0.7 * uDay), foam);
     // Shallow water is clear: it fades into the bank instead of ending at a hard edge.
     float alpha = clamp(1.0 - exp(-1.4 * depth) + fresnel * 0.5 + foam * 0.5, 0.0, 0.97);
     gl_FragColor = vec4(col, alpha);
@@ -279,9 +321,16 @@ const WATER_FRAG = /* glsl */ `
   }
 `;
 
-function Reservoir({ info, lake, place, replay, playhead, showLabels }: { info: TerrainInfo; lake: Flat; place?: DipPlace; replay: Replay; playhead: React.MutableRefObject<Playhead>; showLabels: boolean }) {
-  const ripples = useRef<(THREE.Mesh | null)[]>([]);
+function Reservoir({ info, lake, place, replay, playhead, showLabels, tracks }: { info: TerrainInfo; lake: Flat; place?: DipPlace; replay: Replay; playhead: React.MutableRefObject<Playhead>; showLabels: boolean; tracks: Track[] }) {
+  const { gl } = useThree();
   const surface = lakeSurfaceY(info, lake);
+  const cx = toWorldX(info, lake.x);
+  const cz = toWorldZ(info, lake.y);
+  // The interactive patch (lib/waterSim.ts) and the helicopter tracks that force it.
+  const sim = useMemo(() => new WaterSim(gl), [gl]);
+  useEffect(() => () => sim.dispose(), [sim]);
+  const helis = useMemo(() => tracks.filter((t) => t.type === "heli").slice(0, MAX_HELIS), [tracks]);
+  const scratch = useMemo(() => ({ sample: makeSample(), wash: { active: false, radiusM: 0, headM: 0, windMs: 0 } as Wash }), []);
   // Water outline: a circle whose radius wobbles gently (low-frequency noise, 2 octaves, 256 segments) so the shore
   // is irregular but smooth — no jagged teeth. Rings of vertices inside follow the same wobble.
   const geometry = useMemo(() => {
@@ -313,15 +362,22 @@ function Reservoir({ info, lake, place, replay, playhead, showLabels }: { info: 
             uWind: { value: 3 },
             uMaxDepth: { value: lake.depth },
             uFreeboard: { value: LAKE_FREEBOARD_M },
+            uLakeCenter: { value: new THREE.Vector2(cx, cz) },
+            uWaves: { value: null },
+            uWaveSize: { value: WAVES.sizeM },
+            uWaveCell: { value: WAVES.sizeM / WAVES.cells },
+            uWash: { value: Array.from({ length: MAX_HELIS }, () => new THREE.Vector4()) },
           },
         ]),
         transparent: true,
         fog: true,
       }),
-    [lake],
+    [lake, cx, cz],
   );
-  useFrame(({ clock }) => {
-    const frame = replay.frames[Math.floor(playhead.current.position)];
+  useEffect(() => () => water.dispose(), [water]);
+  useFrame(({ clock }, delta) => {
+    const position = playhead.current.position;
+    const frame = replay.frames[Math.floor(position)];
     const u = water.uniforms;
     u.uTime.value = clock.elapsedTime;
     u.uSunDir.value.copy(SKY.sunDir);
@@ -334,27 +390,35 @@ function Reservoir({ info, lake, place, replay, playhead, showLabels }: { info: 
     const toward = THREE.MathUtils.degToRad(frame.wind.dir + 180);
     u.uWindDir.value.set(Math.sin(toward), -Math.cos(toward));
     u.uWind.value = frame.wind.speed;
-    // Is a helicopter filling its bucket here right now?
-    const filling = frame.units.find((u) => u.type === "heli" && u.status === "refilling" && Math.hypot(u.x - lake.x, u.y - lake.y) < 200);
-    ripples.current.forEach((m, i) => {
-      if (!m) return;
-      m.visible = !!filling;
-      if (!filling) return;
-      const k = (clock.elapsedTime * 0.6 + i / 3) % 1;
-      m.position.set(toWorldX(info, filling.x) - toWorldX(info, lake.x), 0.3, toWorldZ(info, filling.y) - toWorldZ(info, lake.y));
-      m.scale.setScalar(4 + 26 * k);
-      (m.material as THREE.MeshBasicMaterial).opacity = 0.5 * (1 - k);
-    });
+    // Every helicopter near the patch forces the water: its rotor downwash and, when low enough, its bucket.
+    const { sample, wash } = scratch;
+    const reach = WAVES.sizeM / 2 + ROTOR.diameterM;
+    for (let i = 0; i < MAX_HELIS; i++) {
+      const t = helis[i];
+      wash.active = false;
+      let x = 0;
+      let z = 0;
+      let bucket: number | null = null;
+      if (t) {
+        sampleTrack(t, position, sample);
+        x = toWorldX(info, sample.x) - cx;
+        z = toWorldZ(info, sample.y) - cz;
+        const landed = sample.agl < 2; // same rule as Units.tsx (the bucket is stowed)
+        if (Math.abs(x) < reach && Math.abs(z) < reach && !landed) {
+          const above = sample.alt - surface; // helicopter origin above the water, m
+          rotorWash(above + ROTOR.hubAboveOriginM, wash);
+          bucket = bucketDepth(above);
+        }
+      }
+      sim.setHeli(i, x, z, wash, bucket);
+      u.uWash.value[i].set(x, z, wash.radiusM, wash.active ? wash.windMs : 0);
+    }
+    sim.update(Math.min(delta, 0.1), clock.elapsedTime);
+    u.uWaves.value = sim.texture;
   });
   return (
-    <group position={[toWorldX(info, lake.x), surface, toWorldZ(info, lake.y)]}>
+    <group position={[cx, surface, cz]}>
       <mesh geometry={geometry} material={water} rotation={[-Math.PI / 2, 0, 0]} />
-      {[0, 1, 2].map((i) => (
-        <mesh key={i} ref={(m) => (ripples.current[i] = m)} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
-          <ringGeometry args={[0.9, 1, 40]} />
-          <meshBasicMaterial color="#d8ecff" transparent depthWrite={false} />
-        </mesh>
-      ))}
       {/* Real tiles name the place (sea, reservoir); without a name the env ASSUMED it (scenario dip_distance_km). */}
       {showLabels &&
         (place ? (
@@ -404,14 +468,14 @@ function WaterPoints({ info, sites }: { info: TerrainInfo; sites: WaterSite[] })
   );
 }
 
-export default function Logistics({ map, info, replay, playhead, showLabels }: Props) {
+export default function Logistics({ map, info, replay, playhead, showLabels, tracks }: Props) {
   const { heli_base, staging, places } = map.meta;
   // The named place at a lake's position (the map's dip_sites are rounded to 0.1 m, places are not).
   const placeAt = (lake: Flat) => places?.dip_sites?.find((p) => Math.hypot(p.x - lake.x, p.y - lake.y) < 1);
   return (
     <group>
       {info.lakes.map((lake, i) => (
-        <Reservoir key={i} info={info} lake={lake} place={placeAt(lake)} replay={replay} playhead={playhead} showLabels={showLabels} />
+        <Reservoir key={i} info={info} lake={lake} place={placeAt(lake)} replay={replay} playhead={playhead} showLabels={showLabels} tracks={tracks} />
       ))}
       {heli_base && <Helibase info={info} x={heli_base[0]} y={heli_base[1]} name={places?.helibase?.name} showLabels={showLabels} />}
       {staging && <Staging info={info} x={staging[0]} y={staging[1]} showLabels={showLabels} />}

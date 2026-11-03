@@ -66,7 +66,7 @@ export interface EpisodeFrame {
   metrics: { burned_ha: number; value_lost: number; [extra: string]: number };
 }
 
-export type EndingReason = "fire_out" | "escaped" | "time_limit";
+export type EndingReason = "fire_out" | "escaped" | "time_limit" | "stopped"; // stopped: a check run cut short
 
 export interface EpisodeEnding {
   t: number;

@@ -8,6 +8,7 @@ configs/*.yaml ─► load_config ─► WildfireEnv(split, map_source, record)
                                     │
 reset(seed, options) ───────────────┤ options["spec"]  → scenario_from_spec  (frozen test/val entry, nothing sampled)
                                     │ else             → sample_scenario     (training: tile, ignition, weather, bases)
+                                    │ options["start_hour"] → same scenario, clock fixed (D126; not with "spec")
                                     ▼
                          _setup_world: FireGrid + ROS field · staging · helibase · station · dip sites · water points
                                        · 6 unit scripts waiting at their bases · threat map · static obs channels
@@ -216,22 +217,39 @@ Contract: `burned_ha` (BURNING + BURNED cells × 0.09 ha) · `value_lost` (cumul
 `flight_min` (heli airborne, cumulative) · `crew_min` · `fire_out` · `units` (per slot: frame dict + `fuel` +
 `available`). Extra: `crews_caught` · `burning_at_cutoff_ha` · `value_at_risk_at_cutoff` (0 until truncation) ·
 `crown_cells` (cells currently in the crown-fire proxy) · `sim_version` · `t_min` · `reward_terms` (`{}` after reset) ·
-`fires` (D121: one entry per fire, see §2 "Several fires").
+`fires` (D121: one entry per fire, see §2 "Several fires") · `decision` (D122: the last decision log, None after reset).
 The extras were added for the realism audit and eval tables (ff79153); they do not change the contract.
 
-## 8. Recorder — `recorder.py` → viewer (`PROJECT.md` §10.2)
+## 8. Recorder — `recorder.py` → viewer (episode format v2, `PROJECT.md` §10.2, D122)
 `WildfireEnv(record=True)` keeps an `EpisodeRecorder`; `env.save_recording(dir, run_id)` writes two files:
-- `runs/<run_id>.json.gz`: `{"contract_version": 1, "header", "frames"}`. Header = `map_id, policy, seed,
-  start_hour, config` where `config` holds `sim_version, config_hash, scenario` (the full `Scenario`),
-  `fleet, drones_enabled, crew_routing, bases {helibase, station, staging}`.
-  **One frame per physics minute** (frame 0 at reset): `t`, `fire` = only cells that changed, as
-  `[row·W + col, "STATE"]` (frame 0 lists the ignitions relative to the static map), `units`, `events`
-  (`drop, spray, firebreak, spot, ignite, caught, wind_shift`, v2: `escape`), `wind {speed, dir}`,
-  `metrics {burned_ha, value_lost, water_used_L, flight_min, hour}`. Positions in metres from the top-left.
+- `runs/<run_id>.json.gz`: `{"format_version": 2, "contract_version": 2, "header", "frames", "ending"}` (key lists
+  `EPISODE_*` in `src/contract.py`; spec `docs/audit/simv2/phase4_design.md` §4). The env builds the header
+  (`_episode_header`): `run_id, policy, seed, sim_version, config_hash, git_commit`, `map` (tile, window size, origin on
+  the tile in cells and in UTM metres before any rotation, CRS, rotation/flip), `start_hour, frame_min 1,
+  decision_every_min 5, max_min 360`, `weather` (wind, moisture, wind shift), `fleet` (id, type, slot), `places`
+  (helibases with names, every dip site with names for the real off-map ones, water points, station, staging),
+  `statuses`, `fires` (D121), and the v1 keys `map_id` + `config` (scenario, fleet, slots, bases).
+  **One frame per physics minute** (frame 0 at reset): `t`, `fire` = only cells that changed, as `[row·W + col,
+  "STATE"]` (frame 0 lists the ignitions relative to the static map), `units`, `events` (`drop, spray, firebreak,
+  spot, ignite` (with `fire`), `caught, wind_shift, escape`), `wind {speed, dir}`, `metrics {burned_ha, value_lost,
+  water_used_L, flight_min, hour}`, `fires` (per fire: `id, started, burning_cells, burned_ha, out`).
+  **Each unit** (`_unit_entry`): `id, type, x, y, status, order, water_L, fuel` (helicopter fuel / drone battery
+  minutes, null for ground units), `reason` + `target` (`unit.report`, see `how-units-work.md`), **`path`** = the points
+  it moved through in the minute that ends at this frame (starts at the previous frame's position, ends at `x, y`), and
+  for engines **`crew`** = `{x, y, on_foot, path}` while the crew walks (null while aboard).
+  **Decision minutes** (`step`): the frame of the minute the orders are given gets `decision {k, t, units: [{id, order,
+  new_order, masked, reason, target, eta_min}]}`; `reason / target / eta_min` are filled after the first physics
+  minute, once every unit has acted on its order. `info["decision"]` holds the same dict.
+  **`ending`** (last step): `t, reason` (`escaped` if the fire reached the border, `time_limit` at 6 h, else
+  `fire_out`), `escape_cells` (burning border cells), `burned_ha, value_lost, crews_caught, fires`.
 - `maps/<map_id>.json`: static layers (elevation, landcover, fuel, canopy, value, water_point, dip_site) as flat
-  row-major lists + meta incl. staging, heli_base, ≤ 20 dip sites, ≤ 50 water points.
-*Why sparse diffs:* a 6 h episode is 361 frames; full 128² grids each frame would be tens of MB.
-`test_recorder_frames_rebuild_the_final_state` replays the diffs and compares with the final grid.
+  row-major lists + meta incl. staging, heli_base, dip sites, water points, the real places' names.
+*Why sparse diffs:* a 6 h episode is 361 frames; full 192² grids each frame would be tens of MB. A v2 file with paths is
+~70 KB gzipped (3 fires, 6 h, nearest-flames).
+*Why a recorded path:* one position per minute is not enough to draw a truck on a winding road or a helicopter that
+turns at the dip site; with the path the viewer draws what the unit did and never routes it (D98).
+`test_recorder_frames_rebuild_the_final_state` replays the diffs and compares with the final grid, and runs
+`scripts/check_episode.py` (the format v2 check of the integration CI) on the file.
 Inspect a run with `uv run --no-sync python scripts/inspect_artifact.py <file>` (do not open it directly).
 
 ## 9. Mock env — `mock_env.py`

@@ -121,7 +121,7 @@ graph built once per episode, Dijkstra, blocked edges = ∞).
 | `reward.py` | `r = −(value + 5000·caught + 1·heli-min − 500·out + 10000·escaped) / 1000` |
 | `threat.py` | Channel 9: multi-source Dijkstra arrival time, horizon 360 min; computed on 2 × 2 blocks (60 m) by default (D88) |
 | `../accel.py` | optional Numba kernels: fire accumulator step, truck Dijkstra (D86); identical results, `WILDFIRE_NUMBA=0` = off |
-| `recorder.py` | Episode file for the viewers (one frame per sim-minute, sparse cell diffs) |
+| `recorder.py` | Episode file for the viewer, format v2 (D122): one frame per sim-minute, sparse cell diffs, each unit's recorded `path` (+ the crew's walk), reasons, decision log, per-fire state, ending |
 | `mock_env.py` · `debug_view.py` | Same spaces with fake dynamics (for early UI work) · matplotlib top-down view |
 
 ### L5 · Policies, evaluation, experiments

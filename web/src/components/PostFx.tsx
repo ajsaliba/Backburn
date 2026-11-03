@@ -3,6 +3,8 @@
 // with three.js (no extra package):
 //   RenderPass (draw the scene into an HDR buffer) → UnrealBloomPass (blur only pixels brighter than
 //   THRESHOLD and add them back) → OutputPass (tone mapping + sRGB, what the renderer normally does).
+// The scene is drawn into a multisampled buffer (MSAA_SAMPLES): without it, switching the glow on would lose the
+// canvas's antialiasing and every rotor blade, power line and tree edge would stair-step (D125).
 // useFrame with priority 1 tells React Three Fiber that we do the rendering from now on.
 
 import { useFrame, useThree } from "@react-three/fiber";
@@ -16,11 +18,13 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 const STRENGTH = 0.5;
 const RADIUS = 0.35;
 const THRESHOLD = 1.0; // linear brightness; ordinary sunlit ground stays below it
+const MSAA_SAMPLES = 4;
 
 export default function PostFx() {
   const { gl, scene, camera, size } = useThree();
   const composer = useMemo(() => {
-    const c = new EffectComposer(gl);
+    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: MSAA_SAMPLES }); // resized below
+    const c = new EffectComposer(gl, target);
     c.addPass(new RenderPass(scene, camera));
     c.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), STRENGTH, RADIUS, THRESHOLD));
     c.addPass(new OutputPass());

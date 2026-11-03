@@ -19,9 +19,9 @@ const CASES = [
 const TOLERANCE_DEG = 30;
 
 async function shot(page: Page, run: string, t: number): Promise<Buffer> {
-  // flames=0: no flame billboards or smoke (random puffs drift over a small fire); shadows=0: no tree shadows moving with
+  // charts=0: the dock's charts folded, so the 3D view keeps its full height (D132). flames=0: no flame billboards or smoke (random puffs drift over a small fire); shadows=0: no tree shadows moving with
   // the sun. What is left of the fire is the terrain's fire-time texture, drawn from the recorded cells only.
-  await page.goto(`/?perf=1&run=${run}&t=${t}&paused=1&quality=high&view=top&labels=0&flames=0&shadows=0`);
+  await page.goto(`/?perf=1&run=${run}&t=${t}&paused=1&quality=high&view=top&labels=0&flames=0&shadows=0&history=0&charts=0`);
   await expect.poll(() => page.evaluate(() => window.__perf?.fps ?? 0), { timeout: 60_000 }).toBeGreaterThan(0);
   await page.waitForTimeout(2500);
   return page.locator("canvas").first().screenshot();

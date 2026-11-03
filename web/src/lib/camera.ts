@@ -3,6 +3,7 @@
 // useFrame and moves the camera smoothly. Plain mutable object, not React state: nothing re-renders.
 
 import type * as THREE from "three";
+import type { CameraView } from "./selection";
 
 // "top" = straight down on the window centre, north up (direction checks, REALISM_BRIEF A1 / VIEWER_BRIEF V8).
 export type CameraPreset = "overview" | "fire" | "north" | "helibase" | "reservoir" | "top";
@@ -23,6 +24,8 @@ export interface CameraBus {
   windDial: HTMLElement | null; // HUD wind dial: turns with the camera like the compass
   /** Scale bar in the UI: CameraRig sets its width and text from the metres per pixel at the orbit point. */
   scaleBar: HTMLElement | null;
+  /** How the camera follows a unit (D129): orbit around it, chase behind it, or sit in its cockpit / cab. */
+  view: CameraView;
 }
 
-export const makeCameraBus = (): CameraBus => ({ follow: null, goal: null, preset: null, units: new Map(), snap: false, compass: null, windDial: null, scaleBar: null });
+export const makeCameraBus = (): CameraBus => ({ follow: null, goal: null, preset: null, units: new Map(), snap: false, compass: null, windDial: null, scaleBar: null, view: "orbit" });

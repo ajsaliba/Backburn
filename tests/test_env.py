@@ -1,5 +1,6 @@
 """WildfireEnv: Gymnasium API, contract shapes, masks, determinism, reward accounting, data split."""
 
+import dataclasses
 import gzip
 import json
 
@@ -7,6 +8,7 @@ import numpy as np
 import pytest
 from gymnasium.utils.env_checker import check_env
 
+from scripts.check_episode import check_episode
 from src.baselines.simple import POLICIES, nearest_flames, run_episode
 from src.contract import (
     ACTION_NVEC,
@@ -174,13 +176,14 @@ def test_wind_shift_changes_the_wind_and_is_recorded():
     assert len(events) == 1
 
 
-def test_two_simultaneous_fires_start_apart():
-    """n_fires = 2: two ignitions, both burning at reset, at least min_separation_cells apart."""
-    env = WildfireEnv(map_source="synthetic", config_overrides={"scenario": {"ignition": {"n_fires": 2}}})
-    env.reset(seed=6)
-    (r1, c1), (r2, c2) = env.scenario.ignitions
-    assert max(abs(r1 - r2), abs(c1 - c2)) >= env.cfg["scenario"]["ignition"]["min_separation_cells"]
-    assert env.fire.state[r1, c1] == 1 and env.fire.state[r2, c2] == 1
+def test_every_sampled_map_has_exactly_one_fire():
+    """D121 (2026-11-03): one ignition per sampled episode, at the window centre, burning at reset."""
+    env = WildfireEnv(map_source="synthetic")
+    for seed in range(12):
+        env.reset(seed=seed)
+        assert len(env.scenario.ignitions) == 1 and env.ignition_times == [0]
+        ((r, c),) = env.scenario.ignitions
+        assert env.fire.state[r, c] == 1
 
 
 def test_drones_are_masked_to_a_single_option_in_v1():
@@ -240,8 +243,12 @@ def test_recorder_frames_rebuild_the_final_state(tmp_path):
     assert set(episode["header"]) >= {"map_id", "policy", "seed", "config", "start_hour"}
     assert len(episode["frames"]) == env.t + 1
     frame = episode["frames"][3]
-    assert set(frame) == {"t", "fire", "units", "events", "wind", "metrics"}
-    assert {"id", "type", "x", "y", "status", "water", "order"} <= set(frame["units"][0])
+    assert set(frame) == {"t", "fire", "units", "events", "wind", "metrics"}  # minute 3: no decision
+    assert {"id", "type", "x", "y", "status", "water_L", "order", "path", "reason"} <= set(frame["units"][0])
+    # Format v2 (Phase 4g): the whole file passes the schema check the integration CI runs.
+    static_size = json.loads(map_path.read_text(encoding="utf-8"))["size"]
+    assert check_episode(episode, *static_size) == []
+    assert episode["header"]["run_id"] == "test_run" and episode["ending"]["t"] == env.t
     # Replaying the sparse diffs on top of the static map gives the final fire state.
     static = json.loads(map_path.read_text(encoding="utf-8"))
     state = np.where(np.array(static["layers"]["fuel"]) < 0, CELL_STATE_NAMES.index("NONFUEL"), 0)
@@ -249,6 +256,22 @@ def test_recorder_frames_rebuild_the_final_state(tmp_path):
         for idx, name in f["fire"]:
             state[idx] = CELL_STATE_NAMES.index(name)
     assert np.array_equal(state, env.fire.state.ravel())
+
+
+def test_start_hour_option_changes_only_the_clock():
+    """reset(options={"start_hour": h}) (D126, daytime demo episodes): same seed → same tile, fire and wind; only
+    the start hour differs. A frozen test/val spec keeps its own hour."""
+    env = WildfireEnv(map_source="synthetic")
+    env.reset(seed=3)
+    sampled = env.scenario
+    env.reset(seed=3, options={"start_hour": 10.0})
+    fixed = env.scenario
+    assert fixed.start_hour == 10.0
+    assert dataclasses.replace(fixed, start_hour=sampled.start_hour) == sampled
+    with pytest.raises(ValueError):
+        env.reset(seed=3, options={"start_hour": 24.0})
+    with pytest.raises(ValueError):
+        WildfireEnv._with_start_hour(sampled, {"spec": {}, "start_hour": 10.0})
 
 
 # ---------------------------------------------------------------- time limit = truncation (review 2026-10-15, claim 6)

@@ -23,8 +23,9 @@ replay viewer (`../web`) at **`/simulator/`**, so visitors can watch recorded ep
   links, credits and the last-updated date.
 - **Look:** ivory page and ink text with one clay accent, light serif headings (Source Serif 4) and Inter text, both
   self-hosted; beige rounded panels alternate with plain sections; white cards with aligned rows. **Light or dark
-  follows the OS setting** (colour tokens in [`client/src/index.css`](client/src/index.css)). The web viewer uses the
-  same tokens, mark and buttons (D112), so the site and `/simulator/` look like one product.
+  follows the OS setting** (colour tokens in [`client/src/index.css`](client/src/index.css)). The web viewer shares the
+  mark, but since D132 it has its own simulator-console look (dark by default, light in View → Theme) instead of the
+  site's tokens (D112), so `/simulator/` reads as the tool and the site as its description.
 - **Live viewer (`/simulator/`):** the viewer v2 built with `--mode site` (no course name, no external files, a
   "Project site" button back). Links like `/simulator/?run=<id>` open one episode.
 - Mobile first (one column at phone width, tables scroll inside their card), skip link, keyboard focus ring, no

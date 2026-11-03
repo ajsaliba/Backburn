@@ -209,12 +209,12 @@ def test_cpp_episode_file_rebuilds_the_final_state(core_built, tmp_path):
             if term or trunc:
                 break
         episode = env.episode()
-        assert list(episode) == contract.EPISODE_TOP_KEYS
-        assert set(episode["header"]) >= set(contract.EPISODE_HEADER_KEYS)
+        assert list(episode) == contract.EPISODE_TOP_KEYS_V1
+        assert set(episode["header"]) >= set(contract.EPISODE_HEADER_KEYS_V1)
         state = np.where(env.local.window.burnable, 0, 5).ravel()
         names = {name: i for i, name in enumerate(contract.CELL_STATE_NAMES)}
         for frame in episode["frames"]:
-            assert list(frame) == contract.EPISODE_FRAME_KEYS
+            assert list(frame) == contract.EPISODE_FRAME_KEYS_V1
             for event in frame["events"]:
                 assert event["type"] in contract.EVENT_TYPES
             for idx, name in frame["fire"]:

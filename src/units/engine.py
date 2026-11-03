@@ -60,10 +60,12 @@ class Engine(Crew):
         self.target: tuple[int, int] | None = None  # current ATTACK target cell
         self.crew_on_foot = False
         self.crew_x, self.crew_y = self.x, self.y  # the crew's position (= the truck's while aboard)
+        self.crew_trail: list[tuple[float, float]] = []  # what the crew walked this minute (episode `crew.path`)
         self.walk_wps: list[tuple[float, float]] = []  # remaining walk route (cell centres)
         self.walk_goal: tuple[int, int] | None = None
         self.walk_reaches = True
         self._held = False  # the last drive was stopped by the safety zone
+        self.intercepting = False  # the ATTACK target came from interception (reason "intercept")
         self._wait_for: tuple[int, int] | None = None  # target this truck waits for (no road in reach)
         self.refill_xy: tuple[float, float] | None = None  # the water point of the current refill trip
 
@@ -73,6 +75,37 @@ class Engine(Crew):
             self.park = self.target = self.refill_xy = None
 
     # ------------------------------------------------------------ positions
+    def start_minute(self) -> None:
+        """A new physics minute: the truck's path and the crew's walk start where they stand."""
+        super().start_minute()
+        self.crew_trail = [(self.crew_x, self.crew_y)]
+
+    def _crew_mark(self) -> None:
+        """Add the crew's current position to this minute's walk (skipped if it did not move)."""
+        if not self.crew_trail or self.crew_trail[-1] != (self.crew_x, self.crew_y):
+            self.crew_trail.append((self.crew_x, self.crew_y))
+
+    def _reason(self) -> str:
+        """Crew reasons + what only an engine does: held back by the fire, the crew on foot, interception."""
+        reason = super()._reason()
+        if reason in ("caught", "refill", "retreat"):
+            return reason
+        if self._held:
+            return "held_by_fire"
+        if self.crew_on_foot and self.status == UnitStatus.TRAVELING:
+            return "crew_walking"
+        if self.order_mode == CrewMode.ATTACK and self.status == UnitStatus.TRAVELING and self.intercepting:
+            return "intercept"
+        return reason
+
+    def report(self, t_min: float) -> dict:
+        """Crew report; on ATTACK the aim is the target cell (interception or nearest flames)."""
+        out = super().report(t_min)
+        if out["reason"] != "turnout" and self.order_mode == CrewMode.ATTACK and not self.refilling and self.target:
+            tx, ty = cell_center(*self.target)
+            out["target"] = [round(tx, 1), round(ty, 1)]
+        return out
+
     def crew_xy(self) -> tuple[float, float]:
         """Where the people are: on foot somewhere, or in the truck."""
         return (self.crew_x, self.crew_y) if self.crew_on_foot else (self.x, self.y)
@@ -140,14 +173,14 @@ class Engine(Crew):
         (or its own road cell); a target no road reaches is never 'arrived' (the truck waits nearest to it)."""
         if ctx.roads is None:
             return super()._go(ctx, tx, ty, budget, escaping)
-        old = (self.x, self.y)
+        old, n_points = (self.x, self.y), len(self.trail)
         # Plan around the fire's safety zone (not only the burning cells): a truck does not drive past flames that
         # can reach the road within a minute. Escaping, only burning cells are closed (it may start inside the zone).
         blocked = ctx.fire.state == BURNING if escaping else ctx.fire_gap() <= self.cfg["safety_radius_cells"]
         arrived, left = self.trip.drive(self, ctx.roads, blocked, tx, ty, budget)
         self._held = False
         if not escaping and self._fire_distance_cells(ctx) <= self.cfg["safety_radius_cells"]:
-            self.x, self.y = old
+            self.back_to(old, n_points)
             self.trip.reset()  # the stored route no longer starts here
             self._held = True  # held back by the safety zone: WAITING (4e)
             return False, 0.0
@@ -190,6 +223,7 @@ class Engine(Crew):
             self.crew_x, self.crew_y, arrived, budget = step_towards(
                 self.crew_x, self.crew_y, wx, wy, self.walk * max(factor, 0.05), budget
             )
+            self._crew_mark()
             if arrived:
                 self.walk_wps.pop(0)
         if self.walk_wps:
@@ -205,6 +239,7 @@ class Engine(Crew):
         if arrived or near:
             self.crew_on_foot, self.walk_goal = False, None
             self.crew_x, self.crew_y = self.x, self.y
+            self._crew_mark()  # the walk of this minute ends at the truck (episode `crew`, on_foot false)
             return budget
         if (
             not self.walk_wps and not self.walk_reaches
@@ -323,6 +358,7 @@ class Engine(Crew):
         if free and ctx.roads.speed[truck] > 0 and self._truck_within_walk(cell):
             self.crew_on_foot, self.walk_goal = True, None  # get off here
             self.crew_x, self.crew_y = self.x, self.y
+            self.crew_trail = [(self.x, self.y)]  # the walk starts at the truck
             self._claim(ctx, "park", truck)
             return budget
         park = self._line_park(ctx, cell)
@@ -400,7 +436,9 @@ class Engine(Crew):
         engines' targets (4d)."""
         if ctx.roads is None:
             return super()._attack_target(ctx)
-        target = self._intercept_target(ctx) or super()._attack_target(ctx, avoid=self._others(ctx, "target"))
+        intercept = self._intercept_target(ctx)
+        self.intercepting = intercept is not None
+        target = intercept or super()._attack_target(ctx, avoid=self._others(ctx, "target"))
         self.target = target
         self._claim(ctx, "target", target)
         return target
@@ -556,9 +594,12 @@ class Engine(Crew):
     def to_frame(self, mode_names: list[str]) -> dict:
         """Episode frame entry + `crew` (phase4_design §4): the crew's position while on foot, null while aboard."""
         frame = super().to_frame(mode_names)
-        frame["crew"] = (
-            {"x": round(self.crew_x, 1), "y": round(self.crew_y, 1), "on_foot": True}
-            if self.crew_on_foot
-            else None
-        )
+        if self.crew_on_foot:
+            self._crew_mark()
+        walked = [[round(px, 1), round(py, 1)] for px, py in self.crew_trail]
+        if self.crew_on_foot or len(walked) > 1:  # on foot, or boarded this minute after a walk back
+            end = walked[-1]
+            frame["crew"] = {"x": end[0], "y": end[1], "on_foot": self.crew_on_foot, "path": walked}
+        else:
+            frame["crew"] = None  # aboard the whole minute: drawn at the truck
         return frame

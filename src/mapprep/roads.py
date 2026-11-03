@@ -400,7 +400,8 @@ def add_roads_to_map_file(map_path: Path, refresh: bool = False) -> int:
 
 
 def attach_roads(tile) -> bool:
-    """Set `tile.road_class` from the tile's road cache (frame-checked, never downloads); False if unusable."""
+    """Set `tile.road_class` (and `tile.road_ways`, the polylines) from the tile's road cache (frame-checked, never
+    downloads); False if unusable."""
     if not tile.meta.get("crs") or "transform" not in tile.meta:
         return False
     meta = dict(tile.meta, shape=list(tile.shape))
@@ -408,4 +409,5 @@ def attach_roads(tile) -> bool:
     if roads is None:
         return False
     tile.road_class = road_class_grid(roads, tile.shape, float(meta["transform"][0]))
+    tile.road_ways = roads  # the lines themselves: trucks drive on them (D123)
     return True

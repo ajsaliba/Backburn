@@ -15,7 +15,7 @@ App ─► Replay (diffs → full state, keyframes) ─► <Canvas>
      Hud: transport bar · incident card ·          World     (endless terrain chunks streamed around the camera)
           situation · chart · resource roster      Vegetation (instanced cedars/pines/oaks, maquis, houses)
                                                    Logistics (reservoir, helibase, staging, water points)
-                                                   Fire (flames · smoke · fire light) · Units (tracks.ts) · Effects
+                                                   Fire (flames · smoke · fire light) · FireLabels · Units (tracks.ts) · Effects
                                                    SectorGrid · CameraRig (mouse/keyboard) · PostFx (bloom)
 ```
 
@@ -47,6 +47,19 @@ App ─► Replay (diffs → full state, keyframes) ─► <Canvas>
   squares), fractal mottling, darker forest floor, and bare limestone where the slope is > ~25°.
   Water and firebreaks live in a separate 128² texture mixed on top (`onBeforeCompile`), keeping the ground's
   grain. (The land-cover borders are still dithered 30 m cells — the 10 m WorldCover blend is V4, not done yet.)
+- **Relief shading and the dry-summer palette (D128).** The ground texture also carries the *relief light* of
+  every cell: how far the land around it (30, 90 and 240 m away, in four directions) rises above it. In a gully the
+  surroundings are higher, so it is drawn darker (it sees less sky); on a crest they are lower, so it is lighter.
+  This is ambient occlusion baked once from the DEM, instead of a screen-space pass that would draw the scene twice.
+  Open ground gets scattered dark bushes (most on maquis, a few on grass), and the land-cover colours are those of
+  a dry Lebanese summer: golden grass, olive maquis, pale limestone.
+- **Fire history on the map (D128, `FireHistory.tsx`, Display → Fire history).** Dashed lines show where the fire
+  edge was every hour (yellow early → orange late), each labelled with its clock time at the head of the fire. They
+  are contour lines of the minute each cell ignited (marching squares on the recorded frames), so they are exactly
+  what the simulator did. A thick orange line with arrows joins the ignition to the head of each hour (which way and
+  how fast the head ran). A glowing marker shows the ignition, and "New ignition" any later start ≥ 150 m from
+  every cell lit before it (spot fire or a second fire). The highest summits carry their elevation (▲ 1,289 m).
+  The cursor readout gives the slope and which way it faces.
 - **A fire that moves continuously (V5, `Terrain.tsx` + `lib/fireTiming.ts`).** The episode has a frame every
   sim-minute, so the viewer reads, for every cell, the minute it ignited and the minute it stopped burning (no
   file-format change). Those times go into a 128² texture that the GPU samples **bilinearly**: between two cell
@@ -63,8 +76,10 @@ App ─► Replay (diffs → full state, keyframes) ─► <Canvas>
   and is ash-grey by about minute 160.
 - **Trees & villages.** Cedar of Lebanon (flat tiers) in the cedar zone (value weight 50 or > 1500 m),
   otherwise umbrella pines and round oaks; crowns are noise-displaced spheres so they look organic.
-  Houses use a canvas-drawn facade (windows, shutters); ~65 % flat concrete roofs, ~35 % red tiles;
-  windows light up after sunset.
+  Houses use a canvas-drawn Lebanese facade (limestone courses, wooden door, green shutters, the arched triple
+  window of the village house); ~65 % flat concrete roofs with a parapet, 1–3 black (or white) water tanks and,
+  on about half, a solar water heater; ~35 % red-tile hip roofs (a ridge and four slopes, tile courses); a
+  concrete balcony on each upper floor. Windows light up after sunset (D127).
 - **Flames.** `Fire.tsx`: 4 flame quads per **flaming** cell (not smouldering ones). The vertex shader turns each quad to face the camera
   around the vertical axis and leans the tip downwind (`uWind`, from the episode wind); the fragment shader
   draws a teardrop with upward-scrolling noise and a red→orange→yellow→white ramp. Additive blending makes
@@ -77,36 +92,31 @@ App ─► Replay (diffs → full state, keyframes) ─► <Canvas>
   bleed light, like a camera sees fire. Uses three.js's own `UnrealBloomPass`, no extra package.
 
 ## How the units move (`lib/tracks.ts`)
-The episode has one position per unit per sim-minute — a helicopter moves 2 km between two samples. The viewer
-turns that into believable motion, precomputed once per episode (so scrubbing backwards shows the same thing):
-- **One path per unit, smooth speed (D111).** Each unit's minute legs are joined into one polyline for the whole
-  episode, and the unit's position is read exactly off it (so a truck never cuts a road bend between two samples).
-  Inside a minute the distance along the path follows a cubic Hermite curve whose end speeds are shared with the
-  next minute: speed changes smoothly, the unit eases into every stop and out of it (speed 0 next to a still
-  minute or where it turns back), and it still passes every recorded minute position.
-- **Fire engines: the truck on the road, the crew on foot (D111, as D103 intends).** The recorded position is
-  where the crew is. Within 15 m of a road (inside the sim's 30 m cell) the truck stands on the road's centre
-  line with its crew aboard. Further off, the truck **parks** at the nearest road point (≤ 800 m) and stays there
-  while the crew works within 800 m of it; the crew is drawn **on foot** at the recorded position (4 firefighters
-  walking, then digging / spraying), and the hose is laid from the truck to the nozzle. With no road within
-  800 m (or outside the window) the truck itself drives there, off-road.
-- **Which roads the truck takes: A\* on the road graph (D111).** OpenStreetMap ways share the vertex where they
-  meet, so the road polylines form a graph (one node per vertex, one edge per segment, `lib/roads.ts`). The truck
-  router (`RoadRouter` in `lib/tracks.ts`) searches it with A\*: cost = driving time at the class speed (main road
-  40, street 25, track 15 km/h; footpaths and roads with a burning cell closed), estimate = straight distance at
-  40 km/h (never too high, so the route found is the quickest). Start and goal join the graph at the nearest
-  points of their 8 closest segments within 300 m by an off-road leg at 6 km/h, and a fully off-road route
-  competes too. Off-road legs use the **simulator's routing rules** (`src/units/pathing.py` mirrored: no water,
-  no cliffs > 35 %, no village cores, no burning cells, slow in forest), straightened where the straight line is
-  drivable. A **trip** (moving minutes between two stops, cut where the truck turns back) is routed as a whole,
-  and its minutes are spread along the route by the sim's own progress; routing minute by minute kept trucks
-  off the road whenever the sim drove them cross-country. A route needing more than 70 km/h on average is not
-  shown (the off-road route is); a minute needing more than 40 km/h borrows the still minutes before or after it
-  (the truck leaves earlier / arrives later). The truck's heading is the line from its rear to its front axle on
-  the path (±3 m), so it turns with the road, and it tilts with the slope it is on. Measured on the 8 real demo
-  episodes (2026-10-30): trucks on a road centre line 96–100 % of the time, top speed 9–49 km/h.
-- **Aircraft** follow a centripetal Catmull-Rom curve through the samples (no loops or overshoot), turn at a
-  limited rate, **bank** into turns (tan bank = speed × turn rate / g), pitch nose-down with speed and tilt the
+The simulator records, for every unit and every sim-minute, the polyline it **actually moved along** in that minute
+(episode format v2 `path`, Phase 4g, D122): a fire engine's road cells one after the other, a helicopter's straight
+flight with its turning points (the dip site, the drop target). The viewer draws **only that** (D98): it never routes
+a unit. Precomputed once per episode (so scrubbing backwards shows the same thing):
+- **One path per unit, smooth speed (D111).** Each unit's recorded minute paths are joined into one polyline for the
+  whole episode, and the unit's position is read exactly off it. Inside a minute the distance along the path follows a
+  cubic Hermite curve whose end speeds are shared with the next minute: speed changes smoothly, the unit eases into
+  every stop and out of it (speed 0 next to a still minute or where it turns back), and it still passes every
+  recorded minute position. Only this timing inside the minute is the viewer's.
+- **Fire engines on the drawn road (D122).** The simulator drives a truck from road cell to road cell on the
+  OpenStreetMap road layer (`src/units/roaddrive.py`, D119) and records each cell it passed. The drawn ribbon is the
+  same OpenStreetMap road (D101), so each recorded point is laid onto the **nearest point of a drivable road within
+  22 m** (half the diagonal of a 30 m cell, 🔴); off the window, or with no road that close, it stays where it is.
+  Nothing is added between the recorded points. The truck's heading is the line from its rear to its front axle on
+  the path (±3 m), so it turns with the road, and it tilts with the slope it is on. The old truck router (A\* over the
+  road graph, off-road legs mirroring `pathing.py`, trips spread over still minutes; D111) is deleted: it could show
+  routes the simulation never drove.
+- **The crew on foot (D103, D122).** While an engine's crew walks (out to cut line, along the line, back to the truck),
+  the frame carries `crew = {x, y, on_foot, path}`: the viewer draws 4 firefighters walking that recorded path at
+  constant speed inside the minute, then digging / spraying, while the truck waits on the road. In the minute the crew
+  gets off, it rides in the truck until the truck passes the point where it got off; in the minute it boards, the walk
+  back is recorded too (`on_foot: false`). `crew: null` = aboard (drawn at the truck). The old guess "an engine more
+  than 15 m from a road = its crew on foot" (D109/D111) is deleted.
+- **Aircraft** follow a centripetal Catmull-Rom curve through the recorded points (no loops or overshoot; a bucket
+  drop's point is passed exactly), turn at a limited rate, **bank** into turns (tan bank = speed × turn rate / g), pitch nose-down with speed and tilt the
   rotor with acceleration (tan = a / g: nose down to speed up, flare nose-up to slow down).
 - **Altitude** (aircraft): at least the terrain of the next 30 s + a clearance, cruise 150 m (drones 90 m) above
   ground, and **above the smoke column** — burning cells within 150 m raise the floor to the highest burning
@@ -130,6 +140,20 @@ at is detailed.
   and fine ripples tilt the surface normal; the surface reflects the current sky (Fresnel: ~2 % looking down, a
   mirror at grazing angles) and the real sun's glint; below it, light is absorbed with depth (red first), so the
   shallow shore is clear over its brown bed and fades into the bank while the middle is dark teal.
+- **Interactive water at the dip site (D125, `lib/waterSim.ts`):** a 160 m square of the lake around the dip point
+  is a real wave simulation on the GPU (the technique of the `threejs-water` reference: a height texture updated
+  every frame). It solves the wave equation ∂²h/∂t² = c²∇²(h + p/ρg) in metres and seconds, c = 2.5 m/s (the speed of
+  a 4 m ripple in deep water). Two things push the water:
+  - the **rotor downwash**: a hovering helicopter pushes air down with a force equal to its weight (4,500 kg × g =
+    44 kN), so that force presses on the water over a disc that widens with height: 1.9 cm of dimple at a 14 m
+    hover, with gusts that make the chop. The air then runs outward along the water at U = √(T / ρ_air π R²) ≈ 12 m/s;
+    the shader treats it as a local wind, so the waves run outward from the rotor and spray appears above 11 m/s;
+  - the **Bambi bucket**: the helicopter now hovers 12 m above the water, so the bucket really goes in (1.5 m deep).
+    As it moves, the water it occupies moves with it (Archimedes): going in pushes out a ring, lifting out leaves a
+    hole that refills.
+  Worked example: bucket 1.5 m under, radius 0.95 m → 4.3 m³ of water pushed aside; spread over a 2 m-wide ring 5 m
+  out (63 m²) that is a 7 cm wave. Where the surface gets steeper than 0.3 it breaks (white water). Waves run in real
+  seconds, like the wind waves, and the patch's border absorbs them (no invisible wall).
 - **Helicopter drop:** ~3,000 particles leave the Bambi bucket over 1.6 s. Most are the coherent core that falls
   almost freely (it hits the ground ~2.7 s later from 35 m); a third is mist that falls slowly and drifts with the
   wind; on the ground they splash and vanish (the wet ground is the WET overlay). The release point is upwind of the
@@ -137,14 +161,41 @@ at is detailed.
   that moment: a frame's drop happened during the minute before it, and the track now flies the drop run then.
 - **Hose spray:** while an engine sprays, its crew has laid a hose from the truck to a nozzle near the flames, and
   a jet arcs from the nozzle onto the burning cell.
+With the glow on, the scene is drawn into a 4× multisampled buffer so edges stay smooth (D125).
 Every particle's flight is one formula with air drag, evaluated on the GPU. Water effects run in real seconds, so
 at fast playback the helicopter has moved on while its water is still falling.
+
+## Sensor view, ride-along, 2D map, analysis (D129–D131)
+- **Sensor view (`SensorView.tsx`).** Follow a helicopter (or a drone) and its camera picture appears top right: what
+  an EO/IR sensor under it sees, aimed at the centre of the sector it was ordered to. The scene is drawn a second
+  time from that camera into a small off-screen picture every 4th frame and pasted into the corner; map symbols
+  (icons, rings, routes, annotations) are on a render layer that camera does not see. **IR** maps brightness to the
+  "ironbow" thermal palette, so flames are white-hot: an approximation from the visible picture, not a heat model
+  (smouldering ground, dark in the picture, shows cool). The HUD gives height, ground speed, heading, the ordered
+  sector and the range to it, all from the recorded track.
+- **Ride along.** The Following chip has Orbit / Chase / Cockpit (Cab for engines): the camera sits behind the unit
+  or in its cockpit and turns with it; a telemetry card shows speed, height (or water), heading and distance to its
+  target. Esc returns to the map. Deep links: `?follow=heli_1&ride=chase&sensor=ir`.
+- **2D map (`lib/mapMode.ts`, 2D/3D switch, `?map=2d`).** The same terrain drawn as a topographic map from straight
+  above: paper and light-green woodland, a north-west hillshade, contour lines every 20 m (heavy every 100 m), a
+  1 km grid, the burned area in orange and the flaming edge in red, with roads, perimeters and units on top. One
+  shader patch on every ground material does it; trees, houses and flames are hidden and tone mapping is off so the
+  map colours show as written.
+- **Analysis (`Analysis.tsx`, side panel).** Key events read from the frames (ignition, the hour of fastest growth,
+  spot fires, wind shifts, first water drop, crews caught, escape, end; click one to jump there), the rate of
+  spread in ha/h, the followed unit's elevation profile (the ground under its recorded positions against the
+  distance it covered) and a log of the latest water drops and hose streams.
+- **Wind (`WindFlow.tsx`, Display → Wind, `?wind=1`).** White streaks drifting with the frame's recorded wind over
+  the window, 60× faster than the real wind so the flow is readable, following the ground.
 
 ## Roads, tracks and footpaths (`Roads.tsx`, `lib/roads.ts`)
 Real maps carry the OpenStreetMap road network of their window (`roads` in the map file, written by
 `scripts/add_viewer_roads.py` from the cache in `data/roads/`, already rotated/flipped like the map). Drawn as
 flat ribbons at true width: asphalt main roads (7 m) and village streets (4.5 m), dirt tracks (3.2 m) and
-footpaths (1.2 m). Every ribbon vertex sits on the exact height of the terrain mesh (`meshGroundY`: the same two
+footpaths (1.2 m). Each class has a small surface texture laid *along* the road (texture v = metres along the road
+/ its repeat length), so markings keep their real size everywhere: main roads have white edge lines and a 3 m
+centre dash every 12 m, village streets patched asphalt without markings, tracks two wheel ruts with dry grass
+between, footpaths trampled earth; paved roads sit on a gravel shoulder (1.0 / 0.5 m each side) (D127). Every ribbon vertex sits on the exact height of the terrain mesh (`meshGroundY`: the same two
 triangles per quad the mesh uses), plus 0.25 m and a polygon offset, so roads never sink into slopes or flicker.
 No tree or house stands on a road, and houses near a street are turned parallel to it, so villages line their
 streets. The cursor readout names the road under the mouse. Synthetic maps have no roads.
@@ -161,8 +212,8 @@ is refilling there is drawn parked on the road next to it.
   labelled with their name and distance from the map's `places`; the round lake stands in for the shore, because
   the land outside the window is procedural. Synthetic maps **assume** one, labelled "Dip site (assumed)". Smooth
   shoreline (low-frequency noise, 256 segments) and a small water shader: deep → shallow tint, sky reflection at
-  grazing angles (fresnel), two drifting ripple layers, a sun glint and a foam line at the shore; rings ripple while
-  a helicopter is filling.
+  grazing angles (fresnel), two drifting ripple layers, a sun glint and a foam line at the shore; around the dip point
+  the water reacts to the helicopter's downwash and bucket (see Water above, D125).
 - **Helibase** — apron, two helipads, hangar, fuel tanks, windsock: take-off, refuelling, night parking. On real
   tiles it is the nearest air base (Beirut, Rayak, Hamat or Kleyate), labelled by name.
 - **Staging / ICP** — command tent and gravel pad where engines and drones wait (drone battery swaps).
@@ -171,14 +222,21 @@ is refilling there is drawn parked on the road next to it.
 The camera toolbar has "Helibase" and "Reservoir" buttons to fly there.
 
 ## Seeing the units
-Every unit is drawn at **true size** (17 m helicopter, 9 m engine). From far away that is a few pixels, so
+Every unit is drawn at **true size** (17 m helicopter, 8.6 m engine). From far away that is a few pixels, so
 between 0.8 and 1.3 km of camera distance a round **map icon** of constant screen size fades in (H = helicopter,
 E = engine; `ICON_PX`, `ICON_NEAR/FAR` in `Units.tsx`). The icon is a symbol, not the object: the old rule scaled
 the model itself up to ~150 m at the overview, which made a helicopter look like a stadium. Every unit also has a
 coloured halo ring on the ground (true size close up, ≥ ~12 px far away), and aircraft a thin line down to it
 (height above ground). Units of the same type often share exactly the same position (same base, same order) —
 aircraft are then drawn side by side (`SPREAD_M`, like a wingman / the next parking spot) and fire engines queue
-14 m behind each other along the road they came on, so they stay on it (D111); the physics positions are unchanged.
+14 m behind each other along the road they came on, so they stay on it (D111). Since Phase 4d engines never park
+within 2 cells of each other, so this only shows at the station before they leave; the recorded positions are unchanged.
+
+**Several fires (D121).** An episode with two or more fires shows one label per fire over the cell where it was
+lit (`FireLabels.tsx`: "Fire 2 · 12.3 ha burned", "starts 14:20" before it is lit, "out" when it is out) and a
+**Fires** list under the Situation numbers (state and area of each fire). Both read the frame's `fires`, which
+Python's `FireTracker` (`src/env/fires.py`) recorded; the viewer computes nothing. The episode picker shows the number
+of fires next to the seed.
 
 **Labels never overlap** (`LabelDeclutter.tsx`): ten times a second the screen rectangles of all labels are read
 and walked in priority order (units first, then places). A label that would overlap one already shown, or any HUD
@@ -186,9 +244,33 @@ panel, is hidden; when the hidden one is another unit's label, the visible one s
 merged). Drones are hidden everywhere in v1 (3D, labels, roster, legend) because the episode says
 `drones_enabled: false` (`lib/data.ts`). Off-map units (helibase, reservoir) are drawn where they really are. Labels show the order and the one
 number that matters (litres for engines, height above ground for aircraft). Fire engines show their
-4 firefighters (digging/spraying) in front of the truck while `working` with the truck at the work, or on foot
-away from it (walking, then working; D111); drones show a camera cone while
+4 firefighters (spraying) in front of the truck while `working` from the road, or on foot along their recorded
+walk (D122); drones show a camera cone while
 scanning; helicopters have rotors that spool down on the ground and a Bambi bucket that is stowed on the pad.
+
+**The models (D127, `UnitModels.tsx`).** Still primitives, but shaped like the real equipment. The helicopter's
+fuselage is a *lathe* shape: one side profile (radius along the length) spun around the length axis, so nose,
+cabin and tail cone flow into each other; cockpit glass, engine cowling and exhaust, a tapered boom with a swept
+fin and a stabiliser, four blades with yellow tips that **droop about 4° when stopped**, a tail rotor, tubular
+skids, navigation lights (red on the left, green on the right, as on every aircraft), a flashing red beacon and a
+white tail strobe. A turning rotor is drawn as a blurred disc, the way a camera sees it. The Bambi bucket hangs on
+its line with eight cables and stays **plumb** when the helicopter banks (its bottom is still 13.5 m below the
+origin, which the dip and the drops rely on). The fire engine is a 4×4 wildland engine: rounded cab with
+windscreen, grille, bumper, mirrors and headlights, rear body with aluminium roll-up doors, reflective stripe,
+hose reel and roof rails. Its **wheels turn by the distance it really drove** along the recorded path
+(angle += Δs / 0.55 m) and the **front wheels steer** with the turn rate (bicycle model: steer = atan(wheelbase ×
+Δheading / Δs)); a timeline jump of more than 40 m is not "driven". At night the headlights, tail lights and
+navigation lights glow and the engine throws faint light beams. Paint, glass and chrome reflect a small image of
+the current sky (`lib/vehicleLook.ts`: three.js `PMREMGenerator`, rebuilt only when the light changes), only on the
+vehicles, so the calibrated colours of trees and ground do not change.
+
+**Motion cues (D127, `UnitFx.tsx`).** Follow a unit (click it or its card) and its **recorded route** appears on
+the ground like a GPS track: faint and solid where it has been, bright and dashed where the recording says it goes
+next (the dashes flow the way it travels). It is the episode's `path`, never a route the viewer computes (D98).
+A helicopter below ~35 m blows rings of dust out from under the rotor; an engine on a dirt track or off the road
+raises a dust trail (paved roads stay clean); every vehicle has a soft contact shadow where it touches the ground
+(cheaper than screen-space ambient occlusion, which would draw the 28 M-triangle scene twice). Zooming with the
+wheel keeps following; only grabbing the map stops it.
 
 ## Navigating with the mouse
 | Input | Action |
@@ -197,7 +279,7 @@ scanning; helicopters have rotors that spool down on the ground and a Bambi buck
 | right-drag | rotate / tilt |
 | mouse wheel | zoom towards the point under the cursor |
 | double-click terrain | fly there and zoom in |
-| click a unit | camera follows it (Esc or dragging releases) |
+| click a unit | camera follows it and shows its recorded route (Esc or dragging releases; zooming keeps following) |
 | W A S D / arrows · Q E · R F · Shift | move · turn · zoom · faster |
 | toolbar: overview · fire · helibase · reservoir · north-up | preset views (the compass needle shows the camera heading) |
 | roster card in the side panel | follow that unit |
@@ -209,18 +291,29 @@ smooth fly-to, follow, and keeps the camera ≥ 12 m above the ground. Requests 
 through a tiny shared "mailbox" object (`lib/camera.ts`), so clicking never re-renders React.
 
 ## Interface
-The interface wears the project website's look (D112): the same colour tokens, light or dark from the OS setting, the same mark and "Wildfire RL" wordmark, serif headings and big numbers, the site's outlined and solid-ink buttons, and fonts bundled from npm (no font CDN). Colours come only from the tokens in `web/src/index.css` (keep them equal to `site/client/src/index.css`); the 3D scene keeps its own colours.
+The interface is laid out like a simulator console (D132, `Shell.tsx`; it replaced the website look of D112):
 
-Top bar: logo, episode picker, policy, map, **Display** menu (layers, relief) and Help. Over the 3D view: incident card
-(local time, day/night, time since ignition, fuel moisture, wind compass), camera toolbar, legend, cursor
-readout and a "Following …" chip. Side panel: situation (burned, value lost, water, flight time, each with the
-last-10-minutes trend; active/out status), damage chart, the **ending** card once the playhead reaches it
-(fire out · escaped · time limit, D104), the resource roster (status in words — the 5 of today's files or the 9 of
-format v2 —, order, the script's reason and fuel/battery minutes when recorded, tank level; click to follow), the
-**decision log** (the latest decision: every unit's order, NEW when it changed, and in format v2 its ETA and
-reason; older files show the recorded orders only and say so) and the episode's identity (tile, window origin,
-config hash, simulator version). An ending banner also appears over the 3D view. Bottom: transport bar with restart / step / play, a scrubbable timeline (night shaded, water
-drops and crews caught as ticks, hover for the time) and the playback speed. A **scale bar** (bottom right) shows
+- **Top bar:** the mark and wordmark, the episode picker, *Replay* or *Live*, the simulated local time the episode
+  covers, **View** (quality, relief exaggeration, theme) and Help.
+- **The view** (3D terrain or the 2D map): incident card (local time, day/night, time since ignition, fuel moisture,
+  wind compass), camera toolbar, legend (folded at first), cursor readout, 3D/2D switch, scale bar, the Following
+  chip with Orbit / Chase / Cockpit, the ride-along card and the sensor picture.
+- **The dock** under the view: transport bar (restart / step / play, scrubbable timeline with night shading and
+  event ticks, playback speed) and four foldable cards: damage over time, rate of spread, the followed unit's
+  elevation profile, key events / water log.
+- **The sidebar**, full height, three tabs. **Command** (default): situation (burned, value lost, water, flight
+  time with their 10-minute trends; active/out status), the ending card (fire out · escaped · time limit, D104),
+  the resource roster (status, order, reason, fuel/battery, tank; click to follow) and the **decision log** (the
+  latest decision, NEW orders, ETA and reason in format v2). **Incident**: overview (map, commander policy and
+  seed, start, status, burned, value lost), weather & fire behaviour at the current minute (wind, fuel moisture,
+  burning cells, rate of spread, day/night) and the episode's identity. **Layers**: 3D terrain / 2D map and the
+  layer switches (trees & houses, labels, fire history, peaks, wind, sector grid, fire glow).
+
+Look: a dark operations-console palette by default and a cool light variant (View → Theme, remembered per browser,
+`?theme=light`), one sans font (Inter, bundled from npm) with tabular figures, small uppercase section labels and
+tight corners. Colours come only from the tokens in `web/src/index.css`; the 3D scene keeps its own colours.
+
+A **scale bar** (bottom right) shows
 the longest round length (5 m … 5 km) that fits in ~110 px at the point the camera looks at. Deep links for demos:
 `?run=<id>&t=<min>&paused=1&view=fire|helibase|reservoir|top&follow=heli_1` (`top` = straight down, north up).
 

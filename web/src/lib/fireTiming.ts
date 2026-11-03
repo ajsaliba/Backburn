@@ -7,7 +7,9 @@
 //   smouldering  still BURNING after that (the D2 rule keeps edge cells alive while a slow front is advancing,
 //                REALISM audit A2) → embers, no tall flames;
 //   burned       stopped burning → char, then ash.
-// The FLAMING_MIN numbers mirror configs/fire.yaml `burn_minutes` (by land cover → fuel category, configs/tiles.yaml).
+// Since D123 the map file carries the simulator's own flaming minutes per cell (layer `flaming_min`, written by
+// WildfireEnv.map_json), and Replay uses them. FLAMING_MIN below is only the fallback for older map files: it mirrors
+// configs/fire.yaml `burn_minutes` (by land cover → fuel category, configs/tiles.yaml).
 
 /** Flaming minutes by ESA WorldCover land-cover code (tree → forest, shrub, grass, crop → grass FM1, built → village). */
 export const FLAMING_MIN: Record<number, number> = { 10: 20, 20: 8, 30: 2, 40: 2, 50: 30 };

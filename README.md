@@ -13,14 +13,14 @@ dispatch rules and an optimization baseline on maps, fires and winds it never tr
 
 > **New here? Read [`START_HERE.md`](START_HERE.md) first** (state of the project, reading order, where to continue).
 
-## Current version (main, 2026-10-30)
+## Current version (main, 2026-11-03)
 The repository holds four version lines, one for each simulator or viewer. Each has its own tags and release notes
 ([rules](docs/releases/README.md#rules)).
 
 | Track | Current version | What it is |
 |---|---|---|
 | **Python simulator** (`src/`, `configs/`) | **[`python-sim-v2.0.0-alpha.2`](docs/releases/python-sim-v2.0.0-alpha.2.md)** ⭐ Latest tag · next [`alpha.3`](docs/releases/python-sim-v2.0.0-alpha.3.md): notes written 2026-10-30, **tag not created yet** (checked 2026-11-03: not local, not on GitHub) | The only simulator used for training, testing and evaluation (team decision D59). alpha.3 = SIM-V2 Phases 1b, S, 2, the speed step, 384² tiles and Phase 4a–4c on `main` (contract v2 amended: real helibases, dip sites and roads; heli · engine · hand crew · drone in 13 slots; `config_hash 2d7e4bfa5d95`, W 192). sim-v2 is not frozen yet: `sim_version` is still 1, so results are identified by `config_hash` |
-| **Web viewer** (`web/`) | [`web-viewer-v1.1.0`](docs/releases/web-viewer-v1.1.0.md) · **viewer v2 on `main`, not tagged yet** | 2.5D React Three Fiber replay of recorded episodes: true size, continuous fire, real OpenStreetMap roads, a detailed world around the window, realistic water; also on the project website at `/simulator/`. Since 2026-10-30 `main` has the **v2 interface**: reads episode format v2 and any window size, decision log, ending card, episode identity (D109), trucks on the road graph and crews on foot (D111), and the project website's look, light or dark (D112). See [The web viewer](#the-web-viewer) |
+| **Web viewer** (`web/`) | [`web-viewer-v1.1.0`](docs/releases/web-viewer-v1.1.0.md) · **viewer v2 on `main`, not tagged yet** | 2.5D React Three Fiber replay of recorded episodes: true size, continuous fire, real OpenStreetMap roads, a detailed world around the window, realistic water; also on the project website at `/simulator/`. Since 2026-10-30 `main` has the **v2 interface**: reads episode format v2 and any window size, decision log, ending card, episode identity (D109), and the project website's look, light or dark (D112). Since 2026-11-03 it **draws only what the simulator recorded** (D122): every unit along its recorded per-minute path (trucks on the road cells they drove, aircraft through their recorded turning points), crews on foot along their recorded walk, one label per fire when there are several (D121); no routing or guessing in the browser. See [The web viewer](#the-web-viewer) |
 | **Unreal port** (`unreal/WildfireSim/`, `unreal/core_build/`, `src/ue_bridge/`) | [`unreal-wildfiresim-v1.1.1`](docs/releases/unreal-wildfiresim-v1.1.1.md) | sim-v1 physics in C++ with an Unreal Engine 5.8 view. Physics frozen at sim-v1; demo and visualization only |
 | **Standalone Unreal** (`unreal/Wildfire/`) | [`unreal-wildfire-v1.0.0`](docs/releases/unreal-wildfire-v1.0.0.md) | A fresh C++ build of the spec in UE 5.8 (16/16 automation tests). Final version; its physics is retired (D59) |
 
@@ -35,7 +35,16 @@ The last **frozen** physics is **sim-v1** (`python-sim-v1.0.0` = marker tag `sim
   results (D86); threat map on the pooled grid (D88). PPO smoke test incl. learning **93.3 decisions/s at W 192** (2 M ≈
   6.0 h; budget at 192 ≥ 75, team), 1 env 59.9 (≥ 30). Validation escape at 192: 40 % do-nothing, 33 % nearest-flames.
   Acceptance table: 11 PASS · 2 accepted exceptions (grid limits) · 1 FAIL (training mix harder than validation).
-- sim-v2 freeze planned **Oct 31 – Nov 1** (team 2026-10-24).
+- **Phase 4d/4e** (PR #45, 2026-11-03, D119/D120): engines drive only on the OpenStreetMap road graph and their crews
+  walk out on foot to cut line; fleet 3 helicopters · 4 engines · 3 drones; statuses WAITING / REFUELING / CAUGHT;
+  interception for helicopters and engines. Report `docs/audit/simv2/phase4_progress.md`.
+- **Several fires in one episode** (D121, proposed): `--fires K` / `WildfireEnv(n_fires=K)` / `reset(options={"n_fires": K})`;
+  every burning cell is labelled with its fire (`src/env/fires.py`), `info["fires"]` reports each one. The default
+  sampling (1 fire, plus a second one in 32 % of training episodes) and the frozen sets are unchanged.
+- **Episode format v2 written by Python** (D122, Phase 4g, proposed): each unit's per-minute `path`, the crew's walk,
+  reason codes, the decision log, per-fire state and the ending (`docs/audit/simv2/phase4_design.md` §4); checked by
+  `scripts/check_episode.py`. The viewer draws only that.
+- sim-v2 freeze planned **Nov 6–7** (handoff 2026-11-03): scenario fix, Phase 5 rules, then the freeze.
 - Very elongated fires (L/B > 4) are too narrow (a limit of the grid, accepted D68).
 - PPO training has not started (only the smoke test: the pipeline works). Baselines 4–6, the abstract MDP and the FastAPI live mode are planned (`PROJECT.md` §13).
 
@@ -44,10 +53,10 @@ The last **frozen** physics is **sim-v1** (`python-sim-v1.0.0` = marker tag `sim
 | Contract v2 (Python; the web viewer's TypeScript mirror stays v1 until it reads episode format v2, Phase 4/7) | `src/contract.py`, `web/src/contract.ts` | v2 2026-10-22 (v1 frozen 2026-10-13) | [§5 of PROJECT.md](PROJECT.md) |
 | Rothermel fire engine: moisture cycle, wind/slope ellipse, **16 spread directions**, spotting, crown proxy, wet/firebreak, wind walk | `src/fire/`, `src/env/scenario.py` | every compass ray ≥ 0.947 of its ellipse rate; within 8 % of Anderson (1982) | [how-fire-works](docs/how-fire-works.md) |
 | Real tiles + 60-tile Lebanon bank, geographic hold-out (test: Damour–Mechref, Horsh Ehden · val: Bentael) | `src/mapprep/`, `scripts/build_tile_bank.py` | built at 384² (central 256² = v1, D90; hold-out sizes D91); test/val sets frozen (`test-set-v1`) | [how-maps-work](docs/how-maps-work.md) |
-| Helicopter / engine-crew / drone scripts, bases + alarm, terrain-aware crew routing (Dijkstra) | `src/units/` | drones disabled in v1 | [how-units-work](docs/how-units-work.md) |
-| Gymnasium `WildfireEnv` (threat map, masks, reward, recorder, mock env) | `src/env/` | passes the Gymnasium checker | [how-env-works](docs/how-env-works.md) |
+| Helicopter / engine (on roads, crew on foot) / drone scripts, bases + alarm, interception; every unit records its per-minute path and a reason code | `src/units/` | drones still idle scouts (4f later) | [how-units-work](docs/how-units-work.md) |
+| Gymnasium `WildfireEnv` (13 unit slots, threat map, masks, reward, several fires, episode recorder format v2, mock env) | `src/env/` | passes the Gymnasium checker | [how-env-works](docs/how-env-works.md) |
 | Baselines 1–3, evaluation harness (bootstrap CIs, paired differences), realism probes | `src/baselines/`, `src/eval/` | sim-v1 validation results in `experiments/` | [how-eval-works](docs/how-eval-works.md) |
-| 2.5D replay viewer (React Three Fiber), v2 interface in the website's look | `web/` | static, no backend needed; reads episode format v1 and v2 | [how-viewer-works](docs/how-viewer-works.md) |
+| 2.5D replay viewer (React Three Fiber), v2 interface in the website's look | `web/` | static, no backend needed; reads episode format v2 (and older files); draws only the recorded paths (D122) | [how-viewer-works](docs/how-viewer-works.md) |
 | Unreal Engine 5.8 (two projects) | `unreal/`, `src/ue_bridge/` | **frozen** (team 2026-10-29, D98: the demo viewer is `web/`); sim-v1 C++ core frozen (D59) | [how-unreal-works](docs/how-unreal-works.md) · [run guide](unreal/README.md) |
 | GitHub Actions (tests, simulator ↔ viewer integration, team rules, PR format, weekly health, release notes) | `.github/` | runs on every PR into `main` | [how-ci-works](docs/how-ci-works.md) |
 | Project website (descriptive, not a simulator): one-page React + Tailwind site (light/dark), the live viewer at `/simulator/`, Express API, Cloudflare Worker | `site/` | runs locally; Cloudflare deploy ready (needs the two secrets, D84) | [how-site-works](docs/how-site-works.md) · [site/README](site/README.md) |
@@ -74,7 +83,7 @@ light or dark from the OS setting, serif headings and big numbers, fonts bundled
 |---|---|
 | **Top bar** | flame mark + "Wildfire RL", the **episode picker** (grouped by terrain and map, policies named in words), seed and final burned area, **Display** (trees & houses, labels, 8 × 8 sector grid, glow, quality Auto/Low/Medium/High, relief exaggeration) and **Help** (H) |
 | **Over the 3D view** | incident card (local time, day/night, time since ignition, fuel moisture, wind dial), camera toolbar (overview · fire · helibase · reservoir · north up · help), collapsible legend, cursor readout, "Following …" chip, scale bar, ending banner |
-| **Side panel** | **Situation** (burned ha, value lost, water used, flight time, each with its last-10-minutes trend, active/out status), **Damage over time** chart, the **ending** card (fire out · escaped · time limit), **Resources** (status in words, order, tank, fuel; click to follow), the **decision log** (every unit's order at the latest decision, NEW when it changed, ETA and reason in format v2) and the episode's identity (tile, window, config hash, simulator version) |
+| **Side panel** | **Situation** (burned ha, value lost, water used, flight time, each with its last-10-minutes trend, active/out status; with several fires a **Fires** list: each fire's state and area, D121), **Damage over time** chart, the **ending** card (fire out · escaped · time limit), **Resources** (status in words, order, tank, fuel; click to follow), the **decision log** (every unit's order at the latest decision, NEW when it changed, ETA and reason in format v2) and the episode's identity (tile, window, config hash, simulator version) |
 | **Bottom** | restart · back/forward one minute · play, a scrubbable timeline (night shaded, water drops and crews caught as ticks), speed 1× to 40× sim-minutes per second |
 
 Mouse: left-drag pans, right-drag rotates/tilts, the wheel zooms to the cursor, double-click flies there, clicking a unit
@@ -137,7 +146,8 @@ uv run python scripts/build_tile_bank.py --build                    # rebuild th
 uv run python -m src.eval.run_set --set val --policies do_nothing random nearest   # evaluation → experiments/
 uv run python scripts/realism_audit.py val                          # realism probes (direction, islands, difficulty)
 uv run python -m src.env.debug_view --policy nearest                # matplotlib fallback animation
-uv run python scripts/make_sample_episode.py                        # record demo episodes for the viewer
+uv run python scripts/make_sample_episode.py                        # record demo episodes for the viewer (daytime starts, D126)
+uv run python scripts/make_sample_episode.py --policy nearest --seed 13 --tile chouf_01 --start-hour 10   # one run, fixed clock
 uv run python scripts/make_sample_episode.py --policy nearest --seed 13 --tile bank_28 --fires 3   # 3 fires at once (D121)
 npm --prefix web run dev                                            # 3D viewer at http://localhost:5173
 npm --prefix site ci; npm --prefix site run dev                     # project website at http://localhost:5174 (API :3001)
@@ -205,8 +215,8 @@ Every tracked directory, top to bottom.
 | `src/config.py` | loads `configs/*.yaml` into one `SimConfig`; `config_hash` identifies a physics version |
 | `src/fire/` | `rothermel.py` (Rothermel 1972 ROS table) · `moisture.py` (scenarios + day/night cycle) · `ros_field.py` (wind/slope ellipse, caps, crown proxy) · `terrain.py` (slope/aspect, 16 neighbours) · `spread.py` (`FireGrid`: arrival-time spread, burn-out, water, firebreaks, spotting) |
 | `src/mapprep/` | `build_tile.py` (DEM + WorldCover → 30 m tile) · `tilemap.py` (`TileMap`) · `synthetic.py` (generated maps) · `variation.py` (rotate/flip/perturb) · `preview.py` (figures) |
-| `src/units/` | `base.py` (shared movement) · `helicopter.py` · `crew.py` · `drone.py` · `pathing.py` (Dijkstra truck routing) |
-| `src/env/` | `wildfire_env.py` (Gymnasium env) · `scenario.py` (scenario sampling, wind walk) · `observation.py` · `reward.py` · `threat.py` (fire-arrival threat map) · `recorder.py` (episode files for the viewers) · `mock_env.py` · `debug_view.py` (matplotlib) |
+| `src/units/` | `base.py` (shared movement, the per-minute `path` and `report` reason codes, D122) · `helicopter.py` · `engine.py` (trucks on roads, crews on foot, D119) · `crew.py` (v1 crew rules) · `handcrew.py` · `drone.py` · `roaddrive.py` + `roadgraph.py` (road routing) · `pathing.py` (terrain router, crews on foot) |
+| `src/env/` | `wildfire_env.py` (Gymnasium env) · `scenario.py` (scenario sampling, several fires, wind walk) · `fires.py` (which fire each cell belongs to, D121) · `fleet.py` (13 slots, fleet per episode) · `observation.py` · `reward.py` · `threat.py` (fire-arrival threat map) · `recorder.py` (episode files, format v2) · `mock_env.py` · `debug_view.py` (matplotlib) |
 | `src/baselines/` | `simple.py`: do-nothing, random, nearest-flames (baselines 1–3) |
 | `src/eval/` | `run_set.py` (policies × frozen set → bootstrap CIs, paired differences) · `realism.py` (realism probes) |
 | `src/experiments.py` · `src/parallel.py` | reproducible `experiments/<run_id>/` folders (config + seed + commit + hash) · worker pools with single-threaded BLAS |
@@ -254,8 +264,8 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 | Path | What |
 |---|---|
 | `web/src/App.tsx` · `main.tsx` · `index.css` · `contract.ts` | app shell (top bar, Display menu, camera toolbar, help) · entry · colour tokens shared with `site/` (D112) · TypeScript mirror of the contract |
-| `web/src/components/` | interface: `Hud` (incident card, situation, chart, ending, resources, decision log, transport bar), `EpisodePicker`, `LabelDeclutter`, `icons` · scene: `Scene`, `Terrain`, `Vegetation`, `Roads`, `Fire`, `Units`, `Logistics`, `WaterFx`, `World`, `Environment`, `Effects`, `PostFx`, `SectorGrid`, `CameraRig`, `Director`, `PerfProbe` |
-| `web/src/lib/` | episode loading for format v1 + v2 (`episode`, `data`), replay (`replay`, `frameSource`, `fireTiming`, `decisions`), unit motion (`tracks`, `roads`), words for ids (`labels`), terrain/landscape/patch/noise/sky, water points, camera, colours, quality presets, perf |
+| `web/src/components/` | interface: `Hud` (incident card, situation, fires, chart, ending, resources, decision log, transport bar), `EpisodePicker`, `LabelDeclutter`, `icons` · scene: `Scene`, `Terrain`, `Vegetation`, `Roads`, `Fire`, `FireLabels`, `Units`, `Logistics`, `WaterFx`, `World`, `Environment`, `Effects`, `PostFx`, `SectorGrid`, `CameraRig`, `Director`, `PerfProbe` |
+| `web/src/lib/` | episode loading for format v2 and older files (`episode`, `data`), replay (`replay`, `frameSource`, `fireTiming`, `decisions`), unit motion from the recorded paths (`tracks`; `roads` lays truck points onto the drawn road), words for ids (`labels`), terrain/landscape/patch/noise/sky, water points, camera, colours, quality presets, perf |
 | `web/public/data/` | sample episodes and their maps (training/validation tiles only, recorded with today's simulator at window 192, D108) + `runs/index.json` |
 | `web/tests/` · `web/scripts/` | Playwright browser tests: laptop GPU (smoke, direction, format v2) and `tests/ci/` (headless integration, `npm run test:ci`, config `playwright.ci.config.ts`) · screenshot (`docs-shots`, `site-shots`) and report tools |
 | `web/CLAUDE.md` | rules for viewer work |

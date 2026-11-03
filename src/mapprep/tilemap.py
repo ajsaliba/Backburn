@@ -51,6 +51,9 @@ class TileMap:
     # OSM road class per cell (0 none, 1 major, 2 minor, 3 track, 4 path; src/mapprep/roads.py, D101). Not in
     # static.npz: attached from data/roads/ when the tiles are loaded for the env; None = no road data.
     road_class: np.ndarray | None = None
+    # The same roads as polylines in tile metres ({"ways": [{"c": class, "p": [x0, y0, ...]}], ...}, the frame-checked
+    # cache): the line the trucks drive on (D123). Kept as is by crop / transformed; the env cuts it to the window.
+    road_ways: dict | None = None
 
     @property
     def shape(self) -> tuple[int, int]:

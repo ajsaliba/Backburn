@@ -53,6 +53,32 @@ class Crew(Unit):
     def default_mode(self) -> int:
         return int(CrewMode.RETREAT)
 
+    def _reason(self) -> str:
+        """Reason code from the crew's state (format v2 `reason`): caught, refill trip, retreat, or the order at work."""
+        if self.caught:
+            return "caught"
+        if self.refilling or self.status == UnitStatus.REFILLING:
+            return "refill"
+        if self.retreating:
+            return "retreat"
+        mode = CrewMode(self.order_mode).name.lower()
+        if self.status == UnitStatus.WORKING:
+            return {"line": "cut_line", "attack": "spray"}.get(mode, mode)
+        if self.status == UnitStatus.TRAVELING:
+            return "to_staging" if mode == "retreat" else f"to_{mode}"  # RETREAT order = drive to staging
+        return self.status.name.lower()
+
+    def report(self, t_min: float) -> dict:
+        """Base report with the crew's reason; aim = the water point on a refill trip, else the next line cell."""
+        if self.refilling and self.refill_xy is not None:
+            self.aim = self.refill_xy
+        elif self.order_mode == CrewMode.LINE and self.line_cells:
+            self.aim = cell_center(*self.line_cells[0])
+        else:
+            self.aim = None
+        self.reason = self._reason()
+        return super().report(t_min)
+
     def set_order(self, sector: int, mode: int) -> None:
         super().set_order(sector, mode)
         if self.order_changed:
@@ -68,7 +94,7 @@ class Crew(Unit):
         a burning cell, they stop where they are and wait (unless they are escaping).
         """
         far = np.hypot(tx - self.x, ty - self.y) > 3 * CELL_SIZE_M
-        old = (self.x, self.y)
+        old, n_points = (self.x, self.y), len(self.trail)
         if (
             far
             and not escaping
@@ -84,7 +110,7 @@ class Crew(Unit):
             )
             arrived, left = self.move_towards(tx, ty, speed, budget)
         if not escaping and self._fire_distance_cells(ctx) <= self.cfg["safety_radius_cells"]:
-            self.x, self.y = old
+            self.back_to(old, n_points)
             return False, 0.0
         return arrived, left
 

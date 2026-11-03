@@ -6,6 +6,9 @@
 - Read the world only through `WorldContext`; change it only via `ctx.fire.apply_water()` /
   `make_firebreak()` and by appending events (types from `contract.EVENT_TYPES`).
 - Never import from `src.env` (the env imports units, not the other way round).
+- Episode `path` (Phase 4g, D122): every position change must end with `self.mark()` (`move_towards` does it); a
+  move undone by the safety zone uses `self.back_to(old, n_points)`; the crew's walk uses `_crew_mark()`. Reason
+  codes come from `report(t_min)`, read from state only (never decide anything there).
 - New parameter → `configs/units.yaml` (+ 🔴/🟡 in `docs/knowledge/assumptions.md`).
 - Human explanation: `docs/how-units-work.md`. Tests: `uv run pytest tests/test_units.py -q`.
 - **C++ mirror (Unreal):** `WfUnits.cpp`, `WfRouting.cpp` in `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core` is **frozen at sim-v1** (team decision 2026-10-18, PROJECT.md §16 D59). Python is the only simulator: do **not** port changes there; `tests/test_ue_core.py` is skipped.

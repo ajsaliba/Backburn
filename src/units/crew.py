@@ -43,6 +43,7 @@ class Crew(Unit):
         self.cut_progress_m = 0.0
         self.filling_left = 0.0
         self.refilling = False  # True while on an (auto-)refill trip
+        self.refill_xy: tuple[float, float] | None = None  # engine (4d): water point of the current trip
         self.retreating = False
         self.caught = False
         self.waypoints: list[tuple[float, float]] = []  # remaining truck route (cell centres)
@@ -324,6 +325,7 @@ class Crew(Unit):
             self.filling_left = 0.0
             self.water_L = self.capacity_L
             self.refilling = False
+            self.refill_xy = None  # the next refill trip picks its water point again
             return budget - used
         return 0.0
 

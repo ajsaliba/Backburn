@@ -17,6 +17,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
+from scipy import ndimage
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import connected_components, dijkstra
 
@@ -38,6 +39,7 @@ class RoadGraph:
         for code, key in CLASS_KEYS.items():
             self.speed[road_class == code] = float(speed_kmh[key]) * 1000.0 / 60.0
         self._road_rc = np.argwhere(self.speed > 0)
+        self._nearest: dict = {}  # nearest-road-cell lookup tables (see nearest_road_cell)
         self._build()
         self._bridge_gaps(bridge_gap_cells)
         # Connected pieces of the network (label per cell, −1 off-road): a park cell must be in the truck's piece.
@@ -108,14 +110,23 @@ class RoadGraph:
 
     def nearest_road_cell(self, r: int, c: int, main_only: bool = False) -> tuple[int, int] | None:
         """The drivable cell nearest to (r, c) (straight-line), or None if the window has no road.
-        `main_only`: only cells of the largest piece of the network (where the station and staging go)."""
-        cells = self._road_rc
-        if main_only and len(cells):
-            cells = cells[self.component[cells[:, 0], cells[:, 1]] == self.main_component]
-        if not len(cells):
+        `main_only`: only cells of the largest piece of the network (where the station and staging go).
+        A lookup table per kind (one Euclidean distance transform, built on first use) makes each call O(1): the env
+        snaps ~1,000 water points per reset."""
+        key = "main" if main_only else "all"
+        if key not in self._nearest:
+            mask = self.component == self.main_component if main_only else self.speed > 0
+            if not mask.any():
+                self._nearest[key] = None
+            else:
+                _, idx = ndimage.distance_transform_edt(~mask, return_indices=True)
+                self._nearest[key] = idx
+        idx = self._nearest[key]
+        if idx is None:
             return None
-        i = int(np.argmin(np.hypot(cells[:, 0] - r, cells[:, 1] - c)))
-        return int(cells[i, 0]), int(cells[i, 1])
+        r = int(np.clip(r, 0, self.rows - 1))
+        c = int(np.clip(c, 0, self.cols - 1))
+        return int(idx[0, r, c]), int(idx[1, r, c])
 
     def minutes_from(self, sources: list[tuple[int, int]], blocked: np.ndarray | None = None) -> np.ndarray:
         """Drive minutes from the nearest of `sources` (road cells) to every cell; inf = not reachable by road."""

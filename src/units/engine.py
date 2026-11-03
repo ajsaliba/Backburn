@@ -64,11 +64,13 @@ class Engine(Crew):
         self.walk_goal: tuple[int, int] | None = None
         self.walk_reaches = True
         self._held = False  # the last drive was stopped by the safety zone
+        self._wait_for: tuple[int, int] | None = None  # target this truck waits for (no road in reach)
+        self.refill_xy: tuple[float, float] | None = None  # the water point of the current refill trip
 
     def set_order(self, sector: int, mode: int) -> None:
         super().set_order(sector, mode)
         if self.order_changed:
-            self.park = self.target = None
+            self.park = self.target = self.refill_xy = None
 
     # ------------------------------------------------------------ positions
     def crew_xy(self) -> tuple[float, float]:
@@ -465,32 +467,46 @@ class Engine(Crew):
         if ctx.roads is None:
             return super()._standoff_cell(ctx, target)
         self._claim(ctx, "park", None)  # its own old park cell does not block it
+        if self._wait_for == target and self.park is not None:
+            # Already waiting for this target (no road within reach): keep the spot, no whole-window search per minute.
+            self._claim(ctx, "park", self.park)
+            return self.park
         self.park = self._park_near(ctx, target, int(self.cfg["hose_reach_cells"]))
+        self._wait_for = None
         if self.park is None:
             # No reachable road within hose reach: wait at the reachable road cell nearest to the target (D100).
             self.park = self._park_near(ctx, target, max(ctx.n_cells, 1))
+            self._wait_for = target
         self._claim(ctx, "park", self.park)
         return self.park
 
     # ------------------------------------------------------------ REFILL
     def _water_point(self, ctx: WorldContext) -> tuple[float, float]:
-        """Roadside water points only (an engine fills from a hydrant / tank it can park at)."""
+        """Roadside water points only (an engine fills from a hydrant / tank it can park at), on its own piece of the
+        network, one truck per hydrant when there is a choice. Chosen once per refill trip (kept in `refill_xy`)."""
         if ctx.roads is None:
             return nearest_point(ctx.water_points_xy, self.x, self.y)
-        points = ctx.engine_water_points_xy
-        mine = self._component(ctx)
-        reachable = [
-            p for p in points
-            if not on_map(*p, ctx.n_cells) or ctx.roads.component[cell_of(*p, ctx.n_cells)] == mine
-        ]  # fmt: skip
-        # One truck per hydrant when there is a choice: skip points another engine is parked at / heading to.
-        parks = set(self._others(ctx, "park"))
-        free = [p for p in reachable if not on_map(*p, ctx.n_cells) or cell_of(*p, ctx.n_cells) not in parks]
-        pick = nearest_point(np.array(free or reachable or list(points)), self.x, self.y)
-        if on_map(*pick, ctx.n_cells):
-            self.park = cell_of(*pick, ctx.n_cells)
+        if self.refill_xy is not None:
             self._claim(ctx, "park", self.park)
-        return pick
+            return self.refill_xy
+        points = ctx.engine_water_points_xy
+        size = ctx.n_cells * CELL_SIZE_M
+        inside = (points[:, 0] >= 0) & (points[:, 0] < size) & (points[:, 1] >= 0) & (points[:, 1] < size)
+        rows = np.clip((points[:, 1] // CELL_SIZE_M).astype(int), 0, ctx.n_cells - 1)
+        cols = np.clip((points[:, 0] // CELL_SIZE_M).astype(int), 0, ctx.n_cells - 1)
+        reachable = ~inside | (ctx.roads.component[rows, cols] == self._component(ctx))
+        parks = self._others(ctx, "park")
+        taken = np.array([inside[i] and (int(rows[i]), int(cols[i])) in parks for i in range(len(points))], bool)
+        for ok in (reachable & ~taken, reachable, np.ones(len(points), bool)):
+            if ok.any():
+                break
+        d = np.where(ok, np.hypot(points[:, 0] - self.x, points[:, 1] - self.y), np.inf)
+        i = int(np.argmin(d))
+        self.refill_xy = (float(points[i, 0]), float(points[i, 1]))
+        if inside[i]:
+            self.park = (int(rows[i]), int(cols[i]))
+            self._claim(ctx, "park", self.park)
+        return self.refill_xy
 
     # ------------------------------------------------------------ main script
     def tick(self, ctx: WorldContext, dt_min: float = 1.0) -> None:

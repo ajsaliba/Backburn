@@ -84,6 +84,14 @@ def _cell(x: float, y: float) -> tuple[int, int]:
     return int(y // CELL_SIZE_M), int(x // CELL_SIZE_M)
 
 
+def _on_road(env, x: float, y: float) -> bool:
+    """On a drivable cell, or on the road line between two of them (D123): between two diagonal road cells the
+    OpenStreetMap line may cross the corner of a cell the raster left out, so a cell touching a road cell counts.
+    Driving off the road would leave the road cells and their neighbours behind."""
+    r, c = _cell(x, y)
+    return bool((env.roads.speed[max(r - 1, 0) : r + 2, max(c - 1, 0) : c + 2] > 0).any())
+
+
 def test_engines_drive_only_on_roads_and_do_not_stack():
     env = _episode(None)
     assert env.roads is not None
@@ -97,7 +105,7 @@ def test_engines_drive_only_on_roads_and_do_not_stack():
             if u["type"] != "engine":
                 continue
             if 0 <= u["x"] < size and 0 <= u["y"] < size:
-                assert env.roads.speed[_cell(u["x"], u["y"])] > 0, (frame["t"], u)
+                assert _on_road(env, u["x"], u["y"]), (frame["t"], u)
                 if u["status"] not in ("traveling", "idle"):
                     parked.append(_cell(u["x"], u["y"]))
             if u["id"] in prev:
@@ -116,7 +124,7 @@ def test_crews_walk_on_passable_cells_and_trucks_stay_on_roads():
         for u in frame["units"]:
             if u["type"] != "engine":
                 continue
-            assert env.roads.speed[_cell(u["x"], u["y"])] > 0
+            assert _on_road(env, u["x"], u["y"])
             crew = u.get("crew")
             if crew is None:
                 prev.pop(u["id"], None)

@@ -236,13 +236,21 @@ class Engine(Crew):
         and the truck drives to the road cell nearest to the crew; they board once within one cell of each other."""
         arrived, budget = self._walk(ctx, self.x, self.y, budget)
         near = float(np.hypot(self.crew_x - self.x, self.crew_y - self.y)) <= 1.5 * CELL_SIZE_M
-        if arrived or near:
+        if near and not arrived:
+            # The last metres to the truck (its road cell may be one the walk router does not reach): walked straight
+            # at walking speed with what is left of this minute, never skipped (D133: boarding used to snap the crew
+            # up to 45 m onto the truck, faster than it walks). Not there yet: it boards next minute.
+            self.crew_x, self.crew_y, arrived, budget = step_towards(
+                self.crew_x, self.crew_y, self.x, self.y, self.walk, budget
+            )
+            self._crew_mark()
+        if arrived:
             self.crew_on_foot, self.walk_goal = False, None
             self.crew_x, self.crew_y = self.x, self.y
             self._crew_mark()  # the walk of this minute ends at the truck (episode `crew`, on_foot false)
             return budget
         if (
-            not self.walk_wps and not self.walk_reaches
+            not near and not self.walk_wps and not self.walk_reaches
         ):  # stuck short of the truck: the truck comes to the crew
             pick = self._park_near(ctx, cell_of(self.crew_x, self.crew_y, ctx.n_cells), 2 * ctx.n_cells)
             if pick is not None:

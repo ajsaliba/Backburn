@@ -96,7 +96,7 @@ The episode file (format v2) shows what each unit did, minute by minute, so the 
   `back_to(old, n)` puts the unit back and cuts the path to what it had before. A truck's path is the road cells it
   drove through, a helicopter's the straight flight with its turning points. `path()` closes it at the unit's position.
 - **`crew`** (engines): `crew_trail` is the crew's walk the same way (it starts at the truck when the crew gets off, and
-  keeps the walk back in the minute the crew boards, recorded with `on_foot: false`).
+  keeps the walk back in the minute the crew boards, recorded with `on_foot: false`). The last metres to the truck are walked too, at walking speed (D133): a crew within 1.5 cells of the truck no longer jumps onto it, it boards when it reaches it, a minute later if needed.
 - **`reason` + `target`** (`report(t_min)`): a short code of what the script is doing, read from the unit's own state
   (nothing is decided there) — `turnout` before the unit is dispatched; helicopters `intercept` / `attack_front`
   (where the target came from), `no_target`, `drop`, `fill_bucket`, `bucket_empty`, `refill`, `refuel`, `low_fuel`,

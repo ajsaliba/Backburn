@@ -63,7 +63,9 @@ def _episode(engine_mode: int | None, decisions: int = 24):
     env = WildfireEnv(split="val", map_source="tiles", record=True)
     rng = np.random.default_rng(spec["sim_seed"])
     obs, _ = env.reset(seed=spec["sim_seed"], options={"spec": spec})
-    held: dict[int, int] = {}  # engine slot → its first sector: a LINE order is held (repeated), not moved around
+    held: dict[
+        int, int
+    ] = {}  # engine slot → its first sector: a LINE order is held (repeated), not moved around
     for _ in range(decisions):
         action = np.array(POLICIES["nearest"](obs, env.action_masks(), env.fleet, rng))
         if engine_mode is not None:
@@ -105,7 +107,9 @@ def test_engines_drive_only_on_roads_and_do_not_stack():
 
 
 def test_crews_walk_on_passable_cells_and_trucks_stay_on_roads():
-    env = _episode(int(CrewMode.LINE), decisions=72)  # the full 6 h: cutting in maquis is slow (~20 min a cell)
+    env = _episode(
+        int(CrewMode.LINE), decisions=72
+    )  # the full 6 h: cutting in maquis is slow (~20 min a cell)
     walk_cap = load_config()["units"]["crew"]["walk_speed_kmh"] / 0.06 * 1.2  # Tobler peaks ~1.19 × flat
     on_foot, prev = 0, {}
     for frame in env.recorder.frames:

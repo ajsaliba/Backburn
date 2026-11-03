@@ -27,7 +27,16 @@ filling the bucket at the dip site, so a helicopter on the pad with a full bucke
 one-hot block of the observation and a field of the episode file, so the fix (a separate REFUELING status) is a
 contract change, proposed with B1 (contract v2). A caught crew also reports `grounded`.
 
-## Engine crew (`crew.py`) — truck with 1,500 L, 3–5 people
+## Engine (`engine.py`, Phase 4d/4e, D119/D120) — truck on roads only, its crew on foot
+On a real tile with a road layer every engine is an `Engine` (a `Crew` subclass). **The truck is always on a road cell:** it drives the quickest route over the OSM road graph (`roadgraph.py`: road cells, class speeds 40 / 25 / 15 km/h, gaps ≤ 2 cells bridged), planned once per goal and planned again when a cell on it gets within the fire's safety radius (`roaddrive.py`). It parks at the reachable road cell nearest to where it wants to be.
+- **ATTACK** = hose from the road: the target comes from **interception** (the unburned cell of the sector the fire reaches soonest but not before the truck can get there: arrival map ≥ straight distance / 20 km/h + 2 min). The truck parks on a road cell within 3 cells of it. Parked, it first sprays a burning cell within reach (put out what burns), else pre-wets the target. With no road within reach it waits (WAITING) at the nearest reachable road cell.
+- **LINE** = the crew gets off and **walks** (passable cells only: land-cover walk factor × Tobler, never steeper than 100 %, never through fire) to the sector edge that faces the fire, cuts it at the hand-line rate and walks back when the next cell is more than 500 m from the truck. Cells the fire reaches before the crew can cut them are skipped.
+- **Safety:** a crew on foot leaves when fire is within 2 cells **or** will reach its cell within 10 min (to the truck if safe, else the safest clear direction). A truck with its crew aboard does the same along the road.
+- **No stacking:** engines share their park / target / line cells (`ctx.claims`): parks ≥ 2 cells apart, ATTACK targets ≥ 4 apart, two crews on one line start from opposite ends, one truck per hydrant when there is a choice.
+- Statuses (4e): `waiting`, `caught` (and the helicopters' `refueling`) join the v1 five.
+Without a road layer (synthetic maps) the engine behaves as the v1 crew below.
+
+## Engine crew, v1 rules (`crew.py`) — truck with a tank (3,000 L since D119), 3–5 people
 | Mode | Behaviour |
 |---|---|
 | LINE | Plan the 16 cells of the sector edge that faces the fire's centroid; walk along it cutting a firebreak at the fuel's line rate (grass 4 · shrub 1.5 · forest 2 m/min); skip cells that can't be cut |

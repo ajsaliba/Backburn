@@ -45,14 +45,21 @@ file shown; change it there, never in code.
 | Dip size rule | window water body ≥ 30 cells holding a 3 × 3 all-water block | 🔴 | D101 |
 | Engine road speeds | major 40 · minor 25 · track 15 km/h, no slope factor | 🔴 | D101 (same as the viewer's D93) |
 | Water point on the road | nearest drivable road cell within 30 m | 🔴 | D101 (D95 rule) |
-| Helicopter turnout | 5–10 min after the alarm | 🔴 | proposed 2026-10-14 (brief gave crew turnout only) |
-| Default fleet | 2 heli · 2 engines · 0 hand crews · 2 drones (= v1 2 · 2 · 2) in 13 slots 3 · 4 · 3 · 3 | 🟡 | D102 (D99 max) |
+| Helicopter turnout | 15–30 min after the alarm (was 5–10) | 🔴 | D100 §3, in since 4d (D119): military crews not on standby |
+| Default fleet | 3 heli · 4 engines · 0 hand crews · 3 drones in 13 slots 3 · 4 · 3 · 3; also the override of every episode (replaces the frozen sets' 2 · 2 · 2) | 🟡 | D103, D119 |
+| Engine crew walk limit | ≤ 500 m (straight) from the parked truck | 🔴 | D119 |
+| No stacking | parks ≥ 2 cells apart, ATTACK targets ≥ 4 cells apart | 🔴 | D119 |
+| Road gaps | pieces ≤ 2 empty cells apart are joined | 🔴 | D119 (OSM rasterisation breaks) |
+| Off-map engine leg | straight, 40 km/h | 🔴 | D119 (roads outside the window not loaded) |
+| Engine refill | 3 min hook-up + tank / 500 L/min (= 9 min for 3,000 L) | 🔴 | D100 §3, D119 |
+| Interception | target = unburned sector cell the fire reaches soonest after the unit's ETA; ties 5 min; engine ETA = straight distance at 20 km/h + 2 min set-up | 🔴 | D120 |
+| Arrival safety | crews on foot and trucks leave a cell the fire reaches within 10 min | 🔴 | D120 |
 | Fleet sampler (training) | heli 1–3 · engine 1–4 · hand crew 0–3 · drone 0–3, uniform; off by default | 🔴 | D102 |
 | Hand crew | ~20 people, hand tools, no water; turnout 10–20 min; walk 3 km/h × Tobler × land-cover walk factor (tree 0.6 · shrub 0.4 · grass 1 · crop 0.9 · built 1 · bare 0.8 · snow 0.4 · water/wetland 0); no step steeper than 100 %; line rates = the v1 crew rates | 🔴 | D102 (walking used from 4d) |
 | Extra dip sites | 9 named OSM reservoirs/lakes in Lebanon that hold a 3 × 3 block (Mseilha, Nahr el Moussa, Marj el Khail, Brissa, Taanayel, Birket Jabbour, Al Awali, Bnashi, Zaarour); seasonal level unknown | 🟡/🔴 | team 2026-10-30, `scripts/fetch_dip_sites.py` |
 | Helicopter delivery efficiency | 0.5 (drift + canopy interception) → 350 effective L per drop | 🔴 | team 2026-10-14 (D4) |
 | One crew | one engine + ~15–20 people (Civil Defense + volunteers); sensitivity ÷4 later | 🔴 | team 2026-10-14 (Q6); line rates assume this size |
-| Truck tank | 1,500 L | 🔴 | light wildland engine |
+| Truck tank | 3,000 L (was 1,500) | 🟡 | D100 §3, in since 4d (D119) |
 | Hose spray | 200 L per minute on one target cell, delivery efficiency 1.0 (a forest cell takes ~4 min / 700–800 L) | 🔴 | §5.8; D4 team 2026-10-14 |
 | Civil Defense station | nearest village ≥ 6 built-up cells in the tile (384² since D90; else off-map 5 km); turnout 5–10 min | 🔴 | team 2026-10-14 |
 | Hose reach | 3 cells (90 m) | 🔴 | hose lay from the truck |
@@ -61,7 +68,7 @@ file shown; change it there, never in code.
 | Truck routing speed factor | grass 1 · crop 0.9 · bare 0.8 · built 0.6 · shrub 0.5 · forest 0.35 · snow 0.2 · water/wetland 0 (impassable) | 🔴 | forest tracks / maquis are slow; only the village *edge* streets are drivable (`crew.routing`) |
 | Max drivable grade | 35 % (≈19°) on a 30 m step | 🔴 | 4×4 wildland engines manage ~30–40 % off-road; the 30 m DEM already smooths the steepest bits |
 | Village core | built-up cell with 8 built-up neighbours → no truck | 🔴 | old Lebanese village cores have lanes narrower than an engine (~2.5 m) |
-| Crew walks from the parked truck | ≤ 6 cells (180 m) | 🔴 | beyond that the order can't be carried out and the crew waits |
+| Crew walks from the parked truck | ≤ 6 cells (180 m) without a road layer (v1 terrain driving); 500 m on roads (D119) | 🔴 | beyond that the order can't be carried out and the crew waits |
 | Line production | grass 4 · shrub 1.5 · forest 2 · village 1 m/min | 🔴 | order of magnitude of NWCG hand-crew tables — replace with the table values |
 | Safety | retreat if fire ≤ 2 cells, until ≥ 5 cells | 🔴 | §5.4 |
 | Drone | 10 m/s · 7×7 cells · 30 min + 10 min swap | 🔴 | §5.8 |

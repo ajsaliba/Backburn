@@ -17,8 +17,9 @@ what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios S
 | Phase 4b real geography in the sim: OSM roads (all 65 tiles), real helibases, real dip sites, roadside water | ✅ on `feat/simv2-phase4` (D101) |
 | Data in git: all 65 tiles + 65 road caches (53 MB) | ✅ on `feat/simv2-phase4` (D107) |
 | Phase 4c unit types + 13 fixed slots + masks + fleet per episode | ✅ on `feat/simv2-phase4` (D102 accepted) |
-| Phase 4d movement (engines on roads only, crews on foot from the truck; fleet default → 3 · 4 · 0 · 3) | ⬜ next (sim); WIP drafts `src/units/engine.py`, `roaddrive.py` (not used yet). |
-| Phase 4e–4h minimum (statuses, intercept, drones as scouts, decision log + episode v2 writer, short audit) | ⬜ |
+| Phase 4d movement (engines on roads only, crews on foot from the truck; fleet default → 3 · 4 · 0 · 3) | ✅ on `feat/simv2-phase4d` (local, D119 proposed) |
+| Phase 4e minimum (statuses WAITING / REFUELING / CAUGHT, orders persist, interception) | ✅ on `feat/simv2-phase4d` (local, D120 proposed) |
+| Phase 4f–4h (drones as scouts, decision log + episode v2 writer, short audit) | ⬜ later |
 | Phase 5 rules (escape + penalty, seasonal weather, medium difficulty, loophole tests) | ⬜ direction decided |
 | Phase 6 freeze sim-v2 | ⬜ target Nov 1–2 (max Nov 6) |
 | Viewer v2 (read contract/episode v2, 192 window, draw only Python paths) + demo re-recorded on the real tiles | ✅ on `feat/viewer-v2-maps` (D108, D109 proposed); full `path`/`crew`/`decision`/`ending` need Phase 4g |

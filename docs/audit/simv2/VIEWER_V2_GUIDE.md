@@ -70,7 +70,9 @@ aircraft curves and heights, parking, offsets): drawing only recorded / straight
    (contract v2, window 192, 5 statuses, no `crew`, no `decision`); the full v2 fields come with 4g. `--fleet 3,4,0,3` gives the
    fixed fleet before 4d makes it the default.
 2. Compare a few unit positions at given minutes with the episode file: they must match exactly.
-3. Trucks must stay on the drawn roads (true in the simulation from Phase 4d).
+3. Trucks must stay on the drawn roads: true in the simulation since Phase 4d (D119, 0 off-road minutes in the audit).
+   Since 4d engine frames carry `crew` = `{x, y, on_foot}` (no `path` yet, 4g) and the header lists `statuses`
+   (8 names since 4e: the v1 five + `waiting`, `refueling`, `caught`).
 4. No console errors; FPS on the NVIDIA GPU is fine to check at the end.
 
 ## Rules

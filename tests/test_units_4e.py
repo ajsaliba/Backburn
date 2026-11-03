@@ -126,4 +126,6 @@ def test_engine_intercepts_ahead_of_the_front():
     run_minutes([engine], ctx, 15)
     sprays = [e for e in ctx.events if e["type"] == "spray"]
     assert sprays  # it parked on the road within hose reach and sprayed
-    assert ctx.roads.speed[int(engine.y // CELL_SIZE_M), int(engine.x // CELL_SIZE_M)] > 0  # still on the road
+    assert (
+        ctx.roads.speed[int(engine.y // CELL_SIZE_M), int(engine.x // CELL_SIZE_M)] > 0
+    )  # still on the road

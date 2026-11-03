@@ -173,3 +173,55 @@ The unit test covers it.
 
 **Full suite:** 330 tests = **311 passed · 13 skipped · 3 xfailed · 0 failed** (1 min 46 s) · ruff clean · contract sync OK ·
 `config_hash 3d89e1804f6c`.
+
+## 5. End of 4d + 4e: audit, val eval, speed (2026-11-03)
+
+**Unit audit** (`scripts/audit_units.py`; 3 val fires `val_bentael_01_07` (6 h, night start), `val_bentael_01_03` (escapes at
+~170 min), `val_chouf_01_00` (escapes at ~60 min); default fleet 3 · 4 · 0 · 3; nearest-flames, and nearest with the engines
+held on LINE to exercise the crews on foot):
+
+| Check | nearest-flames | nearest + LINE |
+|---|---|---|
+| Truck minutes off the road graph (on the map) | **0** | **0** |
+| Crew minutes on impassable cells | 0 (crews stay aboard on ATTACK) | **0** |
+| Two parked / working engines on one cell | **0** | **0** |
+| Minutes above a speed cap (heli 2 km/min, truck 40 km/h, crew 3 km/h × 1.2) | **0** | **0** |
+| Engines caught | 1 (escaping fire 01_03) | 1 (01_03) |
+| Drops on unburned cells ahead of the front (interception) | 37 / 38 · 4 / 4 | 37 / 38 · 2 / 2 |
+| Helicopter statuses | idle → traveling → refilling (dip) → traveling → working (drop) → … | same |
+
+REFUELING does not appear in these fires (the helicopters fly less than their 2 h endurance before the escape or the night).
+`tests/test_units_4e.py` shows it on a full cycle with low fuel. Image: `figures/phase4de_paths_bentael_01_03.png` (trucks on
+the grey road cells, crews on foot in orange, helicopters running to the off-map dip site).
+
+**Val eval** (`experiments/20261103-1106_eval_val`, 60 fires, fleet 3 · 4 · 0 · 3 for all):
+
+| Policy | Escaped | Value lost (mean, 95 % CI) | Burned ha | Fires out | Engines caught (60 fires) |
+|---|---|---|---|---|---|
+| do-nothing | 40 % | 2,508 [1,064, 4,829] | 124.0 | 0 % | 4 |
+| random | 38 % | 2,466 [1,066, 4,704] | 122.5 | 0 % | 4 |
+| nearest-flames | 35 % | 2,001 [648, 4,195] | 100.9 | 32 % | 7 |
+
+Paired, nearest − do-nothing: return +0.77 [+0.12, +1.46] (better on 68 %), value lost **−507 [−908, −137]** (better on 72 %),
+burned −23 ha [−38, −10], escapes −5 points [−10, 0]. Random − do-nothing: no real difference (return +0.05 [−0.21, +0.44]).
+Before 4d (2026-11-03 verification, sets' v1 fleet 2 · 2 · 2): nearest − do-nothing value lost −155 [−534, +256], not
+significant. Not one-to-one comparable (fleet and units changed together).
+**Engines caught under do-nothing:** 4 engines in 2 fires (val_bentael_01_18, val_akkar_01_01). The frozen specs' station
+lies inside the early fire, and the engines are caught in the first minute after their turnout. Not fixed (it is the scenario's
+station placement, a 4h / Phase 5 item).
+
+**Acceptance W 192** (`experiments/20261103-1110_acceptance_W192`, PPO row skipped): 6 PASS · 2 ACCEPTED EXCEPTION · 2 FAIL.
+Do-nothing escape 40 % (PASS), nearest escape 35 % (PASS), **nearest beats do-nothing 68 %** (FAIL, target 70 %; was 63 %),
+train 68 % vs val 40 % (FAIL, unchanged: the val tile mix, Phase 6). Physics rows unchanged.
+(`experiments/20261103-1054_acceptance_W192` is the run before the speed fixes: 1 env 18.0 dec/s.)
+
+**Speed** (i7-13650HX laptop, on AC, Windows power mode "Best performance" overlay; plan "Balanced" underneath):
+`scripts/benchmark.py --workers 1 --window 192`: **full env 38.8 decisions/s** (budget ≥ 30 at W 192, D89), fire only 1,636
+physics steps/s. Before the two speed fixes the 4e code ran 18.0 dec/s: the engine water point was re-chosen every minute
+with a Python loop over all hydrants, and the nearest road cell was searched point by point for ~1,000 water points per
+reset. This morning's 36.1 dec/s (pre-4d, 6-unit fleet) was measured in the same power mode, so this morning's note
+blaming "Balanced" was wrong.
+PPO training speed not measured (no run over 10 min without asking).
+
+**Open after 4d/4e:** engines caught at stations inside the early fire (above); hand crews' road transport not built (no hand
+crews in the D103 fleet); `crew` has no `path` and there is no decision log yet (4g); drones still disabled (4f).

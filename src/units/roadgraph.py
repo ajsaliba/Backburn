@@ -161,7 +161,9 @@ class RoadGraph:
         reachable road cell). Burning cells (`blocked`) cannot be entered: the re-route rule of 4d.
         """
         s = start[0] * self.cols + start[1]
-        dist, pred = dijkstra(self._blocked_graph(blocked), directed=True, indices=s, return_predecessors=True)
+        dist, pred = dijkstra(
+            self._blocked_graph(blocked), directed=True, indices=s, return_predecessors=True
+        )
         reach = np.flatnonzero(np.isfinite(dist))
         g = goal[0] * self.cols + goal[1]
         if not np.isfinite(dist[g]):

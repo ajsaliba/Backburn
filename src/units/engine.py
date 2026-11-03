@@ -206,7 +206,9 @@ class Engine(Crew):
             self.crew_on_foot, self.walk_goal = False, None
             self.crew_x, self.crew_y = self.x, self.y
             return budget
-        if not self.walk_wps and not self.walk_reaches:  # stuck short of the truck: the truck comes to the crew
+        if (
+            not self.walk_wps and not self.walk_reaches
+        ):  # stuck short of the truck: the truck comes to the crew
             pick = self._park_near(ctx, cell_of(self.crew_x, self.crew_y, ctx.n_cells), 2 * ctx.n_cells)
             if pick is not None:
                 self.park = pick
@@ -292,7 +294,9 @@ class Engine(Crew):
             or self.line_cells[0] in others
             or self._too_late(ctx, self.line_cells[0])
         ):
-            self.line_cells.pop(0)  # burned / non-fuel / firebreak / another crew's cell / fire there first: skip
+            self.line_cells.pop(
+                0
+            )  # burned / non-fuel / firebreak / another crew's cell / fire there first: skip
         if not self.line_cells:
             self.status = UnitStatus.IDLE
             return 0.0
@@ -383,7 +387,9 @@ class Engine(Crew):
         if not ok.any():
             return None
         rows, cols, arr = rows[ok], cols[ok], arr[ok]
-        near = arr <= arr.min() + self.cfg["intercept_tie_min"]  # about equally urgent: the one nearest the truck
+        near = (
+            arr <= arr.min() + self.cfg["intercept_tie_min"]
+        )  # about equally urgent: the one nearest the truck
         rows, cols = rows[near], cols[near]
         x, y = (cols + 0.5) * CELL_SIZE_M, (rows + 0.5) * CELL_SIZE_M
         i = int(np.argmin(np.hypot(x - self.x, y - self.y)))
@@ -496,7 +502,9 @@ class Engine(Crew):
         cols = np.clip((points[:, 0] // CELL_SIZE_M).astype(int), 0, ctx.n_cells - 1)
         reachable = ~inside | (ctx.roads.component[rows, cols] == self._component(ctx))
         parks = self._others(ctx, "park")
-        taken = np.array([inside[i] and (int(rows[i]), int(cols[i])) in parks for i in range(len(points))], bool)
+        taken = np.array(
+            [inside[i] and (int(rows[i]), int(cols[i])) in parks for i in range(len(points))], bool
+        )
         for ok in (reachable & ~taken, reachable, np.ones(len(points), bool)):
             if ok.any():
                 break

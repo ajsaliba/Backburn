@@ -22,8 +22,11 @@ The action always has 13 slots, grouped by type: heli ×3 · engine ×4 · hand 
 fleet max D99). An episode's **fleet** says how many of each are really there and fills the first slots of each group
 (`env.slot_units`: the unit or None; `env.units`: present units only). Where the fleet comes from, first match wins:
 `--fleet h,e,c,d` (= `units.fleet_override`) → a set entry's `fleet` (v1 sets: 2 · 2 · 2) → `scenario.fleet_sampler`
-(training; off by default) → `units.fleet` = 2 · 2 · 0 · 2. An **absent slot** is masked to sector 0 + one no-op mode
-(heli HOLD · engine RETREAT · hand crew RETREAT · drone RETURN), its 12 status values are 0 and its action is ignored.
+(training; off by default) → `units.fleet`. **Since Phase 4d (D103, D119) `units.fleet_override` defaults to "3,4,0,3"**,
+so every episode, also on the frozen sets (whose entries say 2 · 2 · 2), gets 3 helicopters · 4 engines · 0 hand crews · 3
+drones; set `units.fleet_override: null` to use a set's own fleet. An **absent slot** is masked to sector 0 + one no-op mode
+(heli HOLD · engine RETREAT · hand crew RETREAT · drone RETURN), its 15 status values (8 statuses since 4e) are 0 and its
+action is ignored.
 Why a fixed shape: one policy can then train and be tested on every fleet size. Turnout times are drawn per present
 unit; a sampled fleet uses its own random streams so the rest of the scenario does not depend on it.
 
@@ -153,6 +156,19 @@ repeated back to 30 m for the helicopter script. Worked example: uniform fuel at
 block 10 blocks away is reached after 10 × 60 / 2 = 300 min (the 30 m map gives 285–300 min for its 4 cells). Measured
 on 60 val fires: mean difference 0.09 vs the old max-pooled 30 m map, same escape verdict on every fire, 5.7 → 2.9 ms
 per call (`scripts/compare_threat.py`). `pool: 1` restores the Phase 2 map.
+
+**Arrival map for the units (Phase 4e, D120).** The units read the threat map back as minutes:
+`arrival = (1 − threat) × 360` (inf where threat is 0), minus the minutes since the decision that computed it
+(`WildfireEnv._arrival_now`, `WorldContext.arrival_min`). Helicopters and engines aim at the unburned cell of their sector
+the fire reaches soonest but not before they can get there (interception); crews and trucks leave a cell the fire reaches
+within `crew.retreat_arrival_min` (10 min 🔴). It is refreshed with the threat map at every decision (5 min), so it lags by
+up to 5 min.
+
+**Roads and walking (Phase 4d, D119).** On a real tile with a road layer, `reset` builds the window's road graph
+(`RoadGraph`, gaps ≤ `roads.bridge_gap_cells` joined) and the crews' walk router (`GroundRouter` with `crew.walking`), snaps
+the station and staging to the main road piece and every water point to its nearest road cell (`engine_water_points`),
+and keeps `claims` (each engine's park / target / line cell) across minutes so engines do not stack. Synthetic maps have
+no road layer: engines then drive the v1 way.
 
 ## 5. Masks — `WildfireEnv.action_masks()`
 Flat boolean vector of length `sum(nvec)` = 6 × 64 + (3+3+4+4+3+3) = **404**, the format sb3-contrib expects.

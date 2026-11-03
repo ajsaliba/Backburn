@@ -138,6 +138,7 @@ uv run python -m src.eval.run_set --set val --policies do_nothing random nearest
 uv run python scripts/realism_audit.py val                          # realism probes (direction, islands, difficulty)
 uv run python -m src.env.debug_view --policy nearest                # matplotlib fallback animation
 uv run python scripts/make_sample_episode.py                        # record demo episodes for the viewer
+uv run python scripts/make_sample_episode.py --policy nearest --seed 13 --tile bank_28 --fires 3   # 3 fires at once (D121)
 npm --prefix web run dev                                            # 3D viewer at http://localhost:5173
 npm --prefix site ci; npm --prefix site run dev                     # project website at http://localhost:5174 (API :3001)
 ```

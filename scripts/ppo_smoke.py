@@ -104,6 +104,7 @@ def main() -> None:
     from src.agents.features import GridVecExtractor
     from src.config import load_config
     from src.env.fleet import add_fleet_argument, fleet_label, parse_fleet
+    from src.env.scenario import add_fires_argument
     from src.experiments import new_run_dir
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -122,6 +123,7 @@ def main() -> None:
     )
     parser.add_argument("--label", default="", help="suffix of the experiment folder name")
     add_fleet_argument(parser)
+    add_fires_argument(parser)
     args = parser.parse_args()
     from src import accel
 
@@ -156,6 +158,8 @@ def main() -> None:
         overrides["scenario"]["threat"] = {"pool": args.threat_pool}
     if args.fleet:  # every training episode gets this fleet (otherwise units.fleet / the fleet sampler)
         overrides["units"] = {"fleet_override": fleet_label(parse_fleet(args.fleet))}
+    if args.fires:  # every training episode gets this many fires (D121); val keeps the frozen fires
+        overrides["scenario"]["ignition"] = {"n_fires": args.fires}
     cfg = load_config(overrides)
     threat_pool = int(cfg["scenario"]["threat"]["pool"])
     run_name = "ppo_smoke" + (f"_{args.label}" if args.label else "")

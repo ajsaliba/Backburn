@@ -49,6 +49,7 @@ from src.contract import (
     obs_cells,
     vec_size,
 )
+from src.env.fires import FireTracker
 from src.env.fleet import fleet_label, fleet_types, parse_fleet
 from src.env.observation import Pooler, build_grid, build_vec, static_channels
 from src.env.recorder import EpisodeRecorder
@@ -91,12 +92,15 @@ class WildfireEnv(gym.Env):
         render_mode: str | None = None,
         seed: int | None = None,
         fleet=None,
+        n_fires: int | None = None,
     ):
         """
         map_source: "auto" (built tiles, else procedural) · "tiles" (built tiles only) · "synthetic"
         split: "train" or "test" — the held-out tiles are only ever used with split="test"
         record: keep an EpisodeRecorder (env.recorder) for the 2.5D viewer
         fleet: hand-picked fleet for every episode ("3,4,3,3" or {type: n}); overrides sets and the sampler
+        n_fires: number of fires of every sampled episode (D121; None = configs/scenario.yaml ignition.n_fires);
+            reset(options={"n_fires": K}) does the same for one episode. Frozen set entries keep their own fires.
         """
         super().__init__()
         self.cfg = load_config(config_overrides)
@@ -108,6 +112,7 @@ class WildfireEnv(gym.Env):
         self.nvec = list(ACTION_NVEC)
         fleet = fleet if fleet is not None else self.cfg["units"].get("fleet_override")
         self.fleet_override = parse_fleet(fleet) if fleet is not None else None
+        self.n_fires = n_fires
         self.table = RosTable(self.cfg["fire"])
         self.tiles = load_tiles(split, self.cfg, map_source)
         # Contract v2: physics window W × W cells (config, chosen by measurement), 8 × 8 sectors of W / 8 cells.
@@ -149,7 +154,8 @@ class WildfireEnv(gym.Env):
             )
             if not tiles:
                 raise ValueError(f"tile {options['tile_id']!r} is not in the '{self.split}' split")
-            self.scenario, self.window = sample_scenario(self.np_random, self.cfg, tiles)
+            n_fires = options.get("n_fires", self.n_fires)
+            self.scenario, self.window = sample_scenario(self.np_random, self.cfg, tiles, n_fires=n_fires)
         self._setup_world(self.window, self.scenario)
         return self._observation(), self._info({})
 
@@ -187,9 +193,12 @@ class WildfireEnv(gym.Env):
         self.moisture_class = -1
         self._update_conditions(force=True)
         self.ignition_times = sc.ignition_times or [0] * len(sc.ignitions)
-        for (r, c), t0 in zip(sc.ignitions, self.ignition_times, strict=True):
+        # D121: which fire every burning / burned cell belongs to (info["fires"], the episode's fire list).
+        self.fires = FireTracker(self.fire.state.shape, sc.ignitions, self.ignition_times)
+        for k, ((r, c), t0) in enumerate(zip(sc.ignitions, self.ignition_times, strict=True)):
             if t0 <= 0:  # later ignitions start in _physics_minute
                 self.fire.ignite(np.array([r]), np.array([c]))
+                self.fires.lit(k)
 
         # Logistics points (metres in the window frame; may be off-map).
         ir, ic = sc.ignitions[0]
@@ -221,12 +230,16 @@ class WildfireEnv(gym.Env):
         has_roads = real and window.road_class is not None
         roads_cfg = units_cfg["roads"]
         self.roads = (
-            RoadGraph(window.road_class, roads_cfg["speed_kmh"], roads_cfg["bridge_gap_cells"]) if has_roads else None
+            RoadGraph(window.road_class, roads_cfg["speed_kmh"], roads_cfg["bridge_gap_cells"])
+            if has_roads
+            else None
         )
         if self.roads is not None and self.roads.n_road_cells == 0:
             self.roads = None
         self.walk_router = (
-            GroundRouter(window.elevation, window.landcover, units_cfg["crew"]["walking"]) if self.roads else None
+            GroundRouter(window.elevation, window.landcover, units_cfg["crew"]["walking"])
+            if self.roads
+            else None
         )
         self.claims: dict = {}  # engine uid → claimed park / target cell (no stacking, 4d)
         self.station = tuple(float(v) for v in sc.station_xy)
@@ -283,7 +296,9 @@ class WildfireEnv(gym.Env):
             if unit_type == UnitType.HELI:
                 unit = Helicopter(slot, n, units_cfg["helicopter"], leave, self.heli_base)
             elif unit_type == UnitType.ENGINE:
-                unit = Engine(slot, n, units_cfg["crew"], leave, self.station, units_cfg["roads"]["offmap_speed_kmh"])
+                unit = Engine(
+                    slot, n, units_cfg["crew"], leave, self.station, units_cfg["roads"]["offmap_speed_kmh"]
+                )
             elif unit_type == UnitType.HANDCREW:
                 unit = HandCrew(slot, n, units_cfg["handcrew"], leave, self.station)
             else:
@@ -450,6 +465,7 @@ class WildfireEnv(gym.Env):
             if isinstance(unit, Drone) and unit.revealed is not None:
                 seen |= unit.revealed
         result = self.fire.step(1.0)
+        self.fires.spread(result.newly_burning)
         for spot in result.spot_cells:
             r, c = divmod(int(spot), self.n_cells)
             ctx.events.append({"type": "spot", "x": (c + 0.5) * CELL_SIZE_M, "y": (r + 0.5) * CELL_SIZE_M})
@@ -461,11 +477,17 @@ class WildfireEnv(gym.Env):
         self.t += 1
         # A delayed ignition (e.g. the second fire of a test scenario) is lit once t0 minutes have passed,
         # just as the first fire is lit before minute 0.
-        for (r, c), t0 in zip(self.scenario.ignitions, self.ignition_times, strict=True):
+        for k, ((r, c), t0) in enumerate(zip(self.scenario.ignitions, self.ignition_times, strict=True)):
             if t0 > 0 and self.t == t0:
                 self.fire.ignite(np.array([r]), np.array([c]))
+                self.fires.lit(k)
                 ctx.events.append(
-                    {"type": "ignite", "x": (c + 0.5) * CELL_SIZE_M, "y": (r + 0.5) * CELL_SIZE_M}
+                    {
+                        "type": "ignite",
+                        "fire": k + 1,
+                        "x": (c + 0.5) * CELL_SIZE_M,
+                        "y": (r + 0.5) * CELL_SIZE_M,
+                    }
                 )
         self._update_belief(seen)
         if self._border_burning(ctx.events):
@@ -632,6 +654,7 @@ class WildfireEnv(gym.Env):
                 for u in self.units
             ],  # fmt: skip
             "crews_caught": self.crews_caught,
+            "fires": self.fires.summary(state, self.t),
             "fleet": fleet_label(self.episode_fleet),
             **self.cutoff,
             "crown_cells": int(self.fire.crown.sum()),

@@ -68,7 +68,7 @@ Everything is drawn from the episode's `np_random`, so a seed reproduces the epi
 | Ignition | burnable cell × fire-history density, ×4 within 1 km of a cell with value ≥ 20, ×0.25 *on* such a cell ("next to, not inside"); must be ≥ 64 cells from the tile edge | `near_value_boost 4.0` 🔴 |
 | Window | W×W crop centred on the ignition → ignition at cell (W/2, W/2); W = `window.cells` (128 or 192, contract v2) | `window.cells` |
 | Variation | training only: rot90 × flip + fuel/canopy/terrain noise; the ignition and the wind bearing turn with the map | `variation.*` 🔴 |
-| Extra fires | second fire with `second_fire_prob`, ≥ 20 cells (Chebyshev) from the others and ≥ 20 cells from the window border (else it would escape at once, D76) | `border_margin_cells: 20` 🔴 |
+| Extra fires | default: a second fire with `second_fire_prob` (own `mix_rng`, starts 0 / 10 / 20 min later). On purpose (D121): `n_fires` K from the config, `WildfireEnv(n_fires=K)`, `reset(options={"n_fires": K})` or `--fires K`; extra fires drawn from their own generator `[variation_seed, 6]` (a seed keeps its weather, hour and fleet with any K) and start `extra_fire_delay_min` after fire 1. All: ≥ 20 cells (Chebyshev) from the others and ≥ 20 cells from the window border (else it would escape at once, D76); fewer are placed if no room is left | `n_fires: 1`, `extra_fire_delay_min: [0]`, `border_margin_cells: 20` 🔴 |
 | Wind | 20 %: hot dry easterly 8–12 m/s, 90° ± 20°, forces `very_dry`; else 2–12 m/s, 60 % from 250° ± 30°, 40 % from 90° ± 35° | 🔴 |
 | Wind walk (S9, 2026-10-18) | the sampled wind is the MEAN; around it an Ornstein–Uhlenbeck walk (exact AR(1) step every 15 min, ρ = e^(−15/60)) with long-run std 15° in direction and 15 % in speed; own generator seeded from the episode seed (same seed → same wind, no other draw moves); a scheduled shift moves the mean | `wind.walk.*` 🔴 |
 | Moisture | very dry / dry / moderate = 0.3 / 0.4 / 0.3 | 🔴 |
@@ -100,7 +100,19 @@ flies 23.22 km / 2 km/min ≈ 11.6 min to the window centre (= the ignition), so
 time sin, cos = sin, cos(141.75°) = 0.619, −0.785 · minutes to dark = (18 − 9.45) · 60 / 720 = 0.71 ·
 wind 4.04 / 15 = 0.269, sin, cos(96.4°) = 0.994, −0.111.
 
-**Logistics points** (`_setup_world`): staging = 50 cells (1.5 km) **upwind** of the first ignition, clipped into
+**Several fires (D121) — `fires.py`.** With K fires the scenario lists K ignitions and their start minutes
+(`ignition_times`, fire 1 at 0). Fire k is lit at its minute (`ignite` event with `fire: k`). The fire engine only knows
+cell states, so `FireTracker` keeps a label grid beside it: every cell that starts burning in a minute takes the label of
+its nearest labelled neighbour within 2 cells (the reach of the 16-direction stencil), repeated while that labels
+anything (a front can run several cells in one minute); what is left came from spotting and takes the nearest labelled
+cell anywhere. Where two fires meet, new cells join one of them; nothing is relabelled. `info["fires"]` then reports
+per fire `id, row, col, x, y, start_min, started, burning_cells, burned_ha, out`; the areas add up to `burned_ha`
+exactly (`tests/test_fires.py`). The episode still ends as escaped if *any* fire reaches the border, and as fire-out
+only when *all* fires are out and none is still to start. Worked example: `WildfireEnv(n_fires=3, fleet="3,4,0,3")`,
+seed 7, do-nothing: ignitions (95, 95), (73, 68), (161, 67); escaped after 70 decisions with 426 + 328 + 21 = 775 ha.
+
+**Logistics points** (`_setup_world`): staging = 50 cells (1.5 km) **upwind** of the first ignition (also with several
+fires, 🔴: one staging area for the whole incident), clipped into
 the map and snapped to a drivable cell (crew RETREAT target, drone home). Water points = real ones of the window,
 else one point 3 km further upwind of staging.
 
@@ -203,7 +215,8 @@ episode sums to about −79 (`PROJECT.md` §5.6).
 Contract: `burned_ha` (BURNING + BURNED cells × 0.09 ha) · `value_lost` (cumulative) · `water_used_L` ·
 `flight_min` (heli airborne, cumulative) · `crew_min` · `fire_out` · `units` (per slot: frame dict + `fuel` +
 `available`). Extra: `crews_caught` · `burning_at_cutoff_ha` · `value_at_risk_at_cutoff` (0 until truncation) ·
-`crown_cells` (cells currently in the crown-fire proxy) · `sim_version` · `t_min` · `reward_terms` (`{}` after reset).
+`crown_cells` (cells currently in the crown-fire proxy) · `sim_version` · `t_min` · `reward_terms` (`{}` after reset) ·
+`fires` (D121: one entry per fire, see §2 "Several fires").
 The extras were added for the realism audit and eval tables (ff79153); they do not change the contract.
 
 ## 8. Recorder — `recorder.py` → viewer (`PROJECT.md` §10.2)

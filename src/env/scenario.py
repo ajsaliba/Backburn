@@ -295,9 +295,27 @@ def _sample_wind(rng: np.random.Generator, wind_cfg: dict) -> tuple[float, float
     )
 
 
-def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -> tuple[Scenario, TileMap]:
-    """Draw a scenario and build its W × W window (varied if enabled). Returns (scenario, window)."""
+def add_fires_argument(parser) -> None:
+    """The shared --fires option of the episode scripts (D121)."""
+    parser.add_argument(
+        "--fires",
+        type=int,
+        default=None,
+        help="number of fires in every sampled episode (default: configs/scenario.yaml ignition.n_fires, "
+        "i.e. 1 plus the sampled second fire); extra fires start ignition.extra_fire_delay_min after the first",
+    )
+
+
+def sample_scenario(
+    rng: np.random.Generator, cfg: dict, tiles: list[TileMap], n_fires: int | None = None
+) -> tuple[Scenario, TileMap]:
+    """Draw a scenario and build its W × W window (varied if enabled). Returns (scenario, window).
+
+    `n_fires` (D121) asks for exactly that many fires (None = the config: `ignition.n_fires`, plus the sampled
+    second fire when that is 1). Fewer are placed if the window has no room left at the minimum separation."""
     scen_cfg = cfg["scenario"]
+    if n_fires is not None and n_fires < 1:
+        raise ValueError(f"n_fires must be >= 1, got {n_fires}")
     tile = tiles[int(rng.integers(len(tiles)))]
     h, w = tile.shape
     n = int(scen_cfg["window"]["cells"])
@@ -330,9 +348,18 @@ def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -
     # OWN generator, derived from the variation seed already drawn above, so every other draw of `rng` (and thus
     # every scenario sampled before this change, e.g. the Phase 0 recording) stays exactly the same.
     mix_rng = np.random.default_rng([var_seed, 5])
-    n_extra = ign_cfg["n_fires"] - 1
-    if ign_cfg["n_fires"] == 1 and mix_rng.random() < ign_cfg.get("second_fire_prob", 0.0):
-        n_extra = 1
+    cfg_fires = int(ign_cfg["n_fires"])
+    # Drawn exactly as before D121 (only when the config says 1 fire), so the mix stream never moves.
+    sampled_second = cfg_fires == 1 and mix_rng.random() < ign_cfg.get("second_fire_prob", 0.0)
+    if n_fires is None:
+        explicit = cfg_fires > 1
+        n_extra = cfg_fires - 1 if explicit else int(sampled_second)
+    else:
+        explicit, n_extra = True, n_fires - 1
+    # D121: fires asked for on purpose are placed with their OWN generator, so a seed keeps its weather, hour and
+    # fleet whatever the number of fires (the same scenario with 1, 2 or 3 fires can be compared).
+    fires_rng = np.random.default_rng([var_seed, 6])
+    delays = [int(d) for d in ign_cfg.get("extra_fire_delay_min", [0])]
     ignition_times = [0]
     for _ in range(n_extra):
         rows, cols = np.mgrid[0:n, 0:n]
@@ -344,9 +371,9 @@ def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -
         if extra_w.sum() <= 0:
             break
         p = extra_w.ravel() / extra_w.sum()
-        if ign_cfg["n_fires"] > 1:  # explicit multi-fire setting: the original draws from `rng`
-            pick = int(rng.choice(p.size, p=p))
-            ignition_times.append(0)
+        if explicit:  # several fires on purpose (config n_fires > 1, --fires, reset option)
+            pick = int(fires_rng.choice(p.size, p=p))
+            ignition_times.append(delays[0] if len(delays) == 1 else int(fires_rng.choice(delays)))
         else:  # the sampled second fire: own generator, starts 0 / 10 / 20 min later like the frozen sets
             pick = int(mix_rng.choice(p.size, p=p))
             ignition_times.append(int(mix_rng.choice(ign_cfg["second_fire_delay_min"])))

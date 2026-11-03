@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT))
 from src.baselines.simple import POLICIES  # noqa: E402
 from src.config import load_config  # noqa: E402
 from src.env.fleet import add_fleet_argument  # noqa: E402
-from src.env.scenario import MAPS_DIR, tile_split  # noqa: E402
+from src.env.scenario import MAPS_DIR, add_fires_argument, tile_split  # noqa: E402
 from src.env.wildfire_env import WildfireEnv  # noqa: E402
 from src.mapprep.roads import add_roads_to_map_file  # noqa: E402
 from src.mapprep.tilemap import TileMap  # noqa: E402
@@ -40,17 +40,21 @@ OUT = ROOT / "web" / "public" / "data"
 # daytime starts (08–14 h) and a fire that lasts, with different endings under nearest-flames (6 h · escape · 6 h held
 # small). Both baselines on each. The sim-v1 picks (chouf s3, akkar/bank_28/bentael s7) are now put out within 30 min.
 DEMO_TILES = [(13, "chouf_01"), (8, "akkar_01"), (13, "bank_28"), (7, "bentael_01")]
-DEMO_SET = [(policy, seed, tile) for seed, tile in DEMO_TILES for policy in ("do_nothing", "nearest")]
+DEMO_SET = [(policy, seed, tile, None) for seed, tile in DEMO_TILES for policy in ("do_nothing", "nearest")]
+# D121: one scenario with three fires at once, so the viewer shows several fires on one map (labels, per-fire list).
+DEMO_SET += [(policy, 13, "bank_28", 3) for policy in ("do_nothing", "nearest")]
 
 
-def record(policy: str, seed: int, tile: str | None, split: str, fleet: str | None = None) -> dict:
+def record(
+    policy: str, seed: int, tile: str | None, split: str, fleet: str | None = None, fires: int | None = None
+) -> dict:
     if tile:
         split = tile_split(TileMap.load(MAPS_DIR / tile), load_config())
     if split == "test":
         raise SystemExit(
             f"refusing to record test tile {tile!r}: the frozen test set never appears in the viewer"
         )
-    env = WildfireEnv(record=True, policy_name=policy, split=split, fleet=fleet)
+    env = WildfireEnv(record=True, policy_name=policy, split=split, fleet=fleet, n_fires=fires)
     options = {"tile_id": tile} if tile else None
     obs, _ = env.reset(seed=seed, options=options)
     rng = np.random.default_rng(seed)
@@ -59,7 +63,7 @@ def record(policy: str, seed: int, tile: str | None, split: str, fleet: str | No
         obs, reward, term, trunc, info = env.step(POLICIES[policy](obs, env.action_masks(), env.fleet, rng))
         total += reward
         done = term or trunc
-    run_id = f"{env.window.tile_id}_{policy}_s{seed}"
+    run_id = f"{env.window.tile_id}_{policy}_s{seed}" + (f"_f{fires}" if fires else "")
     map_path, _ = env.save_recording(OUT, run_id)
     add_roads_to_map_file(map_path)  # viewer-only OSM roads (D93), from the data/roads cache when present
     entry = {
@@ -68,6 +72,7 @@ def record(policy: str, seed: int, tile: str | None, split: str, fleet: str | No
         "policy": policy,
         "seed": seed,
         "split": split,
+        "fires": len(env.scenario.ignitions),
         "sim_version": info["sim_version"],
         "metrics": {
             "burned_ha": round(info["burned_ha"], 2),
@@ -91,14 +96,15 @@ def main() -> None:
     parser.add_argument("--tile")
     parser.add_argument("--split", default="train", help="only used without --tile")
     add_fleet_argument(parser)
+    add_fires_argument(parser)
     args = parser.parse_args()
-    jobs = [(args.policy, args.seed, args.tile)] if args.policy else DEMO_SET
+    jobs = [(args.policy, args.seed, args.tile, args.fires)] if args.policy else DEMO_SET
     index_path = OUT / "runs" / "index.json"
     # The default demo set rebuilds the index (runs from older simulator versions no longer replay).
     keep = args.policy and index_path.exists()
     index = json.loads(index_path.read_text(encoding="utf-8")) if keep else []
-    for policy, seed, tile in jobs:
-        entry = record(policy, seed, tile, args.split, args.fleet)
+    for policy, seed, tile, fires in jobs:
+        entry = record(policy, seed, tile, args.split, args.fleet, fires)
         index = [e for e in index if e["id"] != entry["id"]] + [entry]
     index_path.parent.mkdir(parents=True, exist_ok=True)
     index_path.write_text(json.dumps(index, indent=1), encoding="utf-8", newline="\n")

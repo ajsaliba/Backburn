@@ -8,6 +8,10 @@ ignition:
   # the second fire starts 0 / 10 / 20 min after the first, as in scripts/make_scenario_set.py).
   second_fire_prob: 0.32        # 🔴 = val-set rate
   second_fire_delay_min: [0, 10, 20]
+  # Several fires on purpose (D121, 2026-11-03): n_fires > 1 here, `--fires K` on the scripts or
+  # reset(options={"n_fires": K}). Fire 1 starts at minute 0; every extra fire starts a delay drawn from this list
+  # (minutes after fire 1). [0] = all at once (the old n_fires > 1 behaviour, no extra draw).
+  extra_fire_delay_min: [0]     # 🔴 e.g. [0, 10, 20, 30] for staggered fires (arson, lightning, power lines)
   near_value_boost: 4.0         # weight multiplier for cells within 1 km of village/farm 🔴
   near_value_radius_m: 1000
   use_fire_history: true        # weight by NASA FIRMS density layer when the tile has it

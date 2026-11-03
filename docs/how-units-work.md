@@ -88,6 +88,24 @@ RETURN lands at staging. It flies in 3-cell hops and marks every footprint it pa
 (used for the seen mask in v2). Battery swap (10 min) when the remaining battery < time home + 2 min.
 Flies at night (thermal).
 
+## What every unit records (Phase 4g, D122) — `base.py`
+The episode file (format v2) shows what each unit did, minute by minute, so the viewer never has to guess:
+- **`path`**: `Unit.trail` holds the points the unit moved through in the current physics minute. The env calls
+  `start_minute()` before each tick (the path starts where the unit stands); every move ends with `mark()` (in
+  `move_towards`, and where a truck is put on the target point of its park cell); when the safety zone undoes a move,
+  `back_to(old, n)` puts the unit back and cuts the path to what it had before. A truck's path is the road cells it
+  drove through, a helicopter's the straight flight with its turning points. `path()` closes it at the unit's position.
+- **`crew`** (engines): `crew_trail` is the crew's walk the same way (it starts at the truck when the crew gets off, and
+  keeps the walk back in the minute the crew boards, recorded with `on_foot: false`).
+- **`reason` + `target`** (`report(t_min)`): a short code of what the script is doing, read from the unit's own state
+  (nothing is decided there) — `turnout` before the unit is dispatched; helicopters `intercept` / `attack_front`
+  (where the target came from), `no_target`, `drop`, `fill_bucket`, `bucket_empty`, `refill`, `refuel`, `low_fuel`,
+  `night`, `hold`, `standby`, `to_sector`; engines and crews `to_line`, `cut_line`, `to_attack`, `intercept`, `spray`,
+  `crew_walking`, `held_by_fire`, `refill`, `to_refill`, `retreat` (safety), `to_staging` (RETREAT order), `caught`;
+  otherwise the status name. `target` = the point it aims at (helicopter: the drop / dip / base point; engine: the
+  ATTACK target cell, the water point of a refill trip, the next line cell). Helicopters also give `eta_min` (straight
+  distance at cruise speed); ground units leave it null (their route is not a straight line).
+
 ## Masks (in the env)
 Helicopters at night → only HOLD. Caught crews → only RETREAT. Disabled drones → only RETURN.
 

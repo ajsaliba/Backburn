@@ -100,10 +100,25 @@ file shown; change it there, never in code.
 | Minimum height (terrain ahead) | 60 m | 40 m | 🔴 | clears the next 30 s of terrain |
 | Clearance above burning terrain (smoke column) | 110 m | 70 m | 🔴 | flames + hot gases; higher fire ⇒ higher flight |
 | Drop height above target | 35 m | — | 🟡 | Bambi-bucket drops are made ~30–50 m above the canopy |
-| Hover above water while filling | 18 m | — | 🟡 | bucket on a ~15 m long line |
+| Hover above water while filling | 12 m (origin; bucket bottom 1.5 m under water) | — | 🟡 | bucket on a ~10 m long line; was 18 m, bucket never reached the water (D125) |
 | Climb / descent rate | 7.5 / 6 m/s | 5 / 4 m/s | 🔴 | |
 | Max bank | 29° | 20° | 🔴 | coordinated turn: tan(bank) = v·ω/g |
 | Reservoir radius / depth | 260 m / 14 m | | 🔴 | drawn at the scenario's off-map dip site |
+
+## Viewer dip-site water (`web/src/lib/waterSim.ts`, D125 — visual only)
+| Parameter | Value | Conf. | Source / reasoning |
+|---|---|---|---|
+| Wave patch | 160 m, 384² cells (0.42 m), dt 1/60 s, ≤ 4 steps/frame | – | CFL c·dt/dx = 0.1 (stable < 0.7) |
+| Wave speed | c = √(gλ/2π), λ = 4 m → 2.5 m/s | 🟡 | deep-water phase speed of a bucket/rotor ripple; one speed (no dispersion) |
+| Damping | 0.15 /s open water, + 4 /s sponge over the outer 12 % | 🔴 | ripples gone ~10 s after the helicopter leaves; no reflections off the patch edge |
+| Helicopter mass (thrust) | 4,500 kg | 🟡 | AB 212 / Huey II class with crew, fuel, full 700 L bucket |
+| Rotor diameter | 14.6 m | 🟢 | Bell 212 |
+| Wake spreading | +0.1 m radius per m of height | 🟡 | round turbulent jet spreading rate |
+| Wash fade with height | full below 2 D, none above 4 D | 🔴 | |
+| Gusts in the wash | ± 60 %, 3 m eddies, 1.5 Hz | 🔴 | look only |
+| Spray threshold | wall jet > 11 m/s | 🟡 | Beaufort 6: whitecaps start |
+| Breaking threshold | heightfield slope > 0.3 | 🟡 | steep waves break near ka ≈ 0.3–0.4 |
+| Bucket | radius 0.95 m, height 1.8 m, solid of its outer size | 🔴 | the model's size; water flowing in over the rim is ignored |
 
 ## Scenario (`configs/scenario.yaml`) and reward (`configs/reward.yaml`)
 | Parameter | Value | Conf. |
@@ -118,6 +133,7 @@ file shown; change it there, never in code.
 | Lebanon border for the bank | hand-drawn 21-vertex polygon, ±~2 km | 🔴 ours |
 | Horsh Ehden cedar box | lat 34.295–34.325, lon 35.955–35.995, ≥ 1,400 m | 🔴 ours (approximate reserve outline) |
 | Test-set second fire | starts 0 / 10 / 20 min after the first | 🔴 ours |
+| Fires asked for on purpose (D121) | extra fires start `extra_fire_delay_min` = [0] after fire 1 (all at once); ≥ 20 cells apart and from the border; staging upwind of fire 1 only | 🔴 ours, 2026-11-03 |
 | Training second fire / wind shift | P(second fire) 0.32, starts 0 / 10 / 20 min later; P(wind shift) 0.18, ±45–135° at 60–300 min, new speed = old + N(0, 2 m/s) | 🔴 | team 2026-10-21 (D69) = validation-set rates (19/60, 11/60); recipe copied from `scripts/make_scenario_set.py` |
 | Dip-site distance | 5–15 km (unless a real sea/reservoir is in the window) | 🔴 §5.7 |
 | Value weights | village 100 · cedar 50 · farm 20 · forest 1 · shrub 0.5 · grass 0.3 | 🔴 §5.2 |
@@ -132,6 +148,20 @@ file shown; change it there, never in code.
 | Unit icon | 26 px heli / 22 px engine, fades in 0.8–1.3 km from the camera | 🔴 | brief: "constant-size icon beyond ~1 km" |
 | Flame height | forest 14 · maquis 7 · grass/crop 2.5 · village 7 m (× 0.55–1.45) | 🔴 | surface flames 0.5–10 m, torching into ~12 m crowns |
 | Flaming minutes (viewer mirror) | grass/crop 2 · shrub 8 · forest 20 · village 30 | 🔴 | mirror of `fire.burn_minutes` (`web/src/lib/fireTiming.ts`) |
+| Helicopter model (D127) | ≈ 13 m fuselage + boom, 14 m rotor, blade droop 4° at rest | 🔴 | medium utility helicopter (`UnitModels.tsx`) |
+| Engine model (D127) | 8.6 × 2.5 × 3.1 m, wheel radius 0.55 m, wheelbase 5 m, steer lock 0.6 rad | 🔴 | 4×4 wildland engine (`UnitModels.tsx`, `Units.tsx`) |
+| Rotor downwash dust (D127) | below 35 m above ground, rings 14 → 60 m | 🔴 | ~2.5 rotor diameters (`UnitFx.tsx`) |
+| Engine dust (D127) | on dirt tracks / off-road above 1.5 m per real second | 🔴 | look only (`UnitFx.tsx`) |
+| Rooftops (D127) | 1–3 water tanks per flat roof (75 % black), solar heater on 55 %, balcony per upper floor (3.1 m storeys) | 🔴 | typical Lebanese village roofs (`Vegetation.tsx`) |
+| Road surfaces (D127) | main road: centre dash 3 m every 12 m, 0.2 m edge lines; shoulders 1.0 m (main) / 0.5 m (street) | 🔴 | `Roads.tsx` |
+| Relief shading (D128) | radii 30/90/240 m (weights 0.45/0.35/0.2), strength 1.7, light 0.62–1.12 | 🔴 | look only (`lib/patch.ts`) |
+| Bush dots (D128) | 1 candidate / 6 m; maquis 50 %, grass 12 %, bare 6 %, crops 4 %; Ø 2–4.8 m | 🔴 | look only (`lib/patch.ts`) |
+| Fire history (D128) | isochrone every 60 min; lines ≥ 250 m and ≥ 15 % of the longest; new ignition ≥ 150 m from earlier cells; peaks: top within 360 m, ≥ 80 m rise, ≤ 5 | 🔴 | `FireHistory.tsx` |
+| Sensor view (D129) | FOV 28°, every 4th frame, 7 km far plane, IR = brightness → ironbow | 🔴 | look only (`SensorView.tsx`) |
+| Ride cameras (D129) | chase: heli 38 m behind / 12 m up, engine 20 / 7, drone 8 / 3 | 🔴 | look only (`CameraRig.tsx`) |
+| 2D map (D130) | contours 20 m (heavy 100 m), 1 km grid, NW hillshade | 🔴 | map convention (`lib/mapMode.ts`) |
+| Wind streamlines (D131) | 60× the recorded wind speed, 320 streaks, 25 m above ground | 🔴 | readability (`WindFlow.tsx`) |
+| Vehicle sky reflection (D127) | rebuilt 6 times between night and full day | 🔴 | finer steps are not visible in a reflection (`lib/vehicleLook.ts`) |
 | Ash fade | char → grey over 120 min | 🔴 | look only |
 | Assumed dip-site lake | 260 m radius, 14 m basin | 🔴 | look only; position from scenario `dip_distance_km` |
 | Bucket drop (D96) | 700 L released over 1.6 s at 15 m/s; 70 % core vt 26–38 m/s, 30 % mist vt 3–5 m/s; bucket 11.5 m below the helicopter | 🔴 | look only; Bambi buckets empty in ~1.5–3 s, a coherent mass falls close to freely |
@@ -141,12 +171,8 @@ file shown; change it there, never in code.
 | Outer forest canopy (D94) | 0.45–0.9 from broad noise | 🔴 | map files carry canopy only inside the window (`lib/patch.ts`) |
 | Outer detail radius / trees (D94) | High 2,400 m / 20,000 per chunk · Medium 2,000 / 10,000 · Low 2,000 / 3,000 | – | measured 2026-10-27, RTX 3050 laptop: High stays ≥ 47 FPS (`lib/quality.ts`) |
 | Road widths (D93) | main 7 · street 4.5 · track 3.2 · footpath 1.2 m | 🔴 | typical Lebanese mountain roads; OSM has no widths here (`web/src/lib/roads.ts`) |
-| Engine road speeds (D93, D111) | main 40 · street 25 · track 15 km/h; off-road 6 km/h | 🔴 | viewer route choice only (`ROAD_KMH`, `OFFROAD_KMH` in `web/src/lib/tracks.ts`); slow off-road = engines avoid cross-country driving |
-| Road-route speed limit (D93) | 70 km/h | 🔴 | above it the sim truck must have gone cross-country: the viewer draws the off-road route |
-| Truck comfortable speed (D111) | 40 km/h average per minute | 🔴 | above it the drive borrows still minutes before / after (`TRUCK_KMH`) |
-| Road access (D111) | joins a road ≤ 300 m away, 8 closest segments tried | 🔴 | `ACCESS_M`, `ACCESS_SEGS` |
-| On-road snap (D111) | recorded engine position ≤ 15 m from a road = on its centre line | 🔴 | half the sim's 30 m cell (`ROAD_SNAP_M`) |
-| Crew walk-out (D111) | truck parks ≤ 800 m from its crew; crew drawn on foot beyond 15 m | 🔴 | hose lays / walk-ins of a few hundred metres (`PARK_M`) |
+| Recorded truck point onto the drawn road (D122) | nearest drivable OSM point ≤ 22 m | 🔴 | half the diagonal of the sim's 30 m road cell, so the road crossing that cell is always found (`ROAD_SNAP_M` in `web/src/lib/tracks.ts`); replaces the D111 truck router (road speeds, 70 km/h route limit, 40 km/h comfort speed, 300 m road access, 15 m snap, 800 m park), deleted |
+| Aircraft curve density (D122) | one curve point per 100 m of recorded path | – | look only (`CURVE_STEP_M`); the curve passes every recorded point |
 | Truck axles / convoy gap (D111) | ±3 m from the centre · 14 m between stacked trucks | 🔴 | 9 m engine (`AXLE_M`, `SPREAD_M.crew`) |
 | Stop-and-turn rule (D111) | a turn sharper than 90° between two minutes = speed 0 there | 🔴 | `STOP_TURN_COS` |
 | Clearances (D93) | trees 1.5 m · house centre 7 m from the road edge; houses within 25 m face the street | 🔴 | look only |

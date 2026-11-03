@@ -115,12 +115,13 @@ graph built once per episode, Dijkstra, blocked edges = ∞).
 | File | Role |
 |---|---|
 | `wildfire_env.py` | `WildfireEnv(gym.Env)`: `reset(seed, options={"spec": …})`, `step(action)` = orders → 5 × [weather → units tick → fire step → losses] → threat map → reward → observation; `action_masks()`; `terminated` when no cell burns or the fire escapes (border cell burning, contract v2), `truncated` at 6 h |
-| `scenario.py` | Samples an episode (tile by split, window, ignitions, wind, moisture, start hour 75 % day, bases, alarm/turnout); replays frozen specs exactly; refuses test tiles |
+| `scenario.py` | Samples an episode (tile by split, window, ignitions, wind, moisture, start hour 75 % day, bases, alarm/turnout); any number of fires on request (`n_fires`, D121); replays frozen specs exactly; refuses test tiles |
+| `fires.py` | `FireTracker` (D121): which fire every burning/burned cell belongs to → `info["fires"]` (per-fire area, burning cells, out) |
 | `observation.py` | 14 × W/2 × W/2 grid (W × W window pooled 2 × 2; contract channel order) + 85-float vector |
 | `reward.py` | `r = −(value + 5000·caught + 1·heli-min − 500·out + 10000·escaped) / 1000` |
 | `threat.py` | Channel 9: multi-source Dijkstra arrival time, horizon 360 min; computed on 2 × 2 blocks (60 m) by default (D88) |
 | `../accel.py` | optional Numba kernels: fire accumulator step, truck Dijkstra (D86); identical results, `WILDFIRE_NUMBA=0` = off |
-| `recorder.py` | Episode file for the viewers (one frame per sim-minute, sparse cell diffs) |
+| `recorder.py` | Episode file for the viewer, format v2 (D122): one frame per sim-minute, sparse cell diffs, each unit's recorded `path` (+ the crew's walk), reasons, decision log, per-fire state, ending |
 | `mock_env.py` · `debug_view.py` | Same spaces with fake dynamics (for early UI work) · matplotlib top-down view |
 
 ### L5 · Policies, evaluation, experiments

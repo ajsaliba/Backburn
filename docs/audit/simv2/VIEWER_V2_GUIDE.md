@@ -39,11 +39,11 @@ simulated**. All your visual work (roads, houses, wells, tanks, water, models) s
 - [x] Sectors: 8 × 8, each `window_cells / 8` = 24 cells (720 m) at window 192.
 - [x] Terrain + land cover from the episode's map file (192 × 192 at window 192).
 - [x] Roads, helicopter bases, dip sites, roadside water points: read them from the map file / episode header. Don't compute them.
-- [ ] Units: draw each unit **only** from its recorded `path` per minute (straight segments at constant speed inside the minute;
+- [x] Units: draw each unit **only** from its recorded `path` per minute (straight segments at constant speed inside the minute;
       aircraft get a viewer-only altitude). **Delete the viewer's own truck routing** (A* in `lib/tracks.ts`).
 - [x] Unit types (`fleet` in the header, D103): `heli` ×3, `engine` ×4, `drone` ×3. Hand-crew slots exist in the contract but are
       always absent (never in `fleet`). Python's type names: `UNIT_TYPE_NAMES` in `src/contract.py`.
-- [ ] **Engines with their crew on foot (D103):** the truck stays on roads; its crew walks out to cut line. Each engine frame has
+- [x] **Engines with their crew on foot (D103):** the truck stays on roads; its crew walks out to cut line. Each engine frame has
       `crew` = `{x, y, on_foot, path}` while the crew is out (`null` while aboard: draw them at the truck). Draw the crew as its own
       small group with its own path; the line it cuts arrives as `line_cut` events (cells become FIREBREAK).
 - [x] **Drones follow the fire front (D106):** visible scouts over the burning edge of their sector (mostly the head), going back
@@ -63,6 +63,13 @@ through one loader (`web/src/lib/episode.ts`); the v2-only fields are exercised 
 upgrades a committed episode to format v2 in the test. **Not done:** unit motion stays the viewer's own (truck routing,
 aircraft curves and heights, parking, offsets): drawing only recorded / straight paths broke the look and was reverted
 (2026-10-30, user's request); crews on foot are not drawn. The old v1 demo episodes were dropped (D108).
+
+**Done 2026-11-03 (D122, branch `contract/v2-episode-format`).** Python writes format v2 (Phase 4g): per-minute
+`path` for every unit, `crew` with the crew's walk, `reason`, `decision`, `ending`, per-fire `fires` (D121). The viewer's
+truck router (A\* on the road graph, D111) and the crew-on-foot guess are deleted: trucks follow the recorded road cells
+laid onto the drawn road (nearest drivable point ≤ 22 m), aircraft a Catmull-Rom curve through the recorded points, crews
+their recorded walk. The smooth timing inside a minute (D111) stays; positions at every minute are the file's. Several
+fires: a label per fire + a Fires list. Demo data re-recorded.
 
 ## How to check it is right
 1. Load one new episode. Python: `uv run python scripts/make_sample_episode.py --policy nearest --seed 7 --tile bank_28` writes

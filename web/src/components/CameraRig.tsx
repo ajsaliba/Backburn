@@ -13,6 +13,7 @@
 
 import { MapControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
+import { SELECTED } from "../lib/selection";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { MapControls as MapControlsImpl } from "three-stdlib";
@@ -20,6 +21,14 @@ import type { CameraBus } from "../lib/camera";
 import { STATE_CODE, type Replay } from "../lib/replay";
 import { groundY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 
+// Chase / cockpit cameras (D129, 🔴 visual): metres behind, above and ahead of the unit (chase); along the nose, eye
+// height above the model origin and how far the view dips 100 m ahead (cockpit / cab).
+const RIDE = {
+  heli: { back: 38, up: 12, ahead: 25, nose: 3.0, eye: 0.6, dip: 30 },
+  crew: { back: 20, up: 7, ahead: 15, nose: 2.9, eye: 2.4, dip: 4 },
+  drone: { back: 8, up: 3, ahead: 10, nose: 0.5, eye: -0.3, dip: 20 },
+} as const;
+const CHASE_RATE = 4; // 1/s smoothing of the chase camera
 const MIN_DISTANCE = 30; // m — close enough to see a single tree or firefighter
 const MAX_DISTANCE = 11000;
 const MIN_CLEARANCE = 12; // camera never goes lower than this above the ground (m)
@@ -77,6 +86,7 @@ interface Props {
   info: TerrainInfo;
   replay: Replay;
   bus: CameraBus;
+  map2d?: boolean; // 2D map mode (D130): straight down, north up, no rotation
 }
 
 /** Ignore key presses while the user types in a form control (episode select, sliders). */
@@ -85,7 +95,7 @@ const typing = () => {
   return el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement;
 };
 
-export default function CameraRig({ info, replay, bus }: Props) {
+export default function CameraRig({ info, replay, bus, map2d = false }: Props) {
   const controls = useRef<MapControlsImpl>(null);
   const keys = useRef(new Set<string>());
   const areas = useMemo(() => roamAreas(info), [info]);
@@ -94,6 +104,7 @@ export default function CameraRig({ info, replay, bus }: Props) {
   const north = useRef(false);
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
+  const canvas = useThree((s) => s.gl.domElement);
   const tmp = useMemo(() => ({ offset: new THREE.Vector3(), forward: new THREE.Vector3(), right: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), roam: new THREE.Vector3() }), []);
 
   // Keyboard state: a set of keys currently held down.
@@ -101,6 +112,7 @@ export default function CameraRig({ info, replay, bus }: Props) {
     const down = (e: KeyboardEvent) => {
       if (typing()) return;
       if (e.key === "Escape") {
+        bus.view = "orbit";
         bus.follow = null;
         bus.goal = null;
       }
@@ -118,19 +130,32 @@ export default function CameraRig({ info, replay, bus }: Props) {
     };
   }, [bus]);
 
-  // Start orbiting the centre of the map; grabbing the map with the mouse cancels follow / fly-to.
+  // Start orbiting the centre of the map; grabbing the map with the mouse cancels follow / fly-to. Only a press does
+  // (D127): the controls' own "start" event also fires on the mouse wheel, which made zooming in on a followed unit
+  // stop following it.
   useEffect(() => {
     const c = controls.current;
     if (!c) return;
     c.target.y = groundY(info, c.target.x + info.half, c.target.z + info.half); // starts at the map centre
     const release = () => {
+      if (bus.view !== "orbit") return; // riding along: the map is not grabbed
       bus.follow = null;
       bus.goal = null;
       north.current = false;
     };
-    c.addEventListener("start", release);
-    return () => c.removeEventListener("start", release);
-  }, [bus, info]);
+    canvas.addEventListener("pointerdown", release);
+    return () => canvas.removeEventListener("pointerdown", release);
+  }, [bus, info, canvas]);
+
+  // 2D map mode: jump to the top view (north up) on entering, back to the overview on leaving.
+  const wasMap = useRef(false); // opening straight into 2D (?map=2d) also goes to the top view
+  useEffect(() => {
+    if (wasMap.current === map2d) return;
+    wasMap.current = map2d;
+    bus.view = "orbit";
+    bus.follow = null;
+    bus.preset = map2d ? "top" : "overview";
+  }, [map2d, bus]);
 
   /** Turn a preset button into a fly-to goal. */
   const presetGoal = (preset: "overview" | "fire" | "helibase" | "reservoir") => {
@@ -164,6 +189,38 @@ export default function CameraRig({ info, replay, bus }: Props) {
     const { offset, forward, right, up } = tmp;
     const k = keys.current;
     const fast = k.has("shift") ? 3 : 1;
+
+    if (!bus.follow) {
+      SELECTED.id = ""; // nothing followed: the ride-along card and the sensor panel close
+      bus.view = "orbit";
+    }
+    // Chase / cockpit (D129): the camera rides with the followed unit; the map controls are off meanwhile.
+    c.enabled = bus.view === "orbit";
+    if (bus.follow && bus.view !== "orbit") {
+      const g = bus.follow;
+      const yaw = g.children[0]?.rotation.y ?? 0; // the model's turn (nose towards local −Z), set by Units.tsx
+      forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+      const p = RIDE[SELECTED.type] ?? RIDE.heli;
+      if (bus.view === "chase") {
+        tmp.roam.copy(g.position).addScaledVector(forward, -p.back);
+        tmp.roam.y = g.position.y + p.up;
+        camera.position.lerp(tmp.roam, 1 - Math.exp(-CHASE_RATE * dt));
+        c.target.copy(g.position).addScaledVector(forward, p.ahead);
+      } else {
+        camera.position.copy(g.position).addScaledVector(forward, p.nose);
+        camera.position.y += p.eye;
+        c.target.copy(camera.position).addScaledVector(forward, 100);
+        c.target.y -= p.dip;
+      }
+      const floor = groundY(info, camera.position.x + info.half, camera.position.z + info.half) + 1.5;
+      if (camera.position.y < floor) camera.position.y = floor;
+      camera.lookAt(c.target);
+      offset.subVectors(camera.position, c.target);
+      const northCss = `rotate(${-THREE.MathUtils.radToDeg(Math.atan2(-offset.x, offset.z))}deg)`;
+      if (bus.compass) bus.compass.style.transform = northCss;
+      if (bus.windDial) bus.windDial.style.transform = northCss;
+      return;
+    }
 
     if (bus.preset === "north") {
       north.current = true; // turn smoothly until the camera looks north
@@ -271,6 +328,7 @@ export default function CameraRig({ info, replay, bus }: Props) {
       minDistance={MIN_DISTANCE}
       maxDistance={MAX_DISTANCE}
       maxPolarAngle={Math.PI / 2.05}
+      enableRotate={!map2d}
     />
   );
 }

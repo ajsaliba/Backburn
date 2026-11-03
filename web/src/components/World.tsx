@@ -31,7 +31,8 @@ import { MESH_SUB } from "../lib/roads";
 import { waterSites } from "../lib/waterPoints";
 import { elevationAt, groundY, inFlat, mapSize, mulberry32, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import { sunHeight } from "./Environment";
-import { facadeTextures, layout, makeGeometries } from "./Vegetation";
+import { facadeTextures, layout, makeGeometries, roofTileTexture } from "./Vegetation";
+import { topoPatch } from "../lib/mapMode";
 
 const CHUNK = 1920; // m: 64 cells, a third of the 192-cell window (half of the old 128-cell one)
 const CELLS = 64; // 30 m cells per chunk side
@@ -61,7 +62,8 @@ interface Kit {
   shrub: THREE.Material;
   house: THREE.MeshStandardMaterial;
   flatRoof: THREE.Material;
-  tiledRoof: THREE.Material;
+  tiledRoof: THREE.MeshStandardMaterial;
+  rooftop: THREE.Material; // water tanks, solar heaters, balconies (colour per instance)
   facade: ReturnType<typeof facadeTextures>;
 }
 
@@ -74,7 +76,8 @@ function makeKit(): Kit {
     shrub: new THREE.MeshStandardMaterial({ roughness: 0.95 }),
     house: new THREE.MeshStandardMaterial({ map: facade.map, emissiveMap: facade.glow, emissive: "#ffffff", emissiveIntensity: 0, roughness: 0.85 }),
     flatRoof: new THREE.MeshStandardMaterial({ roughness: 0.95 }),
-    tiledRoof: new THREE.MeshStandardMaterial({ roughness: 0.8, flatShading: true }),
+    tiledRoof: new THREE.MeshStandardMaterial({ roughness: 0.8, map: roofTileTexture() }),
+    rooftop: new THREE.MeshStandardMaterial({ roughness: 0.6 }),
     facade,
   };
 }
@@ -250,8 +253,11 @@ function* buildDetail(map: MapFile, info: TerrainInfo, ci: number, cj: number, k
   const patch = worldPatch(map, info, x0 - info.cell, y0 - info.cell, CELLS + 2);
   yield;
   const geometry = yield* chunkGeometry(map, info, ci, cj, DETAIL_RES, false);
-  const texture = yield* groundTexture(patch, x0, y0, CHUNK, CELLS * TEXELS_PER_CELL);
-  const ground = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: texture, roughness: 0.97, metalness: 0 }));
+  const texture = yield* groundTexture(patch, x0, y0, CHUNK, CELLS * TEXELS_PER_CELL, info);
+  const groundMat = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.97, metalness: 0 });
+  groundMat.onBeforeCompile = topoPatch; // 2D map mode (D130)
+  groundMat.customProgramCacheKey = () => "detail-ground-topo";
+  const ground = new THREE.Mesh(geometry, groundMat);
   ground.receiveShadow = true;
   ground.matrixAutoUpdate = false;
   yield;
@@ -267,6 +273,9 @@ function* buildDetail(map: MapFile, info: TerrainInfo, ci: number, cj: number, k
     instanced(data.houses, geoms.house, kit.house, true),
     instanced(data.flatRoofs, geoms.flatRoof, kit.flatRoof, true),
     instanced(data.tiledRoofs, geoms.tiledRoof, kit.tiledRoof, true),
+    instanced(data.tanks, geoms.tank, kit.rooftop, true),
+    instanced(data.solars, geoms.solar, kit.rooftop, true),
+    instanced(data.balconies, geoms.balcony, kit.rooftop, true),
   ].filter((m): m is THREE.InstancedMesh => m !== null);
   return { ground, trees: null, objects, texture, res: DETAIL_RES };
 }
@@ -335,7 +344,12 @@ export default function World({ map, info, replay, trees = true, vegetation = tr
   const showObjects = useRef(vegetation);
   showObjects.current = vegetation;
   const controls = useThree((s) => s.controls) as unknown as MapControlsImpl | null;
-  const material = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, map: grainTexture(), roughness: 0.97, metalness: 0, side: THREE.DoubleSide }), []);
+  const material = useMemo(() => {
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: grainTexture(), roughness: 0.97, metalness: 0, side: THREE.DoubleSide });
+    m.onBeforeCompile = topoPatch; // 2D map mode (D130)
+    m.customProgramCacheKey = () => "coarse-ground-topo";
+    return m;
+  }, []);
   const treeGeo = useMemo(clumpGeometry, []);
   const treeMat = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true }), []);
   const kit = useMemo(makeKit, []);
@@ -404,6 +418,7 @@ export default function World({ map, info, replay, trees = true, vegetation = tr
       [kit.crown, kit.trunk, kit.shrub, kit.house, kit.flatRoof, kit.tiledRoof].forEach((m) => m.dispose());
       kit.facade.map.dispose();
       kit.facade.glow.dispose();
+      kit.tiledRoof.map?.dispose();
     },
     [material, treeGeo, treeMat, kit],
   );

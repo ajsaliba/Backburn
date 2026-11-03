@@ -16,9 +16,10 @@ import type { FrameSource } from "./frameSource";
 const KEYFRAME_EVERY = 20;
 export const STATE_CODE: Record<string, number> = Object.fromEntries(CELL_STATES.map((s, i) => [s, i]));
 
-/** The ReplaySource of lib/frameSource.ts: a whole recorded episode. */
+/** The ReplaySource of lib/frameSource.ts: a whole recorded episode, or the frames of a live one received so far. */
 export class Replay implements FrameSource {
-  readonly complete = true;
+  /** False for a live episode still running (lib/live.ts): more frames will come, there is no ending yet. */
+  readonly complete: boolean;
   readonly frames: EpisodeFrame[];
   readonly startHour: number;
   readonly config: Record<string, unknown>; // episode header config (scenario, fleet, crew routing)
@@ -43,7 +44,10 @@ export class Replay implements FrameSource {
   private keyframes = new Map<number, Uint8Array>();
   private base: Uint8Array;
 
-  constructor(episode: Episode, nonfuel: Uint8Array, landcover?: ArrayLike<number>) {
+  /** `flaming`: the simulator's flaming minutes per cell (map layer `flaming_min`, D123); older map files have none and
+   * fall back to the land-cover table of lib/fireTiming.ts. `live`: the frames of a running live episode (D124). */
+  constructor(episode: Episode, nonfuel: Uint8Array, landcover?: ArrayLike<number>, flaming?: ArrayLike<number>, live = false) {
+    this.complete = !live || episode.ending !== null;
     this.frames = episode.frames;
     this.header = episode.header;
     this.startHour = episode.header.startHour;
@@ -58,7 +62,9 @@ export class Replay implements FrameSource {
     const n = nonfuel.length;
     this.igniteT = new Float32Array(n).fill(-1);
     this.leaveT = new Float32Array(n).fill(Infinity);
-    this.flameMin = Float32Array.from({ length: n }, (_, i) => flamingMinutes(landcover ? landcover[i] : -1));
+    this.flameMin = flaming
+      ? Float32Array.from(flaming)
+      : Float32Array.from({ length: n }, (_, i) => flamingMinutes(landcover ? landcover[i] : -1));
     let burning = 0;
     this.frames.forEach((frame, i) => {
       for (const [idx, name] of frame.fire) {

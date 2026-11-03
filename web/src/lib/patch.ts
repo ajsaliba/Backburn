@@ -11,7 +11,7 @@ import * as THREE from "three";
 import { VALUE_WEIGHTS_V1 } from "../contract";
 import { LANDCOVER_RGB } from "./colors";
 import type { MapFile } from "./data";
-import { BUILT, CROP, coverAt, GRASS, SHRUB, TREE } from "./landscape";
+import { BARE, BUILT, CROP, coverAt, GRASS, SHRUB, TREE } from "./landscape";
 import { fbm, hash2 } from "./noise";
 import { elevationAt, type TerrainInfo } from "./terrain";
 
@@ -81,7 +81,32 @@ export function worldPatch(map: MapFile, info: TerrainInfo, x0: number, y0: numb
   return { x0, y0, n, cell, landcover, canopy, value, heights, slopes };
 }
 
-const ROCK_RGB = [138, 128, 116];
+const ROCK_RGB = [176, 164, 148]; // pale limestone
+
+// Relief shading baked into the ground (D128): gullies darker, crests lighter, like ambient occlusion. The sun light
+// already shades slopes by their direction; this adds what it misses, that a hollow sees less of the sky.
+// Rise of the surroundings above the point, averaged over 4 directions at each radius, weighted (🔴 visual numbers).
+const AO_RADII: [number, number][] = [
+  [30, 0.45],
+  [90, 0.35],
+  [240, 0.2],
+];
+const AO_STRENGTH = 1.7;
+const AO_RANGE: [number, number] = [0.62, 1.12];
+// Scattered dark bushes on open ground (D128): one candidate every DOT_M metres, kept with this probability per cover.
+const DOT_M = 6;
+const DOT_SHARE: Record<number, number> = { [SHRUB]: 0.5, [GRASS]: 0.12, [CROP]: 0.04, [BARE]: 0.06 };
+
+/** Relief light at (x, y): 1 on even ground, < 1 in a hollow, > 1 on a crest (see AO_RADII). Real metres (no exaggeration). */
+export function reliefLight(info: TerrainInfo, x: number, y: number): number {
+  const e = elevationAt(info, x, y);
+  let k = 0;
+  for (const [r, w] of AO_RADII) {
+    const around = (elevationAt(info, x + r, y) + elevationAt(info, x - r, y) + elevationAt(info, x, y + r) + elevationAt(info, x, y - r)) / 4;
+    k += (w * (around - e)) / r; // rise / run: positive in a hollow
+  }
+  return Math.min(AO_RANGE[1], Math.max(AO_RANGE[0], 1 - AO_STRENGTH * k));
+}
 export const TEXELS_PER_CELL = 8; // 3.75 m per texel, in the window and around it
 
 /**
@@ -93,9 +118,29 @@ export const TEXELS_PER_CELL = 8; // 3.75 m per texel, in the window and around 
  * instead of 30 m squares; large patches (±18 %) + fine grain (±8 %) of brightness; dappled forest floor; bare
  * limestone on steep slopes (Mount Lebanon is mostly karst).
  */
-export function* groundTexture(patch: Patch, ax0: number, ay0: number, size: number, detail: number): Generator<void, THREE.DataTexture> {
+export function* groundTexture(patch: Patch, ax0: number, ay0: number, size: number, detail: number, info?: TerrainInfo): Generator<void, THREE.DataTexture> {
   const { n, cell } = patch;
   const data = new Uint8Array(detail * detail * 4);
+  // Relief light at every cell centre of the patch (13 height lookups each), sampled bilinearly per texel below.
+  const light = new Float32Array(n * n).fill(1);
+  if (info) {
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) light[r * n + c] = reliefLight(info, patch.x0 + (c + 0.5) * cell, patch.y0 + (r + 0.5) * cell);
+      if (r % 16 === 15) yield;
+    }
+  }
+  const lightAt = (x: number, y: number) => {
+    const fx = Math.min(Math.max((x - patch.x0) / cell - 0.5, 0), n - 1.001);
+    const fy = Math.min(Math.max((y - patch.y0) / cell - 0.5, 0), n - 1.001);
+    const c = Math.floor(fx);
+    const r = Math.floor(fy);
+    const u = fx - c;
+    const v = fy - r;
+    const i = r * n + c;
+    const top = light[i] + (light[i + 1] - light[i]) * u;
+    const bottom = light[i + n] + (light[i + n + 1] - light[i + n]) * u;
+    return top + (bottom - top) * v;
+  };
   const texel = size / detail;
   const gx0 = Math.round(ax0 / texel); // global texel index, so the grain never repeats between chunks
   const gy0 = Math.round(ay0 / texel);
@@ -114,6 +159,20 @@ export function* groundTexture(patch: Patch, ax0: number, ay0: number, size: num
       const grain = 0.92 + 0.16 * hash2(gx0 + tx, gy0 + ty);
       let shade = patches * grain;
       if (lc === TREE) shade *= 0.78 + 0.2 * fbm(x / 8, y / 8, 2);
+      // A bush every few metres on open ground: a dark disc of 1–2.4 m with a soft edge.
+      const share = DOT_SHARE[lc] ?? 0;
+      if (share > 0) {
+        const bx = Math.floor(x / DOT_M);
+        const by = Math.floor(y / DOT_M);
+        if (hash2(bx * 7 + 3, by * 13 + 1) < share) {
+          const cx = (bx + 0.2 + 0.6 * hash2(bx + 91, by - 17)) * DOT_M;
+          const cy = (by + 0.2 + 0.6 * hash2(bx - 33, by + 57)) * DOT_M;
+          const rad = 1 + 1.4 * hash2(bx + 5, by + 5);
+          const d = Math.hypot(x - cx, y - cy) / rad;
+          if (d < 1) shade *= 0.45 + 0.35 * d * d;
+        }
+      }
+      shade *= lightAt(x, y);
       const rock = Math.min(1, Math.max(0, (patch.slopes[cellIdx] - 0.45) / 0.5)) * (0.6 + 0.4 * fbm(x / 20, y / 20, 2));
       const i = 4 * (ty * detail + tx);
       for (let k = 0; k < 3; k++) data[i + k] = Math.min(255, base[k] * shade * (1 - rock) + ROCK_RGB[k] * grain * rock);

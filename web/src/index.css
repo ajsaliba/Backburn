@@ -2,63 +2,68 @@
 @import "tailwindcss";
 
 /*
- * Same look as the project website (site/client/src/index.css, D112): warm ivory paper, near-black ink, beige panels,
- * soft borders, a serif for headings and big numbers, a sans for text, one clay accent used sparingly. Colours are CSS
- * variables so light and dark mode (from the OS setting, like the site) swap in one place; @theme turns them into
- * Tailwind classes (bg-panel, text-muted, border-line, text-accent, ...). Keep the shared values equal to the site's.
- * The viewer adds a few status colours (success, danger, warning, info) and its two chart colours.
+ * Simulator console look (D132, replaces the website look of D112 in the viewer): a dark operations console by
+ * default — graphite panels, cool grey text, hairline borders, one operational amber accent for fire and selection,
+ * blue for water and information — and a light variant for bright rooms and printouts ([data-theme="light"], chosen
+ * in View, remembered per browser). One sans (Inter) with tabular figures everywhere, small uppercase section labels,
+ * tight 4–8 px corners. Colours are CSS variables so both themes swap in one place; @theme turns them into Tailwind
+ * classes (bg-panel, text-muted, border-line, text-accent, ...).
  */
 :root {
-  --bg: #faf9f5; /* ivory page */
-  --surface: #ffffff; /* cards */
-  --panel: #f0eee6; /* beige panels */
-  --panel-strong: #e8e6dc;
-  --fg: #141413; /* ink */
-  --muted: #5e5d59;
-  --faint: #87867f;
-  --line: #d1cfc5;
-  --line-soft: #e8e6dc;
-  --accent: #d97757; /* clay */
-  --accent-ink: #b5573a; /* clay dark enough for small text on ivory */
-  --olive: #788c5d;
-  /* viewer only */
-  --success: #3f7a4f;
-  --danger: #b4372b;
-  --warning: #9a6a12;
-  --info: #2f6f9f;
-  --chart-1: #d97757; /* burned area */
-  --chart-2: #6a5fae; /* value lost */
-  --overlay: rgb(255 255 255 / 0.86); /* floating cards over the 3D view */
-  --shadow: 0 8px 28px -10px rgb(20 20 19 / 0.28), 0 0 0 1px rgb(20 20 19 / 0.06);
+  color-scheme: dark;
+  --bg: #0e1116; /* console background */
+  --surface: #151a21; /* cards */
+  --panel: #1b222b; /* panels, hover */
+  --panel-strong: #232c37;
+  --fg: #e7eaee; /* text */
+  --muted: #9aa5b1;
+  --faint: #6b7784;
+  --line: #313b47;
+  --line-soft: #232b35;
+  --accent: #f0892b; /* operational amber: fire, selection */
+  --accent-ink: #ffa552;
+  --olive: #9db27c;
+  --success: #46c98b;
+  --danger: #ff6159;
+  --warning: #f2b544;
+  --info: #4ea3ff;
+  --chart-1: #ff8a3d; /* burned area */
+  --chart-2: #8f8cff; /* value lost */
+  --overlay: rgb(16 20 26 / 0.86); /* floating cards over the 3D view */
+  --shadow: 0 10px 30px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.04);
+  /* Sensor camera HUD (D129): drawn over a camera picture, the same in both themes. */
+  --sensor-ink: #f4f3ee;
+  --sensor-rec: #ff4a3d;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1f1e1d;
-    --surface: #262624;
-    --panel: #2a2927;
-    --panel-strong: #30302e;
-    --fg: #faf9f5;
-    --muted: #b0aea5;
-    --faint: #87867f;
-    --line: #3d3d3a;
-    --line-soft: #30302e;
-    --accent: #d97757;
-    --accent-ink: #e38b6c;
-    --olive: #9db27c;
-    --success: #7fbf8e;
-    --danger: #f08a7e;
-    --warning: #e2b55c;
-    --info: #79b8e6;
-    --chart-1: #e38b6c;
-    --chart-2: #a99cf0;
-    --overlay: rgb(38 38 36 / 0.86);
-    --shadow: 0 8px 28px -10px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(250 249 245 / 0.06);
-  }
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --panel: #e9edf1;
+  --panel-strong: #dde3e9;
+  --fg: #121820;
+  --muted: #4f5b67;
+  --faint: #7a8591;
+  --line: #cfd6de;
+  --line-soft: #e2e7ec;
+  --accent: #e26a12;
+  --accent-ink: #b7520a;
+  --olive: #66794c;
+  --success: #1f8a57;
+  --danger: #c93a2f;
+  --warning: #a26b07;
+  --info: #1f6fd1;
+  --chart-1: #e26a12;
+  --chart-2: #5b55c9;
+  --overlay: rgb(255 255 255 / 0.9);
+  --shadow: 0 10px 30px -14px rgb(18 24 32 / 0.35), 0 0 0 1px rgb(18 24 32 / 0.06);
 }
 
 @theme inline {
   --color-bg: var(--bg);
+  --color-sensor-ink: var(--sensor-ink);
+  --color-sensor-rec: var(--sensor-rec);
   --color-surface: var(--surface);
   --color-panel: var(--panel);
   --color-panel-strong: var(--panel-strong);
@@ -78,7 +83,13 @@
   --color-chart-2: var(--chart-2);
   --color-overlay: var(--overlay);
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-serif: "Source Serif 4 Variable", Georgia, "Times New Roman", serif;
+  /* No serif in the console (D132): `font-serif` maps to the sans, so old class names still render correctly. */
+  --font-serif: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  /* Tight console corners (Tailwind's rounded-* scale). */
+  --radius-md: 0.25rem;
+  --radius-lg: 0.3125rem;
+  --radius-xl: 0.4375rem;
+  --radius-2xl: 0.5rem;
   --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
   --shadow-float: var(--shadow);
 }
@@ -97,13 +108,13 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
-  /* Headings in the serif at a light weight, like the site. */
+  /* Headings: the sans, semibold, tight (console style). */
   h1,
   h2,
   h3 {
-    font-family: var(--font-serif);
-    font-weight: 400;
-    letter-spacing: -0.01em;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    letter-spacing: -0.005em;
   }
 }
 
@@ -113,13 +124,13 @@
 }
 
 @utility eyebrow {
-  /* Small label above a value, like the site's eyebrow (no dot, it would be noise at this size) */
-  @apply text-[11px] font-medium text-muted;
+  /* Small label above a value: uppercase, spaced, like an instrument caption */
+  @apply text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted;
 }
 
 @utility section-title {
-  /* Side-panel section heading: the site's serif title, scaled for a panel */
-  @apply font-serif text-[17px] leading-snug text-fg;
+  /* Panel section heading: small uppercase label with a hairline, like a console group */
+  @apply text-[11px] font-semibold uppercase leading-snug tracking-[0.09em] text-muted;
 }
 
 @utility icon-btn {
@@ -132,14 +143,14 @@
 }
 
 @utility btn {
-  /* The site's secondary (outlined) button, in the viewer's compact size */
-  @apply inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-[13px]
+  /* Secondary (outlined) button, compact */
+  @apply inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-[12.5px]
       font-medium text-fg transition-colors hover:bg-panel focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60;
 }
 
 @utility btn-primary {
-  /* The site's primary button: solid ink */
-  @apply inline-flex h-8 items-center gap-1.5 rounded-lg bg-fg px-3 text-[13px] font-medium text-bg transition-opacity
+  /* Primary button: solid accent */
+  @apply inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-[12.5px] font-semibold text-bg transition-opacity
       hover:opacity-85 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60;
 }
 
@@ -152,6 +163,7 @@ body {
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-sans);
+  font-feature-settings: "tnum" 1, "cv11" 1; /* tabular figures: numbers do not jump while playing */
   -webkit-font-smoothing: antialiased;
 }
 
@@ -170,14 +182,14 @@ body {
 
 /* Labels drawn over the 3D view (drei <Html>) */
 .unit-label {
-  white-space: nowrap; border-left: 3px solid; border-radius: 6px;
+  white-space: nowrap; border-left: 3px solid; border-radius: 3px;
   background: var(--overlay); color: var(--fg); backdrop-filter: blur(6px);
   padding: 2px 7px; font: 500 10.5px/1.5 var(--font-mono);
   box-shadow: var(--shadow);
 }
 .place-label {
   display: flex; flex-direction: column; align-items: center; white-space: nowrap;
-  background: var(--overlay); backdrop-filter: blur(6px); border-radius: 8px;
+  background: var(--overlay); backdrop-filter: blur(6px); border-radius: 4px;
   border: 1px solid var(--line-soft); padding: 3px 9px; color: var(--fg);
   font: 600 11.5px/1.35 var(--font-sans); box-shadow: var(--shadow);
 }
@@ -198,3 +210,6 @@ input[type="range"] { accent-color: var(--accent); }
 
 @keyframes spin { to { transform: rotate(360deg); } }
 .spinner { animation: spin 0.9s linear infinite; }
+
+/* Text over the sensor picture: light with a dark halo, readable on any terrain (D129). */
+.sensor-hud { color: var(--sensor-ink); text-shadow: 0 0 3px rgb(0 0 0 / 0.9); }

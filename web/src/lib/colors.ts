@@ -1,12 +1,13 @@
 // Colour palette for land cover (ESA WorldCover codes) and fire states. RGB 0–255.
 
 export const LANDCOVER_RGB: Record<number, [number, number, number]> = {
-  10: [62, 92, 48], // tree — dark pine/oak green
-  20: [112, 118, 64], // shrubland (maquis)
-  30: [172, 160, 112], // grassland — dry summer grass
-  40: [160, 132, 92], // cropland — terraces, ploughed soil
-  50: [168, 156, 140], // built-up (houses drawn on top)
-  60: [170, 158, 138], // bare / rock
+  // Dry Lebanese summer (D128): golden grass, olive maquis, pale limestone; the forest floor stays dark.
+  10: [70, 88, 50], // tree — forest floor under pine/oak
+  20: [150, 142, 92], // shrubland (maquis), with dark bushes drawn on it (lib/patch.ts)
+  30: [210, 186, 140], // grassland — dry summer grass
+  40: [192, 162, 118], // cropland — terraces, ploughed soil
+  50: [184, 172, 154], // built-up (houses drawn on top)
+  60: [200, 184, 158], // bare / rock
   70: [235, 235, 240], // snow
   80: [52, 104, 160], // water
   90: [80, 120, 110], // wetland

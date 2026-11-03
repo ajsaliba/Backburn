@@ -79,6 +79,7 @@ export const ENDING: Record<string, { title: string; line: string }> = {
   fire_out: { title: "Fire out", line: "No cell is burning any more." },
   escaped: { title: "Fire escaped", line: "The fire reached the window border: the initial attack failed (D104)." },
   time_limit: { title: "Time limit", line: "Six hours passed with the fire still burning." },
+  stopped: { title: "Recording stopped", line: "This short check run was stopped before the episode ended." },
 };
 
 /** Script reason codes ("intercept", "refuel", "retreat: fire 2 cells") as words: underscores to spaces, first capital. */

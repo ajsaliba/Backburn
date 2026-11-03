@@ -124,7 +124,8 @@ for sid in IDS:
             e["on_map_minutes"] = len(on)
             e["off_road_minutes"] = int(sum(not road[cell(x, y)] for x, y in on))
             off_road += e["off_road_minutes"]
-            crew = [(t, u["crew"]) for t, u in tr_ if u.get("crew")]
+            # on foot only (format v2 also records the walk back of the minute the crew boards, on_foot false)
+            crew = [(t, u["crew"]) for t, u in tr_ if u.get("crew") and u["crew"]["on_foot"]]
             e["crew_on_foot_minutes"] = len(crew)
             e["crew_on_impassable_minutes"] = int(sum(not walk_ok[cell(c["x"], c["y"])] for _, c in crew))
             crew_bad += e["crew_on_impassable_minutes"]

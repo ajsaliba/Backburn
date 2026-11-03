@@ -43,10 +43,18 @@ class Helicopter(Unit):
         self.phase_left = 0.0  # minutes left in a timed phase (fill, drop, refuel)
         self.goal = "base"  # where the current flight goes: base | dip | sector
         self.target_cell: tuple[int, int] | None = None
+        self.intercepting = False  # the current target came from interception (reason "intercept")
         self.airborne_min = 0.0  # total flight minutes (reward cost, info["flight_min"])
 
     def default_mode(self) -> int:
         return int(HeliMode.HOLD)
+
+    def report(self, t_min: float) -> dict:
+        """Base report + the straight-line ETA to the aim at cruise speed (helicopters fly straight)."""
+        out = super().report(t_min)
+        if out["target"] is not None:
+            out["eta_min"] = round(float(np.hypot(self.aim[0] - self.x, self.aim[1] - self.y)) / self.speed, 1)
+        return out
 
     def fuel_fraction(self) -> float:
         return self.fuel_min / self.cfg["endurance_min"]
@@ -109,6 +117,7 @@ class Helicopter(Unit):
            of the asset (pre-wets fuel the fire is about to reach); otherwise the burning cell itself.
         """
         target = self.intercept_target(ctx)
+        self.intercepting = target is not None
         if target is not None:
             return target
         r0, r1, c0, c1 = sector_bounds(self.order_sector, ctx.n_cells)
@@ -172,7 +181,7 @@ class Helicopter(Unit):
     # ------------------------------------------------------------ main script
     def tick(self, ctx: WorldContext, dt_min: float = 1.0) -> None:
         if not self.available(ctx.t_min):
-            self.status = UnitStatus.IDLE
+            self.status, self.aim = UnitStatus.IDLE, None
             return
         budget = dt_min
         for _ in range(8):  # a few phase changes can happen inside one minute
@@ -200,6 +209,7 @@ class Helicopter(Unit):
             used = min(budget, self.phase_left)
             self.phase_left -= used
             budget -= used
+            self.reason = {"filling": "fill_bucket", "dropping": "drop", "refueling": "refuel"}[self.phase]
             if self.phase_left > 1e-9:
                 self.status = {"filling": UnitStatus.REFILLING, "dropping": UnitStatus.WORKING,
                                "refueling": UnitStatus.REFUELING}[self.phase]  # fmt: skip
@@ -217,7 +227,9 @@ class Helicopter(Unit):
         night = self.is_night(ctx)
 
         if goal == "base":
-            arrived, budget = self.move_towards(*self._base(ctx), self.speed, budget)
+            self.aim = self._base(ctx)
+            self.reason = "night" if night else "low_fuel" if self._needs_fuel(ctx) else "hold"
+            arrived, budget = self.move_towards(*self.aim, self.speed, budget)
             if not arrived:
                 self.phase, self.status = "flying", UnitStatus.TRAVELING
                 return 0.0
@@ -231,7 +243,9 @@ class Helicopter(Unit):
             return 0.0
 
         if goal == "dip":
-            arrived, budget = self.move_towards(*self._dip(ctx), self.speed, budget)
+            self.aim = self._dip(ctx)
+            self.reason = "refill" if self.order_mode == HeliMode.REFILL else "bucket_empty"
+            arrived, budget = self.move_towards(*self.aim, self.speed, budget)
             if not arrived:
                 self.phase, self.status = "flying", UnitStatus.TRAVELING
                 return 0.0
@@ -241,10 +255,15 @@ class Helicopter(Unit):
 
         # goal == "sector"
         sx, sy = sector_center_m(self.order_sector, ctx.n_cells)
+        self.reason = "to_sector"
         if self.order_mode == HeliMode.DROP:
             self.target_cell = self.choose_target(ctx)  # re-target every minute on the way (interception, 4e)
             if self.target_cell is not None:
                 sx, sy = cell_center(*self.target_cell)
+                self.reason = "intercept" if self.intercepting else "attack_front"
+            else:
+                self.reason = "no_target"
+        self.aim = (sx, sy)
         arrived, budget = self.move_towards(sx, sy, self.speed, budget)
         if not arrived:
             self.phase, self.status = "flying", UnitStatus.TRAVELING
@@ -256,6 +275,7 @@ class Helicopter(Unit):
                 self.status = UnitStatus.WORKING
                 return budget
         # Nothing to drop on (WAITING for a target) or REFILL done (IDLE): land at the sector, no fuel burnt.
+        self.reason = "no_target" if self.order_mode == HeliMode.DROP else "standby"
         self.phase = "landed"
         self.status = UnitStatus.WAITING if self.order_mode == HeliMode.DROP else UnitStatus.IDLE
         return 0.0

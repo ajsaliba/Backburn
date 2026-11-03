@@ -21,5 +21,7 @@ function sitePage(): Plugin {
 export default defineConfig(({ mode }) => ({
   base: "./",
   plugins: [react(), ...(mode === "site" ? [sitePage()] : [])],
-  server: { port: 5173 },
+  // Live mode (D124): /api goes to the Python live simulator (src/server/live.py), in dev and in `vite preview`.
+  server: { port: 5173, proxy: { "/api": "http://127.0.0.1:8765" } },
+  preview: { proxy: { "/api": "http://127.0.0.1:8765" } },
 }));

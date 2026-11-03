@@ -1,4 +1,6 @@
-// Helicopters, fire engines with their crews, and drones — built from primitives (no model files).
+// Helicopters, fire engines with their crews, and drones — built from primitives (no model files). The models are in
+// UnitModels.tsx, the route / dust effects in UnitFx.tsx (D127); this file places them and drives their moving parts
+// (rotor speed, bucket swing, wheel roll and steering from the recorded path).
 //
 // Motion comes from precomputed tracks (lib/tracks.ts): smooth curves between the sim's 1-minute
 // samples with smooth speed, trucks on the road's centre line (road-graph A*, D111), aircraft that bank into turns, climb over ridges and
@@ -17,10 +19,10 @@
 //   SPREAD_M behind each other along the road they came on (D111), so they stay on it.
 // Click a unit (or its card in the side panel) to make the camera follow it.
 //
-// Crews: the engine carries the crew; while the unit is "working" (cutting LINE or ATTACKing the fire)
-// the firefighters stand in a line in front of the truck, digging/spraying. When the recorded position is off the
-// road, the truck waits on the road and the crew is drawn on foot at that position, walking out and back (D111). The truck tilts with the
-// slope it stands on.
+// Crews: the engine carries the crew; while the unit is "working" from the road (ATTACK: the hose) the firefighters
+// stand in a line in front of the truck. When the simulator records the crew on foot (`crew`, D103), it is drawn as its
+// own small group walking the recorded path while the truck waits on the road (D122; nothing is guessed from the
+// truck's distance to the road any more). The truck tilts with the slope it stands on.
 
 import { modeLabel, unitShortName } from "../lib/labels";
 import { Html } from "@react-three/drei";
@@ -33,9 +35,14 @@ import type { CameraBus } from "../lib/camera";
 import { UNIT_COLORS } from "../lib/colors";
 import type { MapFile } from "../lib/data";
 import type { Replay } from "../lib/replay";
+import { roadNet } from "../lib/roads";
+import { SELECTED, SYMBOL_LAYER } from "../lib/selection";
+import { SKY } from "../lib/sky";
 import { groundY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
-import { makeSample, sampleCrew, sampleTrack, type Track } from "../lib/tracks";
+import { arcAt, makeSample, sampleCrew, sampleTrack, type Track } from "../lib/tracks";
 import type { Playhead } from "./Director";
+import { Downwash, downwashAmount, DustTrail, RouteLine } from "./UnitFx";
+import { BLOB, Drone, FireEngine, Firefighter, Helicopter, WHEEL_R, WHEELBASE_M, type DriveState } from "./UnitModels";
 
 const MODEL_LENGTH = { heli: 17, crew: 9, drone: 1.6 } as const; // model size in metres (drawn 1:1)
 const ICON_PX = { heli: 26, crew: 22, drone: 18 } as const; // icon diameter on screen
@@ -45,6 +52,9 @@ const ICON_FAR = 1300; // m: above this, the icon is fully shown (the model stay
 const SPREAD_M = { heli: 45, crew: 14, drone: 12 } as const;
 const SKID = { heli: 2.0, crew: 0.2, drone: 0.2 } as const; // model origin above its skids/wheels (× scale)
 const OVERLAP_M = 5; // units closer than this are treated as "same spot"
+const MAX_STEER = 0.6; // rad, a truck's front wheel lock
+const SCRUB_M = 40; // a jump longer than this in one frame is a timeline scrub: the wheels do not spin through it
+const SHADOW_M = { heli: 11, crew: 0, drone: 1.4 } as const; // soft contact shadow under an aircraft (diameter)
 
 /** Round map-symbol texture for a unit type: coloured disc, white rim, one letter. Built once per type. */
 const iconTextures = new Map<string, THREE.CanvasTexture>();
@@ -72,259 +82,10 @@ function iconTexture(type: UnitTypeName, color: string): THREE.CanvasTexture {
   return tex;
 }
 
-// ---------- models (nose points to −Z; lengths in metres at scale 1)
-
-interface HeliProps {
-  color: string;
-  spin: React.MutableRefObject<number>; // rotor speed 0 (stopped) … 1 (flight)
-  bucket: React.RefObject<THREE.Group>;
-}
-
-function Helicopter({ color, spin, bucket }: HeliProps) {
-  const rotor = useRef<THREE.Group>(null);
-  const tail = useRef<THREE.Mesh>(null);
-  const disc = useRef<THREE.MeshBasicMaterial>(null);
-  useFrame((_, dt) => {
-    if (rotor.current) rotor.current.rotation.y += dt * 28 * spin.current;
-    if (tail.current) tail.current.rotation.x += dt * 60 * spin.current;
-    if (disc.current) disc.current.opacity = 0.12 * spin.current;
-  });
-  return (
-    <group>
-      {/* fuselage + cockpit glass */}
-      <mesh castShadow scale={[1.5, 1.45, 2.9]}>
-        <sphereGeometry args={[1, 16, 12]} />
-        <meshStandardMaterial color={color} roughness={0.35} metalness={0.3} />
-      </mesh>
-      <mesh position={[0, 0.35, -1.9]} scale={[1.15, 0.95, 1.3]}>
-        <sphereGeometry args={[1, 14, 10]} />
-        <meshStandardMaterial color="#1d2b3a" roughness={0.05} metalness={0.6} />
-      </mesh>
-      <mesh position={[0, -0.25, 0]} scale={[1.52, 0.25, 2.92]}>
-        <sphereGeometry args={[1, 16, 8]} />
-        <meshStandardMaterial color="#b3121b" roughness={0.4} />
-      </mesh>
-      {/* tail boom, fin, tail rotor */}
-      <mesh position={[0, 0.5, 5.6]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-        <cylinderGeometry args={[0.22, 0.5, 6, 8]} />
-        <meshStandardMaterial color={color} roughness={0.35} metalness={0.3} />
-      </mesh>
-      <mesh position={[0, 1.5, 8.4]} rotation={[0.35, 0, 0]}>
-        <boxGeometry args={[0.15, 2.2, 1.0]} />
-        <meshStandardMaterial color="#b3121b" />
-      </mesh>
-      <mesh ref={tail} position={[0.35, 1.6, 8.5]}>
-        <boxGeometry args={[0.05, 2.4, 0.22]} />
-        <meshStandardMaterial color="#222" />
-      </mesh>
-      {/* skids */}
-      {[-1.15, 1.15].map((x) => (
-        <group key={x}>
-          <mesh position={[x, -1.9, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.09, 0.09, 5.2, 6]} />
-            <meshStandardMaterial color="#333" metalness={0.6} />
-          </mesh>
-          {[-1.2, 1.2].map((z) => (
-            <mesh key={z} position={[x * 0.85, -1.45, z]} rotation={[0, 0, x > 0 ? 0.35 : -0.35]}>
-              <cylinderGeometry args={[0.07, 0.07, 1.0, 5]} />
-              <meshStandardMaterial color="#333" />
-            </mesh>
-          ))}
-        </group>
-      ))}
-      {/* main rotor: mast, 4 blades and a faint disc that suggests motion blur */}
-      <mesh position={[0, 1.7, 0]}>
-        <cylinderGeometry args={[0.15, 0.15, 0.7, 6]} />
-        <meshStandardMaterial color="#222" />
-      </mesh>
-      <group ref={rotor} position={[0, 2.05, 0]}>
-        {[0, Math.PI / 2].map((a) => (
-          <mesh key={a} rotation={[0, a, 0]}>
-            <boxGeometry args={[14, 0.06, 0.45]} />
-            <meshStandardMaterial color="#1a1a1a" />
-          </mesh>
-        ))}
-      </group>
-      <mesh position={[0, 2.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[7, 32]} />
-        <meshBasicMaterial ref={disc} color="#000" transparent opacity={0.12} depthWrite={false} side={THREE.DoubleSide} />
-      </mesh>
-      {/* Bambi bucket on a long line (stowed while parked) */}
-      <group ref={bucket}>
-        <mesh position={[0, -7, 0]}>
-          <cylinderGeometry args={[0.04, 0.04, 10, 4]} />
-          <meshStandardMaterial color="#111" />
-        </mesh>
-        <mesh position={[0, -12.6, 0]}>
-          <cylinderGeometry args={[1.1, 0.75, 1.8, 10]} />
-          <meshStandardMaterial color="#e2541f" roughness={0.6} />
-        </mesh>
-      </group>
-    </group>
-  );
-}
-
-function Firefighter({ x, z, phase, walking }: { x: number; z: number; phase: number; walking?: React.MutableRefObject<number> }) {
-  const body = useRef<THREE.Group>(null);
-  const legs = useRef<(THREE.Group | null)[]>([]);
-  useFrame(({ clock }) => {
-    const w = walking?.current ?? 0; // 0 = working, 1 = walking
-    const t = clock.elapsedTime;
-    // Working: bending forward and back (digging line or working the hose). Walking: upright, legs swinging.
-    if (body.current) body.current.rotation.x = (1 - w) * (-0.25 - 0.25 * Math.max(0, Math.sin(t * 4 + phase))) - w * 0.08;
-    legs.current.forEach((leg, i) => leg && (leg.rotation.x = w * 0.45 * Math.sin(t * 7 + phase + i * Math.PI)));
-  });
-  return (
-    <group position={[x, 0, z]}>
-      {[-0.17, 0.17].map((lx, i) => (
-        <group key={lx} ref={(g) => (legs.current[i] = g)} position={[lx, 0.9, 0]}>
-          <mesh position={[0, -0.45, 0]}>
-            <boxGeometry args={[0.22, 0.9, 0.25]} />
-            <meshStandardMaterial color="#3b3426" />
-          </mesh>
-        </group>
-      ))}
-      <group ref={body} position={[0, 0.9, 0]}>
-        <mesh position={[0, 0.45, 0]}>
-          <capsuleGeometry args={[0.28, 0.5, 4, 8]} />
-          <meshStandardMaterial color="#d8a92a" roughness={0.8} />
-        </mesh>
-        <mesh position={[0, 0.48, -0.05]}>
-          <boxGeometry args={[0.6, 0.06, 0.62]} />
-          <meshStandardMaterial color="#c9d63a" emissive="#9aa82a" emissiveIntensity={0.4} />
-        </mesh>
-        <mesh position={[0, 1.08, 0]}>
-          <sphereGeometry args={[0.22, 10, 8]} />
-          <meshStandardMaterial color="#f0c08a" />
-        </mesh>
-        <mesh position={[0, 1.2, 0]} scale={[1, 0.6, 1.15]}>
-          <sphereGeometry args={[0.28, 10, 8]} />
-          <meshStandardMaterial color="#d81e1e" roughness={0.4} />
-        </mesh>
-        {/* tool: a rake-hoe (McLeod) held forward and down */}
-        <mesh position={[0, 0.25, -0.6]} rotation={[1.0, 0, 0]}>
-          <cylinderGeometry args={[0.03, 0.03, 1.5, 4]} />
-          <meshStandardMaterial color="#7a5a32" />
-        </mesh>
-      </group>
-    </group>
-  );
-}
-
-function FireEngine({ crew }: { crew: React.RefObject<THREE.Group> }) {
-  const lightA = useRef<THREE.MeshStandardMaterial>(null);
-  const lightB = useRef<THREE.MeshStandardMaterial>(null);
-  useFrame(({ clock }) => {
-    const on = Math.sin(clock.elapsedTime * 12) > 0;
-    if (lightA.current) lightA.current.emissiveIntensity = on ? 4 : 0.2;
-    if (lightB.current) lightB.current.emissiveIntensity = on ? 0.2 : 4;
-  });
-  return (
-    <group>
-      {/* cab */}
-      <mesh position={[0, 1.6, -2.9]} castShadow>
-        <boxGeometry args={[2.5, 2.3, 2.0]} />
-        <meshStandardMaterial color="#c0161f" roughness={0.4} metalness={0.2} />
-      </mesh>
-      <mesh position={[0, 2.0, -3.92]}>
-        <boxGeometry args={[2.2, 0.9, 0.05]} />
-        <meshStandardMaterial color="#1d2b3a" roughness={0.05} metalness={0.6} />
-      </mesh>
-      {/* body with water tank, white stripe, hose reel and ladder */}
-      <mesh position={[0, 1.7, 0.9]} castShadow>
-        <boxGeometry args={[2.5, 2.5, 5.6]} />
-        <meshStandardMaterial color="#c0161f" roughness={0.45} metalness={0.2} />
-      </mesh>
-      <mesh position={[0, 1.4, 0.9]}>
-        <boxGeometry args={[2.53, 0.25, 5.62]} />
-        <meshStandardMaterial color="#f2f2f2" />
-      </mesh>
-      <mesh position={[0, 3.05, 1.2]}>
-        <boxGeometry args={[0.9, 0.12, 4.6]} />
-        <meshStandardMaterial color="#b8b8b8" metalness={0.7} roughness={0.3} />
-      </mesh>
-      {/* light bar */}
-      <mesh position={[-0.55, 2.85, -2.9]}>
-        <boxGeometry args={[0.9, 0.2, 0.35]} />
-        <meshStandardMaterial ref={lightA} color="#ff2222" emissive="#ff2222" />
-      </mesh>
-      <mesh position={[0.55, 2.85, -2.9]}>
-        <boxGeometry args={[0.9, 0.2, 0.35]} />
-        <meshStandardMaterial ref={lightB} color="#2255ff" emissive="#2255ff" />
-      </mesh>
-      {/* wheels */}
-      {[-2.9, 0.4, 2.4].map((z) =>
-        [-1.2, 1.2].map((x) => (
-          <mesh key={`${x}${z}`} position={[x, 0.55, z]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.55, 0.55, 0.4, 12]} />
-            <meshStandardMaterial color="#161616" roughness={0.9} />
-          </mesh>
-        )),
-      )}
-      {/* the crew, shown in front of the truck while working */}
-      <group ref={crew} visible={false}>
-        {[-3, -1, 1, 3].map((x, i) => (
-          <Firefighter key={x} x={x} z={-7 - (i % 2) * 1.2} phase={i * 1.7} />
-        ))}
-      </group>
-    </group>
-  );
-}
-
-function Drone({ color, spin }: { color: string; spin: React.MutableRefObject<number> }) {
-  const props = useRef<(THREE.Mesh | null)[]>([]);
-  const led = useRef<THREE.MeshStandardMaterial>(null);
-  useFrame(({ clock }, dt) => {
-    props.current.forEach((p, i) => p && (p.rotation.y += dt * (i % 2 ? 50 : -50) * spin.current));
-    if (led.current) led.current.emissiveIntensity = Math.sin(clock.elapsedTime * 6) > 0.6 ? 6 : 0.3;
-  });
-  const arms = [Math.PI / 4, (3 * Math.PI) / 4, (5 * Math.PI) / 4, (7 * Math.PI) / 4];
-  return (
-    <group>
-      <mesh castShadow>
-        <boxGeometry args={[0.45, 0.16, 0.7]} />
-        <meshStandardMaterial color="#2c2f33" roughness={0.4} />
-      </mesh>
-      <mesh position={[0, 0.1, 0]}>
-        <boxGeometry args={[0.3, 0.06, 0.5]} />
-        <meshStandardMaterial color={color} />
-      </mesh>
-      {arms.map((a, i) => {
-        const x = Math.cos(a) * 0.62;
-        const z = Math.sin(a) * 0.62;
-        return (
-          <group key={a}>
-            <mesh position={[x / 2, 0, z / 2]} rotation={[0, -a, 0]}>
-              <boxGeometry args={[0.62, 0.05, 0.06]} />
-              <meshStandardMaterial color="#2c2f33" />
-            </mesh>
-            <mesh ref={(m) => (props.current[i] = m)} position={[x, 0.08, z]}>
-              <boxGeometry args={[0.5, 0.01, 0.05]} />
-              <meshStandardMaterial color="#888" />
-            </mesh>
-            <mesh position={[x, 0.08, z]} rotation={[-Math.PI / 2, 0, 0]}>
-              <circleGeometry args={[0.25, 16]} />
-              <meshBasicMaterial color="#000" transparent opacity={0.15} depthWrite={false} side={THREE.DoubleSide} />
-            </mesh>
-          </group>
-        );
-      })}
-      {/* gimbal camera + blinking light */}
-      <mesh position={[0, -0.16, -0.22]}>
-        <sphereGeometry args={[0.1, 10, 8]} />
-        <meshStandardMaterial color="#111" roughness={0.1} metalness={0.5} />
-      </mesh>
-      <mesh position={[0, -0.08, 0.32]}>
-        <sphereGeometry args={[0.05, 8, 6]} />
-        <meshStandardMaterial ref={led} color="#ff3030" emissive="#ff3030" />
-      </mesh>
-    </group>
-  );
-}
-
 // ---------- one unit: positioning, attitude, scaling, marker, label
 
 interface UnitProps {
+  map: MapFile;
   index: number;
   unit: EpisodeUnit;
   tracks: Track[];
@@ -336,7 +97,7 @@ interface UnitProps {
   showLabels: boolean;
 }
 
-function Unit({ index, unit, tracks, siblings, replay, playhead, info, bus, showLabels }: UnitProps) {
+function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus, showLabels }: UnitProps) {
   const outer = useRef<THREE.Group>(null); // world position (followed by the camera)
   const model = useRef<THREE.Group>(null); // attitude + screen-size scale
   const marker = useRef<THREE.Group>(null); // ring on the ground
@@ -348,7 +109,16 @@ function Unit({ index, unit, tracks, siblings, replay, playhead, info, bus, show
   const crewAt = useMemo(() => ({ x: 0, y: 0, out: false }), []);
   const crewNext = useMemo(() => ({ x: 0, y: 0, out: false }), []);
   const bucket = useRef<THREE.Group>(null);
+  const swing = useRef<THREE.Group>(null); // the bucket's pendulum
   const spin = useRef(0);
+  const drive = useRef<DriveState>({ roll: 0, steer: 0 });
+  const last = useRef({ s: NaN, h: 0 }); // previous frame's arc length and heading (wheels, steering, dust)
+  const wash = useRef(0); // downwash strength 0–1
+  const washAt = useRef<THREE.Group>(null);
+  const dust = useRef({ x: 0, y: 0, wx: 0, wy: 0, wz: 0, speed: 0 });
+  const shadow = useRef<THREE.Mesh>(null);
+  const shadowMat = useMemo(() => new THREE.MeshBasicMaterial({ map: BLOB, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }), []);
+  useEffect(() => () => shadowMat.dispose(), [shadowMat]);
   const labelAnchor = useRef<THREE.Group>(null);
   const icon = useRef<THREE.Sprite>(null);
   const label = useRef<HTMLDivElement>(null);
@@ -369,6 +139,11 @@ function Unit({ index, unit, tracks, siblings, replay, playhead, info, bus, show
       if (bus.follow === g) bus.follow = null;
     };
   }, [bus, unit.id]);
+
+  // Map symbols (icon, ring, tether, scan cone) are not seen by the sensor camera (SensorView.tsx).
+  useEffect(() => {
+    for (const o of [icon.current, marker.current, tether.current, scan.current]) o?.traverse((c) => c.layers.set(SYMBOL_LAYER));
+  }, []);
 
   useFrame(({ camera, size }, dt) => {
     const g = outer.current;
@@ -420,6 +195,37 @@ function Unit({ index, unit, tracks, siblings, replay, playhead, info, bus, show
     const wantSpin = type === "crew" || frame.status === "grounded" ? 0 : landed ? 0.3 : 1;
     spin.current += (wantSpin - spin.current) * Math.min(1, dt * 1.5);
     if (bucket.current) bucket.current.visible = !landed;
+    // The bucket hangs plumb under the hook (undo most of the bank and pitch) and sways a little.
+    if (swing.current) swing.current.rotation.set(-pitch * 0.85 + 0.03 * Math.sin(playhead.current.position * 9), 0, -bank * 0.85);
+
+    if (type === "crew") {
+      // Wheels turn by the distance driven along the recorded path; the front wheels steer by the turn rate
+      // (bicycle model: steer = atan(wheelbase × heading change / distance)). Scrubs are not driven through.
+      const s = arcAt(track, pos) - rank * SPREAD_M.crew;
+      const ds = Number.isNaN(last.current.s) ? 0 : s - last.current.s;
+      const dh = Math.atan2(Math.sin(h - last.current.h), Math.cos(h - last.current.h));
+      if (Math.abs(ds) < SCRUB_M) {
+        drive.current.roll += ds / WHEEL_R;
+        if (Math.abs(ds) > 0.02) {
+          const want = THREE.MathUtils.clamp(Math.atan((WHEELBASE_M * dh) / ds), -MAX_STEER, MAX_STEER);
+          drive.current.steer += (want - drive.current.steer) * Math.min(1, dt * 6);
+        }
+      }
+      last.current.s = s;
+      last.current.h = h;
+      // Rear of the truck (4.5 m behind its centre) for the dust trail.
+      const rx = x - Math.sin(h) * 4.5;
+      const ry = y - Math.cos(h) * 4.5;
+      Object.assign(dust.current, { x: rx, y: ry, wx: toWorldX(info, rx), wy: groundY(info, rx, ry), wz: toWorldZ(info, ry), speed: dt > 0 && Math.abs(ds) < SCRUB_M ? Math.abs(ds) / dt : 0 });
+    } else {
+      wash.current = type === "heli" ? downwashAmount(sample.agl, spin.current) : 0;
+      if (washAt.current) washAt.current.position.y = -altitude + 0.6;
+      if (shadow.current) {
+        // Soft contact shadow on the ground under the aircraft: sharp and dark when landed, gone by ~60 m up.
+        shadow.current.position.y = -altitude + 0.3;
+        shadowMat.opacity = 0.55 * Math.exp(-altitude / 20) * (0.25 + 0.75 * SKY.day);
+      }
+    }
 
     if (marker.current) {
       marker.current.position.set(0, -altitude + 1.5, 0);
@@ -438,11 +244,11 @@ function Unit({ index, unit, tracks, siblings, replay, playhead, info, bus, show
       scan.current.scale.set(altitude * 0.7, altitude, altitude * 0.7);
     }
     if (type === "crew" && foot.current) {
-      // Crew on foot: where the sim put the unit, while the truck waits on the road (lib/tracks.ts sampleCrew).
-      sampleCrew(track, pos, sample, crewAt);
+      // Crew on foot: along the walk the simulator recorded (`crew.path`), the truck stays on the road (lib/tracks.ts).
+      sampleCrew(track, pos, crewAt);
       foot.current.visible = crewAt.out;
       if (crewAt.out) {
-        sampleCrew(track, pos + 0.05, sample, crewNext); // 3 sim-seconds later: which way and how fast it walks
+        sampleCrew(track, pos + 0.05, crewNext); // 3 sim-seconds later: which way and how fast it walks
         const dx = crewNext.x - crewAt.x;
         const dy = crewNext.y - crewAt.y;
         const moving = Math.hypot(dx, dy) > 0.1; // > 2 m/min
@@ -454,6 +260,23 @@ function Unit({ index, unit, tracks, siblings, replay, playhead, info, bus, show
       }
     }
     if (crew.current) crew.current.visible = frame.status === "working" && !crewAt.out;
+    if (bus.follow === g) {
+      // Telemetry of the followed unit for the ride-along card and the sensor panel (lib/selection.ts), all from the
+      // recorded track: speed = arc length over ±3 sim-seconds, heading as a compass bearing (track: 0 = south).
+      const sectorCells = info.n / 8;
+      SELECTED.id = unit.id;
+      SELECTED.type = type;
+      SELECTED.status = frame.status;
+      SELECTED.mode = frame.order[1];
+      SELECTED.sector = frame.order[0];
+      SELECTED.speedKmh = Math.abs(arcAt(track, pos + 0.05) - arcAt(track, pos - 0.05)) * 10 * 0.06;
+      SELECTED.agl = type === "crew" ? 0 : Math.max(0, sample.agl);
+      SELECTED.heading = (((180 - THREE.MathUtils.radToDeg(h)) % 360) + 360) % 360;
+      SELECTED.water = frame.water;
+      SELECTED.targetX = ((frame.order[0] % 8) + 0.5) * sectorCells * info.cell;
+      SELECTED.targetY = (Math.floor(frame.order[0] / 8) + 0.5) * sectorCells * info.cell;
+      SELECTED.targetRange = Math.hypot(SELECTED.targetX - x, SELECTED.targetY - y);
+    }
     if (icon.current) {
       icon.current.visible = iconAmount > 0.01;
       icon.current.scale.setScalar(iconSize);
@@ -483,13 +306,29 @@ function Unit({ index, unit, tracks, siblings, replay, playhead, info, bus, show
         onPointerOver={() => (document.body.style.cursor = "pointer")}
         onPointerOut={() => (document.body.style.cursor = "")}
       >
-        {type === "heli" && <Helicopter color={color} spin={spin} bucket={bucket} />}
-        {type === "crew" && <FireEngine crew={crew} />}
+        {type === "heli" && <Helicopter color={color} spin={spin} bucket={bucket} swing={swing} />}
+        {type === "crew" && <FireEngine crew={crew} drive={drive} />}
+        {type === "crew" && (
+          // Soft contact shadow under the truck (ambient occlusion where it touches the road), tilted with it.
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.12, 0.3]} scale={[3.6, 10, 1]} material={shadowMat}>
+            <planeGeometry args={[1, 1]} />
+          </mesh>
+        )}
         {type === "drone" && <Drone color={color} spin={spin} />}
       </group>
       <sprite ref={icon} onClick={follow} renderOrder={10} visible={false}>
         <spriteMaterial map={iconTexture(type, color)} transparent depthTest={false} depthWrite={false} />
       </sprite>
+      {type !== "crew" && (
+        <mesh ref={shadow} rotation={[-Math.PI / 2, 0, 0]} scale={[SHADOW_M[type], SHADOW_M[type], 1]} material={shadowMat}>
+          <planeGeometry args={[1, 1]} />
+        </mesh>
+      )}
+      {type === "heli" && (
+        <group ref={washAt}>
+          <Downwash amount={wash} />
+        </group>
+      )}
       <group ref={marker}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={5}>
           <ringGeometry args={[7, 10, 32]} />
@@ -517,10 +356,19 @@ function Unit({ index, unit, tracks, siblings, replay, playhead, info, bus, show
       )}
     </group>
   );
-  if (type !== "crew") return truck;
+  const route = <RouteLine track={track} info={info} color={color} playhead={playhead} owner={outer} bus={bus} />;
+  if (type !== "crew")
+    return (
+      <>
+        {truck}
+        {route}
+      </>
+    );
   return (
     <>
       {truck}
+      {route}
+      <DustTrail at={dust} roads={roadNet(map)} info={info} />
       <group ref={foot} visible={false}>
         {[-3, -1, 1, 3].map((cx, i) => (
           <Firefighter key={cx} x={cx} z={-(i % 2) * 1.2} phase={i * 1.7} walking={walking} />
@@ -540,7 +388,7 @@ interface Props {
   tracks: Track[]; // every unit's smooth track (built once per episode in Scene.tsx, shared with WaterFx)
 }
 
-export default function Units({ replay, playhead, info, bus, showLabels, tracks }: Props) {
+export default function Units({ map, replay, playhead, info, bus, showLabels, tracks }: Props) {
   const units = useMemo(() => replay.frames[0].units, [replay]);
 
   return (
@@ -548,6 +396,7 @@ export default function Units({ replay, playhead, info, bus, showLabels, tracks 
       {units.map((u, i) => (
         <Unit
           key={u.id}
+          map={map}
           index={i}
           unit={u}
           tracks={tracks}

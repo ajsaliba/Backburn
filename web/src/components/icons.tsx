@@ -145,7 +145,7 @@ export function Logo({ className = "" }: { className?: string }) {
         />
         <path d="M7 26.5h18" stroke="var(--accent)" strokeWidth={1.8} strokeLinecap="round" />
       </svg>
-      <span className="font-serif text-xl tracking-tight whitespace-nowrap">Wildfire RL</span>
+      <span className="whitespace-nowrap text-[15px] font-semibold uppercase tracking-[0.12em]">Wildfire RL</span>
     </span>
   );
 }

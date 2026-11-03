@@ -39,7 +39,7 @@ interface TransportProps {
   onChange: () => void; // ask App to re-read the playhead (play/pause/speed changed)
 }
 
-export function TransportBar({ replay, playhead, frame, playing, onChange }: TransportProps) {
+export function TransportBar({ replay, playhead, frame, playing, onChange, right }: TransportProps & { right?: React.ReactNode }) {
   const p = playhead.current;
   const last = replay.length - 1;
   const hour = replay.hourAt(frame);
@@ -74,7 +74,7 @@ export function TransportBar({ replay, playhead, frame, playing, onChange }: Tra
       </div>
 
       <div className="w-30 shrink-0 leading-tight">
-        <div className="font-serif text-[19px] leading-tight tabular-nums text-fg">
+        <div className="font-sans text-[18px] font-semibold leading-tight tabular-nums text-fg">
           T+{elapsed(replay.frames[frame].t)}
           <span className="text-faint"> / {elapsed(replay.frames[last].t)}</span>
         </div>
@@ -105,6 +105,7 @@ export function TransportBar({ replay, playhead, frame, playing, onChange }: Tra
         </div>
         <span className="hidden text-[11px] text-faint xl:inline">sim-min / s</span>
       </div>
+      {right}
     </div>
   );
 }
@@ -219,7 +220,7 @@ export function IncidentCard({ replay, frame, bus }: { replay: Replay; frame: nu
         <div className="eyebrow flex items-center gap-1.5">
           {night ? <IconMoon size={12} /> : <IconSun size={12} />} {night ? "Night · aircraft grounded" : "Day"}
         </div>
-        <div className="mt-0.5 font-serif text-[30px] leading-none tracking-tight tabular-nums text-fg">{clock(hour)}</div>
+        <div className="mt-0.5 font-sans text-[28px] font-semibold leading-none tracking-tight tabular-nums text-fg">{clock(hour)}</div>
         <div className="mt-1 text-[11px] text-muted">
           T+{elapsed(f.t)} since ignition{scenario.moisture ? ` · fuels ${humanize(scenario.moisture).toLowerCase()}` : ""}
         </div>
@@ -250,7 +251,7 @@ function WindCompass({ speed, dir, bus }: { speed: number; dir: number; bus?: Ca
       </svg>
       <div className="leading-tight">
         <div className="eyebrow">Wind</div>
-        <div className="font-serif text-[19px] leading-tight tabular-nums text-fg">
+        <div className="font-sans text-[18px] font-semibold leading-tight tabular-nums text-fg">
           {Math.round(speed * 3.6)} <span className="text-[11px] text-muted">km/h</span>
           <span className="ml-1.5 hidden font-mono text-[11px] text-muted sm:inline">{speed.toFixed(1)} m/s</span>
         </div>
@@ -268,7 +269,7 @@ function WindCompass({ speed, dir, bus }: { speed: number; dir: number; bus?: Ca
 function Kpi({ label, value, unit, trend, tone }: { label: string; value: string; unit: string; trend?: string; tone?: "bad" | "info" }) {
   return (
     <div className="flex flex-col border-l border-line py-0.5 pr-2 pl-3.5">
-      <div className="font-serif text-[28px] leading-none tracking-tight tabular-nums text-fg">
+      <div className="font-sans text-[24px] font-semibold leading-none tracking-tight tabular-nums text-fg">
         {value} <span className="font-sans text-[12px] tracking-normal text-muted">{unit}</span>
       </div>
       <div className="mt-1.5 text-[12px] text-muted">{label}</div>
@@ -277,20 +278,19 @@ function Kpi({ label, value, unit, trend, tone }: { label: string; value: string
   );
 }
 
-/** Light or dark, from the OS like the CSS; the chart re-reads its colours when it changes. */
-function useColorScheme(): "light" | "dark" {
-  const query = "(prefers-color-scheme: dark)";
-  const [dark, setDark] = useState(() => window.matchMedia(query).matches);
+/** The console theme (D132: `data-theme` on <html>, dark unless "light"); charts re-read their colours when it changes. */
+export function useColorScheme(): "light" | "dark" {
+  const read = (): "light" | "dark" => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
+  const [scheme, setScheme] = useState(read);
   useEffect(() => {
-    const mq = window.matchMedia(query);
-    const on = () => setDark(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
+    const watch = new MutationObserver(() => setScheme(read()));
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => watch.disconnect();
   }, []);
-  return dark ? "dark" : "light";
+  return scheme;
 }
 
-function Chart({ replay, frame }: { replay: Replay; frame: number }) {
+export function Chart({ replay, frame, height = 150 }: { replay: Replay; frame: number; height?: number }) {
   const host = useRef<HTMLDivElement>(null);
   const plot = useRef<uPlot | null>(null);
   const cursorT = useRef(0);
@@ -329,7 +329,7 @@ function Chart({ replay, frame }: { replay: Replay; frame: number }) {
     plot.current = new uPlot(
       {
         width: host.current.clientWidth,
-        height: 150,
+        height,
         plugins: [marker],
         cursor: { show: false },
         legend: { show: false },
@@ -348,13 +348,13 @@ function Chart({ replay, frame }: { replay: Replay; frame: number }) {
       [t, burned, value],
       host.current,
     );
-    const ro = new ResizeObserver(() => host.current && plot.current?.setSize({ width: host.current.clientWidth, height: 150 }));
+    const ro = new ResizeObserver(() => host.current && plot.current?.setSize({ width: host.current.clientWidth, height }));
     ro.observe(host.current);
     return () => {
       ro.disconnect();
       plot.current?.destroy();
     };
-  }, [replay, scheme]);
+  }, [replay, scheme, height]);
 
   useEffect(() => {
     cursorT.current = replay.frames[frame].t / 60;
@@ -387,7 +387,7 @@ interface SidePanelProps {
   followed: string | null;
 }
 
-export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePanelProps) {
+export function SidePanel({ replay, frame, bus, followed }: SidePanelProps) {
   const f = replay.frames[frame];
   const m = f.metrics;
   const before = replay.frames[Math.max(0, frame - 10)].metrics;
@@ -395,7 +395,7 @@ export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePa
   const capacity = useMemo(() => replay.frames[0].units.map((_, i) => Math.max(1, ...replay.frames.map((fr) => fr.units[i].water))), [replay]);
   const burning = replay.burningAt[frame];
   const spread = m.burned_ha - before.burned_ha;
-  const ended = f.t >= replay.ending.t;
+  const ended = replay.complete && f.t >= replay.ending.t; // a live episode has no ending yet
   const decision = decisionAt(replay, frame);
 
   return (
@@ -416,22 +416,6 @@ export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePa
         </div>
       </section>
 
-      <section>
-        <div className="flex items-baseline justify-between">
-          <h2 className="section-title">Damage over time</h2>
-          <div className="flex gap-3 text-[11px] text-muted">
-            <span className="flex items-center gap-1">
-              <span className="h-0.5 w-3 rounded-sm bg-chart-1" /> burned ha
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="h-0.5 w-3 rounded-sm bg-chart-2" /> value lost
-            </span>
-          </div>
-        </div>
-        <div className="mt-3 rounded-xl border border-line-soft bg-surface p-2">
-          <Chart replay={replay} frame={frame} />
-        </div>
-      </section>
 
       {ended && <EndingCard replay={replay} />}
 
@@ -491,7 +475,14 @@ export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePa
 
       {decision && <DecisionLog decision={decision} />}
 
-      <section className="rounded-2xl bg-panel p-4 text-[12px] leading-relaxed text-muted">
+    </div>
+  );
+}
+
+/** What this episode is (map, policy, seed, window, ids): the Incident tab's last card (D132). */
+export function AboutCard({ replay, run, mapName }: { replay: Replay; run: RunEntry; mapName: string }) {
+  return (
+    <section className="rounded-2xl bg-panel p-4 text-[12px] leading-relaxed text-muted">
         <h2 className="mb-1.5 text-[16px] leading-snug text-fg">{mapName}</h2>
         <span className="text-fg">{policyLabel(run.policy)}</span> policy · seed <span className="font-mono text-fg">{run.seed}</span>. Physics runs on 30 m cells
         inside the {((Math.sqrt(replay.state.length) * CELL_SIZE_M) / 1000).toFixed(2)} km window; the land around it is generated for context only. Everything is drawn at true size; beyond ~1 km units also get a round
@@ -507,7 +498,6 @@ export function SidePanel({ replay, frame, run, mapName, bus, followed }: SidePa
             .join(" · ")}
         </div>
       </section>
-    </div>
   );
 }
 
@@ -587,10 +577,10 @@ function DecisionLog({ decision }: { decision: Decision }) {
 // ---------------------------------------------------------------- legend
 
 export function Legend({ unitTypes }: { unitTypes?: UnitTypeName[] }) {
-  const [open, setOpen] = useState(() => window.innerHeight > 820 && window.innerWidth >= 640); // collapsed on short or phone screens
+  const [open, setOpen] = useState(() => window.innerHeight > 1000 && window.innerWidth >= 640); // collapsed unless the screen is tall (the dock takes height, D132)
   const groups: [string, [string, string, string?][]][] = [
     ["Fire", [["#ff6010", "Flaming"], ["#7a2a08", "Smouldering"], ["#221e1c", "Burned"], ["#4682d2", "Wetted"], ["#805834", "Firebreak"]]],
-    ["Land", [["#3a6034", "Forest"], ["#76803e", "Maquis"], ["#c4b870", "Grass"], ["#b0a096", "Village"]]],
+    ["Land", [["#3a6034", "Forest"], ["#968e5c", "Maquis"], ["#d2ba8c", "Grass"], ["#b8ac9a", "Village"]]], // dry-summer palette (lib/colors.ts, D128)
     ["Logistics", [["#56b0ff", "Water point", "ring"], ["#2c6690", "Dip site"], ["#8f8e88", "Helibase"], ["#8a7b66", "Staging"]]],
   ];
   return (

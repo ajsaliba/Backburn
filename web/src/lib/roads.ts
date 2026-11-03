@@ -4,9 +4,9 @@
 // (scripts/add_viewer_roads.py). This module answers four questions about them:
 // 1. Where do they go? `RoadNet.cellClass` — the best road class crossing each 30 m cell, plus the point of
 //    the road nearest the cell centre (`anchorX/Y`).
-// 1b. How are they connected? The road graph (D111): one node per distinct polyline vertex (OpenStreetMap ways
-//    share the vertex where they meet, so junctions connect by themselves) and one edge per segment. The truck
-//    router in tracks.ts searches this graph, so a truck drives on the road's centre line, bend by bend.
+// 1b. The trucks: the simulator drives them ON these same polylines (D123, src/units/roadgraph.py), so their recorded
+//    paths already lie on the ribbon drawn here; tracks.ts draws them as recorded. The viewer never routes a truck
+//    (D98): the road graph of D111 was removed with its router.
 // 2. Is this point on a road? `RoadNet.onRoad(x, y, margin)` — Vegetation keeps trees and houses off them.
 // 3. How high is the drawn ground here? `meshGroundY` — the exact height of the terrain MESH (not the smooth
 //    groundY it was sampled from), so a road ribbon lying on it never sinks into or floats over the slope.
@@ -32,12 +32,6 @@ export const ROAD_STYLE: Record<number, { width: number; color: string; name: st
   [PATH]: { width: 1.2, color: "#9b8566", name: "footpath" }, // trail: people only, no truck
 };
 
-/**
- * Truck speed on each class relative to the sim's off-road drive speed (configs/units.yaml crew.drive_speed_kmh
- * = 15 km/h): main road 40 km/h, street 25 km/h, track 15 km/h. 🔴 viewer assumptions. Footpaths are not drivable.
- */
-export const ROAD_SPEED_FACTOR: Record<number, number> = { [MAJOR]: 40 / 15, [MINOR]: 25 / 15, [TRACK]: 1.0 };
-
 export const SEG = 6; // numbers per stored segment
 
 export class RoadNet {
@@ -51,13 +45,6 @@ export class RoadNet {
   private buckets = new Map<number, number[]>(); // cell → ids of the segments crossing it
   /** x0, y0, x1, y1, halfWidth, class per segment (SEG numbers each). */
   readonly segs: number[] = [];
-  /** Road graph: node positions, the two end nodes of each segment, the segments meeting at each node. */
-  readonly nodeX: number[] = [];
-  readonly nodeY: number[] = [];
-  readonly segNodes: number[] = [];
-  readonly nodeSegs: number[][] = [];
-  /** Window cells each segment crosses (the router closes a segment while one of them burns). */
-  readonly segCells: number[][] = [];
   private readonly cell: number;
 
   constructor(pieces: RoadPiece[], n: number, cell: number) {
@@ -72,31 +59,13 @@ export class RoadNet {
       this.anchorX[i] = ((i % n) + 0.5) * cell;
       this.anchorY[i] = (Math.floor(i / n) + 0.5) * cell;
     }
-    const nodeOf = new Map<string, number>();
-    const node = (x: number, y: number) => {
-      const key = `${x.toFixed(1)},${y.toFixed(1)}`; // same vertex to 0.1 m = same node
-      let id = nodeOf.get(key);
-      if (id === undefined) {
-        id = this.nodeX.length;
-        nodeOf.set(key, id);
-        this.nodeX.push(x);
-        this.nodeY.push(y);
-        this.nodeSegs.push([]);
-      }
-      return id;
-    };
     for (const piece of pieces) {
       const half = ROAD_STYLE[piece.c].width / 2;
       for (let k = 2; k < piece.p.length; k += 2) {
         const [x0, y0, x1, y1] = [piece.p[k - 2], piece.p[k - 1], piece.p[k], piece.p[k + 1]];
         const id = this.segs.length / SEG;
         this.segs.push(x0, y0, x1, y1, half, piece.c);
-        const a = node(x0, y0);
-        const b = node(x1, y1);
-        this.segNodes.push(a, b);
-        this.nodeSegs[a].push(id);
-        if (b !== a) this.nodeSegs[b].push(id);
-        // Sample every quarter cell: consecutive cells along a road are always 8-neighbours, so the router can follow it.
+        // Sample every quarter cell, so every cell the segment crosses gets it (cell classes, anchors, lookups).
         const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (cell / 4)));
         const seen = new Set<number>();
         for (let s = 0; s <= steps; s++) {
@@ -107,7 +76,6 @@ export class RoadNet {
           if (r < 0 || c < 0 || r >= n || c >= n) continue;
           seen.add(r * n + c);
         }
-        this.segCells.push([...seen]);
         for (const i of seen) {
           const bucket = this.buckets.get(i) ?? [];
           bucket.push(id);
@@ -181,27 +149,6 @@ export class RoadNet {
       }
     }
     return out;
-  }
-
-  /** Ids of the drivable segments (no footpaths) passing within `radius` m of (x, y). */
-  segmentsNear(x: number, y: number, radius: number): number[] {
-    const reach = Math.ceil(radius / this.cell);
-    const c0 = Math.floor(x / this.cell);
-    const r0 = Math.floor(y / this.cell);
-    const out = new Set<number>();
-    for (let r = r0 - reach; r <= r0 + reach; r++) {
-      for (let c = c0 - reach; c <= c0 + reach; c++) {
-        if (r < 0 || c < 0 || r >= this.n || c >= this.n) continue;
-        for (const id of this.buckets.get(r * this.n + c) ?? []) {
-          const s = this.segs;
-          const k = SEG * id;
-          if (s[k + 5] === PATH || out.has(id)) continue;
-          const [px, py] = nearestOnSegment(x, y, s[k], s[k + 1], s[k + 2], s[k + 3]);
-          if (Math.hypot(px - x, py - y) <= radius) out.add(id);
-        }
-      }
-    }
-    return [...out];
   }
 
   /** Direction (unit dx, dy) of the nearest road segment within `radius` m, or null — houses face their street. */

@@ -296,7 +296,9 @@ def _sample_wind(rng: np.random.Generator, wind_cfg: dict) -> tuple[float, float
 
 
 def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -> tuple[Scenario, TileMap]:
-    """Draw a scenario and build its W × W window (varied if enabled). Returns (scenario, window)."""
+    """Draw a scenario and build its W × W window (varied if enabled). Returns (scenario, window).
+
+    Exactly one fire per map (D121, 2026-11-03): one ignition at the window centre, lit at minute 0."""
     scen_cfg = cfg["scenario"]
     tile = tiles[int(rng.integers(len(tiles)))]
     h, w = tile.shape
@@ -323,34 +325,10 @@ def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -
         marker = np.fliplr(marker) if flip else marker
     ignitions = [tuple(int(v) for v in np.argwhere(marker)[0])]
 
-    # 3) Extra simultaneous fires (W4: 2, W5: up to 3), far enough apart.
-    ign_cfg = scen_cfg["ignition"]
-    extra_w = _ignition_weights(window, scen_cfg)
-    # Phase 1b (2026-10-21): training mirrors the frozen sets' mix (second fire, wind shift). Those draws use their
-    # OWN generator, derived from the variation seed already drawn above, so every other draw of `rng` (and thus
-    # every scenario sampled before this change, e.g. the Phase 0 recording) stays exactly the same.
+    # 3) One fire per map (D121). The wind-shift draws use their OWN generator, derived from the variation seed
+    # drawn above (Phase 1b, D69), so they never move the other draws of `rng`.
     mix_rng = np.random.default_rng([var_seed, 5])
-    n_extra = ign_cfg["n_fires"] - 1
-    if ign_cfg["n_fires"] == 1 and mix_rng.random() < ign_cfg.get("second_fire_prob", 0.0):
-        n_extra = 1
     ignition_times = [0]
-    for _ in range(n_extra):
-        rows, cols = np.mgrid[0:n, 0:n]
-        for ir, ic in ignitions:
-            extra_w[np.maximum(abs(rows - ir), abs(cols - ic)) < ign_cfg["min_separation_cells"]] = 0.0
-        # not next to the window border, or it would count as escaped at once (contract v2)
-        margin = ign_cfg["border_margin_cells"]
-        extra_w[np.minimum.reduce([rows, cols, n - 1 - rows, n - 1 - cols]) < margin] = 0.0
-        if extra_w.sum() <= 0:
-            break
-        p = extra_w.ravel() / extra_w.sum()
-        if ign_cfg["n_fires"] > 1:  # explicit multi-fire setting: the original draws from `rng`
-            pick = int(rng.choice(p.size, p=p))
-            ignition_times.append(0)
-        else:  # the sampled second fire: own generator, starts 0 / 10 / 20 min later like the frozen sets
-            pick = int(mix_rng.choice(p.size, p=p))
-            ignition_times.append(int(mix_rng.choice(ign_cfg["second_fire_delay_min"])))
-        ignitions.append(tuple(int(v) for v in np.unravel_index(pick, extra_w.shape)))
 
     # 4) Weather, time, logistics.
     wind_speed, wind_from, hot = _sample_wind(rng, scen_cfg["wind"])

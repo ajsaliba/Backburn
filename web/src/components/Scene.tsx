@@ -16,13 +16,20 @@ import Director, { type Playhead } from "./Director";
 import Effects from "./Effects";
 import Environment from "./Environment";
 import Fire from "./Fire";
+import { FireHistory, Peaks } from "./FireHistory";
 import Logistics from "./Logistics";
 import PerfProbe from "./PerfProbe";
 import PostFx from "./PostFx";
 import Roads from "./Roads";
 import SectorGrid from "./SectorGrid";
+import SensorView from "./SensorView";
+import type { SensorMode } from "../lib/selection";
+import { TOPO } from "../lib/mapMode";
+import { useThree } from "@react-three/fiber";
+import { useEffect } from "react";
 import Terrain from "./Terrain";
 import Units from "./Units";
+import WindFlow from "./WindFlow";
 import Vegetation from "./Vegetation";
 import WaterFx from "./WaterFx";
 import World from "./World";
@@ -30,6 +37,10 @@ import World from "./World";
 export interface SceneOptions {
   exaggeration: number;
   showSectors: boolean;
+  showHistory: boolean; // perimeter isochrones, spread path, ignitions (D128)
+  showPeaks: boolean;
+  map2d: boolean; // 2D topographic map mode (D130)
+  showWind: boolean; // wind streamlines (D131)
   showLabels: boolean;
   showVegetation: boolean;
   bloom: boolean;
@@ -47,17 +58,24 @@ interface Props {
   level: Quality; // the preset in use (options.quality, or the auto pick)
   onAuto?: { decline: () => void; incline: () => void }; // only in auto mode
   onContextLost: (lost: boolean) => void; // GPU reset: App shows a message (VIEWER_BRIEF V1)
+  sensor: SensorMode; // followed aircraft's camera picture (D129)
 }
 
 // memo: the HUD re-renders App a few times per second; with stable props the 3D tree is NOT re-rendered by it
 // (Phase 7 target: 0 React commits inside the canvas during playback — per-frame work happens in useFrame).
-export default memo(function Scene({ map, replay, playhead, options, bus, hover, onTick, level, onAuto, onContextLost }: Props) {
+export default memo(function Scene({ map, replay, playhead, options, bus, hover, onTick, level, onAuto, onContextLost, sensor }: Props) {
   const q = QUALITY[level];
   if (FLAGS.perf) reactCommits.scene += 1; // ?perf=1: how often the 3D tree re-renders (dev StrictMode counts twice)
   const info = useMemo(() => makeTerrainInfo(map, options.exaggeration), [map, options.exaggeration]);
   // Built once per episode / relief setting: every unit's smooth track (Units draws them, WaterFx aims from them).
   const tracks = useMemo(() => buildTracks(replay, info, map), [replay, info, map]);
   const labels = options.showLabels && FLAGS.labels; // URL flags (lib/perf.ts) can only switch layers off
+  const flat = options.map2d;
+  const glow = options.bloom && q.bloom && FLAGS.bloom && !flat;
+  TOPO.uMap.value = flat ? 1 : 0;
+  TOPO.uExag.value = info.exaggeration;
+  TOPO.uMinElev.value = info.minElev;
+  TOPO.uHalf.value = info.half;
   return (
     <Canvas
       shadows={FLAGS.shadows && q.shadows && (FLAGS.shadowType ?? true)}
@@ -81,23 +99,37 @@ export default memo(function Scene({ map, replay, playhead, options, bus, hover,
           map={map}
           info={info}
           replay={replay}
-          trees={q.worldTrees}
-          vegetation={options.showVegetation && FLAGS.trees}
+          trees={q.worldTrees && !flat}
+          vegetation={options.showVegetation && FLAGS.trees && !flat}
           detailM={q.worldDetailM}
           detailTrees={q.worldDetailTrees}
           treeShadows={q.treeShadows}
         />
       )}
-      <Logistics map={map} info={info} replay={replay} playhead={playhead} showLabels={labels} />
-      {options.showVegetation && FLAGS.trees && <Vegetation map={map} info={info} replay={replay} maxTrees={q.maxTrees} treeShadows={q.treeShadows} />}
-      {FLAGS.flames && <Fire map={map} info={info} replay={replay} playhead={playhead} />}
+      <Logistics map={map} info={info} replay={replay} playhead={playhead} showLabels={labels} tracks={tracks} />
+      {options.showVegetation && FLAGS.trees && !flat && <Vegetation map={map} info={info} replay={replay} maxTrees={q.maxTrees} treeShadows={q.treeShadows} />}
+      {FLAGS.flames && !flat && <Fire map={map} info={info} replay={replay} playhead={playhead} />}
       <Units map={map} replay={replay} playhead={playhead} info={info} bus={bus} showLabels={labels} tracks={tracks} />
       <WaterFx replay={replay} playhead={playhead} info={info} tracks={tracks} />
       <Effects replay={replay} playhead={playhead} info={info} />
+      {options.showHistory && FLAGS.history && <FireHistory replay={replay} info={info} playhead={playhead} />}
+      {options.showPeaks && labels && <Peaks info={info} />}
+      {options.showWind && <WindFlow replay={replay} info={info} playhead={playhead} />}
       {options.showSectors && <SectorGrid info={info} replay={replay} playhead={playhead} />}
-      <CameraRig info={info} replay={replay} bus={bus} />
-      {options.bloom && q.bloom && FLAGS.bloom && <PostFx />}
+      <CameraRig info={info} replay={replay} bus={bus} map2d={flat} />
+      <ToneMap flat={flat} />
+      {glow && <PostFx />}
+      <SensorView bus={bus} info={info} mode={flat ? "off" : sensor} postFx={glow} />
       {FLAGS.perf && <PerfProbe level={level} />}
     </Canvas>
   );
 });
+
+/** The 2D map writes display colours: tone mapping off while it is shown (three recompiles the materials once). */
+function ToneMap({ flat }: { flat: boolean }) {
+  const gl = useThree((s) => s.gl);
+  useEffect(() => {
+    gl.toneMapping = flat ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+  }, [gl, flat]);
+  return null;
+}

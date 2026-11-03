@@ -102,7 +102,7 @@ core (`WfContract.h`) stay at v1; `scripts/check_contract_sync.py` compares them
 | `src/fire/` | Rothermel table, moisture cycle, directional ROS field, `FireGrid` spread/spotting |
 | `src/mapprep/` | real tiles (DEM + WorldCover; 384², central 256² identical to v1, D90), synthetic maps, map variation, `TileMap`; OSM roads with frame check + road layer (`roads.py`), real helibases / dip sites / roadside water points (`places.py`, D101) |
 | `src/units/` | helicopter / engine (`engine.py`: truck on roads only + crew on foot, D119; v1 rules in `crew.py`) / hand crew (`handcrew.py`, D102) / drone scripts on a shared movement base; terrain + walk router (`pathing.py`), road graph (`roadgraph.py`, D101) + road driving (`roaddrive.py`); interception from the arrival map (D120) |
-| `src/env/` | `WildfireEnv` (Gymnasium, 13 fixed unit slots), fleet per episode (`fleet.py`, D102), scenario sampling, threat map (on the pooled grid, D88), obs, reward, recorder, mock env, debug view |
+| `src/env/` | `WildfireEnv` (Gymnasium, 13 fixed unit slots), fleet per episode (`fleet.py`, D102), scenario sampling (any number of fires, `fires.py` labels them, D121), threat map (on the pooled grid, D88), obs, reward, recorder, mock env, debug view |
 | `src/accel.py` | optional Numba kernels (fire front, truck Dijkstra; D86), identical results, off with `WILDFIRE_NUMBA=0` (`scripts/check_accel.py`) |
 | `src/baselines/simple.py` | do-nothing, random, nearest-flames (baselines 1–3) |
 | `src/eval/` | `run_set.py` eval harness (frozen sets, CIs) · `realism.py` realism audit probes (`scripts/realism_audit.py`) |

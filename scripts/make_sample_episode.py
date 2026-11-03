@@ -32,18 +32,22 @@ from src.config import load_config  # noqa: E402
 from src.env.fleet import add_fleet_argument  # noqa: E402
 from src.env.scenario import MAPS_DIR, tile_split  # noqa: E402
 from src.env.wildfire_env import WildfireEnv  # noqa: E402
-from src.mapprep.roads import add_roads_to_map_file  # noqa: E402
 from src.mapprep.tilemap import TileMap  # noqa: E402
 
 OUT = ROOT / "web" / "public" / "data"
 # (seed, tile): picked 2026-10-30 for sim-v2 (window 192 on the 384² tiles, real roads and places, D101) among seeds 3–17:
 # daytime starts (08–14 h) and a fire that lasts, with different endings under nearest-flames (6 h · escape · 6 h held
 # small). Both baselines on each. The sim-v1 picks (chouf s3, akkar/bank_28/bentael s7) are now put out within 30 min.
-DEMO_TILES = [(13, "chouf_01"), (8, "akkar_01"), (13, "bank_28"), (7, "bentael_01")]
-DEMO_SET = [(policy, seed, tile) for seed, tile in DEMO_TILES for policy in ("do_nothing", "nearest")]
+# D126 (2026-11-03): the start hour is now FIXED per demo scenario (reset option start_hour). The seeds used to give
+# daytime starts by chance; once the scenario sampler changed its random draws (D121: no second fire) they all fell
+# at night, with every helicopter grounded. Fixing the hour keeps the same tile, fire and wind for each seed.
+DEMO_TILES = [(13, "chouf_01", 10.0), (8, "akkar_01", 11.0), (13, "bank_28", 9.0), (7, "bentael_01", 12.0)]
+DEMO_SET = [(policy, seed, tile, hour) for seed, tile, hour in DEMO_TILES for policy in ("do_nothing", "nearest")]
 
 
-def record(policy: str, seed: int, tile: str | None, split: str, fleet: str | None = None) -> dict:
+def record(
+    policy: str, seed: int, tile: str | None, split: str, fleet: str | None = None, start_hour: float | None = None
+) -> dict:
     if tile:
         split = tile_split(TileMap.load(MAPS_DIR / tile), load_config())
     if split == "test":
@@ -51,8 +55,10 @@ def record(policy: str, seed: int, tile: str | None, split: str, fleet: str | No
             f"refusing to record test tile {tile!r}: the frozen test set never appears in the viewer"
         )
     env = WildfireEnv(record=True, policy_name=policy, split=split, fleet=fleet)
-    options = {"tile_id": tile} if tile else None
-    obs, _ = env.reset(seed=seed, options=options)
+    options: dict = {"tile_id": tile} if tile else {}
+    if start_hour is not None:
+        options["start_hour"] = start_hour
+    obs, _ = env.reset(seed=seed, options=options or None)
     rng = np.random.default_rng(seed)
     done, total = False, 0.0
     while not done:
@@ -60,14 +66,14 @@ def record(policy: str, seed: int, tile: str | None, split: str, fleet: str | No
         total += reward
         done = term or trunc
     run_id = f"{env.window.tile_id}_{policy}_s{seed}"
-    map_path, _ = env.save_recording(OUT, run_id)
-    add_roads_to_map_file(map_path)  # viewer-only OSM roads (D93), from the data/roads cache when present
+    env.save_recording(OUT, run_id)  # the map file carries the simulator's own road lines (D123)
     entry = {
         "id": run_id,
         "map": env.window.tile_id,
         "policy": policy,
         "seed": seed,
         "split": split,
+        "start_hour": env.scenario.start_hour,
         "sim_version": info["sim_version"],
         "metrics": {
             "burned_ha": round(info["burned_ha"], 2),
@@ -91,14 +97,15 @@ def main() -> None:
     parser.add_argument("--tile")
     parser.add_argument("--split", default="train", help="only used without --tile")
     add_fleet_argument(parser)
+    parser.add_argument("--start-hour", type=float, help="local start hour, e.g. 10 (default: sampled)")
     args = parser.parse_args()
-    jobs = [(args.policy, args.seed, args.tile)] if args.policy else DEMO_SET
+    jobs = [(args.policy, args.seed, args.tile, args.start_hour)] if args.policy else DEMO_SET
     index_path = OUT / "runs" / "index.json"
     # The default demo set rebuilds the index (runs from older simulator versions no longer replay).
     keep = args.policy and index_path.exists()
     index = json.loads(index_path.read_text(encoding="utf-8")) if keep else []
-    for policy, seed, tile in jobs:
-        entry = record(policy, seed, tile, args.split, args.fleet)
+    for policy, seed, tile, hour in jobs:
+        entry = record(policy, seed, tile, args.split, args.fleet, hour)
         index = [e for e in index if e["id"] != entry["id"]] + [entry]
     index_path.parent.mkdir(parents=True, exist_ok=True)
     index_path.write_text(json.dumps(index, indent=1), encoding="utf-8", newline="\n")

@@ -31,6 +31,7 @@ import { groundTexture, runAll, TEXELS_PER_CELL, windowPatch } from "../lib/patc
 import { MESH_SUB, ROAD_STYLE, roadNet } from "../lib/roads";
 import { elevationAt, groundY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import type { Playhead } from "./Director";
+import { topoPatch } from "../lib/mapMode";
 
 const SUB = MESH_SUB; // mesh vertices per cell (visual smoothness; lib/roads.ts drapes roads on the same grid)
 const PICK_RES = 64; // vertices per side of the invisible mouse-picking mesh
@@ -170,7 +171,7 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
   const geometry = useMemo(() => heightGrid(info, n * SUB + 1), [info, n]);
   const pickGeometry = useMemo(() => heightGrid(info, PICK_RES), [info]);
   const skirtGeometry = useMemo(() => skirt(info, n * SUB + 1), [info, n]);
-  const ground = useMemo(() => runAll(groundTexture(windowPatch(map, info), 0, 0, n * info.cell, n * TEXELS_PER_CELL)), [map, info, n]);
+  const ground = useMemo(() => runAll(groundTexture(windowPatch(map, info), 0, 0, n * info.cell, n * TEXELS_PER_CELL, info)), [map, info, n]);
   const stateTex = useMemo(() => cellTexture(n), [n]);
   const fireTex = useMemo(() => fireTimeTexture(replay, n), [replay, n]);
   const uniforms = useMemo(() => ({ uNow: { value: 0 }, uFlicker: { value: 1 } }), []);
@@ -207,6 +208,8 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
             float flaming = 1.0 - smoothstep(ft.a - 1.0, ft.a + 1.0, since);              // inside the flaming time
             // ±3 min of noise on the burn-out time hides the cell grid between smouldering and burned-out ground.
             float burning = 1.0 - smoothstep(ft.g - 1.5, ft.g + 1.5, uNow + wobble * 2.0); // not out yet
+            topoBurn = reached; // 2D map mode (lib/mapMode.ts)
+            topoFlame = reached * flaming * burning;
             // Ash: one slow fade (2 h) and large soft patches, so neighbouring cells that went out a few minutes
             // apart don't show as squares of different grey.
             float ashAge = clamp((uNow - ft.r) / 120.0, 0.0, 1.0);
@@ -228,6 +231,7 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
           diffuseColor.rgb = mix(diffuseColor.rgb, fireState.rgb * grain, fireState.a);`)
         .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
           totalEmissiveRadiance += fireGlow;`);
+      topoPatch(shader); // 2D map mode (D130)
     },
     [stateTex, fireTex, uniforms],
   );
@@ -266,8 +270,15 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
     const i = r * n + c;
     const roads = roadNet(map);
     const lc = (roads.onRoad(x, y) ? `${ROAD_STYLE[roads.cellClass[i]]?.name ?? "road"} · ` : "") + (LANDCOVER_NAMES[map.layers.landcover[i]] ?? "?");
+    // Slope and the way it faces (aspect = downhill direction, compass bearing; episode +y is south), D128.
+    const d = 10;
+    const gx = (elevationAt(info, x + d, y) - elevationAt(info, x - d, y)) / (2 * d);
+    const gy = (elevationAt(info, x, y + d) - elevationAt(info, x, y - d)) / (2 * d);
+    const slope = Math.round((Math.atan(Math.hypot(gx, gy)) * 180) / Math.PI);
+    const bearing = ((Math.atan2(-gx, gy) * 180) / Math.PI + 360) % 360;
+    const facing = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(bearing / 45) % 8];
     hover.current.textContent =
-      `cell (${r}, ${c}) · ${Math.round(elevationAt(info, x, y))} m · ${lc} · ` +
+      `cell (${r}, ${c}) · ${Math.round(elevationAt(info, x, y))} m · ${slope}° slope${slope >= 3 ? ` · ${facing}-facing` : ""} · ${lc} · ` +
       `${replay.smouldering(i) ? "smouldering" : CELL_STATES[replay.state[i]].toLowerCase()} · value ${Number(map.layers.value[i].toFixed(1))}`;
   };
 

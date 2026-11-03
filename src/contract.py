@@ -249,9 +249,23 @@ INFO_KEYS = [
 ]
 
 # ---------------------------------------------------------------- episode file (§10.2)
-EPISODE_TOP_KEYS = ["contract_version", "header", "frames"]
-EPISODE_HEADER_KEYS = ["map_id", "policy", "seed", "config", "start_hour"]
-EPISODE_FRAME_KEYS = ["t", "fire", "units", "events", "wind", "metrics"]
+# Episode format v2 (Phase 4g, D100 / D122; docs/audit/simv2/phase4_design.md §4): the one interface Python → web viewer.
+# Additions to contract v2 (no version bump, as D102/D120). The frozen sim-v1 C++ core still writes the v1 lists (_V1).
+EPISODE_FORMAT_VERSION = 2
+EPISODE_TOP_KEYS_V1 = ["contract_version", "header", "frames"]
+EPISODE_HEADER_KEYS_V1 = ["map_id", "policy", "seed", "config", "start_hour"]
+EPISODE_FRAME_KEYS_V1 = ["t", "fire", "units", "events", "wind", "metrics"]
+EPISODE_TOP_KEYS = ["format_version", "contract_version", "header", "frames", "ending"]
+# v1 header keys kept (map_id, config: older readers and the phase-0 tools); the rest is the v2 header.
+EPISODE_HEADER_KEYS = EPISODE_HEADER_KEYS_V1 + [
+    "run_id", "sim_version", "config_hash", "git_commit", "map", "frame_min", "decision_every_min", "max_min",
+    "weather", "fleet", "places", "statuses",
+]  # fmt: skip
+EPISODE_FRAME_KEYS = EPISODE_FRAME_KEYS_V1  # every frame
+EPISODE_FRAME_OPTIONAL_KEYS = ["decision"]  # only on decision minutes
+EPISODE_UNIT_KEYS = ["id", "type", "x", "y", "status", "order", "path", "target", "water_L", "fuel", "reason"]
+# stopped = the recording script ended the episode early (a short demo / direction check), not the simulation
+EPISODE_ENDING_REASONS = ["fire_out", "escaped", "time_limit", "stopped"]
 EVENT_TYPES = [
     "drop",
     "spray",

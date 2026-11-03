@@ -120,6 +120,12 @@ class Unit:
         self.cfg = cfg
         self.arrive_min = arrive_min  # dispatch delay: unit is not available before this
         self.x, self.y = x, y
+        # What the unit moved along in the current physics minute (episode format v2 `path`, Phase 4g): the start
+        # point, then every point it reached (road cell centres, waypoints, the drop target...). The env starts it
+        # each minute (`start_minute`); every move calls `mark`; the viewer draws exactly this polyline (D98).
+        self.trail: list[tuple[float, float]] = [(x, y)]
+        self.reason = ""  # short code of what the script is doing now (episode `reason`, decision log)
+        self.aim: tuple[float, float] | None = None  # the point it is heading for / working at (episode `target`)
         self.status = UnitStatus.IDLE
         self.order_sector = 0
         self.order_mode = self.default_mode()
@@ -146,6 +152,26 @@ class Unit:
         return t_min >= self.arrive_min and not self.injured
 
     # ------------------------------------------------------------ movement
+    def start_minute(self) -> None:
+        """A new physics minute: the path starts where the unit stands."""
+        self.trail = [(self.x, self.y)]
+
+    def mark(self) -> None:
+        """Add the current position to this minute's path (skipped if the unit did not move)."""
+        last = self.trail[-1]
+        if abs(last[0] - self.x) > 1e-6 or abs(last[1] - self.y) > 1e-6:
+            self.trail.append((self.x, self.y))
+
+    def back_to(self, old: tuple[float, float], n_points: int) -> None:
+        """Undo a move (the safety zone held the unit back): position `old`, path cut back to its first `n_points`."""
+        self.x, self.y = old
+        del self.trail[n_points:]
+
+    def path(self) -> list[list[float]]:
+        """This minute's path for the episode file, rounded like x / y; always ends at the unit's position."""
+        self.mark()
+        return [[round(px, 1), round(py, 1)] for px, py in self.trail]
+
     def move_towards(self, tx: float, ty: float, speed_m_min: float, budget_min: float) -> tuple[bool, float]:
         """Straight-line move. Returns (arrived, minutes left in the budget)."""
         dist = float(np.hypot(tx - self.x, ty - self.y))
@@ -154,9 +180,11 @@ class Unit:
         reach = speed_m_min * budget_min
         if reach >= dist:
             self.x, self.y = tx, ty
+            self.mark()
             return True, budget_min - dist / speed_m_min
         self.x += (tx - self.x) / dist * reach
         self.y += (ty - self.y) / dist * reach
+        self.mark()
         return False, 0.0
 
     def heading_to(self, tx: float, ty: float) -> float:
@@ -182,6 +210,16 @@ class Unit:
             "water": round(self.water_L, 1),
             "order": [self.order_sector, mode_names[self.order_mode]],
         }
+
+    def report(self, t_min: float) -> dict:
+        """What the script is doing, for the episode file and the decision log (format v2, Phase 4g): a short reason
+        code ("turnout" before the unit is dispatched, else the status name unless the type says more), the point it
+        aims at, and its ETA there in minutes (None when the type has no simple ETA). Read from the unit's state;
+        nothing is decided here."""
+        if t_min < self.arrive_min:
+            return {"reason": "turnout", "target": None, "eta_min": None}
+        aim = None if self.aim is None else [round(self.aim[0], 1), round(self.aim[1], 1)]
+        return {"reason": self.reason or self.status.name.lower(), "target": aim, "eta_min": None}
 
     def tick(self, ctx: WorldContext, dt_min: float = 1.0) -> None:
         raise NotImplementedError

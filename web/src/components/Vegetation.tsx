@@ -8,8 +8,10 @@
 //
 // Species (visual only): Lebanese cedar where the map marks a cedar reserve (value weight 50) or above
 // CEDAR_ABOVE_M, otherwise a mix of umbrella pine and evergreen oak — the typical Chouf slopes.
-// Houses: stone/plaster walls with a window texture; most have flat concrete roofs, some the
-// traditional red-tile hip roof. Their windows light up at night.
+// Houses (D127): limestone/plaster walls with a facade texture (stone courses, door, shuttered windows, the arched
+// triple window of the Lebanese village house); most have flat concrete roofs with a parapet, black rooftop water
+// tanks and solar water heaters (as on almost every roof in Lebanon), some the traditional red-tile hip roof; concrete
+// balconies on the upper floors. Their windows light up at night.
 //
 // When a cell's state changes: BURNING → crowns turn dark red (flames come from Fire.tsx),
 // BURNED → crowns and shrubs vanish, trunks stay as charred snags, houses go black,
@@ -107,41 +109,172 @@ export function makeGeometries() {
   shrub.translate(0, 0.8, 0);
   const house = new THREE.BoxGeometry(1, 1, 1);
   house.translate(0, 0.5, 0);
-  const flatRoof = new THREE.BoxGeometry(1.06, 0.12, 1.06); // concrete slab with a small overhang
-  const tiledRoof = new THREE.ConeGeometry(0.78, 0.5, 4, 1);
-  tiledRoof.rotateY(Math.PI / 4);
-  tiledRoof.translate(0, 0.25, 0);
-  return { cedar, pine, oak, trunk, shrub, house, flatRoof, tiledRoof };
+  // Concrete slab with a small overhang + a parapet around it (scaled ×(w, 2.5, d): 0.3 m slab, 0.9 m parapet).
+  const parapet = (sx: number, sz: number, x: number, z: number) => new THREE.BoxGeometry(sx, 0.36, sz).translate(x, 0.24, z);
+  const flatRoof = mergeGeometries([
+    new THREE.BoxGeometry(1.06, 0.12, 1.06),
+    parapet(1.06, 0.025, 0, 0.518),
+    parapet(1.06, 0.025, 0, -0.518),
+    parapet(0.025, 1.01, 0.518, 0),
+    parapet(0.025, 1.01, -0.518, 0),
+  ])!;
+  // Rooftop water tank (true size, metres): a ~1 m³ plastic drum.
+  const tank = new THREE.CylinderGeometry(0.55, 0.55, 1.3, 12).translate(0, 0.65, 0);
+  // Solar water heater (metres): a panel tilted 35° towards the sun, the storage cylinder across its top, two legs.
+  // Non-indexed so the parts merge (CylinderGeometry and BoxGeometry differ in their groups).
+  const solar = mergeGeometries([
+    new THREE.BoxGeometry(1.0, 0.06, 2.0).rotateX(-0.6).translate(0, 0.75, 0).toNonIndexed(),
+    new THREE.CylinderGeometry(0.3, 0.3, 1.2, 10).rotateZ(Math.PI / 2).translate(0, 1.45, -0.85).toNonIndexed(),
+    new THREE.BoxGeometry(0.05, 1.3, 0.05).translate(-0.45, 0.65, -0.85).toNonIndexed(),
+    new THREE.BoxGeometry(0.05, 1.3, 0.05).translate(0.45, 0.65, -0.85).toNonIndexed(),
+  ])!;
+  // Balcony: concrete slab + solid front and side walls, sticking out along local +Z (scaled ×(width, 1, 1.3 m)).
+  const balcony = mergeGeometries([
+    new THREE.BoxGeometry(1, 0.18, 1).translate(0, 0.09, 0.5),
+    new THREE.BoxGeometry(1, 0.9, 0.05).translate(0, 0.63, 0.98),
+    new THREE.BoxGeometry(0.04, 0.9, 1).translate(0.48, 0.63, 0.5),
+    new THREE.BoxGeometry(0.04, 0.9, 1).translate(-0.48, 0.63, 0.5),
+  ])!;
+  return { cedar, pine, oak, trunk, shrub, house, flatRoof, tiledRoof: hipRoof(), tank, solar, balcony };
 }
 
-/** Facade texture: plaster with two rows of windows. The alpha-free emissive copy lights the windows at night. */
+/**
+ * Hip roof on a unit footprint (scaled ×(w, h, d) per house): four slopes, the ridge along X, 3 % eave overhang.
+ * UV v = height up the slope, so the tile texture's courses run parallel to the eaves.
+ */
+function hipRoof(): THREE.BufferGeometry {
+  const e = 0.53; // half-footprint with the overhang
+  const r = 0.22; // half-length of the ridge
+  const A = [-e, 0, -e];
+  const B = [e, 0, -e];
+  const C = [e, 0, e];
+  const D = [-e, 0, e];
+  const L = [-r, 1, 0];
+  const R = [r, 1, 0];
+  // Counter-clockwise seen from outside, so the normals point out.
+  const triangles = [A, L, R, A, R, B, C, R, L, C, L, D, B, R, C, D, L, A];
+  const pos: number[] = [];
+  const uv: number[] = [];
+  for (const p of triangles) {
+    pos.push(p[0], p[1], p[2]);
+    uv.push(p[0] + p[2] + 1, p[1]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals(); // not indexed → one flat normal per face, crisp hips
+  return g;
+}
+
+/** Clay tile courses (greyscale; the instance colour gives the red). Repeats ~6 courses up each slope. */
+export function roofTileTexture(): THREE.CanvasTexture {
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = 64;
+  const ctx = cv.getContext("2d")!;
+  ctx.fillStyle = "#e8e8e8";
+  ctx.fillRect(0, 0, 64, 64);
+  const rand = mulberry32(11);
+  for (let y = 0; y < 64; y += 8) {
+    ctx.fillStyle = "rgba(0,0,0,0.35)"; // shadow line under each course
+    ctx.fillRect(0, y + 6, 64, 2);
+    for (let x = (y / 8) % 2 ? 4 : 0; x < 64; x += 8) {
+      ctx.fillStyle = `rgba(0,0,0,${0.05 + rand() * 0.12})`; // each tile a slightly different fired colour
+      ctx.fillRect(x, y, 7, 6);
+    }
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 6);
+  return tex;
+}
+
+/**
+ * Facade texture of a Lebanese village house, 2 storeys (the box UV maps it once onto each wall): limestone ashlar
+ * courses, a ground floor with a wooden door between two shuttered windows, and upstairs the arched triple window
+ * (qantara) between two more. The second texture is the same drawing at night: black, lit windows only, for the
+ * emissive map (about 45 % of the windows are lit).
+ */
 export function facadeTextures(): { map: THREE.CanvasTexture; glow: THREE.CanvasTexture } {
+  const S = 256;
   const draw = (night: boolean) => {
     const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 128;
+    canvas.width = canvas.height = S;
     const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = night ? "#000" : "#eeeae2";
-    ctx.fillRect(0, 0, 128, 128);
-    if (!night) {
-      // Faint stone courses.
-      ctx.strokeStyle = "rgba(120,110,95,0.18)";
-      for (let y = 8; y < 128; y += 12) ctx.strokeRect(-1, y, 130, 0.5);
-    }
     const rand = mulberry32(3);
-    for (const row of [26, 82]) {
-      for (const col of [14, 54, 94]) {
-        const lit = rand() < 0.45;
-        ctx.fillStyle = night ? (lit ? "#ffcf7a" : "#000") : "#3c4652";
-        ctx.fillRect(col, row, 20, 26);
-        if (!night) {
-          ctx.fillStyle = "#6b5a46"; // wooden shutters
-          ctx.fillRect(col - 4, row, 4, 26);
-          ctx.fillRect(col + 20, row, 4, 26);
-        }
+    ctx.fillStyle = night ? "#000" : "#ece4d6";
+    ctx.fillRect(0, 0, S, S);
+    // Ashlar: courses 14 px high, staggered joints, every block a slightly different stone. The random draws happen
+    // by day and by night alike, so both drawings light the same windows.
+    for (let y = 0, row = 0; y < S; y += 14, row++) {
+      for (let x = row % 2 ? -18 : 0; x < S; x += 36) {
+        const t = 0.9 + rand() * 0.14;
+        if (night) continue;
+        ctx.fillStyle = `rgb(${236 * t},${226 * t},${208 * t})`;
+        ctx.fillRect(x + 1, y + 1, 34, 12);
       }
+    }
+    if (!night) {
+      ctx.fillStyle = "rgba(255,255,255,0.5)"; // cornice between the floors
+      ctx.fillRect(0, 124, S, 6);
+      ctx.fillStyle = "rgba(90,80,65,0.25)";
+      ctx.fillRect(0, 130, S, 2);
+    }
+    const glassColor = (on: boolean) => (night ? (on ? "#ffcf7a" : "#000") : "#2f3a45");
+    const drawWindow = (x: number, y: number, w: number, h: number) => {
+      ctx.fillStyle = glassColor(rand() < 0.45);
+      ctx.fillRect(x, y, w, h);
+      if (night) return;
+      ctx.strokeStyle = "#d9d2c4"; // stone frame
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x - 1.5, y - 1.5, w + 3, h + 3);
+      ctx.fillStyle = "#56664f"; // green-painted wooden shutters, folded open
+      ctx.fillRect(x - 10, y, 9, h);
+      ctx.fillRect(x + w + 1, y, 9, h);
+      ctx.fillStyle = "rgba(0,0,0,0.2)";
+      for (let k = y + 4; k < y + h; k += 5) {
+        ctx.fillRect(x - 10, k, 9, 1);
+        ctx.fillRect(x + w + 1, k, 9, 1);
+      }
+    };
+    // Upper floor: two windows and the arched triple window in the middle.
+    drawWindow(26, 40, 28, 52);
+    drawWindow(202, 40, 28, 52);
+    const arches = rand() < 0.45;
+    for (const x of [95, 118, 141]) {
+      ctx.beginPath();
+      ctx.moveTo(x, 100);
+      ctx.lineTo(x, 50);
+      ctx.arc(x + 10, 50, 10, Math.PI, 0);
+      ctx.lineTo(x + 20, 100);
+      ctx.closePath();
+      ctx.fillStyle = glassColor(arches);
+      ctx.fill();
+      if (!night) {
+        ctx.strokeStyle = "#d9d2c4";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+    }
+    // Ground floor: two windows and the door.
+    drawWindow(26, 164, 28, 50);
+    drawWindow(202, 164, 28, 50);
+    const doorLight = rand() < 0.3;
+    if (!night) {
+      ctx.fillStyle = "#5a3f2a"; // wooden double door with a stone surround
+      ctx.fillRect(108, 158, 40, 98);
+      ctx.strokeStyle = "#d9d2c4";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(106, 156, 44, 100);
+      ctx.fillStyle = "rgba(0,0,0,0.25)";
+      ctx.fillRect(127, 162, 2, 90);
+    } else if (doorLight) {
+      ctx.fillStyle = "#a8803f"; // light under the door
+      ctx.fillRect(108, 252, 40, 4);
     }
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
     return tex;
   };
   return { map: draw(false), glow: draw(true) };
@@ -177,7 +310,15 @@ export function layout(patch: Patch, info: TerrainInfo, maxTrees: number, roads:
   const houses: Instance[] = [];
   const flatRoofs: Instance[] = [];
   const tiledRoofs: Instance[] = [];
+  const tanks: Instance[] = [];
+  const solars: Instance[] = [];
+  const balconies: Instance[] = [];
   const m = new THREE.Matrix4();
+  const offset = new THREE.Vector3();
+  const one = new THREE.Vector3(1, 1, 1);
+  const turned = new THREE.Quaternion();
+  /** World point (ox, oy, oz) in the house's own frame (X along the street, turned by q) around its centre `at`. */
+  const local = (at: THREE.Vector3, ox: number, oy: number, oz: number) => offset.set(ox, oy, oz).applyQuaternion(q).add(at);
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
   const pos = new THREE.Vector3();
@@ -251,17 +392,44 @@ export function layout(patch: Patch, info: TerrainInfo, maxTrees: number, roads:
         push(houses, cell, new THREE.Color().setHSL(tone, 0.18 + rand() * 0.15, 0.78 + rand() * 0.12));
         pos.copy(p).setY(p.y + h + 1.5);
         if (rand() < 0.35) {
-          m.compose(pos, q, scale.set(w, h * 0.45, d));
+          m.compose(pos, q, scale.set(w, h * 0.32, d)); // hip roof, ~25–30° pitch
           push(tiledRoofs, cell, new THREE.Color().setHSL(0.03, 0.55, 0.38 + rand() * 0.1));
         } else {
-          m.compose(pos, q, scale.set(w, 2.5, d)); // 0.3 m concrete slab
+          m.compose(pos, q, scale.set(w, 2.5, d)); // 0.3 m concrete slab, 0.9 m parapet
           push(flatRoofs, cell, new THREE.Color().setHSL(0.08, 0.05, 0.62 + rand() * 0.12));
+          // 1–3 water tanks in one corner of the roof and, on about half the roofs, a solar water heater in the
+          // opposite corner (🔴 visual shares, typical of Lebanese villages).
+          const sx = rand() < 0.5 ? -1 : 1;
+          const sz = rand() < 0.5 ? -1 : 1;
+          const tanksHere = 1 + Math.floor(rand() * 3);
+          for (let k = 0; k < tanksHere; k++) {
+            m.compose(local(pos, sx * (w / 2 - 1.1 - k * 1.25), 0.15, sz * (d / 2 - 1.1)), q, one);
+            const black = rand() < 0.75; // black plastic, else white fibreglass
+            push(tanks, cell, new THREE.Color().setHSL(0.1, black ? 0.05 : 0.15, black ? 0.06 : 0.75));
+          }
+          if (rand() < 0.55) {
+            m.compose(local(pos, -sx * (w / 2 - 1.4), 0.15, -sz * (d / 2 - 1.6)), q, one);
+            push(solars, cell, new THREE.Color().setHSL(0.6, 0.25, 0.16 + rand() * 0.05));
+          }
+        }
+        // A concrete balcony on each upper floor (3.1 m storeys), on one long wall, 40–55 % of the wall wide.
+        const front = rand() < 0.5 ? 1 : -1;
+        const bw = w * (0.4 + rand() * 0.15);
+        const shift = (rand() - 0.5) * (w - bw) * 0.6;
+        turned.copy(q).multiply(front < 0 ? FLIP : NO_TURN);
+        for (let floor = 1; floor * 3.1 < h - 1; floor++) {
+          // p is the house's sunk base (1.5 m below the ground); the balcony juts out of wall local ±Z.
+          m.compose(local(p, shift, 1.5 + floor * 3.1, front * (d / 2)), turned, scale.set(bw, 1, 1.3));
+          push(balconies, cell, new THREE.Color().setHSL(0.09, 0.08, 0.7 + rand() * 0.1));
         }
       }
     }
   }
-  return { crowns, trunks, shrubs, houses, flatRoofs, tiledRoofs };
+  return { crowns, trunks, shrubs, houses, flatRoofs, tiledRoofs, tanks, solars, balconies };
 }
+
+const FLIP = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI); // balcony on the other wall
+const NO_TURN = new THREE.Quaternion();
 
 // ---------- per-state restyling
 
@@ -318,10 +486,14 @@ export default function Vegetation({ map, info, replay, maxTrees, treeShadows }:
     [useInstanced(data.houses), "house"],
     [useInstanced(data.flatRoofs), "roof"],
     [useInstanced(data.tiledRoofs), "roof"],
+    [useInstanced(data.tanks), "roof"],
+    [useInstanced(data.solars), "roof"],
+    [useInstanced(data.balconies), "roof"],
   ];
-  const [cedars, pines, oaks, trunks, shrubs, houses, flatRoofs, tiledRoofs] = groups.map(([g]) => g);
+  const [cedars, pines, oaks, trunks, shrubs, houses, flatRoofs, tiledRoofs, tanks, solars, balconies] = groups.map(([g]) => g);
   const geoms = useMemo(makeGeometries, []);
   const facade = useMemo(facadeTextures, []);
+  const tiles = useMemo(roofTileTexture, []);
   const houseMaterial = useRef<THREE.MeshStandardMaterial>(null);
   const lastVersion = useRef(-1);
   const rebuilt = useRef(true);
@@ -382,7 +554,16 @@ export default function Vegetation({ map, info, replay, maxTrees, treeShadows }:
         <meshStandardMaterial roughness={0.95} />
       </instancedMesh>
       <instancedMesh ref={tiledRoofs.ref} args={[geoms.tiledRoof, undefined, data.tiledRoofs.length]} castShadow>
-        <meshStandardMaterial roughness={0.8} flatShading />
+        <meshStandardMaterial map={tiles} roughness={0.8} />
+      </instancedMesh>
+      <instancedMesh ref={tanks.ref} args={[geoms.tank, undefined, data.tanks.length]} castShadow>
+        <meshStandardMaterial roughness={0.6} />
+      </instancedMesh>
+      <instancedMesh ref={solars.ref} args={[geoms.solar, undefined, data.solars.length]} castShadow>
+        <meshStandardMaterial roughness={0.3} metalness={0.4} />
+      </instancedMesh>
+      <instancedMesh ref={balconies.ref} args={[geoms.balcony, undefined, data.balconies.length]} castShadow receiveShadow>
+        <meshStandardMaterial roughness={0.9} />
       </instancedMesh>
     </group>
   );

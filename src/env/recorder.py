@@ -1,11 +1,16 @@
-"""Episode recorder: writes what the viewer plays (PROJECT.md §10.2) + the map file it needs.
+"""Episode recorder: writes what the viewer plays (episode format v2, `docs/audit/simv2/phase4_design.md` §4) + the map
+file it needs.
 
-Episode file (gzipped JSON):
-    {"contract_version": CONTRACT_VERSION (2 since 2026-10-22; layout still v1 until episode format v2, Phase 4),
-     "header": {"map_id", "policy", "seed", "config", "start_hour"},
-     "frames": [{"t", "fire": [[cell_index, STATE], ...only changes], "units", "events", "wind", "metrics"}]}
-One frame per physics minute. Frame 0's "fire" lists the differences from the static map
-(i.e. the ignition cells). Positions in metres from the window's top-left corner.
+Episode file (gzipped JSON), format v2 since Phase 4g (D122):
+    {"format_version": 2, "contract_version": 2,
+     "header": {run_id, policy, seed, sim_version, config_hash, git_commit, map {...}, start_hour, frame_min,
+                decision_every_min, max_min, weather, fleet, places, statuses, + map_id and config (v1 keys)},
+     "frames": [{"t", "fire": [[cell_index, STATE], ...only changes], "units", "events", "wind", "metrics",
+                 "decision" (decision minutes only)}],
+     "ending": {"t", "reason": fire_out | escaped | time_limit, "escape_cells", "burned_ha", "value_lost", ...}}
+One frame per physics minute. Frame 0's "fire" lists the differences from the static map (i.e. the ignition cells).
+Positions in metres from the window's top-left corner (x east, y south). Each unit carries `path`: the polyline it
+moved along during the minute that ends at this frame (it ends at x, y), so the viewer never routes a unit (D98).
 
 Map file (plain JSON, served as GET /api/maps/{id} later): meta + static layers of the
 episode's window as flat row-major lists — what the 3D viewer turns into terrain and trees.
@@ -19,43 +24,64 @@ from pathlib import Path
 
 import numpy as np
 
-from src.contract import CELL_SIZE_M, CELL_STATE_NAMES, CONTRACT_VERSION, UNIT_STATUS_NAMES, CellState
+from src.contract import CELL_SIZE_M, CELL_STATE_NAMES, CONTRACT_VERSION, EPISODE_FORMAT_VERSION, CellState
 from src.mapprep.tilemap import TileMap
 
 
 class EpisodeRecorder:
-    """Collects frames during an episode; `save()` writes the gzipped JSON."""
+    """Collects frames during an episode; `save()` writes the gzipped JSON.
 
-    def __init__(
-        self, map_id: str, policy: str, seed: int, config: dict, start_hour: float, initial: np.ndarray
-    ):
-        self.header = {
-            "map_id": map_id,
-            "policy": policy,
-            "seed": seed,
-            "config": config,
-            "start_hour": start_hour,
-            # The status vocabulary of this file (phase4_design §4): the viewer labels units from it (5 v1 + 3 in 4e).
-            "statuses": list(UNIT_STATUS_NAMES),
-        }
+    The env builds the header (it knows the map, fleet and places), calls `record` once per physics minute,
+    `decide` when the commander gives orders (adds `decision` to the frame of that minute) and `finish` at the end."""
+
+    def __init__(self, header: dict, initial: np.ndarray):
+        self.header = header
         self.frames: list[dict] = []
+        self.ending: dict | None = None
         # Baseline = the static map (everything UNBURNED except non-fuel), so frame 0 shows the ignitions.
         self._prev = np.where(initial == CellState.NONFUEL, CellState.NONFUEL, CellState.UNBURNED).astype(
             np.uint8
         )
 
     def record(
-        self, t: int, state: np.ndarray, units: list[dict], events: list[dict], wind: dict, metrics: dict
+        self,
+        t: int,
+        state: np.ndarray,
+        units: list[dict],
+        events: list[dict],
+        wind: dict,
+        metrics: dict,
     ) -> None:
         changed = np.flatnonzero(state.ravel() != self._prev.ravel())
         fire = [[int(i), CELL_STATE_NAMES[int(state.flat[i])]] for i in changed]
         self._prev = state.copy()
         self.frames.append(
-            {"t": int(t), "fire": fire, "units": units, "events": events, "wind": wind, "metrics": metrics}
+            {
+                "t": int(t),
+                "fire": fire,
+                "units": units,
+                "events": events,
+                "wind": wind,
+                "metrics": metrics,
+            }
         )
 
+    def decide(self, decision: dict) -> None:
+        """The commander's orders at the minute of the last frame (a decision minute)."""
+        self.frames[-1]["decision"] = decision
+
+    def finish(self, ending: dict) -> None:
+        """How the episode ended (written once, at the last step)."""
+        self.ending = ending
+
     def to_dict(self) -> dict:
-        return {"contract_version": CONTRACT_VERSION, "header": self.header, "frames": self.frames}
+        return {
+            "format_version": EPISODE_FORMAT_VERSION,
+            "contract_version": CONTRACT_VERSION,
+            "header": self.header,
+            "frames": self.frames,
+            "ending": self.ending,
+        }
 
     def save(self, path: Path) -> Path:
         path.parent.mkdir(parents=True, exist_ok=True)

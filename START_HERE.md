@@ -8,7 +8,7 @@ An RL **commander** learns to send helicopters, fire trucks (with their crews) a
 terrain. Python does all physics, unit behaviour, training and evaluation. The **web viewer** (TypeScript + three.js) only draws
 what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios Saliba · build done Nov 22, buffer to Nov 29.
 
-## 2. Where we are (2026-11-03)
+## 2. Where we are (2026-11-03; check + plan 2026-11-08 in `docs/audit/simv2/realism_check_2026-11-08.md`)
 | Area | State |
 |---|---|
 | Fire physics (Rothermel, 16 directions, wind walk, smoulder cap, crown spotting) | ✅ validated, merged |
@@ -43,13 +43,15 @@ what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios S
 1. `START_HERE.md` (this file)
 2. `CLAUDE.md`: rules for AI assistants, code map, conventions
 3. `docs/log/STATUS.md`: the latest session state and next step
-4. Your task's guide:
+4. **The current plan:** `docs/audit/simv2/realism_check_2026-11-08.md` §10 (P0 truth view + sync checks → P1 water / hose / line fixes · P2 viewer →
+   P3 Phase 4 close-out → P4 Phase 5 + freeze ~Nov 14–15), with the findings of 2026-11-08 (§1–§9)
+5. Your task's guide:
    - simulator work → `docs/audit/simv2/phase4_design.md` (D100) + `docs/audit/simv2/phase4_progress.md`
    - viewer work → `docs/audit/simv2/VIEWER_V2_GUIDE.md` + episode format v2 in `docs/audit/simv2/phase4_design.md` §4
    - maps/data → `docs/audit/simv2/MAPS_SPEED_BRIEF.md` + `docs/how-maps-work.md`
-5. `docs/audit/simv2/ACCEPTANCE.md`: the gate every change must keep
-6. Only the `PROJECT.md` section you touch (it is long)
-7. Background when needed: `docs/ARCHITECTURE.md`, `docs/USER_GUIDE.md`, `docs/REPORT_NOTES.md`, `docs/JOURNAL.md`
+6. `docs/audit/simv2/ACCEPTANCE.md`: the gate every change must keep
+7. Only the `PROJECT.md` section you touch (it is long)
+8. Background when needed: `docs/ARCHITECTURE.md`, `docs/USER_GUIDE.md`, `docs/REPORT_NOTES.md`, `docs/JOURNAL.md`
 
 ## 5. Setup
 ```
@@ -66,6 +68,11 @@ Attribution: © OpenStreetMap contributors (ODbL 1.0) · Copernicus DEM GLO-30 (
 EU and ESA) · ESA WorldCover 2021 (CC BY 4.0). Full text: README "License and data".
 
 ## 6. Where to continue
+- **First (2026-11-08 plan, `docs/audit/simv2/realism_check_2026-11-08.md` §10, decisions in §10 "Decisions needed"):** P0 truth view + sync checks
+  (both), then P1 simulator fixes (Charbel: water put-out cells stay out, longer/fading wet, hose model, `line_ahead`
+  baseline, containment rows) in parallel with P2 viewer (Antonios: map truth with variation off, demo recording, live
+  view, POVs, trajectories, heat maps). The Phase 6 freeze (Nov 6–7) was missed: new target ~Nov 14–15. Unreal stays
+  frozen (D59/D98; §13 of the report).
 - **Antonios:** open the PR of `feat/sim-multi-fire` (D121) into `main`, then the PR of `contract/v2-episode-format` (D122;
   rebase on `main` after the first merge, or merge the first into it); get D121/D122 reviewed by Charbel (contract
   addition). Daytime demo: done 2026-11-03 (D126, `DEMO_TILES` now fixes each start hour, 09–12 h, so helicopters fly in the

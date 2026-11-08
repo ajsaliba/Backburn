@@ -49,7 +49,7 @@ export interface Reference {
 
 export interface Person {
   name: string;
-  /** Profile picture under client/public: 480 × 480 px square JPEG centred on the face (shown in a circle). */
+  /** Profile picture under client/public: 480 × 480 px square JPEG centred on the face (shown in a square frame). */
   photo: string;
 }
 
@@ -112,7 +112,7 @@ export interface SiteContent {
 }
 
 export const content: SiteContent = {
-  updated: "2026-10-27",
+  updated: "2026-11-08",
   project: {
     eyebrow: "Reinforcement learning · Wildfire response",
     title: "Wildfire Containment with Reinforcement Learning",
@@ -123,7 +123,7 @@ export const content: SiteContent = {
       "dispatch rules and an optimization baseline on maps, fires and winds it never trained on.",
     repo: "https://github.com/ajsaliba/Wildfire-Multi-Agent",
     stats: [
-      { value: "3", label: "unit types under one commander" },
+      { value: "4", label: "unit types under one commander" },
       { value: "30 m", label: "grid cells on real elevation and land cover" },
       { value: "60", label: "Lebanese terrain tiles in the training bank" },
       { value: "6 h", label: "per episode, one decision every 5 min" },
@@ -167,7 +167,7 @@ export const content: SiteContent = {
       "Refill trips and night grounding create trade-offs over time that fixed rules handle badly.",
     ],
     gap: [
-      "Three resource types under one commander (published work covers helicopters or drones alone).",
+      "Four unit types under one commander (published work covers helicopters or drones alone).",
       "Real refill trips, fuel limits and night grounding.",
       "A strong optimization baseline, not only simple rules.",
       "Testing on real terrain the agent never saw.",
@@ -184,7 +184,7 @@ export const content: SiteContent = {
     },
     {
       title: "Units",
-      body: "Helicopters, engine crews and drones are scripts: given a sector and a mode, they fly, drive, drop, cut and refill.",
+      body: "Helicopters, engines, hand crews and drones are scripts: given a sector and a mode, they fly, drive, drop, cut and refill.",
     },
     {
       title: "Commander",
@@ -220,7 +220,7 @@ export const content: SiteContent = {
     },
     facts: [
       { value: "30 m", label: "cell size" },
-      { value: "128 or 192", label: "cells per side of the window around the fire" },
+      { value: "192", label: "cells per side of the window around the fire" },
       { value: "8 × 8", label: "command sectors" },
       { value: "1 min", label: "physics step" },
       { value: "5 min", label: "decision step" },
@@ -255,7 +255,7 @@ export const content: SiteContent = {
     units: [
       {
         name: "Helicopter",
-        count: "× 2",
+        count: "× 3",
         modes: ["DROP", "REFILL", "HOLD"],
         body:
           "Flies to its sector, drops 700 L ahead of the front, refills at a dip site, refuels at base, and is " +
@@ -263,19 +263,27 @@ export const content: SiteContent = {
       },
       {
         name: "Engine crew",
-        count: "× 2",
+        count: "× 4",
         modes: ["LINE", "ATTACK", "REFILL", "RETREAT"],
         body:
-          "Drives over the terrain, cuts firebreaks or sprays from a 1,500 L tank, refills at water points, and " +
-          "retreats on its own when the fire comes within 2 cells.",
+          "The truck drives on roads only and its crew walks out to cut firebreaks. It sprays from a 3,000 L tank with " +
+          "a 120 m hose, attacks directly only while flames are under 2.4 m, and leaves while the road out is open.",
+      },
+      {
+        name: "Hand crew",
+        count: "× 3",
+        modes: ["LINE", "RETREAT", "HOLD"],
+        body:
+          "Rides to the fire on the road network, then walks in and cuts firebreaks with hand tools. It carries no " +
+          "water and works directly only on flames under 1.2 m.",
       },
       {
         name: "Drone",
-        count: "× 2",
+        count: "× 3",
         modes: ["SCAN", "HOLD", "RETURN"],
         body:
-          "Scans a sector to reveal where the fire really is. Its slots already exist in the contract; the " +
-          "behaviour is planned for a later phase.",
+          "Scans a sector to reveal where the fire really is. For now the drones are idle scouts and the commander " +
+          "sees the full map; following the fire front is planned for a later phase.",
       },
     ],
   },
@@ -334,18 +342,19 @@ export const content: SiteContent = {
     ],
     honesty:
       "PPO training has not started yet, so there is no RL result to show. When there is one, it will appear next " +
-      "to these baselines, including if it does not beat them.",
+      "to these baselines, including if it does not beat them. These baselines come from simulator v1 and will be " +
+      "run again when simulator v2 is frozen.",
   },
   tracks: [
     {
       name: "Python simulator",
-      version: "python-sim-v2.0.0-alpha.1",
+      version: "python-sim-v2.0.0-alpha.5",
       path: "src/ · configs/",
       body: "The only simulator used for training, testing and evaluation. A Gymnasium environment.",
     },
     {
       name: "Web viewer",
-      version: "web-viewer-v1.0.1",
+      version: "web-viewer-v2.1.0",
       path: "web/",
       body: "A 2.5D React Three Fiber replay of recorded episodes at true size.",
     },
@@ -372,10 +381,9 @@ export const content: SiteContent = {
   roadmap: [
     { week: "W0–W1", dates: "Oct 12 – 18", goal: "Contract frozen, map pipeline, first fire on real terrain, viewer", status: "done" },
     { week: "W2", dates: "Oct 19 – 25", goal: "Rothermel and moisture, unit scripts, env API, frozen test set", status: "done" },
-    { week: "SIM-V2", dates: "to Oct 29", goal: "Simulator v2 with bigger windows and escape, freeze on Oct 29", status: "current" },
-    { week: "W3–W4", dates: "Oct 26 – Nov 8", goal: "PPO with helicopters, then crews; Q-learning against value iteration", status: "next" },
-    { week: "W5", dates: "Nov 9 – 15", goal: "Drones and partial observability, variable fleets, ablations", status: "next" },
-    { week: "W6–W7", dates: "Nov 16 – 29", goal: "Final training runs, evaluation tables and verification", status: "next" },
+    { week: "SIM-V2", dates: "to about Nov 15", goal: "Simulator v2: real roads, four unit types, water control and crew safety, then the freeze", status: "current" },
+    { week: "Training", dates: "Nov 16 – 29", goal: "Q-learning against value iteration, PPO, baselines 4–6 and the final evaluation tables", status: "next" },
+    { week: "Demo", dates: "Dec 3", goal: "Live demo on the web viewer", status: "next" },
   ],
   limitations: [
     {

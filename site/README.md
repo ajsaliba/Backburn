@@ -9,9 +9,9 @@ replay viewer (`../web`) at **`/simulator/`**, so visitors can watch recorded ep
 - **Text:** everything the page says is in [`shared/content.ts`](shared/content.ts)
 - **Built by:** Antonios Saliba and Charbel Chaaya
 
-| Light | Dark |
+| Day mode: the first section | Night mode: the first screen |
 |---|---|
-| ![The website in light mode](../docs/figures/screens/site-hero-light.jpg) | ![The website in dark mode](../docs/figures/screens/site-hero-dark.jpg) |
+| ![The website in day mode: the key numbers and the first statement](../docs/figures/screens/site-hero-light.jpg) | ![The website in night mode: a recorded fire on the simulator's map](../docs/figures/screens/site-hero-dark.jpg) |
 
 ## The page
 - **Header:** flame mark + "Wildfire RL", links to the sections (the current one is highlighted while you scroll),
@@ -21,11 +21,12 @@ replay viewer (`../web`) at **`/simulator/`**, so visitors can watch recorded ep
   with deep links into four recorded episodes, plus screenshots) · Learning · Evaluation (baselines only, with 95 %
   CIs) · Roadmap · Project (versions, stack, references) · Team (photos and names). Footer: section links, project
   links, credits and the last-updated date.
-- **Look:** ivory page and ink text with one clay accent, light serif headings (Source Serif 4) and Inter text, both
-  self-hosted; beige rounded panels alternate with plain sections; white cards with aligned rows. **Light or dark
-  follows the OS setting** (colour tokens in [`client/src/index.css`](client/src/index.css)). The web viewer shares the
-  mark, but since D132 it has its own simulator-console look (dark by default, light in View → Theme) instead of the
-  site's tokens (D112), so `/simulator/` reads as the tool and the site as its description.
+- **Look:** the simulator's colours in a large, spacious product layout (D141, D143): see-through header over an edge-to-edge
+  map, big centred statements, thin lines, ticked lists, square buttons, and a pinned section where the five layers open one
+  by one as you scroll. **Night by default, day mode from the header button**, shared with the viewer (colour tokens in
+  [`client/src/index.css`](client/src/index.css)).
+- **Motion:** on large screens a recorded fire spreads across the hero map with a running clock (pause button); sections
+  arrive once as you scroll; the roadmap bar fills up to the current milestone. Reduced-motion settings get the finished page.
 - **Live viewer (`/simulator/`):** the viewer v2 built with `--mode site` (no course name, no external files, a
   "Project site" button back). Links like `/simulator/?run=<id>` open one episode.
 - Mobile first (one column at phone width, tables scroll inside their card), skip link, keyboard focus ring, no
@@ -46,7 +47,7 @@ npm run cf:deploy # deploy to Cloudflare Workers
 ```
 
 To refresh the screenshots: the site's viewer pictures in `client/public/images/` and the ones above come from the
-built site (`npm run build && npm start`), captured with `node scripts/site-shots.mjs <out-dir>` in `../web`.
+built site (`npm run build && npm start`), captured with `node scripts/site-shots.mjs <out-dir>` in `../web`; the hero clip with `node scripts/site-hero-video.mjs <out-dir>`.
 
 Full documentation (structure, request flow, design rules, CI, Cloudflare setup step by step, troubleshooting):
 [`docs/how-site-works.md`](../docs/how-site-works.md).

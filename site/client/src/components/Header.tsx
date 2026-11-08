@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { CONTAINER } from "./ui";
+import { currentTheme, switchTheme, type Theme } from "../theme";
+import { ButtonLink, CONTAINER } from "./ui";
 
 export const NAV = [
   { id: "problem", label: "Problem" },
@@ -21,7 +22,7 @@ function useActiveSection(): string {
       },
       { rootMargin: "-45% 0px -50% 0px" }, // a thin band across the middle of the viewport
     );
-    for (const { id } of NAV) {
+    for (const id of ["top", ...NAV.map((n) => n.id)]) {
       const el = document.getElementById(id);
       if (el) observer.observe(el);
     }
@@ -30,11 +31,11 @@ function useActiveSection(): string {
   return active;
 }
 
-/** True once the page is scrolled, to show the header's bottom border only when content passes under it. */
+/** True once the page has moved: the header is see-through over the hero and gets its solid background after that. */
 function useScrolled(): boolean {
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -43,13 +44,13 @@ function useScrolled(): boolean {
 }
 
 /**
- * The mark: a bare clay flame with a hollow core (evenodd cuts it out, so the page shows through) standing on a
- * containment line. Same shapes as client/public/favicon.svg (the browser tab icon); change both together.
+ * The mark: a flame with a hollow core (evenodd cuts it out, so the page shows through) standing on a containment
+ * line, the same as the viewer's. Same shapes as client/public/favicon.svg (the browser tab icon); change both together.
  */
 export function Logo() {
   return (
     <span className="flex items-center gap-2.5">
-      <svg viewBox="4 3.5 24 24" className="size-7" aria-hidden="true">
+      <svg viewBox="4 3.5 24 24" className="size-7 shrink-0" aria-hidden="true">
         <path
           d="M16 4.5C17.6 8.6 22.5 11.4 22.5 16.6a6.5 6.5 0 0 1-13 0c0-2.8 1.3-4.6 2.8-6.1.2 2 1.1 3.2 2.3 3.6-.4-3.4.2-6.4 1.4-9.6zM16 13.2c.8 1.8 2.7 3 2.7 5.1a2.7 2.7 0 0 1-5.4 0c0-1.9 1.6-3.1 2.7-5.1z"
           fill="var(--accent)"
@@ -57,8 +58,37 @@ export function Logo() {
         />
         <path d="M7 26.5h18" stroke="var(--accent)" strokeWidth={1.8} strokeLinecap="round" />
       </svg>
-      <span className="font-serif text-xl tracking-tight">Wildfire RL</span>
+      <span className="text-xl font-medium tracking-[-0.03em] whitespace-nowrap">Wildfire RL</span>
     </span>
+  );
+}
+
+/** Night / day button. The choice is shared with the viewer at /simulator/. */
+function ThemeButton() {
+  const [theme, setTheme] = useState<Theme>(currentTheme);
+  const next: Theme = theme === "dark" ? "light" : "dark";
+  return (
+    <button
+      type="button"
+      className="flex size-11 items-center justify-center text-fg transition-colors hover:text-accent-ink"
+      aria-label={next === "light" ? "Switch to day mode" : "Switch to night mode"}
+      title={next === "light" ? "Day mode" : "Night mode"}
+      onClick={() => {
+        switchTheme(next);
+        setTheme(next);
+      }}
+    >
+      <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {theme === "dark" ? (
+          <>
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+          </>
+        ) : (
+          <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
+        )}
+      </svg>
+    </button>
   );
 }
 
@@ -66,69 +96,64 @@ export function Header(props: { repo: string }) {
   const active = useActiveSection();
   const scrolled = useScrolled();
   const [open, setOpen] = useState(false);
-
-  const link = (id: string) =>
-    `rounded-lg px-3 py-2 text-[15px] transition-colors hover:bg-panel ${active === id ? "text-fg bg-panel" : "text-muted hover:text-fg"}`;
+  const solid = scrolled || open;
 
   return (
-    <header
-      className={`sticky top-0 z-40 border-b bg-bg/90 backdrop-blur-md transition-colors ${scrolled || open ? "border-line-soft" : "border-transparent"}`}
-    >
-      <nav aria-label="Main" className={`${CONTAINER} flex h-16 items-center justify-between`}>
+    // While see-through it sits on the dark hero, so it uses the dark tokens in both themes.
+    <header className={`fixed inset-x-0 top-0 z-40 transition-[background-color,box-shadow] duration-300 ${solid ? "bg-bg shadow-[0_1px_0_var(--line-soft)]" : "console-dark bg-transparent"}`}>
+      <nav aria-label="Main" className={`${CONTAINER} flex h-20 items-center justify-between gap-4`}>
         <a href="#top" aria-label="Wildfire RL, back to top" onClick={() => setOpen(false)}>
           <Logo />
         </a>
 
-        <div className="hidden items-center gap-0.5 lg:flex">
+        <div className="hidden items-center lg:flex">
           {NAV.map((n) => (
-            <a key={n.id} href={`#${n.id}`} className={link(n.id)} aria-current={active === n.id ? "true" : undefined}>
+            <a
+              key={n.id}
+              href={`#${n.id}`}
+              aria-current={active === n.id ? "true" : undefined}
+              className={`px-3.5 py-2 text-[15px] font-medium transition-colors xl:px-[18px] ${active === n.id ? "text-accent-ink" : "text-fg hover:text-accent-ink"}`}
+            >
               {n.label}
             </a>
           ))}
+          <div className="ml-3 flex items-center gap-1">
+            <ThemeButton />
+            <ButtonLink href="/simulator/">Launch simulator</ButtonLink>
+          </div>
         </div>
 
-        <div className="hidden items-center gap-2 lg:flex">
-          <a href="/simulator/" className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-4 text-[15px] font-medium text-fg hover:bg-panel">
-            Live viewer
-          </a>
-          <a href={props.repo} className="inline-flex h-9 items-center rounded-lg bg-fg px-4 text-[15px] font-medium text-bg transition-opacity hover:opacity-85">
-            View on GitHub
-          </a>
+        <div className="flex items-center gap-1 lg:hidden">
+          <ThemeButton />
+          <button
+            type="button"
+            className="flex size-11 items-center justify-center text-fg"
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={() => setOpen((o) => !o)}
+          >
+            <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" aria-hidden="true">
+              {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 8h16M4 16h16" />}
+            </svg>
+          </button>
         </div>
-
-        <button
-          type="button"
-          className="rounded-lg p-2 text-fg hover:bg-panel lg:hidden"
-          aria-expanded={open}
-          aria-controls="mobile-nav"
-          aria-label={open ? "Close menu" : "Open menu"}
-          onClick={() => setOpen((o) => !o)}
-        >
-          <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" aria-hidden="true">
-            {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 8h16M4 16h16" />}
-          </svg>
-        </button>
       </nav>
 
       {open && (
-        <div id="mobile-nav" className="border-t border-line-soft bg-bg lg:hidden">
-          <div className={`${CONTAINER} pt-2 pb-5`}>
+        <div id="mobile-nav" className="menu-in h-[calc(100dvh-5rem)] overflow-y-auto bg-bg lg:hidden">
+          <div className={`${CONTAINER} pt-2 pb-8`}>
             {NAV.map((n) => (
-              <a
-                key={n.id}
-                href={`#${n.id}`}
-                className="block border-b border-line-soft py-3.5 font-serif text-2xl last-of-type:border-0"
-                onClick={() => setOpen(false)}
-              >
+              <a key={n.id} href={`#${n.id}`} className="block border-b border-line-soft py-4 text-2xl font-medium tracking-[-0.02em]" onClick={() => setOpen(false)}>
                 {n.label}
               </a>
             ))}
-            <a href="/simulator/" className="mt-4 flex h-11 items-center justify-center rounded-lg border border-line bg-surface text-[15px] font-medium text-fg">
-              Live viewer
-            </a>
-            <a href={props.repo} className="mt-3 flex h-11 items-center justify-center rounded-lg bg-fg text-[15px] font-medium text-bg">
-              View on GitHub
-            </a>
+            <div className="mt-6 grid gap-3">
+              <ButtonLink href="/simulator/">Launch simulator</ButtonLink>
+              <ButtonLink href={props.repo} variant="secondary">
+                GitHub
+              </ButtonLink>
+            </div>
           </div>
         </div>
       )}

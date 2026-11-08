@@ -1,39 +1,51 @@
+import type { CSSProperties } from "react";
 import type { Milestone, Step } from "../../../shared/content";
 import { Point, Section } from "../components/ui";
 
-const BADGE: Record<Milestone["status"], { label: string; dot: string }> = {
-  done: { label: "Done", dot: "bg-olive" },
-  current: { label: "In progress", dot: "bg-accent" },
-  next: { label: "Planned", dot: "bg-line" },
+const STATUS: Record<Milestone["status"], { label: string; dot: string; bar: string; text: string }> = {
+  done: { label: "Done", dot: "bg-success", bar: "bg-success", text: "text-success" },
+  current: { label: "In progress", dot: "bg-accent", bar: "bg-accent", text: "text-accent-ink" },
+  next: { label: "Planned", dot: "bg-faint", bar: "", text: "text-muted" },
 };
 
 export function Roadmap({ roadmap, limitations, updated }: { roadmap: Milestone[]; limitations: Step[]; updated: string }) {
   return (
     <Section
       id="roadmap"
-      eyebrow="Roadmap"
       title="Where the project stands"
-      intro={`The build finishes on November 22, 2026; the last week is for verification and the final evaluation. Status as of ${updated}.`}
-      panel
+      intro={`The simulator freezes around November 15, training runs to November 29, and the demo is on December 3, 2026. Status as of ${updated}.`}
+      band
     >
-      <ol className="overflow-hidden rounded-2xl bg-surface">
+      {/* One segment per milestone: progress at a glance. The list below says the same in words. */}
+      <div data-progress className="flex gap-1" aria-hidden="true">
+        {roadmap.map((m, i) => (
+          <span key={m.week} className="h-1 flex-1 overflow-hidden bg-panel-strong">
+            {m.status !== "next" && (
+              // Segments fill one after the other, up to the milestone in progress, which keeps pulsing (index.css).
+              <span style={{ "--step": i } as CSSProperties} className={`segment block h-full origin-left ${STATUS[m.status].bar} ${m.status === "current" ? "segment-current" : ""}`} />
+            )}
+          </span>
+        ))}
+      </div>
+
+      <ol data-reveal className="mt-2">
         {roadmap.map((m) => (
-          <li key={m.week} className="grid gap-2 border-b border-line-soft p-6 last:border-0 sm:grid-cols-[10rem_1fr_9rem] sm:items-center sm:gap-6 sm:px-7">
-            <div>
-              <p className="font-serif text-xl">{m.week}</p>
-              <p className="text-sm text-faint">{m.dates}</p>
-            </div>
-            <p className="leading-relaxed text-muted">{m.goal}</p>
-            <p className="flex items-center gap-2 text-sm font-medium sm:justify-end">
-              <span className={`size-2 rounded-full ${BADGE[m.status].dot}`} aria-hidden="true" />
-              {BADGE[m.status].label}
+          <li key={m.week} className="grid gap-1.5 border-b border-line-soft py-5 sm:grid-cols-[7rem_9rem_1fr_8rem] sm:items-center sm:gap-6">
+            <p className="text-xl font-medium tracking-[-0.02em]">{m.week}</p>
+            <p className="text-[15px] text-muted">{m.dates}</p>
+            <p className="text-[17px] leading-snug">{m.goal}</p>
+            <p className={`flex items-center gap-2 text-[15px] font-medium sm:justify-end ${STATUS[m.status].text}`}>
+              <span className={`size-2 rounded-full ${STATUS[m.status].dot}`} aria-hidden="true" />
+              {STATUS[m.status].label}
             </p>
           </li>
         ))}
       </ol>
 
-      <h3 className="mt-16 text-3xl">Stated limitations</h3>
-      <div className="mt-8 grid gap-x-10 gap-y-8 md:grid-cols-2 lg:grid-cols-3">
+      <h3 data-reveal className="mt-24 text-center text-[2rem] leading-tight tracking-[-0.03em] sm:text-[2.5rem] xl:mt-32">
+        Stated limitations
+      </h3>
+      <div className="mt-12 grid gap-x-10 gap-y-10 md:grid-cols-2 lg:grid-cols-3 xl:gap-x-16">
         {limitations.map((l) => (
           <Point key={l.title} title={l.title} body={l.body} rows />
         ))}

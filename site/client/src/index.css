@@ -1,47 +1,73 @@
 @import "tailwindcss";
 
+/* `short:` classes apply on laptop screens with little height, where the pinned section needs to be more compact. */
+@custom-variant short (@media (min-width: 1024px) and (max-height: 820px));
+
 /*
- * Design tokens, modelled on claude.com: warm ivory paper, near-black ink, beige panels, soft borders, a serif for
- * headings and a sans for text, and one clay accent used sparingly. Colours are CSS variables so light and dark mode
- * swap in one place; the @theme block turns them into Tailwind classes (bg-panel, text-muted, border-line, ...).
- * Fonts are open-source look-alikes (Source Serif 4, Inter), self-hosted from npm, so the CSP stays 'self'.
+ * Design tokens: the colours of the simulator at /simulator/ (web/src/index.css, D132), so the site and the tool read
+ * as one product: graphite, cool grey text, amber for fire and the main action, blue for water, green and yellow for
+ * status. Dark is the default; [data-theme="light"] is the day mode, chosen with the header button and shared with the
+ * viewer. The layout around them is large type, a lot of space, thin lines and square corners (D143).
+ * Colours are CSS variables so the themes swap in one place; the @theme block turns them into Tailwind classes.
  */
 :root {
-  --bg: #faf9f5; /* ivory page */
-  --surface: #ffffff; /* cards */
-  --panel: #f0eee6; /* large rounded panels */
-  --panel-strong: #e8e6dc;
-  --fg: #141413; /* ink */
-  --muted: #5e5d59;
-  --faint: #87867f;
-  --line: #d1cfc5;
-  --line-soft: #e8e6dc;
-  --accent: #d97757; /* clay */
-  --accent-ink: #b5573a; /* clay dark enough for small text on ivory */
-  --olive: #788c5d;
-  --inverse: #141413; /* dark blocks: code, footer */
-  --inverse-fg: #faf9f5;
-  --inverse-muted: #b0aea5;
+  color-scheme: dark;
+  --bg: #0e1116;
+  --surface: #151a21;
+  --panel: #1b222b;
+  --panel-strong: #232c37;
+  --fg: #e7eaee;
+  --muted: #9aa5b1;
+  --faint: #7f8b98; /* a little lighter than the viewer's: here it sets running captions, which need 4.5:1 */
+  --line: #313b47;
+  --line-soft: #232b35;
+  --accent: #f0892b; /* operational amber: fire, selection, the main action */
+  --accent-ink: #ffa552; /* amber for small text */
+  --on-accent: #0e1116; /* text on an amber button */
+  --success: #46c98b;
+  --warning: #f2b544;
+  --danger: #ff6159;
+  --info: #4ea3ff;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1f1e1d;
-    --surface: #262624;
-    --panel: #2a2927;
-    --panel-strong: #30302e;
-    --fg: #faf9f5;
-    --muted: #b0aea5;
-    --faint: #87867f;
-    --line: #3d3d3a;
-    --line-soft: #30302e;
-    --accent: #d97757;
-    --accent-ink: #e38b6c;
-    --olive: #9db27c;
-    --inverse: #141413;
-    --inverse-fg: #faf9f5;
-    --inverse-muted: #b0aea5;
-  }
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --panel: #e9edf1;
+  --panel-strong: #dde3e9;
+  --fg: #121820;
+  --muted: #4f5b67;
+  --faint: #66727e;
+  --line: #cfd6de;
+  --line-soft: #e2e7ec;
+  --accent: #e26a12;
+  --accent-ink: #b7520a;
+  --on-accent: #0e1116;
+  --success: #1f8a57;
+  --warning: #a26b07;
+  --danger: #c93a2f;
+  --info: #1f6fd1;
+}
+
+/*
+ * A block that stays dark in both themes (the map hero, the reward readout): it sets the dark tokens again for
+ * everything inside it, so the same classes (text-muted, border-line, ...) keep working over the map in day mode.
+ */
+.console-dark {
+  color-scheme: dark;
+  --bg: #0e1116;
+  --surface: #151a21;
+  --panel: #1b222b;
+  --panel-strong: #232c37;
+  --fg: #e7eaee;
+  --muted: #b3bdc8; /* lighter than the page's muted: this text can sit over the map */
+  --faint: #8f9ba8;
+  --line: #3a4552;
+  --line-soft: #2a333e;
+  --accent: #f0892b;
+  --accent-ink: #ffa552;
+  color: var(--fg);
 }
 
 @theme inline {
@@ -56,18 +82,18 @@
   --color-line-soft: var(--line-soft);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
-  --color-olive: var(--olive);
-  --color-inverse: var(--inverse);
-  --color-inverse-fg: var(--inverse-fg);
-  --color-inverse-muted: var(--inverse-muted);
+  --color-on-accent: var(--on-accent);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-serif: "Source Serif 4 Variable", Georgia, "Times New Roman", serif;
   --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
 }
 
 html {
   scroll-behavior: smooth;
-  /* The sticky header is 4rem tall: anchors land below it, not under it. */
+  /* The fixed header is 5rem tall: anchors land below it, not under it. */
   scroll-padding-top: 5rem;
 }
 
@@ -77,30 +103,152 @@ body {
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.5;
+  font-variant-numeric: tabular-nums; /* figures line up in columns, as on an instrument */
   -webkit-font-smoothing: antialiased;
 }
 
-/* Headings in the serif at a light weight, like claude.com. */
-h1,
-h2,
-h3 {
-  font-family: var(--font-serif);
-  font-weight: 400;
-  letter-spacing: -0.01em;
+/* In a layer so that Tailwind classes on a heading (a size, a tracking) win over these defaults. */
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* The two big headline sizes: tight, medium weight, growing with the window between a phone and a wide screen. */
+@layer components {
+  .display {
+    font-size: clamp(2.5rem, 4.45vw, 4rem);
+    font-weight: 500;
+    line-height: 1.04;
+    letter-spacing: -0.04em;
+  }
+  .display-hero {
+    font-size: clamp(2.75rem, 5vw, 5rem);
+    font-weight: 500;
+    line-height: 1.02;
+    letter-spacing: -0.04em;
+  }
+}
+
+/*
+ * Keeps the hero's text readable over the map: a dim layer over the whole picture and a fade to black at the bottom,
+ * where the small text sits. From 1024 px the left side is darker for the headline and the fire stays clear on the right.
+ */
+.map-scrim {
+  background: linear-gradient(180deg, rgb(14 17 22 / 0.62) 0%, rgb(14 17 22 / 0.58) 42%, rgb(5 6 8 / 0.96) 86%);
+}
+
+@media (min-width: 1024px) {
+  .map-scrim {
+    background:
+      linear-gradient(90deg, rgb(14 17 22 / 0.8) 0%, rgb(14 17 22 / 0.55) 40%, rgb(14 17 22 / 0.04) 64%),
+      linear-gradient(0deg, rgb(5 6 8 / 0.94) 0%, rgb(5 6 8 / 0.5) 22%, rgb(5 6 8 / 0) 48%),
+      linear-gradient(180deg, rgb(14 17 22 / 0.55) 0%, rgb(14 17 22 / 0) 20%);
+  }
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 6px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+}
+
+/*
+ * Motion. Everything below is inside "no-preference", so reduced motion gets the finished page. Only opacity and
+ * transform move, which the browser animates without recalculating the layout. One easing family: a fast start and a
+ * long settle. Each container gets one entrance, and order is used only where it means something.
+ */
+:root {
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The hero's entrance, once, on load. Hero.tsx sets each element's rise, delay and length: the headline leads. */
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(var(--enter-y, 0));
+    }
+  }
+  .enter {
+    /* "both": a delayed element stays hidden until its turn instead of flashing its final state first. */
+    animation: enter var(--enter-ms, 600ms) var(--ease-settle) var(--enter-delay, 0ms) both;
+  }
+
+  /*
+   * Scroll reveals, once per element. html.motion is set by useReveal.ts, so without it everything is simply visible.
+   * In a group of joined cells the cell itself stays put and only what is inside it moves: fading the cell would show
+   * the hairline colour behind it as a solid block.
+   */
+  .motion [data-reveal],
+  .motion [data-reveal-group] > * > * {
+    opacity: 0;
+    transform: translateY(var(--reveal-y, 10px));
+    transition:
+      opacity 520ms var(--ease-settle) var(--reveal-delay, 0ms),
+      transform 620ms var(--ease-settle) var(--reveal-delay, 0ms);
+  }
+  .motion [data-reveal].is-in,
+  .motion [data-reveal-group] > .is-in > * {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Cells joined by hairlines arrive as one wave: the gaps get shorter, so it never reads as a queue. */
+  [data-reveal-group] > :nth-child(2) {
+    --reveal-delay: 70ms;
+  }
+  [data-reveal-group] > :nth-child(3) {
+    --reveal-delay: 120ms;
+  }
+  [data-reveal-group] > :nth-child(n + 4) {
+    --reveal-delay: 150ms;
+  }
+
+  /* The roadmap bar fills segment by segment, then the milestone in progress keeps breathing. */
+  .motion [data-progress] .segment {
+    transform: scaleX(0);
+    transition: transform 320ms var(--ease-settle) calc(var(--step) * 120ms);
+  }
+  .motion [data-progress].is-in .segment {
+    transform: scaleX(1);
+  }
+  @keyframes breathe {
+    50% {
+      opacity: 0.5;
+    }
+  }
+  .segment-current {
+    animation: breathe 2.4s ease-in-out 1.2s infinite;
+  }
+
+  /* The mobile menu drops in as one piece: it is opened often, so its rows don't stagger. */
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+  .menu-in {
+    animation: menu-in 200ms var(--ease-settle);
+  }
+
+  /* The night/day switch is a short crossfade of the whole page (theme.ts). */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 220ms;
   }
 }

@@ -1,33 +1,92 @@
 import type { SiteContent } from "../../../shared/content";
-import { ButtonLink, CONTAINER, Figure, StatGrid } from "../components/ui";
+import { ButtonLink, CONTAINER, PlayIcon } from "../components/ui";
+import { useHeroClip } from "../useHeroClip";
 
+/** The recorded episode the hero picture and clip come from; the link opens the simulator on the clip's last moment. */
+const HERO_EPISODE = "/simulator/?run=chouf_01_r167c152k1_nearest_s13&t=345";
+
+/** From 1024 px the picture is wider than the screen and starts at the left edge: that moves the fire out from under the headline. */
+const MAP_FRAME = "absolute inset-y-0 left-0 -z-20 h-full w-full max-w-none object-cover lg:w-[145%]";
+
+/**
+ * The first screen, edge to edge under the see-through header: the simulator's map with the commander's 8 × 8 sector
+ * grid, and on a large screen a recorded fire spreading across it. The headline leads the entrance (index.css, `.enter`).
+ */
 export function Hero({ project }: { project: SiteContent["project"] }) {
-  return (
-    <section id="top" className="pt-14 pb-10 sm:pt-24 sm:pb-14">
-      <div className={`${CONTAINER} text-center`}>
-        <p className="text-sm font-medium text-muted">{project.eyebrow}</p>
-        <h1 className="mx-auto mt-5 max-w-4xl text-[2.75rem] leading-[1.05] text-balance sm:text-7xl">{project.title}</h1>
-        <p className="mx-auto mt-6 max-w-2xl font-serif text-xl leading-relaxed text-muted sm:text-2xl">{project.tagline}</p>
-        <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
-          <ButtonLink href="/simulator/">Open the live viewer</ButtonLink>
-          <ButtonLink href="#approach" variant="secondary">
-            See how it works
-          </ButtonLink>
-          <ButtonLink href="#evaluation" variant="secondary">
-            Evaluation and results
-          </ButtonLink>
-        </div>
-      </div>
+  const clip = useHeroClip();
 
-      <div className={`${CONTAINER} mt-14 sm:mt-20`}>
-        <Figure
-          eager
-          src="/images/viewer-overview.jpg"
-          alt="The 2.5D web viewer replaying an episode: a fire spreading over forested hills on a Lebanese terrain tile, with helicopters and crews"
-          caption="The project's web viewer replaying a recorded episode on Lebanese tile bank_28: the nearest-flames baseline at T+2:30."
+  return (
+    <section id="top" className="console-dark relative isolate flex min-h-svh flex-col overflow-hidden bg-bg">
+      <img
+        src="/images/hero-map.jpg"
+        alt="The simulator's 3D map of the Chouf terrain: a burned perimeter on a forested ridge, engine crews at the fire, helicopters at their base and the commander's sector grid laid over the ground"
+        width={1600}
+        height={900}
+        className={MAP_FRAME}
+      />
+      {clip.enabled && (
+        <video
+          ref={clip.videoRef}
+          src="/video/hero-fire.webm"
+          muted
+          playsInline
+          preload="auto"
+          aria-hidden="true"
+          onCanPlay={clip.onCanPlay}
+          onEnded={clip.onEnded}
+          onSeeked={clip.onSeeked}
+          className={`${MAP_FRAME} transition-opacity duration-700 ${clip.visible ? "opacity-100" : "opacity-0"}`}
         />
-        <div className="mt-14 sm:mt-20">
-          <StatGrid stats={project.stats} />
+      )}
+      <div className="map-scrim absolute inset-0 -z-10" aria-hidden="true" />
+
+      <div className={`${CONTAINER} flex flex-1 flex-col pt-28 pb-8 sm:pb-12`}>
+        <div className="flex flex-1 items-center">
+          <h1 className="enter display-hero max-w-[15em] text-balance [--enter-ms:800ms] [--enter-y:24px]">{project.title}</h1>
+        </div>
+
+        <div className="flex flex-col-reverse gap-8 lg:flex-row lg:items-end lg:justify-between">
+          {/* The episode readout: the clock and the amber bar follow the clip. Anything that keeps moving gets a pause button. */}
+          <div className="enter relative flex shrink-0 items-center gap-3 self-start pb-2.5 [--enter-delay:420ms] [--enter-ms:500ms] lg:self-end">
+            {clip.enabled ? (
+              <button
+                type="button"
+                onClick={clip.toggle}
+                aria-label={clip.paused ? "Play the fire animation" : "Pause the fire animation"}
+                className="flex size-9 items-center justify-center border border-line text-fg transition hover:border-fg active:scale-95"
+              >
+                {clip.paused ? (
+                  <PlayIcon className="size-3" />
+                ) : (
+                  <svg viewBox="0 0 24 24" className="size-3" fill="currentColor" aria-hidden="true">
+                    <rect x="6" y="4.5" width="4" height="15" rx="1" />
+                    <rect x="14" y="4.5" width="4" height="15" rx="1" />
+                  </svg>
+                )}
+              </button>
+            ) : (
+              <span className="flex size-9 items-center justify-center border border-line text-fg" aria-hidden="true">
+                <PlayIcon className="size-3" />
+              </span>
+            )}
+            <a href={HERO_EPISODE} className="block transition-opacity hover:opacity-80">
+              <span className="block text-[13px] font-medium">
+                Recorded episode · <span ref={clip.clockRef}>{clip.finalClock}</span>
+              </span>
+              <span className="block text-[13px] text-muted">Chouf · nearest flames · 8 × 8 sectors</span>
+            </a>
+            <span className="absolute inset-x-0 bottom-0 h-px bg-line" aria-hidden="true" />
+            <span ref={clip.barRef} className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-accent" aria-hidden="true" />
+          </div>
+
+          <div className="lg:w-[23rem]">
+            <p className="enter text-lg leading-snug font-medium [--enter-delay:140ms] [--enter-y:12px] sm:text-xl">{project.tagline}</p>
+            <div className="enter mt-6 [--enter-delay:240ms] [--enter-ms:550ms] [--enter-y:8px]">
+              <ButtonLink href="/simulator/" className="w-full sm:w-auto">
+                Launch simulator
+              </ButtonLink>
+            </div>
+          </div>
         </div>
       </div>
     </section>

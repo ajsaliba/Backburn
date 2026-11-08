@@ -111,6 +111,9 @@ class StepResult:
     spot_cells: np.ndarray  # flat indices ignited by spotting
 
 
+_DIRECTION_TABLES: dict[tuple[int, int], np.ndarray] = {}  # see FireGrid.direction_table
+
+
 class FireGrid:
     """Dynamic fire state on one window. Static inputs are arrays of shape [H, W]."""
 
@@ -169,6 +172,7 @@ class FireGrid:
             (self.h, self.w), dtype=np.float32
         )  # fastest direction per cell (sub-step count)
         self.crown = np.zeros((self.h, self.w), dtype=bool)  # crown-fire proxy active (debug, spotting)
+        self.flaming_heat: np.ndarray | None = None  # kJ/m² per cell (D139); set with the conditions
         self.wind_speed_mps = 0.0
         self.wind_from_deg = 0.0
         # Per-cell ROS factor, lognormal with median 1, drawn once per episode (seeded).
@@ -186,11 +190,15 @@ class FireGrid:
         wind_speed_mps: float,
         wind_from_deg: float,
         crown: np.ndarray | None = None,
+        flaming_heat: np.ndarray | None = None,
     ) -> None:
         """Install a new directional ROS field (after a wind or moisture change).
 
         Applies the per-cell noise factor and re-applies the ROS cap (noise may push a cell above it).
+        `flaming_heat` (kJ/m² per cell, `RosTable.flaming_heat`) feeds the fireline intensity; without it flame lengths
+        read 0, as in the small fire tests that do not involve units.
         """
+        self.flaming_heat = None if flaming_heat is None else flaming_heat.astype(np.float32)
         cap = self.cfg["caps"]["max_ros_m_min"]
         self.ros = np.minimum(ros * self.ros_factor[None], cap).astype(np.float32)
         self.max_ros = self.ros.max(
@@ -199,6 +207,50 @@ class FireGrid:
         self.crown = np.zeros((self.h, self.w), dtype=bool) if crown is None else crown.astype(bool)
         self.wind_speed_mps = wind_speed_mps
         self.wind_from_deg = wind_from_deg
+
+    def direction_table(self, reach: int) -> np.ndarray:
+        """For every whole-cell offset (dr, dc) up to `reach`, the spread direction pointing most along it: the index k
+        with the largest cosine. Worked out once per process: it is the same sum every minute, per cell, otherwise."""
+        key = (self.n_dirs, reach)
+        if key not in _DIRECTION_TABLES:
+            span = np.arange(-reach, reach + 1, dtype=float)
+            vr, vc = np.meshgrid(span, span, indexing="ij")
+            dr, dc = self.dr.astype(float), self.dc.astype(float)
+            cos = (vr[..., None] * dr + vc[..., None] * dc) / np.hypot(dr, dc)
+            _DIRECTION_TABLES[key] = np.argmax(cos, axis=-1).astype(np.int8)
+        return _DIRECTION_TABLES[key]
+
+    # ------------------------------------------------------------ how hot the front is (D139)
+    def fireline_intensity(self, rows: np.ndarray, cols: np.ndarray) -> np.ndarray:
+        """Byram's fireline intensity I = H·w·R in kW/m at these BURNING cells.
+
+        H·w is the heat released per m² by the flaming front (`flaming_heat`). R is the speed at which this cell's front
+        is really moving: the fastest of its directions towards a neighbour that can still ignite, so a head cell gets
+        the head rate and a flank cell the flank rate. A cell with no such neighbour is behind the front, and gets its
+        slowest (backing) rate. Only the unit scripts read this; it does not change how the fire spreads.
+        """
+        if self.flaming_heat is None or rows.size == 0:
+            return np.zeros(rows.size, dtype=np.float32)
+        front = np.full(rows.size, -1.0, dtype=np.float32)
+        can_ignite = (self.state == UNBURNED) | (self.state == WET)
+        for k in range(self.n_dirs):
+            rr, cc = rows + self.dr[k], cols + self.dc[k]
+            inside = (rr >= 0) & (rr < self.h) & (cc >= 0) & (cc < self.w)
+            ahead = np.zeros(rows.size, dtype=bool)
+            ahead[inside] = can_ignite[rr[inside], cc[inside]]
+            front = np.where(ahead, np.maximum(front, self.ros[k, rows, cols]), front)
+        front = np.where(front < 0.0, self.ros[:, rows, cols].min(axis=0), front)
+        return self.flaming_heat[rows, cols] * front / 60.0
+
+    def flame_length_m(self) -> np.ndarray:
+        """Flame length in metres per cell [H, W] (Byram 1959: L = a·I^b); 0 where nothing burns."""
+        out = np.zeros((self.h, self.w), dtype=np.float32)
+        rows, cols = np.nonzero(self.state == BURNING)
+        cfg = self.cfg["fireline"]
+        out[rows, cols] = (
+            cfg["byram_coefficient"] * self.fireline_intensity(rows, cols) ** cfg["byram_exponent"]
+        )
+        return out
 
     @property
     def progress(self) -> np.ndarray:

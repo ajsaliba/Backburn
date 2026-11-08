@@ -61,6 +61,50 @@ class WorldContext:
     arrival_min: np.ndarray | None = None
     _fire_gap: np.ndarray | None = None
     _local_arrival: np.ndarray | None = None
+    _flame_length: np.ndarray | None = None
+    _standoff: np.ndarray | None = None
+    _road_escape: np.ndarray | None = None
+
+    def flame_length_m(self) -> np.ndarray:
+        """Flame length (m) of every burning cell, 0 elsewhere (D139), computed once per minute like `fire_gap`."""
+        if self._flame_length is None:
+            self._flame_length = self.fire.flame_length_m()
+        return self._flame_length
+
+    def standoff_cells(self, cfg: dict) -> np.ndarray:
+        """How far from any burning cell a truck must stay, in cells, per cell (D139): max(`min_cells`,
+        `flame_factor` × the longest flame within `flame_window_cells`, rounded up to whole cells). The factor 4 is the
+        NWCG safety-zone rule (separation ≈ 4 × flame height). `cfg` = `units.crew.standoff`."""
+        if self._standoff is None:
+            window = int(cfg["flame_window_cells"])
+            lowest = int(cfg["min_cells"])
+            flames = self.flame_length_m()
+            out = np.full(flames.shape, lowest, dtype=np.int32)
+            rows, cols = np.nonzero(flames)
+            if rows.size:  # only around the flames, the rest of the map keeps the minimum
+                r0, r1 = max(int(rows.min()) - window, 0), int(rows.max()) + window + 1
+                c0, c1 = max(int(cols.min()) - window, 0), int(cols.max()) + window + 1
+                near = ndimage.maximum_filter(flames[r0:r1, c0:c1], size=2 * window + 1, mode="constant")
+                cells = np.ceil(float(cfg["flame_factor"]) * near / CELL_SIZE_M)
+                out[r0:r1, c0:c1] = np.maximum(lowest, cells).astype(np.int32)
+            self._standoff = out
+        return self._standoff
+
+    def road_escape(self, clearance_cells: int, arrival_limit_min: float) -> np.ndarray:
+        """True for road cells that still have an open way out by road (D139): from them a road cell clear of the fire
+        (at least `clearance_cells` away, not due to burn within `arrival_limit_min`) can be reached without entering a
+        burning cell or one due to burn within that time, so a truck leaves before the fire closes the road, not after.
+        Computed at most once per minute, and only when a truck near the fire needs it."""
+        if self._road_escape is None:
+            closed = self.fire.state == 1  # CellState.BURNING
+            if self.arrival_min is not None:
+                closed = closed | (self.arrival_min <= arrival_limit_min)
+            clear = (self.roads.speed > 0) & (self.fire_gap() >= clearance_cells) & ~closed
+            pieces = self.roads.open_pieces(closed)
+            has_clear = np.zeros(int(pieces.max()) + 1, dtype=bool)
+            has_clear[pieces[clear]] = True
+            self._road_escape = has_clear[pieces] & ~closed & (self.roads.speed > 0)
+        return self._road_escape
 
     def fire_gap(self) -> np.ndarray:
         """Chebyshev distance (cells) of every cell to the nearest burning cell (large where nothing burns), computed
@@ -93,12 +137,10 @@ class WorldContext:
                 box = burning[r0:r1, c0:c1]
                 dist, (ir, ic) = ndimage.distance_transform_edt(~box, return_indices=True)
                 gr, gc = np.indices(box.shape)
-                vr, vc = (gr - ir).astype(float), (gc - ic).astype(float)
-                # direction k whose offset points most along source → cell (cosine), per cell
-                dr, dc = fire.dr.astype(float), fire.dc.astype(float)
-                norm = np.hypot(dr, dc)
-                cos = (vr[..., None] * dr + vc[..., None] * dc) / norm
-                k = np.argmax(cos, axis=-1)
+                # direction k whose offset points most along source → cell (cosine), per cell, from a lookup table
+                reach = max(fire.h, fire.w)
+                table = fire.direction_table(reach)
+                k = table[(gr - ir) + reach, (gc - ic) + reach]
                 ros = np.take_along_axis(fire.ros[:, r0:r1, c0:c1], k[None], axis=0)[0]
                 with np.errstate(divide="ignore"):
                     est = np.where(ros > 0, dist * CELL_SIZE_M / np.maximum(ros, 1e-9), np.inf)
@@ -108,7 +150,9 @@ class WorldContext:
                 ros_k = fire.ros[:, r0:r1, c0:c1]
                 pushed = (edge > 0) & (ros_k > 0)
                 if pushed.any():
-                    left = np.where(pushed, (1.0 - edge) * fire.dist_m[:, None, None] / np.maximum(ros_k, 1e-9), np.inf)
+                    left = np.where(
+                        pushed, (1.0 - edge) * fire.dist_m[:, None, None] / np.maximum(ros_k, 1e-9), np.inf
+                    )
                     est = np.minimum(est, left.min(axis=0))
                 out[r0:r1, c0:c1] = est
                 out[r0:r1, c0:c1][box] = 0.0
@@ -168,7 +212,9 @@ class Unit:
         # each minute (`start_minute`); every move calls `mark`; the viewer draws exactly this polyline (D98).
         self.trail: list[tuple[float, float]] = [(x, y)]
         self.reason = ""  # short code of what the script is doing now (episode `reason`, decision log)
-        self.aim: tuple[float, float] | None = None  # the point it is heading for / working at (episode `target`)
+        self.aim: tuple[float, float] | None = (
+            None  # the point it is heading for / working at (episode `target`)
+        )
         self.status = UnitStatus.IDLE
         self.order_sector = 0
         self.order_mode = self.default_mode()
@@ -177,6 +223,8 @@ class Unit:
         self.water_L = 0.0
         self.capacity_L = 0.0
         self.busy_min = 0.0  # minutes spent not idle (crew_min / flight bookkeeping)
+        self.direct_min = 0.0  # minutes of water on burning cells (D139, reporting only)
+        self.indirect_min = 0.0  # minutes of water ahead of the fire or cutting line (D139, reporting only)
 
     # ------------------------------------------------------------ orders
     def default_mode(self) -> int:

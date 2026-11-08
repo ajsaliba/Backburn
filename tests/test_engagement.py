@@ -1,0 +1,217 @@
+"""Batch 1 Step 2b (D139, D140): flame length from the Rothermel values, direct-attack limits, the truck's stand-off that
+follows the flames, an open road out, roadside-only hose work in strong wind, and hand crews brought by road.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from src.config import load_config
+from src.contract import CellState, CrewMode, HandCrewMode, sector_of_cell
+from src.fire.ros_field import BTU_PER_FT2_TO_KJ_PER_M2
+from src.fire.rothermel import fuel_model_from_config, ros_m_per_min, rothermel
+from src.mapprep.roads import MINOR
+from src.units.base import cell_center, cell_of
+from src.units.engine import Engine
+from src.units.handcrew import HandCrew
+from src.units.pathing import GroundRouter
+from src.units.roadgraph import RoadGraph
+from tests.fire_helpers import make_fire
+from tests.test_engine_hose import COL, CREW, LONG_BURN, ROAD_ROW, UNITS, _parked_engine
+from tests.test_units import make_ctx, run_minutes
+
+# Anderson (1982) GTR-INT-122: flame length in feet, 8 % dead fuel, 100 % live, 5 mph midflame wind (same conditions as
+# tests/test_rothermel.py). The published values are rounded to about 1 ft, and flame length follows the ROS, whose own
+# check against the same table allows 15 %; the same tolerance applies here.
+ANDERSON_1982_FLAME_FT = {"FM1": 4, "FM2": 6, "FM4": 19, "FM6": 6, "FM8": 1, "FM9": 2.6, "FM10": 4.8}
+
+
+@pytest.mark.parametrize("key", ANDERSON_1982_FLAME_FT)
+def test_flame_length_matches_anderson_1982_table(key):
+    """Byram's L = 0.0775 I^0.46 with I = I_R · (384 / sigma) · R reproduces Anderson's published flame lengths."""
+    fire_cfg = load_config()["fire"]
+    constants, line = fire_cfg["rothermel"], fire_cfg["fireline"]
+    fuel = fuel_model_from_config(key, fire_cfg["fuel_models"][key], constants)
+    result = rothermel(fuel, (0.08, 0.08, 0.08, 1.0), constants)
+    heat = result.reaction_intensity * line["residence_time_min_ft"] / result.sigma * BTU_PER_FT2_TO_KJ_PER_M2
+    intensity = heat * ros_m_per_min(result, midflame_mps=5 * 0.44704) / 60.0
+    feet = line["byram_coefficient"] * intensity ** line["byram_exponent"] / 0.3048
+    assert feet == pytest.approx(ANDERSON_1982_FLAME_FT[key], rel=0.15), f"{key}: {feet:.1f} ft"
+
+
+def test_flames_are_longer_at_the_head_than_on_the_flank():
+    """A cell's intensity uses the speed of ITS part of the front: with only the downwind neighbour left to burn it is
+    a head cell, with only the upwind neighbour left it is a backing cell."""
+
+    def flame(open_side: int) -> float:
+        grid, _ = make_fire(size=64, wind_mps=8.0, overrides=LONG_BURN)  # wind from the west (270°) pushes east
+        grid.flaming_heat = np.full(grid.state.shape, 10_000.0, dtype=np.float32)
+        grid.state[:] = CellState.BURNED
+        grid.state[32, 32] = CellState.BURNING
+        grid.state[32, 32 + open_side] = CellState.UNBURNED
+        return float(grid.flame_length_m()[32, 32])
+
+    head, backing = flame(+1), flame(-1)
+    assert head > 2.0 * backing > 0.0, (head, backing)
+
+
+def test_no_direct_attack_above_the_flame_limit():
+    """Flames of 2.4 m or more cannot be sprayed; just below the limit they can."""
+    limit = CREW["direct_attack_max_flame_m"]
+    target = (ROAD_ROW + 3, COL)
+    for flame, sprayed in ((limit, False), (limit - 0.1, True)):
+        engine, ctx = _parked_engine([target])
+        ctx._flame_length = np.zeros(ctx.fire.state.shape, dtype=np.float32)
+        ctx._flame_length[target] = flame
+        cell, _ = engine._hose_pick(ctx, target)
+        assert (cell == target) is sprayed, (flame, cell)
+
+
+def test_stand_off_follows_the_flames():
+    """max(1 cell, 4 × the longest flame within 3 cells), rounded up to whole cells."""
+    engine, ctx = _parked_engine([(ROAD_ROW + 3, COL)])
+    cfg = CREW["standoff"]
+    ctx._flame_length = np.zeros(ctx.fire.state.shape, dtype=np.float32)
+    ctx._flame_length[ROAD_ROW + 3, COL] = 10.0  # 4 × 10 m = 40 m → 2 cells
+    need = ctx.standoff_cells(cfg)
+    assert need[ROAD_ROW, COL] == 2  # 3 cells away: inside the window
+    assert need[ROAD_ROW - 1, COL] == cfg["min_cells"]  # 4 cells away: the flame is not "nearby"
+
+
+def test_a_truck_may_work_next_to_a_short_flank():
+    """A short flame needs only the 1-cell stand-off, so the truck may park on the next cell."""
+    engine, ctx = _parked_engine([(ROAD_ROW + 1, COL)])
+    assert ctx.fire_gap()[ROAD_ROW, COL] == 1
+    assert not engine._truck_too_close(ctx)
+
+
+def test_no_hose_lay_away_from_the_truck_in_strong_wind():
+    """At or above the wind limit the crew stays at the truck: a cell needing a hose lay gets no nozzle."""
+    target, truck = (ROAD_ROW + 3, COL), (ROAD_ROW, COL)
+    engine, ctx = _parked_engine([target])
+    ctx.wind_speed_mps = CREW["roadside_only_wind_mps"] - 0.1
+    assert engine._nozzle_for(ctx, truck, target) is not None
+    ctx.wind_speed_mps = CREW["roadside_only_wind_mps"]
+    assert engine._nozzle_for(ctx, truck, target) is None
+    assert engine._nozzle_for(ctx, truck, (ROAD_ROW + 1, COL)) == truck  # next to the truck is still roadside
+
+
+def _road_ctx(first_col: int, last_col: int, burning: list[tuple[int, int]]):
+    """A flat grass map with a road along row 20 between two columns and the given cells alight."""
+    grid, _ = make_fire(size=128, overrides=LONG_BURN)
+    rows, cols = zip(*burning, strict=True)
+    grid.ignite(np.array(rows), np.array(cols))
+    ctx = make_ctx(grid)
+    road = np.zeros((128, 128), dtype=np.int8)
+    road[ROAD_ROW, first_col : last_col + 1] = MINOR
+    ctx.roads = RoadGraph(road, UNITS["roads"]["speed_kmh"])
+    ctx.walk_router = GroundRouter(np.zeros((128, 128)), np.full((128, 128), 30), CREW["walking"])
+    return ctx
+
+
+def test_road_with_fire_at_both_ends_has_no_way_out():
+    """Between two burning road cells nothing is clear of the fire, so no way out; on a long road there is one."""
+    closed = _road_ctx(40, 48, [(ROAD_ROW, 40), (ROAD_ROW, 48)])
+    assert not closed.road_escape(CREW["retreat_clearance_cells"], CREW["retreat_arrival_min"])[ROAD_ROW, 44]
+    open_road = _road_ctx(0, 127, [(ROAD_ROW, 40)])
+    assert open_road.road_escape(CREW["retreat_clearance_cells"], CREW["retreat_arrival_min"])[ROAD_ROW, 44]
+
+
+def _hand_crew(burning: list[tuple[int, int]], sector_cell: tuple[int, int]):
+    ctx = _road_ctx(0, 127, burning)
+    ctx.engine_water_points_xy = np.array([cell_center(ROAD_ROW, 5)])
+    crew = HandCrew(
+        7, 1, UNITS["handcrew"], 0.0, cell_center(ROAD_ROW, 40), UNITS["roads"]["offmap_speed_kmh"]
+    )
+    crew.set_order(sector_of_cell(*sector_cell, 128), HandCrewMode.LINE)
+    return crew, ctx
+
+
+def test_hand_crew_rides_the_road_walks_in_and_cuts_line():
+    """The transport stays on the road, the crew gets off and cuts a firebreak, and it has no water to spray."""
+    crew, ctx = _hand_crew([(44, 56)], (30, 56))
+    assert crew.water_L == 0
+    on_foot = False
+    for _ in range(45):
+        run_minutes([crew], ctx, 1)
+        assert cell_of(crew.x, crew.y, 128)[0] == ROAD_ROW, "the transport left the road"
+        on_foot = on_foot or crew.crew_on_foot
+        if any(e["type"] == "firebreak" for e in ctx.events):
+            break
+    assert on_foot
+    assert any(e["type"] == "firebreak" and e["unit"] == "handcrew_1" for e in ctx.events), crew.line_cells[
+        :3
+    ]
+    assert not any(e["type"] == "spray" for e in ctx.events)
+
+
+def test_hand_crews_stop_at_shorter_flames_than_engine_crews():
+    """Flames of 1.8 m: an engine crew may work one cell away (limit 2.4 m), a hand crew may not (limit 1.2 m)."""
+    assert UNITS["handcrew"]["direct_attack_max_flame_m"] == pytest.approx(1.2)
+    burning = (ROAD_ROW + 5, COL)
+    beside = (ROAD_ROW + 4, COL)
+    crew, ctx = _hand_crew([burning], burning)
+    engine, _ = _parked_engine([burning])
+    ctx._flame_length = np.zeros(ctx.fire.state.shape, dtype=np.float32)
+    ctx._flame_length[burning] = 1.8
+    assert crew._next_to_hot(ctx, beside)
+    assert not engine._next_to_hot(ctx, beside)
+
+
+def test_hand_crew_reason_uses_its_own_order_names():
+    """Its RETREAT is mode 1, which means ATTACK for an engine: the reason code must not say so."""
+    crew, ctx = _hand_crew([(44, 56)], (30, 56))
+    crew.set_order(0, HandCrewMode.RETREAT)
+    assert crew._mode_name() == "retreat" and not crew._on_hose()
+    assert int(HandCrewMode.RETREAT) == int(CrewMode.ATTACK)  # why the check above matters
+
+
+def test_default_fleet_has_three_hand_crews():
+    units = load_config()["units"]
+    assert units["fleet"] == {"heli": 3, "engine": 4, "handcrew": 3, "drone": 3}
+    assert units["fleet_override"] == "3,4,3,3"
+
+
+def _engine_on_road(ctx, col: int):
+    return Engine(3, 1, CREW, 0.0, cell_center(ROAD_ROW, col), UNITS["roads"]["offmap_speed_kmh"])
+
+
+def test_crew_leaves_a_truck_with_no_road_out():
+    """Fire on the road at both sides, close, nothing burned yet to shelter in: the crew gets off and walks. People first."""
+    ctx = _road_ctx(40, 48, [(ROAD_ROW, 42), (ROAD_ROW, 46)])
+    engine = _engine_on_road(ctx, 44)
+    engine.set_order(0, CrewMode.ATTACK)
+    run_minutes([engine], ctx, 1)
+    assert engine.no_way_out and engine.crew_on_foot and engine.left_truck
+
+
+def test_a_truck_does_not_drive_away_from_its_crew():
+    """The "nearest safe road cell" may be farther from the crew than the truck is: then the truck stays."""
+    ctx = _road_ctx(0, 127, [(ROAD_ROW + 30, 90)])
+    engine = _engine_on_road(ctx, 44)
+    engine.crew_on_foot, engine.crew_x, engine.crew_y = True, *cell_center(ROAD_ROW + 2, 44)
+    engine._park_near = lambda *args, **kwargs: (ROAD_ROW, 90)
+    engine.start_minute()
+    engine._drive_to_crew(ctx, 1.0)
+    assert (engine.x, engine.y) == cell_center(ROAD_ROW, 44)
+
+
+def test_road_pieces_split_where_a_cell_is_closed():
+    ctx = _road_ctx(0, 127, [(ROAD_ROW + 30, 90)])
+    closed = np.zeros((128, 128), dtype=bool)
+    assert ctx.roads.open_pieces(closed)[ROAD_ROW, 10] == ctx.roads.open_pieces(closed)[ROAD_ROW, 100]
+    closed[ROAD_ROW, 50] = True
+    pieces = ctx.roads.open_pieces(closed)
+    assert pieces[ROAD_ROW, 10] != pieces[ROAD_ROW, 100]
+
+
+def test_direction_table_gives_the_best_matching_direction():
+    """Each neighbour offset maps to its own direction, and a long offset to the one with the largest cosine."""
+    grid, _ = make_fire(size=32)
+    reach = 32
+    table = grid.direction_table(reach)
+    for k, (dr, dc) in enumerate(zip(grid.dr, grid.dc, strict=True)):
+        assert table[reach + dr, reach + dc] == k
+    best = np.argmax((5.0 * grid.dr + 11.0 * grid.dc) / np.hypot(grid.dr, grid.dc))
+    assert table[reach + 5, reach + 11] == best

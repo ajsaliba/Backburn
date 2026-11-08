@@ -41,6 +41,7 @@ class RothermelResult:
 
     r0_ft_min: float  # R0, no-wind no-slope ROS
     reaction_intensity: float  # I_R, BTU/ft²/min
+    sigma: float  # characteristic surface-area-to-volume ratio of the fuel bed, 1/ft
     beta: float  # packing ratio
     beta_ratio: float  # beta / beta_op
     wind_c: float  # C in phi_w = C * U^B * (beta/beta_op)^-E
@@ -171,6 +172,7 @@ def rothermel(
     return RothermelResult(
         r0_ft_min=float(max(r0, 0.0)),
         reaction_intensity=float(i_r),
+        sigma=float(sigma),
         beta=float(beta),
         beta_ratio=float(beta_ratio),
         wind_c=float(wind_c),

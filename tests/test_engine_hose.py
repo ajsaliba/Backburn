@@ -1,5 +1,5 @@
-"""Batch 1 Step 2 final (D136): the engine's hose runs from the parked truck, reaches at most `hose_reach_m` (90 m,
-straight line between cell centres), a new nozzle position costs `hose_setup_min` before the first spray, and the
+"""Batch 1 Step 2 final (D136): the engine's hose runs from the parked truck, reaches at most `hose_reach_m` (120 m
+since D139, straight line between cell centres), a new nozzle position costs `hose_setup_min` before the first spray, and the
 episode records the crew at the nozzle (`crew`, reason `hose_setup` / `hose`), so the viewer can draw the hose
 truck → crew instead of a 90–127 m jet from the truck.
 """
@@ -42,21 +42,21 @@ def _parked_engine(burning: list[tuple[int, int]]):
     return engine, ctx
 
 
-def test_hose_reach_is_a_90_m_circle_not_a_square():
-    """3 cells straight (90 m) is in reach; 3 + 1 cells (94.9 m) and 3 + 3 (127 m) are not."""
-    assert CREW["hose_reach_m"] == 90
-    engine, ctx = _parked_engine([(ROAD_ROW + 3, COL + 1), (ROAD_ROW + 3, COL + 3)])
-    assert engine._hose_pick(ctx, (ROAD_ROW + 3, COL + 1)) == (None, None)
-    engine, ctx = _parked_engine([(ROAD_ROW + 3, COL)])
-    cell, nozzle = engine._hose_pick(ctx, (ROAD_ROW + 3, COL))
-    assert cell == (ROAD_ROW + 3, COL)
-    assert nozzle == (ROAD_ROW + 2, COL)  # next to the sprayed cell, on the truck's side (shortest hose)
+def test_hose_reach_is_a_120_m_circle_not_a_square():
+    """4 cells straight (120 m) is in reach; 4 + 1 cells (123.7 m) and 4 + 4 (170 m) are not."""
+    assert CREW["hose_reach_m"] == 120
+    engine, ctx = _parked_engine([(ROAD_ROW + 4, COL + 1), (ROAD_ROW + 4, COL + 4)])
+    assert engine._hose_pick(ctx, (ROAD_ROW + 4, COL + 1)) == (None, None)
+    engine, ctx = _parked_engine([(ROAD_ROW + 4, COL)])
+    cell, nozzle = engine._hose_pick(ctx, (ROAD_ROW + 4, COL))
+    assert cell == (ROAD_ROW + 4, COL)
+    assert nozzle == (ROAD_ROW + 3, COL)  # next to the sprayed cell, on the truck's side (shortest hose)
 
 
 def test_new_nozzle_costs_the_setup_time_then_the_crew_sprays_from_it():
     """The first spray comes `hose_setup_min` minutes after the crew gets off (walking the hose out included); the
-    crew is recorded on foot at the nozzle with reason hose_setup, then hose, and the hose (truck → crew) is ≤ 90 m."""
-    # a burning cell 3 cells straight south (90 m; outside the truck's 2-cell safety zone)
+    crew is recorded on foot at the nozzle with reason hose_setup, then hose, and the hose (truck → crew) is in reach."""
+    # a burning cell 3 cells straight south (90 m)
     engine, ctx = _parked_engine([(ROAD_ROW + 3, COL)])
     setup = int(CREW["hose_setup_min"])
     first_spray, reasons = None, []
@@ -90,7 +90,7 @@ def test_a_qualifying_nozzle_is_kept_no_new_setup():
 
 
 def test_recorded_sprays_stay_within_the_hose_and_the_crew_does_not_jump():
-    """A recorded val fire (ATTACK all along): every spray hits a cell within 90 m of the truck's road cell, from a crew
+    """A recorded val fire (ATTACK all along): every spray hits a cell within hose reach of the truck's road cell, from a crew
     on foot at a nozzle next to that cell (or at the truck), and the crew never moves faster than it walks between two
     minutes (the 'board, drive, get off in one minute' jump found on the WIP branch is gone: a crew that boarded
     rides at least until the next minute, so its recorded walk never contains a drive)."""

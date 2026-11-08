@@ -30,6 +30,7 @@ from src.fire.rothermel import FT_TO_M, MPS_TO_FT_PER_MIN, fuel_model_from_confi
 from src.fire.terrain import bearing_to_vector, neighbourhood
 
 FT_PER_MIN_TO_MPH = 1.0 / 88.0
+BTU_PER_FT2_TO_KJ_PER_M2 = 11.3565
 
 
 class RosTable:
@@ -44,6 +45,10 @@ class RosTable:
         n_fuel, n_moist, n_load = len(self.fuel_keys), len(fire_cfg["moisture_classes"]), len(self.load_bins)
 
         self.r0 = np.zeros((n_fuel, n_moist, n_load))  # m/min
+        # Heat released per m² while the flaming front passes, I_R × t_r (Anderson 1969: t_r = 384 / sigma min), kJ/m².
+        # Fireline intensity is this × the spread rate; only the unit scripts read it (it does not change the spread).
+        self.flaming_heat_kj_m2 = np.zeros((n_fuel, n_moist, n_load))
+        residence = float(fire_cfg["fireline"]["residence_time_min_ft"])
         self.wind_c = np.zeros(n_fuel)
         self.wind_b = np.zeros(n_fuel)
         self.wind_e = np.zeros(n_fuel)
@@ -67,7 +72,11 @@ class RosTable:
             for m in range(n_moist):
                 moisture = moisture_fractions(m, fire_cfg)
                 for li, mult in enumerate(self.load_bins):
-                    self.r0[f, m, li] = rothermel(fuel, moisture, constants, mult).r0_ft_min * FT_TO_M
+                    result = rothermel(fuel, moisture, constants, mult)
+                    self.r0[f, m, li] = result.r0_ft_min * FT_TO_M
+                    self.flaming_heat_kj_m2[f, m, li] = (
+                        result.reaction_intensity * residence / result.sigma * BTU_PER_FT2_TO_KJ_PER_M2
+                    )
             base = rothermel(fuel, moisture_fractions(0, fire_cfg), constants, 1.0)
             self.wind_c[f], self.wind_b[f], self.wind_e[f] = base.wind_c, base.wind_b, base.wind_e
             self.beta_ratio[f], self.slope_k[f] = base.beta_ratio, base.slope_k
@@ -95,6 +104,25 @@ class RosTable:
             return np.zeros(fuel.shape, dtype=bool)
         return (fuel >= 0) & self.crown_eligible[np.maximum(fuel, 0)]
 
+    def flaming_heat(self, fuel: np.ndarray, load_mult: np.ndarray, moisture_class: int) -> np.ndarray:
+        """Heat released per m² by the flaming front, kJ/m², per cell [H, W] (0 on non-fuel cells)."""
+        burnable = fuel >= 0
+        heat = _by_load(
+            self, self.flaming_heat_kj_m2[np.where(burnable, fuel, 0), moisture_class, :], load_mult
+        )
+        return np.where(burnable, heat, 0.0)
+
+
+def _by_load(table: RosTable, by_load: np.ndarray, load_mult: np.ndarray) -> np.ndarray:
+    """Interpolate a table layer [H, W, n_load] along the load-multiplier axis, per cell."""
+    lm = np.clip(load_mult, table.load_bins[0], table.load_bins[-1])
+    idx = np.clip(np.searchsorted(table.load_bins, lm) - 1, 0, len(table.load_bins) - 2)
+    lo, hi = table.load_bins[idx], table.load_bins[idx + 1]
+    w = (lm - lo) / (hi - lo)
+    low = np.take_along_axis(by_load, idx[..., None], axis=-1)[..., 0]
+    high = np.take_along_axis(by_load, (idx + 1)[..., None], axis=-1)[..., 0]
+    return low * (1 - w) + high * w
+
 
 def directional_ros(
     table: RosTable,
@@ -117,14 +145,8 @@ def directional_ros(
     f = np.where(burnable, fuel, 0)
 
     # R0 per cell: interpolate the table along the load-multiplier axis.
-    r0_by_load = table.r0[f, moisture_class, :]  # [H, W, n_load]
     lm = np.clip(load_mult, table.load_bins[0], table.load_bins[-1])
-    idx = np.clip(np.searchsorted(table.load_bins, lm) - 1, 0, len(table.load_bins) - 2)
-    lo, hi = table.load_bins[idx], table.load_bins[idx + 1]
-    w = (lm - lo) / (hi - lo)
-    r0_lo = np.take_along_axis(r0_by_load, idx[..., None], axis=-1)[..., 0]
-    r0_hi = np.take_along_axis(r0_by_load, (idx + 1)[..., None], axis=-1)[..., 0]
-    r0 = r0_lo * (1 - w) + r0_hi * w
+    r0 = _by_load(table, table.r0[f, moisture_class, :], load_mult)
 
     # Wind factor: 10-m wind → midflame (wind adjustment factor) → phi_w (Rothermel eq. 47).
     # Packing ratio scales with the load multiplier (depth fixed): beta = beta_1 · mult.

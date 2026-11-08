@@ -36,6 +36,8 @@ def make_ctx(grid, hour=10.0, dip=(0.0, -6000.0), base=(0.0, -12000.0), staging=
 
 def run_minutes(units, ctx, minutes, fire_steps=False):
     for _ in range(minutes):
+        # The env builds a new context every minute; here one is reused, so its per-minute caches are cleared.
+        ctx._fire_gap = ctx._local_arrival = ctx._flame_length = ctx._standoff = ctx._road_escape = None
         for unit in units:
             unit.start_minute()  # as the env does every minute (per-minute paths, D122)
             unit.tick(ctx, 1.0)

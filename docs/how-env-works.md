@@ -23,8 +23,8 @@ The action always has 13 slots, grouped by type: heli ×3 · engine ×4 · hand 
 fleet max D99). An episode's **fleet** says how many of each are really there and fills the first slots of each group
 (`env.slot_units`: the unit or None; `env.units`: present units only). Where the fleet comes from, first match wins:
 `--fleet h,e,c,d` (= `units.fleet_override`) → a set entry's `fleet` (v1 sets: 2 · 2 · 2) → `scenario.fleet_sampler`
-(training; off by default) → `units.fleet`. **Since Phase 4d (D103, D119) `units.fleet_override` defaults to "3,4,0,3"**,
-so every episode, also on the frozen sets (whose entries say 2 · 2 · 2), gets 3 helicopters · 4 engines · 0 hand crews · 3
+(training; off by default) → `units.fleet`. **Since D140 `units.fleet_override` defaults to "3,4,3,3"**,
+so every episode, also on the frozen sets (whose entries say 2 · 2 · 2), gets 3 helicopters · 4 engines · 3 hand crews · 3
 drones; set `units.fleet_override: null` to use a set's own fleet. An **absent slot** is masked to sector 0 + one no-op mode
 (heli HOLD · engine RETREAT · hand crew RETREAT · drone RETURN), its 15 status values (8 statuses since 4e) are 0 and its
 action is ignored.

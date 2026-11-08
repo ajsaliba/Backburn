@@ -16,7 +16,8 @@ what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios S
 | Batch 1 Step 1: water controls the fire (put out = BURNED for good, 90 min pre-wet, `extinguish` event) | ✅ D135 accepted, merged (#48) |
 | Batch 1 Step 0: env reset 1.33 → 0.36 s, 21.7 → 31.9 decisions/s | ✅ merged (#48, D137 proposed) |
 | Batch 1 Step 2 final: 90 m hose, 3 min set-up, crew at the nozzle, 8 safety fixes, 0 crews caught | ✅ merged (#48, D136 proposed); ⚠ engines ~6× weaker: Step 2b engagement doctrine next (handoff) |
-| Batch 1 Steps 2b, 3–7 (engagement doctrine, `line_ahead`, control tests + controllability gate, station fix, episode checker + `obs_mode`, PPO smoke) | ⬜ next (Antonios, handoff 2026-11-08) |
+| Batch 1 Step 2b: engagement doctrine, flame length, fleet 3 · 4 · 3 · 3 | 🔄 PR from `fix/engagement-doctrine` (D139, D140 proposed, **Charbel's review needed**): engines work again, 0 crews caught on the 4 demo fires (not 0 on every validation scenario), env about 18 % slower (`batch1_report_2026-11-12.md` §8) |
+| Batch 1 Steps 3–7 (`line_ahead`, control tests + controllability gate, station fix, episode checker + `obs_mode`, PPO smoke) | ⬜ next, after Step 2b is merged |
 | Batch 2 viewer (truth toggle, terrain + roads, unit motion incl. hose, fire/water look, IR layer, live = replay) | ⬜ after the Step 4 gate (`BATCH2_VIEWER.md`) |
 | Fire physics (Rothermel, 16 directions, wind walk, smoulder cap, crown spotting) | ✅ validated, merged |
 | Window 192 × 192 (5.76 km), agent view 96 × 96, 384² real tiles, optional Numba | ✅ merged |
@@ -75,7 +76,7 @@ Attribution: © OpenStreetMap contributors (ODbL 1.0) · Copernicus DEM GLO-30 (
 EU and ESA) · ESA WorldCover 2021 (CC BY 4.0). Full text: README "License and data".
 
 ## 6. Where to continue
-- **Now (2026-11-08):** follow `docs/audit/simv3/HANDOFF_2026-11-08.md`: the handoff's 4 branches are merged (#48), so start with Step 2b (`fix/engagement-doctrine`) and Steps 3–7; Batch 2 after the Step 4 gate. The bullets below are from 2026-11-03.
+- **Now (2026-11-08):** follow `docs/audit/simv3/HANDOFF_2026-11-08.md`: the handoff's 4 branches are merged (#48), so Step 2b (`fix/engagement-doctrine`, in review), then Steps 3–7; Batch 2 after the Step 4 gate. The bullets below are from 2026-11-03.
 - **First (2026-11-08 plan, `docs/audit/simv2/realism_check_2026-11-08.md` §10, decisions in §10 "Decisions needed"):** P0 truth view + sync checks
   (both), then P1 simulator fixes (Charbel: water put-out cells stay out, longer/fading wet, hose model, `line_ahead`
   baseline, containment rows) in parallel with P2 viewer (Antonios: map truth with variation off, demo recording, live

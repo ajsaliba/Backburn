@@ -322,7 +322,14 @@ class WildfireEnv(gym.Env):
                     slot, n, units_cfg["crew"], leave, self.station, units_cfg["roads"]["offmap_speed_kmh"]
                 )
             elif unit_type == UnitType.HANDCREW:
-                unit = HandCrew(slot, n, units_cfg["handcrew"], leave, self.station)
+                unit = HandCrew(
+                    slot,
+                    n,
+                    units_cfg["handcrew"],
+                    leave,
+                    self.station,
+                    units_cfg["roads"]["offmap_speed_kmh"],
+                )
             else:
                 unit = Drone(slot, n, units_cfg["drone"], leave, self.station)
             self.slot_units[slot] = unit
@@ -380,7 +387,8 @@ class WildfireEnv(gym.Env):
                 self.table, self.window.fuel, self.window.load_mult, m_class,
                 self.wind_speed, self.wind_from, self.tan_slope, self.upslope, return_crown=True,
             )  # fmt: skip
-            self.fire.set_conditions(ros, self.wind_speed, self.wind_from, crown=crown)
+            heat = self.table.flaming_heat(self.window.fuel, self.window.load_mult, m_class)
+            self.fire.set_conditions(ros, self.wind_speed, self.wind_from, crown=crown, flaming_heat=heat)
         return shifted
 
     def _wind_now(self, ahead_min: float = 0.0) -> tuple[float, float]:
@@ -675,7 +683,13 @@ class WildfireEnv(gym.Env):
     def _info(self, reward_terms: dict) -> dict:
         state = self.fire.state
         affected = int(np.isin(state, [CellState.BURNING, CellState.BURNED]).sum())
+        rows, cols = np.nonzero(state == CellState.BURNING)
+        peak = float(self.fire.fireline_intensity(rows, cols).max()) if rows.size else 0.0
+        line = self.cfg["fire"]["fireline"]
         return {
+            # How hot the front is now, at its hottest burning cell (D139): kW/m and metres.
+            "fireline_intensity_max_kW_m": peak,
+            "flame_length_max_m": line["byram_coefficient"] * peak ** line["byram_exponent"],
             "burned_ha": affected * CELL_AREA_HA,
             "value_lost": self.value_lost,
             "water_used_L": self.water_used,

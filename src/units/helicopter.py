@@ -53,7 +53,9 @@ class Helicopter(Unit):
         """Base report + the straight-line ETA to the aim at cruise speed (helicopters fly straight)."""
         out = super().report(t_min)
         if out["target"] is not None:
-            out["eta_min"] = round(float(np.hypot(self.aim[0] - self.x, self.aim[1] - self.y)) / self.speed, 1)
+            out["eta_min"] = round(
+                float(np.hypot(self.aim[0] - self.x, self.aim[1] - self.y)) / self.speed, 1
+            )
         return out
 
     def fuel_fraction(self) -> float:
@@ -82,7 +84,9 @@ class Helicopter(Unit):
             fly = np.hypot(x - self.x, y - self.y) / self.speed
         else:
             dx, dy = self._dip(ctx)
-            fly = (np.hypot(dx - self.x, dy - self.y) + np.hypot(x - dx, y - dy)) / self.speed + self.cfg["fill_min"]
+            fly = (np.hypot(dx - self.x, dy - self.y) + np.hypot(x - dx, y - dy)) / self.speed + self.cfg[
+                "fill_min"
+            ]
         return fly + self.cfg["drop_min"]
 
     def intercept_target(self, ctx: WorldContext) -> tuple[int, int] | None:
@@ -142,7 +146,14 @@ class Helicopter(Unit):
             and ctx.fire.state[ahead] == UNBURNED
         ):
             return ahead
-        return br, bc
+        # No fuel to wet ahead: a drop straight on the flames, only where the flames are short enough (D139, hauling
+        # chart). The burning cell nearest the asset among those; none = wait for a target.
+        cool = ctx.flame_length_m()[rows, cols] < self.cfg["direct_attack_max_flame_m"]
+        if not cool.any():
+            return None
+        rows, cols = rows[cool], cols[cool]
+        i = int(np.argmin((rows - ar) ** 2 + (cols - ac) ** 2))
+        return int(rows[i]), int(cols[i])
 
     def _drop(self, ctx: WorldContext) -> None:
         """Release the bucket over the target, compensating for wind drift.
@@ -151,6 +162,10 @@ class Helicopter(Unit):
         same amount, so only the random aiming error remains.
         """
         tr, tc = self.target_cell
+        if ctx.fire.state[tr, tc] == BURNING:
+            self.direct_min += self.cfg["drop_min"]
+        else:
+            self.indirect_min += self.cfg["drop_min"]
         tx, ty = cell_center(tr, tc)
         east, north = bearing_to_vector(ctx.wind_from_deg + 180.0)
         drift = self.cfg["drift_m_per_mps"] * ctx.wind_speed_mps

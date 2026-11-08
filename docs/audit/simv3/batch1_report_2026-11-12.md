@@ -218,3 +218,56 @@ engines.
 - bank_28 and akkar_01 still escape with nearest; nearest never cuts line (Step 3).
 - The `extinguish` event and the hose are not drawn by the viewer yet (Batch 2).
 - Laptop speed drifts up to ±50 % between runs today: compare only interleaved runs.
+
+## 8. Step 2b: engagement doctrine (D139, D140, `fix/engagement-doctrine`, 2026-11-08)
+
+**Status: built and tested; waiting for review.** Crews caught are 0 on all 4 demo fires, on both fleets, after tracing
+every caught crew minute by minute. Crews caught are not 0 on every scenario (validation numbers below). D139 and D140 are
+proposed and need Charbel's agreement; D140 replaces the fleet the team chose in D103.
+
+### Burned area and water (nearest-flames, 4 demo fires)
+"Same fires" keeps the old fleet and its random draws, so only the unit rules differ from the Step 2 final column.
+
+| Fire | Step 2 final: ha · sprays · put-outs · caught | Step 2b, same fires (3·4·0·3) | Step 2b, new fleet (3·4·3·3) | Do-nothing ha (old / new fleet) |
+|---|---|---|---|---|
+| chouf_01 | 336.9 · 81 · 7 · 0 | 339.6 · 155 · 52 · 0 | 329.1 · 152 · 38 · 0 | 352.5 / 352.5 |
+| akkar_01 | 510.2 · 29 · 1 · 0 | 618.1 · 12 · 0 · 0 | 572.8 · 13 · 0 · 0 | 614.4 / 741.9 |
+| bank_28 | 285.6 · 49 · 2 · 0 | 282.4 · 63 · 13 · 0 | 284.1 · 76 · 6 · 0 | 290.6 / 290.6 |
+| bentael_01 | 40.9 · 67 · 4 · 0 | 35.1 · 114 · 16 · 0 | 31.9 · 94 · 11 · 0 | 48.5 / 49.1 |
+
+Unit minutes on the new fleet, direct / indirect: chouf 104 / 225, akkar 0 / 193, bank 16 / 149, bentael 50 / 252. Firebreak
+cells cut: 12, 10, 4, 7. Peak flame length: 9–15 m. Akkar has no direct work because its wind is above the roadside limit.
+
+- Engines put out far more fire than in Step 2 final (Chouf 7 → 52 on the same fires). Burned area barely moves except on
+  Bentael: the `nearest` baseline still never anchors or cuts line.
+- Akkar got worse on the same fires (510 → 618 ha, about do-nothing), as expected from the roadside-only rule at 10.7 m/s.
+- Do-nothing is identical to before on the same fires, so the fire engine did not change.
+
+### Crews caught: what changed, and what is left
+Each pattern traced on the demo fires now has a rule (`docs/how-units-work.md`): a truck moves towards its crew only if that
+is closer and quicker than the walk; a crew with no road out and no black next to it leaves the truck; a line crew regroups
+when its transport is threatened; a refill trip only goes to a safe water point.
+
+| Nearest-flames, first 30 validation scenarios | Fleet | Crews caught | Scenarios with one | Mean burned |
+|---|---|---|---|---|
+| `main` `3462c00` | 3·4·0·3 | 4 | 3 | 104.3 ha |
+| this branch | 3·4·3·3 | 7 (5 engine, 2 hand crew) | 5 | 103.4 ha |
+
+Per crew sent the rate is the same, 3.3 % (4 of 120, 7 of 210), mostly in high wind. So the requirement holds on the 4 demo
+fires, not on every fire. The commander also pays `C_crew` for each one, so it has a reason to avoid them.
+
+### Other numbers
+- Flame length vs Anderson (1982): within 7 % on all 7 fuel models. Physics acceptance: 83 passed, 3 xfailed (unchanged).
+- Tests: 339 passed · 21 skipped · 3 xfailed · 0 failed, no Numba or RL extras (new file `tests/test_engagement.py`).
+- Speed (interleaved, W 192, 1 worker, 30 val scenarios, Numba on, i7-13650HX, 2026-11-08, three runs each): `main` 5.1, 5.1,
+  5.0 decisions/s; this branch 4.1, 4.2, 4.1. Means 5.07 and 4.13: **about 18 % slower, inside the 20 % limit**, with 3 more
+  units. Each run plays the fleet's own decisions (1,652 and 1,544), so the mix is not identical.
+- The ≥ 30 decisions/s budget is **not shown by this measurement**: both versions are far below it because the laptop was
+  throttled that day (fire-only 401–859 steps/s, against 761–1,733 in §2). Measure it again on a cool machine, with Step 7.
+- Cost cut after the first version (no Numba, about a third slower): open road pieces once per minute, a lookup table for the
+  arrival direction, fewer repeated distance checks.
+
+### Deviations from the handoff
+- Flame intensity uses `I_R · 384/σ` for `H·w`, because the total fuel load overshoots Anderson's flame lengths.
+- Flame length is in `info` only, not the episode file, since adding it would be a format change.
+- The stand-off of "1 cell" means a truck may be on the next cell to a burning one; driving past keeps the 2-cell zone.

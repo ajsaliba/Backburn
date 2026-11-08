@@ -110,8 +110,20 @@ Ending the hours-long rings around villages needs a cap keyed on the *target* fu
 A source also keeps burning until its knight fronts arrive, so the burning band is ~60 % thicker than with 8 neighbours
 (those cells are past flaming: no embers).
 
-**Water, firebreaks, spotting.** WET cells cannot ignite for 30 min, then dry back; a burning cell next to one
-smoulders and spreads again afterwards. FIREBREAK and NONFUEL never ignite. Above 6 m/s wind, burning shrub/forest/
+**Water, firebreaks, spotting.** Two different things (Batch 1, D135, 2026-11-08):
+- **Putting a BURNING cell out** (it got its `extinguish_L` of effective water) is final: the cell becomes BURNED
+  (its fuel counts as used up), is marked in `FireGrid.extinguished`, never ignites again, and the env writes an
+  `extinguish` event (cell + unit). Before D135 it went WET and came back as fresh fuel 30 min later, so 89–100 % of
+  put-out cells burned again.
+- **Pre-wetting an UNBURNED cell** is temporary: it is WET for `wet.duration_min` (90 min 🔴, was 30). No spread enters
+  while it is fully wet; over the last `wet.fade_fraction` (1/3 🔴) of that time the spread rate into it fades in
+  linearly from 0 to full (`FireGrid.wet_fade`, same maths in the Numba kernel), then it is UNBURNED again. A burning
+  cell next to a WET one still smoulders (D1), up to the target-fuel smoulder limit: a slow forest source that has
+  waited past `max_front_wait_min` burns out instead.
+- Embers only light UNBURNED cells (`ignite`), never BURNED or WET ones.
+Measured on the 4 demo fires with the nearest baseline (`docs/audit/simv3/batch1_report_2026-11-12.md`): put-out cells
+that reignite 89–100 % → 0 %; pre-wetted cells that burn later 62–94 % → 8–84 %.
+FIREBREAK and NONFUEL never ignite. Above 6 m/s wind, burning shrub/forest/
 village cells still in their flaming time throw embers 2–5 cells downwind (they can jump firebreaks).
 
 **Speed.** Only the fire's bounding box (+2 cells) is computed, and only the "active" (direction, target) pairs with a

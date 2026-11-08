@@ -275,7 +275,8 @@ EVENT_TYPES = [
     "caught",
     "wind_shift",
     "escape",
-]  # v2: + escape
+    "extinguish",
+]  # v2: + escape; + extinguish (D135, Batch 1 2026-11-08: water put a BURNING cell out → BURNED for good)
 
 
 def sector_cells(n_cells: int) -> int:

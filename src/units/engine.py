@@ -506,7 +506,7 @@ class Engine(Crew):
         if self.water_L < litres:
             self.refilling = True
             return budget
-        ctx.fire.apply_water(*cell, litres=litres * self.cfg["delivery_efficiency"])
+        ctx.fire.apply_water(*cell, litres=litres * self.cfg["delivery_efficiency"], by=self.uid)
         x, y = cell_center(*cell)
         ctx.events.append({"type": "spray", "x": x, "y": y, "liters": litres, "unit": self.uid})
         self.water_L -= litres

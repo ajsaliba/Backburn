@@ -171,14 +171,21 @@ def test_interior_cells_burn_out_and_a_small_fire_goes_out():
 RING = [(4 + dr, 4 + dc) for dr in (-1, 0, 1) for dc in (-1, 0, 1) if dr or dc]  # neighbours of (4, 4)
 
 
-def test_wet_ring_delays_the_fire_by_wet_time_plus_travel_time():
-    """Water delays a fire, it does not stop it (team D1, 2026-10-15): a burning cell ringed by WET cells
-    smoulders while they are wet, then spreads again. The side neighbour ignites ≈ wet time + d/ROS after the drop."""
-    grid, cfg = make_fire(size=9, fuel_key="FM10", moisture_class=2, wind_mps=0.0, overrides={"fire": QUIET})
+@pytest.mark.parametrize("fade_fraction", [0.0, 1 / 3])
+def test_wet_ring_delays_the_fire_by_wet_time_plus_travel_time(fade_fraction):
+    """Wetting delays a fire (team D1, 2026-10-15): a burning cell ringed by WET cells smoulders while they are wet,
+    then spreads again. Without fade the side neighbour ignites ≈ wet time + d/ROS after the drop. With the D135 fade
+    (spread into the drying cell rises 0 → 1 over the last F = fade_fraction·k minutes) the front gets ∫ = F/2 minutes
+    of full-rate progress early, so it ignites ≈ k + d/ROS − F/2 (d/ROS > F/2 here).
+    The wet time is pinned to 30 min: with the default 90 min a slow forest source next to water is past the
+    target-fuel smoulder limit (max_front_wait_min) when the water dries and burns out — measured, by design."""
+    quiet = {**QUIET, "wet": {"duration_min": 30, "fade_fraction": fade_fraction}}
+    grid, cfg = make_fire(size=9, fuel_key="FM10", moisture_class=2, wind_mps=0.0, overrides={"fire": quiet})
     grid.ignite(np.array([4]), np.array([4]))
     for r, c in RING:
         grid.apply_water(r, c)
     wet_min = cfg["fire"]["wet"]["duration_min"]
+    fade_min = wet_min * fade_fraction
     assert (
         cfg["fire"]["burn_minutes"]["forest"] < wet_min
     )  # without the rule it would burn out before the water dries
@@ -188,10 +195,13 @@ def test_wet_ring_delays_the_fire_by_wet_time_plus_travel_time():
         grid.step(1.0)
         if t <= wet_min:
             assert grid.state[4, 4] == CellState.BURNING  # smoulders next to the water
-            assert (grid.state == CellState.BURNING).sum() == 1  # and nothing else lights while it is wet
+        if t <= wet_min - fade_min:
+            assert (grid.state == CellState.BURNING).sum() == 1  # and nothing else lights while fully wet
         if t_ign is None and grid.state[4, 5] == CellState.BURNING:
             t_ign = t
-    assert t_ign == pytest.approx(wet_min + travel, abs=2.0)
+    assert t_ign == pytest.approx(wet_min + travel - fade_min / 2, abs=2.0), (
+        f"t_ign {t_ign}, travel {travel:.1f}"
+    )
 
 
 def test_smouldering_next_to_water_is_capped():

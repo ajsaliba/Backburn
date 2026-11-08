@@ -54,6 +54,8 @@ markers = ["slow: long-running tests (benchmarks, full episodes)", "network: nee
 [tool.ruff]
 line-length = 110
 target-version = "py311"
+# Third-party skill copied unchanged (D134), so ruff does not lint it (D138).
+extend-exclude = [".claude/skills/webapp-testing"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "NPY"]

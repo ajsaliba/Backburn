@@ -230,8 +230,11 @@ class Engine(Crew):
     def _escape_point(
         self, ctx: WorldContext, x: float | None = None, y: float | None = None
     ) -> tuple[float, float]:
-        """Truck: the road cell of its network piece at least retreat_clearance cells from the fire, nearest to it
-        (else stay). Crew on foot or no road layer: the v1 rule (safest clear direction)."""
+        """Truck: the road cell of its network piece at least retreat_clearance cells from the fire, nearest to it.
+        With roads (D136): only cells it can still reach by an open road (burning cells closed), the soonest one; if
+        none of them is clear of the fire, the reachable road cell farthest from the fire (drive away as far as the
+        road allows; staying put was how a truck on a refill trip got caught); stay only with no road open at all.
+        Crew on foot or no road layer: the v1 rule (safest clear direction)."""
         if ctx.roads is None or x is not None:
             return super()._escape_point(ctx, x, y)
         ok = (ctx.roads.component == self._component(ctx)) & (
@@ -244,11 +247,17 @@ class Engine(Crew):
             # D136: only cells the truck can still DRIVE to without entering a burning cell, the soonest one (the
             # straight-line nearest one may lie behind the fire on a cut road: trucks sat there until caught).
             minutes = ctx.roads.minutes_from([truck], ctx.fire.state == BURNING)
-            ok &= np.isfinite(minutes)
-            rows, cols = np.nonzero(ok)
+            reach = np.isfinite(minutes) & (ctx.roads.component == self._component(ctx))
+            rows, cols = np.nonzero(ok & reach)
+            if rows.size:
+                i = int(np.argmin(minutes[rows, cols]))
+                return cell_center(int(rows[i]), int(cols[i]))
+            rows, cols = np.nonzero(reach)
             if rows.size == 0:
                 return self.x, self.y
-            i = int(np.argmin(minutes[rows, cols]))
+            gap = ctx.fire_gap()[rows, cols]
+            far = gap == gap.max()  # farthest from the fire, then the soonest of those
+            i = int(np.argmin(np.where(far, minutes[rows, cols], np.inf)))
             return cell_center(int(rows[i]), int(cols[i]))
         rows, cols = np.nonzero(ok)
         if rows.size == 0:
@@ -343,17 +352,17 @@ class Engine(Crew):
         return 0.0
 
     def _regroup(self, ctx: WorldContext, budget: float) -> float:
-        """The crew on foot goes back to the truck only by a safe way (D136: through the black or away from the flames,
-        `_walk(black_only=True)`). With no safe way, the crew walks away from the fire on its own and the truck drives
-        clear by road; they meet again later (`_board`: the truck comes to the crew)."""
+        """The crew on foot goes back to the truck, by a safe way if there is one (D136: through the black or away from
+        the flames, `_walk(black_only=True)`), else by the normal walk (never through burning cells). The truck never
+        drives off without its crew: it waits, or comes to the crew if no walk reaches it (`_board`). (The WIP rule
+        "crew walks away alone, truck drives clear" left crews 300–400 m from their truck in a 10 m/s wind fire,
+        where they were caught: Akkar, 2026-11-08.)"""
         self._walk(ctx, self.x, self.y, 0.0, black_only=True)  # plan only (no time spent)
         near = float(np.hypot(self.crew_x - self.x, self.crew_y - self.y)) <= 1.5 * CELL_SIZE_M
-        if near or self.walk_wps:
-            return self._board(ctx, budget)  # the planned safe route is kept (same goal), so it is the one walked
         self.nozzle, self.setup_left = None, 0.0  # the hose is dropped
-        self._go(ctx, *self._escape_point(ctx), budget, escaping=True)
-        self._walk(ctx, *self._escape_point(ctx, self.crew_x, self.crew_y), budget)
-        return 0.0
+        if not (near or self.walk_wps):
+            self.walk_goal = None  # no way through the black: plan the normal walk back
+        return self._board(ctx, budget)
 
     def _crew_safety(self, ctx: WorldContext, budget: float) -> bool:
         """Safety rule for the crew on foot. True = it spent this minute moving away from the fire.

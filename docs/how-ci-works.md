@@ -69,7 +69,7 @@ uv run python scripts/ci_pr_format.py --title "feat(fire): 16 spread directions"
 
 ```sh
 uv sync --locked
-uv run ruff check .
+uv run ruff check .                         # whole repo except the vendored .claude/skills/webapp-testing (D138)
 uv run python scripts/check_contract_sync.py
 uv run python scripts/build_ue_core.py      # compile check only (WildfireCore frozen at sim-v1)
 uv run pytest -q

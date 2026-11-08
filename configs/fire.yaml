@@ -181,8 +181,10 @@ crown:                        # crown-fire proxy (Rothermel 1991), accepted 2026
   spot_multiplier: 2.0        # crown cells throw embers twice as often               🔴
 
 wet:
-  duration_min: 30            # k: a WET cell resists ignition this long        🔴
-  extinguish_burning: true    # water on a BURNING cell can put it out (→ WET)   🔴
+  # Batch 1 (D135, 2026-11-08): wetting an UNBURNED cell is temporary but stronger; putting a BURNING cell out is final.
+  duration_min: 90            # k: a WET cell resists ignition this long (was 30; sensitivity 45 / 135)  🔴 assumption
+  fade_fraction: 0.333        # over the last third of k the spread into the drying cell fades in 0 → full rate 🔴 assumption
+  extinguish_burning: true    # water on a BURNING cell can put it out → BURNED for good, `extinguish` event (D135) 🔴
   # D4 effective water (team decision Q6, 2026-10-14): a BURNING cell goes out once it has received this
   # many EFFECTIVE litres (delivered × the unit's delivery_efficiency in units.yaml). Grass: one 700 L
   # helicopter drop (× 0.5 = 350 L); forest/shrub/village: two drops, or ~700 L from a crew hose.

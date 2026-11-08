@@ -330,6 +330,28 @@ def _clip_segment(p: np.ndarray, q: np.ndarray, lo: float, hi: float) -> tuple[n
     return p + t0 * d, p + t1 * d
 
 
+def _clip_segments(p: np.ndarray, q: np.ndarray, lo: float, hi: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """`_clip_segment` for many segments at once (rows of p, q): (inside?, clipped start, clipped end).
+
+    The same Liang-Barsky arithmetic per segment, so the result is bit-identical to the scalar version (tested). t0
+    only grows and t1 only shrinks, so "t0 > t1 after any update" equals "t0 > t1 at the end"."""
+    d = q - p
+    t0 = np.zeros(len(p))
+    t1 = np.ones(len(p))
+    ok = np.ones(len(p), dtype=bool)
+    for axis in (0, 1):
+        for sign, bound in ((-1.0, lo), (1.0, hi)):
+            denom = sign * d[:, axis]
+            num = bound - p[:, axis] if sign > 0 else p[:, axis] - bound
+            zero = denom == 0.0
+            ok &= ~(zero & (num < 0.0))
+            t = num / np.where(zero, 1.0, denom)
+            t0 = np.where(~zero & (denom < 0.0), np.maximum(t0, t), t0)
+            t1 = np.where(~zero & (denom > 0.0), np.minimum(t1, t), t1)
+    ok &= ~(t0 > t1)
+    return ok, p + t0[:, None] * d, p + t1[:, None] * d
+
+
 def window_roads(
     roads: dict,
     window_origin: tuple[int, int],
@@ -342,30 +364,39 @@ def window_roads(
 
     Coordinates are episode metres (x east, y south of the window's top-left corner), the frame of
     unit positions in the episode file. A road leaving and re-entering the window becomes two pieces.
+    Runs at every env reset: all segments of the tile are clipped at once (`_clip_segments`), then only the ones
+    inside the window are joined into pieces (Batch 1 Step 0: the per-segment Python loop over the whole 11.5 km
+    tile took ~0.9 s per reset).
     """
     size_m = size_cells * cell_m
     ox, oy = window_origin[1] * cell_m, window_origin[0] * cell_m
-    out = []
-    for way in roads["ways"]:
-        pts = np.asarray(way["p"], dtype=float).reshape(-1, 2) - (ox, oy)
-        piece: list[np.ndarray] = []
-        for a, b in zip(pts[:-1], pts[1:], strict=True):
-            clipped = _clip_segment(a, b, 0.0, size_m)
-            if clipped is None:
-                if len(piece) > 1:
-                    out.append((way["c"], piece))
-                piece = []
-                continue
-            ca, cb = clipped
-            if piece and not np.allclose(piece[-1], ca):
-                if len(piece) > 1:
-                    out.append((way["c"], piece))
-                piece = []
-            if not piece:
-                piece.append(ca)
-            piece.append(cb)
-        if len(piece) > 1:
-            out.append((way["c"], piece))
+    pts = [np.asarray(way["p"], dtype=float).reshape(-1, 2) - (ox, oy) for way in roads["ways"]]
+    starts = [w[:-1] for w in pts]
+    if not starts or sum(len(a) for a in starts) == 0:
+        return []
+    a = np.concatenate(starts)
+    b = np.concatenate([w[1:] for w in pts])
+    way_of = np.concatenate([np.full(len(w) - 1 if len(w) else 0, i, dtype=np.int64) for i, w in enumerate(pts)])
+    ok, ca, cb = _clip_segments(a, b, 0.0, size_m)
+    # Does segment i start where segment i - 1 ended (after clipping)? `np.allclose` per pair, all at once (same
+    # formula, default rtol 1e-5 and atol 1e-8).
+    joins = np.zeros(len(a), dtype=bool)
+    joins[1:] = (np.abs(cb[:-1] - ca[1:]) <= 1e-08 + 1e-05 * np.abs(ca[1:])).all(axis=1)
+    out: list[tuple[int, list[np.ndarray]]] = []
+    piece: list[np.ndarray] = []
+    cur_way, prev = -1, -2
+    for i in np.flatnonzero(ok):
+        w = int(way_of[i])
+        # A new piece when the way changes, a segment outside the window came in between, or the clipped start is
+        # not where the piece ends (the same rules as the segment-by-segment version).
+        if not (w == cur_way and i == prev + 1 and joins[i]):
+            if len(piece) > 1:
+                out.append((roads["ways"][cur_way]["c"], piece))
+            piece, cur_way = [ca[i]], w
+        piece.append(cb[i])
+        prev = i
+    if len(piece) > 1:
+        out.append((roads["ways"][cur_way]["c"], piece))
     result = []
     for road_class, piece in out:
         flat = []
@@ -399,15 +430,26 @@ def add_roads_to_map_file(map_path: Path, refresh: bool = False) -> int:
     return len(data["roads"])
 
 
+# Per process: tile id + frame → (road lines, road raster). The env loads the same tile again at every reset (frozen
+# sets, tile sampling); reading and rasterising the cache took ~0.1 s each time (Batch 1 Step 0). Read-only use only:
+# nobody changes the lines or the raster after loading (window_roads and the crop copy what they need).
+_ROAD_CACHE: dict[tuple, tuple[dict, np.ndarray] | None] = {}
+
+
 def attach_roads(tile) -> bool:
     """Set `tile.road_class` (and `tile.road_ways`, the polylines) from the tile's road cache (frame-checked, never
     downloads); False if unusable."""
     if not tile.meta.get("crs") or "transform" not in tile.meta:
         return False
     meta = dict(tile.meta, shape=list(tile.shape))
-    roads = load_tile_roads(tile.tile_id, meta)
-    if roads is None:
+    key = (tile.tile_id, tuple(tile.shape), tuple(meta["transform"]), meta.get("crs"))
+    if key not in _ROAD_CACHE:
+        roads = load_tile_roads(tile.tile_id, meta)
+        grid = None if roads is None else road_class_grid(roads, tile.shape, float(meta["transform"][0]))
+        _ROAD_CACHE[key] = None if roads is None else (roads, grid)
+    if _ROAD_CACHE[key] is None:
         return False
-    tile.road_class = road_class_grid(roads, tile.shape, float(meta["transform"][0]))
+    roads, grid = _ROAD_CACHE[key]
+    tile.road_class = grid.copy()  # a copy: the tile may be cropped / turned in place later
     tile.road_ways = roads  # the lines themselves: trucks drive on them (D123)
     return True

@@ -78,3 +78,22 @@ def test_check_map_accepts_roads_and_flags_bad_ones():
 def test_projection_is_vectorised():
     e, n = utm_forward(np.array([33.7, 33.8]), np.array([35.6, 35.7]), 36)
     assert e.shape == n.shape == (2,)
+
+
+def test_vectorised_clip_matches_the_scalar_clip_exactly():
+    """Batch 1 Step 0: window_roads clips all segments at once; the result is bit-identical to `_clip_segment`
+    (random segments around a 0-100 window, plus axis-parallel and fully outside ones)."""
+    from src.mapprep.roads import _clip_segment, _clip_segments
+
+    rng = np.random.default_rng(0)
+    p = rng.uniform(-50.0, 150.0, (2000, 2))
+    q = rng.uniform(-50.0, 150.0, (2000, 2))
+    q[:100, 0] = p[:100, 0]  # vertical
+    q[100:200, 1] = p[100:200, 1]  # horizontal
+    p[200:210], q[200:210] = (-10.0, -10.0), (-5.0, -20.0)  # outside
+    ok, ca, cb = _clip_segments(p, q, 0.0, 100.0)
+    for i in range(len(p)):
+        ref = _clip_segment(p[i], q[i], 0.0, 100.0)
+        assert ok[i] == (ref is not None), i
+        if ref is not None:
+            assert np.array_equal(ca[i], ref[0]) and np.array_equal(cb[i], ref[1]), i

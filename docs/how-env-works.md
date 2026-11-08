@@ -231,7 +231,8 @@ The extras were added for the realism audit and eval tables (ff79153); they do n
   `statuses`, `fires` (D121), and the v1 keys `map_id` + `config` (scenario, fleet, slots, bases).
   **One frame per physics minute** (frame 0 at reset): `t`, `fire` = only cells that changed, as `[row·W + col,
   "STATE"]` (frame 0 lists the ignitions relative to the static map), `units`, `events` (`drop, spray, firebreak,
-  spot, ignite` (with `fire`), `caught, wind_shift, escape`), `wind {speed, dir}`, `metrics {burned_ha, value_lost,
+  spot, ignite` (with `fire`), `caught, wind_shift, escape, extinguish` (water put a BURNING cell out: it stays BURNED for
+  good, D135)), `wind {speed, dir}`, `metrics {burned_ha, value_lost,
   water_used_L, flight_min, hour}`, `fires` (per fire: `id, started, burning_cells, burned_ha, out`).
   **Each unit** (`_unit_entry`): `id, type, x, y, status, order, water_L, fuel` (helicopter fuel / drone battery
   minutes, null for ground units), `reason` + `target` (`unit.report`, see `how-units-work.md`), **`path`** = the points

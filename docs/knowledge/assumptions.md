@@ -22,7 +22,8 @@ file shown; change it there, never in code.
 | ROS cap | 120 m/min (head capped before the ellipse) | 🔴 | team 2026-10-14 (Q5); Cruz & Alexander rule of thumb ≈ 10–20 % of the 10-m wind |
 | Crown-fire proxy | forest cells, current moisture ≤ very dry, 10-m wind ≥ 7 m/s → head ≥ 3.34 × FM10 ROS at midflame 0.4 × U20 (U20 = U10 / 1.15); spotting × 2 | 🟡/🔴 | Rothermel (1991) INT-438 (3.34, 0.4 🟡); thresholds and ×2 ours 🔴; 10-m→20-ft factor 1.15 (Lawson & Armitage 2008) 🟡 |
 | Max L/B ratio | 8 | 🔴 | common cap in FARSITE-type models. **Grid limit (2026-10-18):** with 16 directions the burned shape matches Anderson's L/B within ±25 % up to L/B ≈ 3 (FM1 5 m/s: 1.02×); above ~4 it stays too narrow (FM4 5 m/s 1.28×, FM1 10 m/s 1.71×, FM4 10 m/s 2.63×) — `scripts/diag_fire_direction.py` |
-| Wet duration k | 30 min | 🔴 | §5.8. Water **delays** (D1, 2026-10-15): cells next to a WET cell smoulder until it dries, so a drop buys ≈ wet left + d/ROS. Sensitivity runs at 15 / 45 min |
+| Wet duration k | **90 min** (was 30; `fire.wet.duration_min`) · fade-in over the last **1/3** (`fire.wet.fade_fraction`) | 🔴 assumption | D135 (Batch 1, 2026-11-08): pre-wetting **delays** (D1: cells next to a WET cell smoulder until it dries); the spread into a drying cell rises linearly 0 → full over the last third. Sensitivity 45 / 135 min. Plain water (no retardant), Mediterranean summer; no published per-cell persistence used |
+| Put-out cell | a BURNING cell that received `extinguish_L` effective litres → **BURNED for good** + `extinguish` event | 🔴 assumption | D135: knocked-down fuel counts as consumed (no re-ignition of the same cell; a real mop-up would also stop it). Before: → WET → fuel again after 30 min |
 | Training start hour | 1/3 in 07:00–16:00, rest uniform over 16:00–07:00 (53 % outside 06–18) | 🔴 | team 2026-10-21 (D69): matches the frozen sets' day / dusk / night thirds (val 52 % outside 06–18). Was 75 % in 08–18 (team 2026-10-15) |
 | Crew escape directions | 16 directions checked, `retreat_clearance + 1` cells away | 🔴 | ours (2026-10-15, D15); escape is a straight line at truck speed that ignores impassable cells and wind (limitation) |
 | Threat map grid | `scenario.threat.pool: 2`: 60 m blocks; block ROS = mean over cells with ROS > 0, wet delay = smallest among cells that can still burn | 🔴 | ours (2026-10-24, D88): the agent sees 60 m anyway; measured: mean difference 0.09 vs the 30 m map, same escape verdict on 60/60 val fires |
@@ -62,7 +63,9 @@ file shown; change it there, never in code.
 | Truck tank | 3,000 L (was 1,500) | 🟡 | D100 §3, in since 4d (D119) |
 | Hose spray | 200 L per minute on one target cell, delivery efficiency 1.0 (a forest cell takes ~4 min / 700–800 L) | 🔴 | §5.8; D4 team 2026-10-14 |
 | Civil Defense station | nearest village ≥ 6 built-up cells in the tile (384² since D90; else off-map 5 km); turnout 5–10 min | 🔴 | team 2026-10-14 |
-| Hose reach | 3 cells (90 m) | 🔴 | hose lay from the truck |
+| Hose reach | **90 m straight line**, truck cell centre → sprayed cell centre (`units.crew.hose_reach_m`); v1 rule without roads: 3 cells Chebyshev (`hose_reach_cells`) | 🔴 | D136: the old 3-cell square reached 95–127 m on diagonals; a 1.5" hose lay of 2–3 lengths + stream |
+| Hose set-up | **3 min** per new nozzle position, walking the hose out included (`units.crew.hose_setup_min`, was `setup_min` 2 in the ETA only) | 🔴 | D136 |
+| Nozzle | the crew stands next to the sprayed cell (stream ≈ one cell), not burning, in the black or ≥ 10 min from the fire by the local estimate | 🔴 | D136 |
 | Crew refill | travel + 10 min | 🔴 | §5.8 |
 | Walk / drive speed | 3 / 15 km/h × Tobler slope factor | 🔴 | §5.8; Tobler (1993) hiking function |
 | Truck routing speed factor | grass 1 · crop 0.9 · bare 0.8 · built 0.6 · shrub 0.5 · forest 0.35 · snow 0.2 · water/wetland 0 (impassable) | 🔴 | forest tracks / maquis are slow; only the village *edge* streets are drivable (`crew.routing`) |

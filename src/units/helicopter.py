@@ -165,7 +165,7 @@ class Helicopter(Unit):
         for dr, dc in [(0, 0), (0, 1), (1, 0), (0, -1), (-1, 0)][:n_cells]:
             r, c = lr + dr, lc + dc
             if 0 <= r < ctx.fire.h and 0 <= c < ctx.fire.w:
-                ctx.fire.apply_water(r, c, litres=effective_per_cell)
+                ctx.fire.apply_water(r, c, litres=effective_per_cell, by=self.uid)
         ctx.events.append(
             {
                 "type": "drop",

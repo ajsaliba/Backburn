@@ -684,11 +684,12 @@ class WildfireEnv(gym.Env):
         state = self.fire.state
         affected = int(np.isin(state, [CellState.BURNING, CellState.BURNED]).sum())
         rows, cols = np.nonzero(state == CellState.BURNING)
-        intensity = self.fire.fireline_intensity(rows, cols)
+        peak = float(self.fire.fireline_intensity(rows, cols).max()) if rows.size else 0.0
+        line = self.cfg["fire"]["fireline"]
         return {
             # How hot the front is now, at its hottest burning cell (D139): kW/m and metres.
-            "fireline_intensity_max_kW_m": float(intensity.max()) if rows.size else 0.0,
-            "flame_length_max_m": float(self.fire.flame_length_m().max()),
+            "fireline_intensity_max_kW_m": peak,
+            "flame_length_max_m": line["byram_coefficient"] * peak ** line["byram_exponent"],
             "burned_ha": affected * CELL_AREA_HA,
             "value_lost": self.value_lost,
             "water_used_L": self.water_used,

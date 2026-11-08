@@ -13,6 +13,7 @@ from src.fire.ros_field import BTU_PER_FT2_TO_KJ_PER_M2
 from src.fire.rothermel import fuel_model_from_config, ros_m_per_min, rothermel
 from src.mapprep.roads import MINOR
 from src.units.base import cell_center, cell_of
+from src.units.engine import Engine
 from src.units.handcrew import HandCrew
 from src.units.pathing import GroundRouter
 from src.units.roadgraph import RoadGraph
@@ -170,3 +171,47 @@ def test_default_fleet_has_three_hand_crews():
     units = load_config()["units"]
     assert units["fleet"] == {"heli": 3, "engine": 4, "handcrew": 3, "drone": 3}
     assert units["fleet_override"] == "3,4,3,3"
+
+
+def _engine_on_road(ctx, col: int):
+    return Engine(3, 1, CREW, 0.0, cell_center(ROAD_ROW, col), UNITS["roads"]["offmap_speed_kmh"])
+
+
+def test_crew_leaves_a_truck_with_no_road_out():
+    """Fire on the road at both sides, close, nothing burned yet to shelter in: the crew gets off and walks. People first."""
+    ctx = _road_ctx(40, 48, [(ROAD_ROW, 42), (ROAD_ROW, 46)])
+    engine = _engine_on_road(ctx, 44)
+    engine.set_order(0, CrewMode.ATTACK)
+    run_minutes([engine], ctx, 1)
+    assert engine.no_way_out and engine.crew_on_foot and engine.left_truck
+
+
+def test_a_truck_does_not_drive_away_from_its_crew():
+    """The "nearest safe road cell" may be farther from the crew than the truck is: then the truck stays."""
+    ctx = _road_ctx(0, 127, [(ROAD_ROW + 30, 90)])
+    engine = _engine_on_road(ctx, 44)
+    engine.crew_on_foot, engine.crew_x, engine.crew_y = True, *cell_center(ROAD_ROW + 2, 44)
+    engine._park_near = lambda *args, **kwargs: (ROAD_ROW, 90)
+    engine.start_minute()
+    engine._drive_to_crew(ctx, 1.0)
+    assert (engine.x, engine.y) == cell_center(ROAD_ROW, 44)
+
+
+def test_road_pieces_split_where_a_cell_is_closed():
+    ctx = _road_ctx(0, 127, [(ROAD_ROW + 30, 90)])
+    closed = np.zeros((128, 128), dtype=bool)
+    assert ctx.roads.open_pieces(closed)[ROAD_ROW, 10] == ctx.roads.open_pieces(closed)[ROAD_ROW, 100]
+    closed[ROAD_ROW, 50] = True
+    pieces = ctx.roads.open_pieces(closed)
+    assert pieces[ROAD_ROW, 10] != pieces[ROAD_ROW, 100]
+
+
+def test_direction_table_gives_the_best_matching_direction():
+    """Each neighbour offset maps to its own direction, and a long offset to the one with the largest cosine."""
+    grid, _ = make_fire(size=32)
+    reach = 32
+    table = grid.direction_table(reach)
+    for k, (dr, dc) in enumerate(zip(grid.dr, grid.dc, strict=True)):
+        assert table[reach + dr, reach + dc] == k
+    best = np.argmax((5.0 * grid.dr + 11.0 * grid.dc) / np.hypot(grid.dr, grid.dc))
+    assert table[reach + 5, reach + 11] == best

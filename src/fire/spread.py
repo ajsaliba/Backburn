@@ -111,6 +111,9 @@ class StepResult:
     spot_cells: np.ndarray  # flat indices ignited by spotting
 
 
+_DIRECTION_TABLES: dict[tuple[int, int], np.ndarray] = {}  # see FireGrid.direction_table
+
+
 class FireGrid:
     """Dynamic fire state on one window. Static inputs are arrays of shape [H, W]."""
 
@@ -205,6 +208,18 @@ class FireGrid:
         self.wind_speed_mps = wind_speed_mps
         self.wind_from_deg = wind_from_deg
 
+    def direction_table(self, reach: int) -> np.ndarray:
+        """For every whole-cell offset (dr, dc) up to `reach`, the spread direction pointing most along it: the index k
+        with the largest cosine. Worked out once per process: it is the same sum every minute, per cell, otherwise."""
+        key = (self.n_dirs, reach)
+        if key not in _DIRECTION_TABLES:
+            span = np.arange(-reach, reach + 1, dtype=float)
+            vr, vc = np.meshgrid(span, span, indexing="ij")
+            dr, dc = self.dr.astype(float), self.dc.astype(float)
+            cos = (vr[..., None] * dr + vc[..., None] * dc) / np.hypot(dr, dc)
+            _DIRECTION_TABLES[key] = np.argmax(cos, axis=-1).astype(np.int8)
+        return _DIRECTION_TABLES[key]
+
     # ------------------------------------------------------------ how hot the front is (D139)
     def fireline_intensity(self, rows: np.ndarray, cols: np.ndarray) -> np.ndarray:
         """Byram's fireline intensity I = H·w·R in kW/m at these BURNING cells.
@@ -217,11 +232,12 @@ class FireGrid:
         if self.flaming_heat is None or rows.size == 0:
             return np.zeros(rows.size, dtype=np.float32)
         front = np.full(rows.size, -1.0, dtype=np.float32)
+        can_ignite = (self.state == UNBURNED) | (self.state == WET)
         for k in range(self.n_dirs):
             rr, cc = rows + self.dr[k], cols + self.dc[k]
             inside = (rr >= 0) & (rr < self.h) & (cc >= 0) & (cc < self.w)
             ahead = np.zeros(rows.size, dtype=bool)
-            ahead[inside] = np.isin(self.state[rr[inside], cc[inside]], (UNBURNED, WET))
+            ahead[inside] = can_ignite[rr[inside], cc[inside]]
             front = np.where(ahead, np.maximum(front, self.ros[k, rows, cols]), front)
         front = np.where(front < 0.0, self.ros[:, rows, cols].min(axis=0), front)
         return self.flaming_heat[rows, cols] * front / 60.0

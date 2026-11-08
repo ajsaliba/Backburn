@@ -76,10 +76,18 @@ class WorldContext:
         `flame_factor` × the longest flame within `flame_window_cells`, rounded up to whole cells). The factor 4 is the
         NWCG safety-zone rule (separation ≈ 4 × flame height). `cfg` = `units.crew.standoff`."""
         if self._standoff is None:
-            size = 2 * int(cfg["flame_window_cells"]) + 1
-            flames = ndimage.maximum_filter(self.flame_length_m(), size=size, mode="constant")
-            cells = np.ceil(float(cfg["flame_factor"]) * flames / CELL_SIZE_M)
-            self._standoff = np.maximum(int(cfg["min_cells"]), cells).astype(np.int32)
+            window = int(cfg["flame_window_cells"])
+            lowest = int(cfg["min_cells"])
+            flames = self.flame_length_m()
+            out = np.full(flames.shape, lowest, dtype=np.int32)
+            rows, cols = np.nonzero(flames)
+            if rows.size:  # only around the flames, the rest of the map keeps the minimum
+                r0, r1 = max(int(rows.min()) - window, 0), int(rows.max()) + window + 1
+                c0, c1 = max(int(cols.min()) - window, 0), int(cols.max()) + window + 1
+                near = ndimage.maximum_filter(flames[r0:r1, c0:c1], size=2 * window + 1, mode="constant")
+                cells = np.ceil(float(cfg["flame_factor"]) * near / CELL_SIZE_M)
+                out[r0:r1, c0:c1] = np.maximum(lowest, cells).astype(np.int32)
+            self._standoff = out
         return self._standoff
 
     def road_escape(self, clearance_cells: int, arrival_limit_min: float) -> np.ndarray:
@@ -92,8 +100,10 @@ class WorldContext:
             if self.arrival_min is not None:
                 closed = closed | (self.arrival_min <= arrival_limit_min)
             clear = (self.roads.speed > 0) & (self.fire_gap() >= clearance_cells) & ~closed
-            sources = list(zip(*(a.tolist() for a in np.nonzero(clear)), strict=True))
-            self._road_escape = np.isfinite(self.roads.minutes_from(sources, closed))
+            pieces = self.roads.open_pieces(closed)
+            has_clear = np.zeros(int(pieces.max()) + 1, dtype=bool)
+            has_clear[pieces[clear]] = True
+            self._road_escape = has_clear[pieces] & ~closed & (self.roads.speed > 0)
         return self._road_escape
 
     def fire_gap(self) -> np.ndarray:
@@ -127,12 +137,10 @@ class WorldContext:
                 box = burning[r0:r1, c0:c1]
                 dist, (ir, ic) = ndimage.distance_transform_edt(~box, return_indices=True)
                 gr, gc = np.indices(box.shape)
-                vr, vc = (gr - ir).astype(float), (gc - ic).astype(float)
-                # direction k whose offset points most along source → cell (cosine), per cell
-                dr, dc = fire.dr.astype(float), fire.dc.astype(float)
-                norm = np.hypot(dr, dc)
-                cos = (vr[..., None] * dr + vc[..., None] * dc) / norm
-                k = np.argmax(cos, axis=-1)
+                # direction k whose offset points most along source → cell (cosine), per cell, from a lookup table
+                reach = max(fire.h, fire.w)
+                table = fire.direction_table(reach)
+                k = table[(gr - ir) + reach, (gc - ic) + reach]
                 ros = np.take_along_axis(fire.ros[:, r0:r1, c0:c1], k[None], axis=0)[0]
                 with np.errstate(divide="ignore"):
                     est = np.where(ros > 0, dist * CELL_SIZE_M / np.maximum(ros, 1e-9), np.inf)

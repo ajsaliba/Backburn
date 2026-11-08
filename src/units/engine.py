@@ -103,6 +103,8 @@ class Engine(Crew):
         self.setup_left = 0.0  # minutes of hose set-up left at the current nozzle
         self.setting_up = False  # this minute went into the hose set-up (reason hose_setup)
         self.boarded_this_minute = False  # a crew that boarded gets off again next minute at the earliest
+        self.no_way_out = False  # the last escape search found no road cell clear of the fire (D139)
+        self.left_truck = False  # the crew left a truck with no road out and stays clear of it until a road opens (D139)
 
     def set_order(self, sector: int, mode: int) -> None:
         super().set_order(sector, mode)
@@ -320,6 +322,7 @@ class Engine(Crew):
         Crew on foot or no road layer: the v1 rule (safest clear direction)."""
         if ctx.roads is None or x is not None:
             return super()._escape_point(ctx, x, y)
+        self.no_way_out = False
         ok = (ctx.roads.component == self._component(ctx)) & (
             ctx.fire_gap() >= self.cfg["retreat_clearance_cells"]
         )
@@ -337,6 +340,7 @@ class Engine(Crew):
             if rows.size:
                 i = int(np.argmin(minutes[rows, cols]))
                 return cell_center(int(rows[i]), int(cols[i]))
+            self.no_way_out = True  # D139: only partial escapes are left (see `_safety_retreat`)
             rows, cols = np.nonzero(reach)
             if rows.size == 0:
                 return self.x, self.y
@@ -454,11 +458,25 @@ class Engine(Crew):
         if (
             not near and not self.walk_wps and not self.walk_reaches
         ):  # stuck short of the truck: the truck comes to the crew
-            pick = self._park_near(ctx, cell_of(self.crew_x, self.crew_y, ctx.n_cells), 2 * ctx.n_cells)
-            if pick is not None:
-                self.park = pick
-                self._go(ctx, *cell_center(*pick), budget, escaping=True)
+            self._drive_to_crew(ctx, budget)
         return 0.0
+
+    def _drive_to_crew(self, ctx: WorldContext, budget: float) -> None:
+        """The truck drives to the safe road cell nearest its crew, only if that brings it closer to them (D139): a
+        "nearest safe cell" far away made the truck leave its crew, who were then caught on foot (chouf_01, bentael_01)."""
+        truck = self._truck_cell(ctx)
+        pick = self._park_near(ctx, cell_of(self.crew_x, self.crew_y, ctx.n_cells), 2 * ctx.n_cells)
+        if pick is None or truck is None:
+            return
+        px, py = cell_center(*pick)
+        crew_to_truck = float(np.hypot(self.x - self.crew_x, self.y - self.crew_y))
+        if np.hypot(px - self.crew_x, py - self.crew_y) >= crew_to_truck:
+            return
+        # Closer in a straight line is not enough: the road there must be shorter than the crew's walk, or the truck loops
+        # away along the network while its crew walks towards where it was.
+        if ctx.roads.minutes_from([truck], ctx.fire.state == BURNING)[pick] < crew_to_truck / self.walk:
+            self.park = pick
+            self._go(ctx, px, py, budget, escaping=True)
 
     def _regroup(self, ctx: WorldContext, budget: float) -> float:
         """The crew on foot goes back to the truck, by a safe way if there is one (D136: through the black or away from
@@ -474,10 +492,7 @@ class Engine(Crew):
         if not near and self._truck_threatened(ctx):
             # D139: the truck does not sit waiting while the fire reaches it: it drives to the safe road cell nearest its
             # crew (it still never leaves without them; chouf_01 2026-11-08, a truck burned as its crew walked back).
-            pick = self._park_near(ctx, cell_of(self.crew_x, self.crew_y, ctx.n_cells), 2 * ctx.n_cells)
-            if pick is not None:
-                self.park = pick
-                self._go(ctx, *cell_center(*pick), budget, escaping=True)
+            self._drive_to_crew(ctx, budget)
         return self._board(ctx, budget)
 
     def _crew_safety(self, ctx: WorldContext, budget: float) -> bool:
@@ -487,6 +502,17 @@ class Engine(Crew):
         cx, cy = self.crew_x, self.crew_y
         hose = self._on_hose()
         on = on_map(cx, cy, ctx.n_cells)
+        if self.left_truck:
+            self._escape_point(ctx)  # is there a road out from the truck again, and is it safe to go back to it?
+            if self.no_way_out or self._truck_threatened(ctx):
+                # D139: it does not walk back to a truck the fire has cut off (one did, into the flames: akkar_01). It moves
+                # only if the fire comes for it.
+                near = on and self._foot_arrival_at(ctx, cell_of(cx, cy, ctx.n_cells)) <= self.cfg["retreat_arrival_min"]
+                if near or self._fire_distance_cells(ctx, cx, cy) <= self.cfg["safety_radius_cells"]:
+                    self._walk(ctx, *self._escape_point(ctx, cx, cy), budget)
+                self.status = UnitStatus.TRAVELING
+                return True
+            self.left_truck = False
         if hose and not self.retreating and on and int(ctx.fire.state[cell_of(cx, cy, ctx.n_cells)]) in BLACK:
             return False
         dist = self._fire_distance_cells(ctx, cx, cy)
@@ -498,11 +524,15 @@ class Engine(Crew):
         if not soon and (hose or dist >= self.cfg["retreat_clearance_cells"]):
             self.retreating = False
             return False
-        truck_safe = not self._truck_too_close(ctx)
+        self._escape_point(ctx)  # updates `no_way_out` for the truck, from where it stands
+        truck_safe = not self._truck_too_close(ctx) and not (ctx.roads is not None and self.no_way_out)
         at_truck = float(np.hypot(cx - self.x, cy - self.y)) <= 1.5 * CELL_SIZE_M
         if truck_safe:
-            self._regroup(ctx, budget)
-        elif at_truck and ctx.roads is not None:
+            left = self._regroup(ctx, budget)
+            if not self.crew_on_foot and self._truck_threatened(ctx):  # D139: aboard and threatened: drive out right away
+                self.retreating = True
+                self._go(ctx, *self._escape_point(ctx), left, escaping=True)
+        elif at_truck and ctx.roads is not None and not self.no_way_out:
             # D136: the fire is at the truck but the crew is next to it: get in and drive out by road (a crew that
             # walked off on foot from its own truck was caught 5 cells away, Akkar 2026-11-08).
             left = self._board(ctx, budget)
@@ -532,8 +562,19 @@ class Engine(Crew):
             self.retreating = False
             return False
         ex, ey = self._escape_point(ctx)
-        if (ex, ey) == (self.x, self.y) and dist <= self.cfg["safety_radius_cells"] and self._shelter_in_black(ctx):
-            self.status = UnitStatus.WAITING  # no road out: the crew shelters in the black next to the truck
+        at_road_end = self.no_way_out and float(np.hypot(ex - self.x, ey - self.y)) <= CELL_SIZE_M
+        if at_road_end and (dist <= self.cfg["safety_radius_cells"] or soon):
+            # D139: the fire has closed every road (spot fires cut akkar_01's trucks off on both sides): the crew shelters
+            # in the black next to the truck, or leaves the truck and goes on foot. People come before the vehicle.
+            if self._shelter_in_black(ctx):
+                self.status = UnitStatus.WAITING
+                return True
+            if self._may_get_off():
+                self.crew_on_foot, self.walk_goal, self.left_truck = True, None, True
+                self.crew_x, self.crew_y = self.x, self.y
+                self.crew_trail = [(self.x, self.y)]
+                self._walk(ctx, *self._escape_point(ctx, self.x, self.y), budget)
+            self.status = UnitStatus.TRAVELING
             return True
         self._go(ctx, ex, ey, budget, escaping=True)
         self.status = UnitStatus.TRAVELING
@@ -600,6 +641,9 @@ class Engine(Crew):
         cell = self.line_cells[0]
         self._claim(ctx, "line", cell)
         if self.crew_on_foot:
+            if self._truck_threatened(ctx):  # D139: as on the hose: the crew comes back first, so the truck can still leave
+                self.status = UnitStatus.TRAVELING
+                return self._regroup(ctx, budget)
             if not self._truck_within_walk(cell):
                 self.status = UnitStatus.TRAVELING  # back to the truck, which then moves closer
                 return self._board(ctx, budget)
@@ -915,12 +959,20 @@ class Engine(Crew):
         return self.park
 
     # ------------------------------------------------------------ REFILL
+    def _water_point_safe(self, ctx: WorldContext, x: float, y: float) -> bool:
+        """A water point away from the fire, off the map or not (D139: trucks drove to hydrants next to the flames)."""
+        if not on_map(x, y, ctx.n_cells):
+            return True
+        cell = cell_of(x, y, ctx.n_cells)
+        limit = self.cfg["retreat_arrival_min"]
+        return ctx.fire_gap()[cell] > self.cfg["safety_radius_cells"] and self._foot_arrival_at(ctx, cell) > limit
+
     def _water_point(self, ctx: WorldContext) -> tuple[float, float]:
         """Roadside water points only (an engine fills from a hydrant / tank it can park at), on its own piece of the
         network, one truck per hydrant when there is a choice. Chosen once per refill trip (kept in `refill_xy`)."""
         if ctx.roads is None:
             return nearest_point(ctx.water_points_xy, self.x, self.y)
-        if self.refill_xy is not None:
+        if self.refill_xy is not None and self._water_point_safe(ctx, *self.refill_xy):
             self._claim(ctx, "park", self.park)
             return self.refill_xy
         points = ctx.engine_water_points_xy
@@ -933,7 +985,8 @@ class Engine(Crew):
         taken = np.array(
             [inside[i] and (int(rows[i]), int(cols[i])) in parks for i in range(len(points))], bool
         )
-        for ok in (reachable & ~taken, reachable, np.ones(len(points), bool)):
+        safe = np.array([self._water_point_safe(ctx, *p) for p in points], bool)
+        for ok in (reachable & ~taken & safe, reachable & safe, reachable & ~taken, reachable, np.ones(len(points), bool)):
             if ok.any():
                 break
         d = np.where(ok, np.hypot(points[:, 0] - self.x, points[:, 1] - self.y), np.inf)

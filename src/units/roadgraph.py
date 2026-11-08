@@ -24,7 +24,7 @@ import math
 
 import numpy as np
 from scipy import ndimage
-from scipy.sparse import csr_matrix
+from scipy.sparse import coo_matrix, csr_matrix
 from scipy.sparse.csgraph import connected_components, dijkstra
 
 from src.contract import CELL_SIZE_M
@@ -286,6 +286,16 @@ class RoadGraph:
             return np.full((self.rows, self.cols), np.inf)
         dist = dijkstra(graph, directed=True, indices=idx, min_only=True)
         return dist.reshape(self.rows, self.cols)
+
+    def open_pieces(self, closed: np.ndarray) -> np.ndarray:
+        """Which piece of the road network each cell belongs to once `closed` cells are taken out [rows, cols] (D139).
+        Two cells have the same number if a road joins them without entering a closed cell. Much cheaper than a route
+        search, for "is there still a way out?"."""
+        flat = closed.ravel()
+        keep = ~(flat[self.e_src] | flat[self.e_dst])
+        n = self.rows * self.cols
+        graph = coo_matrix((np.ones(int(keep.sum()), dtype=bool), (self.e_src[keep], self.e_dst[keep])), shape=(n, n))
+        return connected_components(graph, directed=False)[1].reshape(self.rows, self.cols)
 
     def _blocked_graph(self, blocked: np.ndarray | None) -> csr_matrix:
         """The graph with every edge INTO a blocked (burning) cell cut."""

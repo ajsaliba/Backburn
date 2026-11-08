@@ -1,4 +1,4 @@
-# Vendored third-party skills (D134, proposed 2026-11-08)
+# Vendored third-party skills (D134, ✅ team 2026-11-08)
 
 Copied unchanged from upstream on 2026-11-08 and reviewed. The text was scanned for hidden instructions, network calls
 and install commands; nothing was found beyond links to docs. **No executables were vendored.** The project's own skills are

@@ -106,8 +106,15 @@ class Engine(Crew):
     def start_minute(self) -> None:
         """A new physics minute: the truck's path and the crew's walk start where they stand."""
         super().start_minute()
+        if not self.crew_on_foot:
+            self.crew_x, self.crew_y = self.x, self.y  # aboard: the crew is where the truck is
         self.crew_trail = [(self.crew_x, self.crew_y)]
         self.boarded_this_minute = False
+
+    def _may_get_off(self) -> bool:
+        """The crew gets off only in a minute in which it has not boarded and the truck has not driven yet (D136), so
+        the episode never shows a ride as a walk: its walk starts where the truck stood at the start of the minute."""
+        return not self.boarded_this_minute and len(self.trail) == 1
 
     def _crew_mark(self) -> None:
         """Add the crew's current position to this minute's walk (skipped if it did not move)."""
@@ -500,7 +507,7 @@ class Engine(Crew):
         free = truck is not None and all(
             max(abs(truck[0] - o[0]), abs(truck[1] - o[1])) >= self.cfg["park_gap_cells"] for o in parks
         )
-        if free and ctx.roads.speed[truck] > 0 and self._truck_within_walk(cell) and not self.boarded_this_minute:
+        if free and ctx.roads.speed[truck] > 0 and self._truck_within_walk(cell) and self._may_get_off():
             self.crew_on_foot, self.walk_goal = True, None  # get off here
             self.crew_x, self.crew_y = self.x, self.y
             self.crew_trail = [(self.x, self.y)]  # the walk starts at the truck
@@ -706,7 +713,7 @@ class Engine(Crew):
             arrived, _ = self._go(ctx, *cell_center(*park), budget)
             self.status = UnitStatus.WAITING if arrived or self._held else UnitStatus.TRAVELING
             return 0.0
-        if self.boarded_this_minute:  # the ride and the walk of one minute are recorded apart (one crew path)
+        if not self._may_get_off():  # the ride and the walk of one minute are recorded apart (one crew path)
             self.status = UnitStatus.WAITING
             return 0.0
         self.crew_on_foot, self.walk_goal = True, None  # parked: the crew gets off with the hose
@@ -855,6 +862,11 @@ class Engine(Crew):
         """Episode frame entry + `crew` (phase4_design §4): the crew's position while on foot, null while aboard."""
         frame = super().to_frame(mode_names)
         if self.crew_on_foot:
+            self._crew_mark()
+        if not self.crew_on_foot and self.boarded_this_minute and (self.crew_x, self.crew_y) != (self.x, self.y):
+            # Boarded this minute and the truck drove on (D136, e.g. out of the fire): the crew rode the rest of the
+            # minute, so its path ends where the truck is (on_foot false), not where it got in.
+            self.crew_x, self.crew_y = self.x, self.y
             self._crew_mark()
         walked = [[round(px, 1), round(py, 1)] for px, py in self.crew_trail]
         if self.crew_on_foot or len(walked) > 1:  # on foot, or boarded this minute after a walk back

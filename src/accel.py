@@ -33,17 +33,22 @@ def enabled() -> bool:
 
 
 if HAVE_NUMBA:
-    UNBURNED, BURNING = 0, 1  # CellState values (src/contract.py); constants so Numba can compile them
+    UNBURNED, BURNING, WET = (
+        0,
+        1,
+        3,
+    )  # CellState values (src/contract.py); constants so Numba can compile them
 
     @njit(cache=True)
     def front_update(state, edge, ros, lead, age, burn_minutes, dist_m, dr, dc, via, r0, r1, c0, c1, dt,
-                     wait_min, use_wait):  # fmt: skip
+                     wait_min, use_wait, wet_fade):  # fmt: skip
         """The accumulator step of FireGrid._spread_substep for the box rows r0:r1, cols c0:c1 (same maths).
 
-        For every UNBURNED target and every direction k whose source (target − offset_k) is BURNING inside the box:
-        advance edge[k] by ROS_k · (dt + source lead) / d_k; a knight move also needs fuel in its two in-between
-        cells. Writes `edge` in place. Returns (overshoot [h, w] float32, −1 = not ignited; still_spreading [h, w]:
-        sources that keep burning because one of their fronts is still on its way, under the smoulder rule).
+        For every UNBURNED target (or drying WET target with wet_fade > 0, D135) and every direction k whose source
+        (target − offset_k) is BURNING inside the box: advance edge[k] by ROS_k · mult · (dt + source lead) / d_k, mult
+        = 1 (UNBURNED) or wet_fade (WET); a knight move also needs fuel in its two in-between cells. Writes `edge` in
+        place. Returns (overshoot [h, w] float32, −1 = not ignited; still_spreading [h, w]: sources that keep burning
+        because one of their fronts is still on its way, under the smoulder rule).
         """
         h, w = r1 - r0, c1 - c0
         overshoot = np.full((h, w), -1.0)  # float64, like np.maximum.at in the NumPy code
@@ -53,13 +58,18 @@ if HAVE_NUMBA:
         for i in range(h):
             for j in range(w):
                 tr, tc = r0 + i, c0 + j
-                if state[tr, tc] != UNBURNED:
+                target = state[tr, tc]
+                if target == UNBURNED:
+                    mult = 1.0
+                elif target == WET and wet_fade[tr, tc] > 0.0:
+                    mult = np.float64(wet_fade[tr, tc])
+                else:
                     continue
                 for k in range(dr.shape[0]):
                     si, sj = i - dr[k], j - dc[k]
                     if si < 0 or si >= h or sj < 0 or sj >= w or state[r0 + si, c0 + sj] != BURNING:
                         continue
-                    rate = np.float64(ros[k, tr, tc]) / dist_m[k]
+                    rate = np.float64(ros[k, tr, tc]) / dist_m[k] * mult
                     if not rate > 0.0:
                         continue  # not pushed: progress unchanged, keeps nothing burning
                     if k >= 8:  # knight move: both in-between cells must still carry fuel (S2)

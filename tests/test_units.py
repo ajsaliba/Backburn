@@ -202,7 +202,7 @@ def test_effective_water_one_drop_puts_out_grass_two_for_forest(units_cfg):
         for drop in range(1, drops_needed + 1):
             out = grid.apply_water(1, 1, litres=effective)
             assert out == (drop == drops_needed)  # only the last drop puts it out
-        assert grid.state[1, 1] == CellState.WET
+        assert grid.state[1, 1] == CellState.BURNED and grid.extinguished[1, 1]  # put out for good (D135)
 
 
 def test_crew_cornered_at_the_window_edge_escapes_off_the_window(units_cfg):

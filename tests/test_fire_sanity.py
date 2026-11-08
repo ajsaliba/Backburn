@@ -63,24 +63,46 @@ def test_spotting_can_jump_a_firebreak_in_strong_wind():
     assert np.isin(grid.state[:, 21:], [CellState.BURNING, CellState.BURNED]).any()
 
 
-def test_wet_cells_do_not_ignite_for_k_minutes_then_can():
-    """WET cells don't ignite for k min, then can."""
-    overrides = {"fire": {"burn_minutes": {"grass": 60}, "wet": {"duration_min": 10}, **NO_SPOT["fire"]}}
+def test_wet_cells_do_not_ignite_while_fully_wet_then_can():
+    """WET cells don't ignite while fully wet (the first 2/3 of k, D135), then spread fades in and they can burn."""
+    overrides = {
+        "fire": {
+            "burn_minutes": {"grass": 60},
+            "wet": {"duration_min": 30, "fade_fraction": 1 / 3},
+            **NO_SPOT["fire"],
+        }
+    }
     grid, _ = make_fire(size=9, wind_mps=6.0, wind_from_deg=270.0, overrides=overrides)
     grid.ignite(np.array([4]), np.array([4]))
     grid.apply_water(4, 5)  # east neighbour, downwind
-    for _ in range(9):
+    for _ in range(20):  # 30 − 30/3 = 20 min fully wet: nothing can enter
         grid.step(1.0)
         assert grid.state[4, 5] == CellState.WET
     run(grid, 15)
     assert grid.state[4, 5] in (CellState.BURNING, CellState.BURNED)
 
 
-def test_water_on_burning_cell_extinguishes_it():
-    grid, _ = make_fire(size=9, overrides=NO_SPOT)
+def test_water_on_burning_cell_puts_it_out_for_good():
+    """D135: a BURNING cell that gets enough water becomes BURNED (fuel used up), is marked extinguished, and never
+    ignites again, even when the fire around it keeps burning."""
+    grid, _ = make_fire(size=9, wind_mps=4.0, wind_from_deg=270.0, overrides=NO_SPOT)
     grid.ignite(np.array([4]), np.array([4]))
-    assert grid.apply_water(4, 4)
-    assert grid.state[4, 4] == CellState.WET and grid.is_out()
+    assert grid.apply_water(4, 4, by="heli_1")
+    assert grid.state[4, 4] == CellState.BURNED and grid.is_out() and grid.extinguished[4, 4]
+    assert grid.take_extinguished() == [(4, 4, "heli_1")] and grid.take_extinguished() == []
+    grid.ignite(np.array([4, 3]), np.array([3, 4]))  # fire next to it again
+    for _ in range(60):
+        grid.step(1.0)
+        assert grid.state[4, 4] == CellState.BURNED  # never BURNING again
+
+
+def test_embers_do_not_light_burned_or_wet_cells():
+    """D135 Step 1.3: spotting only lights UNBURNED cells (ignite() refuses BURNED and WET)."""
+    grid, _ = make_fire(size=9, overrides=NO_SPOT)
+    grid.state[2, 2] = CellState.BURNED
+    grid.apply_water(6, 6)
+    lit = grid.ignite(np.array([2, 6]), np.array([2, 6]))
+    assert lit.size == 0 and grid.state[2, 2] == CellState.BURNED and grid.state[6, 6] == CellState.WET
 
 
 def test_nonfuel_never_burns():

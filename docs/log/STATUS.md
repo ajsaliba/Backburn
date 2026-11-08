@@ -1,5 +1,6 @@
 # STATUS — where we are (read this first after a context compaction)
 
+**2026-11-08, simv3 Batch 1:** Step 1 water control DONE on `fix/water-control` (local; D135 ✅ accepted by Charbel 2026-11-08, merge-ready once pushed); Step 2 hose-on-foot WIP on `fix/hose-reach` (`44775ff`, do not merge, lowers effectiveness); Steps 3–7 not started; Step 0 push blocked. Report `docs/audit/simv3/batch1_report_2026-11-12.md`. Decision needed on Step 2. Speed: main 22.8 dec/s (< 30).
 **2026-11-08:** `main` `92bf81f` has #45 (4d/4e), #46 (D121 several fires, D122 episode format v2 = 4g, live mode D124, viewer
 D125–D132), #47 (D133). Tests 318 passed · 13 skipped · 3 xfailed. Realism + viewer check and the PLAN: `docs/audit/simv2/realism_check_2026-11-08.md`
 (viewer = replay of Python's recordings, exact to 0.01 ha; demo maps rotated by map variation; default speed "5×" = 300×

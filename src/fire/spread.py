@@ -154,6 +154,12 @@ class FireGrid:
         self.water_applied = np.zeros(
             (self.h, self.w), dtype=np.float32
         )  # effective litres on a burning cell
+        # Batch 1 (D135): cells put out by water. They are BURNED for good (fuel used up); the mask tells them apart
+        # from cells that burned out, and `extinguish_log` lists (row, col, unit id) since the env last read it.
+        self.extinguished = np.zeros((self.h, self.w), dtype=bool)
+        self.extinguish_log: list[tuple[int, int, str | None]] = []
+        # Spread multiplier into a drying WET cell (0 = still fully wet, 1 = dry), set at the start of each step.
+        self.wet_fade = np.zeros((self.h, self.w), dtype=np.float32)
         self.edge_progress = np.zeros(
             (self.n_dirs, self.h, self.w), dtype=np.float32
         )  # per incoming direction
@@ -216,13 +222,19 @@ class FireGrid:
         return rows * self.w + cols
 
     def apply_water(
-        self, row: int, col: int, minutes: float | None = None, litres: float | None = None
+        self,
+        row: int,
+        col: int,
+        minutes: float | None = None,
+        litres: float | None = None,
+        by: str | None = None,
     ) -> bool:
-        """Put water on one cell. Returns True if the cell is WET afterwards.
+        """Put water on one cell. Returns True if the water changed the cell (wetted it or put it out).
 
-        UNBURNED / WET → WET (any amount pre-wets fuel). BURNING → water adds to `water_applied`
-        (effective litres, D4); the cell goes out (→ WET) once that reaches its `extinguish_L`.
-        `litres=None` means "enough" (old behaviour, used by fire-only tests).
+        UNBURNED / WET → WET (any amount pre-wets fuel; it dries after `wet.duration_min`). BURNING → water adds to
+        `water_applied` (effective litres, D4); once that reaches the cell's `extinguish_L` the cell is PUT OUT: it
+        becomes BURNED for good (its fuel counts as used up, it can never ignite again, Batch 1 / D135) and is logged
+        in `extinguished` / `extinguish_log` (with the unit id `by`). `litres=None` means "enough" (fire-only tests).
         """
         state = self.state[row, col]
         wet_min = self.cfg["wet"]["duration_min"] if minutes is None else minutes
@@ -232,14 +244,22 @@ class FireGrid:
             self.water_applied[row, col] += np.inf if litres is None else litres
             if self.water_applied[row, col] < self.extinguish_L[row, col]:
                 return False  # not enough water yet: still burning, the water is remembered
-        if state in (UNBURNED, WET, BURNING):
             self.water_applied[row, col] = 0.0
+            self.state[row, col] = BURNED
+            self.extinguished[row, col] = True
+            self.extinguish_log.append((int(row), int(col), by))
+            return True
+        if state in (UNBURNED, WET):
             self.state[row, col] = WET
             self.wet_left[row, col] = max(self.wet_left[row, col], wet_min)
-            self.burn_age[row, col] = 0.0
             self._reset_progress(row, col)  # the front has to start over once the cell dries
             return True
         return False
+
+    def take_extinguished(self) -> list[tuple[int, int, str | None]]:
+        """The cells put out since the last call, as (row, col, unit id); clears the log (the env reads it each minute)."""
+        out, self.extinguish_log = self.extinguish_log, []
+        return out
 
     def make_firebreak(self, row: int, col: int) -> bool:
         """Remove fuel from an UNBURNED/WET cell. True if the cell became FIREBREAK."""
@@ -283,6 +303,7 @@ class FireGrid:
         """Advance the fire by `dt_min` minutes (one physics step)."""
         before = self.state.copy()
         spot_cells = np.empty(0, dtype=np.int64)
+        self._update_fade()
         bbox = self._fire_bbox()
         if bbox is not None:
             n_sub = self.n_substeps(dt_min)
@@ -323,6 +344,7 @@ class FireGrid:
             overshoot, still_spreading = accel.front_update(
                 self.state, self.edge_progress, self.ros, self.lead, self.burn_age, self.burn_minutes, self.dist_m,
                 self.dr, self.dc, self.via, r0, r1, c0, c1, dt, -1.0 if wait is None else wait, wait is not None,
+                self.wet_fade,
             )  # fmt: skip
             new_fire = np.nonzero(overshoot >= 0.0)
             # head start of the new cells, at most one sub-step
@@ -348,7 +370,10 @@ class FireGrid:
         # Speed: only UNBURNED cells within reach of a burning cell can receive spread, so work on that thin front
         # ring as index lists instead of on the whole box (same arithmetic, same result, several times fewer cells).
         near_fire = _near(src_burning, h, w, PAD if self.n_dirs > 8 else 1)
-        ti, tj = np.nonzero(near_fire & (state == UNBURNED))  # target cells, box coordinates
+        # Targets: UNBURNED cells, plus WET cells in the last part of their drying time (D135: spread into them fades
+        # in from 0 to the full rate as they dry; a fully wet cell receives nothing).
+        fade = self.wet_fade[r0:r1, c0:c1]
+        ti, tj = np.nonzero(near_fire & ((state == UNBURNED) | ((state == WET) & (fade > 0))))
         # Every (direction k, target) pair: a source at (i - dr_k, j - dc_k) spreads in direction k into target
         # (i, j). Only ~1 pair in 4 has a burning source, so keep just those "active" pairs (kp, tp) and do all the
         # arithmetic on them: same numbers as computing all pairs, about half the work.
@@ -365,6 +390,9 @@ class FireGrid:
             kp * hw + (r0 + ti[tp]) * self.w + (c0 + tj[tp])
         )  # (direction, target) in the full [n_dirs, H, W]
         rate = self.ros.ravel()[cell] / self.dist_m[kp]  # progress per minute
+        # × 1 into an UNBURNED cell, × the fade (0..1) into a drying WET cell (same order of operations as accel.py)
+        mult = np.where(state[ti, tj] == WET, fade[ti, tj], 1.0)
+        rate = rate * mult[tp]
         pushed = rate > 0
         # np.nonzero lists the pairs direction by direction, so the knight pairs (k >= 8) are one block at the end.
         knight = slice(int(np.searchsorted(kp, 8)), kp.size)
@@ -427,8 +455,9 @@ class FireGrid:
         age[burning] += dt
         flaming_over = age >= self.burn_minutes[r0:r1, c0:c1]
         capped = age >= self.burn_minutes[r0:r1, c0:c1] + self.edge_burn_cap[r0:r1, c0:c1]
-        # Water DELAYS a fire, it does not stop it (team D1, 2026-10-15): a cell next to a WET cell keeps
-        # smouldering, so it spreads again once the water dries. Only firebreaks (and the cap) end it for good.
+        # WETTING delays a fire (team D1, 2026-10-15): a cell next to a WET cell keeps smouldering, so it spreads
+        # again once the water dries. Putting a burning cell OUT ends it for good (D135, apply_water → BURNED), as do
+        # firebreaks and the cap.
         # Only a WET neighbour the cell could spread into once it dries counts (ROS toward it > 0), and only the 8
         # adjacent cells count as "next to" the water (a knight cell two away does not keep a cell burning).
         wi, wj = np.nonzero(state == WET)
@@ -438,11 +467,22 @@ class FireGrid:
             wet_rate = self.ros[:8, r0 + wi, c0 + wj]
             src_i = wi[None, :] - self.dr[:8, None] + PAD
             src_j = wj[None, :] - self.dc[:8, None] + PAD
-            wet_src[src_i[wet_rate > 0], src_j[wet_rate > 0]] = True
+            keep = wet_rate > 0
+            if self.max_front_wait_min is not None:
+                # D1 revised (D135, Charbel 2026-11-08): the source smoulders for the wet cell only if it could still
+                # reach it — wet time left + travel d/ROS — within its smoulder limit (flaming time + max_front_wait_min),
+                # the target-fuel rule fronts already use. Otherwise it burns out and the wetted cell is safe.
+                src_age = _padded(age)[src_i, src_j]
+                src_flaming = _padded(self.burn_minutes[r0:r1, c0:c1])[src_i, src_j]
+                wet_left = self.wet_left[r0 + wi, c0 + wj][None, :]
+                travel = self.dist_m[:8, None] / np.maximum(wet_rate, 1e-9)
+                keep &= src_age + wet_left + travel - src_flaming <= self.max_front_wait_min
+            wet_src[src_i[keep], src_j[keep]] = True
         next_to_wet = wet_src[PAD:-PAD, PAD:-PAD]
         keeps_burning = still_spreading | next_to_wet
         state[burning & flaming_over & (~keeps_burning | capped)] = BURNED
         state[new_fire] = BURNING
+        self.wet_left[r0:r1, c0:c1][new_fire] = 0.0  # a drying WET cell that ignites has no water left
         age[new_fire] = new_lead
         lead[new_fire] = new_lead
         edge[:, new_fire[0], new_fire[1]] = 0.0
@@ -478,8 +518,22 @@ class FireGrid:
         inside = (tr >= 0) & (tr < self.h) & (tc >= 0) & (tc < self.w)
         return self.ignite(tr[inside], tc[inside])
 
+    def _update_fade(self) -> None:
+        """Spread multiplier into each WET cell for this step (D135): 0 while more than the last `wet.fade_fraction`
+        of `wet.duration_min` is left, then rising linearly to 1 as the cell dries. Embers never land on a WET cell
+        (`ignite` only lights UNBURNED cells)."""
+        self.wet_fade.fill(0.0)
+        wet = self.state == WET
+        if not wet.any():
+            return
+        fade_min = float(self.cfg["wet"]["duration_min"]) * float(self.cfg["wet"].get("fade_fraction", 0.0))
+        if fade_min <= 0.0:
+            return  # no fade: a WET cell receives nothing until it is dry (sim-v2 behaviour)
+        left = self.wet_left[wet]
+        self.wet_fade[wet] = np.clip(1.0 - left / fade_min, 0.0, 1.0).astype(np.float32)
+
     def _update_wet(self, dt_min: float) -> None:
-        """WET cells dry out after k minutes and can burn again."""
+        """WET cells dry out after k minutes and can burn again (a cell put OUT is BURNED, never WET, D135)."""
         wet = self.state == WET
         if not wet.any():
             return

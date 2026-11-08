@@ -499,6 +499,15 @@ class WildfireEnv(gym.Env):
             unit.tick(ctx, 1.0)
             if isinstance(unit, Drone) and unit.revealed is not None:
                 seen |= unit.revealed
+        for (
+            r,
+            c,
+            uid,
+        ) in self.fire.take_extinguished():  # D135: water put these BURNING cells out (BURNED for good)
+            ctx.events.append(
+                {"type": "extinguish", "x": (c + 0.5) * CELL_SIZE_M, "y": (r + 0.5) * CELL_SIZE_M,
+                 "cell": r * self.n_cells + c, "unit": uid}
+            )  # fmt: skip
         result = self.fire.step(1.0)
         for spot in result.spot_cells:
             r, c = divmod(int(spot), self.n_cells)

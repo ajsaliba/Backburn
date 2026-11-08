@@ -222,6 +222,7 @@ is refilling there is drawn parked on the road next to it.
 The camera toolbar has "Helibase" and "Reservoir" buttons to fly there.
 
 ## Seeing the units
+A hand crew (D140) is drawn like an engine crew, as a transport plus a crew on foot (`TYPE_NAMES` in `lib/episode.ts`).
 Every unit is drawn at **true size** (17 m helicopter, 8.6 m engine). From far away that is a few pixels, so
 between 0.8 and 1.3 km of camera distance a round **map icon** of constant screen size fades in (H = helicopter,
 E = engine; `ICON_PX`, `ICON_NEAR/FAR` in `Units.tsx`). The icon is a symbol, not the object: the old rule scaled

@@ -45,7 +45,12 @@ crew:   # = the ENGINE (v1 name kept as the config key)
   turnout_min: [5, 10]          # minutes from the alarm until the engine leaves      🔴
   station_min_cells: 6          # a village this big has a station                    🔴
   offmap_station_km: 5.0        # no such village in the tile → station off-map at this distance 🔴
-  hose_reach_cells: 3           # hose lay reach from the truck/nozzle                 🔴
+  hose_reach_cells: 3           # v1 / no road layer only (synthetic maps): spray from the truck this far 🔴
+  # Batch 1 Step 2 (D136): with roads the crew carries the nozzle on foot.
+  nozzle_reach_cells: 1         # the stream reaches the cells next to the crew (30 m; a 25–40 m hose stream)  🔴 assumption
+  hose_lay_m: 150               # hose laid from the parked truck to the nozzle cell (straight line)            🔴 assumption
+  foot_attack_max_wind_mps: 6.0 # at/above this 10-m wind (= spotting threshold) no hose crew on foot: roadside attack only 🔴 assumption
+  direct_attack_candidates: 12  # ATTACK checks this many burning cells nearest the truck for a safe nozzle (cost bound) 🔴
   fill_hookup_min: 3            # D100 §3: refill = hook-up + tank / pump rate (= 9 min for 3,000 L)  🔴
   fill_rate_L_per_min: 500      # weak village supply assumed                          🔴
   walk_speed_kmh: 3.0           # on foot along the line (flat); Tobler slope factor  🔴

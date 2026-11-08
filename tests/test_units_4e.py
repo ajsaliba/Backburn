@@ -15,6 +15,7 @@ from src.units.base import cell_center
 from src.units.crew import Crew
 from src.units.engine import Engine
 from src.units.helicopter import Helicopter
+from src.units.pathing import GroundRouter
 from src.units.roadgraph import RoadGraph
 from tests.fire_helpers import make_fire
 from tests.test_units import make_ctx, run_minutes
@@ -115,7 +116,8 @@ def test_engine_intercepts_ahead_of_the_front():
     road = np.zeros((128, 128), dtype=np.int8)
     road[20, :] = MINOR  # a road across the fire's path, 4 cells north of the burning column's top
     ctx.roads = RoadGraph(road, UNITS["roads"]["speed_kmh"])
-    ctx.walk_router = None
+    # D136: ATTACK is a hose attack on foot, so the crew needs the walk router (flat land, all grass = 30)
+    ctx.walk_router = GroundRouter(np.zeros((128, 128)), np.full((128, 128), 30), UNITS["crew"]["walking"])
     ctx.engine_water_points_xy = np.array([cell_center(20, 10)])
     engine = Engine(3, 1, UNITS["crew"], 0.0, cell_center(20, 90), UNITS["roads"]["offmap_speed_kmh"])
     engine.set_order(sector_of_cell(24, 44, 128), CrewMode.ATTACK)
@@ -125,7 +127,7 @@ def test_engine_intercepts_ahead_of_the_front():
     assert ctx.arrival_min[target] >= engine._drive_eta_min(tx, ty)
     run_minutes([engine], ctx, 15)
     sprays = [e for e in ctx.events if e["type"] == "spray"]
-    assert sprays  # it parked on the road within hose reach and sprayed
+    assert sprays  # it parked on the road, the crew walked the hose out and sprayed (D136)
     assert (
         ctx.roads.speed[int(engine.y // CELL_SIZE_M), int(engine.x // CELL_SIZE_M)] > 0
     )  # still on the road

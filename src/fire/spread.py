@@ -467,7 +467,17 @@ class FireGrid:
             wet_rate = self.ros[:8, r0 + wi, c0 + wj]
             src_i = wi[None, :] - self.dr[:8, None] + PAD
             src_j = wj[None, :] - self.dc[:8, None] + PAD
-            wet_src[src_i[wet_rate > 0], src_j[wet_rate > 0]] = True
+            keep = wet_rate > 0
+            if self.max_front_wait_min is not None:
+                # D1 revised (D135, Charbel 2026-11-08): the source smoulders for the wet cell only if it could still
+                # reach it — wet time left + travel d/ROS — within its smoulder limit (flaming time + max_front_wait_min),
+                # the target-fuel rule fronts already use. Otherwise it burns out and the wetted cell is safe.
+                src_age = _padded(age)[src_i, src_j]
+                src_flaming = _padded(self.burn_minutes[r0:r1, c0:c1])[src_i, src_j]
+                wet_left = self.wet_left[r0 + wi, c0 + wj][None, :]
+                travel = self.dist_m[:8, None] / np.maximum(wet_rate, 1e-9)
+                keep &= src_age + wet_left + travel - src_flaming <= self.max_front_wait_min
+            wet_src[src_i[keep], src_j[keep]] = True
         next_to_wet = wet_src[PAD:-PAD, PAD:-PAD]
         keeps_burning = still_spreading | next_to_wet
         state[burning & flaming_over & (~keeps_burning | capped)] = BURNED

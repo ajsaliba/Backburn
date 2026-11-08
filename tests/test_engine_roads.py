@@ -144,3 +144,28 @@ def test_engine_refill_time_follows_d100():
     cfg = load_config()["units"]["crew"]
     assert cfg["tank_L"] == 3000
     assert cfg["fill_hookup_min"] + cfg["tank_L"] / cfg["fill_rate_L_per_min"] == pytest.approx(9.0)
+
+
+def test_hose_attack_sprays_only_next_to_the_crew_on_foot():
+    """Batch 1 Step 2 (D136): ATTACK is a hose attack on foot. Every spray hits a cell within `nozzle_reach_cells`
+    (1 = 30 m) of where the crew stands that minute, the crew is on foot on a passable cell, and the truck stays on the
+    road within the hose lay of the crew."""
+    env = _episode(int(CrewMode.ATTACK), decisions=36)
+    cfg = load_config()["units"]["crew"]
+    reach, lay = int(cfg["nozzle_reach_cells"]), float(cfg["hose_lay_m"])
+    sprays = 0
+    for frame in env.recorder.frames:
+        units = {u["id"]: u for u in frame["units"]}
+        for e in frame["events"]:
+            if e["type"] != "spray":
+                continue
+            u = units[e["unit"]]
+            crew = u.get("crew")
+            assert crew is not None and crew["on_foot"], (frame["t"], e)  # sprayed by people on foot
+            cr, cc = _cell(crew["x"], crew["y"])
+            er, ec = _cell(e["x"], e["y"])
+            assert max(abs(er - cr), abs(ec - cc)) <= reach, (frame["t"], e, crew)  # 30 m stream, not 90–127 m
+            assert env.walk_router.factor[cr, cc] > 0  # the crew stands on a passable cell
+            assert np.hypot(crew["x"] - u["x"], crew["y"] - u["y"]) <= lay + 2 * CELL_SIZE_M  # within the hose lay
+            sprays += 1
+    assert sprays > 0, "no hose spray in 3 h of ATTACK"

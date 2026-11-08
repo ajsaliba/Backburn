@@ -205,8 +205,10 @@ def test_wet_ring_delays_the_fire_by_wet_time_plus_travel_time(fade_fraction):
 
 
 def test_smouldering_next_to_water_is_capped():
-    """Water that never dries cannot keep a cell burning forever: the flaming + max_edge_burn_min[forest] cap ends it."""
-    grid, cfg = make_fire(size=9, fuel_key="FM10", moisture_class=2, wind_mps=0.0, overrides={"fire": QUIET})
+    """Water that never dries cannot keep a cell burning forever: the flaming + max_edge_burn_min[forest] cap ends it.
+    The backstop is tested with the target-fuel smoulder rule off (MECHANISM): with it on, D1 revised (D135) already
+    lets this source burn out at its flaming time (see the next test)."""
+    grid, cfg = make_fire(size=9, fuel_key="FM10", moisture_class=2, wind_mps=0.0, overrides={"fire": MECHANISM})
     grid.ignite(np.array([4]), np.array([4]))
     for r, c in RING:
         grid.apply_water(r, c, minutes=10_000)
@@ -217,6 +219,23 @@ def test_smouldering_next_to_water_is_capped():
     grid.step(1.0)
     grid.step(1.0)
     assert grid.state[4, 4] == CellState.BURNED and grid.is_out()
+
+
+def test_source_next_to_long_wet_strip_burns_out_d1_revised():
+    """D1 revised (D135, 2026-11-08): a burning cell next to WET cells smoulders only while it could still reach them
+    (wet time left + travel) within flaming + max_front_wait_min. With the default 90 min wet ring a forest source cannot,
+    so it burns out at its flaming time and the wetted cells never ignite (the water holds)."""
+    grid, cfg = make_fire(size=9, fuel_key="FM10", moisture_class=2, wind_mps=0.0, overrides={"fire": QUIET})
+    grid.ignite(np.array([4]), np.array([4]))
+    for r, c in RING:
+        grid.apply_water(r, c)
+    flaming = cfg["fire"]["burn_minutes"]["forest"]
+    for _ in range(flaming + 1):
+        grid.step(1.0)
+    assert grid.state[4, 4] == CellState.BURNED and grid.is_out()
+    for _ in range(cfg["fire"]["wet"]["duration_min"] + 30):
+        grid.step(1.0)
+    assert not (grid.state == CellState.BURNING).any()  # the ring dried with no fire left to light it
 
 
 def test_firebreak_ring_stops_the_fire_for_good():

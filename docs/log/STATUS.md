@@ -1,5 +1,7 @@
 # STATUS — where we are (read this first after a context compaction)
 
+**2026-11-08, simv3 Batch 1:** Step 1 water control DONE on `fix/water-control` (local; D135 proposed); Step 2 hose-on-foot WIP on `fix/hose-reach` (`44775ff`, do not merge, lowers effectiveness); Steps 3–7 not started; Step 0 push blocked. Report `docs/audit/simv3/batch1_report_2026-11-12.md`. Decision needed on Step 2. Speed: main 22.8 dec/s (< 30).
+
 **Updated:** 2026-10-30 (PLAN UNTIL TRAINING; **window 192**, **freeze Nov 6 (hard)** (team 2026-10-29), then training)
 **Branches:** main `9c528ed` has Phases 0–2, speed (#28), tiles384 (merge `235741e`) and Antonios' `feat/viewer-roads`
 (merge `3389bbd`, D93–D97, `web-viewer-v1.1.0`). Team 2026-10-29: merges into main **only through PRs**. **Current:

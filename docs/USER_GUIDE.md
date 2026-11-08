@@ -118,6 +118,8 @@ uv run python -m src.eval.run_set --set val                        # baselines o
 | Fast production preview | `npm --prefix web run build ; npm --prefix web run preview` → http://localhost:4173 |
 | Typecheck | `npm --prefix web run typecheck` |
 | Browser tests | `cd web ; npx playwright test` (set `PW_CHANNEL=chrome` to use your Chrome) |
+| Viewer screenshots for the docs | build and preview on port 4173, then `cd web ; node scripts/docs-shots.mjs` |
+| Website screenshots and hero clip | in `site/`: `npm run build`, `$env:PORT=3001; npm start`; then in `web/`: `node scripts/site-shots.mjs <dir>` and `node scripts/site-hero-video.mjs <dir>` |
 
 ### 5.3 Unreal `WildfireSim` (the 3D viewer; its C++ physics is frozen at sim-v1)
 Since 2026-10-29 (team, D98) both Unreal projects are **frozen**: the demo viewer is the web viewer. Since 2026-10-18 (D59) Unreal had been for demo and visualization only. Demo mode and `UnrealWildfireEnv` still run the frozen

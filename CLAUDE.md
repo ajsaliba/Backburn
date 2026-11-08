@@ -47,7 +47,7 @@ core (`WfContract.h`) stay at v1; `scripts/check_contract_sync.py` compares them
   - helicopter modes: DROP, REFILL, HOLD · crew modes: LINE, ATTACK, REFILL, RETREAT · drone modes: SCAN, HOLD, RETURN
   - v1 fleet 2·2·2 → `[64,3, 64,3, 64,4, 64,4, 64,3, 64,3]`; impossible actions masked
   - v2 (D102): types heli · engine (= v1 crew) · handcrew (LINE, RETREAT, HOLD) · drone in 13 fixed slots 3·4·3·3 →
-    `ACTION_NVEC` 26 dims; episode fleet from `--fleet` / set / `scenario.fleet_sampler` / `units.fleet` (2·2·0·2);
+    `ACTION_NVEC` 26 dims; episode fleet from `--fleet` / set / `scenario.fleet_sampler` / `units.fleet` (3·4·3·3, D140);
     absent slots masked to sector 0 + no-op, zero status block (`src/env/fleet.py`)
 - Reward per decision (terms frozen, numbers in `configs/reward.yaml`), all in **value units**, one divisor:
   `r = −(Σ value(newly burned) + C_crew·crews_caught + c_fly·heli_flight_min − B_out·fire_out) / V_norm`, γ = 0.99.

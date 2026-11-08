@@ -41,11 +41,13 @@ site/
   client/src/App.tsx     ← loads the content (useContent.ts) and renders the sections top to bottom, then the footer
   client/src/sections/   ← one file per section: Hero, Problem, Approach, Simulator, Learning, Evaluation, Roadmap,
                            Project, Team
-  client/src/components/ ← Header (sticky nav, mobile menu, active section, Logo) and ui.tsx (Section, Card, Pill,
-                           StatGrid, Point, Figure, ButtonLink, aligned = subgrid row alignment)
-  client/src/index.css   ← Tailwind 4 + the design tokens (light and dark colours, serif/sans fonts)
+  client/src/components/ ← Header (sticky nav, mobile menu, active section, Logo) and ui.tsx (Section, Statement, Panels, Cell, Checks, Pill,
+                           StatGrid, Point, Figure, ButtonLink, aligned = subgrid row alignment); theme.ts is night/day
+  client/src/useReveal.ts, useHeroClip.ts, useStickySteps.ts ← scroll entrances; the hero clip and its clock; the pinned section
+  client/src/index.css   ← Tailwind 4 + the design tokens (night and day colours, font, .label, .console-dark, .map-scrim)
+  client/public/video/   ← hero-fire.webm, the hero clip (web/scripts/site-hero-video.mjs)
   client/public/_headers ← security + cache headers for the static files Cloudflare serves
-  client/public/images/  ← 5 viewer v2 screenshots, 1600 × 1000, taken from the built site's /simulator/ copy
+  client/public/images/  ← hero-map.jpg + 3 viewer screenshots + 2 top views, 1600 px wide or less, taken from the built site's /simulator/ copy
                            (web/scripts/site-shots.mjs; viewer-live.jpg) + team/ portraits (see below)
   scripts/check-viewer.mjs ← after `build:viewer`: the viewer copy has no course words (gzipped episodes included)
                            and loads nothing from other sites; the build fails otherwise
@@ -94,12 +96,30 @@ API: `GET /api/health` → `{ "status": "ok", "updated": "<date>" }` · `GET /ap
 (cached 5 min) · any other `/api` path → 404 `{ "error": "Not found" }` · a method other than GET/HEAD → 405.
 
 ## Design rules
-- **Look: modelled on claude.com** (team request 2026-10-22). Ivory page `#FAF9F5`, ink `#141413`, warm greys
-  `#5E5D59`/`#87867F`, soft borders `#D1CFC5`/`#E8E6DC`, beige panels `#F0EEE6`, one clay accent `#D97757`; headings in a
-  light serif, text in a sans; dark 8 px-radius buttons; white cards with 16 px corners; alternating sections on large
-  rounded beige panels (`<Section panel>`); code and the team on dark blocks. Values measured on claude.com with
-  Playwright. Only the style is borrowed: no Claude/Anthropic name, logo or fonts. Anthropic's fonts are proprietary, so
-  the site self-hosts open look-alikes, **Source Serif 4** (headings) and **Inter** (text), via `@fontsource-variable`.
+- **Look: the simulator's colours in a large, spacious product layout** (team request 2026-11-08, D141 + D143; replaces the
+  earlier look of D83). Colours are the simulator's (`web/src/index.css`, D132): graphite, cool grey, amber `#F0892B` for fire
+  and the main action, blue for water, green and yellow for status. The structure follows the UX of idealworks.com (patterns
+  only, none of its code, text, images or colours): a see-through fixed header over an edge-to-edge hero, the headline in
+  the middle and the tagline + one action at the bottom right; large centred statements (`Statement`, `.display`) with a lot
+  of space; columns opened by a thin line (`Panels` + `Cell`); ticked lists (`Checks`); square buttons with an arrow; a closing
+  band and a dark footer. One font (**Inter**, self-hosted via `@fontsource-variable`), medium weight, tight tracking.
+  The **pinned section** (`Approach.tsx`, `useStickySteps.ts`): from 1024 px the picture and the list stay on screen while the
+  page scrolls and each of the five layers opens in turn; a closed title is a button that scrolls to it; `short:` classes
+  compact it on low screens; on a phone it is a plain sequence.
+  **Night is the default; day mode** is the header button (`client/src/theme.ts`, `data-theme="light"`), stored under the
+  viewer's `viewer-theme` key, so the choice holds on both. The hero and footer stay dark in both themes (`.console-dark`
+  sets the dark tokens again for everything inside).
+- **The viewer at `/simulator/` has the same design** (D144): same colours, square corners, thin lines and type, so the site and
+  the tool read as one product. Changing its map size means retaking `hero-map.jpg` and the clip together.
+- **Motion (D142).** No animation library: CSS for everything that plays once, small hooks for what follows the clock.
+  The hero plays a real recorded fire over the map (`client/public/video/hero-fire.webm`, 1.7 MB, 7 s, from
+  `web/scripts/site-hero-video.mjs`), on screens of 1024 px and up only. `useHeroClip.ts` turns the video's position into the
+  simulator clock, stops decoding off screen, has a pause button, and fades to the matching still (`hero-map.jpg`) between runs.
+  Entrances: the headline leads the hero (`.enter`); `useReveal.ts` plays each element's entrance once as it scrolls in
+  (`data-reveal`, and `data-reveal-group` for joined cells). The roadmap bar fills up to the current milestone (`data-progress`); the
+  readouts below the hero count up when they come into view. Rules: one entrance per
+  container; only `opacity` and `transform`; under `prefers-reduced-motion` the finished page, no video, no count-up; hidden
+  states exist only under `html.motion`, set by the script, so content can never stay hidden if it fails.
 - **No course framing** (team request 2026-10-22). The site never mentions the course code, university, semester or
   instructor (a test in `server/app.test.ts` checks the content). Images must not show it either: the viewer
   screenshots are taken from the site's own `/simulator/` copy (built with `--mode site`, no course name), never from
@@ -125,7 +145,7 @@ API: `GET /api/health` → `{ "status": "ok", "updated": "<date>" }` · `GET /ap
 ## Team photos
 `client/public/images/team/antonios-saliba.jpg` and `charbel-chaaya.jpg`: 480 × 480 px squares, JPEG quality 84,
 centred on the face with the head about 47 % of the height and its top at about 12 %, so both look the same size in
-their circle (`rounded-full`, 80 px on phones, 96 px from `sm`). Photos supplied by the team on 2026-10-22. To replace
+their square frame (80 px). Photos supplied by the team on 2026-10-22. To replace
 one: crop the new photo to a square with the same head size and position, resize to 480 × 480, save it under the same
 name (or change `photo` in `content.credits`), and run `npm test` (it checks the file exists).
 

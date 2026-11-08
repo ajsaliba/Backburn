@@ -4,7 +4,7 @@
 //   npm run build && npm run preview -- --port 4173        (in another terminal)
 //   node scripts/docs-shots.mjs                            → ../docs/figures/screens/*.jpg
 //
-// Uses the installed Google Chrome (PW_CHANNEL=chrome by default) on the high-performance GPU.
+// Runs headless on the machine's GPU through Direct3D (no window opens; software rendering times out at high quality).
 
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
@@ -21,10 +21,8 @@ const SHOTS = {
 
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({
-  headless: false,
-  channel: process.env.PW_CHANNEL ?? "chrome",
-  args: ["--force_high_performance_gpu", "--disable-features=CalculateNativeWinOcclusion",
-         "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding"],
+  channel: process.env.PW_CHANNEL ?? "chromium",
+  args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-webgl"],
 });
 const page = await browser.newPage({ viewport: { width: 1707, height: 1067 }, deviceScaleFactor: 1.5 });
 for (const [name, query] of Object.entries(SHOTS)) {
@@ -32,7 +30,7 @@ for (const [name, query] of Object.entries(SHOTS)) {
   await page.waitForFunction(() => (window.__perf?.fps ?? 0) > 0, null, { timeout: 60000 });
   await page.waitForTimeout(7000); // let the outer world stream in
   await page.addStyleTag({ content: "#perf-overlay { display: none !important; }" });
-  await page.screenshot({ path: `${OUT}/${name}.jpg`, type: "jpeg", quality: 80 });
+  await page.screenshot({ path: `${OUT}/${name}.jpg`, type: "jpeg", quality: 80, timeout: 170000 });
   console.log("saved", name);
 }
 await browser.close();

@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Playhead } from "./components/Director";
 import { clock, IncidentCard, Legend } from "./components/Hud";
 import LabelDeclutter from "./components/LabelDeclutter";
-import { IconClose, IconCompass, IconDroplet, IconFlame, IconHeli, IconHelp, IconLayers, IconMap, IconTarget, Logo } from "./components/icons";
+import { IconClose, IconCompass, IconDroplet, IconFlame, IconHeli, IconHelp, IconLayers, IconMap, IconTarget, Logo, IconArrowRight } from "./components/icons";
 import EpisodePicker from "./components/EpisodePicker";
 import { ENDING, hectares, mapLabel, mapTitle, unitShortName } from "./lib/labels";
 import Scene, { type SceneOptions } from "./components/Scene";
@@ -237,34 +237,33 @@ export default function App() {
 
   return (
     <div className="flex h-full flex-col bg-bg text-fg">
-      <TopBar
-        runs={runs}
-        runId={runId}
-        setRunId={setRunId}
-        options={options}
-        setOptions={setOptions}
-        onHelp={() => setHelp(true)}
-        mapName={loaded ? mapTitle(loaded.map) : undefined}
-        span={loaded ? `${clock(loaded.replay.startHour)} – ${clock(loaded.replay.hourAt(loaded.replay.frames.length - 1))}` : undefined}
-        live={loaded ? !loaded.replay.complete : false}
-      />
-
-      {/* Workspace (D132): the view and its dock on the left, the console sidebar full height on the right. */}
-      <main className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <section className="relative min-h-[50vh] flex-1 overflow-hidden">
+      {/* Workspace (D132, D144): the map runs to the top of the window under a see-through bar; the dock is under it, the sidebar full height on the right. */}
+      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-visible">
+        <div className="relative flex min-w-0 shrink-0 flex-col lg:min-h-0 lg:flex-1 lg:shrink">
+        <TopBar
+          runs={runs}
+          runId={runId}
+          setRunId={setRunId}
+          options={options}
+          setOptions={setOptions}
+          onHelp={() => setHelp(true)}
+          mapName={loaded ? mapTitle(loaded.map) : undefined}
+          span={loaded ? `${clock(loaded.replay.startHour)} – ${clock(loaded.replay.hourAt(loaded.replay.frames.length - 1))}` : undefined}
+          live={loaded ? !loaded.replay.complete : false}
+        />
+        <section className="relative min-h-[60vh] flex-1 overflow-hidden lg:min-h-[50vh]">
           {loaded && <Scene map={loaded.map} replay={loaded.replay} playhead={playhead} options={options} bus={bus} hover={hover} onTick={onTick} level={level} onAuto={options.quality === "auto" ? onAuto : undefined} onContextLost={setGlLost} sensor={sensor} />}
           {glLost && (
             <div className="absolute inset-0 z-30 grid place-items-center bg-bg/70 p-4 text-center backdrop-blur-xs">
               <div className="glass max-w-sm p-5">
                 <h2 className="text-xl">Graphics context lost</h2>
-                <p className="mt-1 text-[12.5px] text-muted">The GPU driver reset the 3D view. It may come back by itself; if not, reload (try Display › Quality › Low).</p>
+                <p className="mt-1 text-[12.5px] text-muted">The GPU driver reset the 3D view. It may come back by itself; if not, reload (try View › Quality › Low).</p>
                 <button className="btn-primary mt-4" onClick={() => window.location.reload()}>Reload</button>
               </div>
             </div>
           )}
           {FLAGS.perf && (
-            <div id="perf-overlay" className="pointer-events-none absolute left-2 top-2 z-20 rounded-sm bg-black/70 px-2 py-1 font-mono text-[11px] text-white">
+            <div id="perf-overlay" className="pointer-events-none absolute left-5 top-[5.25rem] z-20 bg-black/70 px-2 py-1 font-mono text-[11px] text-white">
               measuring…
             </div>
           )}
@@ -279,7 +278,7 @@ export default function App() {
             </div>
           )}
           {error && (
-            <div role="alert" className="absolute inset-x-0 top-4 z-30 mx-auto w-fit max-w-xl rounded-xl border border-danger/40 bg-surface px-4 py-3 text-[13px] shadow-float">
+            <div role="alert" className="absolute inset-x-0 top-[5.25rem] z-30 mx-auto w-fit max-w-xl bg-surface px-4 py-3 text-[13px]">
               <div className="font-semibold text-danger">Something went wrong</div>
               <div className="mt-0.5 text-muted">{error}</div>
             </div>
@@ -288,11 +287,11 @@ export default function App() {
           {loaded && (
             <>
               {/* right-16 on phones: the card stays clear of the camera toolbar */}
-              <div className="pointer-events-none absolute left-3 top-3 right-16 z-10 *:pointer-events-auto sm:right-auto">
+              <div className="pointer-events-none absolute left-5 top-[5.25rem] right-16 z-10 *:pointer-events-auto sm:right-auto">
                 <IncidentCard replay={loaded.replay} frame={frame} bus={bus} />
               </div>
 
-              <div className="glass absolute right-3 top-3 z-10 flex flex-col gap-0.5 p-1">
+              <div className="glass absolute right-5 top-[5.25rem] z-10 flex flex-col p-0.5">
                 <button className="icon-btn" data-tip="Overview" aria-label="Overview" onClick={() => (bus.preset = "overview")}>
                   <IconMap />
                 </button>
@@ -318,7 +317,7 @@ export default function App() {
               </div>
 
               {followed && (
-                <div className="glass absolute left-1/2 top-3 z-10 flex -translate-x-1/2 items-center gap-2 py-1.5 pl-3 pr-1.5 text-[12.5px]">
+                <div className="glass absolute left-1/2 top-[5.25rem] z-10 flex -translate-x-1/2 items-center gap-2 py-1.5 pl-3 pr-1.5 text-[13px]">
                   <IconTarget size={14} className="text-accent-ink" />
                   Following <span className="font-medium">{unitShortName(followed)}</span>
                   <ViewButtons bus={bus} onChange={() => redraw((k) => k + 1)} />
@@ -332,7 +331,7 @@ export default function App() {
               {loaded && loaded.replay.complete && loaded.replay.frames[Math.min(frame, loaded.replay.frames.length - 1)].t >= loaded.replay.ending.t && (
                 <div
                   role="status"
-                  className={`glass absolute left-1/2 z-10 -translate-x-1/2 px-3 py-1.5 text-[12.5px] ${followed ? "top-14" : "top-3"} ${loaded.replay.ending.reason === "escaped" ? "text-danger" : loaded.replay.ending.reason === "fire_out" ? "text-success" : "text-warning"}`}
+                  className={`glass absolute left-1/2 z-10 -translate-x-1/2 px-3 py-1.5 text-[12.5px] ${followed ? "top-[8.1rem]" : "top-[5.25rem]"} ${loaded.replay.ending.reason === "escaped" ? "text-danger" : loaded.replay.ending.reason === "fire_out" ? "text-success" : "text-warning"}`}
                 >
                   <span className="font-semibold">{(ENDING[loaded.replay.ending.reason] ?? { title: loaded.replay.ending.reason }).title}</span>
                   <span className="text-muted"> · {ENDING[loaded.replay.ending.reason]?.line}</span>
@@ -342,11 +341,11 @@ export default function App() {
               {options.showLabels && <LabelDeclutter />}
               {followed && <RideCard />}
               {/* 2D topographic map / 3D view (D130) */}
-              <div className="glass absolute bottom-[4.6rem] right-3 z-10 flex p-0.5 text-[12px]" role="group" aria-label="Map or 3D view">
+              <div className="glass absolute bottom-[5.1rem] right-5 z-10 flex p-0.5 text-[13px]" role="group" aria-label="Map or 3D view">
                 {([false, true] as const).map((flat) => (
                   <button
                     key={String(flat)}
-                    className={`rounded px-2.5 py-1 ${options.map2d === flat ? "bg-fg text-bg" : "text-muted hover:text-fg"}`}
+                    className={`px-2.5 py-1 ${options.map2d === flat ? "font-medium text-accent-ink" : "text-muted hover:text-fg"}`}
                     onClick={() => setOptions((o) => ({ ...o, map2d: flat }))}
                   >
                     {flat ? "2D" : "3D"}
@@ -364,11 +363,11 @@ export default function App() {
                 />
               )}
               {/* Scale bar at the orbit point (true-size scene, REALISM_BRIEF Part C) */}
-              <div ref={(el) => (bus.scaleBar = el)} className="glass pointer-events-none absolute bottom-3 right-3 z-10 flex flex-col items-start gap-0.5 px-2.5 py-1.5" aria-label="Scale bar">
+              <div ref={(el) => (bus.scaleBar = el)} className="glass pointer-events-none absolute bottom-5 right-5 z-10 flex flex-col items-start gap-0.5 px-2.5 py-1.5" aria-label="Scale bar">
                 <span className="block h-1.5 border-x-2 border-b-2 border-fg" style={{ width: 60 }} />
                 <span className="font-mono text-[10.5px] text-fg">…</span>
               </div>
-              <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-col items-start gap-2 *:pointer-events-auto">
+              <div className="pointer-events-none absolute bottom-5 left-5 z-10 flex flex-col items-start gap-2 *:pointer-events-auto">
                 <div ref={hover} className="glass px-2.5 py-1 font-mono text-[11px] text-fg empty:hidden" />
                 <Legend unitTypes={loaded ? (["heli", "crew", "drone"] as const).filter((t) => loaded.replay.frames[0]?.units.some((u) => u.type === t)) : undefined} />
               </div>
@@ -417,39 +416,34 @@ interface TopBarProps {
 
 function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName, span, live }: TopBarProps) {
   const run = runs.find((r) => r.id === runId);
-  // Laid out like the website's header (site/client/src/components/Header.tsx): the mark on the left, the episode in
-  // the middle, the actions on the right; ivory bar, soft bottom line.
+  // Laid out like the website's header (site/client/src/components/Header.tsx, D144): see-through over the map, the mark
+  // on the left, the actions on the right. Only its contents catch the mouse, so the map can still be dragged under it.
   return (
-    <header className="relative z-30 flex h-16 shrink-0 items-center gap-3 border-b border-line-soft bg-bg px-4 sm:gap-4 sm:px-5">
+    <header id="top-bar" className="console-dark map-top-scrim pointer-events-none absolute inset-x-0 top-0 z-30 flex h-[72px] items-center gap-4 px-5 *:pointer-events-auto">
       {IN_SITE ? (
-        <a href="../" aria-label="Wildfire RL, project site" className="rounded-lg">
+        <a href="../" aria-label="Wildfire RL, project site">
           <Logo />
         </a>
       ) : (
         <Logo />
       )}
-      <span className="hidden rounded-md border border-line-soft bg-panel px-2 py-0.5 text-[12px] font-medium text-muted md:inline">{IN_SITE ? "Live viewer" : "Live viewer · COE550"}</span>
-      <div className="mx-1 hidden h-7 w-px bg-line-soft sm:block" />
-      <div className="flex min-w-0 items-center gap-2">
-        <span className="eyebrow hidden xl:inline">Episode</span>
+      {!IN_SITE && <span className="hidden whitespace-nowrap text-[13px] text-muted min-[1500px]:inline">COE550</span>}
+      <div className="min-w-0">
         <EpisodePicker runs={runs} value={runId} onChange={setRunId} />
       </div>
+      {span && (
+        <span className="hidden items-center gap-2 whitespace-nowrap text-[13px] text-muted min-[1400px]:inline-flex">
+          <span className={`h-1.5 w-1.5 rounded-full ${live ? "animate-pulse bg-danger" : "bg-success"}`} />
+          {live ? "Live" : "Replay"} · <span className="font-mono">{span}</span>
+        </span>
+      )}
       {run && (
-        <span className="hidden items-center gap-1.5 text-[12.5px] text-muted 2xl:inline-flex">
+        <span className="hidden whitespace-nowrap text-[13px] text-muted min-[1800px]:inline">
           Seed <span className="font-mono text-fg">{run.seed}</span> · {hectares(Number(run.metrics.burned_ha))} burned by the end
         </span>
       )}
       {/* The full place name, when it says more than the picker's short one (Chouf → "Chouf — Barouk / Shouf …"). */}
-      {mapName && run && mapName !== mapLabel(run.map) && <span className="hidden truncate text-[12.5px] text-faint 2xl:inline">{mapName}</span>}
-      {span && (
-        <span className="hidden items-center gap-2 lg:inline-flex">
-          <span className="inline-flex items-center gap-1.5 rounded-md border border-line-soft px-2 py-0.5 text-[12px] text-muted">
-            <span className={`h-1.5 w-1.5 rounded-full ${live ? "animate-pulse bg-danger" : "bg-success"}`} />
-            {live ? "Live" : "Replay"}
-          </span>
-          <span className="rounded-md border border-line-soft px-2 py-0.5 font-mono text-[12px] text-muted">{span}</span>
-        </span>
-      )}
+      {mapName && run && mapName !== mapLabel(run.map) && <span className="hidden truncate text-[13px] text-faint min-[2100px]:inline">{mapName}</span>}
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <DisplayMenu options={options} setOptions={setOptions} />
         <button className="btn" onClick={onHelp} aria-label="Help">
@@ -459,6 +453,7 @@ function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName, s
         {IN_SITE && (
           <a href="../" className="btn-primary hidden md:inline-flex">
             Project site
+            <IconArrowRight size={15} />
           </a>
         )}
       </div>
@@ -504,14 +499,14 @@ function DisplayMenu({ options, setOptions }: { options: SceneOptions; setOption
         <span className="hidden sm:inline">View</span>
       </button>
       {open && (
-        <div className="glass absolute right-0 top-10 w-64 p-2">
+        <div className="glass absolute right-0 top-11 w-64 p-2">
           <div className="px-2 py-1">
             <div className="text-[13px]">Theme</div>
             <div className="mt-1.5 grid grid-cols-2 gap-1">
               {(["dark", "light"] as const).map((t) => (
                 <button
                   key={t}
-                  className={`rounded-md px-1 py-1 text-[11.5px] capitalize transition-colors ${theme === t ? "bg-fg text-bg" : "bg-panel text-muted hover:text-fg"}`}
+                  className={`px-1 py-1 text-[12.5px] capitalize transition-colors ${theme === t ? "font-medium text-accent-ink" : "text-muted hover:text-fg"}`}
                   onClick={() => {
                     applyTheme(t);
                     setTheme(t);
@@ -530,7 +525,7 @@ function DisplayMenu({ options, setOptions }: { options: SceneOptions; setOption
               {(["auto", ...QUALITY_LEVELS] as const).map((qv) => (
                 <button
                   key={qv}
-                  className={`rounded-md px-1 py-1 text-[11.5px] capitalize transition-colors ${options.quality === qv ? "bg-fg text-bg" : "bg-panel text-muted hover:text-fg"}`}
+                  className={`px-1 py-1 text-[12.5px] capitalize transition-colors ${options.quality === qv ? "font-medium text-accent-ink" : "text-muted hover:text-fg"}`}
                   onClick={() => setOptions((o) => ({ ...o, quality: qv }))}
                 >
                   {qv}
@@ -576,17 +571,17 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
   ];
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-fg/30 p-4 backdrop-blur-xs" onClick={onClose}>
-      <div className="max-h-full w-full max-w-lg overflow-y-auto rounded-2xl border border-line-soft bg-surface shadow-float" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Controls and shortcuts">
-        <div className="flex items-center justify-between border-b border-line-soft px-5 py-4">
-          <h2 className="text-2xl">Controls & shortcuts</h2>
+      <div className="max-h-full w-full max-w-xl overflow-y-auto bg-surface" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Controls and shortcuts">
+        <div className="flex items-center justify-between px-6 pt-6 pb-4">
+          <h2 className="text-[32px] leading-tight tracking-[-0.03em]">Controls & shortcuts</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Close">
             <IconClose />
           </button>
         </div>
-        <div className="grid gap-x-6 gap-y-2.5 px-5 py-4">
+        <div className="mx-6 divide-y divide-line-soft border-t border-line-soft">
           {rows.map(([what, keys]) => (
-            <div key={what} className="flex items-center justify-between gap-4 text-[13px]">
-              <span className="text-muted">{what}</span>
+            <div key={what} className="flex items-center justify-between gap-4 py-2.5 text-[14px]">
+              <span>{what}</span>
               <span className="flex flex-wrap justify-end gap-1">
                 {keys.map((k) => (
                   <span key={k} className="kbd">
@@ -597,12 +592,12 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
             </div>
           ))}
         </div>
-        <div className="border-t border-line-soft px-5 py-3 text-[12px] leading-relaxed text-muted">
+        <div className="px-6 pt-5 pb-3 text-[13px] leading-relaxed text-muted">
           The world has no edge: fly out to the helibase and the water the helicopters dip from. Units are shown only where the simulation put them: inside
           each minute they move along the path Python recorded (or straight between its 1-minute positions when the file has none). Aircraft height is
           drawn by the viewer; the simulation has none.
         </div>
-        <div className="border-t border-line-soft px-5 py-3 text-[11px] leading-relaxed text-faint">
+        <div className="px-6 pb-6 text-[11.5px] leading-relaxed text-faint">
           Map data: © OpenStreetMap contributors (ODbL 1.0) · Copernicus DEM GLO-30 (© DLR e.V., © Airbus Defence and Space, provided under COPERNICUS by
           the EU and ESA) · ESA WorldCover 2021 (CC BY 4.0).
         </div>

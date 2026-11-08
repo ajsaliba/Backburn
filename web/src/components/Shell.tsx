@@ -1,12 +1,11 @@
-// The simulator's workspace around the 3D view (D132): how the screen is divided, like an incident-command or
-// training-simulator console.
+// The simulator's workspace around the 3D view (D132, D144), in the same design as the project website.
 //
-//   ┌ top bar: product · episode · place · simulated time · replay/live status · View · Help ──────────────┐
-//   │ 3D / 2D view (map overlays: clock + wind, camera toolbar,      │ sidebar, three tabs:                 │
-//   │ legend, cursor readout, scale, 2D/3D, unit cameras)            │  Command  situation, roster, orders  │
-//   ├ dock: transport + timeline ─────────────────────────────────── │  Incident overview, weather, fire,   │
-//   │ dock: damage · rate of spread · elevation profile · events/log │           about this episode         │
-//   └────────────────────────────────────────────────────────────────┴  Layers   what the map shows ───────┘
+//   ┌ see-through top bar over the map: mark · episode · status · View · Help ─┐ sidebar, three headings; the open
+//   │ 3D / 2D view, edge to edge (map overlays: clock + wind, camera toolbar,  │ one expands, the others stay as
+//   │ legend, cursor readout, scale, 2D/3D, unit cameras)                      │ large grey titles:
+//   ├ dock: transport + timeline ──────────────────────────────────────────────│  Command  situation, roster, orders
+//   │ dock: damage · rate of spread · elevation profile · events/log           │  Incident overview, weather, fire
+//   └──────────────────────────────────────────────────────────────────────────┴  Layers   what the map shows
 //
 // The sidebar runs the full height (it is the commander's console); the dock sits under the view only, so the map and
 // its timeline and charts read as one block. The dock's charts fold away (the transport bar stays) to give the view
@@ -50,25 +49,30 @@ interface SidebarProps {
 
 export function Sidebar({ tab, setTab, replay, map, mapName, run, frame, bus, followed, options, setOptions }: SidebarProps) {
   return (
-    <aside className="flex w-full flex-col border-t border-line-soft bg-bg lg:w-[380px] lg:border-t-0 lg:border-l">
-      <div role="tablist" aria-label="Panels" className="flex shrink-0 gap-1 border-b border-line-soft px-3 pt-2">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
-            className={`-mb-px border-b-2 px-3 pb-2 pt-1 text-[13px] transition-colors ${tab === t.id ? "border-accent font-medium text-fg" : "border-transparent text-muted hover:text-fg"}`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto" role="tabpanel">
-        {tab === "command" && <SidePanel replay={replay} frame={frame} run={run} mapName={mapName} bus={bus} followed={followed} />}
-        {tab === "incident" && <IncidentPanel replay={replay} map={map} mapName={mapName} run={run} frame={frame} />}
-        {tab === "layers" && <LayersPanel options={options} setOptions={setOptions} />}
-      </div>
+    <aside className="flex w-full shrink-0 flex-col border-t border-line-soft bg-bg pt-3 lg:min-h-0 lg:w-[400px] lg:border-t-0 lg:border-l">
+      {TABS.map((t, i) => {
+        const open = tab === t.id;
+        return (
+          <section key={t.id} className={`flex flex-col px-6 ${open ? "lg:min-h-0 lg:flex-1" : "shrink-0"}`}>
+            <h2 className={i > 0 ? "border-t border-line-soft" : ""}>
+              <button
+                aria-expanded={open}
+                onClick={() => setTab(t.id)}
+                className={`w-full text-left font-medium tracking-[-0.03em] transition-colors duration-300 ${open ? "pt-3 pb-1 text-[32px] leading-tight text-fg" : "py-2 text-[26px] leading-tight text-faint hover:text-fg"}`}
+              >
+                {t.label}
+              </button>
+            </h2>
+            {open && (
+              <div className="panel-in scroll-thin -mx-6 px-6 pb-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+                {t.id === "command" && <SidePanel replay={replay} frame={frame} run={run} mapName={mapName} bus={bus} followed={followed} />}
+                {t.id === "incident" && <IncidentPanel replay={replay} map={map} mapName={mapName} run={run} frame={frame} />}
+                {t.id === "layers" && <LayersPanel options={options} setOptions={setOptions} />}
+              </div>
+            )}
+          </section>
+        );
+      })}
     </aside>
   );
 }
@@ -76,9 +80,9 @@ export function Sidebar({ tab, setTab, replay, map, mapName, run, frame, bus, fo
 /** Key–value rows, like an incident summary sheet. */
 function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
   return (
-    <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[12.5px]">
+    <dl className="mt-3 divide-y divide-line-soft border-t border-line-soft text-[13.5px]">
       {rows.map(([k, v]) => (
-        <div key={k} className="contents">
+        <div key={k} className="flex items-baseline justify-between gap-4 py-2.5">
           <dt className="text-muted">{k}</dt>
           <dd className="text-right text-fg">{v}</dd>
         </div>
@@ -96,9 +100,9 @@ function IncidentPanel({ replay, map, mapName, run, frame }: { replay: Replay; m
   const ended = replay.complete && f.t >= replay.ending.t;
   const status = ended ? humanize(replay.ending.reason) : burning ? "Active" : f.metrics.burned_ha > 0 ? "No active fire" : "Not started";
   return (
-    <div className="flex flex-col gap-6 p-5">
+    <div className="flex flex-col gap-7 pt-3">
       <section>
-        <h2 className="section-title">Incident overview</h2>
+        <h3 className="section-title">Incident overview</h3>
         <Facts
           rows={[
             ["Incident", mapName],
@@ -113,8 +117,8 @@ function IncidentPanel({ replay, map, mapName, run, frame }: { replay: Replay; m
         />
       </section>
       <section>
-        <h2 className="section-title">Weather &amp; fire behaviour</h2>
-        <span className="text-[11px] text-faint">at {clock(replay.hourAt(frame))}, as the simulator used them</span>
+        <h3 className="section-title">Weather &amp; fire behaviour</h3>
+        <span className="text-[12px] text-faint">at {clock(replay.hourAt(frame))}, as the simulator used them</span>
         <Facts
           rows={[
             ["Wind", `${f.wind.speed.toFixed(1)} m/s · ${(f.wind.speed * 3.6).toFixed(0)} km/h`],
@@ -143,16 +147,16 @@ const LAYERS: { key: keyof SceneOptions; label: string; hint: string }[] = [
 
 function LayersPanel({ options, setOptions }: { options: SceneOptions; setOptions: React.Dispatch<React.SetStateAction<SceneOptions>> }) {
   return (
-    <div className="flex flex-col gap-6 p-5">
+    <div className="flex flex-col gap-7 pt-3">
       <section>
-        <h2 className="section-title">View</h2>
-        <div className="mt-3 flex rounded-lg border border-line-soft bg-panel p-0.5" role="radiogroup" aria-label="Map or 3D">
+        <h3 className="section-title">View</h3>
+        <div className="mt-2 flex gap-5 border-t border-line-soft pt-2.5" role="radiogroup" aria-label="Map or 3D">
           {([false, true] as const).map((flat) => (
             <button
               key={String(flat)}
               role="radio"
               aria-checked={options.map2d === flat}
-              className={`flex-1 rounded-md px-2 py-1.5 text-[12.5px] ${options.map2d === flat ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg"}`}
+              className={`text-[14px] transition-colors ${options.map2d === flat ? "font-medium text-accent-ink" : "text-muted hover:text-fg"}`}
               onClick={() => setOptions((o) => ({ ...o, map2d: flat }))}
             >
               {flat ? "2D topographic map" : "3D terrain"}
@@ -161,8 +165,8 @@ function LayersPanel({ options, setOptions }: { options: SceneOptions; setOption
         </div>
       </section>
       <section>
-        <h2 className="section-title">Layers</h2>
-        <div className="mt-3 overflow-hidden rounded-xl border border-line-soft bg-surface">
+        <h3 className="section-title">Layers</h3>
+        <div className="mt-2 divide-y divide-line-soft border-t border-line-soft">
           {LAYERS.map((l) => {
             const on = Boolean(options[l.key]);
             return (
@@ -171,14 +175,18 @@ function LayersPanel({ options, setOptions }: { options: SceneOptions; setOption
                 role="switch"
                 aria-checked={on}
                 onClick={() => setOptions((o) => ({ ...o, [l.key]: !o[l.key] }))}
-                className="flex w-full items-center gap-3 border-b border-line-soft px-3 py-2 text-left last:border-b-0 hover:bg-panel"
+                className="group flex w-full items-center gap-3.5 py-2.5 text-left"
               >
-                <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${on ? "border-fg bg-fg text-bg" : "border-line"}`}>
-                  {on && <span className="text-[10px] leading-none">✓</span>}
+                <span className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full transition-colors ${on ? "bg-accent text-on-accent" : "border border-line group-hover:border-fg"}`}>
+                  {on && (
+                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d="M5 13l4.5 4.5L19 7.5" />
+                    </svg>
+                  )}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] text-fg">{l.label}</span>
-                  <span className="block truncate text-[11px] text-muted">{l.hint}</span>
+                  <span className="block text-[14.5px] text-fg">{l.label}</span>
+                  <span className="block truncate text-[12px] text-muted">{l.hint}</span>
                 </span>
               </button>
             );
@@ -203,12 +211,12 @@ interface DockProps {
 
 function Card({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col rounded-xl border border-line-soft bg-surface">
-      <div className="flex items-baseline gap-2 px-3 pt-2">
-        <h3 className="whitespace-nowrap text-[12px] font-medium text-fg">{title}</h3>
-        {aside && <span className="min-w-0 flex-1 truncate text-right text-[10.5px] text-faint">{aside}</span>}
+    <div className="flex min-w-0 flex-col border-t border-line pt-2">
+      <div className="flex items-baseline gap-2">
+        <h3 className="whitespace-nowrap text-[14px] font-medium text-fg">{title}</h3>
+        {aside && <span className="min-w-0 flex-1 truncate text-right text-[11.5px] text-faint">{aside}</span>}
       </div>
-      <div className="min-h-0 flex-1 p-1.5">{children}</div>
+      <div className="min-h-0 flex-1 pt-1.5">{children}</div>
     </div>
   );
 }
@@ -223,10 +231,10 @@ export function Dock({ replay, map, frame, playing, playhead, onChange, followed
     </button>
   );
   return (
-    <div className="shrink-0 border-t border-line-soft bg-bg">
+    <div className="shrink-0 bg-bg">
       <TransportBar replay={replay} playhead={playhead} frame={frame} playing={playing} onChange={onChange} right={toggle} />
       {open && (
-        <div className="grid grid-cols-1 gap-3 px-4 pb-3 sm:grid-cols-2 xl:grid-cols-4 sm:px-5">
+        <div className="grid grid-cols-1 gap-x-8 gap-y-4 px-5 pb-4 sm:grid-cols-2 xl:grid-cols-4">
           <Card title="Damage over time" aside="burned ha · value lost">
             <Chart replay={replay} frame={frame} height={110} />
           </Card>
@@ -245,7 +253,7 @@ export function Dock({ replay, map, frame, playing, playhead, onChange, followed
             aside={
               <span className="inline-flex gap-1">
                 {(["events", "water"] as const).map((k) => (
-                  <button key={k} className={`rounded px-1.5 ${log === k ? "bg-fg text-bg" : "hover:text-fg"}`} onClick={() => setLog(k)}>
+                  <button key={k} className={`px-1 ${log === k ? "font-medium text-accent-ink" : "hover:text-fg"}`} onClick={() => setLog(k)}>
                     {k === "events" ? "Events" : "Water"}
                   </button>
                 ))}

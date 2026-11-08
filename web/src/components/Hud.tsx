@@ -3,7 +3,7 @@
 // Reads the replay at the throttled frame index passed down from App (≈10 updates/s); the timeline
 // thumb itself moves every animation frame (it reads the playhead ref directly, no React render).
 
-import { ENDING, humanize, modeLabel, policyLabel, reasonLabel, statusLabel, unitShortName } from "../lib/labels";
+import { ENDING, humanize, modeLabel, policyLabel, reasonLabel, statusLabel, unitFullName, unitShortName } from "../lib/labels";
 import { decisionAt, type Decision } from "../lib/decisions";
 import { useEffect, useMemo, useRef, useState } from "react";
 import uPlot from "uplot";
@@ -49,7 +49,7 @@ export function TransportBar({ replay, playhead, frame, playing, onChange, right
     onChange();
   };
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line-soft bg-bg px-4 py-2.5 sm:flex-nowrap sm:px-5">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-bg px-5 py-3 sm:flex-nowrap">
       <div className="flex items-center gap-1">
         <button className="icon-btn" onClick={() => step(-p.position)} data-tip="Restart" data-tip-pos="top" aria-label="Restart">
           <IconRestart />
@@ -58,7 +58,7 @@ export function TransportBar({ replay, playhead, frame, playing, onChange, right
           <IconStepBack />
         </button>
         <button
-          className="mx-1 inline-flex h-10 w-10 items-center justify-center rounded-full bg-fg text-bg transition-opacity hover:opacity-85 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60"
+          className="mx-1 inline-flex h-11 w-11 items-center justify-center bg-accent text-on-accent transition duration-150 hover:brightness-110 active:scale-[0.97] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60"
           onClick={() => {
             if (p.position >= last) p.position = 0;
             p.playing = !p.playing;
@@ -73,10 +73,10 @@ export function TransportBar({ replay, playhead, frame, playing, onChange, right
         </button>
       </div>
 
-      <div className="w-30 shrink-0 leading-tight">
-        <div className="font-sans text-[18px] font-semibold leading-tight tabular-nums text-fg">
+      <div className="shrink-0 whitespace-nowrap leading-tight">
+        <div className="font-sans text-[22px] font-medium leading-tight tracking-[-0.03em] tabular-nums text-fg">
           T+{elapsed(replay.frames[frame].t)}
-          <span className="text-faint"> / {elapsed(replay.frames[last].t)}</span>
+          <span className="text-[15px] tracking-normal text-faint"> / {elapsed(replay.frames[last].t)}</span>
         </div>
         <div className="flex items-center gap-1 text-[11px] text-muted">
           {isNight(hour) ? <IconMoon size={12} /> : <IconSun size={12} />} {clock(hour)} local
@@ -87,13 +87,13 @@ export function TransportBar({ replay, playhead, frame, playing, onChange, right
 
       <div className="flex shrink-0 items-center gap-2">
         <span className="eyebrow hidden sm:inline">Speed</span>
-        <div className="flex rounded-lg border border-line-soft bg-panel p-0.5" role="radiogroup" aria-label="Playback speed">
+        <div className="flex" role="radiogroup" aria-label="Playback speed">
           {SPEEDS.map((s) => (
             <button
               key={s}
               role="radio"
               aria-checked={p.speed === s}
-              className={`rounded-md px-2 py-1 font-mono text-[11.5px] tabular-nums transition-colors ${p.speed === s ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg"}`}
+              className={`px-1.5 py-1 font-mono text-[12.5px] tabular-nums transition-colors ${p.speed === s ? "font-semibold text-accent-ink" : "text-muted hover:text-fg"}`}
               onClick={() => {
                 p.speed = s;
                 onChange();
@@ -103,7 +103,7 @@ export function TransportBar({ replay, playhead, frame, playing, onChange, right
             </button>
           ))}
         </div>
-        <span className="hidden text-[11px] text-faint xl:inline">sim-min / s</span>
+        <span className="hidden text-[12px] text-faint xl:inline">sim-min / s</span>
       </div>
       {right}
     </div>
@@ -163,7 +163,7 @@ function Timeline({ replay, playhead, onChange }: { replay: Replay; playhead: Re
   return (
     <div
       ref={rail}
-      className="group relative flex h-9 min-w-0 flex-1 cursor-pointer touch-none items-center"
+      className="group relative flex h-9 min-w-0 flex-1 basis-full cursor-pointer touch-none items-center sm:basis-0"
       role="slider"
       aria-label="Timeline"
       aria-valuemin={0}
@@ -181,25 +181,25 @@ function Timeline({ replay, playhead, onChange }: { replay: Replay; playhead: Re
       }}
       onPointerLeave={() => setHover(null)}
     >
-      <div className="absolute inset-x-0 h-1.5 overflow-hidden rounded-full bg-panel-strong">
+      <div className="absolute inset-x-0 h-0.5 overflow-hidden bg-line">
         {marks.nights.map(([a, w], i) => (
           <div key={i} className="absolute inset-y-0 bg-info/20" style={{ left: `${a * 100}%`, width: `${w * 100}%` }} />
         ))}
-        <div ref={fill} className="absolute inset-y-0 left-0 bg-linear-to-r from-accent/70 to-accent" />
+        <div ref={fill} className="absolute inset-y-0 left-0 bg-accent" />
       </div>
       {marks.ticks.map((t, i) => (
         <div
           key={i}
-          className={`pointer-events-none absolute top-1 h-1.5 w-px ${t.kind === "caught" ? "bg-danger" : "bg-info/70"}`}
+          className={`pointer-events-none absolute top-1.5 h-1.5 w-px ${t.kind === "caught" ? "bg-danger" : "bg-info/70"}`}
           style={{ left: `${t.at * 100}%` }}
         />
       ))}
       <div
         ref={thumb}
-        className="pointer-events-none absolute h-3.5 w-3.5 -translate-x-1/2 rounded-full border-2 border-accent bg-surface shadow-sm transition-transform group-hover:scale-110"
+        className="pointer-events-none absolute h-4 w-1 -translate-x-1/2 bg-accent transition-transform group-hover:scale-y-125"
       />
       {hover && (
-        <div className="pointer-events-none absolute -top-8 -translate-x-1/2 rounded-md bg-fg px-2 py-0.5 font-mono text-[11px] text-bg shadow-float" style={{ left: hover.x }}>
+        <div className="pointer-events-none absolute -top-8 -translate-x-1/2 bg-fg px-2 py-0.5 font-mono text-[11px] text-bg" style={{ left: hover.x }}>
           T+{elapsed(replay.frames[hover.frame].t)} · {clock(replay.hourAt(hover.frame))}
         </div>
       )}
@@ -220,8 +220,8 @@ export function IncidentCard({ replay, frame, bus }: { replay: Replay; frame: nu
         <div className="eyebrow flex items-center gap-1.5">
           {night ? <IconMoon size={12} /> : <IconSun size={12} />} {night ? "Night · aircraft grounded" : "Day"}
         </div>
-        <div className="mt-0.5 font-sans text-[28px] font-semibold leading-none tracking-tight tabular-nums text-fg">{clock(hour)}</div>
-        <div className="mt-1 text-[11px] text-muted">
+        <div className="mt-1 font-sans text-[38px] font-medium leading-none tracking-[-0.04em] tabular-nums text-fg">{clock(hour)}</div>
+        <div className="mt-1.5 text-[12px] text-muted">
           T+{elapsed(f.t)} since ignition{scenario.moisture ? ` · fuels ${humanize(scenario.moisture).toLowerCase()}` : ""}
         </div>
       </div>
@@ -251,7 +251,7 @@ function WindCompass({ speed, dir, bus }: { speed: number; dir: number; bus?: Ca
       </svg>
       <div className="leading-tight">
         <div className="eyebrow">Wind</div>
-        <div className="font-sans text-[18px] font-semibold leading-tight tabular-nums text-fg">
+        <div className="font-sans text-[22px] font-medium leading-tight tracking-[-0.03em] tabular-nums text-fg">
           {Math.round(speed * 3.6)} <span className="text-[11px] text-muted">km/h</span>
           <span className="ml-1.5 hidden font-mono text-[11px] text-muted sm:inline">{speed.toFixed(1)} m/s</span>
         </div>
@@ -265,15 +265,15 @@ function WindCompass({ speed, dir, bus }: { speed: number; dir: number; bus?: Ca
 
 // ---------------------------------------------------------------- side panel
 
-/** One situation figure, like the website's StatGrid: a serif number with its unit, the label, the 10-minute trend. */
+/** One situation figure, like the website's StatGrid: a large number with its unit, the label, the 10-minute trend. */
 function Kpi({ label, value, unit, trend, tone }: { label: string; value: string; unit: string; trend?: string; tone?: "bad" | "info" }) {
   return (
-    <div className="flex flex-col border-l border-line py-0.5 pr-2 pl-3.5">
-      <div className="font-sans text-[24px] font-semibold leading-none tracking-tight tabular-nums text-fg">
-        {value} <span className="font-sans text-[12px] tracking-normal text-muted">{unit}</span>
+    <div className="flex flex-col border-t border-line pt-2.5">
+      <div className="font-sans text-[34px] font-medium leading-none tracking-[-0.04em] tabular-nums text-fg">
+        {value} <span className="font-sans text-[13px] tracking-normal text-muted">{unit}</span>
       </div>
-      <div className="mt-1.5 text-[12px] text-muted">{label}</div>
-      {trend && <div className={`mt-0.5 font-mono text-[11px] tabular-nums ${tone === "bad" ? "text-accent-ink" : "text-info"}`}>{trend}</div>}
+      <div className="mt-1.5 text-[13px] text-muted">{label}</div>
+      {trend && <div className={`mt-0.5 font-mono text-[11.5px] tabular-nums ${tone === "bad" ? "text-accent-ink" : "text-info"}`}>{trend}</div>}
     </div>
   );
 }
@@ -365,18 +365,17 @@ export function Chart({ replay, frame, height = 150 }: { replay: Replay; frame: 
 }
 
 const STATUS_STYLE: Record<string, string> = {
-  traveling: "bg-info/12 text-info",
-  working: "bg-accent/15 text-accent-ink",
-  refilling: "bg-info/12 text-info",
-  idle: "bg-panel text-muted",
-  waiting: "bg-panel text-muted",
-  grounded: "bg-panel-strong text-muted",
-  refueling: "bg-warning/15 text-warning",
-  retreating: "bg-chart-2/15 text-chart-2",
-  caught: "bg-danger/15 text-danger",
+  traveling: "text-info",
+  working: "text-accent-ink",
+  refilling: "text-info",
+  idle: "text-muted",
+  waiting: "text-muted",
+  grounded: "text-muted",
+  refueling: "text-warning",
+  retreating: "text-chart-2",
+  caught: "text-danger",
 };
 const TYPE_ICON: Record<UnitTypeName, (p: { size?: number }) => JSX.Element> = { heli: IconHeli, crew: IconTruck, drone: IconDrone };
-const TYPE_NAME: Record<UnitTypeName, string> = { heli: "Helicopter", crew: "Engine crew", drone: "Drone" };
 
 interface SidePanelProps {
   replay: Replay;
@@ -399,16 +398,16 @@ export function SidePanel({ replay, frame, bus, followed }: SidePanelProps) {
   const decision = decisionAt(replay, frame);
 
   return (
-    <div className="flex flex-col gap-7 p-5">
+    <div className="flex flex-col gap-7 pt-3">
       <section>
         <div className="flex items-baseline justify-between">
-          <h2 className="section-title">Situation</h2>
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${burning ? "bg-accent/15 text-accent-ink" : "bg-success/15 text-success"}`}>
+          <h3 className="section-title">Situation</h3>
+          <span className={`inline-flex items-center gap-1.5 text-[12px] font-medium ${burning ? "text-accent-ink" : "text-success"}`}>
             <span className={`h-1.5 w-1.5 rounded-full ${burning ? "animate-pulse bg-accent" : "bg-success"}`} />
             {burning ? `Active · ${burning} burning cell${burning === 1 ? "" : "s"}` : "No active fire"}
           </span>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-5">
+        <div className="mt-3 grid grid-cols-2 gap-x-5 gap-y-5">
           <Kpi label="Burned" value={m.burned_ha.toFixed(1)} unit="ha" trend={spread > 0.05 ? `+${spread.toFixed(1)} ha / 10 min` : "stable"} tone="bad" />
           <Kpi label="Value lost" value={Math.round(m.value_lost).toLocaleString()} unit="pts" trend={`+${Math.round(m.value_lost - before.value_lost).toLocaleString()} / 10 min`} tone="bad" />
           <Kpi label="Water used" value={((m.water_used_L ?? 0) / 1000).toFixed(1)} unit="m³" trend={`${Math.round((m.water_used_L ?? 0) - (before.water_used_L ?? 0)).toLocaleString()} L / 10 min`} tone="info" />
@@ -421,10 +420,10 @@ export function SidePanel({ replay, frame, bus, followed }: SidePanelProps) {
 
       <section>
         <div className="flex items-baseline justify-between">
-          <h2 className="section-title">Resources</h2>
-          <span className="text-[11px] text-faint">click to follow</span>
+          <h3 className="section-title">Resources</h3>
+          <span className="text-[12px] text-faint">click to follow</span>
         </div>
-        <div className="mt-3 flex flex-col gap-1.5">
+        <div className="mt-2 flex flex-col divide-y divide-line-soft border-t border-line-soft">
           {f.units.map((u, i) => {
             const Icon = TYPE_ICON[u.type];
             const active = followed === u.id;
@@ -437,17 +436,17 @@ export function SidePanel({ replay, frame, bus, followed }: SidePanelProps) {
                   bus.follow = active ? null : target;
                   bus.goal = null;
                 }}
-                className={`group flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60 ${active ? "border-accent/60 bg-accent/[0.07]" : "border-line-soft bg-surface hover:border-line"}`}
+                className={`group flex items-center gap-3 py-2.5 text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60 ${active ? "bg-accent/[0.07]" : "hover:bg-panel"}`}
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md" style={{ background: `${UNIT_COLORS[u.type]}1f`, color: UNIT_COLORS[u.type] }}>
-                  <Icon size={17} />
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center" style={{ color: UNIT_COLORS[u.type] }}>
+                  <Icon size={22} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
-                    <span className="truncate text-[13px] font-medium text-fg">
-                      {TYPE_NAME[u.type]} {u.id.split("_")[1]}
+                    <span className="truncate text-[14px] font-medium text-fg">
+                      {unitFullName(u.id)}
                     </span>
-                    <span className={`rounded-sm px-1.5 py-px text-[10.5px] font-medium ${STATUS_STYLE[u.status] ?? STATUS_STYLE.idle}`}>{statusLabel(u.status)}</span>
+                    <span className={`text-[12px] font-medium ${STATUS_STYLE[u.status] ?? STATUS_STYLE.idle}`}>{statusLabel(u.status)}</span>
                   </span>
                   <span className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-muted">
                     <span className="truncate font-mono">
@@ -461,8 +460,8 @@ export function SidePanel({ replay, frame, bus, followed }: SidePanelProps) {
                     </span>
                   </span>
                   {u.type !== "drone" && (
-                    <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-panel-strong">
-                      <span className="block h-full rounded-full bg-info transition-[width] duration-300" style={{ width: `${fill * 100}%` }} />
+                    <span className="mt-1.5 block h-0.5 overflow-hidden bg-line">
+                      <span className="block h-full bg-info transition-[width] duration-300" style={{ width: `${fill * 100}%` }} />
                     </span>
                   )}
                 </span>
@@ -482,11 +481,11 @@ export function SidePanel({ replay, frame, bus, followed }: SidePanelProps) {
 /** What this episode is (map, policy, seed, window, ids): the Incident tab's last card (D132). */
 export function AboutCard({ replay, run, mapName }: { replay: Replay; run: RunEntry; mapName: string }) {
   return (
-    <section className="rounded-2xl bg-panel p-4 text-[12px] leading-relaxed text-muted">
-        <h2 className="mb-1.5 text-[16px] leading-snug text-fg">{mapName}</h2>
+    <section className="text-[13px] leading-relaxed text-muted">
+        <h3 className="section-title mb-1.5">{mapName}</h3>
         <span className="text-fg">{policyLabel(run.policy)}</span> policy · seed <span className="font-mono text-fg">{run.seed}</span>. Physics runs on 30 m cells
         inside the {((Math.sqrt(replay.state.length) * CELL_SIZE_M) / 1000).toFixed(2)} km window; the land around it is generated for context only. Everything is drawn at true size; beyond ~1 km units also get a round
-        map icon (H helicopter, E engine) so they stay visible.
+        map icon (H helicopter, E engine or hand crew) so they stay visible.
         <div className="mt-1.5 font-mono text-[10.5px] text-faint">
           {[
             replay.header.tileId && `tile ${replay.header.tileId}`,
@@ -509,12 +508,12 @@ function EndingCard({ replay }: { replay: Replay }) {
   const e = replay.ending;
   const words = ENDING[e.reason] ?? { title: humanize(e.reason), line: "" };
   const tone =
-    e.reason === "fire_out" ? "border-success/40 bg-success/[0.07]" : e.reason === "escaped" ? "border-danger/45 bg-danger/[0.07]" : "border-warning/40 bg-warning/[0.07]";
+    e.reason === "fire_out" ? "bg-success/10" : e.reason === "escaped" ? "bg-danger/10" : "bg-warning/10";
   const cells = e.escape_cells?.length ?? 0;
   return (
-    <section className={`rounded-xl border p-4 text-[12px] ${tone}`} role="status">
+    <section className={`p-4 text-[13px] ${tone}`} role="status">
       <div className="flex items-baseline justify-between">
-        <h2 className="section-title">{words.title}</h2>
+        <h3 className="section-title">{words.title}</h3>
         <span className="font-mono text-[11px] text-muted">{clockT(e.t)}</span>
       </div>
       <p className="mt-1 text-muted">{words.line}</p>
@@ -534,16 +533,16 @@ function DecisionLog({ decision }: { decision: Decision }) {
   return (
     <section>
       <div className="flex items-baseline justify-between">
-        <h2 className="section-title">Decision {decision.k}</h2>
-        <span className="text-[11px] text-faint">
+        <h3 className="section-title">Decision {decision.k}</h3>
+        <span className="text-[12px] text-faint">
           {clockT(decision.t)} · {changed} new order{changed === 1 ? "" : "s"}
         </span>
       </div>
-      <div className="mt-3 overflow-hidden rounded-xl border border-line-soft bg-surface">
-        <table className="w-full text-left text-[11px]">
-          <thead className="bg-panel text-muted">
+      <div className="mt-2 overflow-hidden border-t border-line-soft">
+        <table className="w-full text-left text-[11.5px]">
+          <thead className="text-muted">
             <tr>
-              <th className="px-2 py-1 font-medium">Unit</th>
+              <th className="py-1.5 pr-2 font-medium">Unit</th>
               <th className="px-2 py-1 font-medium">Order</th>
               {decision.recorded && <th className="px-2 py-1 font-medium">ETA</th>}
               {decision.recorded && <th className="px-2 py-1 font-medium">Why</th>}
@@ -552,10 +551,10 @@ function DecisionLog({ decision }: { decision: Decision }) {
           <tbody className="font-mono">
             {decision.units.map((u) => (
               <tr key={u.id} className={`border-t border-line-soft ${u.new_order ? "text-fg" : "text-muted"}`}>
-                <td className="px-2 py-1 font-sans">{unitShortName(u.id)}</td>
+                <td className="py-1.5 pr-2 font-sans">{unitShortName(u.id)}</td>
                 <td className="px-2 py-1">
                   {u.masked ? "—" : `${modeLabel(u.order[1])} S${u.order[0]}`}
-                  {u.new_order && <span className="ml-1 rounded-sm bg-accent/15 px-1 text-[9.5px] font-semibold text-accent-ink">NEW</span>}
+                  {u.new_order && <span className="ml-1 text-[9.5px] font-semibold text-accent-ink">NEW</span>}
                 </td>
                 {decision.recorded && <td className="px-2 py-1 tabular-nums">{u.eta_min != null ? `${u.eta_min.toFixed(1)} min` : "—"}</td>}
                 {decision.recorded && <td className="px-2 py-1 font-sans">{u.reason ? reasonLabel(u.reason) : "—"}</td>}
@@ -610,7 +609,7 @@ export function Legend({ unitTypes }: { unitTypes?: UnitTypeName[] }) {
               {(unitTypes ?? (Object.keys(UNIT_COLORS) as UnitTypeName[])).map((t) => (
                 <span key={t} className="flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full" style={{ background: UNIT_COLORS[t] }} />
-                  {{ heli: "Heli", crew: "Engine", drone: "Drone" }[t]}
+                  {{ heli: "Heli", crew: "Ground crew", drone: "Drone" }[t]}
                 </span>
               ))}
             </div>

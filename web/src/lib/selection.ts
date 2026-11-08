@@ -25,7 +25,7 @@ export const SELECTED = {
 
 /** Where the sensor picture sits on the canvas (CSS pixels from the canvas' top-right corner). App.tsx draws its HUD
  * frame at the same place, SensorView.tsx draws the picture there. */
-export const PIP = { width: 400, height: 225, right: 64, top: 56 } as const; // below the "Following" chip
+export const PIP = { width: 400, height: 225, right: 76, top: 132 } as const; // below the top bar and the "Following" chip
 
 /** Render layer of map symbols (icons, rings, routes, annotations): the main camera sees it, the sensor camera
  * does not (a camera picture has no map symbols). */

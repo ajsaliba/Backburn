@@ -85,8 +85,15 @@ export const ENDING: Record<string, { title: string; line: string }> = {
 /** Script reason codes ("intercept", "refuel", "retreat: fire 2 cells") as words: underscores to spaces, first capital. */
 export const reasonLabel = (reason: string) => humanize(reason);
 
-/** "heli_1" → "Heli 1", "crew_2" → "Crew 2". */
-export const unitShortName = (id: string) => humanize(id);
+/** "heli_1" → "Heli 1", "crew_2" → "Crew 2", "handcrew_3" → "Hand crew 3". */
+export const unitShortName = (id: string) => humanize(id.replace(/^handcrew/, "hand_crew"));
+
+/** The roster's long names, from the id: a hand crew is drawn like an engine crew (D140) but is not one. */
+const UNIT_KIND: Record<string, string> = { heli: "Helicopter", engine: "Engine crew", crew: "Engine crew", handcrew: "Hand crew", drone: "Drone" };
+export function unitFullName(id: string): string {
+  const [kind, number] = id.split("_");
+  return `${UNIT_KIND[kind] ?? humanize(kind)} ${number}`;
+}
 
 /** Hectares with one decimal and a thousands separator: 1485.19 → "1,485.2 ha". */
 export const hectares = (ha: number) => `${ha.toLocaleString("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} ha`;

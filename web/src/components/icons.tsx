@@ -123,6 +123,11 @@ export const IconMoon = (p: IconProps) => (
     <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
   </Svg>
 );
+export const IconArrowRight = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </Svg>
+);
 export const IconChevron = (p: IconProps) => (
   <Svg {...p}>
     <path d="M6 9l6 6 6-6" />
@@ -130,7 +135,7 @@ export const IconChevron = (p: IconProps) => (
 );
 
 /**
- * The project mark, the same as the website's (site/client/src/components/Header.tsx `Logo`, D112): a clay flame with a
+ * The project mark, the same as the website's (site/client/src/components/Header.tsx `Logo`, D141): an amber flame with a
  * hollow core (evenodd cuts it out) standing on a containment line. Same shapes as the favicon in index.html and the
  * site's favicon.svg; change all of them together.
  */
@@ -145,7 +150,7 @@ export function Logo({ className = "" }: { className?: string }) {
         />
         <path d="M7 26.5h18" stroke="var(--accent)" strokeWidth={1.8} strokeLinecap="round" />
       </svg>
-      <span className="whitespace-nowrap text-[15px] font-semibold uppercase tracking-[0.12em]">Wildfire RL</span>
+      <span className="whitespace-nowrap text-[20px] font-medium tracking-[-0.03em]">Wildfire RL</span>
     </span>
   );
 }

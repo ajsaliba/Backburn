@@ -383,8 +383,16 @@ class Engine(Crew):
             self.retreating = False
             return False
         truck_safe = self._fire_distance_cells(ctx) > self.cfg["safety_radius_cells"]
+        at_truck = float(np.hypot(cx - self.x, cy - self.y)) <= 1.5 * CELL_SIZE_M
         if truck_safe:
             self._regroup(ctx, budget)
+        elif at_truck and ctx.roads is not None:
+            # D136: the fire is at the truck but the crew is next to it: get in and drive out by road (a crew that
+            # walked off on foot from its own truck was caught 5 cells away, Akkar 2026-11-08).
+            left = self._board(ctx, budget)
+            if not self.crew_on_foot:
+                self.retreating = True
+                self._go(ctx, *self._escape_point(ctx), left, escaping=True)
         else:
             self._walk(ctx, *self._escape_point(ctx, cx, cy), budget)
         self.status = UnitStatus.TRAVELING

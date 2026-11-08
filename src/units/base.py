@@ -61,6 +61,40 @@ class WorldContext:
     arrival_min: np.ndarray | None = None
     _fire_gap: np.ndarray | None = None
     _local_arrival: np.ndarray | None = None
+    _flame_length: np.ndarray | None = None
+    _standoff: np.ndarray | None = None
+    _road_escape: np.ndarray | None = None
+
+    def flame_length_m(self) -> np.ndarray:
+        """Flame length (m) of every burning cell, 0 elsewhere (D139), computed once per minute like `fire_gap`."""
+        if self._flame_length is None:
+            self._flame_length = self.fire.flame_length_m()
+        return self._flame_length
+
+    def standoff_cells(self, cfg: dict) -> np.ndarray:
+        """How far from any burning cell a truck must stay, in cells, per cell (D139): max(`min_cells`,
+        `flame_factor` × the longest flame within `flame_window_cells`, rounded up to whole cells). The factor 4 is the
+        NWCG safety-zone rule (separation ≈ 4 × flame height). `cfg` = `units.crew.standoff`."""
+        if self._standoff is None:
+            size = 2 * int(cfg["flame_window_cells"]) + 1
+            flames = ndimage.maximum_filter(self.flame_length_m(), size=size, mode="constant")
+            cells = np.ceil(float(cfg["flame_factor"]) * flames / CELL_SIZE_M)
+            self._standoff = np.maximum(int(cfg["min_cells"]), cells).astype(np.int32)
+        return self._standoff
+
+    def road_escape(self, clearance_cells: int, arrival_limit_min: float) -> np.ndarray:
+        """True for road cells that still have an open way out by road (D139): from them a road cell clear of the fire
+        (at least `clearance_cells` away, not due to burn within `arrival_limit_min`) can be reached without entering a
+        burning cell or one due to burn within that time, so a truck leaves before the fire closes the road, not after.
+        Computed at most once per minute, and only when a truck near the fire needs it."""
+        if self._road_escape is None:
+            closed = self.fire.state == 1  # CellState.BURNING
+            if self.arrival_min is not None:
+                closed = closed | (self.arrival_min <= arrival_limit_min)
+            clear = (self.roads.speed > 0) & (self.fire_gap() >= clearance_cells) & ~closed
+            sources = list(zip(*(a.tolist() for a in np.nonzero(clear)), strict=True))
+            self._road_escape = np.isfinite(self.roads.minutes_from(sources, closed))
+        return self._road_escape
 
     def fire_gap(self) -> np.ndarray:
         """Chebyshev distance (cells) of every cell to the nearest burning cell (large where nothing burns), computed
@@ -108,7 +142,9 @@ class WorldContext:
                 ros_k = fire.ros[:, r0:r1, c0:c1]
                 pushed = (edge > 0) & (ros_k > 0)
                 if pushed.any():
-                    left = np.where(pushed, (1.0 - edge) * fire.dist_m[:, None, None] / np.maximum(ros_k, 1e-9), np.inf)
+                    left = np.where(
+                        pushed, (1.0 - edge) * fire.dist_m[:, None, None] / np.maximum(ros_k, 1e-9), np.inf
+                    )
                     est = np.minimum(est, left.min(axis=0))
                 out[r0:r1, c0:c1] = est
                 out[r0:r1, c0:c1][box] = 0.0
@@ -168,7 +204,9 @@ class Unit:
         # each minute (`start_minute`); every move calls `mark`; the viewer draws exactly this polyline (D98).
         self.trail: list[tuple[float, float]] = [(x, y)]
         self.reason = ""  # short code of what the script is doing now (episode `reason`, decision log)
-        self.aim: tuple[float, float] | None = None  # the point it is heading for / working at (episode `target`)
+        self.aim: tuple[float, float] | None = (
+            None  # the point it is heading for / working at (episode `target`)
+        )
         self.status = UnitStatus.IDLE
         self.order_sector = 0
         self.order_mode = self.default_mode()
@@ -177,6 +215,8 @@ class Unit:
         self.water_L = 0.0
         self.capacity_L = 0.0
         self.busy_min = 0.0  # minutes spent not idle (crew_min / flight bookkeeping)
+        self.direct_min = 0.0  # minutes of water on burning cells (D139, reporting only)
+        self.indirect_min = 0.0  # minutes of water ahead of the fire or cutting line (D139, reporting only)
 
     # ------------------------------------------------------------ orders
     def default_mode(self) -> int:

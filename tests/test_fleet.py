@@ -130,14 +130,15 @@ def test_absent_slot_status_blocks_are_zero():
 # ---------------------------------------------------------------- where the fleet comes from
 
 
-def test_default_fleet_is_the_d103_fleet():
+def test_default_fleet_is_the_d140_fleet():
     env = WildfireEnv(map_source="synthetic", config_overrides=SMALL)
     _, info = env.reset(seed=0)
-    assert info["fleet"] == "3,4,0,3"
+    assert info["fleet"] == "3,4,3,3"
     assert [u.uid for u in env.units] == [
-        "heli_1", "heli_2", "heli_3", "engine_1", "engine_2", "engine_3", "engine_4", "drone_1", "drone_2", "drone_3",
+        "heli_1", "heli_2", "heli_3", "engine_1", "engine_2", "engine_3", "engine_4",
+        "handcrew_1", "handcrew_2", "handcrew_3", "drone_1", "drone_2", "drone_3",
     ]  # fmt: skip
-    assert len(env.scenario.turnout_min) == 10
+    assert len(env.scenario.turnout_min) == 13
 
 
 def test_fleet_sampler_keeps_the_rest_of_the_scenario():
@@ -177,12 +178,12 @@ def test_set_entry_keeps_its_fleet_and_fleet_flag_overrides_it():
     ][0]
     fixed = WildfireEnv(split="val")
     _, info = fixed.reset(seed=spec["sim_seed"], options={"spec": spec})
-    assert info["fleet"] == "3,4,0,3"  # D103: the fixed fleet replaces the frozen set's v1 fleet (4d)
+    assert info["fleet"] == "3,4,3,3"  # D140: the fixed fleet replaces the frozen set's v1 fleet (4d)
     env = WildfireEnv(split="val", config_overrides={"units": {"fleet_override": None}})
     _, info = env.reset(seed=spec["sim_seed"], options={"spec": spec})
     assert info["fleet"] == "2,2,0,2"  # without the override the set's own fleet: heli 2 · crew 2 · drone 2
-    picked = WildfireEnv(split="val", config_overrides={"units": {"fleet_override": "3,4,3,3"}})
+    picked = WildfireEnv(split="val", config_overrides={"units": {"fleet_override": "3,4,0,3"}})
     _, info = picked.reset(seed=spec["sim_seed"], options={"spec": spec})
-    assert info["fleet"] == "3,4,3,3" and len(picked.units) == 13
+    assert info["fleet"] == "3,4,0,3" and len(picked.units) == 10
     leave = [u.arrive_min for u in picked.units]
     assert min(leave) >= spec["alarm_delay_min"]  # turnout drawn for the hand-picked fleet, after the alarm

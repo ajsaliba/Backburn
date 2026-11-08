@@ -180,6 +180,11 @@ crown:                        # crown-fire proxy (Rothermel 1991), accepted 2026
   wind_10m_to_20ft: 1.15      # 20-ft (6.1 m) wind = 10-m wind / 1.15 (Lawson & Armitage 2008)         🟡
   spot_multiplier: 2.0        # crown cells throw embers twice as often               🔴
 
+fireline:                     # Batch 1 Step 2b (D139): how hot the front is, read by the unit scripts; spread is unchanged
+  residence_time_min_ft: 384.0 # flaming residence time t_r = 384 / sigma minutes (Anderson 1969)        🟡
+  byram_coefficient: 0.0775   # flame length L = a · I^b, L in m, I in kW/m (Byram 1959)                 🟡
+  byram_exponent: 0.46        #                                                                          🟡
+
 wet:
   # Batch 1 (D135, 2026-11-08): wetting an UNBURNED cell is temporary but stronger; putting a BURNING cell out is final.
   duration_min: 90            # k: a WET cell resists ignition this long (was 30; sensitivity 45 / 135)  🔴 assumption

@@ -3,10 +3,11 @@
 # v2 fleet (D99, D100): the contract has 13 fixed slots, heli 3 · engine 4 · handcrew 3 · drone 3 (src/contract.py
 # FLEET_SLOTS). The units present by default; an episode may have others (src/env/fleet.py: --fleet, a set's
 # `fleet`, scenario.fleet_sampler). "crew" = engine (v1 name).
-# D103 (team 2026-10-30): ONE fixed fleet for training and evaluation, 3 helicopters · 4 engines · 0 hand crews · 3 drones.
+# D103 (team 2026-10-30): ONE fixed fleet for training and evaluation. D140 (handoff 2026-11-08, replaces 0 hand crews):
+# 3 helicopters · 4 engines · 3 hand crews · 3 drones.
 # It is also the override, so the frozen sets' v1 fleets (2 · 2 · 2) are replaced too (Phase 4d); --fleet still wins.
-fleet: {heli: 3, engine: 4, handcrew: 0, drone: 3}
-fleet_override: "3,4,0,3"       # every episode gets this fleet (also over a set's own); --fleet "h,e,c,d" replaces it
+fleet: {heli: 3, engine: 4, handcrew: 3, drone: 3}
+fleet_override: "3,4,3,3"       # every episode gets this fleet (also over a set's own); --fleet "h,e,c,d" replaces it
 
 helicopter:
   bucket_L: 700                 # Huey II / AB 212 Bambi bucket (news/interviews)     🟡
@@ -32,6 +33,7 @@ helicopter:
   turnout_min: [15, 30]         # crew to the aircraft + start-up after the alarm (D100 §3: military crews not on standby) 🔴
   delivery_efficiency: 0.5      # share of a drop that reaches the fuel (drift, canopy interception) 🔴
   intercept_tie_min: 5          # interception: cells reached within this of the soonest count as equal (then value) 🔴
+  direct_attack_max_flame_m: 2.4 # D139: no drop straight on longer flames, wet ahead instead (hauling chart, 8 ft) 🔴
 
 crew:   # = the ENGINE (v1 name kept as the config key)
   # One "crew" = one engine + ~15–20 people (Civil Defense + volunteers), team decision 2026-10-14 🔴
@@ -47,16 +49,23 @@ crew:   # = the ENGINE (v1 name kept as the config key)
   offmap_station_km: 5.0        # no such village in the tile → station off-map at this distance 🔴
   hose_reach_cells: 3           # v1 rule only (no road layer: synthetic maps): spray this many cells from the truck 🔴
   # Batch 1 Step 2 final (D136): with roads the hose runs from the parked truck; the crew stands at the nozzle.
-  hose_reach_m: 90              # truck cell centre → sprayed cell centre, straight line (no 127 m diagonals)  🔴
+  hose_reach_m: 120             # truck cell centre → sprayed cell centre, straight line, progressive hose lay (D139; was 90) 🔴
   hose_setup_min: 3             # lay the hose out to a NEW nozzle position before the first spray (walk included) 🔴
   local_arrival_margin_cells: 40 # local fire-arrival estimate computed in the fire's box + this margin (cost bound, 1.2 km)
   fill_hookup_min: 3            # D100 §3: refill = hook-up + tank / pump rate (= 9 min for 3,000 L)  🔴
   fill_rate_L_per_min: 500      # weak village supply assumed                          🔴
   walk_speed_kmh: 3.0           # on foot along the line (flat); Tobler slope factor  🔴
   drive_speed_kmh: 15.0         # truck off-road/track speed (flat); Tobler slope factor 🔴
-  safety_radius_cells: 2        # auto-retreat if fire is within 2 cells (§5.4)
+  safety_radius_cells: 2        # auto-retreat if fire is within 2 cells (§5.4): people on foot; v1 terrain driving
   retreat_clearance_cells: 5    # retreat until fire is at least this far             🔴
   escape_directions: 16         # retreat: check this many directions, pick the safest clear path (2026-10-15)
+  # Engagement doctrine (Batch 1 Step 2b, D139). Sources in docs/knowledge/assumptions.md.
+  direct_attack_max_flame_m: 2.4 # hose stream or crew one cell away only on shorter flames (hauling chart, 8 ft) 🔴
+  roadside_only_wind_mps: 6.0   # at this wind or more the crew stays at the truck: no hose lay away from the road 🔴
+  standoff: &standoff           # how far a truck stays from any burning cell (with a road layer)
+    min_cells: 1                # never closer than this                                🔴
+    flame_factor: 4.0           # × the longest flame nearby (NWCG safety zone ≈ 4 × flame height) 🟡
+    flame_window_cells: 3       # "nearby" = within this many cells of the truck's cell 🔴
   # Hand-line production (m of line per minute) by fuel category, NWCG-style.        🟡/🔴
   line_rate_m_per_min:
     grass: 4.0
@@ -112,7 +121,14 @@ roads:
 
 handcrew:
   # One hand crew = ~20 people on foot with hand tools (D100). Rides its own transport on the roads to the
-  # road cell nearest the work, then walks over passable cells only and cuts the line. No water.
+  # road cell nearest the work, then walks over passable cells only and cuts the line. No water (D140).
+  tank_L: 0                     # hand tools only
+  direct_attack_max_flame_m: 1.2 # no cutting one cell from longer flames (hauling chart, 4 ft: hand tools) 🔴
+  max_walk_m: 500               # same walk limit from the transport as the engine crews 🔴
+  park_gap_cells: 2             # same as the engines: no stacking 🔴
+  retreat_arrival_min: 10       # same as the engine crews 🔴
+  local_arrival_margin_cells: 40 # cost bound of the local fire-arrival estimate (1.2 km)
+  standoff: *standoff           # the transport keeps the same stand-off as an engine
   turnout_min: [10, 20]         # minutes from the alarm until the transport leaves     🔴
   drive_speed_kmh: 15.0         # transport off the road graph (synthetic maps, off-map legs) 🔴
   walk_speed_kmh: 3.0           # on foot (flat); × Tobler slope factor × land-cover walk factor 🔴

@@ -8,6 +8,7 @@ file shown; change it there, never in code.
 | Parameter | Value | Conf. | Source / reasoning |
 |---|---|---|---|
 | Fuel models | Anderson FM1, FM2, FM4, FM6, FM8, FM9, FM10 | 🟡 | Anderson (1982) GTR-INT-122 |
+| Flame length | L = 0.0775 · I^0.46 (L in m, I in kW/m), I = I_R · (384/σ) · R; R = the speed of the cell's own part of the front (`fire.fireline.*`) | 🟡 | Byram (1959); flaming residence time, Anderson (1969); within 7 % of Anderson (1982) flame lengths for all 7 fuel models (`tests/test_engagement.py`) |
 | WorldCover → fuel | tree→FM10 · shrub→FM4 · grass→FM1 · crop→FM1 · built-up→**FM8** (since 2026-10-14; was FM9) | 🟡/🔴 | FM4 (chaparral) is the usual analogue of Mediterranean maquis; FM8 closed timber litter = burnable but low-spread village/urban interface (team decision) |
 | Moisture classes | D1L1 / D2L2 / D3L3 (+ extreme 2/3/4 %, humid D4L4) | 🟡 | Scott & Burgan (2005) GTR-153 |
 | Daily cycle | afternoon 12–18 h drier, night 20–06 h wetter | 🔴 | simplification of diurnal RH cycle |
@@ -63,7 +64,11 @@ file shown; change it there, never in code.
 | Truck tank | 3,000 L (was 1,500) | 🟡 | D100 §3, in since 4d (D119) |
 | Hose spray | 200 L per minute on one target cell, delivery efficiency 1.0 (a forest cell takes ~4 min / 700–800 L) | 🔴 | §5.8; D4 team 2026-10-14 |
 | Civil Defense station | nearest village ≥ 6 built-up cells in the tile (384² since D90; else off-map 5 km); turnout 5–10 min | 🔴 | team 2026-10-14 |
-| Hose reach | **90 m straight line**, truck cell centre → sprayed cell centre (`units.crew.hose_reach_m`); v1 rule without roads: 3 cells Chebyshev (`hose_reach_cells`) | 🔴 | D136: the old 3-cell square reached 95–127 m on diagonals; a 1.5" hose lay of 2–3 lengths + stream |
+| Hose reach | **120 m straight line**, truck cell centre → sprayed cell centre (`units.crew.hose_reach_m`; was 90 in D136); v1 rule without roads: 3 cells Chebyshev (`hose_reach_cells`) | 🔴 | D139, handoff 2026-11-08: progressive hose lay; real lays run 100–300 m |
+| Direct attack limit | flames < **2.4 m** for engines and helicopters, < **1.2 m** for hand crews (`direct_attack_max_flame_m`). Above: wet ahead or cut line only | 🔴 | D139; NWCG Fireline Handbook / Fire Behavior Field Reference Guide hauling chart: < 4 ft hand tools direct, 4–8 ft equipment, > 8 ft indirect |
+| Truck stand-off | max(**1 cell**, **4 ×** the longest flame within **3 cells**), rounded up to whole cells (`units.crew.standoff.*`) | 🟡 factor / 🔴 rest | D139; NWCG Incident Response Pocket Guide: safety-zone separation ≈ 4 × flame height (Butler & Cohen 1998) |
+| Roadside-only hose work | at wind ≥ **6 m/s** the crew stays at the truck (`units.crew.roadside_only_wind_mps`) | 🔴 | D139; embers and fast flanks can cut off a crew on a hose lay |
+| Hand crew | 3 per episode; transport on roads, walks ≤ 500 m, no water, same line rates as engine crews | 🔴 | D140, handoff 2026-11-08 |
 | Hose set-up | **3 min** per new nozzle position, walking the hose out included (`units.crew.hose_setup_min`, was `setup_min` 2 in the ETA only) | 🔴 | D136 |
 | Nozzle | the crew stands next to the sprayed cell (stream ≈ one cell), not burning, in the black or ≥ 10 min from the fire by the local estimate | 🔴 | D136 |
 | Crew refill | travel + 10 min | 🔴 | §5.8 |

@@ -53,6 +53,10 @@ class Crew(Unit):
     def default_mode(self) -> int:
         return int(CrewMode.RETREAT)
 
+    def _mode_name(self) -> str:
+        """The current order's name in lower case (each crew type has its own list of modes)."""
+        return CrewMode(self.order_mode).name.lower()
+
     def _reason(self) -> str:
         """Reason code from the crew's state (format v2 `reason`): caught, refill trip, retreat, or the order at work."""
         if self.caught:
@@ -61,7 +65,7 @@ class Crew(Unit):
             return "refill"
         if self.retreating:
             return "retreat"
-        mode = CrewMode(self.order_mode).name.lower()
+        mode = self._mode_name()
         if self.status == UnitStatus.WORKING:
             return {"line": "cut_line", "attack": "spray"}.get(mode, mode)
         if self.status == UnitStatus.TRAVELING:
@@ -147,7 +151,9 @@ class Crew(Unit):
             return self.move_towards(tx, ty, speed, budget)
         return False, 0.0
 
-    def _fire_distance_cells(self, ctx: WorldContext, x: float | None = None, y: float | None = None) -> float:
+    def _fire_distance_cells(
+        self, ctx: WorldContext, x: float | None = None, y: float | None = None
+    ) -> float:
         """Chebyshev distance (cells) from the crew (or from (x, y)) to the nearest burning cell (inf if none/off-map)."""
         x, y = (self.x, self.y) if x is None else (x, y)
         if not on_map(x, y, ctx.n_cells):
@@ -160,7 +166,9 @@ class Crew(Unit):
             return np.inf
         return float(np.maximum(np.abs(rows + top - r), np.abs(cols + left - c)).min())
 
-    def _escape_point(self, ctx: WorldContext, x: float | None = None, y: float | None = None) -> tuple[float, float]:
+    def _escape_point(
+        self, ctx: WorldContext, x: float | None = None, y: float | None = None
+    ) -> tuple[float, float]:
         """The safest point `retreat_clearance + 1` cells away from the crew (or from (x, y)), checked in
         `escape_directions` directions.
 
@@ -194,7 +202,12 @@ class Crew(Unit):
         return best if best is not None else self._away_from_nearest(ctx, rows, cols, x0, y0)
 
     def _away_from_nearest(
-        self, ctx: WorldContext, rows: np.ndarray, cols: np.ndarray, x0: float | None = None, y0: float | None = None
+        self,
+        ctx: WorldContext,
+        rows: np.ndarray,
+        cols: np.ndarray,
+        x0: float | None = None,
+        y0: float | None = None,
     ) -> tuple[float, float]:
         """Fallback escape (every direction crosses fire): straight away from the nearest burning cell."""
         x0, y0 = (self.x, self.y) if x0 is None else (x0, y0)
@@ -263,15 +276,21 @@ class Crew(Unit):
         return 0.0
 
     # ------------------------------------------------------------ ATTACK
-    def _attack_target(self, ctx: WorldContext, avoid=()) -> tuple[int, int] | None:
+    def _attack_target(
+        self, ctx: WorldContext, avoid=(), allowed: np.ndarray | None = None
+    ) -> tuple[int, int] | None:
         """Nearest burning cell in the ordered sector; cells within `target_gap_cells` of an `avoid` cell (another
-        engine's target, 4d) are skipped while other burning cells remain."""
+        engine's target, 4d) are skipped while other burning cells remain. `allowed` (D139): only these cells count
+        (burning cells too hot for direct attack are left out)."""
         r0, r1, c0, c1 = sector_bounds(self.order_sector, ctx.n_cells)
         rows, cols = np.nonzero(ctx.fire.state[r0:r1, c0:c1] == BURNING)
+        rows, cols = rows + r0, cols + c0
+        if allowed is not None:
+            keep = allowed[rows, cols]
+            rows, cols = rows[keep], cols[keep]
         if rows.size == 0:
             return None
         r, c = cell_of(self.x, self.y, ctx.n_cells)
-        rows, cols = rows + r0, cols + c0
         if len(avoid):
             gap = self.cfg["target_gap_cells"]
             far = np.ones(rows.size, dtype=bool)

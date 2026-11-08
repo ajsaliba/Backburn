@@ -218,3 +218,51 @@ engines.
 - bank_28 and akkar_01 still escape with nearest; nearest never cuts line (Step 3).
 - The `extinguish` event and the hose are not drawn by the viewer yet (Batch 2).
 - Laptop speed drifts up to ±50 % between runs today: compare only interleaved runs.
+
+## 8. Step 2b: engagement doctrine (D139, D140, `fix/engagement-doctrine`, 2026-11-08, not finished)
+
+**Status: built and tested, but one requirement is not met.** Crews caught must stay 0. It is 2 of 4 demo fires with the
+new fleet. Nothing was tuned to change that. The branch is committed locally and not pushed.
+
+### Burned area and water (nearest-flames, 4 demo fires)
+"Same fires" keeps the old fleet and its random draws, so only the unit rules differ from the Step 2 final column.
+
+| Fire | Step 2 final: ha · sprays · put-outs · caught | Step 2b, same fires (3·4·0·3) | Step 2b, new fleet (3·4·3·3) | Do-nothing ha (old / new fleet) |
+|---|---|---|---|---|
+| chouf_01 | 336.9 · 81 · 7 · 0 | 340.5 · 132 · 38 · **1** | 322.2 · 90 · 29 · **1** | 352.5 / 352.5 |
+| akkar_01 | 510.2 · 29 · 1 · 0 | 618.2 · 11 · 0 · 0 | 558.2 · 11 · 0 · **1** | 614.4 / 741.9 |
+| bank_28 | 285.6 · 49 · 2 · 0 | 280.3 · 79 · 19 · **1** | 283.1 · 90 · 10 · 0 | 290.6 / 290.6 |
+| bentael_01 | 40.9 · 67 · 4 · 0 | 32.1 · 110 · 12 · **1** | 32.4 · 102 · 15 · 0 | 48.5 / 49.1 |
+
+Unit minutes on the new fleet, direct / indirect: chouf 80 / 193, akkar 0 / 192, bank 33 / 160, bentael 72 / 205. Firebreak
+cells cut: 11, 10, 4, 6. Peak flame length: 9–15 m. Akkar has no direct work because its wind is above the roadside limit.
+
+- Engines put out far more fire than in Step 2 final (Chouf 7 → 38 on the same fires). Burned area barely moves except on
+  Bentael: the `nearest` baseline still never anchors or cuts line.
+- Akkar got worse on the same fires (510 → 618 ha, about do-nothing), as expected from the roadside-only rule at 10.7 m/s.
+- Do-nothing is identical to before on the same fires, so the fire engine did not change.
+
+### Crews still caught
+| Run | Crew | What happened |
+|---|---|---|
+| chouf, new fleet, t 81 | engine_2 | Out of water, no walk back to the truck. The truck drives off to a far "safe" road cell and the crew is caught on foot |
+| bentael, same fires, t 289 | engine_2 | The same pattern: the truck leaves on a refill trip with the crew still out |
+| akkar, new fleet, t 98; chouf, same fires, t 303 | engine_3, engine_4 | Truck with the crew aboard is trapped: no road out and no black next to it, it stays until the fire arrives |
+| bank, same fires, t 187 | engine_2 | Truck on a refill trip, held in place for 9 minutes, then caught |
+
+Likely next fix for the first pattern: `_board` and `_regroup` should move the truck only if that brings it closer to its
+crew. The trapped trucks need an earlier decision to leave. These are not done: the plan is to report rather than keep
+patching, so the team can choose.
+
+### Other numbers
+- Flame length vs Anderson (1982): within 7 % on all 7 fuel models. Physics acceptance: 83 passed, 3 xfailed (unchanged).
+- Tests: 335 passed · 21 skipped · 3 xfailed · 0 failed, no Numba or RL extras (17 new in `tests/test_engagement.py`).
+- Speed (interleaved, W 192, 1 worker, 30 val scenarios, no Numba, same laptop, 2026-11-08): `main` 15.7 and 12.6 decisions/s;
+  new fleet 9.6 and 9.2; old fleet 11.9 and 7.3 (the 7.3 run had fire-only speed halved, so it is suspect). About a third
+  slower. The budget is ≥ 30 and Step 7 allows at most a 20 % drop, so this needs work. Likely causes: 3 more units, and the
+  flame and road-out checks each minute.
+
+### Deviations from the handoff
+- Flame intensity uses `I_R · 384/σ` for `H·w`, because the total fuel load overshoots Anderson's flame lengths.
+- Flame length is in `info` only, not the episode file, since adding it would be a format change.
+- The stand-off of "1 cell" means a truck may be on the next cell to a burning one; driving past keeps the 2-cell zone.

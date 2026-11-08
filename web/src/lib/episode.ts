@@ -116,8 +116,8 @@ export interface Episode {
 /** v2 event names → the names the viewer draws (the v1 names). */
 const EVENT_NAMES: Record<string, string> = { line_cut: "firebreak", spot_ignition: "spot", crew_caught: "caught" };
 
-/** v2 unit type names → viewer types. The hand crew never appears in an episode (D103: always absent). */
-const TYPE_NAMES: Record<string, UnitTypeName> = { heli: "heli", engine: "crew", crew: "crew", drone: "drone" };
+/** v2 unit type names → viewer types. A hand crew (D140) is drawn like an engine crew: transport + crew on foot. */
+const TYPE_NAMES: Record<string, UnitTypeName> = { heli: "heli", engine: "crew", handcrew: "crew", crew: "crew", drone: "drone" };
 
 type Raw = Record<string, any>; // the parsed JSON, read field by field below (either shape)
 

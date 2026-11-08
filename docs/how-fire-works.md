@@ -63,6 +63,8 @@ Per cell, when wind or moisture changes:
    ellipse: `R(θ) = R_head (1−e)/(1−e·cos θ)`, `e = √(LB²−1)/LB`. This is the polar equation of an ellipse with the
    ignition at its rear focus, so a point fire grows into exactly that ellipse wherever the grid can follow it.
 
+**How hot the front is (D139).** Unit scripts need the flame length, so `FireGrid.flame_length_m()` works it out for each burning cell. Byram's fireline intensity is `I = H·w·R`. Here `H·w` is the heat released per m² while the flaming front passes, `I_R · 384/σ` (Anderson 1969), and `R` is the speed of that cell's own part of the front: the fastest direction towards a neighbour that can still ignite. So a head cell gets a long flame and a flank cell a short one. Then `L = 0.0775 · I^0.46` (Byram 1959; L in m, I in kW/m). Worked example, FM10 at Anderson's reference conditions: R = 2.6 m/min, I = 604 kW/m, L = 1.47 m = 4.8 ft, the value in Anderson (1982). This changes nothing about how the fire spreads.
+
 ## 3. Spread rule — `spread.py`
 **Arrival-time accumulator** (team decision 2026-10-14, replaced the old random rule that ran fronts 4× too fast).
 Every UNBURNED cell keeps one progress value per incoming direction k. In every sub-step of length Δt each

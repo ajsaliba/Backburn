@@ -16,7 +16,8 @@ what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios S
 | Batch 1 Step 1: water controls the fire (put out = BURNED for good, 90 min pre-wet, `extinguish` event) | ✅ D135 accepted, merged (#48) |
 | Batch 1 Step 0: env reset 1.33 → 0.36 s, 21.7 → 31.9 decisions/s | ✅ merged (#48, D137 proposed) |
 | Batch 1 Step 2 final: 90 m hose, 3 min set-up, crew at the nozzle, 8 safety fixes, 0 crews caught | ✅ merged (#48, D136 proposed); ⚠ engines ~6× weaker: Step 2b engagement doctrine next (handoff) |
-| Batch 1 Steps 2b, 3–7 (engagement doctrine, `line_ahead`, control tests + controllability gate, station fix, episode checker + `obs_mode`, PPO smoke) | ⬜ next (Antonios, handoff 2026-11-08) |
+| Batch 1 Step 2b: engagement doctrine, flame length, fleet 3 · 4 · 3 · 3 | ⚠ local on `fix/engagement-doctrine` (D139, D140 proposed): engines work again, but **crews caught 2 of 4 demo fires (must be 0)** and env speed down about a third (`batch1_report_2026-11-12.md` §8) |
+| Batch 1 Steps 3–7 (`line_ahead`, control tests + controllability gate, station fix, episode checker + `obs_mode`, PPO smoke) | ⬜ next, after Step 2b is closed |
 | Batch 2 viewer (truth toggle, terrain + roads, unit motion incl. hose, fire/water look, IR layer, live = replay) | ⬜ after the Step 4 gate (`BATCH2_VIEWER.md`) |
 | Fire physics (Rothermel, 16 directions, wind walk, smoulder cap, crown spotting) | ✅ validated, merged |
 | Window 192 × 192 (5.76 km), agent view 96 × 96, 384² real tiles, optional Numba | ✅ merged |

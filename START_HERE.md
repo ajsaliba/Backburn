@@ -9,7 +9,7 @@ terrain. Python does all physics, unit behaviour, training and evaluation. The *
 what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios Saliba · build done Nov 22, buffer to Nov 29.
 
 ## 2. Where we are (2026-11-08)
-**Now: simv3 Batch 1** (`docs/audit/simv3/`: plan `BATCH1_SIM_FIX.md`, report `batch1_report_2026-11-12.md`, **handoff `HANDOFF_2026-11-08.md`**). Branches pushed, PRs in this order: `docs/realism-plan-2026-11-08` → `fix/water-control` → `perf/reset-speed` → `fix/hose-final` (`fix/hose-reach` = archive, never merge).
+**Now: simv3 Batch 1** (`docs/audit/simv3/`: plan `BATCH1_SIM_FIX.md`, report `batch1_report_2026-11-12.md`, **handoff `HANDOFF_2026-11-08.md`**). Branches merged in this order into one PR, `chore/simv3-batch1-integration`: `docs/realism-plan-2026-11-08` → `fix/water-control` → `perf/reset-speed` → `fix/hose-final` (`fix/hose-reach` = archive, never merge).
 
 | Area | State |
 |---|---|
@@ -75,7 +75,7 @@ Attribution: © OpenStreetMap contributors (ODbL 1.0) · Copernicus DEM GLO-30 (
 EU and ESA) · ESA WorldCover 2021 (CC BY 4.0). Full text: README "License and data".
 
 ## 6. Where to continue
-- **Now (2026-11-08):** follow `docs/audit/simv3/HANDOFF_2026-11-08.md`: open the 4 PRs in order (merge commits), then Step 2b (`fix/engagement-doctrine`) and Steps 3–7; Batch 2 after the Step 4 gate. The bullets below are from 2026-11-03.
+- **Now (2026-11-08):** follow `docs/audit/simv3/HANDOFF_2026-11-08.md`: merge the PR of `chore/simv3-batch1-integration` (the handoff's 4 branches, in order, with merge commits) using "Create a merge commit", then Step 2b (`fix/engagement-doctrine`) and Steps 3–7; Batch 2 after the Step 4 gate. The bullets below are from 2026-11-03.
 - **First (2026-11-08 plan, `docs/audit/simv2/realism_check_2026-11-08.md` §10, decisions in §10 "Decisions needed"):** P0 truth view + sync checks
   (both), then P1 simulator fixes (Charbel: water put-out cells stay out, longer/fading wet, hose model, `line_ahead`
   baseline, containment rows) in parallel with P2 viewer (Antonios: map truth with variation off, demo recording, live

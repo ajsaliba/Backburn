@@ -45,7 +45,11 @@ crew:   # = the ENGINE (v1 name kept as the config key)
   turnout_min: [5, 10]          # minutes from the alarm until the engine leaves      🔴
   station_min_cells: 6          # a village this big has a station                    🔴
   offmap_station_km: 5.0        # no such village in the tile → station off-map at this distance 🔴
-  hose_reach_cells: 3           # hose lay reach from the truck/nozzle                 🔴
+  hose_reach_cells: 3           # v1 rule only (no road layer: synthetic maps): spray this many cells from the truck 🔴
+  # Batch 1 Step 2 final (D136): with roads the hose runs from the parked truck; the crew stands at the nozzle.
+  hose_reach_m: 90              # truck cell centre → sprayed cell centre, straight line (no 127 m diagonals)  🔴
+  hose_setup_min: 3             # lay the hose out to a NEW nozzle position before the first spray (walk included) 🔴
+  local_arrival_margin_cells: 40 # local fire-arrival estimate computed in the fire's box + this margin (cost bound, 1.2 km)
   fill_hookup_min: 3            # D100 §3: refill = hook-up + tank / pump rate (= 9 min for 3,000 L)  🔴
   fill_rate_L_per_min: 500      # weak village supply assumed                          🔴
   walk_speed_kmh: 3.0           # on foot along the line (flat); Tobler slope factor  🔴
@@ -66,7 +70,6 @@ crew:   # = the ENGINE (v1 name kept as the config key)
   target_gap_cells: 4           # no two engines pick ATTACK targets closer than this                 🔴
   # Phase 4e interception (D106): engines aim where the fire will be when they can spray / cut.
   intercept_drive_kmh: 20       # effective road speed (detours included) for ranking targets by ETA  🔴
-  setup_min: 2                  # hose set-up after parking                                           🔴
   intercept_tie_min: 5          # cells reached within this of the soonest count as equal (then the nearest) 🔴
   retreat_arrival_min: 10       # a crew on foot leaves a cell the fire reaches within this; LINE skips such cells 🔴
   walking: &walking             # on-foot routing over the window (src/units/pathing.py with these rules)

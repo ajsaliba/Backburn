@@ -60,6 +60,7 @@ class WorldContext:
     # read back from the threat map of the last decision. Interception aims where the fire will be on arrival.
     arrival_min: np.ndarray | None = None
     _fire_gap: np.ndarray | None = None
+    _local_arrival: np.ndarray | None = None
 
     def fire_gap(self) -> np.ndarray:
         """Chebyshev distance (cells) of every cell to the nearest burning cell (large where nothing burns), computed
@@ -71,6 +72,48 @@ class WorldContext:
             else:
                 self._fire_gap = np.full(burning.shape, 10**6, dtype=np.int32)
         return self._fire_gap
+
+    def local_arrival_min(self, margin_cells: int) -> np.ndarray:
+        """Minutes until the fire could reach each cell, from the fire physics around it (D136): straight distance to
+        the nearest burning cell / the rate of spread INTO the cell in the direction from that burning cell
+        (`FireGrid.ros`, the direction of the 16 nearest that bearing). Flanks and backing get their own slow rates,
+        the head its fast one. Computed in the fire's box + `margin_cells` (config
+        `units.crew.local_arrival_margin_cells`; inf outside: far from the
+        fire). People on foot (and trucks) use it with the threat-based `arrival_min`, which is pooled to 60 m and too
+        coarse next to a running front. Spotting is not predicted. Cached per minute like `fire_gap`."""
+        if self._local_arrival is None:
+            fire = self.fire
+            out = np.full(fire.state.shape, np.inf)
+            burning = fire.state == 1  # CellState.BURNING
+            if burning.any():
+                rows, cols = np.nonzero(burning)
+                m = int(margin_cells)
+                r0, r1 = max(rows.min() - m, 0), min(rows.max() + m + 1, fire.h)
+                c0, c1 = max(cols.min() - m, 0), min(cols.max() + m + 1, fire.w)
+                box = burning[r0:r1, c0:c1]
+                dist, (ir, ic) = ndimage.distance_transform_edt(~box, return_indices=True)
+                gr, gc = np.indices(box.shape)
+                vr, vc = (gr - ir).astype(float), (gc - ic).astype(float)
+                # direction k whose offset points most along source → cell (cosine), per cell
+                dr, dc = fire.dr.astype(float), fire.dc.astype(float)
+                norm = np.hypot(dr, dc)
+                cos = (vr[..., None] * dr + vc[..., None] * dc) / norm
+                k = np.argmax(cos, axis=-1)
+                ros = np.take_along_axis(fire.ros[:, r0:r1, c0:c1], k[None], axis=0)[0]
+                with np.errstate(divide="ignore"):
+                    est = np.where(ros > 0, dist * CELL_SIZE_M / np.maximum(ros, 1e-9), np.inf)
+                # Cells a front is already pushing into: the exact time left at today's rates, from the accumulated
+                # progress of each incoming front ((1 − progress_k) · d_k / ROS_k), which the distance estimate misses.
+                edge = fire.edge_progress[:, r0:r1, c0:c1]
+                ros_k = fire.ros[:, r0:r1, c0:c1]
+                pushed = (edge > 0) & (ros_k > 0)
+                if pushed.any():
+                    left = np.where(pushed, (1.0 - edge) * fire.dist_m[:, None, None] / np.maximum(ros_k, 1e-9), np.inf)
+                    est = np.minimum(est, left.min(axis=0))
+                out[r0:r1, c0:c1] = est
+                out[r0:r1, c0:c1][box] = 0.0
+            self._local_arrival = out
+        return self._local_arrival
 
     @property
     def n_cells(self) -> int:

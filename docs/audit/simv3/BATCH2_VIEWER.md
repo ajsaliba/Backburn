@@ -59,6 +59,16 @@
   is drawn exactly like a burned-out one. Steps 1 (truth toggle: "extinguished" state), 4 (wet-black look vs grey ash) and
   6 (IR: extinguished = cold) must read the `extinguish` events. `web/src/contract.ts` gets the new event name.
 
+## Note from Batch 1 Step 2 final (2026-11-08): draw the hose, not a jet from the truck
+- Engines spray only cells within **90 m** (straight line) of the truck's road cell; the old drawing of a 90–127 m jet
+  from the truck is wrong now.
+- The crew stands at the **nozzle**, next to the sprayed cell, and is recorded there in the engine's existing `crew`
+  field (`on_foot: true`, its own `path`). While the engine's `reason` is **`hose_setup`** (laying the hose out, 3 min
+  per new nozzle position) or **`hose`** (spraying), draw the **hose as a line from the truck (`x`, `y`) to the crew
+  (`crew.x`, `crew.y`)** and the stream from the crew to the `spray` event's cell. No format change (reason codes are
+  free strings; `crew` already exists).
+- Step 3 (unit motion) "ATTACK (hose spray to the 1-cell target)" means exactly this.
+
 ## Report back: `docs/audit/batch2_report.md`
 - Each step → done / partly / not, with screenshots, test results and the fps.
 - Any mismatch found between the data and the drawing (these may be sim bugs; tell Charbel).

@@ -178,7 +178,7 @@ recording would have drawn its roads 1.9 km off. `tests/test_geography.py` tests
 
 **Road layer.** `road_class_grid` rasterises the polylines on the tile's 30 m cells (sampled every 7.5 m, best
 class per cell) into `TileMap.road_class` (0 none, 1 major, 2 minor, 3 track, 4 path), attached when the env loads
-its tiles (`attach_roads`); it is cropped and turned with the window like every layer. `src/units/roadgraph.py`
+its tiles (`attach_roads`, read once per tile per process and kept: D137); it is cropped and turned with the window like every layer. `src/units/roadgraph.py`
 turns the drivable classes into a graph (engines drive on it from Phase 4d). For the viewer, `window_roads` cuts the
 polylines to an episode window and `scripts/add_viewer_roads.py` writes them into the map file.
 Commands: `scripts/fetch_tile_roads.py` (bank-tile caches stay local, like the bank tiles). Data © OpenStreetMap

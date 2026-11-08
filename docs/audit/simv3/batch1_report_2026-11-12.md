@@ -19,7 +19,7 @@ refused by the permission system.
 | 6 Episode checker / live = replay | not started. Finding: the header already has tile id, `k_rot90`/`flip`, window, `cell_m` and `frame_min` (= sim-minutes per frame), so no format change is needed for those | – | – |
 | 7 PPO smoke (30 min OK'd), determinism, speed | not started (speed of Step 1 measured, §6) | – | – |
 
-## 2. Step 1: water now controls the fire (D135, proposed)
+## 2. Step 1: water now controls the fire (D135, ✅ accepted in Charbel's review 2026-11-08)
 - **Put out = final:** a BURNING cell that gets its `extinguish_L` of effective water becomes BURNED for good. It's
   marked in `FireGrid.extinguished`, and the env writes an `extinguish` event `{x, y, cell, unit}` (contract v2
   amendment, `EVENT_TYPES` + `extinguish`, format version stays 2, Charbel's choice). The old put-out → WET → fuel-again

@@ -9,13 +9,13 @@ terrain. Python does all physics, unit behaviour, training and evaluation. The *
 what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios Saliba · build done Nov 22, buffer to Nov 29.
 
 ## 2. Where we are (2026-11-08)
-**Now: simv3 Batch 1** (`docs/audit/simv3/`: plan `BATCH1_SIM_FIX.md`, report `batch1_report_2026-11-12.md`, **handoff `HANDOFF_2026-11-08.md`**). Branches merged in this order into one PR, `chore/simv3-batch1-integration`: `docs/realism-plan-2026-11-08` → `fix/water-control` → `perf/reset-speed` → `fix/hose-final` (`fix/hose-reach` = archive, never merge).
+**Now: simv3 Batch 1** (`docs/audit/simv3/`: plan `BATCH1_SIM_FIX.md`, report `batch1_report_2026-11-12.md`, **handoff `HANDOFF_2026-11-08.md`**). Steps 0, 1 and 2 final are on `main` (#48), tagged `python-sim-v2.0.0-alpha.4` (`fix/hose-reach` = archive, never merge).
 
 | Area | State |
 |---|---|
-| Batch 1 Step 1: water controls the fire (put out = BURNED for good, 90 min pre-wet, `extinguish` event) | ✅ D135 accepted, on `fix/water-control` |
-| Batch 1 Step 0: env reset 1.33 → 0.36 s, 21.7 → 31.9 decisions/s | ✅ on `perf/reset-speed` (D137 proposed) |
-| Batch 1 Step 2 final: 90 m hose, 3 min set-up, crew at the nozzle, 8 safety fixes, 0 crews caught | ✅ on `fix/hose-final` (D136 proposed); ⚠ engines ~6× weaker: Step 2b engagement doctrine next (handoff) |
+| Batch 1 Step 1: water controls the fire (put out = BURNED for good, 90 min pre-wet, `extinguish` event) | ✅ D135 accepted, merged (#48) |
+| Batch 1 Step 0: env reset 1.33 → 0.36 s, 21.7 → 31.9 decisions/s | ✅ merged (#48, D137 proposed) |
+| Batch 1 Step 2 final: 90 m hose, 3 min set-up, crew at the nozzle, 8 safety fixes, 0 crews caught | ✅ merged (#48, D136 proposed); ⚠ engines ~6× weaker: Step 2b engagement doctrine next (handoff) |
 | Batch 1 Steps 2b, 3–7 (engagement doctrine, `line_ahead`, control tests + controllability gate, station fix, episode checker + `obs_mode`, PPO smoke) | ⬜ next (Antonios, handoff 2026-11-08) |
 | Batch 2 viewer (truth toggle, terrain + roads, unit motion incl. hose, fire/water look, IR layer, live = replay) | ⬜ after the Step 4 gate (`BATCH2_VIEWER.md`) |
 | Fire physics (Rothermel, 16 directions, wind walk, smoulder cap, crown spotting) | ✅ validated, merged |
@@ -75,7 +75,7 @@ Attribution: © OpenStreetMap contributors (ODbL 1.0) · Copernicus DEM GLO-30 (
 EU and ESA) · ESA WorldCover 2021 (CC BY 4.0). Full text: README "License and data".
 
 ## 6. Where to continue
-- **Now (2026-11-08):** follow `docs/audit/simv3/HANDOFF_2026-11-08.md`: merge the PR of `chore/simv3-batch1-integration` (the handoff's 4 branches, in order, with merge commits) using "Create a merge commit", then Step 2b (`fix/engagement-doctrine`) and Steps 3–7; Batch 2 after the Step 4 gate. The bullets below are from 2026-11-03.
+- **Now (2026-11-08):** follow `docs/audit/simv3/HANDOFF_2026-11-08.md`: the handoff's 4 branches are merged (#48), so start with Step 2b (`fix/engagement-doctrine`) and Steps 3–7; Batch 2 after the Step 4 gate. The bullets below are from 2026-11-03.
 - **First (2026-11-08 plan, `docs/audit/simv2/realism_check_2026-11-08.md` §10, decisions in §10 "Decisions needed"):** P0 truth view + sync checks
   (both), then P1 simulator fixes (Charbel: water put-out cells stay out, longer/fading wet, hose model, `line_ahead`
   baseline, containment rows) in parallel with P2 viewer (Antonios: map truth with variation off, demo recording, live

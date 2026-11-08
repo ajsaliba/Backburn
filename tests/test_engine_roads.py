@@ -131,7 +131,7 @@ def test_crews_walk_on_passable_cells_and_trucks_stay_on_roads():
                 continue
             on_foot += 1
             assert env.walk_router.factor[_cell(crew["x"], crew["y"])] > 0
-            if u["id"] in prev:
+            if u["id"] in prev and crew["on_foot"]:  # D136: a boarding minute ends with a ride (on_foot false)
                 assert (
                     np.hypot(crew["x"] - prev[u["id"]][0], crew["y"] - prev[u["id"]][1]) <= walk_cap * 1.001
                 )

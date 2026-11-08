@@ -63,7 +63,9 @@ file shown; change it there, never in code.
 | Truck tank | 3,000 L (was 1,500) | 🟡 | D100 §3, in since 4d (D119) |
 | Hose spray | 200 L per minute on one target cell, delivery efficiency 1.0 (a forest cell takes ~4 min / 700–800 L) | 🔴 | §5.8; D4 team 2026-10-14 |
 | Civil Defense station | nearest village ≥ 6 built-up cells in the tile (384² since D90; else off-map 5 km); turnout 5–10 min | 🔴 | team 2026-10-14 |
-| Hose reach | 3 cells (90 m) | 🔴 | hose lay from the truck |
+| Hose reach | **90 m straight line**, truck cell centre → sprayed cell centre (`units.crew.hose_reach_m`); v1 rule without roads: 3 cells Chebyshev (`hose_reach_cells`) | 🔴 | D136: the old 3-cell square reached 95–127 m on diagonals; a 1.5" hose lay of 2–3 lengths + stream |
+| Hose set-up | **3 min** per new nozzle position, walking the hose out included (`units.crew.hose_setup_min`, was `setup_min` 2 in the ETA only) | 🔴 | D136 |
+| Nozzle | the crew stands next to the sprayed cell (stream ≈ one cell), not burning, in the black or ≥ 10 min from the fire by the local estimate | 🔴 | D136 |
 | Crew refill | travel + 10 min | 🔴 | §5.8 |
 | Walk / drive speed | 3 / 15 km/h × Tobler slope factor | 🔴 | §5.8; Tobler (1993) hiking function |
 | Truck routing speed factor | grass 1 · crop 0.9 · bare 0.8 · built 0.6 · shrub 0.5 · forest 0.35 · snow 0.2 · water/wetland 0 (impassable) | 🔴 | forest tracks / maquis are slow; only the village *edge* streets are drivable (`crew.routing`) |

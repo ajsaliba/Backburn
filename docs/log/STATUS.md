@@ -1,5 +1,6 @@
 # STATUS — where we are (read this first after a context compaction)
 
+**2026-11-08 later, Batch 1 after Charbel's review:** D135 ✅. Step 0 speed: cause = env reset (`window_roads` loop, #46) → `perf/reset-speed` (`e2c2774`, `bdf65a1`, D137, from main): 21.7 → 31.9 decisions/s (interleaved A/B). Step 2 final on `fix/hose-final` (`a4908be` … `e7ea390`, from `fix/water-control`, D136): 90 m straight hose, 3 min set-up, crew recorded at the nozzle, 5 + 3 safety fixes, 0 crews caught, but engine effectiveness down ~6× (decision open, report §4). Tests 325/13/3/0. Plans updated on `docs/realism-plan-2026-11-08` (`d39bdfb`). Nothing pushed. Next: Steps 3–7 (tomorrow).
 **2026-11-08, simv3 Batch 1:** Step 1 water control DONE on `fix/water-control` (local; D135 ✅ accepted by Charbel 2026-11-08, merge-ready once pushed); Step 2 hose-on-foot WIP on `fix/hose-reach` (`44775ff`, do not merge, lowers effectiveness); Steps 3–7 not started; Step 0 push blocked. Report `docs/audit/simv3/batch1_report_2026-11-12.md`. Decision needed on Step 2. Speed: main 22.8 dec/s (< 30).
 **2026-11-08:** `main` `92bf81f` has #45 (4d/4e), #46 (D121 several fires, D122 episode format v2 = 4g, live mode D124, viewer
 D125–D132), #47 (D133). Tests 318 passed · 13 skipped · 3 xfailed. Realism + viewer check and the PLAN: `docs/audit/simv2/realism_check_2026-11-08.md`

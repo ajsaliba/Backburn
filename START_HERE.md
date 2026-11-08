@@ -1,6 +1,6 @@
 # START HERE
 
-**Last updated:** 2026-11-03 · **Read this first** (people and AI assistants). It says where the project stands, what to read,
+**Last updated:** 2026-11-08 · **Read this first** (people and AI assistants). It says where the project stands, what to read,
 and where to continue. Keep it short and current: update it at the end of every work session.
 
 ## 1. The project in three lines
@@ -8,9 +8,16 @@ An RL **commander** learns to send helicopters, fire trucks (with their crews) a
 terrain. Python does all physics, unit behaviour, training and evaluation. The **web viewer** (TypeScript + three.js) only draws
 what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios Saliba · build done Nov 22, buffer to Nov 29.
 
-## 2. Where we are (2026-11-03; check + plan 2026-11-08 in `docs/audit/simv2/realism_check_2026-11-08.md`)
+## 2. Where we are (2026-11-08)
+**Now: simv3 Batch 1** (`docs/audit/simv3/`: plan `BATCH1_SIM_FIX.md`, report `batch1_report_2026-11-12.md`, **handoff `HANDOFF_2026-11-08.md`**). Branches pushed, PRs in this order: `docs/realism-plan-2026-11-08` → `fix/water-control` → `perf/reset-speed` → `fix/hose-final` (`fix/hose-reach` = archive, never merge).
+
 | Area | State |
 |---|---|
+| Batch 1 Step 1: water controls the fire (put out = BURNED for good, 90 min pre-wet, `extinguish` event) | ✅ D135 accepted, on `fix/water-control` |
+| Batch 1 Step 0: env reset 1.33 → 0.36 s, 21.7 → 31.9 decisions/s | ✅ on `perf/reset-speed` (D137 proposed) |
+| Batch 1 Step 2 final: 90 m hose, 3 min set-up, crew at the nozzle, 8 safety fixes, 0 crews caught | ✅ on `fix/hose-final` (D136 proposed); ⚠ engines ~6× weaker: Step 2b engagement doctrine next (handoff) |
+| Batch 1 Steps 2b, 3–7 (engagement doctrine, `line_ahead`, control tests + controllability gate, station fix, episode checker + `obs_mode`, PPO smoke) | ⬜ next (Antonios, handoff 2026-11-08) |
+| Batch 2 viewer (truth toggle, terrain + roads, unit motion incl. hose, fire/water look, IR layer, live = replay) | ⬜ after the Step 4 gate (`BATCH2_VIEWER.md`) |
 | Fire physics (Rothermel, 16 directions, wind walk, smoulder cap, crown spotting) | ✅ validated, merged |
 | Window 192 × 192 (5.76 km), agent view 96 × 96, 384² real tiles, optional Numba | ✅ merged |
 | Contract v2 + escape rule + acceptance gate (`docs/audit/simv2/ACCEPTANCE.md`) | ✅ merged |
@@ -23,7 +30,7 @@ what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios S
 | **Phase 4g: episode format v2 written by Python** (per-minute `path`, crew walk, reasons, decision log, per-fire state, ending) | ✅ on `contract/v2-episode-format` (from `feat/sim-multi-fire`, D122 proposed), PR after the one above |
 | Phase 4f (drones follow the front), 4h (short audit) | ⬜ 4f after the freeze (handoff 2026-11-03 §5) |
 | Phase 5 rules (escape + penalty, seasonal weather, medium difficulty, loophole tests) | ⬜ direction decided |
-| Phase 6 freeze sim-v2 | ⬜ target Nov 6–7 (handoff 2026-11-03) |
+| Phase 6 freeze sim-v2 | ⬜ moved to ~Nov 15 (handoff 2026-11-08) |
 | Viewer v2 (read contract/episode v2, 192 window, draw only Python paths) + demo re-recorded on the real tiles | ✅ D108/D109 on `main`; **draws only the recorded paths since D122** (truck router + crew guess deleted, fire labels for several fires), demo re-recorded in format v2 on `contract/v2-episode-format`. ⚠ every demo seed now starts at night (22:08 / 00:18, since 4d's fleet change), so helicopters stay grounded in the demo: re-pick daytime seeds |
 | Training: Q-learning on the abstract MDP + PPO on the full env; baselines 4–5 | ⬜ after the freeze (owners TBD) |
 
@@ -68,6 +75,7 @@ Attribution: © OpenStreetMap contributors (ODbL 1.0) · Copernicus DEM GLO-30 (
 EU and ESA) · ESA WorldCover 2021 (CC BY 4.0). Full text: README "License and data".
 
 ## 6. Where to continue
+- **Now (2026-11-08):** follow `docs/audit/simv3/HANDOFF_2026-11-08.md`: open the 4 PRs in order (merge commits), then Step 2b (`fix/engagement-doctrine`) and Steps 3–7; Batch 2 after the Step 4 gate. The bullets below are from 2026-11-03.
 - **First (2026-11-08 plan, `docs/audit/simv2/realism_check_2026-11-08.md` §10, decisions in §10 "Decisions needed"):** P0 truth view + sync checks
   (both), then P1 simulator fixes (Charbel: water put-out cells stay out, longer/fading wet, hose model, `line_ahead`
   baseline, containment rows) in parallel with P2 viewer (Antonios: map truth with variation off, demo recording, live

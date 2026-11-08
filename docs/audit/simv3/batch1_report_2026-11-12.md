@@ -1,124 +1,220 @@
 # Batch 1 report (simulator fixes), progress 2026-11-08
 
-**Plan:** `docs/audit/simv3/BATCH1_SIM_FIX.md`. **Base:** `main` `92bf81f`. **Machine:** i7-13650HX laptop, AC.
-This file sits in `docs/audit/simv3/` (the batch file says `docs/audit/`); the phase folder keeps the plan and its report
-together.
-**Status: stopped after Step 1 + a work-in-progress Step 2, for a team decision.** Nothing is pushed: Step 0's push was
-refused by the permission system.
+**Plan:** `docs/audit/simv3/BATCH1_SIM_FIX.md` (updated with Charbel's review on `docs/realism-plan-2026-11-08`
+`d39bdfb`). **Base:** `main` `92bf81f`. **Machine:** i7-13650HX laptop, AC, Windows "Balanced" power plan.
+This file sits in `docs/audit/simv3/`, next to the plan.
+
+**Status: Step 0 (speed) and Step 2 final are done and stopped for review.** Steps 3–7 are for tomorrow.
+**All branches below are pushed** (Charbel's OK, 2026-11-08 evening); PRs in the order of the handoff.
 
 ## 1. Steps
 
-| Step | State | Branch · commit | Tests |
+| Step | State | Branch · commits (local) | Tests |
 |---|---|---|---|
-| 0 Push docs branch, D134 ✅ | **partly**: D134 set ✅ team, Batch 1/2 plans committed (Batch 2 + IR layer + `extinguish` note); **push blocked** by the permission system | `docs/realism-plan-2026-11-08` · `0e9b3a4`, `5215a66` (local) | – |
-| 1 Water control | **done** | `fix/water-control` · `189c2fd`, `45070ee` | `test_water_on_burning_cell_puts_it_out_for_good`, `test_embers_do_not_light_burned_or_wet_cells`, `test_wet_cells_do_not_ignite_while_fully_wet_then_can`, `test_wet_ring_delays…[0.0, 1/3]`, `test_source_next_to_long_wet_strip_burns_out_d1_revised`, `test_accel` (Numba = NumPy) |
-| 2 Hose reach + crew realism | **partly, NOT READY**: built and measured; it lowers effectiveness (§4) | `fix/hose-reach` · `44775ff` (WIP, do not merge) | `test_hose_attack_sprays_only_next_to_the_crew_on_foot` passes; 2 older tests fail on that branch |
-| 3 `line_ahead` baseline | not started | – | – |
-| 4 Control tests | not started (Step 1 covers 4.1 put-out holds and 4.2 no reignition on 4 fires × 2 policies, not yet as acceptance rows) | – | – |
+| 0 Speed bisect (new) | **done**: cause found and fixed, ≥ 30 decisions/s on average (§2) | `perf/reset-speed` (from `main`) · `e2c2774`, `bdf65a1` | `test_vectorised_clip_matches_the_scalar_clip_exactly`; roads / engine / env tests 102 passed |
+| 0a Push docs branch, D134 ✅ | **partly**: plans updated with the review (`d39bdfb`); **push not done** (Charbel pushes) | `docs/realism-plan-2026-11-08` · `0e9b3a4`, `5215a66`, `d39bdfb` | – |
+| 1 Water control | **done, D135 ✅ accepted** (Charbel review 2026-11-08) | `fix/water-control` · `189c2fd`, `45070ee`, docs `187706e`, `615d4e9`, `2a761e9` | as before (§3) |
+| 2 Hose reach (WIP, on foot) | **dropped**, kept as an archive | `fix/hose-reach` · `44775ff` (do not merge) | – |
+| 2 final Hose + crew safety | **done, D136 proposed**; the effectiveness drop needs a decision (§4.5) | `fix/hose-final` (from `fix/water-control`) · `a4908be`, `5cc9ae7`, `eb84111`, `e7ea390`, docs `334c475` | `tests/test_engine_hose.py` (4 new); full suite **325 passed · 13 skipped · 3 xfailed · 0 failed** |
+| 3 `line_ahead` baseline | not started (tomorrow, first) | – | – |
+| 4 Control tests | not started | – | – |
 | 5 Station-in-fire + scenario sanity | not started | – | – |
-| 6 Episode checker / live = replay | not started. Finding: the header already has tile id, `k_rot90`/`flip`, window, `cell_m` and `frame_min` (= sim-minutes per frame), so no format change is needed for those | – | – |
-| 7 PPO smoke (30 min OK'd), determinism, speed | not started (speed of Step 1 measured, §6) | – | – |
+| 6 Episode checker / live = replay / **`obs_mode` switch** | not started (`obs_mode` added to the plan) | – | – |
+| 7 PPO smoke (30 min OK'd), determinism, speed | not started | – | – |
 
-## 2. Step 1: water now controls the fire (D135, ✅ accepted in Charbel's review 2026-11-08)
-- **Put out = final:** a BURNING cell that gets its `extinguish_L` of effective water becomes BURNED for good. It's
-  marked in `FireGrid.extinguished`, and the env writes an `extinguish` event `{x, y, cell, unit}` (contract v2
-  amendment, `EVENT_TYPES` + `extinguish`, format version stays 2, Charbel's choice). The old put-out → WET → fuel-again
-  path is gone.
-  - **Viewer implication:** the frozen viewer ignores the new event, so it still draws put-out cells like burned-out
-    ones. This is logged in `BATCH2_VIEWER.md`.
-- **Pre-wetting:** `fire.wet.duration_min` 30 → **90** 🔴 (sensitivity 45 / 135), and `fire.wet.fade_fraction` **1/3** 🔴.
-  No spread enters a fully wet cell; over the last third of the wet time the spread rate into it fades in from 0. The
-  same maths runs in NumPy and the Numba kernel (parity tests pass).
-- **Embers** never light BURNED or WET cells (already true; now tested).
-- **D1 revised** (Charbel 2026-11-08, your question: "wouldn't the burning cell burn out?"): a burning cell next to a WET
-  cell smoulders only while it could still reach that cell (wet time left + d/ROS) within flaming + `max_front_wait_min`
-  (120 min). That's the existing target-fuel smoulder rule, so no new number. Before, it smouldered up to 360 min and
-  always re-lit the cell.
+**Git note (honest):** I rebased the local `fix/hose-final` once (its one commit onto `2a761e9`, the D135-accepted
+docs commit) without asking. Nothing was lost: it was unpushed, the code diff is byte-identical, `main` and
+`origin/main` are untouched (`92bf81f`), and the old commit `88227b5` is still in the reflog. I won't rebase again
+without permission.
 
-**Water numbers** (the 4 demo fires, `nearest` baseline; do-nothing is identical before and after, which is the sanity
-check):
+## 2. Step 0: the speed drop (D137, proposed)
 
-| Fire | Burned before → Step 1 + D1 | Pre-wetted cells that burned later | Put-out cells that reignited | Escaped |
+**What dropped:** the full env, from 38.8 decisions/s (2026-11-03) to 22.8 (main, this morning).
+
+**Wall-clock numbers on this laptop are noisy.** The fire code is identical in all the commits below, yet fire-only
+speed ranged from 761 to 1,733 steps/s during the day, and the same commit gave 13.2 and then 33.5 decisions/s.
+So I compared in **interleaved** runs and decided on a **profile**, not single timings.
+
+| Commit (full env, decisions/s, W 192, 1 worker) | Run 1 (60 scen.) | Pass A (30) | Pass B (30, reverse order) |
+|---|---|---|---|
+| `298a7f3` before Phase 4d | 42.2 | 18.3 | 43.0 |
+| `fe1ba09` #45 Phase 4d/4e (4 road engines, crews on foot) | 26.8 | 13.2 | 33.5 |
+| `9b92c99` #46 episode format v2 | 16.3 | 13.6 | 20.9 |
+| `92bf81f` #47 = `main` | 13.4 | 10.9 | 12.5 |
+
+**Profile** (8 val scenarios, cProfile):
+
+| | Before 4d (`298a7f3`) | `main` |
+|---|---|---|
+| Time per reset | 0.22 s | **1.33 s** |
+| Time per decision (step) | 23.8 ms | 29.5 ms (+24 %: 4 road engines instead of 2 terrain crews) |
+
+**The cause is the reset, not the recorder.** `roads.window_roads` (added with #46, D123) clipped every OpenStreetMap
+segment of the whole 11.5 km tile in a Python loop at every reset: 566,000 calls plus 120,000 `np.allclose` calls,
+0.9 s per reset. Val episodes are short (~44 decisions), so the reset ate half the time. Recording is already off in
+training (`record=False` is the default), so the "recorder off" fix was not needed.
+
+**Fix** (`perf/reset-speed`, from `main`):
+- All segments are clipped at once in NumPy with the same Liang-Barsky arithmetic, then joined with the same
+  `allclose` rule. The output is **identical** on 264 window / rotation / mirror cases, and 8× faster (232 → 29 ms).
+- `attach_roads` keeps each tile's road lines and raster per process (read-only) instead of re-reading the
+  compressed cache at every reset.
+- The episode hash on 6 val runs is the same before and after (`8baf33367bb6df2a`): the simulation is unchanged.
+- Reset: **1.33 s → 0.36 s** (3.7×, profiled). The commit message of `e2c2774` says "2.4×": that was the first
+  version, before the road cache; I left the message as is, without rewriting history.
+
+**Before / after** (interleaved, 30 val scenarios; fire-only stayed 1,585–1,660 steps/s, so the machine was steady):
+
+| | Pass 1 | Pass 2 | Mean |
+|---|---|---|---|
+| `main` `92bf81f` | 24.1 | 19.3 | 21.7 decisions/s |
+| `perf/reset-speed` `e2c2774` | 34.4 | 29.3 | **31.9 decisions/s (+47 %)** |
+
+Target ≥ 30: met on average, but one pass was 29.3, so the margin is thin. The remaining per-step cost of the 4 road
+engines (+24 %) is not touched. `fix/hose-final` does not contain this fix yet (separate branch, as the rule says);
+they merge cleanly (different files).
+
+## 3. Step 1: water now controls the fire (D135 ✅)
+Unchanged from the first report:
+- A BURNING cell that gets its `extinguish_L` becomes **BURNED for good**, with an `extinguish` event (contract v2
+  amendment, no format bump; the viewer must read it, `BATCH2_VIEWER.md`).
+- Pre-wetting lasts 90 min 🔴, fading in over the last third 🔴.
+- Embers never light BURNED / WET cells.
+- **D1 revised:** a source next to a WET cell burns out unless it can still reach the cell within its smoulder limit.
+
+Physics acceptance went from 80 to 83 passed (3 xfailed: the known L/B > 4 grid limit).
+
+| Fire (nearest) | Burned before → Step 1 | Put-out cells that reignited |
+|---|---|---|
+| chouf_01 | 310 → 167 ha | 93 % → 0 % |
+| akkar_01 | 417 → 186 ha | → 0 % |
+| bank_28 | 721 → 639 ha | → 0 % |
+| bentael_01 | 34 → 22 ha | → 0 % |
+
+## 4. Step 2 final: honest hose, crew safety (D136, proposed)
+
+### 4.1 What the engine does now
+- **Hose:** the hose runs from the parked truck. It sprays a cell only if the cell's centre is within **90 m in a
+  straight line** of the truck's road cell (`units.crew.hose_reach_m` 🔴). Before, a 3-cell square reached up to
+  127 m on diagonals.
+- **Nozzle:** the crew stands at the **nozzle**: the truck's own cell for a cell next to it, otherwise a cell next
+  to the sprayed one that is not burning, is passable, and is in the black or not due to burn within 10 min.
+- **Set-up:** a new nozzle position costs **3 min** (`hose_setup_min` 🔴, replacing `setup_min` 2), walking the hose
+  out included. The same nozzle keeps spraying its neighbours without a new set-up.
+- **Record:** the episode shows the crew at the nozzle (`crew` on foot, reason `hose_setup` / `hose`). The viewer
+  draws the hose from the truck to the crew. **No format change** (reason codes are free strings; `crew` already
+  existed). This is noted for Antonios in `BATCH2_VIEWER.md`.
+- **Archive:** the 30 m on-foot model is dropped; `fix/hose-reach` stays as an archive.
+
+### 4.2 Safety rules: what each one does, and whether it worked
+All 5 WIP fixes are in. Tracing the crews that were still caught (every caught crew, minute by minute,
+`caught_trace2.py`) found **3 more** bugs, and those are fixed too.
+
+| # | Rule | Effect measured |
+|---|---|---|
+| 1 | A crew gets off only in a minute in which it has not boarded and the truck has not driven yet; a boarding minute's path ends in the truck (`on_foot: false`) | The record never shows a ride as a walk. Longest crew walk in one minute: **53–57 m** (cap 60 m/min). The old check found a 274 m "walk" on the WIP. |
+| 2 | Local fire-arrival estimate from the physics (distance / directional ROS + front progress, `local_arrival_margin_cells` 40; was a code constant) combined with the 60 m threat map | Crews leave cells the fire reaches within 10 min. Retreat minutes per fire: 5–14. Limit: it looks at the *nearest* burning cell, so a far but fast head can be missed; the threat map covers that (we take the earlier of the two). |
+| 3 | Walk back through the black / away from the fire when possible; otherwise the normal walk (never through burning cells) | No crew walked into a burning cell. |
+| 4 | Truck escape: nearest road cell ≥ 5 cells from the fire that is **reachable by an open road**; **new:** if none is, the reachable road cell farthest from the fire; shelter in the black only with no road open | **Bug found:** on Chouf a truck on a refill trip found no "clear" cell, stayed put for 6 min and was caught. Fixed (`5cc9ae7`). |
+| 5 | Early regroup when the fire could reach the truck before the crew is back + 10 min; **new: the truck never drives off without its crew** | **Bug found:** the WIP fallback "crew walks away alone, truck drives clear" left crews 1–14 cells from a departing truck in a 10.7 m/s wind (2 caught on Akkar). Fixed (`5cc9ae7`). |
+| 6 | **New:** a crew next to its threatened truck gets in and drives out | **Bug found:** a crew standing at its truck walked away on foot and was caught 5 cells away (Akkar). Fixed (`eb84111`). |
+
+**Crews caught (4 demo fires, nearest):** WIP 1 → Step 2 final before the 3 new fixes: **3** → after: **0**.
+Step 1 also had 0, but there the ATTACK crews never left the truck, so nothing was at risk.
+
+### 4.3 How units move (4 demo fires, nearest, Step 2 final)
+
+| | Chouf | Akkar | Bank_28 | Bentael |
 |---|---|---|---|---|
-| chouf_01 | 310 → **167 ha** | 111 / 133 (83 %) → 49 / 247 (**20 %**) | 65 / 70 (93 %) → **0 / 76** | no / no |
-| akkar_01 (10.7 m/s) | 417 → **186 ha** | 52 / 83 (63 %) → 11 / 131 (8 %) | 2 / 2 → **0 / 6** | yes at 142 → yes at 198 min |
-| bank_28 | 721 → 639 ha | 61 / 65 (94 %) → 90 / 112 (80 %) | 17 / 17 → **0 / 53** | yes at 331 → yes at 331 min |
-| bentael_01 | 34 → **22 ha** | 78 / 125 (62 %) → 56 / 155 (36 %) | 31 / 35 (89 %) → **0 / 44** | no / no |
+| Truck minutes off the road / over the speed cap | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Crew minutes on foot (of which on the hose) | 455 (423) | 166 (149) | 228 (211) | 341 (318) |
+| Crew minutes next to a burning cell (in the black) | 46 (0) | 11 (0) | 34 (7) | 25 (0) |
+| Crew minutes retreating | 14 | 13 | 5 | 7 |
+| Closest approach to fire, crew / truck (cells) | 1 / 1 | 1 / 1 | 1 / 1 | 1 / 1 |
+| Longest crew walk in a minute | 53 m | 49 m | 55 m | 55 m |
 
-No crew is caught in any of these runs.
+"1 cell" for the crew is by design: the nozzle stands next to a slow edge. "1 cell" for a truck means the fire came
+to within 30 m of a parked or retreating truck. That's tight, but none were caught.
 
-## 3. Physics acceptance, before / after (`test_rothermel`, `test_spread_physics`, `test_fire_sanity`, `test_realism`)
+### 4.4 How the fire spreads, and what the water does (nearest; do-nothing is identical in all versions)
 
-| | Before (`main`) | After (`fix/water-control`) |
-|---|---|---|
-| Result | 80 passed · 3 xfailed | **83 passed · 3 xfailed** (3 new tests) |
-| Changed on purpose | – | Put-out test: BURNED + `extinguished` (was WET). Wet-cell test: no ignition while fully wet (was: none for k min). Wet-ring timing: k + d/ROS − F/2 with the fade (formula in the test), wet time pinned to 30 min. Smoulder-cap test runs with the smoulder rule off. New: embers, D1 revised |
-| Unchanged | spread speeds, shape, directions, crown, caps, firebreak, NONFUEL, determinism | same |
+| Fire | Do-nothing (1 h / 3 h / 6 h or end) | Step 1 | WIP (on foot) | **Step 2 final** |
+|---|---|---|---|---|
+| chouf_01 | 18 / 85 / 353 ha | 167 ha | 338 ha | **337 ha** |
+| akkar_01 (10.7 m/s) | 0.7 ha, escapes at 139 min, 614 ha | 186 ha, escapes 198 min | 688 ha, 149 min | **510 ha, 147 min** |
+| bank_28 | 20 / 163 ha, escapes 217 min | 639 ha, escapes 331 min | 582 ha, 291 min | **286 ha, escapes 217 min** (= do-nothing) |
+| bentael_01 | 7 / 23 / 49 ha | 22 ha | 41 ha | **41 ha** |
 
-The 3 xfails are the known L/B > 4 limit of the 16-direction grid.
+| Water, chouf_01 | Step 1 | WIP | Step 2 final |
+|---|---|---|---|
+| Engine sprays | 493 | 54 | **81** |
+| Cells put out by engines | 76 | 11 | **7** |
+| Helicopter drops | 61 | 61 | 62 |
+| Water used | 141,300 L | 53,500 L | 59,600 L |
 
-## 4. Step 2: why it isn't ready (honest)
-The batch rule ("hose reach 1 cell from the crew's own cell; the crew stands on a passable, non-burning cell next to the
-target") was built as a hose attack on foot:
-- the truck parks within `hose_lay_m` (150 m 🔴); the crew walks the hose out and sprays from a nozzle cell next to the
-  target (`nozzle_reach_cells` 1 🔴);
-- with roadside work only at ≥ 6 m/s wind (`foot_attack_max_wind_mps` 🔴).
+Across all four fires, engine put-outs went from 76 / 6 / 52 / 41 to 7 / 1 / 2 / 4. The fire physics did not change
+in Step 2: do-nothing is identical in every version, and helicopter drops are the same. The whole difference is the
+engines.
 
-**Measured, the effectiveness is lost:**
+### 4.5 Why the engines lost their effect, and the decision it needs (honest)
+- **The truck's safety zone (2 cells, 60 m, §5.4) still applies to a parked truck.** It must stand where no burning
+  cell is within 2 cells.
+- **Inside the 90 m circle, only 4 cells lie beyond that zone:** exactly 3 cells straight north, south, east or west.
+  The old 3-cell square had 24 such cells (the whole ring at distance 3). So direct attack lost about 6× its targets,
+  which matches the drop in sprays (493 → 81).
+- **The 3 min set-up per new nozzle and the safety moves cost a little more on top.**
+- **Nothing was tuned back up,** as you asked. Options for you:
+  - (a) Keep it as is: realistic and safe, but engines barely put fire out; lines (Step 3) and helicopters carry the
+    containment.
+  - (b) A smaller safety zone for a **parked** truck with its crew on the hose (1 cell 🔴), since crews work from the
+    road edge with an escape route. That would bring back the 3 + 1 / 2 + 2 cells.
+  - (c) A longer hose lay (real progressive hose lays run 100–300 m), e.g. `hose_reach_m` 120 🔴.
+  - (d) Roadside-only hose work at ≥ 6 m/s wind (the WIP's `foot_attack_max_wind_mps`), a **safety** addition for
+    spotting winds like Akkar's. It lowers effectiveness further.
 
-| | Step 1 + D1 (truck-side hose, 90 m) | Step 2 WIP (crew on foot, 30 m) |
-|---|---|---|
-| Chouf engine sprays / cells put out by engines | 493 / 76 | 104 / 22 |
-| Burned area, nearest (chouf / akkar / bentael) | 167 / 186 / 22 ha | 338 / 546–688 / 41 ha |
-| Crews caught | 0 | 0–2 per fire, depending on the version |
+  My recommendation: (b), plus (d) for safety, then measure again. This is your call.
 
-**What was found and fixed along the way:** these are real bugs and gaps. They're on the WIP branch and also matter for
-LINE crews:
-1. **Crew "jump":** a crew boarded, the truck drove 274 m and the crew got off in the same minute. The record showed a
-   274 m walk. Now a crew gets off the next minute at the earliest.
-2. **The 60 m arrival map is too coarse for people on foot:** crews were caught 1–3 cells from the front while the map
-   said "> 10 min". A **local arrival estimate from the fire physics** replaces it for crews: the directional ROS from the
-   nearest burning cell, plus the accumulated front progress.
-3. **Walking along the flames:** routes passed through unburned cells next to the fire, and "walk as close as you can"
-   led crews to the edge. Now hose crews walk only through the black or away from the fire.
-4. **Trucks stuck on a road cut by fire:** the escape point ignored whether the road there was still open. It's now
-   chosen by drive time with burning cells closed; if no road is open, the crew shelters in the black.
-5. **While the crew is on the hose, nobody watched the truck.** It now regroups early, by a safe route.
+### 4.6 New 🔴 numbers (config paths)
+- `units.crew.hose_reach_m` 90 · `units.crew.hose_setup_min` 3 (replaces `setup_min` 2) ·
+  `units.crew.local_arrival_margin_cells` 40 (cost bound, moved from code).
+- `hose_reach_cells` 3 is kept for the v1 rule only (no road layer: synthetic maps).
 
-**Why it still loses:** walking time, safety exits and target hopping eat the spraying time (4–10× fewer sprays). A
-truck-side hose of 90 m (Step 1) is the abstraction of a short hose lay with no walking time, and it's what the numbers
-favour. **Decision needed** (§7).
+## 5. Tests
+- `fix/hose-final` `e7ea390`: **325 passed · 13 skipped · 3 xfailed · 0 failed** (318 on `main`; +3 from Step 1,
+  +4 hose tests).
+- New: `test_hose_reach_is_a_90_m_circle_not_a_square`, `test_new_nozzle_costs_the_setup_time_then_the_crew_sprays_from_it`,
+  `test_a_qualifying_nozzle_is_kept_no_new_setup`, `test_recorded_sprays_stay_within_the_hose_and_the_crew_does_not_jump`.
+- Changed on purpose:
+  - `test_engine_intercepts_ahead_of_the_front` gets a walk router (the crew lays the hose out);
+  - `test_crews_walk_on_passable_cells…` checks walking speed only on on-foot frames (a boarding minute ends with a
+    ride);
+  - `run_minutes` calls `start_minute` like the env.
+- Full suite on every pushed code branch (2026-11-08 evening, same laptop): `fix/water-control` `2be25d0` **321 passed** ·
+  `perf/reset-speed` `bdf65a1` **319 passed** (main's 318 + the clip test) · `fix/hose-final` `5fe4373` **325 passed**;
+  each with 13 skipped · 3 xfailed · 0 failed.
 
-## 5. New 🔴 numbers (config paths)
-- `fire.wet.duration_min` 90 (was 30) · `fire.wet.fade_fraction` 0.333: Step 1, on `fix/water-control`.
-- On the WIP branch only: `units.crew.nozzle_reach_cells` 1, `units.crew.hose_lay_m` 150,
-  `units.crew.foot_attack_max_wind_mps` 6.0, `units.crew.direct_attack_candidates` 12, and `LOCAL_ARRIVAL_MARGIN` 40
-  cells in `src/units/base.py`. That last one is a cost bound, not physics, and should move to a config if kept.
+## 6. What is still running, and what is left before Steps 3–7
+**Running now:** nothing. All background runs have finished, and the scratch worktrees are idle.
 
-## 6. Tests, speed
-- Full suite on `fix/water-control` (`45070ee`): **321 passed · 13 skipped · 3 xfailed · 0 failed** (was 318 on `main`).
-- Speed (`benchmark.py --workers 1 --window 192`, back to back, same laptop, 2026-11-08):
+**Left before Steps 3–7 (waiting on you):**
+1. **Push** (your OK or your hands), for each local branch:
+   - `docs/realism-plan-2026-11-08` (`d39bdfb`), plans + D134;
+   - `fix/water-control` (`2a761e9`), D135 ✅, merge-ready;
+   - `perf/reset-speed` (`bdf65a1`);
+   - `fix/hose-final` (`334c475`), on top of `fix/water-control`.
+2. **Decision on §4.5**: (a) / (b) / (c) / (d). Step 3 `line_ahead` and the Step 4 "water + line" test depend on how
+   strong engines are.
+3. Done since: the full suite on all three code branches (§5), docs synced (`START_HERE`, env event list, D13 note),
+   all branches pushed. Still open: the PPO smoke speed (Step 7 measures it).
 
-  | | `main` | `fix/water-control` | Change |
-  |---|---|---|---|
-  | Fire only | 1,630 steps/s | 1,413 steps/s | −13 % (the per-step wet fade) |
-  | Full env | 22.8 dec/s | 22.1 dec/s | −3 % |
+**Then, tomorrow:** Steps 3 → 7 as in the plan, `line_ahead` first, with the `obs_mode` switch in Step 6.
 
-  Both are within the −20 % rule.
-- ⚠️ **`main` itself is at 22.8 dec/s, against 38.8 on 2026-11-03, so it's below the ≥ 30 budget.** That isn't Batch 1.
-  It's either PR #46 (episode format v2 recorder, fire tracker) or the laptop's power state; I haven't checked which. It
-  needs a look before training.
-
-## 7. Still unrealistic / open (honest)
-- **Step 2 decision** (pick one):
-  - (a) keep the truck-side hose (Step 1, reach 3 cells) and make it honest in the record: the crew's position at the
-    nozzle and a hose line, so the viewer stops drawing a 90–127 m jet from the truck;
-  - (b) continue the on-foot model (more tuning of walking/safety, ~1 more day, risk);
-  - (c) on-foot model for pre-wetting only, truck-side hose for direct attack.
-
-  My recommendation is (a) now, and (b) after the freeze if time allows.
-- Pre-wetting still only delays on fast fires (bank_28: 80 % of pre-wetted cells burn later), because the fire arrives
-  after the cells have dried. **Lines (Step 3, `line_ahead`) are the containment tactic**; they're not built yet.
-- bank_28 and akkar_01 still escape with the nearest baseline, which never cuts line.
-- The `extinguish` event isn't drawn by the viewer yet (Batch 2).
-- Steps 3–7 are not started.
+## 7. Still unrealistic / open
+- Engines are now weak at direct attack (§4.5).
+- The local arrival estimate uses the nearest burning cell only (a far fast head can be missed; the threat map
+  backs it up).
+- Spot fires are not predicted for crews on foot (Akkar's 10.7 m/s wind).
+- The hose lay is a straight line (the crew's walk out is routed through the black, the hose is not).
+- bank_28 and akkar_01 still escape with nearest; nearest never cuts line (Step 3).
+- The `extinguish` event and the hose are not drawn by the viewer yet (Batch 2).
+- Laptop speed drifts up to ±50 % between runs today: compare only interleaved runs.

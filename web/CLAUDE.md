@@ -50,11 +50,11 @@ Fiber + drei, uPlot for charts. Human explanation: `docs/how-viewer-works.md`.
 | `src/lib/sky.ts` | the current sun / sky colours, written by Environment each frame, read by the water |
 | `src/components/Environment.tsx` | gradient sky dome, sun, haze, stars from the sim clock (night = grounded), sea plane |
 | `src/components/SectorGrid.tsx` | debug overlay: 8×8 sectors + each unit's ordered sector |
-| `src/components/Shell.tsx` | the workspace layout (D132): `Sidebar` (Command / Incident / Layers tabs) and `Dock` (transport + timeline + chart cards + events / water log) |
+| `src/components/Shell.tsx` | the workspace layout (D132): `Sidebar` (Command / Incident / Layers, expanding headings, D144) and `Dock` (transport + timeline + chart columns + events / water log) |
 | `src/components/Hud.tsx` | transport bar + timeline, incident card (clock, wind), side panel (KPIs, uPlot chart, resource roster), legend |
 
 Rules
-- Look = the simulator console (D132; was the website's, D112): colours only via the tokens in `src/index.css` (`bg-surface`, `text-muted`, `border-line-soft`, `text-accent-ink`, `text-danger`…), dark by default (`:root`) and light under `[data-theme="light"]` (View → Theme, `?theme=light`); never raw hex or `white/…` in HUD components. One sans (Inter), tabular figures, `section-title` = small uppercase label. Buttons: `btn` (outlined), `btn-primary` (accent), `icon-btn`. The mark is `Logo` in `icons.tsx`. Layout: `components/Shell.tsx` (sidebar tabs Command / Incident / Layers, the dock under the view). Check dark **and** light (`?theme=light`). Exception: the sensor HUD over the camera picture uses `--sensor-ink` / `--sensor-rec`, the same in both themes (D129).
+- Look = the project website's design (D143, D144): colours only via the tokens in `src/index.css` (`bg-surface`, `text-muted`, `border-line-soft`, `text-accent-ink`, `text-danger`…), dark by default (`:root`) and light under `[data-theme="light"]` (View → Theme, `?theme=light`); never raw hex or `white/…` in HUD components. Square corners (Tailwind's `rounded-*` scale is 0; only `rounded-full` stays), thin lines instead of boxes, medium-weight tight type, one sans (Inter), tabular figures. `section-title` = a group's title, `.glass` = a flat plate over the map. Buttons: `btn` (outlined), `btn-primary` (amber), `icon-btn`; the selected option of a group is amber text. The mark is `Logo` in `icons.tsx`. Layout: `components/Shell.tsx` (sidebar headings Command / Incident / Layers, the dock under the view); the top bar lies over the map, keeps the dark tokens (`.console-dark`) in both themes, and map overlays start below it (`top-[5.25rem]`, `PIP.top`). Check dark **and** light (`?theme=light`). Exception: the sensor HUD over the camera picture uses `--sensor-ink` / `--sensor-rec`, the same in both themes (D129).
 - Per-frame data in refs + `useFrame`; React state only for the throttled frame index (≈10 Hz).
 - Never allocate in `useFrame` (reuse pools, matrices, colours); update textures/instances only when
   `replay.version` changes.
@@ -63,7 +63,7 @@ Rules
 - The project website publishes this viewer at `/simulator/` (D97): `vite build --mode site` (in `vite.config.ts`:
   no Google Fonts, neutral page text; `IN_SITE` in `App.tsx`: no course name, "← Project site" link). Keep both modes
   working; `site/scripts/check-viewer.mjs` fails the site build if the site copy names the course or loads external files.
-  Screenshots of the site copy: `node scripts/site-shots.mjs <dir>` with the site server running.
+  Screenshots of the site copy: `node scripts/site-shots.mjs <dir>` with the site server running; the hero clip: `node scripts/site-hero-video.mjs <dir>`. Run both after a change to the map's size or position: the clip must end on `hero-map.jpg`.
 - Demo data: `uv run python scripts/make_sample_episode.py` (never hand-edit `public/data/`). Roads only:
   `uv run --no-sync python scripts/add_viewer_roads.py` (uses the `data/roads/` cache; `--refresh` downloads again).
 - **True size** (REALISM_BRIEF Part C): never scale trees, houses or unit models up to make them visible; use an

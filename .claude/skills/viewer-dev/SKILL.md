@@ -24,7 +24,8 @@ Look rules (REALISM_BRIEF Part C)
   beyond ~1 km and say it in the UI. Keep forest density via trees per cell, not bigger trees.
 - Fire comes from the per-cell ignite/leave minutes (`Replay.igniteT/leaveT`, `lib/fireTiming.ts`): flaming /
   smouldering / burned; flames only while flaming. `fireTiming.ts` mirrors `configs/fire.yaml burn_minutes`.
-- Labels go through `LabelDeclutter` (no overlaps, never over `.glass` HUD panels).
+- Labels go through `LabelDeclutter` (no overlaps, never over `.glass` HUD panels or the top bar).
+- Interface design: `web/CLAUDE.md` Rules (D144): square, thin lines, tokens only, dark and light.
 - The Director reads a `FrameSource` (`lib/frameSource.ts`); don't make scene code depend on "the file is complete".
 
 Performance rules (60 fps on an RTX 4050 laptop; the draw-call target was dropped 2026-10-16)

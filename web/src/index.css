@@ -2,12 +2,11 @@
 @import "tailwindcss";
 
 /*
- * Simulator console look (D132, replaces the website look of D112 in the viewer): a dark operations console by
- * default — graphite panels, cool grey text, hairline borders, one operational amber accent for fire and selection,
- * blue for water and information — and a light variant for bright rooms and printouts ([data-theme="light"], chosen
- * in View, remembered per browser). One sans (Inter) with tabular figures everywhere, small uppercase section labels,
- * tight 4–8 px corners. Colours are CSS variables so both themes swap in one place; @theme turns them into Tailwind
- * classes (bg-panel, text-muted, border-line, text-accent, ...).
+ * The simulator's look (D144, the same design as the project website, D143): graphite, cool grey text, amber for fire
+ * and the main action, blue for water and information, on square corners, thin lines instead of boxes, and large, tight
+ * type. The map runs edge to edge under a see-through top bar. Dark by default, with a light variant for bright rooms
+ * and printouts ([data-theme="light"], chosen in View, remembered per browser). Colours are CSS variables so both themes
+ * swap in one place; @theme turns them into Tailwind classes (bg-panel, text-muted, border-line, ...).
  */
 :root {
   color-scheme: dark;
@@ -22,6 +21,7 @@
   --line-soft: #232b35;
   --accent: #f0892b; /* operational amber: fire, selection */
   --accent-ink: #ffa552;
+  --on-accent: #0e1116; /* text on a solid amber button, in both themes */
   --olive: #9db27c;
   --success: #46c98b;
   --danger: #ff6159;
@@ -49,6 +49,7 @@
   --line-soft: #e2e7ec;
   --accent: #e26a12;
   --accent-ink: #b7520a;
+  --on-accent: #0e1116;
   --olive: #66794c;
   --success: #1f8a57;
   --danger: #c93a2f;
@@ -58,6 +59,24 @@
   --chart-2: #5b55c9;
   --overlay: rgb(255 255 255 / 0.9);
   --shadow: 0 10px 30px -14px rgb(18 24 32 / 0.35), 0 0 0 1px rgb(18 24 32 / 0.06);
+}
+
+/* The top bar sits on the map, so it keeps the dark tokens in both themes. */
+.console-dark {
+  color-scheme: dark;
+  --bg: #0e1116;
+  --surface: #151a21;
+  --panel: #1b222b;
+  --panel-strong: #232c37;
+  --fg: #eef1f4;
+  --muted: #b3bdc8;
+  --faint: #8f9ba8;
+  --line: #4a5665;
+  --line-soft: #2a333e;
+  --accent: #f0892b;
+  --accent-ink: #ffa552;
+  --overlay: rgb(16 20 26 / 0.94);
+  color: var(--fg);
 }
 
 @theme inline {
@@ -74,6 +93,7 @@
   --color-line-soft: var(--line-soft);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
+  --color-on-accent: var(--on-accent);
   --color-olive: var(--olive);
   --color-success: var(--success);
   --color-danger: var(--danger);
@@ -83,13 +103,15 @@
   --color-chart-2: var(--chart-2);
   --color-overlay: var(--overlay);
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
-  /* No serif in the console (D132): `font-serif` maps to the sans, so old class names still render correctly. */
+  /* One font (D132): `font-serif` maps to the sans, so old class names still render correctly. */
   --font-serif: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
-  /* Tight console corners (Tailwind's rounded-* scale). */
-  --radius-md: 0.25rem;
-  --radius-lg: 0.3125rem;
-  --radius-xl: 0.4375rem;
-  --radius-2xl: 0.5rem;
+  /* Square corners everywhere (D144): Tailwind's rounded-* scale is zero. Only rounded-full (dots, the wind dial) stays round. */
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
   --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
   --shadow-float: var(--shadow);
 }
@@ -108,54 +130,54 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
-  /* Headings: the sans, semibold, tight (console style). */
+  /* Headings: the sans, medium weight, tight. */
   h1,
   h2,
   h3 {
     font-family: var(--font-sans);
-    font-weight: 600;
-    letter-spacing: -0.005em;
+    font-weight: 500;
+    letter-spacing: -0.02em;
   }
 }
 
 @utility glass {
-  /* Floating card over the 3D view (LabelDeclutter keeps labels off every .glass element) */
-  @apply rounded-xl border border-line-soft bg-overlay shadow-float backdrop-blur-md;
+  /* Readout over the 3D view (LabelDeclutter keeps labels off every .glass element): a flat, square plate */
+  @apply bg-overlay backdrop-blur-md;
 }
 
 @utility eyebrow {
-  /* Small label above a value: uppercase, spaced, like an instrument caption */
-  @apply text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted;
+  /* Small label above a value */
+  @apply text-[12px] font-medium text-muted;
 }
 
 @utility section-title {
-  /* Panel section heading: small uppercase label with a hairline, like a console group */
-  @apply text-[11px] font-semibold uppercase leading-snug tracking-[0.09em] text-muted;
+  /* A group's title inside a panel */
+  @apply text-[19px] font-medium leading-snug tracking-[-0.02em] text-fg;
 }
 
 @utility icon-btn {
   /* Square icon button */
-  @apply inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted transition-colors
-      hover:bg-panel hover:text-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60;
+  @apply inline-flex h-9 w-9 items-center justify-center text-muted transition-colors
+      hover:text-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60;
   &[aria-pressed='true'] {
-    @apply bg-accent/15 text-accent-ink;
+    @apply text-accent-ink;
   }
 }
 
 @utility btn {
-  /* Secondary (outlined) button, compact */
-  @apply inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-[12.5px]
-      font-medium text-fg transition-colors hover:bg-panel focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60;
+  /* Secondary button: outlined and square */
+  @apply inline-flex h-9 items-center gap-1.5 border border-line px-3.5 text-[13.5px] font-medium text-fg transition duration-150
+      hover:border-fg active:scale-[0.97] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60;
 }
 
 @utility btn-primary {
-  /* Primary button: solid accent */
-  @apply inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-[12.5px] font-semibold text-bg transition-opacity
-      hover:opacity-85 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60;
+  /* The main action: solid amber and square */
+  @apply inline-flex h-9 items-center gap-2 bg-accent px-4 text-[13.5px] font-medium text-on-accent transition duration-150
+      hover:brightness-110 active:scale-[0.97] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60;
 }
 
 @utility kbd {
-  @apply inline-flex min-w-6 items-center justify-center rounded-md border border-line bg-panel px-1.5 py-px font-mono text-[11px] text-fg;
+  @apply inline-flex min-w-6 items-center justify-center border border-line px-1.5 py-px font-mono text-[11px] text-fg;
 }
 
 html, body, #root { height: 100%; margin: 0; }
@@ -176,22 +198,21 @@ body {
   position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%);
   white-space: nowrap; pointer-events: none; z-index: 50;
   background: var(--fg); color: var(--bg); font-size: 11.5px; font-weight: 500;
-  padding: 4px 8px; border-radius: 6px; box-shadow: var(--shadow);
+  padding: 4px 8px;
 }
 [data-tip-pos="top"]:hover::after { right: auto; left: 50%; top: auto; bottom: calc(100% + 8px); transform: translateX(-50%); }
 
 /* Labels drawn over the 3D view (drei <Html>) */
 .unit-label {
-  white-space: nowrap; border-left: 3px solid; border-radius: 3px;
+  white-space: nowrap; border-left: 3px solid;
   background: var(--overlay); color: var(--fg); backdrop-filter: blur(6px);
   padding: 2px 7px; font: 500 10.5px/1.5 var(--font-mono);
-  box-shadow: var(--shadow);
 }
 .place-label {
   display: flex; flex-direction: column; align-items: center; white-space: nowrap;
-  background: var(--overlay); backdrop-filter: blur(6px); border-radius: 4px;
-  border: 1px solid var(--line-soft); padding: 3px 9px; color: var(--fg);
-  font: 600 11.5px/1.35 var(--font-sans); box-shadow: var(--shadow);
+  background: var(--overlay); backdrop-filter: blur(6px);
+  padding: 3px 9px; color: var(--fg);
+  font: 500 11.5px/1.35 var(--font-sans);
 }
 .unit-label[data-more]::after { content: " " attr(data-more); color: var(--accent-ink); } /* merged stacked units */
 .place-label-sub { font-weight: 400; font-size: 10px; color: var(--muted); }
@@ -207,6 +228,29 @@ input[type="range"] { accent-color: var(--accent); }
 .u-legend { display: none; }
 
 :focus-visible { outline-color: var(--accent); }
+
+/* Keeps the see-through top bar readable over the map; it fades out a little below the bar. */
+.map-top-scrim::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -32px 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(10 13 17 / 0.86) 0%, rgb(10 13 17 / 0.6) 60%, rgb(10 13 17 / 0) 100%);
+}
+
+/* A sidebar section that has just opened settles into place. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  .panel-in {
+    animation: panel-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
 
 @keyframes spin { to { transform: rotate(360deg); } }
 .spinner { animation: spin 0.9s linear infinite; }

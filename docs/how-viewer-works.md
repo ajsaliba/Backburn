@@ -222,7 +222,7 @@ is refilling there is drawn parked on the road next to it.
 The camera toolbar has "Helibase" and "Reservoir" buttons to fly there.
 
 ## Seeing the units
-A hand crew (D140) is drawn like an engine crew, as a transport plus a crew on foot (`TYPE_NAMES` in `lib/episode.ts`).
+A hand crew (D140) is drawn like an engine crew, as a transport plus a crew on foot (`TYPE_NAMES` in `lib/episode.ts`); the roster and the labels name it *Hand crew*, and its map icon is the same E.
 Every unit is drawn at **true size** (17 m helicopter, 8.6 m engine). From far away that is a few pixels, so
 between 0.8 and 1.3 km of camera distance a round **map icon** of constant screen size fades in (H = helicopter,
 E = engine; `ICON_PX`, `ICON_NEAR/FAR` in `Units.tsx`). The icon is a symbol, not the object: the old rule scaled
@@ -292,17 +292,19 @@ smooth fly-to, follow, and keeps the camera ≥ 12 m above the ground. Requests 
 through a tiny shared "mailbox" object (`lib/camera.ts`), so clicking never re-renders React.
 
 ## Interface
-The interface is laid out like a simulator console (D132, `Shell.tsx`; it replaced the website look of D112):
+The interface uses the same design as the project website (D144, on the workspace layout of D132; `Shell.tsx`):
 
-- **Top bar:** the mark and wordmark, the episode picker, *Replay* or *Live*, the simulated local time the episode
-  covers, **View** (quality, relief exaggeration, theme) and Help.
-- **The view** (3D terrain or the 2D map): incident card (local time, day/night, time since ignition, fuel moisture,
+- **Top bar:** see-through, over the map (its contents take clicks; the map can be dragged between them). The mark and
+  wordmark, the episode picker, *Replay* or *Live*, the simulated local time the episode covers (from 1400 px),
+  **View** (quality, relief exaggeration, theme) and Help.
+- **The view** (3D terrain or the 2D map), running to the top of its column: incident card (local time, day/night, time since ignition, fuel moisture,
   wind compass), camera toolbar, legend (folded at first), cursor readout, 3D/2D switch, scale bar, the Following
   chip with Orbit / Chase / Cockpit, the ride-along card and the sensor picture.
 - **The dock** under the view: transport bar (restart / step / play, scrubbable timeline with night shading and
-  event ticks, playback speed) and four foldable cards: damage over time, rate of spread, the followed unit's
+  event ticks, playback speed) and four foldable columns: damage over time, rate of spread, the followed unit's
   elevation profile, key events / water log.
-- **The sidebar**, full height, three tabs. **Command** (default): situation (burned, value lost, water, flight
+- **The sidebar**, full height, three headings; the open one expands and the others stay as large grey titles.
+  **Command** (open at first): situation (burned, value lost, water, flight
   time with their 10-minute trends; active/out status), the ending card (fire out · escaped · time limit, D104),
   the resource roster (status, order, reason, fuel/battery, tank; click to follow) and the **decision log** (the
   latest decision, NEW orders, ETA and reason in format v2). **Incident**: overview (map, commander policy and
@@ -310,24 +312,25 @@ The interface is laid out like a simulator console (D132, `Shell.tsx`; it replac
   burning cells, rate of spread, day/night) and the episode's identity. **Layers**: 3D terrain / 2D map and the
   layer switches (trees & houses, labels, fire history, peaks, wind, sector grid, fire glow).
 
-Look: a dark operations-console palette by default and a cool light variant (View → Theme, remembered per browser,
-`?theme=light`), one sans font (Inter, bundled from npm) with tabular figures, small uppercase section labels and
-tight corners. Colours come only from the tokens in `web/src/index.css`; the 3D scene keeps its own colours.
+Look: graphite by default and a cool light variant (View → Theme, remembered per browser and shared with the website,
+`?theme=light`; the top bar stays dark because it sits on the map). Square corners, thin lines instead of boxes, large
+tight numbers and titles, one font (Inter, bundled from npm) with tabular figures, amber for fire and the main action.
+Colours come only from the tokens in `web/src/index.css`; the 3D scene keeps its own colours.
 
 A **scale bar** (bottom right) shows
 the longest round length (5 m … 5 km) that fits in ~110 px at the point the camera looks at. Deep links for demos:
 `?run=<id>&t=<min>&paused=1&view=fire|helibase|reservoir|top&follow=heli_1` (`top` = straight down, north up).
 
-## Screenshots (viewer v2 on main, 2026-10-31, RTX 3050 laptop GPU, quality High)
+## Screenshots (viewer after D144, 2026-11-08, Intel integrated GPU, quality High)
 Taken with `node scripts/docs-shots.mjs` (the deep links are listed in that script; the FPS overlay is hidden). The
 website's copies in `site/client/public/images/` are taken from the site's `/simulator/` build instead (no course name).
 
 | | |
 |---|---|
 | ![Overview: nearest-flames on bank_28 at T+2:30](figures/screens/viewer-overview.jpg) | ![Fire close-up: burned ground, smouldering cells around village houses](figures/screens/viewer-fire.jpg) |
-| **Overview** — `bank_28`, nearest-flames, seed 13, T+2:30: burned area, flaming front, engine label, staging area, scale bar, side panel with the decision log | **Fire close-up** (`view=fire`) — burned and smouldering cells ring the houses (finding for B8 in the realism audit) |
+| **Overview** — `bank_28`, nearest-flames, seed 13, T+2:30: burned area, flaming front, engine label, staging area, scale bar, the sidebar's situation and roster | **Fire close-up** (`view=fire`) — burned and smouldering cells ring the houses (finding for B8 in the realism audit) |
 | ![Helibase at T+0:40](figures/screens/viewer-helibase.jpg) | ![Following helicopter 1 to a drop](figures/screens/viewer-follow-heli.jpg) |
-| **Helibase** (`view=helibase`) — pads, hangar and fuel tanks at true size | **Follow** (`follow=heli_1`) — helicopter flying a DROP order to sector 43, with its ground ring and height line |
+| **Helibase** (`view=helibase`) — pads, hangar and fuel tanks at true size | **Follow** (`follow=heli_1`) — helicopter 1 flying a DROP order to sector 36 at T+1:00, with its sensor picture and telemetry |
 | ![Top-down view of Chouf at T+3:20](figures/screens/viewer-top.jpg) | ![Do-nothing baseline on bank_28 at T+2:50](figures/screens/viewer-do-nothing.jpg) |
 | **Top view** (`view=top`, north up) — Chouf, nearest-flames, seed 13: the fire runs north under a south wind | **Do-nothing** on the same scenario as the overview, T+2:50, for comparison |
 

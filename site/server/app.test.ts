@@ -133,9 +133,10 @@ test("content numbers stay consistent with each other", () => {
   for (const row of content.evaluation.results) {
     assert.equal(row.cells.length, content.evaluation.resultsHeader.length, row.cells[0]);
   }
-  // Six baselines in PROJECT.md §7, five pipeline steps, two of each unit.
+  // Six baselines in PROJECT.md §7, five pipeline steps, the four unit types of the contract.
   assert.equal(content.evaluation.baselines.length, 6);
   assert.equal(content.pipeline.length, 5);
+  assert.deepEqual(content.simulator.units.map((u) => u.name), ["Helicopter", "Engine crew", "Hand crew", "Drone"]);
   assert.equal(content.roadmap.filter((m) => m.status === "current").length, 1);
   assert.match(content.updated, /^\d{4}-\d{2}-\d{2}$/);
 });

@@ -27,13 +27,13 @@
   "start_hour": 10.0,
   "sim_version": 1,
   "metrics": {
-   "burned_ha": 309.78,
-   "value_lost": 1383.1,
-   "water_used_L": 102700,
-   "flight_min": 843,
+   "burned_ha": 329.13,
+   "value_lost": 1479.4,
+   "water_used_L": 72400,
+   "flight_min": 828,
    "crews_caught": 0,
    "fire_out": false,
-   "return": -2.23,
+   "return": -2.31,
    "minutes": 360
   }
  },
@@ -46,14 +46,14 @@
   "start_hour": 11.0,
   "sim_version": 1,
   "metrics": {
-   "burned_ha": 614.43,
-   "value_lost": 4066.5,
+   "burned_ha": 741.87,
+   "value_lost": 5711.0,
    "water_used_L": 0,
    "flight_min": 0,
    "crews_caught": 0,
    "fire_out": false,
-   "return": -14.07,
-   "minutes": 139
+   "return": -15.71,
+   "minutes": 145
   }
  },
  {
@@ -65,13 +65,13 @@
   "start_hour": 11.0,
   "sim_version": 1,
   "metrics": {
-   "burned_ha": 416.97,
-   "value_lost": 2656.9,
-   "water_used_L": 44900,
-   "flight_min": 315,
-   "crews_caught": 1,
+   "burned_ha": 572.76,
+   "value_lost": 3901.1,
+   "water_used_L": 30600,
+   "flight_min": 309,
+   "crews_caught": 0,
    "fire_out": false,
-   "return": -17.97,
+   "return": -14.21,
    "minutes": 142
   }
  },
@@ -103,14 +103,14 @@
   "start_hour": 9.0,
   "sim_version": 1,
   "metrics": {
-   "burned_ha": 721.17,
-   "value_lost": 41385.0,
-   "water_used_L": 40600,
-   "flight_min": 756,
-   "crews_caught": 3,
+   "burned_ha": 284.13,
+   "value_lost": 10541.8,
+   "water_used_L": 27800,
+   "flight_min": 468,
+   "crews_caught": 0,
    "fire_out": false,
-   "return": -67.14,
-   "minutes": 331
+   "return": -21.01,
+   "minutes": 220
   }
  },
  {
@@ -122,8 +122,8 @@
   "start_hour": 12.0,
   "sim_version": 1,
   "metrics": {
-   "burned_ha": 48.51,
-   "value_lost": 302.5,
+   "burned_ha": 49.14,
+   "value_lost": 303.8,
    "water_used_L": 0,
    "flight_min": 0,
    "crews_caught": 0,
@@ -141,13 +141,13 @@
   "start_hour": 12.0,
   "sim_version": 1,
   "metrics": {
-   "burned_ha": 33.57,
-   "value_lost": 203.4,
-   "water_used_L": 126200,
-   "flight_min": 851,
+   "burned_ha": 31.95,
+   "value_lost": 192.8,
+   "water_used_L": 83200,
+   "flight_min": 836,
    "crews_caught": 0,
    "fire_out": false,
-   "return": -1.05,
+   "return": -1.03,
    "minutes": 360
   }
  },

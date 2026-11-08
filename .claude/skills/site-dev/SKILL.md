@@ -23,19 +23,21 @@ Changes to the viewer itself: skill `/viewer-dev`.
 5. `npm test && npm run build`.
 
 ## Changing the layout or style
-- The look is modelled on claude.com (tokens in `client/src/index.css`, rules in `docs/how-site-works.md`). Style only:
-  no Claude/Anthropic name, logo or fonts.
+- The look is the simulator's colours in a large, spacious layout (D132, D143; tokens in `client/src/index.css`, rules in
+  `docs/how-site-works.md`). Square corners, centred `Statement`s, `Panels` + `Cell` columns, `Checks` lists.
 - No course, university, semester or instructor anywhere (text or images); keep the credits to Antonios Saliba and
   Charbel Chaaya. `npm test` checks both.
 - One section = one file in `client/src/sections/`; shared pieces in `components/ui.tsx`. Add a nav entry in
   `components/Header.tsx` (`NAV`) when a section gets an `id` people should jump to.
-- Colours only through the tokens in `client/src/index.css`; both light and dark must stay readable.
+- Motion: new elements get `data-reveal` (or sit in `Panels`), never a second entrance inside one that already has it; rules
+  in `docs/how-site-works.md`. The hero clip comes from `node scripts/site-hero-video.mjs <out-dir>` in `web/`.
+- Colours only through the tokens in `client/src/index.css`; night and day mode must both stay readable.
 - Look at it at **375 px and 1280 px** wide: `npm run build && npm start`, then a Playwright screenshot
-  (`browser_resize` + `browser_take_screenshot` on http://localhost:3001), in light and dark (`browser_emulate_media`).
+  (`node scripts/site-shots.mjs <out-dir>` in `web/`), night and day.
 - Images: resized copies in `client/public/images/` (≤ 1600 px, JPEG ~q78); the originals stay in `docs/figures/`.
-- Team pictures: `client/public/images/team/<name>.jpg`, 480 × 480 square centred on the face (shown in a circle),
+- Team pictures: `client/public/images/team/<name>.jpg`, 480 × 480 square centred on the face (shown in a square frame),
   same head size in both; path in `content.credits.people[].photo`. Never guess who is in a photo: ask.
-- Cards or points side by side: give them `rows={n}` (`aligned(n)`) so titles and bodies line up across the row.
+- Cells or points side by side: give them `rows={n}` (`aligned(n)`) so titles and bodies line up across the row.
 
 ## Deploying (Cloudflare Workers)
 - `npm run cf:check` = dry run (no account); `npm run cf:dev` = real Workers runtime locally on :8787;

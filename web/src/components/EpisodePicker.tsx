@@ -93,7 +93,7 @@ export default function EpisodePicker({ runs, value, onChange }: { runs: RunEntr
     <div ref={box} className="relative min-w-0" onKeyDown={onKey}>
       <button
         type="button"
-        className="flex h-8 max-w-[22rem] min-w-0 items-center gap-2 rounded-lg border border-line bg-surface pr-2 pl-2.5 text-left text-[13px] text-fg outline-hidden transition-colors hover:bg-panel focus-visible:ring-2 focus-visible:ring-accent/60"
+        className="flex h-9 max-w-[22rem] min-w-0 items-center gap-2 border border-line pr-2 pl-2.5 text-left text-[13.5px] text-fg outline-hidden transition-colors hover:border-fg focus-visible:ring-2 focus-visible:ring-accent/60"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={current ? `Episode: ${mapLabel(current.map)}, ${policyLabel(current.policy)}` : "Episode"}
@@ -118,7 +118,7 @@ export default function EpisodePicker({ runs, value, onChange }: { runs: RunEntr
           aria-label="Episodes"
           aria-activedescendant={`ep-${active}`}
           tabIndex={-1}
-          className="glass absolute top-10 left-0 z-40 max-h-[70vh] w-[22rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto p-1.5"
+          className="glass absolute top-11 left-0 z-40 max-h-[70vh] w-[22rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto p-1.5"
         >
           <div className="px-2.5 pt-1.5 text-[11px] text-faint">Recorded episodes · area burned by the end</div>
           {groups.map((g) => (

@@ -14,11 +14,11 @@ const VIEWS: { id: CameraView; label: string }[] = [
 /** Camera buttons for the "Following" chip. */
 export function ViewButtons({ bus, onChange }: { bus: CameraBus; onChange: () => void }) {
   return (
-    <span className="ml-1 inline-flex overflow-hidden rounded-md border border-line-soft">
+    <span className="ml-1 inline-flex">
       {VIEWS.map((v) => (
         <button
           key={v.id}
-          className={`px-2 py-0.5 text-[11.5px] transition-colors ${bus.view === v.id ? "bg-fg text-bg" : "text-muted hover:text-fg"}`}
+          className={`px-2 py-0.5 text-[11.5px] transition-colors ${bus.view === v.id ? "font-medium text-accent-ink" : "text-muted hover:text-fg"}`}
           onClick={() => {
             bus.view = v.id;
             onChange();
@@ -105,11 +105,11 @@ export function SensorPanel({ mode, setMode, clock }: { mode: SensorMode; setMod
       <div className="glass mt-1 flex items-center gap-1 px-1.5 py-1 text-[11.5px]">
         <span className="mr-auto px-1 text-muted">{unitShortName(SELECTED.id)} camera · aimed at its ordered sector</span>
         {(["eo", "ir"] as const).map((m) => (
-          <button key={m} className={`rounded px-2 py-0.5 uppercase ${mode === m ? "bg-fg text-bg" : "text-muted hover:text-fg"}`} onClick={() => setMode(m)}>
+          <button key={m} className={`px-2 py-0.5 uppercase ${mode === m ? "font-medium text-accent-ink" : "text-muted hover:text-fg"}`} onClick={() => setMode(m)}>
             {m}
           </button>
         ))}
-        <button className="rounded px-2 py-0.5 text-muted hover:text-fg" aria-label="Close sensor view" onClick={() => setMode("off")}>
+        <button className="px-2 py-0.5 text-muted hover:text-fg" aria-label="Close sensor view" onClick={() => setMode("off")}>
           ×
         </button>
       </div>

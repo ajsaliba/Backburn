@@ -305,7 +305,9 @@ These files are committed but produced by scripts. Never edit them by hand; reru
 | `web/public/data/` (demo episodes and maps for the viewer) | `scripts/make_sample_episode.py` |
 | `configs/test_set.yaml`, `configs/val_set.yaml` | `scripts/make_scenario_set.py`, **frozen** (tag `test-set-v1`): never edit or regenerate |
 | `data/maps/`, `data/roads/` | `src/mapprep/build_tile.py`, `scripts/build_tile_bank.py`, `scripts/fetch_tile_roads.py` |
-| `docs/figures/screens/` | `web/scripts/docs-shots.mjs` |
+| `docs/figures/screens/` (viewer) | `web/scripts/docs-shots.mjs` |
+| `docs/figures/screens/site-*`, `site/client/public/images/` | `web/scripts/site-shots.mjs` |
+| `site/client/public/video/hero-fire.webm` | `web/scripts/site-hero-video.mjs` |
 | `docs/audit/simv2/ACCEPTANCE.md` | `scripts/acceptance.py` |
 | `unreal/Wildfire/` | `scripts/sync_unreal_project.py` (edit the working copy in `Documents/Unreal Projects/Wildfire`) |
 

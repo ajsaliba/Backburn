@@ -9,15 +9,15 @@ terrain. Python does all physics, unit behaviour, training and evaluation. The *
 what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios Saliba · build done Nov 22, buffer to Nov 29.
 
 ## 2. Where we are (2026-11-08)
-**Now: simv3 Batch 1** (`docs/audit/simv3/`: plan `BATCH1_SIM_FIX.md`, report `batch1_report_2026-11-12.md`, **handoff `HANDOFF_2026-11-08.md`**). Steps 0, 1 and 2 final are on `main` (#48), tagged `python-sim-v2.0.0-alpha.4` (`fix/hose-reach` = archive, never merge).
+**Now: simv3 Batch 1** (`docs/audit/simv3/`: plan `BATCH1_SIM_FIX.md`, report `batch1_report_2026-11-12.md`, **handoff `HANDOFF_2026-11-08.md`**). Steps 0, 1 and 2 final are on `main` (#48), tagged `python-sim-v2.0.0-alpha.4`; Step 2b (#49) is `python-sim-v2.0.0-alpha.5` (`fix/hose-reach` = archive, never merge).
 
 | Area | State |
 |---|---|
 | Batch 1 Step 1: water controls the fire (put out = BURNED for good, 90 min pre-wet, `extinguish` event) | ✅ D135 accepted, merged (#48) |
 | Batch 1 Step 0: env reset 1.33 → 0.36 s, 21.7 → 31.9 decisions/s | ✅ merged (#48, D137 proposed) |
 | Batch 1 Step 2 final: 90 m hose, 3 min set-up, crew at the nozzle, 8 safety fixes, 0 crews caught | ✅ merged (#48, D136 proposed); ⚠ engines ~6× weaker: Step 2b engagement doctrine next (handoff) |
-| Batch 1 Step 2b: engagement doctrine, flame length, fleet 3 · 4 · 3 · 3 | 🔄 PR from `fix/engagement-doctrine` (D139, D140 proposed, **Charbel's review needed**): engines work again, 0 crews caught on the 4 demo fires (not 0 on every validation scenario), env about 18 % slower (`batch1_report_2026-11-12.md` §8) |
-| Batch 1 Steps 3–7 (`line_ahead`, control tests + controllability gate, station fix, episode checker + `obs_mode`, PPO smoke) | ⬜ next, after Step 2b is merged |
+| Batch 1 Step 2b: engagement doctrine, flame length, fleet 3 · 4 · 3 · 3 | ✅ merged (#49, D139, D140 proposed): engines work again, 0 crews caught on the 4 demo fires (not 0 on every validation scenario), env about 18 % slower (`batch1_report_2026-11-12.md` §8) |
+| Batch 1 Steps 3–7 (`line_ahead`, control tests + controllability gate, station fix, episode checker + `obs_mode`, PPO smoke) | ⬜ next |
 | Batch 2 viewer (truth toggle, terrain + roads, unit motion incl. hose, fire/water look, IR layer, live = replay) | ⬜ after the Step 4 gate (`BATCH2_VIEWER.md`) |
 | Fire physics (Rothermel, 16 directions, wind walk, smoulder cap, crown spotting) | ✅ validated, merged |
 | Window 192 × 192 (5.76 km), agent view 96 × 96, 384² real tiles, optional Numba | ✅ merged |
@@ -32,13 +32,14 @@ what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios S
 | Phase 4f (drones follow the front), 4h (short audit) | ⬜ 4f after the freeze (handoff 2026-11-03 §5) |
 | Phase 5 rules (escape + penalty, seasonal weather, medium difficulty, loophole tests) | ⬜ direction decided |
 | Phase 6 freeze sim-v2 | ⬜ moved to ~Nov 15 (handoff 2026-11-08) |
-| Viewer v2 (read contract/episode v2, 192 window, draw only Python paths) + demo re-recorded on the real tiles | ✅ D108/D109 on `main`; **draws only the recorded paths since D122** (truck router + crew guess deleted, fire labels for several fires), demo re-recorded in format v2 on `contract/v2-episode-format`. ⚠ every demo seed now starts at night (22:08 / 00:18, since 4d's fleet change), so helicopters stay grounded in the demo: re-pick daytime seeds |
+| Viewer v2 (read contract/episode v2, 192 window, draw only Python paths) + demo re-recorded on the real tiles | ✅ D108/D109 on `main`; **draws only the recorded paths since D122** (truck router + crew guess deleted, fire labels for several fires), demo re-recorded with the current simulator on 2026-11-08 (D145: fleet 3 · 4 · 3 · 3, daytime starts) |
+| Website and viewer design (D141–D144): large spacious layout, hero clip of a recorded fire, viewer in the same design | ✅ on `feat/site-ops-console`, D141–D145 proposed |
 | Training: Q-learning on the abstract MDP + PPO on the full env; baselines 4–5 | ⬜ after the freeze (owners TBD) |
 
 ## 3. Key decisions to know (full list: `PROJECT.md` §16)
 - **D59 / D98:** Python is the only simulator. The web viewer is the demo and **draws only Python's recorded paths**. Unreal frozen.
-- **Fleet (fixed, D103, 2026-10-30):** 3 helicopters · 4 engines (each truck carries its crew, who walk out to cut lines) · 3 drones.
-  The 13-slot contract (D102) stays; hand-crew slots are masked as absent. Code default is still 2 · 2 · 0 · 2 until 4d.
+- **Fleet (fixed, D103, D140):** 3 helicopters · 4 engines (each truck carries its crew, who walk out to cut lines) · 3 hand crews · 3 drones,
+  the 13 slots of the contract (D102).
 - **Interception is a must** for helicopters and engines; **drones** are visible scouts following the fire front, the
   agent's observation does not change (D106).
 - **Initial attack (D104):** a fire burning on the window border (several cells for ≥ 10 min) has escaped → `terminated` with a

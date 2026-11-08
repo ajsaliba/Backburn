@@ -1,58 +1,69 @@
 import type { SiteContent } from "../../../shared/content";
-import { Card, CardTitle, Section } from "../components/ui";
+import { CardTitle, Cell, Panels, Section } from "../components/ui";
+
+/** Shows the mean bright and its confidence interval dim. Content strings look like "177 [122, 236]"; "0 %" has no interval. */
+function Measure({ text }: { text: string }) {
+  const [mean, interval] = text.split(" [");
+  return (
+    <>
+      <span className="text-lg font-medium text-fg">{mean}</span>
+      {interval && <span className="ml-2 font-mono text-[13px] text-muted">[{interval}</span>}
+    </>
+  );
+}
 
 export function Evaluation({ evaluation }: { evaluation: SiteContent["evaluation"] }) {
   return (
     <Section
       id="evaluation"
-      eyebrow="Evaluation"
       title="Judged on fires it has never seen"
       intro="The learned commander has to beat strong dispatch rules on held-out terrain, ignitions and winds, over several seeds."
     >
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card rows={2}>
+      <Panels className="md:grid-cols-3">
+        <Cell rows={2}>
           <CardTitle>Six baselines, weakest to strongest</CardTitle>
-          <ol className="mt-4 space-y-2.5 text-muted">
+          <ol className="mt-4 space-y-2.5 text-[17px] text-muted">
             {evaluation.baselines.map((b, i) => (
               <li key={b} className="flex gap-3">
-                <span className="w-4 shrink-0 font-serif text-accent-ink">{i + 1}</span>
+                <span className="w-4 shrink-0 pt-1 font-mono text-[13px] font-semibold text-accent-ink">{i + 1}</span>
                 {b}
               </li>
             ))}
           </ol>
-        </Card>
-        <Card rows={2}>
+        </Cell>
+        <Cell rows={2}>
           <CardTitle>Metrics</CardTitle>
-          <ul className="mt-4 space-y-2.5 text-muted">
+          <ul className="mt-4 space-y-2.5 text-[17px] text-muted">
             {evaluation.metrics.map((m) => (
               <li key={m}>{m}</li>
             ))}
           </ul>
-        </Card>
-        <Card rows={2}>
+        </Cell>
+        <Cell rows={2}>
           <CardTitle>Protocol</CardTitle>
-          <ul className="mt-4 space-y-2.5 leading-relaxed text-muted">
+          <ul className="mt-4 space-y-2.5 text-[17px] leading-relaxed text-muted">
             {evaluation.protocol.map((p) => (
               <li key={p}>{p}</li>
             ))}
           </ul>
-        </Card>
-      </div>
+        </Cell>
+      </Panels>
 
-      <div className="mt-6 overflow-hidden rounded-2xl border border-line-soft bg-surface">
+      <div data-reveal className="mt-24 xl:mt-32">
         {/* The visible title sits outside the scrolling area so it never gets cut off on a phone;
             the <caption> repeats it for screen readers. */}
-        <div className="px-6 pt-6 pb-3 sm:px-7" aria-hidden="true">
-          <p className="font-serif text-xl">Current results</p>
-          <p className="mt-1 text-sm text-muted">{evaluation.resultsCaption}</p>
+        <div className="text-center" aria-hidden="true">
+          <p className="text-[2rem] leading-tight font-medium tracking-[-0.03em] sm:text-[2.5rem]">Current results</p>
+          <p className="mt-3 text-[17px] text-muted">{evaluation.resultsCaption}</p>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[36rem] text-left">
+        {/* tabIndex: keyboard users can focus this area and scroll it sideways on a narrow screen. */}
+        <div className="mt-10 overflow-x-auto" tabIndex={0} role="region" aria-label="Current results table">
+          <table className="w-full min-w-[42rem] text-left">
             <caption className="sr-only">Current results. {evaluation.resultsCaption}</caption>
             <thead>
-              <tr className="border-b border-line-soft text-sm text-faint">
+              <tr className="border-b border-line">
                 {evaluation.resultsHeader.map((h) => (
-                  <th key={h} scope="col" className="px-6 py-3 font-medium sm:px-7">
+                  <th key={h} scope="col" className="py-3 pr-6 text-[15px] font-medium text-muted">
                     {h}
                   </th>
                 ))}
@@ -60,15 +71,15 @@ export function Evaluation({ evaluation }: { evaluation: SiteContent["evaluation
             </thead>
             <tbody>
               {evaluation.results.map((r) => (
-                <tr key={r.cells[0]} className="border-b border-line-soft last:border-0">
+                <tr key={r.cells[0]} className="border-b border-line-soft">
                   {r.cells.map((c, i) =>
                     i === 0 ? (
-                      <th key={i} scope="row" className="px-6 py-4 font-medium sm:px-7">
+                      <th key={i} scope="row" className="py-5 pr-6 text-lg font-medium">
                         {c}
                       </th>
                     ) : (
-                      <td key={i} className="px-6 py-4 font-mono text-[13px] whitespace-nowrap text-muted sm:px-7">
-                        {c}
+                      <td key={i} className="py-5 pr-6 whitespace-nowrap">
+                        <Measure text={c} />
                       </td>
                     ),
                   )}
@@ -79,12 +90,12 @@ export function Evaluation({ evaluation }: { evaluation: SiteContent["evaluation
         </div>
       </div>
 
-      <div className="mt-6 flex gap-4 rounded-2xl bg-panel p-6 sm:p-7">
-        <span className="w-1 shrink-0 rounded-full bg-accent" aria-hidden="true" />
-        <div>
-          <p className="font-serif text-xl">Where RL stands</p>
-          <p className="mt-2 leading-relaxed text-muted">{evaluation.honesty}</p>
-        </div>
+      <div data-reveal className="mt-10 bg-warning/10 p-6 sm:p-8">
+        <p className="flex items-center gap-2.5 text-[15px] font-medium text-warning">
+          <span className="size-2 rounded-full bg-warning" aria-hidden="true" />
+          Where RL stands
+        </p>
+        <p className="mt-2 max-w-3xl text-lg leading-relaxed text-fg">{evaluation.honesty}</p>
       </div>
     </Section>
   );

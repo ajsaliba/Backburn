@@ -5,7 +5,7 @@
 This file sits in `docs/audit/simv3/`, next to the plan.
 
 **Status: Step 0 (speed) and Step 2 final are done and stopped for review.** Steps 3–7 are for tomorrow.
-**Nothing is pushed**: every branch below is local. Charbel pushes.
+**All branches below are pushed** (Charbel's OK, 2026-11-08 evening); PRs in the order of the handoff.
 
 ## 1. Steps
 
@@ -189,7 +189,9 @@ engines.
   - `test_crews_walk_on_passable_cells…` checks walking speed only on on-foot frames (a boarding minute ends with a
     ride);
   - `run_minutes` calls `start_minute` like the env.
-- `perf/reset-speed`: roads + engine + env tests 102 passed; full suite not yet run on that branch.
+- Full suite on every pushed code branch (2026-11-08 evening, same laptop): `fix/water-control` `2be25d0` **321 passed** ·
+  `perf/reset-speed` `bdf65a1` **319 passed** (main's 318 + the clip test) · `fix/hose-final` `5fe4373` **325 passed**;
+  each with 13 skipped · 3 xfailed · 0 failed.
 
 ## 6. What is still running, and what is left before Steps 3–7
 **Running now:** nothing. All background runs have finished, and the scratch worktrees are idle.
@@ -202,8 +204,8 @@ engines.
    - `fix/hose-final` (`334c475`), on top of `fix/water-control`.
 2. **Decision on §4.5**: (a) / (b) / (c) / (d). Step 3 `line_ahead` and the Step 4 "water + line" test depend on how
    strong engines are.
-3. **Optional checks I didn't run:** the full suite on `perf/reset-speed`, and the PPO smoke speed (Step 7 measures
-   it anyway).
+3. Done since: the full suite on all three code branches (§5), docs synced (`START_HERE`, env event list, D13 note),
+   all branches pushed. Still open: the PPO smoke speed (Step 7 measures it).
 
 **Then, tomorrow:** Steps 3 → 7 as in the plan, `line_ahead` first, with the `obs_mode` switch in Step 6.
 

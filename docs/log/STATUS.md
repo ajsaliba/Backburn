@@ -1,5 +1,12 @@
 # STATUS — where we are (read this first after a context compaction)
 
+**2026-11-08:** `main` `92bf81f` has #45 (4d/4e), #46 (D121 several fires, D122 episode format v2 = 4g, live mode D124, viewer
+D125–D132), #47 (D133). Tests 318 passed · 13 skipped · 3 xfailed. Realism + viewer check and the PLAN: `docs/audit/simv2/realism_check_2026-11-08.md`
+(viewer = replay of Python's recordings, exact to 0.01 ha; demo maps rotated by map variation; default speed "5×" = 300×
+real time; water only delays: put-out cells come back as fuel after 30 min; the nearest baseline never cuts line; hose
+reach 90–127 m). Freeze Nov 6–7 missed → ~Nov 14–15. Vendored design skills in `.claude/skills/` (D134 proposed).
+Branch `docs/realism-plan-2026-11-08` (local, not pushed).
+
 **Updated:** 2026-10-30 (PLAN UNTIL TRAINING; **window 192**, **freeze Nov 6 (hard)** (team 2026-10-29), then training)
 **Branches:** main `9c528ed` has Phases 0–2, speed (#28), tiles384 (merge `235741e`) and Antonios' `feat/viewer-roads`
 (merge `3389bbd`, D93–D97, `web-viewer-v1.1.0`). Team 2026-10-29: merges into main **only through PRs**. **Current:

@@ -477,3 +477,18 @@
   safety rule is too short: arrival time is the better trigger; (4) per-minute Python loops over ~1,000 water points cost
   half the speed.
 - **Next:** 4f–4h and Phase 5 on OK; open: engines caught at stations that lie inside the early fire (frozen val stations).
+
+## 2026-11-08: realism check, viewer connection, plan
+- **What:** checked whether the viewer shows the real simulator, and how realistic fire, water and units are; wrote the plan
+  to the freeze (`docs/audit/simv2/realism_check_2026-11-08.md`).
+- **Found:**
+  - the viewer is a faithful replay of Python (the "JavaScript physics" is a cosmetic water-ripple model);
+  - "too fast" is mostly the playback speed ("5×" = 300× real time);
+  - the maps look wrong because the demo episodes use training-time rotation/flip, and only the 5.76 km window is real;
+  - **water only delays the fire:** a cell put out by water gets its full fuel back after 30 min, 64–95 % of wetted cells
+    burn later, and the nearest baseline never cuts line;
+  - the hose reaches 90–127 m from the truck.
+- **Learned:** separate "what Python computed" from "what the viewer adds" before judging realism: a truth view and an
+  automatic viewer ↔ Python check come first (P0).
+- **Next:** team decisions on water (put-out cells stay out, longer/fading wet, containment targets), hose model,
+  `line_ahead` baseline, demo recorded with variation off; new freeze ~Nov 14–15; Unreal stays frozen.

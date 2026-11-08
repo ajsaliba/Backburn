@@ -7,8 +7,8 @@ by [`.github/workflows/release-notes.yml`](../../.github/workflows/release-notes
 ## Current versions (2026-11-08)
 | Track | What | Current version | Status |
 |---|---|---|---|
-| **Python simulator** | `src/`, `configs/`: fire physics, maps, units, Gymnasium env, baselines, evaluation | [`python-sim-v2.0.0-alpha.4`](python-sim-v2.0.0-alpha.4.md) ⭐ "Latest" on GitHub | The only simulator used for results (D59). sim-v2 not frozen yet (freeze ~Nov 15) |
-| **Web viewer** | `web/`: 2.5D React Three Fiber replay viewer (also served by the website at `/simulator/`) | [`web-viewer-v2.0.0`](web-viewer-v2.0.0.md) | active |
+| **Python simulator** | `src/`, `configs/`: fire physics, maps, units, Gymnasium env, baselines, evaluation | [`python-sim-v2.0.0-alpha.5`](python-sim-v2.0.0-alpha.5.md) ⭐ "Latest" on GitHub | The only simulator used for results (D59). sim-v2 not frozen yet (freeze ~Nov 15) |
+| **Web viewer** | `web/`: 2.5D React Three Fiber replay viewer (also served by the website at `/simulator/`) | [`web-viewer-v2.1.0`](web-viewer-v2.1.0.md) | active |
 | **Unreal port** | `unreal/WildfireSim/`, `unreal/core_build/`, `src/ue_bridge/`: sim-v1 C++ core + UE 5.8 view | [`unreal-wildfiresim-v1.1.1`](unreal-wildfiresim-v1.1.1.md) | frozen (D59 physics; D98 2026-10-29: the web viewer is the demo viewer) |
 | **Standalone Unreal** | `unreal/Wildfire/`: fresh C++ build of the spec | [`unreal-wildfire-v1.0.0`](unreal-wildfire-v1.0.0.md) | final; its physics is retired (D59) |
 
@@ -26,6 +26,7 @@ by [`.github/workflows/release-notes.yml`](../../.github/workflows/release-notes
 | 2026-10-30 | [v2.0.0-alpha.3](python-sim-v2.0.0-alpha.3.md) real geography, four unit types, 13 slots (tag pushed 2026-11-08) | | | |
 | 2026-11-03 | | [v2.0.0](web-viewer-v2.0.0.md) episode format v2, real-terrain demos, simulator console (tag pushed 2026-11-08) | | |
 | 2026-11-08 | [v2.0.0-alpha.4](python-sim-v2.0.0-alpha.4.md) roads and crews on foot, several fires, episode format v2, water and hose fixes | | | |
+| 2026-11-08 | [v2.0.0-alpha.5](python-sim-v2.0.0-alpha.5.md) engagement doctrine, flame length, hand crews on the roads | [v2.1.0](web-viewer-v2.1.0.md) new interface shared with the website, re-recorded demos, hand crews | | |
 
 ## Rules
 - **Tag names:** `python-sim-vX.Y.Z`, `web-viewer-vX.Y.Z`, `unreal-wildfiresim-vX.Y.Z`, `unreal-wildfire-vX.Y.Z`

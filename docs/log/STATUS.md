@@ -76,7 +76,7 @@ REFILLING; Phase 4 not started before today.
 - [ ] **NEXT (needs a separate OK):** Phase 4 → 5 → 6 (freeze Oct 31 – Nov 1). `sim_version` stays 1 until Phase 6.
 - Traps: benchmarks need AC power and interleaved runs (back-to-back drift 15–25 %); separate worktree + venv per version;
   `git_commit()` "+dirty" counts every tracked/untracked change outside experiments/ → don't edit files during runs;
-  float32 rollouts ≥ 14 × 512 at 96² run out of memory (use --compact-obs); `uv sync --extra rl --extra gis` together;
+  float32 rollouts ≥ 14 × 512 at 96² run out of memory (use --compact-obs); `uv sync --extra gis --extra rl --extra speed` together (without `speed` Numba is uninstalled);
   heredocs with quotes break in the Bash tool → write scripts to files; UE 5.8.3 installed but no Visual Studio yet.
 
 ## Unreal Engine 5.8 simulator (2026-10-16, branch `feat/unreal-sim`, merged into main and pushed)

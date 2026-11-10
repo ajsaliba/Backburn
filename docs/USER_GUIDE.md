@@ -196,7 +196,7 @@ Add a `docs/JOURNAL.md` entry → tick the tracker tasks → add a line to `docs
 | Symptom | Fix |
 |---|---|
 | Web viewer slow | Chrome on the Intel GPU → §3; check `?perf=1` |
-| `rasterio` vanished | `uv sync --extra gis --extra rl` (one command) |
+| `rasterio` (or Numba) vanished | `uv sync --extra gis --extra rl --extra speed` (one command; leaving out `speed` uninstalls Numba and the env runs slower) |
 | `torch.cuda.is_available()` is False | re-run the one-command sync; the lock pins the cu130 build |
 | Workers run out of memory | use `src.parallel.single_threaded_workers()` |
 | rasterio PROJ errors | handled automatically (`build_tile.use_bundled_proj_data()`) |

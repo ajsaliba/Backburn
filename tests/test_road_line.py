@@ -56,6 +56,9 @@ def test_a_step_across_the_bend_goes_through_the_bend_vertex():
     assert graph.between(a, b)[-1] == graph.anchor(b)
 
 
+EDGE_M = 1.5  # 5 % of a cell: rounding of polyline points that lie on a cell boundary
+
+
 def test_trucks_stay_on_the_road_line_in_a_real_episode():
     """Every recorded engine point on the map is on the drivable road line, except the cells the 4d rule joins across
     small gaps (no line there: the cell centre). Measured on a real tile with the random policy (all modes)."""
@@ -84,7 +87,12 @@ def test_trucks_stay_on_the_road_line_in_a_real_episode():
             for x, y in unit["path"]:
                 if not (0 <= x < env.size_m and 0 <= y < env.size_m):
                     continue
-                off_network += env.roads.speed[int(y // CELL_SIZE_M), int(x // CELL_SIZE_M)] <= 0
+                # On a cell boundary where two diagonal road cells touch (corner), the point belongs to either side:
+                # a road cell within EDGE_M of the point counts (G4, D151: found when the fires of this seed changed).
+                rows = {int((y + e) // CELL_SIZE_M) for e in (-EDGE_M, EDGE_M)}
+                cols = {int((x + e) // CELL_SIZE_M) for e in (-EDGE_M, EDGE_M)}
+                n = env.n_cells
+                off_network += not any(env.roads.speed[r, c] > 0 for r in rows for c in cols if 0 <= r < n and 0 <= c < n)
                 u = np.clip(((np.array([x, y]) - a) * d).sum(1) / length2, 0, 1)
                 dist.append(float(np.hypot(*(a + u[:, None] * d - (x, y)).T).min()))
     dist = np.array(dist)

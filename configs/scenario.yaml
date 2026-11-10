@@ -79,6 +79,11 @@ start_hour:
 # minutes from ignition until the fire is reported and units are dispatched. Each unit then adds its
 # own turnout time (units.yaml) and its real travel from its base.
 alarm_delay_min: [10, 20]       # 🔴
+# G4 = Batch 1 Step 5 (D151): a sampled ignition this close to the Civil Defense station is re-drawn (training
+# sampler only; the frozen val/test specs keep their ignitions and rely on units.*.station_alarm). The helibase is
+# off-map (≥ base_distance_km) by construction.
+ignition_free_station_m: 600    # 2 × the station alarm distance (300 m)                       🔴
+ignition_free_tries: 50         # then keep the last draw (logged as a warning)                  🔴
 dip_site_distance_km: [5.0, 15.0]
 prefer_real_dip_sites: true     # use sea/large-reservoir cells of the tile when present
 # Real geography on real tiles (Phase 4b, D101; src/mapprep/places.py). Off = the old random helibase/dip rules.

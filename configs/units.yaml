@@ -45,6 +45,9 @@ crew:   # = the ENGINE (v1 name kept as the config key)
   # Bases, no patrol: crews start at a Civil Defense station (nearest village ≥ station_min_cells
   # in the 256² tile), leave after the turnout delay and drive a routed path to the fire.
   turnout_min: [5, 10]          # minutes from the alarm until the engine leaves      🔴
+  station_alarm: &station_alarm # G4 (D151): a fire this close to the station is seen there: the crew leaves early
+    cells: 10                   # 300 m: a fire this near a staffed station is seen at once             🔴
+    turnout_min: 2              # into the truck and away                                                🔴
   station_min_cells: 6          # a village this big has a station                    🔴
   offmap_station_km: 5.0        # no such village in the tile → station off-map at this distance 🔴
   hose_reach_cells: 3           # v1 rule only (no road layer: synthetic maps): spray this many cells from the truck 🔴
@@ -100,6 +103,13 @@ crew:   # = the ENGINE (v1 name kept as the config key)
   intercept_drive_kmh: 20       # effective road speed (detours included) for ranking targets by ETA  🔴
   intercept_tie_min: 5          # cells reached within this of the soonest count as equal (then the nearest) 🔴
   retreat_arrival_min: 10       # a crew on foot leaves a cell the fire reaches within this; LINE skips such cells 🔴
+  # G4 (D151): people on foot in strong wind. "Soon" also counts the walk back to the truck; in the ember zone of a
+  # burning cell (downwind, within its spotting reach from configs/fire.yaml) a crew does not work and retreats.
+  ember_safety: &ember_safety
+    wind_mps: 6.0               # = fire.spotting.wind_threshold_mps: no embers below it                   🔴
+    margin_cells: 1             # beyond the farthest landing cell                                        🔴
+    lateral_cells: 2            # ≈ 3 × fire.spotting.lateral_sigma_cells (0.7)                            🔴
+    walk_back_factor: 1.5       # straight flat walk × this = time back to the truck (terrain, detours)    🔴
   walking: &walking             # on-foot routing over the window (src/units/pathing.py with these rules)
     max_grade: 1.0              # steeper than 100 % (45°) on a 30 m step: not walkable  🔴
     village_core_neighbours: 9  # 9 = never: people walk through village lanes
@@ -147,9 +157,11 @@ handcrew:
   max_walk_m: 500               # same walk limit from the transport as the engine crews 🔴
   park_gap_cells: 2             # same as the engines: no stacking 🔴
   retreat_arrival_min: 10       # same as the engine crews 🔴
+  ember_safety: *ember_safety   # same as the engine crews (G4, D151)
   local_arrival_margin_cells: 40 # cost bound of the local fire-arrival estimate (1.2 km)
   standoff: *standoff           # the transport keeps the same stand-off as an engine
   turnout_min: [10, 20]         # minutes from the alarm until the transport leaves     🔴
+  station_alarm: *station_alarm # the same early leave as the engine crews (G4, D151)
   drive_speed_kmh: 15.0         # transport off the road graph (synthetic maps, off-map legs) 🔴
   walk_speed_kmh: 3.0           # on foot (flat); × Tobler slope factor × land-cover walk factor 🔴
   safety_radius_cells: 2        # same safety rule as the engine crews (§5.4)

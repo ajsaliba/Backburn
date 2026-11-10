@@ -14,6 +14,7 @@ its turnout time and the real trip from its base.
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -310,10 +311,17 @@ def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -
     inner = np.zeros_like(weights)
     inner[half : h - half + 1, half : w - half + 1] = weights[half : h - half + 1, half : w - half + 1]
     flat = inner.ravel() / inner.sum()
-    r, c = np.unravel_index(int(rng.choice(flat.size, p=flat)), inner.shape)
+    # G4 / Step 5 (D151): no ignition within `ignition_free_station_m` of its station; re-draw (bounded).
+    free_cells = float(scen_cfg.get("ignition_free_station_m", 0.0)) / CELL_SIZE_M
+    for _ in range(int(scen_cfg.get("ignition_free_tries", 1))):
+        r, c = np.unravel_index(int(rng.choice(flat.size, p=flat)), inner.shape)
+        station_rc = _station_cell(tile, (int(r), int(c)), cfg["units"]["crew"]["station_min_cells"])
+        if station_rc is None or np.hypot(station_rc[0] - r, station_rc[1] - c) >= free_cells:
+            break
+    else:
+        warnings.warn(f"{tile.tile_id}: no ignition {free_cells:.0f} cells from its station; kept the last draw", stacklevel=2)
     origin = (int(r) - half, int(c) - half)
     window = tile.crop(origin[0], origin[1], n, suffix="")
-    station_rc = _station_cell(tile, (int(r), int(c)), cfg["units"]["crew"]["station_min_cells"])
 
     # 2) Map variation (training only). Track the ignition through rot90/flip with a marker array.
     marker = np.zeros((n, n), dtype=bool)

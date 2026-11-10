@@ -248,3 +248,46 @@ def test_barred_engine_cuts_line_beside_the_road_when_no_cell_needs_water():
     ctx.arrival_min[ROAD_ROW - 1, COL] = need + 50.0
     assert engine._wet_line_cells(ctx, (ROAD_ROW, COL)) == []
     assert engine._roadside_cut_cell(ctx, (ROAD_ROW, COL)) == (ROAD_ROW + 1, COL + 1)
+
+
+# ------------------------------------------------------------------ G4 (D151): crew safety
+def test_a_crew_at_its_station_leaves_early_when_the_fire_comes_close():
+    """Still in its alarm delay + turnout: a fire within `station_alarm.cells` of the station is seen there, the crew
+    leaves after `station_alarm.turnout_min`; a fire farther away changes nothing."""
+    alarm = CREW["station_alarm"]
+    engine, ctx = _parked_engine([(ROAD_ROW + alarm["cells"], COL)])
+    engine.arrive_min = 40.0
+    engine._station_alarm(ctx)
+    assert engine.arrive_min == ctx.t_min + alarm["turnout_min"]
+    engine, ctx = _parked_engine([(ROAD_ROW + alarm["cells"] + 2, COL)])
+    engine.arrive_min = 40.0
+    engine._station_alarm(ctx)
+    assert engine.arrive_min == 40.0
+
+
+def test_ember_zone_is_downwind_of_burning_cells_in_strong_wind():
+    """Wind from the west (270°) at the ember wind: cells a few cells EAST of a burning cell are in the ember zone, the
+    same distance west (upwind) or far off the axis is not; below the ember wind there is no zone."""
+    fire_cell = (ROAD_ROW + 6, COL)
+    engine, ctx = _parked_engine([fire_cell])
+    ctx.wind_from_deg, ctx.wind_speed_mps = 270.0, CREW["ember_safety"]["wind_mps"]
+    assert engine._ember_zone(ctx, (fire_cell[0], COL + 3))
+    assert not engine._ember_zone(ctx, (fire_cell[0], COL - 3))
+    assert not engine._ember_zone(ctx, (fire_cell[0] + 5, COL + 3))  # 5 cells off the downwind axis
+    ctx.wind_speed_mps = CREW["ember_safety"]["wind_mps"] - 0.5
+    assert not engine._ember_zone(ctx, (fire_cell[0], COL + 3))
+
+
+def test_sampled_ignitions_keep_away_from_their_station():
+    """Training sampler (Step 5): no ignition within `scenario.ignition_free_station_m` of its station."""
+    from src.env.scenario import load_tiles, sample_scenario
+
+    cfg = load_config()
+    tiles = load_tiles("train", cfg)
+    rng = np.random.default_rng(0)
+    for _ in range(40):
+        scenario, _ = sample_scenario(rng, cfg, tiles)
+        r, c = scenario.ignitions[0]
+        x, y = cell_center(r, c)
+        gap = float(np.hypot(scenario.station_xy[0] - x, scenario.station_xy[1] - y))
+        assert gap >= cfg["scenario"]["ignition_free_station_m"] - 30.0, gap  # cell-centre rounding

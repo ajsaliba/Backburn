@@ -206,6 +206,37 @@ class Engine(Crew):
         near = ctx.flame_length_m()[max(r - 1, 0) : r + 2, max(c - 1, 0) : c + 2]
         return bool(near.max() >= self.cfg["direct_attack_max_flame_m"])
 
+    def _ember_zone(self, ctx: WorldContext, cell: tuple[int, int]) -> bool:
+        """G4 (D151): in wind >= `ember_safety.wind_mps`, `cell` lies where embers from a burning cell can land: downwind of
+        it, no farther than that cell's ember reach (`fire.spotting.max_cells`, `crown_max_cells` for a crown-fire cell)
+        + `margin_cells`, and within `lateral_cells` of its downwind axis (≈ 3 × `fire.spotting.lateral_sigma_cells`).
+        People on foot do not stand there: spot fires light up around them faster than they can walk out."""
+        cfg = self.cfg.get("ember_safety")
+        if not cfg or ctx.wind_speed_mps < float(cfg["wind_mps"]):
+            return False
+        spot = ctx.fire.cfg["spotting"]
+        crown = ctx.fire.crown
+        far = int(spot["crown_max_cells"] if crown.any() else spot["max_cells"]) + int(cfg["margin_cells"])
+        r, c = cell
+        r0, c0 = max(r - far, 0), max(c - far, 0)
+        rows, cols = np.nonzero(ctx.fire.state[r0 : r + far + 1, c0 : c + far + 1] == BURNING)
+        if rows.size == 0:
+            return False
+        rows, cols = rows + r0, cols + c0
+        phi = np.radians(ctx.wind_from_deg)
+        down_r, down_c = np.cos(phi), -np.sin(phi)  # row 0 is north; wind FROM phi blows towards (cos, -sin)
+        dr, dc = r - rows, c - cols
+        along = dr * down_r + dc * down_c
+        lateral = np.abs(dr * down_c - dc * down_r)
+        reach = np.where(crown[rows, cols], spot["crown_max_cells"], spot["max_cells"]) + int(cfg["margin_cells"])
+        return bool(((along > 0) & (along <= reach) & (lateral <= float(cfg["lateral_cells"]))).any())
+
+    def _walk_back_min(self) -> float:
+        """G4: minutes the crew on foot needs to get back to its truck (straight line at the flat walk speed ×
+        `ember_safety.walk_back_factor` for terrain and detours)."""
+        factor = float(self.cfg.get("ember_safety", {}).get("walk_back_factor", 1.0))
+        return float(np.hypot(self.crew_x - self.x, self.crew_y - self.y)) / self.walk * factor
+
     def _road_out(self, ctx: WorldContext) -> np.ndarray:
         """Road cells that still have an open way out by road (see `WorldContext.road_escape`)."""
         return ctx.road_escape(int(self.cfg["retreat_clearance_cells"]), self.cfg["retreat_arrival_min"])
@@ -541,8 +572,13 @@ class Engine(Crew):
         if hose and not self.retreating and on and int(ctx.fire.state[cell_of(cx, cy, ctx.n_cells)]) in BLACK:
             return False
         dist = self._fire_distance_cells(ctx, cx, cy)
-        soon = (
-            on and self._foot_arrival_at(ctx, cell_of(cx, cy, ctx.n_cells)) <= self.cfg["retreat_arrival_min"]
+        # G4 (D151): "soon" = the fire (its head too: the arrival estimate covers the whole fire, not the nearest
+        # burning cell) reaches the crew before it could walk back to the truck + the retreat margin; or embers can land
+        # where it stands.
+        here = cell_of(cx, cy, ctx.n_cells)
+        soon = on and (
+            self._foot_arrival_at(ctx, here) <= self.cfg["retreat_arrival_min"] + self._walk_back_min()
+            or self._ember_zone(ctx, here)
         )
         if soon or (dist <= self.cfg["safety_radius_cells"] and not hose):
             self.retreating = True
@@ -688,6 +724,7 @@ class Engine(Crew):
             or self.line_cells[0] in others
             or self._too_late(ctx, self.line_cells[0])
             or self._next_to_hot(ctx, self.line_cells[0])  # D139: too hot to work one cell from these flames
+            or self._ember_zone(ctx, self.line_cells[0])  # G4 (D151): embers land there
         ):
             self.line_cells.pop(
                 0
@@ -838,6 +875,8 @@ class Engine(Crew):
             return False
         if int(ctx.fire.state[cell]) in BLACK:
             return True
+        if self._ember_zone(ctx, cell):  # G4 (D151)
+            return False
         return self._foot_arrival_at(ctx, cell) > self.cfg["retreat_arrival_min"]
 
     def _nozzle_for(
@@ -1143,7 +1182,20 @@ class Engine(Crew):
         return self.refill_xy
 
     # ------------------------------------------------------------ main script
+    def _station_alarm(self, ctx: WorldContext) -> None:
+        """G4 (D151): a crew still at its station (alarm delay + turnout not over) sees a fire that comes within
+        `station_alarm.cells` of it and leaves after `station_alarm.turnout_min`, while the roads are still open. Before,
+        it sat out the whole delay and the fire closed every road first (val akkar_01_01, bentael_01_18: 6 crews lost
+        at minutes 26–29 under every policy, do-nothing included)."""
+        cfg = self.cfg.get("station_alarm")
+        if not cfg or self.injured or not on_map(self.x, self.y, ctx.n_cells):
+            return
+        if int(ctx.fire_gap()[cell_of(self.x, self.y, ctx.n_cells)]) <= int(cfg["cells"]):
+            self.arrive_min = min(self.arrive_min, ctx.t_min + float(cfg["turnout_min"]))
+
     def tick(self, ctx: WorldContext, dt_min: float = 1.0) -> None:
+        if not self.available(ctx.t_min):
+            self._station_alarm(ctx)
         if ctx.roads is None or not self.available(ctx.t_min):
             super().tick(ctx, dt_min)
             return

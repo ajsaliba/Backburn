@@ -486,3 +486,39 @@ Hand line does not decide the outcome on these fires, at any crew size we can de
 - What holds or loses a fire here is water (helicopters, engines) and the escape at the window border.
 - Not changed, on purpose: `line_ahead`'s own `first_cut_min` 30 (`configs/baselines.yaml`) was set with the old rates.
   It is a policy number, and the gate review says to tune nothing beyond each G.
+
+## 13. G2: anchored line (`fix/g2-anchored-line`, on top of G1, D149)
+### 13.1 What changed
+LINE no longer cuts one straight sector edge (`src/units/anchored_line.py`, used by `Engine._plan_line`, so by
+engines and hand crews):
+1. **Follow the fire's edge.** The line is the border of the region the fire reaches before T. It follows the fire
+   "T minutes ahead".
+2. **Choose T.** The first T (every 10 min, up to 300) at which the crew can get there, cut every cell in order, and
+   still finish each cell 20 min before the fire. If no T works, the T with the most cells finished in time.
+3. **Anchor and tie in.** Start at the end nearest an anchor: burned, firebreak or non-fuel. Straight 4-connected
+   connectors of ≤ 8 cells link the anchor to the start, and the far end to its nearest anchor.
+   - **OSM roads are not anchors:** the fire grid does not know them, and a road cell burns like its land cover.
+- If the fire reaches no cell of the sector within 300 min, the old sector-edge rule is used.
+- Numbers: `units.crew.anchored_line` (shared by hand crews) 🔴.
+- 6 synthetic tests (`tests/test_anchored_line.py`).
+
+### 13.2 Gate (`experiments/20261110-2127_eval_val_gate`, commit `78d7add`)
+
+| | line_ahead | nearest | do-nothing |
+|---|---|---|---|
+| contained | **13 % [3, 27]** | 10 % [0, 20] | 0 % |
+| escaped | 27 % | 27 % | 30 % |
+| burned ha | 136.2 | 119.5 | 151.3 |
+| crews caught / episode | 0.30 | 0.23 | 0.00 |
+
+### 13.3 Demo fires (burned ha · escape minute · line cells · crews caught)
+
+| Fire | G1, nearest | **G2, nearest** | G1, line_ahead | **G2, line_ahead** |
+|---|---|---|---|---|
+| chouf_01 | 329.3 · no · 2 · 1 | 329.2 · no · 6 · 0 | 326.5 · no · 8 · 0 | 330.9 · no · 7 · 1 |
+| akkar_01 | 572.8 · 142 · 2 · 0 | 572.8 · 142 · 0 · 0 | 698.2 · 144 · 0 · 1 | 698.2 · 144 · 0 · 1 |
+| bank_28 | 300.5 · 223 · 0 · 1 | 284.5 · 220 · 3 · 0 | 289.0 · 218 · 4 · 0 | 289.4 · 218 · 5 · 0 |
+| bentael_01 | 35.9 · no · 5 · 0 | 26.9 · no · 10 · 0 | 36.4 · no · 6 · 0 | 39.4 · no · 9 · 0 |
+
+**Verdict: STOP rule not met, so on to G3.** The line is now in the right place, but at the G1 rates it is only 0–10
+cells (≤ 300 m) per episode. Where it goes cannot change these fires.

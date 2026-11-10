@@ -128,6 +128,16 @@ file shown; change it there, never in code.
 | Breaking threshold | heightfield slope > 0.3 | 🟡 | steep waves break near ka ≈ 0.3–0.4 |
 | Bucket | radius 0.95 m, height 1.8 m, solid of its outer size | 🔴 | the model's size; water flowing in over the rim is ignored |
 
+## Anchored line (G2, D149; `configs/units.yaml` `crew.anchored_line`, shared by hand crews)
+
+| Parameter | Value | Conf. | Source / reasoning |
+|---|---|---|---|
+| Safety margin | finish each cell ≥ 20 min before the fire reaches it | 🔴 | = 2 × `retreat_arrival_min`, as `line_ahead` |
+| Isochrone step / max | every 10 min, up to 300 min | 🔴 | farther than 5 h of spread is not reached in a 6 h episode |
+| Tie-in connector | ≤ 8 cells (240 m) to an anchor | 🔴 | a crew ties into the black or rock nearby, not km away |
+| Anchors | burned, firebreak, non-fuel cells; **not** OSM roads | 🔴 | the fire grid has no road barrier: a line tied to a road cell would leak |
+| Travel speed for choosing T | 20 km/h straight line | 🔴 | = `intercept_drive_kmh` |
+
 ## Baseline `line_ahead` and the evaluation rules (`configs/baselines.yaml`, D146; policy numbers, not simulator)
 Set 2026-11-10 before the first run; not tuned on results.
 

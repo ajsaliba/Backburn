@@ -18,7 +18,7 @@ configs/test_set.yaml (60, needs --final)     ─┤
                                         config.yaml · seed.txt · commit.txt · sim.txt · [overrides.txt]
 ```
 
-## 1. Baselines 1–3 — `src/baselines/simple.py`
+## 1. Baselines 1–4 — `src/baselines/simple.py`, `line_ahead.py`
 Every baseline has the agent's interface: `policy(obs, mask, fleet, rng) -> int64[2 × len(fleet)]`, i.e. one
 `(sector, mode)` pair per unit slot. It sees only the observation and the action mask, like the agent, so the
 comparison is fair: no baseline reads hidden simulator state.
@@ -28,6 +28,15 @@ comparison is fair: no baseline reads hidden simulator state.
 | `do_nothing` | 0 (ignored) | stand down: heli HOLD, crew RETREAT, drone RETURN | lower bound; shows how bad the fire is on its own |
 | `random_policy` | uniform 0–63 | uniform over the **allowed** modes | "is the agent better than noise?" |
 | `nearest_flames` | sector of the burning cell nearest the unit (drones: the sector with most burning cells) | heli DROP, crew ATTACK, drone SCAN | the simple rule a dispatcher might use |
+| `line_ahead` (D146) | hand crews: the sector ahead of the head (±60°, nearest its axis) the fire reaches no sooner than travel 30 + first cut 30 + margin 20 min, plus its two neighbours across the head · engines: burning flank sectors, left/right in turn · helicopters: 2 on the head sector, 1 on the burning sector nearest the line · drones: most burning | hand crew LINE, engine ATTACK, heli DROP, drone SCAN | the doctrine tactic (anchor, flank, line ahead); also the BC teacher |
+
+**`line_ahead` in more detail** (`src/baselines/line_ahead.py`, numbers in `configs/baselines.yaml`). The threat map
+(channel 9) is the fire's arrival time: arrival = (1 − threat) × 360 min. The head direction is the mean offset, from
+the fire's centre, of the unburned blocks the fire reaches within 60 min (wind and slope already in it); downwind if
+there are none. A crew keeps the LINE it is cutting while the fire is still ≥ 15 min from that sector (the units script
+treats a repeated order as "keep doing it"), and an engine keeps a burning flank sector (a new nozzle costs set-up).
+Empty slots of the episode's fleet get sector 0 + no-op. It never reads hidden state; the flame-length limits are the
+units' own (D139).
 
 **How masks are used.** The flat mask holds, per slot, 64 sector bits then that unit type's mode bits.
 `_mode_mask()` cuts out one slot's mode bits. `_pick(mode, allowed, fallback)` uses the wanted mode if it is
@@ -64,12 +73,15 @@ uv run python -m src.eval.run_set --set test --final --policies ...             
 - **`load_set(name)`** reads the scenario list.
 - **`run_one(env, policy, spec)`** resets with `seed=spec["sim_seed"]` and the spec, plays to the end, and
   returns one metric row: `episode_return, value_lost, burned_ha, escaped, fire_out, minutes, water_used_L,
-  flight_min, crews_caught, burning_at_cutoff_ha, value_at_risk_at_cutoff`. The policy's own RNG is also seeded
+  flight_min, crews_caught, burning_at_cutoff_ha, value_at_risk_at_cutoff, contained, growth_last_hour_ha`.
+  **`contained`** (D146): not escaped, and the burned area grew by ≤ `evaluation.contained_growth_ha` (1 ha) in the
+  last hour of the episode, or the fire went out. The policy's own RNG is also seeded
   with `sim_seed`, so even the random baseline gives the same numbers on every run.
 - **`evaluate()`** builds one env per tile split (the env replays a spec only in its tile's split), runs every
   policy on every scenario, and writes the CSVs and the plot. `extra_policies={name: fn}` adds policies that are
   not baselines (e.g. a trained PPO model, same signature `fn(obs, masks, fleet, rng) -> action`) and `label`
   is added to the folder name (`eval_val_ppo_smoke`); used by `scripts/ppo_smoke.py` (2026-10-22, D71).
+- **`--workers N`** plays the scenarios in a process pool (same rows, same order); 60 × 3 policies take ~2 min with 8.
 - **`bootstrap_ci(values)`** returns (mean, 2.5th, 97.5th percentile) of 2,000 resampled means (seed 0).
 - **`summarize()`** gives mean ± CI per policy for `all`, per `split:*` and per `tile:*`.
   Why per group: the val set mixes held-out and training-tile scenarios, and the test set has only 2 regions;
@@ -224,3 +236,6 @@ All numbers with sources and confidence: [`knowledge/assumptions.md`](knowledge/
    would be visible in `experiments/`.
 5. *Is nearest-flames a strong enough baseline?* No, it is baseline 3 of 6. It already puts out 42 % of val
    fires; RL must be compared with rules 4–5 and the optimization baseline 6 before any claim is made.
+
+## Baseline 4 `line_ahead`, first result (Batch 1 Step 3, 2026-11-10)
+60 val scenarios, fleet 3·4·3·3, run `experiments/20261110-1355_eval_val` (commit `0d59fd1`): contained do-nothing 7 % · nearest 25 % · line_ahead 23 %; escaped 40 / 38 / 38 %; burned 124 / 110 / 105 ha; crews caught 6 / 17 / 14. Details and reading: `docs/audit/simv3/batch1_report_2026-11-12.md` §10.

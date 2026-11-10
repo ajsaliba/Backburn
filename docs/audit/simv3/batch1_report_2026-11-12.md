@@ -335,3 +335,47 @@ contract sync passes; hand crews and the `hose_setup` / `hose` reasons are shown
 (no `extinguish` handling, they look burned out), the hose during set-up, and the nozzle at the recorded crew. Flame
 length is not in the episode (a format change). Full list: `docs/audit/simv3/VIEWER_GAPS_2026-11-10.md`.
 
+## 10. Step 3: baseline 4 `line_ahead` (D146, `feat/baseline-line-ahead`, 2026-11-10)
+Branch: on top of `docs/install-speed-decisions-2026-11-10` (not merged yet). Code commit `0d59fd1`.
+
+### 10.1 What it does
+A rule policy on the existing orders, reading only the observation and the mask (like the agent):
+- **Head:** from the threat map (arrival time per 60 m block), the direction in which the fire will spread in the next
+  hour; downwind if that is unclear.
+- **Hand crews (3): LINE across the head.** The sector ahead of the head that the fire reaches no sooner than 80 min
+  (travel 30 + first cut 30 + safety margin 20 🔴), nearest the head's axis, plus its two neighbours across the head.
+  A crew keeps its line while the fire is still ≥ 15 min away.
+- **Engines (4): ATTACK the flanks** (burning sectors to the side of the head, left and right in turn). The engine
+  rules decide direct vs indirect by flame length (D139).
+- **Helicopters (3):** 2 DROP on the head sector, 1 on the burning sector nearest the line. **Drones:** SCAN.
+- Numbers in `configs/baselines.yaml`, set before the first run. One design fix before any evaluation run: sorting line
+  sectors by arrival alone picked diagonal sectors (the unit test caught it); now "straight ahead first".
+
+### 10.2 Results: 60 val scenarios, fleet 3·4·3·3, W 192
+Run `experiments/20261110-1355_eval_val` (commit `0d59fd1`, clean; config hash `b6fb7887086c`), 8 workers, 2 min.
+Mean [95 % CI]. Contained = not escaped and ≤ 1 ha growth in the last hour (or out).
+
+| Policy | Contained | Escaped | Fires out | Burned ha | Value lost | Crews caught (scenarios) |
+|---|---|---|---|---|---|---|
+| do-nothing | 7 % | 40 % | 0 % | 124.0 | 2,508 [1,064, 4,829] | 6 (2) |
+| nearest | 25 % | 38 % | 17 % | 109.8 | 2,288 [807, 4,810] | 17 (9) |
+| **line_ahead** | **23 %** | **38 %** | **15 %** | **105.1** | **2,267 [846, 4,569]** | **14 (9)** |
+
+Paired against do-nothing, line_ahead: burned −18.8 ha [−27.5, −10.5] (better in 75 % of scenarios), value lost
+−241 [−375, −105]; nearest: −14.1 ha [−25.5, −3.4], −220 [−489, +65]. Training tiles (n 20) vs held-out Bentael (n 40):
+line_ahead contains 10 % vs 30 %.
+
+### 10.3 Reading (honest)
+- **line_ahead is not better than nearest.** It contains 14 fires, nearest 15; 13 of them are the same fires. It burns a
+  little less (105 vs 110 ha) and its value-lost CI is a bit tighter, but the outcome (escape or not) changes in only
+  1–2 scenarios out of 60.
+- **The lines are too slow to matter.** On Chouf the 3 hand crews cut 54 cells (1.6 km) in 6 h, while the fire's perimeter
+  grows by several km. With the hand-line rates in `units.yaml` (1.5–4 m/min per crew 🟡/🔴, in the NWCG range) a
+  720 m sector edge takes one crew 3–8 h.
+- **Escape decides most fires:** 38–40 % reach the window border under every policy, mostly early (the training
+  tiles: 60–65 %).
+- **Crews caught are not rare:** 14–17 per 60 episodes with units working, and 6 with do-nothing. The do-nothing ones
+  are caught at the staging point (`val_akkar_01_01`: 4, `val_bentael_01_18`: 2), which is the station-in-fire problem of
+  Step 5. The others are in the unit rules (D136/D139), mostly in strong wind (Step 2b found 3.3 % per crew sent).
+- Nothing was tuned to improve these numbers.
+

@@ -128,6 +128,20 @@ file shown; change it there, never in code.
 | Breaking threshold | heightfield slope > 0.3 | 🟡 | steep waves break near ka ≈ 0.3–0.4 |
 | Bucket | radius 0.95 m, height 1.8 m, solid of its outer size | 🔴 | the model's size; water flowing in over the rim is ignored |
 
+## Baseline `line_ahead` and the evaluation rules (`configs/baselines.yaml`, D146; policy numbers, not simulator)
+Set 2026-11-10 before the first run; not tuned on results.
+
+| Parameter | Value | Conf. | Source / reasoning |
+|---|---|---|---|
+| Head direction horizon | 60 min of the arrival map | 🔴 | one hour of spread shows where the head goes (wind + slope) |
+| "Ahead" cone | ±60° of the head direction | 🔴 | a line across the head; wider is flank work |
+| Line lead time | travel 30 + first cut 30 + safety margin 20 = 80 min before the fire reaches the line sector | 🔴 | NWCG Fireline Handbook: indirect line far enough ahead to finish before the fire arrives; hand-line rates (units.yaml, 1.5–4 m/min) give 2–4 cells in 30 min; margin = 2 × `retreat_arrival_min` |
+| Max lead | 300 min | 🔴 | a line farther away is not reached within the 6 h episode |
+| Keep a line | while the fire is ≥ 15 min from its sector | 🔴 | crews finish a line instead of restarting every 5 min |
+| Helicopters on the head | 2 of 3 | 🔴 | water on the head slows it; the third on the fire nearest the line |
+| Contained | not escaped and ≤ 1 ha growth in the last hour (or out) | 🔴 | ≈ 11 cells: a held perimeter may creep into a pocket, a free front grows far more |
+| Medium scenarios (gate) | middle 30 of the val scenarios that do not go out alone, ranked by do-nothing difficulty (escape above any non-escape, earlier escape harder; else burned ha) | 🔴 | handoff "30 medium val seeds"; chosen with do-nothing only, so it cannot favour a policy |
+
 ## Scenario (`configs/scenario.yaml`) and reward (`configs/reward.yaml`)
 | Parameter | Value | Conf. |
 |---|---|---|

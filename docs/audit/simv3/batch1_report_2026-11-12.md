@@ -328,3 +328,10 @@ Do-nothing on the same fires: 352.5 · 741.9 (escapes) · 290.6 (escapes) · 49.
 - **What this does and does not say:** nearest-flames sends every unit at the closest flames and never anchors or cuts
   ahead, so it measures the units' rules, not what a good tactic can do with them. Whether this fleet can hold a medium fire
   is exactly the Step 4 gate, with `line_ahead` (Step 3).
+
+### 9.4 Viewer format check (read only, for Antonios)
+`main`'s viewer (v2.1.0) loads a fresh episode recorded today, the re-recorded demos and live mode with 0 console errors;
+contract sync passes; hand crews and the `hose_setup` / `hose` reasons are shown. Not drawn honestly yet: put-out cells
+(no `extinguish` handling, they look burned out), the hose during set-up, and the nozzle at the recorded crew. Flame
+length is not in the episode (a format change). Full list: `docs/audit/simv3/VIEWER_GAPS_2026-11-10.md`.
+

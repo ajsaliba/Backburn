@@ -128,6 +128,13 @@ file shown; change it there, never in code.
 | Breaking threshold | heightfield slope > 0.3 | 🟡 | steep waves break near ka ≈ 0.3–0.4 |
 | Bucket | radius 0.95 m, height 1.8 m, solid of its outer size | 🔴 | the model's size; water flowing in over the rim is ignored |
 
+## Escape rule (G5, D152; `configs/scenario.yaml` `escape`)
+
+| Parameter | Value | Conf. | Source / reasoning |
+|---|---|---|---|
+| Border cells | ≥ 3 border cells burned (put-out excluded) | 🔴 | HANDOFF_2026-11-03 Phase 5 via the gate review: one cell touching the border is not a lost fire |
+| Hold time | the first ≥ 10 min ago, a border cell still burning | 🔴 | same source: a border fire put out within 10 min is held, not escaped |
+
 ## Crew safety (G4, D151; `configs/units.yaml` `crew.station_alarm`, `crew.ember_safety`, shared by hand crews)
 
 | Parameter | Value | Conf. | Source / reasoning |

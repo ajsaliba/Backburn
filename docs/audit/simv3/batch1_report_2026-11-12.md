@@ -638,3 +638,71 @@ in wind ≥ X m/s** (crews stay with their transport).
 - On the demo fires, nearest loses 7 crews (G3: 0): the walk-back retreat sends crews into the dithering described
   above.
 - The gate goes back from 17 % (G3) to 13 %: crews leave the fire earlier.
+
+## 16. G5: sturdier escape rule (`fix/g5-escape-rule`, on G4, D152)
+### 16.1 What changed
+The fire has escaped once it has **held the window border**:
+- ≥ 3 border cells have burned (put-out cells do not count);
+- the first of them ≥ 10 min ago;
+- a border cell is still burning.
+
+Before, the first burning border cell ended the episode. Config: `scenario.escape` 🔴. The episode format is the same:
+the `escape` event and `ending.escape_cells` are unchanged, only their timing moves.
+
+Tests (`tests/test_env.py`): a real escape after `hold_min`; one border cell for 20 min is not an escape; put-out
+border cells do not count.
+
+### 16.2 Gate (`experiments/20261110-2228_eval_val_gate`, commit `affdf3a`)
+
+| | line_ahead | nearest | do-nothing |
+|---|---|---|---|
+| contained | **13 % [3, 27]** | 13 % [3, 27] | 0 % |
+| escaped | 27 % | 27 % | 27 % |
+| burned ha | 143.3 | 138.4 | 168.6 |
+| crews caught / episode (medium 30) | 0.10 | 0.17 | 0.00 |
+
+Crews caught on all 60 val scenarios: nearest 5, line_ahead 7, do-nothing 0.
+
+### 16.3 Demo fires (burned ha · escape minute · crews caught)
+
+| Fire | G4, nearest | **G5, nearest** | G4, line_ahead | **G5, line_ahead** |
+|---|---|---|---|---|
+| chouf_01 | 341.3 · no · 1 | 341.3 · no · 1 | 331.6 · no · 1 | 331.6 · no · 1 |
+| akkar_01 | 705.8 · 145 · 3 | 892.1 · 155 · 3 | 698.2 · 144 · 1 | 878.4 · 154 · 1 |
+| bank_28 | 531.4 · 280 · 3 | 574.7 · 290 · 3 | 293.6 · 223 · 0 | 330.9 · 233 · 0 |
+| bentael_01 | 33.2 · no · 0 | 33.2 · no · 0 | 36.9 · no · 0 | 36.9 · no · 0 |
+
+**Verdict:**
+- The fires that escaped still escape, about 10 min later, with more area burned.
+- No medium fire that touched the border was held there.
+
+## 17. G1–G5 result: STOP, the gate is not passed (2026-11-10)
+The rule: stop when line_ahead contains 40–95 % or after G5. After G5 it is still **13 %**.
+
+| Step | line_ahead contained | nearest contained | escaped (line_ahead) | crews caught / 60 val (nearest · line_ahead) |
+|---|---|---|---|---|
+| Before (§11) | 13 % | 13 % | 27 % | 17 · 14 (Step 3 run) |
+| G1 line rates (NWCG) + crew sizes | 13 % | 13 % | 30 % | — |
+| G2 anchored line | 13 % | 10 % | 27 % | — |
+| G3 engine indirect work | **17 %** | 17 % | 23 % | 11 · 17 |
+| G4 crew safety + station fix | 13 % | 13 % | 27 % | 5 · 6 (do-nothing 6 → 0) |
+| G5 escape rule | 13 % | 13 % | 27 % | 5 · 7 |
+
+**What this says:**
+- No unit-script change moves containment by more than one fire in 30.
+- The hand lines are now cut at NWCG rates and in the right place, but they are only ≤ 10 cells (300 m) per episode.
+- What decides these fires is the amount of water and line the fleet puts down against their size and speed. That
+  matches the §11 diagnosis.
+- G4 removed the station losses (do-nothing 0). Crews on foot are still caught in strong wind (≥ 8.9 m/s) and when a
+  nearby front speeds up: 5–7 per 60 episodes for the active policies (target < 1). See §15.3.
+
+**Next (team):**
+- The deadline rule says: if < 40 % on Nov 13, option (f), train anyway. The agent would then learn to limit damage,
+  not to contain.
+- Steps 6–7 are not started. Step 7 (learnability, PPO 30 min) was "after the gate passes", so it needs the (f)
+  decision first.
+- Open from G4: the doctrine rule "no work on foot near the fire in very strong wind" (§15.3), and the Step 5 road-path
+  check.
+- Full test suite on `fix/g5-escape-rule`: 375 passed, 13 skipped, 3 xfailed, 0 failed.
+- Branches, all local and stacked on `test/containment`: `fix/g1-line-rates` → `fix/g2-anchored-line` →
+  `fix/g3-engine-indirect` → `fix/g4-crew-safety` → `fix/g5-escape-rule`.

@@ -19,7 +19,8 @@ what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios S
 | Batch 1 Step 2b: engagement doctrine, flame length, fleet 3 · 4 · 3 · 3 | ✅ merged (#49, D139, D140 proposed): engines work again, 0 crews caught on the 4 demo fires (not 0 on every validation scenario), env about 18 % slower (`batch1_report_2026-11-12.md` §8) |
 | Batch 1 Step 3: baseline 4 `line_ahead` + `contained` metric | ✅ on `feat/baseline-line-ahead` (D146 proposed): contains 23 % of the 60 val fires, nearest 25 % |
 | Batch 1 Step 4: control tests + controllability gate | ⛔ **STOP, team decision**: on `test/containment` (D147 proposed); water and lines work cell by cell, but line_ahead contains 13 % of medium fires (< 40 %): too hard (`batch1_report_2026-11-12.md` §11) |
-| Batch 1 Steps 5–7 (station fix, episode checker + `obs_mode`, PPO smoke) | ⬜ after the gate decision |
+| Gate review G1–G5 (line rates, anchored line, engine indirect work, crew safety = Step 5, escape rule) | ⛔ **STOP, team decision**: done on `fix/g1-line-rates` … `fix/g5-escape-rule` (D148–D152 proposed); line_ahead still contains 13 % of medium fires; crews caught per 60 val episodes nearest 5 · line_ahead 7 · do-nothing 0 (`batch1_report_2026-11-12.md` §12–17) |
+| Batch 1 Steps 6–7 (episode checker + `obs_mode` + flame-length metric + live hour, PPO learnability) | ⬜ after the team's option (f) decision |
 | Batch 2 viewer (truth toggle, terrain + roads, unit motion incl. hose, fire/water look, IR layer, live = replay) | ⬜ after the Step 4 gate (`BATCH2_VIEWER.md`) |
 | Fire physics (Rothermel, 16 directions, wind walk, smoulder cap, crown spotting) | ✅ validated, merged |
 | Window 192 × 192 (5.76 km), agent view 96 × 96, 384² real tiles, optional Numba | ✅ merged |

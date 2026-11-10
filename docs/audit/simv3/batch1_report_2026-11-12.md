@@ -429,3 +429,60 @@ training starts; the gate asks the team to decide now): (a) re-check hand-line r
 (b) LINE that follows the fire edge and anchors (unit script change); (c) engine crews also cut line in line_ahead
 (policy change); (d) heli water: delivery efficiency / dip distance; (e) a larger window or a later escape rule (Phase 5);
 (f) accept "too hard" and train anyway (the agent would learn to reduce damage, not contain).
+
+## 12. Gate review (Charbel, 2026-11-10) and G1: crew sizes and NWCG line rates (`fix/g1-line-rates`, D148)
+D146 and D147 accepted. Plan: fix controllability one change at a time (G1–G5), gate + 4 demo fires after each;
+stop when line_ahead contains 40–95 % or after G5; hard deadline Nov 13, then option (f).
+
+### 12.1 What changed
+- **Line rate = per-person rate × crew size** (`Crew.line_rate`, used by engines and hand crews).
+- **Per-person rate:** NWCG *Fire Line Production Rate Tables* (2021, the PMS 210 tables, from San Dimas Tech Tip
+  1151-1805P, 2011). Sustained line of a 20-person **Type II** crew, **indirect**: 4.2 ch/h (range 2.7–5.7), the same for
+  fuel models 1–6 and 8–10. ÷ 20 = **0.0704 m/min per person**. Village 0.05 (no table).
+  - Why Type II: Lebanese crews are not hotshots.
+  - Why indirect: LINE cuts ahead of the fire.
+  - Why not NWCG's per-person *initial-action* table: NWCG says not to use it for sustained line. It is tried below as
+    a sensitivity run only.
+- **Crew sizes (Lebanese context 🔴, Charbel):** engine crew 5 (4–6, Civil Defence truck), hand crew 8 (7–10, Civil
+  Defence + army / volunteers). Before: ~15–20 per engine, ~20 per hand crew, and rates of grass 4 · shrub 1.5 ·
+  forest 2 m/min per crew, which mixed direct and indirect columns.
+- A hand crew of 8 now cuts 0.56 m/min, so one 30 m cell takes **53 min**. An engine crew of 5: 0.35 m/min, 85 min.
+- Test 3 (wet band) now checks the D135 fade formula: held = T_full + √(2·n·F·d/R) + d/R
+  (T_full = 60, F = 30 min, n = 3, d = 30 m, R = the measured head speed). Measured 27.3 m/min → formula 75.2 min,
+  measured 76 min.
+- `scripts/controllability_gate.py --config KEY=VALUE` runs the gate with config overrides (sensitivity runs).
+
+### 12.2 Gate (30 medium val fires), fleet 3·4·3·3
+Runs: `experiments/20261110-2112_eval_val_gate` (hand crew 8), `…-2114_eval_val_crew_size5_gate`, `…-2117_eval_val_crew_size12_gate`, `…-2119_eval_val_line_rate_per_person_m_p_line_rate_per_person_m_p_gate` (initial-action rates), all commit `768de23`.
+
+| Variant | line_ahead contained | escaped | burned ha | crews caught / ep. | nearest contained | nearest burned ha |
+|---|---|---|---|---|---|---|
+| Before G1 (§11) | 13 % | 27 % | 124.8 | 0.20 | 13 % | 126.3 |
+| **G1, hand crew 8 (default)** | **13 % [3, 27]** | 30 % | 133.4 | 0.23 | 13 % | 124.9 |
+| G1, hand crew 5 | 13 % | 27 % | 135.0 | 0.20 | 13 % | 120.9 |
+| G1, hand crew 12 | 13 % | 27 % | 131.6 | 0.23 | 13 % | 121.4 |
+| G1 + NWCG initial-action per-person rates (sensitivity) | 13 % | 27 % | 122.7 | 0.10 | 13 % | 124.2 |
+
+The initial-action rates are 4.0 ch/h per person in grass (FM1), 0.4 in shrub (FM4), 1.0 in forest (FM10) and 2.0 in
+villages (FM8), for both crew types. That is 2–19× the sustained rate.
+
+**Verdict: STOP rule not met, so on to G2.** line_ahead contains 13 % (< 40 %) at every crew size, and also with rates
+2–19× faster. Do-nothing stays 0 % / 151 ha.
+
+### 12.3 Demo fires (G1 default), burned ha · escape minute · line cells · crews caught
+
+| Fire | Step 2b, nearest | G1, nearest | G1, line_ahead |
+|---|---|---|---|
+| chouf_01 | 329.1 · no · 12 · 0 | 329.3 · no · 2 · 1 | 326.5 · no · 8 · 0 |
+| akkar_01 | 572.8 · 142 · 10 · 0 | 572.8 · 142 · 2 · 0 | 698.2 · 144 · 0 · 1 |
+| bank_28 | 284.1 · 220 · 4 · 0 | 300.5 · 223 · 0 · 1 | 289.0 · 218 · 4 · 0 |
+| bentael_01 | 31.9 · no · 7 · 0 | 35.9 · no · 5 · 0 | 36.4 · no · 6 · 0 |
+
+### 12.4 What G1 shows
+Hand line does not decide the outcome on these fires, at any crew size we can defend.
+- At the NWCG sustained rate, 3 hand crews of 8 cut about 20 cells (600 m) in 6 h. The medium fires have perimeters
+  of several km.
+- Even at the faster initial-action rates the containment rate does not change.
+- What holds or loses a fire here is water (helicopters, engines) and the escape at the window border.
+- Not changed, on purpose: `line_ahead`'s own `first_cut_min` 30 (`configs/baselines.yaml`) was set with the old rates.
+  It is a policy number, and the gate review says to tune nothing beyond each G.

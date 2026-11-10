@@ -135,7 +135,7 @@ Set 2026-11-10 before the first run; not tuned on results.
 |---|---|---|---|
 | Head direction horizon | 60 min of the arrival map | 🔴 | one hour of spread shows where the head goes (wind + slope) |
 | "Ahead" cone | ±60° of the head direction | 🔴 | a line across the head; wider is flank work |
-| Line lead time | travel 30 + first cut 30 + safety margin 20 = 80 min before the fire reaches the line sector | 🔴 | NWCG Fireline Handbook: indirect line far enough ahead to finish before the fire arrives; hand-line rates (units.yaml, 1.5–4 m/min) give 2–4 cells in 30 min; margin = 2 × `retreat_arrival_min` |
+| Line lead time | travel 30 + first cut 30 + safety margin 20 = 80 min before the fire reaches the line sector | 🔴 | NWCG Fireline Handbook: indirect line far enough ahead to finish before the fire arrives; hand-line rates when set (1.5–4 m/min per crew) gave 2–4 cells in 30 min (since D148 one cell takes 53 min; not re-tuned: policy number); margin = 2 × `retreat_arrival_min` |
 | Max lead | 300 min | 🔴 | a line farther away is not reached within the 6 h episode |
 | Keep a line | while the fire is ≥ 15 min from its sector | 🔴 | crews finish a line instead of restarting every 5 min |
 | Helicopters on the head | 2 of 3 | 🔴 | water on the head slows it; the third on the fire nearest the line |

@@ -217,3 +217,34 @@ def test_direction_table_gives_the_best_matching_direction():
         assert table[reach + dr, reach + dc] == k
     best = np.argmax((5.0 * grid.dr + 11.0 * grid.dc) / np.hypot(grid.dr, grid.dc))
     assert table[reach + 5, reach + 11] == best
+
+
+# ------------------------------------------------------------------ G3 (D150): indirect work when direct is barred
+def _barred_engine():
+    """Parked engine, strong wind (roadside only), a burning cell 4 rows away (no direct attack from the truck)."""
+    engine, ctx = _parked_engine([(ROAD_ROW + 4, COL)])
+    ctx.wind_speed_mps = CREW["roadside_only_wind_mps"]
+    ctx.arrival_min = np.full(ctx.fire.state.shape, np.inf)
+    return engine, ctx
+
+
+def test_barred_engine_wets_a_line_beside_the_road():
+    """The fire reaches the cell beside the truck in 30 min (< 60 min fully wet): the crew wets it from the truck."""
+    engine, ctx = _barred_engine()
+    truck, beside = (ROAD_ROW, COL), (ROAD_ROW + 1, COL)
+    ctx.arrival_min[beside] = 30.0
+    assert engine._hose_pick(ctx, (ROAD_ROW + 4, COL)) == (beside, truck)
+    engine.cfg = dict(engine.cfg, indirect_work={"enabled": False, "margin_min": 20})
+    assert engine._hose_pick(ctx, (ROAD_ROW + 4, COL)) == (None, None)  # before G3: nothing to do, it waits
+
+
+def test_barred_engine_cuts_line_beside_the_road_when_no_cell_needs_water():
+    """No cell in reach is due within the wet time: cut the cell beside the truck the fire reaches soonest, but only
+    if the cut (30 m at the crew's rate) + margin fits before the fire."""
+    engine, ctx = _barred_engine()
+    need = 30.0 / engine.line_rate(str(ctx.fuel_category[ROAD_ROW + 1, COL])) + CREW["indirect_work"]["margin_min"]
+    ctx.arrival_min[ROAD_ROW + 1, COL] = need - 1.0  # too soon to finish
+    ctx.arrival_min[ROAD_ROW + 1, COL + 1] = need + 10.0
+    ctx.arrival_min[ROAD_ROW - 1, COL] = need + 50.0
+    assert engine._wet_line_cells(ctx, (ROAD_ROW, COL)) == []
+    assert engine._roadside_cut_cell(ctx, (ROAD_ROW, COL)) == (ROAD_ROW + 1, COL + 1)

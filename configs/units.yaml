@@ -62,6 +62,12 @@ crew:   # = the ENGINE (v1 name kept as the config key)
   # Engagement doctrine (Batch 1 Step 2b, D139). Sources in docs/knowledge/assumptions.md.
   direct_attack_max_flame_m: 2.4 # hose stream or crew one cell away only on shorter flames (hauling chart, 8 ft) 🔴
   roadside_only_wind_mps: 6.0   # at this wind or more the crew stays at the truck: no hose lay away from the road 🔴
+  # G3 (D150): when direct attack is barred (wind above, or flames >= direct_attack_max_flame_m within hose reach) the
+  # engine crew works indirectly: a wet line (unburned cells in reach the fire reaches while still fully wet, soonest
+  # first), else it cuts line beside the parked truck.
+  indirect_work:
+    enabled: true
+    margin_min: 20              # a roadside cut is finished this long before the fire reaches the cell 🔴
   standoff: &standoff           # how far a truck stays from any burning cell (with a road layer)
     min_cells: 1                # never closer than this                                🔴
     flame_factor: 4.0           # × the longest flame nearby (NWCG safety zone ≈ 4 × flame height) 🟡

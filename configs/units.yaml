@@ -36,8 +36,8 @@ helicopter:
   direct_attack_max_flame_m: 2.4 # D139: no drop straight on longer flames, wet ahead instead (hauling chart, 8 ft) 🔴
 
 crew:   # = the ENGINE (v1 name kept as the config key)
-  # One "crew" = one engine + ~15–20 people (Civil Defense + volunteers), team decision 2026-10-14 🔴
-  # (line rates below assume that size; sensitivity run later at ÷4 for a small engine crew).
+  # One "crew" = one engine + its crew of `crew_size` people (G1, D148; was ~15–20 people, team 2026-10-14).
+  crew_size: 5                  # Lebanese Civil Defence truck crew, 4–6 people (Charbel 2026-11-10) 🔴
   tank_L: 3000                  # D100 §3: between 1,000 L NGO units and 7,500 L engines (FAO 2000)  🟡
   water_per_cell_L: 200         # litres sprayed per minute on the target cell in ATTACK 🔴
   spray_cells_per_min: 1        # one target cell per minute                           🔴
@@ -66,12 +66,17 @@ crew:   # = the ENGINE (v1 name kept as the config key)
     min_cells: 1                # never closer than this                                🔴
     flame_factor: 4.0           # × the longest flame nearby (NWCG safety zone ≈ 4 × flame height) 🟡
     flame_window_cells: 3       # "nearby" = within this many cells of the truck's cell 🔴
-  # Hand-line production (m of line per minute) by fuel category, NWCG-style.        🟡/🔴
-  line_rate_m_per_min:
-    grass: 4.0
-    shrub: 1.5
-    forest: 2.0
-    village: 1.0
+  # Hand-line production (G1, D148): line rate = per-person rate × crew_size (m of line per minute).
+  # Per person = the NWCG sustained rate of a 20-person Type II crew cutting INDIRECT line ÷ 20:
+  # 4.2 ch/h (range 2.7–5.7), the same for fuel models 1–6 and 8–10 → 0.21 ch/h = 0.0704 m/min per person
+  # (1 chain = 20.117 m). Source: NWCG Fire Line Production Rate Tables (2021; from PMS 210, San Dimas Tech Tip
+  # 1151-1805P, 2011). NWCG's per-person INITIAL-ACTION table is not used: "do not use these rates to estimate
+  # sustained line construction". Was grass 4.0 · shrub 1.5 · forest 2.0 · village 1.0 m/min per crew.
+  line_rate_per_person_m_per_min:
+    grass: 0.0704               # FM1 short grass                      🟡
+    shrub: 0.0704               # FM4 chaparral / FM6 dormant brush    🟡
+    forest: 0.0704              # FM2 / FM10 timber                    🟡
+    village: 0.05               # no table for built-up ground (old 1.0 m/min ÷ 20) 🔴
   max_walk_cells: 6             # v1 terrain driving (no road layer): walk from the parked truck at most this far 🔴
   # Phase 4d (D103): with a road layer the truck stays on the road and its crew walks out to cut line.
   max_walk_m: 500               # the crew walks at most this far (straight line) from the parked truck 🔴
@@ -120,9 +125,10 @@ roads:
   offmap_speed_kmh: 40.0        # engines outside the window (roads there are not loaded): straight leg at this speed 🔴
 
 handcrew:
-  # One hand crew = ~20 people on foot with hand tools (D100). Rides its own transport on the roads to the
+  # One hand crew = `crew_size` people on foot with hand tools (D100; size G1, D148). Rides its own transport on the roads to the
   # road cell nearest the work, then walks over passable cells only and cuts the line. No water (D140).
   tank_L: 0                     # hand tools only
+  crew_size: 8                  # Civil Defence + army / volunteers, 7–10 people (Charbel 2026-11-10); gate also at 5 / 12 🔴
   direct_attack_max_flame_m: 1.2 # no cutting one cell from longer flames (hauling chart, 4 ft: hand tools) 🔴
   max_walk_m: 500               # same walk limit from the transport as the engine crews 🔴
   park_gap_cells: 2             # same as the engines: no stacking 🔴
@@ -135,12 +141,12 @@ handcrew:
   safety_radius_cells: 2        # same safety rule as the engine crews (§5.4)
   retreat_clearance_cells: 5    # 🔴
   escape_directions: 16
-  # Hand-line production (m of line per minute) by fuel category for the whole crew (the v1 crew rates). 🟡/🔴
-  line_rate_m_per_min:
-    grass: 4.0
-    shrub: 1.5
-    forest: 2.0
-    village: 1.0
+  # Hand-line production (G1, D148): per-person rate × crew_size, the same NWCG row as the engine crews. 🟡/🔴
+  line_rate_per_person_m_per_min:
+    grass: 0.0704               # 🟡
+    shrub: 0.0704               # 🟡
+    forest: 0.0704              # 🟡
+    village: 0.05               # 🔴
   walking: *walking             # the same on-foot rules as the engine crews (crew.walking)
 
 drone:

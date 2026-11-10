@@ -604,7 +604,7 @@ class Engine(Crew):
             return False
         x, y = cell_center(*cell)
         cx, cy = self.crew_xy()
-        rate = self.cfg["line_rate_m_per_min"].get(str(ctx.fuel_category[cell]), 1.0)
+        rate = self.line_rate(ctx.fuel_category[cell])
         need = np.hypot(x - cx, y - cy) / self.walk + CELL_SIZE_M / rate + self.cfg["retreat_arrival_min"]
         return float(ctx.arrival_min[cell]) < need
 
@@ -680,7 +680,7 @@ class Engine(Crew):
     def _cut(self, ctx: WorldContext, cell: tuple[int, int], budget: float) -> float:
         """Cut line on `cell` at the hand-line rate of its fuel (the v1 rule); the crew stands on it."""
         row, col = cell
-        rate = self.cfg["line_rate_m_per_min"].get(str(ctx.fuel_category[row, col]), 1.0)
+        rate = self.line_rate(ctx.fuel_category[row, col])
         self.cut_progress_m += rate * budget
         self.indirect_min += budget
         self.status = UnitStatus.WORKING

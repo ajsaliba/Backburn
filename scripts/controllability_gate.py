@@ -1,6 +1,7 @@
 """Controllability gate (Batch 1 Step 4, HANDOFF_2026-11-08 §5): can a good rule tactic hold medium fires with this fleet?
 
     uv run python scripts/controllability_gate.py [--workers 8] [--from-run experiments/<stamp>_eval_val_gate]
+        [--config units.handcrew.crew_size=5 ...]   # sensitivity: config overrides, recorded in the run folder
 
 Plays do-nothing, nearest and line_ahead on the 60 frozen val scenarios (never the test set), picks the 30 MEDIUM ones
 with do-nothing only (`configs/baselines.yaml` evaluation.medium: fires that go out alone are left out, the rest ranked
@@ -67,13 +68,15 @@ def main() -> None:
     parser.add_argument(
         "--from-run", type=Path, help="reuse episodes.csv of an earlier val run with these policies"
     )
+    parser.add_argument("--config", action="append", default=[], metavar="KEY=VALUE",
+                        help="config override for a sensitivity gate (e.g. units.handcrew.crew_size=12)")  # fmt: skip
     args = parser.parse_args()
     if args.from_run:
         run_dir = args.from_run
         with open(run_dir / "episodes.csv", encoding="utf-8") as fh:
             rows = list(csv.DictReader(fh))
     else:
-        _, _, run_dir = evaluate("val", POLICIES, workers=args.workers, label="gate")
+        _, _, run_dir = evaluate("val", POLICIES, overrides=args.config, workers=args.workers, label="gate")
         with open(run_dir / "episodes.csv", encoding="utf-8") as fh:
             rows = list(csv.DictReader(fh))
     rule = contained_rule()

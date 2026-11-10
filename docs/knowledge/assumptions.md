@@ -57,10 +57,10 @@ file shown; change it there, never in code.
 | Interception | target = unburned sector cell the fire reaches soonest after the unit's ETA; ties 5 min; engine ETA = straight distance at 20 km/h + 2 min set-up | 🔴 | D120 |
 | Arrival safety | crews on foot and trucks leave a cell the fire reaches within 10 min | 🔴 | D120 |
 | Fleet sampler (training) | heli 1–3 · engine 1–4 · hand crew 0–3 · drone 0–3, uniform; off by default | 🔴 | D102 |
-| Hand crew | ~20 people, hand tools, no water; turnout 10–20 min; walk 3 km/h × Tobler × land-cover walk factor (tree 0.6 · shrub 0.4 · grass 1 · crop 0.9 · built 1 · bare 0.8 · snow 0.4 · water/wetland 0); no step steeper than 100 %; line rates = the v1 crew rates | 🔴 | D102 (walking used from 4d) |
+| Hand crew | **8 people** (`units.handcrew.crew_size`; 7–10; G1 gate also at 5 / 12), hand tools, no water; turnout 10–20 min; walk 3 km/h × Tobler × land-cover walk factor (tree 0.6 · shrub 0.4 · grass 1 · crop 0.9 · built 1 · bare 0.8 · snow 0.4 · water/wetland 0); no step steeper than 100 %; line rate = per-person rate × crew size (D148) | 🔴 | D102 (walking used from 4d) |
 | Extra dip sites | 9 named OSM reservoirs/lakes in Lebanon that hold a 3 × 3 block (Mseilha, Nahr el Moussa, Marj el Khail, Brissa, Taanayel, Birket Jabbour, Al Awali, Bnashi, Zaarour); seasonal level unknown | 🟡/🔴 | team 2026-10-30, `scripts/fetch_dip_sites.py` |
 | Helicopter delivery efficiency | 0.5 (drift + canopy interception) → 350 effective L per drop | 🔴 | team 2026-10-14 (D4) |
-| One crew | one engine + ~15–20 people (Civil Defense + volunteers); sensitivity ÷4 later | 🔴 | team 2026-10-14 (Q6); line rates assume this size |
+| One crew | one engine + **5 people** (`units.crew.crew_size`; 4–6) | 🔴 | **Lebanese context**: a Civil Defence truck crew (Charbel 2026-11-10, G1, D148); was ~15–20 people (team 2026-10-14, Q6) |
 | Truck tank | 3,000 L (was 1,500) | 🟡 | D100 §3, in since 4d (D119) |
 | Hose spray | 200 L per minute on one target cell, delivery efficiency 1.0 (a forest cell takes ~4 min / 700–800 L) | 🔴 | §5.8; D4 team 2026-10-14 |
 | Civil Defense station | nearest village ≥ 6 built-up cells in the tile (384² since D90; else off-map 5 km); turnout 5–10 min | 🔴 | team 2026-10-14 |
@@ -68,7 +68,7 @@ file shown; change it there, never in code.
 | Direct attack limit | flames < **2.4 m** for engines and helicopters, < **1.2 m** for hand crews (`direct_attack_max_flame_m`). Above: wet ahead or cut line only | 🔴 | D139; NWCG Fireline Handbook / Fire Behavior Field Reference Guide hauling chart: < 4 ft hand tools direct, 4–8 ft equipment, > 8 ft indirect |
 | Truck stand-off | max(**1 cell**, **4 ×** the longest flame within **3 cells**), rounded up to whole cells (`units.crew.standoff.*`) | 🟡 factor / 🔴 rest | D139; NWCG Incident Response Pocket Guide: safety-zone separation ≈ 4 × flame height (Butler & Cohen 1998) |
 | Roadside-only hose work | at wind ≥ **6 m/s** the crew stays at the truck (`units.crew.roadside_only_wind_mps`) | 🔴 | D139; embers and fast flanks can cut off a crew on a hose lay |
-| Hand crew | 3 per episode; transport on roads, walks ≤ 500 m, no water, same line rates as engine crews | 🔴 | D140, handoff 2026-11-08 |
+| Hand crew | 3 per episode; transport on roads, walks ≤ 500 m, no water, same per-person line rate as engine crews, 8 people | 🔴 | D140, handoff 2026-11-08 |
 | Hose set-up | **3 min** per new nozzle position, walking the hose out included (`units.crew.hose_setup_min`, was `setup_min` 2 in the ETA only) | 🔴 | D136 |
 | Nozzle | the crew stands next to the sprayed cell (stream ≈ one cell), not burning, in the black or ≥ 10 min from the fire by the local estimate | 🔴 | D136 |
 | Crew refill | travel + 10 min | 🔴 | §5.8 |
@@ -77,7 +77,7 @@ file shown; change it there, never in code.
 | Max drivable grade | 35 % (≈19°) on a 30 m step | 🔴 | 4×4 wildland engines manage ~30–40 % off-road; the 30 m DEM already smooths the steepest bits |
 | Village core | built-up cell with 8 built-up neighbours → no truck | 🔴 | old Lebanese village cores have lanes narrower than an engine (~2.5 m) |
 | Crew walks from the parked truck | ≤ 6 cells (180 m) without a road layer (v1 terrain driving); 500 m on roads (D119) | 🔴 | beyond that the order can't be carried out and the crew waits |
-| Line production | grass 4 · shrub 1.5 · forest 2 · village 1 m/min | 🔴 | order of magnitude of NWCG hand-crew tables — replace with the table values |
+| Line production | **per-person rate × crew size**: 0.0704 m/min per person in grass, shrub and forest (engine crew of 5 → 0.35 m/min, 85 min per 30 m cell; hand crew of 8 → 0.56 m/min, 53 min per cell); village 0.05 per person (no table) | 🟡 grass/shrub/forest · 🔴 village · 🔴 crew sizes (Lebanese context) | G1 (D148): NWCG *Fire Line Production Rate Tables* (2021, the tables of PMS 210 *Wildland Fire Incident Management Field Guide*, from San Dimas Tech Tip 1151-1805P *Fireline Production Rates*, 2011): sustained rate of a 20-person Type II crew, **indirect** line, 4.2 ch/h (range 2.7–5.7) in fuel models 1–6 and 8–10 alike; ÷ 20 = 0.21 ch/h = 0.0704 m/min per person (1 ch = 20.117 m). Type II, not Type I (hotshots): Lebanese crews are not specialised line crews; indirect, not direct: LINE cuts line ahead of the fire. NWCG's per-person *initial-action* table is not used ("do not use these rates to estimate sustained line construction"). Was grass 4 · shrub 1.5 · forest 2 · village 1 m/min per crew |
 | Safety | retreat if fire ≤ 2 cells, until ≥ 5 cells | 🔴 | §5.4 |
 | Drone | 10 m/s · 7×7 cells · 30 min + 10 min swap | 🔴 | §5.8 |
 

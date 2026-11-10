@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from src.config import load_config
-from src.contract import CellState, CrewMode, HandCrewMode, sector_of_cell
+from src.contract import CELL_SIZE_M, CellState, CrewMode, HandCrewMode, sector_of_cell
 from src.fire.ros_field import BTU_PER_FT2_TO_KJ_PER_M2
 from src.fire.rothermel import fuel_model_from_config, ros_m_per_min, rothermel
 from src.mapprep.roads import MINOR
@@ -133,7 +133,9 @@ def test_hand_crew_rides_the_road_walks_in_and_cuts_line():
     crew, ctx = _hand_crew([(44, 56)], (30, 56))
     assert crew.water_L == 0
     on_foot = False
-    for _ in range(45):
+    # ride + walk in (~20 min), then one 30 m cell at the crew's line rate (D148: per person × size, ~53 min)
+    cut_min = int(np.ceil(CELL_SIZE_M / crew.line_rate(str(ctx.fuel_category[44, 56]))))
+    for _ in range(25 + cut_min):
         run_minutes([crew], ctx, 1)
         assert cell_of(crew.x, crew.y, 128)[0] == ROAD_ROW, "the transport left the road"
         on_foot = on_foot or crew.crew_on_foot

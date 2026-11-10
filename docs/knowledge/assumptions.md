@@ -128,6 +128,14 @@ file shown; change it there, never in code.
 | Breaking threshold | heightfield slope > 0.3 | 🟡 | steep waves break near ka ≈ 0.3–0.4 |
 | Bucket | radius 0.95 m, height 1.8 m, solid of its outer size | 🔴 | the model's size; water flowing in over the rim is ignored |
 
+## Engine indirect work (G3, D150; `configs/units.yaml` `crew.indirect_work`)
+
+| Parameter | Value | Conf. | Source / reasoning |
+|---|---|---|---|
+| When | wind ≥ 6 m/s (roadside only) or flames ≥ 2.4 m within hose reach | 🔴 | the D139 limits: no direct attack there, so indirect work (NWCG: wet line / line from a road when direct attack is unsafe) |
+| Wet line cells | unburned, in hose reach, fire due between 13 min (set-up 3 + retreat 10) and 60 min (fully wet part of the 90 min wetting) | 🔴 | wetting a cell the fire reaches after it has dried does nothing |
+| Roadside cut margin | the cut is finished ≥ 20 min before the fire | 🔴 | = the anchored-line margin |
+
 ## Anchored line (G2, D149; `configs/units.yaml` `crew.anchored_line`, shared by hand crews)
 
 | Parameter | Value | Conf. | Source / reasoning |

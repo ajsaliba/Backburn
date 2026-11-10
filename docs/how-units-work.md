@@ -40,6 +40,7 @@ Without a road layer (synthetic maps) the engine behaves as the v1 crew below.
 ## Engine crew, v1 rules (`crew.py`) — truck with a tank (3,000 L since D119), 3–5 people
 | Mode | Behaviour |
 |---|---|
+| ATTACK, direct attack barred (G3, D150) | Wind ≥ 6 m/s or flames ≥ 2.4 m in hose reach: wet a line (cells the fire reaches within the 60 min full-wet time, soonest first; nozzle at the truck in strong wind), else cut line beside the parked truck |
 | LINE | **With roads + arrival map (G2, D149):** cut an anchored line along a fire isochrone in the sector (`src/units/anchored_line.py`: first T the crew can finish with a 20 min margin, start at an anchor, tie into burned / non-fuel); otherwise (v1): plan the 16 cells of the sector edge that faces the fire's centroid; walk along it cutting a firebreak at the crew's line rate (per-person rate × crew size, D148: 0.0704 m/min per person, engine crew of 5 → 0.35 m/min); skip cells that can't be cut |
 | ATTACK | Drive to a stand-off point at hose reach (3 cells) from the nearest burning cell of the sector; spray 1 cell/min at 200 L each (enough water puts it out → BURNED for good, D135); auto-refill when the tank is empty |
 | REFILL | Drive to the nearest water point (village hydrant, reservoir), fill for 10 min, wait there |

@@ -522,3 +522,42 @@ engines and hand crews):
 
 **Verdict: STOP rule not met, so on to G3.** The line is now in the right place, but at the G1 rates it is only 0–10
 cells (≤ 300 m) per episode. Where it goes cannot change these fires.
+
+## 14. G3: engine crews work indirectly when direct attack is barred (`fix/g3-engine-indirect`, on G2, D150)
+### 14.1 What changed
+**When:** direct attack is barred. Either the wind is ≥ 6 m/s (roadside only), or a burning cell within hose reach
+has flames ≥ 2.4 m.
+
+**What the engine crew does instead of waiting:**
+1. **Wet line.** It sprays unburned cells in hose reach that the fire will reach while they are still fully wet
+   (arrival between set-up + `retreat_arrival_min` = 13 min and the 60 min full-wet time), soonest first. In
+   roadside-only wind the nozzle stays at the truck.
+2. **Else, cut line beside the road.** It cuts the cell beside the parked truck that the fire reaches soonest, but no
+   sooner than the cut time + 20 min.
+
+Config: `units.crew.indirect_work` 🔴. Tests: 2 in `tests/test_engagement.py`.
+
+### 14.2 Gate (`experiments/20261110-2133_eval_val_gate`, commit `353e82e`)
+
+| | line_ahead | nearest | do-nothing |
+|---|---|---|---|
+| contained | **17 % [3, 30]** | 17 % [3, 30] | 0 % |
+| escaped | 23 % | 27 % | 30 % |
+| fires out | 17 % | 10 % | 0 % |
+| burned ha | 125.4 | 127.7 | 151.3 |
+| crews caught / episode | 0.33 | 0.17 | 0.00 |
+
+### 14.3 Demo fires (burned ha · escape minute · engine sprays · crews caught)
+
+| Fire | G2, nearest | **G3, nearest** | G2, line_ahead | **G3, line_ahead** |
+|---|---|---|---|---|
+| chouf_01 | 329.2 · no · 157 · 0 | 324.2 · no · 151 · 0 | 330.9 · no · 69 · 1 | 317.2 · no · 125 · 0 |
+| akkar_01 | 572.8 · 142 · 13 · 0 | 604.4 · 138 · 61 · 0 | 698.2 · 144 · 0 · 1 | 630.4 · 141 · 6 · 1 |
+| bank_28 | 284.5 · 220 · 76 · 0 | 294.8 · 220 · 73 · 0 | 289.4 · 218 · 46 · 0 | 298.1 · 223 · 65 · 0 |
+| bentael_01 | 26.9 · no · 153 · 0 | 29.6 · no · 114 · 0 | 39.4 · no · 70 · 0 | 36.9 · no · 111 · 0 |
+
+**Verdict: STOP rule not met, so on to G4.**
+- G3 is the first change that moves the gate: +1 fire contained, escapes 27 → 23 %, fires out 10 → 17 %.
+- Akkar (10.7 m/s wind) now gets a wet line from the engines (nearest: 61 sprays, was 13), but it still escapes at
+  minute 138.
+- Crews caught are still well above the G4 target.

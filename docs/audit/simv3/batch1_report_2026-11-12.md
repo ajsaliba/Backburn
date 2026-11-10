@@ -4,6 +4,8 @@
 `d39bdfb`). **Base:** `main` `92bf81f`. **Machine:** i7-13650HX laptop, AC, Windows "Balanced" power plan.
 This file sits in `docs/audit/simv3/`, next to the plan.
 
+**Status 2026-11-10:** Steps 0, 1, 2 final and 2b are on `main` (#48, #49); D135, D137–D140 accepted. State check and the Step 2b effect: §9. Steps 3–4: §10 onwards.
+
 **Status: Step 0 (speed) and Step 2 final are done and stopped for review.** Steps 3–7 are for tomorrow.
 **All branches below are pushed** (Charbel's OK, 2026-11-08 evening); PRs in the order of the handoff.
 
@@ -271,3 +273,58 @@ fires, not on every fire. The commander also pays `C_crew` for each one, so it h
 - Flame intensity uses `I_R · 384/σ` for `H·w`, because the total fuel load overshoots Anderson's flame lengths.
 - Flame length is in `info` only, not the episode file, since adding it would be a format change.
 - The stand-off of "1 cell" means a truck may be on the next cell to a burning one; driving past keeps the 2-cell zone.
+
+## 9. State check and the Step 2b effect (Charbel, 2026-11-10)
+
+### 9.1 State of `main` (`9e19362`)
+- Merged: #48 (integration of docs, water, speed, hose branches), #49 (Step 2b), #50 (site and viewer, D141–D145).
+- Decisions (Charbel 2026-11-10): D137, D138 ✅; D139, D140 ✅ (team) with the table below; D141–D145 stay proposed.
+- Tests: 341 passed · 19 skipped · 3 xfailed · 0 failed (all extras). Physics acceptance + engagement: 104 passed, 3 xfailed.
+- **The fire did not change.** Do-nothing on 6 val runs, fire states + rewards only: the same hash on `ed64ea5` (before
+  Step 2b) and on `main`, with both fleets (`0465ae6ce347bd35`). The old `8baf33367bb6df2a` was a nearest-flames hash on
+  the speed branch: it still reproduces there, but every unit rule since then changes what nearest-flames does.
+- **Speed** (1 worker, W 192, 30 val scenarios, Numba on, Balanced, fire-only ≈ 1,600 steps/s, interleaved, 2 runs each):
+  speed branch alone 35.7 / 36.3 · `main` 3·4·3·3 17.4 / 17.5 · `main` 3·4·0·3 20.2 / 22.2 decisions/s. The reset fix
+  still works; the per-minute engine logic of D136 + D139 costs it back (engines 71 % of the step time: local arrival
+  estimate, road-out check, escape point, hose). **Below the 30 target; accepted for now** (Charbel): the speed step is
+  after Step 7, only if training throughput is too low.
+- Install: `uv sync --extra gis --extra rl --extra speed` (without `speed`, `uv sync` removes Numba).
+
+### 9.2 Step 2b effect: 4 demo fires, nearest-flames, fleet 3·4·3·3
+Same seeds and start hours as the demo episodes; each version run with the same fleet, so the fires are the same.
+Step 1 = `fix/water-control` `2be25d0` (3-cell square hose, up to 127 m) · Step 2 final = `ed64ea5` (90 m, 2-cell
+stand-off) · Step 2b = `main` (120 m, flame-based stand-off, flame limits, roadside-only at wind ≥ 6 m/s).
+Direct / indirect minutes are counted the same way on all three versions, from the recorded events: direct = an engine
+spray (1 min) or a helicopter drop (× drop time) on a cell that was burning; indirect = a spray or drop on an unburned cell
+(wetting ahead) + a minute in which a ground unit cut line. (Step 2b's own counters, which count every minute in LINE
+mode, read 104/225, 0/193, 16/149, 50/252.)
+
+| Fire | Version | Burned ha | Escape (min) | Engine sprays | Engine put-outs | Line cells | Crews caught | Direct / indirect min |
+|---|---|---|---|---|---|---|---|---|
+| chouf_01 | Step 1 | 211.1 | no | 362 | 84 | 7 | 0 | 222 / 177 |
+| | Step 2 final | 339.7 | no | 89 | 6 | 6 | 0 | 24 / 102 |
+| | **Step 2b** | **329.1** | no | 152 | 38 | 12 | 0 | 106 / 88 |
+| akkar_01 | Step 1 | 106.9 | **yes, 173** | 85 | 3 | 0 | 0 | 20 / 83 |
+| | Step 2 final | 606.6 | **yes, 141** | 22 | 1 | 0 | 1 | 4 / 38 |
+| | **Step 2b** | **572.8** | **yes, 142** | 13 | 0 | 10 | 0 | 0 / 43 |
+| bank_28 | Step 1 | 280.6 | **yes, 217** | 120 | 17 | 2 | 1 | 82 / 49 |
+| | Step 2 final | 291.6 | **yes, 220** | 57 | 1 | 3 | 0 | 11 / 58 |
+| | **Step 2b** | **284.1** | **yes, 220** | 76 | 6 | 4 | 0 | 17 / 72 |
+| bentael_01 | Step 1 | 25.0 | no | 192 | 28 | 0 | 0 | 97 / 142 |
+| | Step 2 final | 33.0 | no | 69 | 3 | 0 | 0 | 16 / 100 |
+| | **Step 2b** | **31.9** | no | 94 | 11 | 7 | 0 | 50 / 96 |
+
+Do-nothing on the same fires: 352.5 · 741.9 (escapes) · 290.6 (escapes) · 49.1 ha.
+
+### 9.3 Are the engines effective again? (honest)
+- **Partly, at putting fire out; not at containing it.** Against Step 2 final, Step 2b's engines spray 1.4–1.7× more and
+  put out 6× more cells on Chouf (6 → 38) and 3–6× more on Bentael and Bank. That is about half of Step 1's direct work
+  (Chouf 106 vs 222 direct minutes, 38 vs 84 put-outs), and Step 1's hose reach was not honest.
+- **Burned area barely moves:** −3 to −6 % against Step 2 final on every fire, and the outcome (escape or not) is the same
+  on all 4 fires in all 3 versions. Chouf with nearest is only 7 % better than do-nothing (329 vs 353 ha).
+- **Akkar:** at 10.7 m/s wind the roadside-only rule leaves the engines no direct work at all (0 direct minutes). That is
+  the doctrine, but it means engines cannot help on windy fires, which is when they are needed.
+- **The safety result holds:** 0 crews caught on all 4 fires (Step 1 and Step 2 final each had one with this fleet).
+- **What this does and does not say:** nearest-flames sends every unit at the closest flames and never anchors or cuts
+  ahead, so it measures the units' rules, not what a good tactic can do with them. Whether this fleet can hold a medium fire
+  is exactly the Step 4 gate, with `line_ahead` (Step 3).

@@ -48,6 +48,7 @@ from src.contract import (
     sector_bounds,
     sector_center_m,
 )
+from src.units.anchored_line import plan_anchored_line
 from src.units.base import WorldContext, cell_center, cell_of, nearest_point, on_map
 from src.units.crew import BURNING, UNBURNED, WET, Crew
 from src.units.roaddrive import RoadTrip
@@ -609,6 +610,30 @@ class Engine(Crew):
         return float(ctx.arrival_min[cell]) < need
 
     # ------------------------------------------------------------ LINE (crew on foot)
+    def _plan_line(self, ctx: WorldContext) -> None:
+        """G2 (D149): an anchored line that follows the fire's edge at a safe distance (src/units/anchored_line.py),
+        when the config enables it and the arrival map exists; otherwise the v1 rule (the sector edge facing the fire)."""
+        cfg = self.cfg.get("anchored_line")
+        if not cfg or not cfg.get("enabled") or ctx.arrival_min is None:
+            super()._plan_line(ctx)
+            return
+        speed = float(cfg["travel_kmh"]) * 1000.0 / 60.0  # m/min, straight line: ranks T only, the real trip is routed
+
+        def eta(cell: tuple[int, int]) -> float:
+            x, y = cell_center(*cell)
+            return float(np.hypot(x - self.x, y - self.y)) / speed
+
+        def rate(cell: tuple[int, int]) -> float:
+            return self.line_rate(ctx.fuel_category[cell])
+
+        box = sector_bounds(self.order_sector, ctx.n_cells)
+        here = cell_of(self.x, self.y, ctx.n_cells)
+        path = plan_anchored_line(ctx.fire.state, ctx.arrival_min, box, here, eta, rate, cfg)
+        if path:
+            self.line_cells = path
+        else:  # the fire reaches no cell of the sector within max_min: the v1 edge
+            super()._plan_line(ctx)
+
     def _line_park(self, ctx: WorldContext, cell: tuple[int, int]) -> tuple[int, int] | None:
         """The park cell for walking to line cell `cell`: a reachable road cell within the walk limit of it."""
         return self._park_near(ctx, cell, int(self.cfg["max_walk_m"] // CELL_SIZE_M))

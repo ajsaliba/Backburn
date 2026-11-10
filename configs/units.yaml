@@ -77,6 +77,14 @@ crew:   # = the ENGINE (v1 name kept as the config key)
     shrub: 0.0704               # FM4 chaparral / FM6 dormant brush    🟡
     forest: 0.0704              # FM2 / FM10 timber                    🟡
     village: 0.05               # no table for built-up ground (old 1.0 m/min ÷ 20) 🔴
+  # G2 (D149): LINE = an anchored line along a fire isochrone (src/units/anchored_line.py) instead of the sector edge.
+  anchored_line: &anchored_line
+    enabled: true
+    margin_min: 20              # finish each cell this long before the fire reaches it (= 2 × retreat_arrival_min) 🔴
+    step_min: 10                # isochrones tried every 10 min of fire arrival                                    🔴
+    max_min: 300                # no line farther than 5 h of fire spread (not reached within the 6 h episode)     🔴
+    tie_in_max_cells: 8         # connector to an anchor (burned / firebreak / non-fuel) at most 240 m             🔴
+    travel_kmh: 20              # straight-line travel speed to rank isochrones (= intercept_drive_kmh)            🔴
   max_walk_cells: 6             # v1 terrain driving (no road layer): walk from the parked truck at most this far 🔴
   # Phase 4d (D103): with a road layer the truck stays on the road and its crew walks out to cut line.
   max_walk_m: 500               # the crew walks at most this far (straight line) from the parked truck 🔴
@@ -148,6 +156,7 @@ handcrew:
     forest: 0.0704              # 🟡
     village: 0.05               # 🔴
   walking: *walking             # the same on-foot rules as the engine crews (crew.walking)
+  anchored_line: *anchored_line # the same LINE rule as the engine crews (G2, D149)
 
 drone:
   speed_mps: 10.0               # 🔴

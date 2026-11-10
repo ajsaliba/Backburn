@@ -128,6 +128,16 @@ file shown; change it there, never in code.
 | Breaking threshold | heightfield slope > 0.3 | 🟡 | steep waves break near ka ≈ 0.3–0.4 |
 | Bucket | radius 0.95 m, height 1.8 m, solid of its outer size | 🔴 | the model's size; water flowing in over the rim is ignored |
 
+## Crew safety (G4, D151; `configs/units.yaml` `crew.station_alarm`, `crew.ember_safety`, shared by hand crews)
+
+| Parameter | Value | Conf. | Source / reasoning |
+|---|---|---|---|
+| Station alarm | fire within 10 cells (300 m) of the station → the crew leaves after 2 min | 🔴 | a fire that close to a staffed station is seen at once; before, crews sat out the full delay and were cut off |
+| Ember wind | ≥ 6 m/s | 🔴 | = `fire.spotting.wind_threshold_mps`: no embers below it |
+| Ember zone | downwind of a burning cell, ≤ its spotting reach (5 cells, crown 20) + 1, ≤ 2 cells off the axis | 🔴 | the fire's own spotting numbers; 2 ≈ 3 × the 0.7-cell lateral scatter |
+| Walk back | straight flat walk × 1.5 to the truck, added to `retreat_arrival_min` | 🔴 | terrain and detours; a crew must be able to get back before the fire arrives |
+| Ignition-free zone (training sampler) | 90 m around the station | 🔴 | the station cell + neighbours; wider moves training fires away from the val/test mix (val median 387 m) |
+
 ## Engine indirect work (G3, D150; `configs/units.yaml` `crew.indirect_work`)
 
 | Parameter | Value | Conf. | Source / reasoning |

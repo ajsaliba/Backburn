@@ -561,3 +561,80 @@ Config: `units.crew.indirect_work` 🔴. Tests: 2 in `tests/test_engagement.py`.
 - Akkar (10.7 m/s wind) now gets a wet line from the engines (nearest: 61 sprays, was 13), but it still escapes at
   minute 138.
 - Crews caught are still well above the G4 target.
+
+## 15. G4 = Step 5: crew safety and the station fix (`fix/g4-crew-safety`, on G3, D151)
+### 15.1 What the crews were caught by (G3, 60 val × 3 policies, traced minute by minute)
+34 crews caught: do-nothing 6, nearest 11, line_ahead 17. None of the 34 cells was lit directly by an ember.
+- **A. At the station (6 per policy, every policy).** `akkar_01_01` and `bentael_01_18` ignite 360 m and ~100 m from
+  the station. The crews sit out the alarm delay + turnout (~23 min). When they may leave, every road is closed, so
+  they leave the truck on foot and are caught at minutes 26–29.
+- **B. On the job.** Mostly hand crews on LINE, and engine crews on the hose or walking. They start to retreat when
+  the fire is 1–2 cells away, mostly in wind ≥ 6.5 m/s (up to 15).
+
+### 15.2 What changed
+1. **Station alarm** (`Engine._station_alarm`, `units.*.station_alarm`). A crew still in its delay leaves 2 min after
+   the fire comes within 10 cells (300 m) of its station. Traced: `akkar_01_01` now leaves at minute 6 and is at
+   staging by minute 15.
+2. **Ember zone** (`Engine._ember_zone`, `units.*.ember_safety`). In wind ≥ 6 m/s, a cell is in the ember zone if it
+   lies downwind of a burning cell, within that cell's spotting reach from `fire.spotting` (5 cells, 20 for crown) + 1,
+   and ≤ 2 cells off the wind axis. A crew on foot there retreats; LINE skips such cells; no nozzle goes there.
+3. **Walk back.** "Soon" (time to retreat) now adds the walk back to the truck (straight, flat, × 1.5) to
+   `retreat_arrival_min`.
+4. **Ignition-free zone (Step 5), training sampler only.** An ignition within 90 m of its station is re-drawn.
+   - A first try at 600 m re-drew 39 of every 60 typical ignitions (val median: 387 m from the station) and all 4 demo
+     fires. That would move training fires away from the val/test mix, so it is now 90 m (the station and its
+     neighbour cells). Run `experiments/20261110-2157_eval_val_gate` is the 600 m version (same val numbers: the
+     frozen specs keep their ignitions).
+   - The helibase is off-map by construction.
+   - **Not done:** the Step 5 check "a road path from the station to the fire area".
+5. A test fix found on the way. `test_road_line` counts a point on the boundary between two diagonal road cells as on
+   the road (within 1.5 m): the truck follows the OSM polyline across a cell corner.
+
+### 15.3 Crews caught on the 60 val scenarios (target: < 1 per 60, every policy)
+
+| Version | do-nothing | nearest | line_ahead |
+|---|---|---|---|
+| G3 | 6 | 11 | 17 |
+| **G4 (committed)** | **0** ✅ | **5** ❌ | **6** ❌ |
+| G4 + keep the route back to the truck (tried, reverted) | 0 | 10 | 7 |
+| G4 + "worst-case fast head" check (tried, reverted) | 0 | 12 | 9 |
+
+The two reverted tries:
+- **Keep the route.** A crew walking back to its truck re-planned every minute (black-only route, then the normal
+  one) and dithered in one spot. On the bank_28 demo three crews were caught that way at minute 187. Keeping the
+  route fixed that case, but on val more crews were caught on the longer routes they then kept.
+- **Worst-case fast head.** Distance to the nearest fire ÷ the fastest `fire.ros` towards the crew, ≤ margin → leave.
+  It made crews leave more often, and more were caught.
+
+**What is left (G4 committed, 11 crews):**
+- 6 are in wind ≥ 8.9 m/s. `bentael_01_23` alone (15 m/s) is most of nearest's. People on foot cannot outrun a fire
+  there once it is 1–2 cells away.
+- 5 are in light wind: on a refill, the hose, an intercept or walking to the line. The fire's arrival estimate at the
+  crew's cell drops from ~50 to < 5 min within 3 minutes, when a nearby front speeds up.
+
+A rule that would likely work but is a doctrine decision for the team: **no work on foot within N cells of the fire
+in wind ≥ X m/s** (crews stay with their transport).
+
+### 15.4 Gate (`experiments/20261110-2205_eval_val_gate`, commit `387ac63`)
+
+| | line_ahead | nearest | do-nothing |
+|---|---|---|---|
+| contained | **13 % [3, 27]** | 13 % [3, 27] | 0 % |
+| escaped | 27 % | 27 % | 30 % |
+| burned ha | 126.7 | 123.1 | 151.3 |
+| crews caught / episode (medium 30) | 0.10 | 0.17 | 0.00 |
+
+### 15.5 Demo fires (burned ha · escape minute · crews caught)
+
+| Fire | G3, nearest | **G4, nearest** | G3, line_ahead | **G4, line_ahead** |
+|---|---|---|---|---|
+| chouf_01 | 324.2 · no · 0 | 341.3 · no · 1 | 317.2 · no · 0 | 331.6 · no · 1 |
+| akkar_01 | 604.4 · 138 · 0 | 705.8 · 145 · 3 | 630.4 · 141 · 1 | 698.2 · 144 · 1 |
+| bank_28 | 294.8 · 220 · 0 | 531.4 · 280 · 3 | 298.1 · 223 · 0 | 293.6 · 223 · 0 |
+| bentael_01 | 29.6 · no · 0 | 33.2 · no · 0 | 36.9 · no · 0 | 36.9 · no · 0 |
+
+**Verdict: STOP rule not met (line_ahead 13 %), so on to G5. The G4 target is met for do-nothing only.**
+- On val, G4 removes the station losses and halves the rest.
+- On the demo fires, nearest loses 7 crews (G3: 0): the walk-back retreat sends crews into the dithering described
+  above.
+- The gate goes back from 17 % (G3) to 13 %: crews leave the fire earlier.

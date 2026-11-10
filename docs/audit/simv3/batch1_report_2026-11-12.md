@@ -379,3 +379,51 @@ line_ahead contains 10 % vs 30 %.
   Step 5. The others are in the unit rules (D136/D139), mostly in strong wind (Step 2b found 3.3 % per crew sent).
 - Nothing was tuned to improve these numbers.
 
+## 11. Step 4: control tests + CONTROLLABILITY GATE (`test/containment`, 2026-11-10) — **STOP: too hard**
+Branch on top of `feat/baseline-line-ahead`. Commit `HEAD` of `test/containment` (tests + `scripts/controllability_gate.py`).
+
+### 11.1 Control tests (`tests/test_containment.py`, all pass; numbers from `pytest -s`)
+| # | Test | Result |
+|---|---|---|
+| 1 | Put-out holds: every burning cell of a 20 min grass fire put out | 46 cells put out; out, and burned area unchanged for 6 h |
+| 2 | No reignition: 50 seeded fires (spotting + ROS noise on, 3 fuels, wind 0–12 m/s), water every 5 min | 1,983 put-out cells, **0** burned again |
+| 3 | Wet band (3 cells, 90 min wet) dropped 2 cells ahead of a 5 m/s grass head | held **76 min**: more than the 60 min fully wet (D135 fade), **less than the plan's ≥ 81 min** (wet − 10 %), which predates the fade |
+| 4a | Complete 1-cell LINE ring, shrub, 10 m/s, no spotting | nothing outside burns in 6 h (36 cells still creep upwind inside) |
+| 4b | Same ring with spotting on (20 seeds) | **the fire got out in 14 of 20** (embers 2–5 cells over a 30 m line); the plan expected "small" |
+| 5 | Water + line together (the realistic tactic) | = the gate below: **13 %** contained |
+| 6 | No hidden spread: 20 env episodes × 2 h, nearest-flames | 2,049 physics minutes, **0** cells lit without a burning neighbour (chained over sub-steps) or an ember |
+
+Water and lines do what they should cell by cell (1, 2, 4a, 6). Two numbers are weaker than the plan assumed: a wet band
+holds ~15 % less than "wet time − 10 %", and a hand line in strong wind is crossed by embers in most runs.
+
+### 11.2 The gate
+Run `experiments/20261110-1402_eval_val_gate` (commit of `test/containment`, clean; 8 workers). Medium = the middle 30 of
+the 60 val scenarios by do-nothing difficulty (none goes out alone): 21 Bentael (held-out), 5 Akkar, 4 Chouf.
+
+| Policy | Contained [95 % CI] | Escaped | Fires out | Burned ha [95 % CI] | Crews caught / episode |
+|---|---|---|---|---|---|
+| do-nothing | 0 % [0, 0] | 30 % | 0 % | 151.3 [116.4, 196.8] | 0.00 |
+| nearest | 13 % [3, 27] | 27 % | 10 % | 126.3 [92.6, 167.8] | 0.37 |
+| **line_ahead** | **13 % [3, 27]** | **27 %** | **10 %** | **124.8 [90.8, 166.9]** | **0.20** |
+
+**Verdict: STOP. line_ahead contains 13 % < 40 % of medium fires: too hard** (handoff: expected ≈ 60–70 %).
+- Not a threshold effect: of line_ahead's 30 medium fires, 8 escape (minute 106–273) and 18 are still growing
+  6–71 ha in the last hour. With 5 ha it would still be 13 %, with 10 ha 30 %.
+- Same rows as the Step 3 run on every one of the 180 episodes (two process pools): the result is deterministic.
+- line_ahead = nearest here: the tactic does not change the outcome, the fleet's means do.
+
+### 11.3 What this says, and the options for the team (no change made)
+The fire engine, the water and the lines are correct cell by cell (11.1). What fails is the **amount** of control the
+fleet produces against the size and speed of these fires in 6 h:
+- **Hand-line production:** 3 crews cut ~1.6 km in 6 h on Chouf (§10.3); one sector edge (720 m) takes a crew 3–8 h
+  (`line_rate_m_per_min` 1.5–4 🟡/🔴). Check against the NWCG production-rate tables (crew type, fuel model).
+- **Lines are crossed by embers** in strong wind (4b: 14 / 20) and the LINE order cuts one straight sector edge, not a
+  line that follows the fire and ties into the black.
+- **Wet bands hold ~76 min** (11.1 #3), helicopters carry 700 L at 0.5 delivery efficiency 🔴, and the 9.5–20 km dip
+  trips limit the drop rate.
+- **Escape at the window border** ends 27–30 % of the medium fires within 2–4.5 h (W 192 = 5.8 km).
+Options, one at a time, each with a §16 row and the gate re-run (handoff Plan B allows tuning 🔴 values only after
+training starts; the gate asks the team to decide now): (a) re-check hand-line rates and crew size against NWCG tables;
+(b) LINE that follows the fire edge and anchors (unit script change); (c) engine crews also cut line in line_ahead
+(policy change); (d) heli water: delivery efficiency / dip distance; (e) a larger window or a later escape rule (Phase 5);
+(f) accept "too hard" and train anyway (the agent would learn to reduce damage, not contain).

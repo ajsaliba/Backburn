@@ -237,5 +237,11 @@ All numbers with sources and confidence: [`knowledge/assumptions.md`](knowledge/
 5. *Is nearest-flames a strong enough baseline?* No, it is baseline 3 of 6. It already puts out 42 % of val
    fires; RL must be compared with rules 4–5 and the optimization baseline 6 before any claim is made.
 
+## Controllability gate (Batch 1 Step 4, D147) — `scripts/controllability_gate.py`
+```
+uv run python scripts/controllability_gate.py --workers 8      # or --from-run experiments/<val run with the 3 policies>
+```
+Plays do-nothing, nearest and line_ahead on the 60 val scenarios, picks the 30 **medium** ones with do-nothing only (`configs/baselines.yaml` `evaluation.medium`), and reports containment / escape / burned / crews caught with CIs; `gate.md` + `gate.csv` in the run folder. Verdict: line_ahead must contain 40–95 % (handoff). 2026-11-10: medium 30 of the val set (chosen with do-nothing only), fleet 3·4·3·3: contained do-nothing 0 % · nearest 13 % [3, 27] · line_ahead 13 % [3, 27]; escaped 30 / 27 / 27 %; burned 151 / 126 / 125 ha (`experiments/20261110-1402_eval_val_gate`) → **STOP, too hard**. The control tests of the same step are `tests/test_containment.py`.
+
 ## Baseline 4 `line_ahead`, first result (Batch 1 Step 3, 2026-11-10)
 60 val scenarios, fleet 3·4·3·3, run `experiments/20261110-1355_eval_val` (commit `0d59fd1`): contained do-nothing 7 % · nearest 25 % · line_ahead 23 %; escaped 40 / 38 / 38 %; burned 124 / 110 / 105 ha; crews caught 6 / 17 / 14. Details and reading: `docs/audit/simv3/batch1_report_2026-11-12.md` §10.

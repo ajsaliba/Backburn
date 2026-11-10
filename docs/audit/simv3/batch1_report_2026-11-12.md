@@ -380,7 +380,7 @@ line_ahead contains 10 % vs 30 %.
 - Nothing was tuned to improve these numbers.
 
 ## 11. Step 4: control tests + CONTROLLABILITY GATE (`test/containment`, 2026-11-10) — **STOP: too hard**
-Branch on top of `feat/baseline-line-ahead`. Commit `HEAD` of `test/containment` (tests + `scripts/controllability_gate.py`).
+Branch on top of `feat/baseline-line-ahead`. Tests + `scripts/controllability_gate.py`: commit `8853909`.
 
 ### 11.1 Control tests (`tests/test_containment.py`, all pass; numbers from `pytest -s`)
 | # | Test | Result |
@@ -396,8 +396,10 @@ Branch on top of `feat/baseline-line-ahead`. Commit `HEAD` of `test/containment`
 Water and lines do what they should cell by cell (1, 2, 4a, 6). Two numbers are weaker than the plan assumed: a wet band
 holds ~15 % less than "wet time − 10 %", and a hand line in strong wind is crossed by embers in most runs.
 
+Full suite on `test/containment` (all extras incl. Numba): 361 passed · 13 skipped · 3 xfailed · 0 failed.
+
 ### 11.2 The gate
-Run `experiments/20261110-1402_eval_val_gate` (commit of `test/containment`, clean; 8 workers). Medium = the middle 30 of
+Run `experiments/20261110-1402_eval_val_gate` (commit `8853909`, clean; 8 workers). Medium = the middle 30 of
 the 60 val scenarios by do-nothing difficulty (none goes out alone): 21 Bentael (held-out), 5 Akkar, 4 Chouf.
 
 | Policy | Contained [95 % CI] | Escaped | Fires out | Burned ha [95 % CI] | Crews caught / episode |

@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import csv
 import re
+from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
@@ -27,10 +28,11 @@ from src.env.scenario import MAPS_DIR, tile_split
 from src.env.wildfire_env import WildfireEnv
 from src.experiments import new_run_dir
 from src.mapprep.tilemap import TileMap
+from src.parallel import single_threaded_workers
 
 # escaped (contract v2): the fire reached the window border = initial attack failed; escape rate is a MAIN metric.
 METRICS = ["episode_return", "value_lost", "burned_ha", "escaped", "fire_out", "minutes", "water_used_L", "flight_min",
-           "crews_caught", "burning_at_cutoff_ha", "value_at_risk_at_cutoff"]  # fmt: skip
+           "crews_caught", "burning_at_cutoff_ha", "value_at_risk_at_cutoff", "contained", "growth_last_hour_ha"]  # fmt: skip
 
 
 def all_policies() -> dict:
@@ -50,20 +52,54 @@ def load_set(name: str) -> list[dict]:
     return yaml.safe_load((ROOT / "configs" / f"{name}_set.yaml").read_text(encoding="utf-8"))["scenarios"]
 
 
+def contained_rule() -> dict:
+    """configs/baselines.yaml `evaluation`: when a fire counts as contained (D146)."""
+    with open(ROOT / "configs" / "baselines.yaml", encoding="utf-8") as fh:
+        return yaml.safe_load(fh)["evaluation"]
+
+
 def run_one(env: WildfireEnv, policy, spec: dict) -> dict:
-    """Play one explicit scenario; return the metric row."""
+    """Play one explicit scenario; return the metric row.
+
+    `contained` (D146): the fire did not escape and, over the last hour of the episode, the burned area grew by at most
+    `evaluation.contained_growth_ha` (a fire that went out counts as contained). `growth_last_hour_ha` is that growth."""
     rng = np.random.default_rng(spec["sim_seed"])
     obs, info = env.reset(seed=spec["sim_seed"], options={"spec": spec})
     total, done = 0.0, False
+    burned = [(0, 0.0)]  # (minute, burned ha) after every decision
     while not done:
         obs, reward, terminated, truncated, info = env.step(policy(obs, env.action_masks(), env.fleet, rng))
         total += reward
         done = terminated or truncated
+        burned.append((env.t, float(info["burned_ha"])))
+    rule = contained_rule()
+    hour_ago = max((ha for t, ha in burned if t <= env.t - 60), default=0.0)
+    growth = burned[-1][1] - hour_ago
+    contained = not info["escaped"] and (bool(info["fire_out"]) or growth <= rule["contained_growth_ha"])
     row = {k: info.get(k) for k in METRICS if k in info}
     row.update(
-        episode_return=total, minutes=env.t, fire_out=bool(info["fire_out"]), escaped=bool(info["escaped"])
-    )
+        episode_return=total, minutes=env.t, fire_out=bool(info["fire_out"]), escaped=bool(info["escaped"]),
+        contained=bool(contained), growth_last_hour_ha=round(growth, 2),
+    )  # fmt: skip
     return row
+
+
+_WORKER_ENVS: dict[str, WildfireEnv] = {}  # one env per split in each worker process (see _run_spec)
+
+
+def _run_spec(task: tuple[dict, list[str], dict]) -> list[dict]:
+    """Worker: every policy on one scenario (the envs are kept per process, as in the sequential loop)."""
+    spec, policy_names, config_overrides = task
+    cfg = load_config(config_overrides)
+    split = tile_split(TileMap.load(MAPS_DIR / spec["tile"]), cfg)
+    if split not in _WORKER_ENVS:
+        _WORKER_ENVS[split] = WildfireEnv(config_overrides=config_overrides, split=split, map_source="tiles")
+    env, policies = _WORKER_ENVS[split], all_policies()
+    return [
+        {"policy": name, "scenario": spec["id"], "tile": spec["tile"], "tile_split": split,
+         **run_one(env, policies[name], spec)}
+        for name in policy_names
+    ]  # fmt: skip
 
 
 def bootstrap_ci(values: np.ndarray, seed: int = 0, n: int = 2000) -> tuple[float, float, float]:
@@ -93,11 +129,13 @@ def evaluate(
     overrides: list[str] | None = None,
     extra_policies: dict | None = None,
     label: str = "",
+    workers: int = 1,
 ) -> tuple[list[dict], list[dict], Path]:
     """Run every policy on every scenario of the set; write episodes.csv, summary.csv, paired.csv and a plot.
 
     `extra_policies`: more {name: policy(obs, masks, fleet, rng) -> action}, e.g. a trained model (Phase S), so it is
-    scored on exactly the same specs and seeds as the baselines. `label`: extra suffix for the folder name."""
+    scored on exactly the same specs and seeds as the baselines. `label`: extra suffix for the folder name.
+    `workers` > 1 plays the scenarios in a process pool (same rows, same order; not with `extra_policies`)."""
     config_overrides = parse_overrides(overrides or [])  # sensitivity runs: the change is in the folder name
     cfg = load_config(config_overrides)
     specs = load_set(set_name)[:limit]
@@ -113,6 +151,14 @@ def evaluate(
     envs: dict[str, WildfireEnv] = {}
     policies = {**all_policies(), **(extra_policies or {})}
     rows = []
+    if workers > 1 and not extra_policies:
+        single_threaded_workers()
+        with Pool(workers) as pool:
+            for chunk in pool.map(
+                _run_spec, [(spec, policy_names, config_overrides) for spec in specs], chunksize=1
+            ):
+                rows.extend(chunk)
+        specs = []  # done
     for spec in specs:
         split = tile_split(TileMap.load(MAPS_DIR / spec["tile"]), cfg)
         if split not in envs:
@@ -175,6 +221,8 @@ SUMMARY_METRICS = (
     "value_lost",
     "burned_ha",
     "fire_out",
+    "contained",
+    "crews_caught",
     "value_at_risk_at_cutoff",
 )
 
@@ -235,18 +283,22 @@ def main() -> None:
         "--config", nargs="+", default=[], metavar="KEY=VALUE",
         help="sensitivity run: override config values, e.g. fire.wet.duration_min=15",
     )  # fmt: skip
+    parser.add_argument("--workers", type=int, default=1, help="process pool size (1 = one after the other)")
     add_fleet_argument(parser)
     args = parser.parse_args()
     if args.fleet:  # same as --config units.fleet_override=h,e,c,d (recorded in the run's config)
         args.config.append(f"units.fleet_override={fleet_label(parse_fleet(args.fleet))}")
     if args.set == "test" and not args.final:
         parser.error("the test set is for the final report only: add --final (and never tune on it)")
-    summary, paired, run_dir = evaluate(args.set, args.policies, args.limit, args.config)
+    summary, paired, run_dir = evaluate(
+        args.set, args.policies, args.limit, args.config, workers=args.workers
+    )
     print(f"results in {run_dir.relative_to(ROOT)}")
     for s in summary:
         print(f"{s['policy']:12s} {s['group']:18s} n={s['n']:3d}  return {s['episode_return']:7.2f} [{s['episode_return_lo']:.2f}, {s['episode_return_hi']:.2f}]"
               f"  value lost {s['value_lost']:8.0f} [{s['value_lost_lo']:.0f}, {s['value_lost_hi']:.0f}]"
-              f"  burned {s['burned_ha']:6.1f} ha  escaped {s['escaped'] * 100:4.0f} %  fires out {s['fire_out'] * 100:4.0f} %")  # fmt: skip
+              f"  burned {s['burned_ha']:6.1f} ha  escaped {s['escaped'] * 100:4.0f} %  fires out {s['fire_out'] * 100:4.0f} %"
+              f"  contained {s['contained'] * 100:4.0f} %")  # fmt: skip
 
     for d in paired:
         print(f"{d['policy']:12s} − {d['reference']:10s} {d['metric']:15s} paired {d['mean_diff']:+9.2f} "

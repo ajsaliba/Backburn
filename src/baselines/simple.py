@@ -1,4 +1,4 @@
-"""Baselines 1–3 (PROJECT.md §7): do nothing · random · nearest flames.
+"""Baselines 1–3 (PROJECT.md §7): do nothing · random · nearest flames; baseline 4 `line_ahead` is registered here too.
 
 Same interface as the agent: they see only the observation and the action mask, and return a
 MultiDiscrete action. (Baselines 4–6 belong to Person B and follow the same signature.)
@@ -93,7 +93,20 @@ def nearest_flames(
     return np.array(action, dtype=np.int64)
 
 
-POLICIES = {"do_nothing": do_nothing, "random": random_policy, "nearest": nearest_flames}
+def line_ahead(obs: dict, mask: np.ndarray, fleet: list[UnitType], rng: np.random.Generator) -> np.ndarray:
+    """Baseline 4 (src/baselines/line_ahead.py, D146). Imported here on first use: that module builds on the helpers
+    above, so a top-level import would be circular."""
+    from src.baselines.line_ahead import line_ahead as policy
+
+    return policy(obs, mask, fleet, rng)
+
+
+POLICIES = {
+    "do_nothing": do_nothing,
+    "random": random_policy,
+    "nearest": nearest_flames,
+    "line_ahead": line_ahead,
+}
 
 
 def run_episode(env, policy, seed: int, rng_seed: int | None = None) -> dict:

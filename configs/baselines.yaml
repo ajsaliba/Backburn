@@ -1,0 +1,28 @@
+# Rule baselines (PROJECT.md §7). Policy numbers, not simulator numbers: they are not part of the sim version hash.
+# Sources and reasoning for every 🔴 value: docs/knowledge/assumptions.md ("Baseline line_ahead").
+# Set 2026-11-10 before any run of the policy (Batch 1 Step 3, D146); not tuned on the val results.
+
+line_ahead:
+  # Where the head is going: the unburned blocks the fire reaches within this time (threat map, channel 9).
+  head_horizon_min: 60          # 🔴 one hour of the arrival map shows the head's direction (slope + wind together)
+  head_cone_cos: 0.5            # 🔴 a sector is "ahead" if its centre lies within ±60° of the head direction
+  # How far ahead the line goes: the fire must still need this long to reach the line sector.
+  travel_min: 30                # 🔴 transport on the road + walk in (hand-crew turnout is counted before: units.handcrew)
+  first_cut_min: 30             # 🔴 time to cut a first useful stretch (≈ 2–4 cells at 2–4 m/min) before the fire comes
+  safety_margin_min: 20         # 🔴 2 × retreat_arrival_min (10): the crews must not race the fire to the line
+  max_lead_min: 300             # 🔴 farther than this the line is wasted work (episode is 6 h)
+  keep_min: 15                  # 🔴 keep cutting an assigned line while the fire is at least this far from it
+  heli_on_head: 2               # 🔴 helicopters on the head; the others on the hot spot nearest the line
+
+evaluation:
+  # When a fire counts as CONTAINED (src/eval/run_set.py `run_one`, D146): it did not escape and in the last hour of
+  # the episode the burned area grew by at most this much (a fire that went out counts as contained).
+  contained_growth_ha: 1.0      # 🔴 ≈ 11 cells of 30 m: a held perimeter may still creep into a pocket; a free front cannot
+  # The controllability gate (Step 4) uses "medium" val scenarios, chosen with do-nothing ONLY (never with the policies
+  # it compares), so the choice cannot favour one of them:
+  medium:
+    n: 30                       # 🔴 the handoff's 30 medium seeds
+    # Difficulty order under do-nothing: fires that go out alone are left out (too easy); the rest are ranked by burned
+    # ha at 6 h, and a fire that escapes ranks above every fire that does not (earlier escape = harder; its episode ends
+    # at the escape, so its burned ha would understate it). Medium = the middle n of that order.
+    rule: middle_by_do_nothing_difficulty

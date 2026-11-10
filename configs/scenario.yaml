@@ -18,6 +18,12 @@ window:
   # (8 × 8 sectors of W / 8 cells) and ≥ 96 (the agent's pooled grid). Chosen by measurement (edge reach).
   # Team 2026-10-24 (D89): 192 (5.76 km, agent grid 96 × 96); training time accepted (overnight, several machines).
   cells: 192
+# G5 (D152, Phase 5 rule from HANDOFF_2026-11-03 via the gate review 2026-11-10): the fire has ESCAPED once it has held
+# the window border: >= border_cells border cells burned (put-out cells excluded), the first >= hold_min minutes ago,
+# and a border cell still burning. Before: the first burning border cell ended the episode.
+escape:
+  border_cells: 3               # 🔴
+  hold_min: 10                  # 🔴
 
 threat:
   # Threat map (obs channel 9 + helicopter targets, src/env/threat.py). 1 = computed on the 30 m physics grid (Phase 2);

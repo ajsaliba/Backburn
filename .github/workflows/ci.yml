@@ -7,6 +7,8 @@
 #   "C++ core builds"      → unreal/core_build no longer compiles with -Werror on g++ (the core is frozen at sim-v1,
 #                            decision 2026-10-18: no parity tests and no self-tests, which read the current sim-v2 configs)
 #   "Tests"                → a pytest failure; the log shows the test name and assertion
+#   "Sample episodes"      → a committed demo episode breaks the episode format or its replay rules
+#                            (scripts/check_episode.py --all --true-north; re-record with scripts/make_sample_episode.py)
 #
 # Not run here (and why): the PPO smoke test (needs PyTorch, a multi-GB download → skipped automatically),
 # the Playwright viewer tests (need a GPU and a visible window), the realism audit and the benchmark
@@ -77,6 +79,11 @@ jobs:
 
       - name: Tests
         run: uv run pytest -q -rs --junitxml=pytest-report.xml
+
+      # Step 6 (D160): every committed sample episode in web/public/data/runs (the viewer demo set) is replayed and checked:
+      # header, unit paths, fire diffs, drops / sprays / firebreaks ↔ cell changes, ending; true north (D158).
+      - name: Sample episodes
+        run: uv run python scripts/check_episode.py --all --true-north
 
       - name: Upload test report
         if: failure()

@@ -328,7 +328,9 @@ def _sample_wind(rng: np.random.Generator, wind_cfg: dict) -> tuple[float, float
     )
 
 
-def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -> tuple[Scenario, TileMap]:
+def sample_scenario(
+    rng: np.random.Generator, cfg: dict, tiles: list[TileMap], true_north: bool = False
+) -> tuple[Scenario, TileMap]:
     """Draw a scenario and build its W × W window (varied if enabled). Returns (scenario, window).
 
     Exactly one fire per map (D121, 2026-11-03): one ignition at the window centre, lit at minute 0."""
@@ -371,7 +373,7 @@ def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -
     marker[half, half] = True
     k_rot90, flip, var_seed = 0, False, int(rng.integers(2**31))
     if scen_cfg["variation"]["enabled"] and tile.meta.get("split") != "test":
-        window, k_rot90, flip = vary(window, scen_cfg["variation"], np.random.default_rng(var_seed))
+        window, k_rot90, flip = vary(window, scen_cfg["variation"], np.random.default_rng(var_seed), true_north)
         marker = np.rot90(marker, k_rot90)
         marker = np.fliplr(marker) if flip else marker
     ignitions = [tuple(int(v) for v in np.argwhere(marker)[0])]

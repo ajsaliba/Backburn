@@ -10,7 +10,9 @@ POST requests. That covers what §10.1 planned with a WebSocket.
 
 Routes (JSON unless said otherwise):
     GET  /api/health                         → {"ok": true}
-    POST /api/live   {tile, policy, seed, fleet, speed}   → {"session_id", "run_id", "map_id"}
+    POST /api/live   {tile, policy, seed, fleet, speed, hour, true_north}   → {"session_id", "run_id", "map_id"}
+             hour: local start hour in [0, 24) (D126 / Step 6; default: the scenario's own sampled hour)
+             true_north: no map rotation / mirror (D158; default true, like the demo episodes)
     GET  /api/live/<id>/map                  → the window's map file (`WildfireEnv.map_json`: layers, roads, places)
     GET  /api/live/<id>/events               → text/event-stream, in order:
              event `header`  {format_version, contract_version, header}       once
@@ -70,6 +72,19 @@ class Session:
         return bool(terminated or truncated)
 
 
+def reset_options(body: dict, tile: str | None) -> dict:
+    """`env.reset` options of a POST /api/live body: the tile, the start hour and true north (D158).
+
+    The same options as `scripts/make_sample_episode.py`, so a live episode and a recorded one with the same tile,
+    seed, hour and policy are identical frame for frame (tests/test_live_server.py)."""
+    options: dict = {"true_north": bool(body.get("true_north", True))}
+    if tile:
+        options["tile_id"] = tile
+    if body.get("hour") is not None:
+        options["start_hour"] = float(body["hour"])  # out of [0, 24) → ValueError → 400
+    return options
+
+
 class LiveServer:
     """Owns the envs (one per split, loading the tiles once) and the current session."""
 
@@ -105,7 +120,7 @@ class LiveServer:
                 )
             env = self.envs[key]
             env.policy_name = policy
-            obs, _ = env.reset(seed=seed, options={"tile_id": tile} if tile else None)
+            obs, _ = env.reset(seed=seed, options=reset_options(body, tile))
             self.count += 1
             run_id = f"live_{env.window.tile_id}_{policy}_s{seed}"
             env.recorder.header["run_id"] = run_id

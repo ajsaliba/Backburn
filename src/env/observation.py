@@ -38,6 +38,16 @@ POS_CHANNEL = {
     UnitType.DRONE: Channel.DRONE_POS,
 }
 
+# `scenario.obs_mode` (Step 6, D157): what the commander sees of the fire. The observation SHAPE is the same in both.
+OBS_MODES = ("full", "drone")
+
+
+def obs_mode_is_drone(mode: str) -> bool:
+    """True for "drone" (fire known only where drones and crews see it), False for "full"; anything else is an error."""
+    if mode not in OBS_MODES:
+        raise ValueError(f"scenario.obs_mode must be one of {OBS_MODES}, got {mode!r}")
+    return mode == "drone"
+
 
 class Pooler:
     """Pools an n × n window layer in POOL × POOL blocks (contract v2: 2 × 2) → (n/2) × (n/2)."""

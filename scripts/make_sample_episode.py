@@ -9,6 +9,8 @@ Usage:
     uv run python scripts/make_sample_episode.py                                   # default demo set (rebuilds index)
     uv run python scripts/make_sample_episode.py --policy nearest --seed 4 --tile chouf_01
 
+Demo episodes are recorded TRUE NORTH (D158, Step 6): no rot90 / mirror of the window, so north is up in the viewer
+and the map matches the real place; the seed still picks the same fire, wind and fuel noise.
 The split of each tile comes from the configs. Test tiles are refused: the viewer demo must never show the frozen
 test set. The default demo set is regenerated per simulator version (4 tiles incl. one validation tile, daytime starts
 so the helicopters fly, each with do-nothing and nearest-flames; DEMO_TILES), plus the two synthetic
@@ -33,6 +35,7 @@ from src.env.fleet import add_fleet_argument  # noqa: E402
 from src.env.scenario import MAPS_DIR, tile_split  # noqa: E402
 from src.env.wildfire_env import WildfireEnv  # noqa: E402
 from src.mapprep.tilemap import TileMap  # noqa: E402
+from src.server.live import reset_options  # noqa: E402
 
 OUT = ROOT / "web" / "public" / "data"
 # (seed, tile): picked 2026-10-30 for sim-v2 (window 192 on the 384² tiles, real roads and places, D101) among seeds 3–17:
@@ -55,16 +58,8 @@ def record(
             f"refusing to record test tile {tile!r}: the frozen test set never appears in the viewer"
         )
     env = WildfireEnv(record=True, policy_name=policy, split=split, fleet=fleet)
-    options: dict = {"tile_id": tile} if tile else {}
-    if start_hour is not None:
-        options["start_hour"] = start_hour
-    obs, _ = env.reset(seed=seed, options=options or None)
-    rng = np.random.default_rng(seed)
-    done, total = False, 0.0
-    while not done:
-        obs, reward, term, trunc, info = env.step(POLICIES[policy](obs, env.action_masks(), env.fleet, rng))
-        total += reward
-        done = term or trunc
+    # The live server's reset options (tile, hour, true north: D158), so live = replay (tests/test_live.py)
+    info, total = play(env, policy, seed, reset_options({"hour": start_hour}, tile))
     run_id = f"{env.window.tile_id}_{policy}_s{seed}"
     env.save_recording(OUT, run_id)  # the map file carries the simulator's own road lines (D123)
     entry = {
@@ -88,6 +83,19 @@ def record(
     }
     print(f"{run_id}: {entry['metrics']}")
     return entry
+
+
+def play(env: WildfireEnv, policy: str, seed: int, options: dict) -> tuple[dict, float]:
+    """Play one whole episode with a baseline, exactly as the live server does (same seed for the policy's rng).
+    Returns the last info and the return."""
+    obs, _ = env.reset(seed=seed, options=options)
+    rng = np.random.default_rng(seed)
+    done, total, info = False, 0.0, {}
+    while not done:
+        obs, reward, term, trunc, info = env.step(POLICIES[policy](obs, env.action_masks(), env.fleet, rng))
+        total += reward
+        done = term or trunc
+    return info, total
 
 
 def main() -> None:

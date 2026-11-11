@@ -17,6 +17,8 @@ line_ahead:
 evaluation:
   # When a fire counts as CONTAINED (src/eval/run_set.py `run_one`, D146): it did not escape and in the last hour of
   # the episode the burned area grew by at most this much (a fire that went out counts as contained).
+  # Report split by wind (Step 7, scripts/ppo_learnability.py): the gate found line capacity runs out from here (§18).
+  wind_split_mps: 6.0           # 🔴 team 2026-11-11 (Step 7 prompt)
   contained_growth_ha: 1.0      # 🔴 ≈ 11 cells of 30 m: a held perimeter may still creep into a pocket; a free front cannot
   # The controllability gate (Step 4) uses "medium" val scenarios, chosen with do-nothing ONLY (never with the policies
   # it compares), so the choice cannot favour one of them:

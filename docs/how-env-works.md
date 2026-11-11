@@ -309,7 +309,7 @@ it in Unreal: [`../unreal/README.md`](../unreal/README.md).
 
 ## Questions the instructor may ask
 1. *Is it an MDP?* v1 observes the full fire state, unit states, weather and time of day; the hidden remainder
-   (RNG state, sub-cell positions, the true future wind) makes it near-Markov. v2 (`partial_observability: true`:
+   (RNG state, sub-cell positions, the true future wind) makes it near-Markov. `scenario.obs_mode: drone` (D157;
    fire known only under drones and within 3 cells of crews) is explicitly a POMDP.
 2. *Why decide every 5 min, not every minute?* Orders are temporally extended (units keep executing them), so there
    are 72 decisions instead of 360 → easier credit assignment; γ = 0.99 per decision ≈ an 8 h horizon.

@@ -54,7 +54,7 @@ from src.contract import (
     vec_size,
 )
 from src.env.fleet import fleet_label, fleet_types, parse_fleet
-from src.env.observation import Pooler, build_grid, build_vec, static_channels
+from src.env.observation import Pooler, build_grid, build_vec, obs_mode_is_drone, static_channels
 from src.env.recorder import EpisodeRecorder
 from src.env.reward import decision_reward
 from src.env.scenario import (
@@ -154,7 +154,10 @@ class WildfireEnv(gym.Env):
             )
             if not tiles:
                 raise ValueError(f"tile {options['tile_id']!r} is not in the '{self.split}' split")
-            self.scenario, self.window = sample_scenario(self.np_random, self.cfg, tiles)
+            # options["true_north"] (D158): no rot90 / mirror, for the viewer's demo and live episodes
+            self.scenario, self.window = sample_scenario(
+                self.np_random, self.cfg, tiles, bool(options.get("true_north", False))
+            )
         if "start_hour" in options:
             self.scenario = self._with_start_hour(self.scenario, options)
         self._setup_world(self.window, self.scenario)
@@ -350,7 +353,7 @@ class WildfireEnv(gym.Env):
         self.static = static_channels(
             window.elevation, self.tan_slope, window.value, ~window.burnable, self.pooler
         )
-        self.partial = self.cfg["scenario"]["partial_observability"]
+        self.partial = obs_mode_is_drone(self.cfg["scenario"]["obs_mode"])
         self.seen_now = np.ones((self.n_cells, self.n_cells), dtype=np.float32)
         self.belief = self.fire.state.copy()
         self.forecast = self._forecast()
@@ -700,16 +703,21 @@ class WildfireEnv(gym.Env):
     def _flight_min(self) -> float:
         return float(sum(u.airborne_min for u in self.units if isinstance(u, Helicopter)))
 
+    def _front_peak(self) -> tuple[float, float]:
+        """How hot the front is now, at its hottest burning cell (D139): fireline intensity (kW/m) and Byram flame
+        length (m). 0, 0 when nothing burns."""
+        rows, cols = np.nonzero(self.fire.state == CellState.BURNING)
+        peak = float(self.fire.fireline_intensity(rows, cols).max()) if rows.size else 0.0
+        line = self.cfg["fire"]["fireline"]
+        return peak, line["byram_coefficient"] * peak ** line["byram_exponent"]
+
     def _info(self, reward_terms: dict) -> dict:
         state = self.fire.state
         affected = int(np.isin(state, [CellState.BURNING, CellState.BURNED]).sum())
-        rows, cols = np.nonzero(state == CellState.BURNING)
-        peak = float(self.fire.fireline_intensity(rows, cols).max()) if rows.size else 0.0
-        line = self.cfg["fire"]["fireline"]
+        peak, flame = self._front_peak()
         return {
-            # How hot the front is now, at its hottest burning cell (D139): kW/m and metres.
             "fireline_intensity_max_kW_m": peak,
-            "flame_length_max_m": line["byram_coefficient"] * peak ** line["byram_exponent"],
+            "flame_length_max_m": flame,
             "burned_ha": affected * CELL_AREA_HA,
             "value_lost": self.value_lost,
             "water_used_L": self.water_used,
@@ -750,6 +758,8 @@ class WildfireEnv(gym.Env):
                 "water_used_L": round(self.water_used, 1),
                 "flight_min": round(self._flight_min(), 1),
                 "hour": round(self.hour, 3),
+                # v2 amendment (D159, no version bump): the longest flame on the front this minute, metres
+                "flame_length_max_m": round(self._front_peak()[1], 2),
             },
         )
 

@@ -263,6 +263,8 @@ EPISODE_HEADER_KEYS = EPISODE_HEADER_KEYS_V1 + [
 ]  # fmt: skip
 EPISODE_FRAME_KEYS = EPISODE_FRAME_KEYS_V1  # every frame
 EPISODE_FRAME_OPTIONAL_KEYS = ["decision"]  # only on decision minutes
+# Every frame's `metrics`. v2 amendment 2026-11-11 (D159, no version bump): + flame_length_max_m (Byram, metres).
+EPISODE_METRIC_KEYS = ["burned_ha", "value_lost", "water_used_L", "flight_min", "hour", "flame_length_max_m"]
 EPISODE_UNIT_KEYS = ["id", "type", "x", "y", "status", "order", "path", "target", "water_L", "fuel", "reason"]
 # stopped = the recording script ended the episode early (a short demo / direction check), not the simulation
 EPISODE_ENDING_REASONS = ["fire_out", "escaped", "time_limit", "stopped"]

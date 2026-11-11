@@ -44,11 +44,18 @@ def transform_point(x: float, y: float, k_rot90: int, flip: bool, size_m: float)
     return x, y
 
 
-def vary(tile: TileMap, var_cfg: dict, rng: np.random.Generator) -> tuple[TileMap, int, bool]:
-    """Return (varied tile, k_rot90, flip). The caller rotates the wind with rotate_bearing()."""
+def vary(
+    tile: TileMap, var_cfg: dict, rng: np.random.Generator, true_north: bool = False
+) -> tuple[TileMap, int, bool]:
+    """Return (varied tile, k_rot90, flip). The caller rotates the wind with rotate_bearing().
+
+    true_north (D158, demo episodes): the rotation and mirror are still DRAWN, then dropped, so the fuel / canopy /
+    terrain noise that follows is the same draw; only the map's orientation changes (north stays up)."""
     k_rot90, flip = 0, False
     if var_cfg["rotate_flip"]:
         k_rot90, flip = int(rng.integers(0, 4)), bool(rng.integers(0, 2))
+        if true_north:
+            k_rot90, flip = 0, False
     out = tile.transformed(k_rot90, flip)
     shape = out.shape
     smooth = var_cfg["noise_smooth_cells"]

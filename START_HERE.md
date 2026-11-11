@@ -1,6 +1,6 @@
 # START HERE
 
-**Last updated:** 2026-11-10 · **Read this first** (people and AI assistants). It says where the project stands, what to read,
+**Last updated:** 2026-11-11 · **Read this first** (people and AI assistants). It says where the project stands, what to read,
 and where to continue. Keep it short and current: update it at the end of every work session.
 
 ## 1. The project in three lines
@@ -20,8 +20,8 @@ what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios S
 | Batch 1 Step 3: baseline 4 `line_ahead` + `contained` metric | ✅ on `feat/baseline-line-ahead` (D146 proposed): contains 23 % of the 60 val fires, nearest 25 % |
 | Batch 1 Step 4: control tests + controllability gate | ⛔ **STOP, team decision**: on `test/containment` (D147 proposed); water and lines work cell by cell, but line_ahead contains 13 % of medium fires (< 40 %): too hard (`batch1_report_2026-11-12.md` §11) |
 | Gate review G1–G5 (line rates, anchored line, engine indirect work, crew safety = Step 5, escape rule) | ⛔ **STOP, team decision**: done on `fix/g1-line-rates` … `fix/g5-escape-rule` (D148–D152 proposed); line_ahead still contains 13 % of medium fires; crews caught per 60 val episodes nearest 5 · line_ahead 7 · do-nothing 0 (`batch1_report_2026-11-12.md` §12–17) |
-| Batch 1 integration, option (f) (dithering fix D154, strong-wind doctrine D153, road-path check D155, diagnostics D156) | ✅ on `integration/batch1-2026-11-10` (D146–D152 accepted, D153–D156 proposed): gate is now a report metric (line_ahead 17 %); crews caught per 60 val nearest 6 · line_ahead 6 · do-nothing 0 (target < 2 not met); the bottleneck is line capacity in wind ≥ 6 m/s, not response time or water (`batch1_report_2026-11-12.md` §18). Waiting for the push + PR into main |
-| Batch 1 Steps 6–7 (episode checker + `obs_mode` + flame-length metric + live hour, PPO learnability) | ⬜ after the integration PR is merged |
+| Batch 1 integration, option (f) (dithering fix D154, strong-wind doctrine D153, road-path check D155, diagnostics D156) | ✅ merged (#51), D153–D156 accepted; crews caught 6 per 60 val accepted as a known limitation |
+| Batch 1 Steps 6–7 (episode checker in CI, live = replay, true-north demos, `obs_mode`, flame-length metric, live hour; PPO learnability) | ✅ on `feat/step6-7` (D157–D160 proposed). **PPO does not learn in 30 min** (ends near do-nothing; under the current reward do-nothing has the best val return, mostly from crews caught + flight cost); determinism OK; PPO 28.6 decisions/s with 8 workers (budget 75 not met). Report §19 |
 | Batch 2 viewer (truth toggle, terrain + roads, unit motion incl. hose, fire/water look, IR layer, live = replay) | ⬜ after the Step 4 gate (`BATCH2_VIEWER.md`) |
 | Fire physics (Rothermel, 16 directions, wind walk, smoulder cap, crown spotting) | ✅ validated, merged |
 | Window 192 × 192 (5.76 km), agent view 96 × 96, 384² real tiles, optional Numba | ✅ merged |

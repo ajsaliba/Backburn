@@ -26,8 +26,10 @@ flight cost). Containment rate is a report metric, not pass/fail.
 - [ ] Viewer (B): show `metrics.flame_length_max_m`; the site hero video was cut from the old rotated Chouf episode (re-cut with `web/scripts/site-hero-video.mjs`)
 
 **Step 7 (A): learnability**
-- [ ] 30-min MaskablePPO smoke run: reward curve, entropy, value loss, PPO vs do-nothing / nearest / line_ahead
-- [ ] Determinism (same seed → same file), speed
+- [x] 30-min MaskablePPO smoke run: reward curve, entropy, value loss, PPO vs do-nothing / nearest / line_ahead — **does not learn in 30 min** (50 k decisions; ends near do-nothing); by wind < 6 / ≥ 6 and training wind distribution in report §19.2
+- [x] Determinism (same seed → same file), speed — identical weights CPU + CUDA; PPO 9.5 · 28.6 decisions/s (1 · 8 workers), budget 75 not met (§19.3)
+- [ ] **Team decision:** under the current reward do-nothing has the best return of the 4 policies on val, mostly because of crews caught (×5) and flight cost (§19.2). Fewer caught crews (sim) or reward weights (team) — not changed by Claude
+- [ ] Training settings for a real run: smaller learning rate / `target_kl` (KL 0.04–0.2 now), longer run (2 M decisions ≈ 20 h at 28/s), env speed
 
 **Phase 5, the rest (A):**
 - [ ] Escape penalty scaled to the fire (replace the flat −10)

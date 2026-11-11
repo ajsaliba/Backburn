@@ -7,20 +7,19 @@
 | I want to… | Read |
 |---|---|
 | Understand the project in 5 minutes | [`USER_GUIDE.md`](USER_GUIDE.md) Part A |
-| Install, run, record, evaluate, view (web + Unreal) | [`USER_GUIDE.md`](USER_GUIDE.md) Part B ✅ commands |
+| Install, run, record, evaluate, view | [`USER_GUIDE.md`](USER_GUIDE.md) Part B ✅ commands |
 | Follow the project story (what / when / who / why / how) | [`JOURNAL.md`](JOURNAL.md) |
 | Prepare the final report and the defence | [`REPORT_NOTES.md`](REPORT_NOTES.md) |
-| Set up Unreal on a new PC, step by step | [`unreal-setup-guide.md`](unreal-setup-guide.md) · [`../unreal/README.md`](../unreal/README.md) |
 
 ## Technical (how it is built)
 | I want to… | Read |
 |---|---|
-| See all layers, languages, libraries, interfaces, the three simulators | [`ARCHITECTURE.md`](ARCHITECTURE.md) ✅ structure |
+| See all layers, languages, libraries, interfaces | [`ARCHITECTURE.md`](ARCHITECTURE.md) ✅ structure |
 | The exact spec: env, obs, action, reward, scope, roadmap | [`../PROJECT.md`](../PROJECT.md) ✅ spec |
-| Every decision and its status | `PROJECT.md` §16 ✅ decisions (+ `unreal/Wildfire/docs/DECISIONS.md` for D30–D57) |
+| Every decision and its status | `PROJECT.md` §16 ✅ decisions |
 | Every assumed number (🔴) and its source | [`knowledge/assumptions.md`](knowledge/assumptions.md) ✅ numbers |
 | Implementation choices D1–D29 in detail | [`knowledge/implementation-decisions.md`](knowledge/implementation-decisions.md) |
-| How a module works inside | `how-fire-works.md` · `how-units-work.md` · `how-env-works.md` · `how-maps-work.md` · `how-eval-works.md` · `how-viewer-works.md` · `how-site-works.md` · `how-unreal-works.md` · `how-ci-works.md` |
+| How a module works inside | `how-fire-works.md` · `how-units-work.md` · `how-env-works.md` · `how-maps-work.md` · `how-eval-works.md` · `how-viewer-works.md` · `how-site-works.md` · `how-ci-works.md` |
 | The rules for Claude Code | [`../CLAUDE.md`](../CLAUDE.md) ✅ AI rules |
 | Where the last session stopped | [`log/STATUS.md`](log/STATUS.md) |
 | Commit-level history | [`log/WORKLOG.md`](log/WORKLOG.md) · [`log/RELEASE-sim-v1.md`](log/RELEASE-sim-v1.md) |

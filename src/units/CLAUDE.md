@@ -11,5 +11,3 @@
   codes come from `report(t_min)`, read from state only (never decide anything there).
 - New parameter → `configs/units.yaml` (+ 🔴/🟡 in `docs/knowledge/assumptions.md`).
 - Human explanation: `docs/how-units-work.md`. Tests: `uv run pytest tests/test_units.py -q`.
-- **C++ mirror (Unreal):** `WfUnits.cpp`, `WfRouting.cpp` in `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core` is **frozen at sim-v1** (team decision 2026-10-18, PROJECT.md §16 D59). Python is the only simulator: do **not** port changes there; `tests/test_ue_core.py` is skipped.
-  History of the sim-v1 port: `docs/how-unreal-works.md`.

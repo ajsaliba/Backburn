@@ -53,18 +53,15 @@ Before writing code, read [`START_HERE.md`](START_HERE.md) (where the project st
 | Playwright | browser tests of the viewer (`web/tests/`) |
 | React + Express + Cloudflare Workers | the descriptive project website (`site/`) |
 | Docker, Kubernetes (kustomize), GitHub Packages | container images of the simulator, viewer and site (D113) |
-| Unreal Engine 5.8 (C++) | 3D visualization only; its physics is frozen at sim-v1 (D59) |
 | GitHub Actions | CI, integration, PR rules, releases, weekly health |
 
 ### Tracks
-One repository holds four version lines, each with its own tags and notes in [`docs/releases/`](docs/releases/README.md):
+One repository holds two version lines, each with its own tags and notes in [`docs/releases/`](docs/releases/README.md):
 
 | Track | Where | Status |
 |---|---|---|
 | Python simulator | `src/`, `configs/` | **active**: the only simulator used for results |
 | Web viewer | `web/` | active; reads episode files of contract v1 (newer episodes are normalised) |
-| Unreal port | `unreal/WildfireSim/`, `src/ue_bridge/` | frozen at sim-v1, demo only |
-| Standalone Unreal | `unreal/Wildfire/` | final; physics retired |
 
 ### Directory structure
 | Directory | Purpose |
@@ -80,11 +77,10 @@ One repository holds four version lines, each with its own tags and notes in [`d
 | `data/` | built map tiles and road caches (committed); raw rasters stay in `data/raw/` (ignored) |
 | `experiments/` | one folder per run: config, seed, commit, results |
 | `tests/` | pytest suite, including the simulator sanity tests of `PROJECT.md` §15 |
-| `scripts/` | benchmarks, PPO smoke test, acceptance table, episode recording and checks, CI checks, tile tools, Unreal tools |
+| `scripts/` | benchmarks, PPO smoke test, acceptance table, episode recording and checks, CI checks, tile tools |
 | `web/` | the replay viewer (see `web/CLAUDE.md`) |
 | `site/` | the project website (see `site/CLAUDE.md`, `docs/how-site-works.md`) |
 | `docker/` · `deploy/k8s/` · `compose.yaml` | container images and cluster files (`docs/how-containers-work.md`) |
-| `unreal/` | Unreal Engine projects (visualization) |
 | `docs/` | how each module works, user guide, architecture, assumptions, decisions, releases, logs |
 | `.github/` | workflows, PR template, issue templates, Dependabot, labeler |
 | `.claude/` | Claude Code skills, subagents and hooks used by the team |
@@ -195,7 +191,7 @@ All of these are in [`.github/workflows/`](.github/workflows/) and explained in
 
 | Workflow | When | What |
 |---|---|---|
-| CI | every PR into `main` and push to `main` (not docs-only) | ruff, contract sync, C++ core compile check, pytest |
+| CI | every PR into `main` and push to `main` (not docs-only) | ruff, contract sync, pytest |
 | Integration | PRs touching the simulator or viewer | records an episode, checks its format, viewer browser tests |
 | PR checks | every PR | **fails** if the frozen sets differ from their tag, the contract changed without a §16 row, or an experiment folder lacks config/seed/commit; warns on PR size, branch name, a config without a §16 row, a module without its `how-*-works.md` |
 | PR format | every PR | title `type(scope): summary` and the template sections filled in |
@@ -294,8 +290,8 @@ order, unit slots and modes, the action shape, the reward terms and the episode 
   weights, speeds, ...) live in `configs/*.yaml` and may be tuned, with a §16 row for each change.
 - Change the contract only through the `/contract-change` skill, with **both team members**: a `PROJECT.md` §16
   row, `CONTRACT_VERSION + 1`, regenerated episode files. Every trained model becomes invalid.
-- The web viewer (`web/src/contract.ts`) and the frozen sim-v1 C++ core stay at v1;
-  `scripts/check_contract_sync.py` compares them against the v1 values. CI runs it on every PR.
+- The web viewer (`web/src/contract.ts`) stays at v1;
+  `scripts/check_contract_sync.py` compares it against the v1 values. CI runs it on every PR.
 
 ## Generated files
 These files are committed but produced by scripts. Never edit them by hand; rerun the script instead.
@@ -309,7 +305,6 @@ These files are committed but produced by scripts. Never edit them by hand; reru
 | `docs/figures/screens/site-*`, `site/client/public/images/` | `web/scripts/site-shots.mjs` |
 | `site/client/public/video/hero-fire.webm` | `web/scripts/site-hero-video.mjs` |
 | `docs/audit/simv2/ACCEPTANCE.md` | `scripts/acceptance.py` |
-| `unreal/Wildfire/` | `scripts/sync_unreal_project.py` (edit the working copy in `Documents/Unreal Projects/Wildfire`) |
 
 ## Adding map tiles
 Tiles are 30 m grids built from public data (the `/map-tiles` skill has the details):
@@ -337,11 +332,10 @@ WorldCover CC BY 4.0 and OpenStreetMap ODbL do), credited in [`README.md` › Li
 - **The physics:** Python only (`src/fire/`, `src/units/`, `src/env/`). Measure before and after
   (`scripts/diag_fire_direction.py all --label before|after`, `scripts/benchmark.py`), follow `/physics-acceptance`,
   ask the `physics-reviewer` subagent, update `docs/how-<module>-works.md`. The fire model is the in-house Rothermel
-  (1972), validated against Anderson (1982). The Unreal C++ physics is frozen: never port changes there.
+  (1972), validated against Anderson (1982).
 
 ## Versions and releases
-Each track has its own tags (`python-sim-vX.Y.Z`, `web-viewer-vX.Y.Z`, `unreal-wildfiresim-vX.Y.Z`,
-`unreal-wildfire-vX.Y.Z`), each with a notes file in `docs/releases/`. To use an older version, check out its tag,
+Each track has its own tags (`python-sim-vX.Y.Z`, `web-viewer-vX.Y.Z`), each with a notes file in `docs/releases/`. To use an older version, check out its tag,
 for example `git checkout python-sim-v1.0.0`. The rules are in [`docs/releases/README.md`](docs/releases/README.md).
 
 ## Reporting bugs

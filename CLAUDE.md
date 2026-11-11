@@ -19,7 +19,7 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
   stack/API/episode file §10 · sync rules §11 · roles §12 · roadmap §13 · sanity tests §15 · decisions §16
 - Code knowledge: `docs/knowledge/README.md` (module map) → `docs/how-<module>-works.md`.
   Every flagged number: `docs/knowledge/assumptions.md`.
-- Versions: four tracks (Python simulator, web viewer, Unreal port, standalone Unreal), tags + notes in
+- Versions: two tracks (Python simulator, web viewer), tags + notes in
   `docs/releases/` (table of current versions, tag rules). `README.md` describes the current version and every directory.
 - Shared tracker (tasks + work log): https://claude.ai/artifact/AdnwnqpiFXV5EaT57Heu6G
 
@@ -30,8 +30,8 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
   evaluation + ablations, FastAPI server, React/R3F 2.5D viewer.
 
 ## Contract v2 (2026-10-22; v1 frozen 2026-10-13) — do not change without the team (`/contract-change`)
-`CONTRACT_VERSION = 2` lives in `src/contract.py`. The frozen web viewer (`web/src/contract.ts`) and the frozen sim-v1 C++
-core (`WfContract.h`) stay at v1; `scripts/check_contract_sync.py` compares them against the v1 values.
+`CONTRACT_VERSION = 2` lives in `src/contract.py`. The frozen web viewer (`web/src/contract.ts`) stays at v1;
+`scripts/check_contract_sync.py` compares it against the v1 values.
 - Cell 30 m · physics window W×W centred on the fire (W = `scenario.window.cells`, 128 or 192, multiple of 16) ·
   8×8 = 64 sectors of W/8 cells · units act on the full window
 - Physics step 1 sim-minute · decision every 5 sim-minutes · episode ≤ 72 decisions (6 h)
@@ -109,13 +109,10 @@ core (`WfContract.h`) stay at v1; `scripts/check_contract_sync.py` compares them
 | `configs/` | `fire.yaml` `units.yaml` `scenario.yaml` `reward.yaml` `tiles.yaml` |
 | `.github/` | GitHub Actions: CI, simulator↔viewer integration (`web/tests/ci/`), PR team rules (`scripts/ci_pr_checks.py`) + PR format (`scripts/ci_pr_format.py`, `pull_request_template.md`), weekly health, release notes (`docs/how-ci-works.md`) |
 | `docker/` · `deploy/k8s/` · `compose.yaml` | **container images** (D113): `sim` / `viewer` / `site` Dockerfiles, kustomize base (GHCR images) + `overlays/local`; built, tested in kind and published to `ghcr.io/ajsaliba/wildfire-*` by `containers.yml` (see `docs/how-containers-work.md`, skill `/containers`) |
-| `docs/releases/` | one notes file per version tag (`python-sim-v*`, `web-viewer-v*`, `unreal-wildfiresim-v*`, `unreal-wildfire-v*`), `LATEST`, version rules; published as GitHub Releases by `release-notes.yml` |
-| `scripts/` | benchmark, PPO smoke test, **acceptance table** (`acceptance.py`), unit audit (`audit_units.py`: off-road, stacking, speed caps, interception), sample episode + format check (`check_episode.py`), contract sync check, artifact inspector, realism audit · Unreal: `build_ue_core.py`, `run_unreal.py` (build/run/package UE), `watch_in_unreal.py`, `export_ue_scenarios.py`, `sync_unreal_project.py` (copy the standalone UE project into `unreal/Wildfire`) |
+| `docs/releases/` | one notes file per version tag (`python-sim-v*`, `web-viewer-v*`), `LATEST`, version rules; published as GitHub Releases by `release-notes.yml` |
+| `scripts/` | benchmark, PPO smoke test, **acceptance table** (`acceptance.py`), unit audit (`audit_units.py`: off-road, stacking, speed caps, interception), sample episode + format check (`check_episode.py`), contract sync check, artifact inspector, realism audit |
 | `web/` | Vite + React + TS + Tailwind + R3F viewer (see `web/CLAUDE.md`) |
 | `site/` | **descriptive project website** (not a simulator): React + TS + Tailwind page (Vite) + Node/Express API; all text in `site/shared/content.ts`; API rules in `site/shared/api.ts` shared by Express and the Cloudflare Worker (`site/worker/`, `site/wrangler.jsonc`); CI `site.yml`, deploy `deploy-site.yml` (see `site/CLAUDE.md`, `docs/how-site-works.md`, D83, D84) |
-| `unreal/Wildfire/` | **standalone** UE 5.8 simulator (fresh C++ build of the spec: `WildfireSim` physics/env/bridge/tests, `Wildfire` view). Working copy lives in `Documents/Unreal Projects/Wildfire` — edit there, then `scripts/sync_unreal_project.py`; see `unreal/Wildfire/README.md` |
-| `unreal/WildfireSim/` | Unreal Engine 5.8 project + plugin `WildfireCore` — **demo/visualization only** (decision 2026-10-18, §16 D59). Its physics C++ in `.../Private/Core` is a copy of sim-v1, **frozen: never port Python changes there** (`tests/test_ue_core.py` skipped); view in `.../Private/View` (one visual class per kind of thing), looks as data in `Content/Visuals/objects.json` (`tests/test_ue_visuals.py`); see `unreal/README.md`, `docs/how-unreal-works.md` |
-| `src/ue_bridge/` | `UnrealWildfireEnv` (sim-v1 only: runs the frozen C++ core headless or in Unreal over TCP) + TCP bridge; **frozen** with Unreal (team 2026-10-29, D98: the demo viewer is `web/`); `setup.py` exports an episode |
 
 ## Claude tooling in this repo (use it — it saves tokens)
 - **Skills** (`.claude/skills/`, load on demand): `/session-ritual` `/env-dev` `/fire-physics` `/map-tiles`

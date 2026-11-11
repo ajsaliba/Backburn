@@ -7,7 +7,7 @@ go to 8 × 8 sectors of the window (W / 8 cells each). v2 also defines ESCAPE (i
 cell on the window border ends the episode (terminated) with the escape penalty. Phase 4 (D100, accepted
 2026-10-29) amends v2 before the sim-v2 freeze: four unit types and 13 fixed slots (fleet max 3 · 4 · 3 · 3, D99);
 absent slots are masked to one no-op action.
-`web/src/contract.ts` (frozen web viewer) and the C++ `WfContract.h` (frozen sim-v1 core) stay at v1.
+`web/src/contract.ts` (frozen web viewer) stays at v1.
 Changing anything here = PROJECT.md §16 row + CONTRACT_VERSION + 1 (see the `/contract-change` skill).
 Tunable *numbers* (speeds, ROS parameters, the window size...) are NOT here; they live in `configs/*.yaml`.
 """
@@ -23,7 +23,7 @@ CELL_SIZE_M = 30.0  # one physics cell = 30 m x 30 m
 POOL = 2  # the agent's grid = the W x W physics window pooled in POOL x POOL blocks → (W/2) x (W/2)
 SECTORS_PER_SIDE = 8  # commands go to 8 x 8 sectors of the window (W / 8 cells per side each)
 N_SECTORS = SECTORS_PER_SIDE * SECTORS_PER_SIDE  # 64
-WINDOW_CELLS_V1 = 128  # the v1 window: frozen viewers, the sim-v1 C++ bridge, scenario sets v1
+WINDOW_CELLS_V1 = 128  # the v1 window: frozen viewer, scenario sets v1
 
 
 def obs_cells(window_cells: int) -> int:
@@ -120,7 +120,7 @@ class UnitType(IntEnum):
 
 
 UNIT_TYPE_NAMES = ["heli", "engine", "handcrew", "drone"]  # names used in the episode file (v2)
-UNIT_TYPE_NAMES_V1 = ["heli", "crew", "drone"]  # the frozen v1 viewer / C++ core
+UNIT_TYPE_NAMES_V1 = ["heli", "crew", "drone"]  # the frozen v1 viewer
 
 
 class HeliMode(IntEnum):
@@ -186,7 +186,7 @@ class UnitStatus(IntEnum):
 
 
 UNIT_STATUS_NAMES = [s.name.lower() for s in UnitStatus]
-UNIT_STATUS_NAMES_V1 = UNIT_STATUS_NAMES[:5]  # the frozen v1 viewer / C++ core
+UNIT_STATUS_NAMES_V1 = UNIT_STATUS_NAMES[:5]  # the frozen v1 viewer
 
 # v1 fleet: 2 helicopters, 2 crews, 2 drones (fixed slot order).
 V1_FLEET = [UnitType.HELI, UnitType.HELI, UnitType.CREW, UnitType.CREW, UnitType.DRONE, UnitType.DRONE]
@@ -250,7 +250,7 @@ INFO_KEYS = [
 
 # ---------------------------------------------------------------- episode file (§10.2)
 # Episode format v2 (Phase 4g, D100 / D122; docs/audit/simv2/phase4_design.md §4): the one interface Python → web viewer.
-# Additions to contract v2 (no version bump, as D102/D120). The frozen sim-v1 C++ core still writes the v1 lists (_V1).
+# Additions to contract v2 (no version bump, as D102/D120). The frozen v1 viewer reads the v1 lists (_V1).
 EPISODE_FORMAT_VERSION = 2
 EPISODE_TOP_KEYS_V1 = ["contract_version", "header", "frames"]
 EPISODE_HEADER_KEYS_V1 = ["map_id", "policy", "seed", "config", "start_hour"]

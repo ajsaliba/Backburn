@@ -310,7 +310,7 @@ def ppo_rows(window: int, skip: bool) -> tuple[list[dict], dict]:
 
 
 def tests_row(skip: bool) -> dict:
-    """The full pytest suite (skips = the frozen C++ parity tests and optional extras)."""
+    """The full pytest suite (skips = optional extras that are not installed)."""
     name = "Full test suite: 0 failed"
     if skip:
         return row("pipeline", name, "0 failed", None, None)

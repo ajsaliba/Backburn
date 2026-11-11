@@ -20,9 +20,6 @@
 "area: site":
   - changed-files:
       - any-glob-to-any-file: ["site/**", ".github/workflows/site.yml", ".github/workflows/deploy-site.yml"]
-"area: unreal":
-  - changed-files:
-      - any-glob-to-any-file: ["unreal/**", "src/ue_bridge/**", "scripts/*unreal*.py", "scripts/build_ue_core.py"]
 "contract":
   - changed-files:
       - any-glob-to-any-file: ["src/contract.py", "web/src/contract.ts"]

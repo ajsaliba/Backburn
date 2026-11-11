@@ -56,10 +56,9 @@
 | Upslope faster, downwind elongation, firebreak stops, wet delays | pass | §15 sanity tests |
 | Determinism | same seed → byte-identical episode | tests |
 | Fire direction end to end (wind from W → spreads E) | lean 89.9° (data) / 90.4° (screen) vs 90°; slope NE 44.7° vs 45°; 95 % of 60 val fires within ±60° of the predicted direction | `docs/audit/2026-10-16-realism.md` A1 |
-| Wind vs slope on real terrain (chouf_01 · seed 3 · do-nothing, light 2.9 m/s wind up a 23° slope) | φw 2.5 / φs 4.8 at the ignition → Rothermel vector sum **11°**; measured lean **13–18°** at 30/60/360 min (wind blew to 334°, upslope 29°); Python re-run and the C++ core identical (0 cells); all 16 directions burned by 360 min | `docs/audit/simv2/phase0.md`, figure `docs/audit/simv2/phase0_chouf_01_r10c24k1_do_nothing_s3.png` (2026-10-18, i7-13650HX) |
+| Wind vs slope on real terrain (chouf_01 · seed 3 · do-nothing, light 2.9 m/s wind up a 23° slope) | φw 2.5 / φs 4.8 at the ignition → Rothermel vector sum **11°**; measured lean **13–18°** at 30/60/360 min (wind blew to 334°, upslope 29°); all 16 directions burned by 360 min | `docs/audit/simv2/phase0.md`, figure `docs/audit/simv2/phase0_chouf_01_r10c24k1_do_nothing_s3.png` (2026-10-18, i7-13650HX) |
 | Every direction spreads at its Rothermel rate (16 neighbours, SIM-V2 S2) | all 16 compass rays ≥ 0.947 of the ellipse rate (FM4 10 m/s slowest) (8 neighbours: 0.59–0.83 off-axis) | `scripts/diag_fire_direction.py`, `experiments/20261018-1948_diag_fire_direction_after`, test `test_every_direction_spreads_at_its_ellipse_rate` |
 | Fire shape vs Anderson (1983) L/B | measured/Anderson FM1 2/5/10 m/s 1.03/1.02/1.71, FM4 1.02/1.28/2.63 (8 neighbours: 1.03/1.21/2.85, 1.02/2.02/2.63) | same; L/B > 4 = known limit (xfail tests) |
-| C++ port = Python for **sim-v1** (Unreal `WildfireCore`) | 0 differing cells over 15 whole episodes (random draws off); re-checked 2026-10-18 on the Phase 0 run | `tests/test_ue_core.py` (13; skipped since the core was frozen, D59) |
 
 **4.4 Units:** helicopter (700 L, 2 km/min, refill cycle 2d/v + fill + drop, 2 h fuel, night grounding), engine crews (line, spray,
 refill, auto-retreat, routed driving), alarm 10–20 min + turnout 5–10 min, bases off-map.
@@ -129,7 +128,6 @@ Numba for the fire front + truck route (identical results, D86) → 1 env 41.0�
 - Training compute: 73.5 decisions/s on one laptop → 2 M decisions ≈ 7.6 h, so few configurations × seeds fit before
   the deadline (Phase S, 2026-10-22). After the speed step at W 192: ~93 decisions/s → 2 M ≈ 6 h (2026-10-24).
 - The threat map the agent sees is computed at 60 m (D88), so its fine detail is coarser than the 30 m physics.
-- The standalone Unreal simulator (`unreal/Wildfire`) is not validated; none of its numbers are used.
 
 ## 10. Challenges & lessons (the "what went wrong" story the instructor likes) · ✅
 | Problem | How we found it | Fix | Lesson |
@@ -146,10 +144,7 @@ Numba for the fire front + truck route (identical results, D86) → 1 env 41.0�
 | Wind fires 2–3× too narrow | Phase 0/1 diagnosis vs Anderson L/B | 16 spread directions with a via-cell barrier rule | measure shape, not only speed |
 | My own 16-direction code slowed knight-bearing heads to 50 % | a test with wind along a knight bearing | fire box margin 2 | test the directions the grid does NOT align with |
 | A shorter smoulder cap stopped grass→forest spread | planar test + physics reviewer on slopes | caps back to 360; target-fuel cap proposed | a cell's wait depends on its neighbour's speed |
-| Two physics implementations could drift | a C++ port for Unreal | sim-v1: parity tests cell by cell + CI; **2026-10-18: froze the C++ core, Python is the only simulator (D59)** | porting every change twice cost more than a viewer is worth: one implementation to test and defend |
-| A second, untested C++ simulator appeared | repo audit 2026-10-17 | restricted to viewing/demos | write down which simulator may produce results |
 | "Refilling" shown while refuelling | realism audit A4 | contract v2 status (planned) | status names are part of the observation |
-| Unreal scene washed to white | first UE build | manual exposure + linear vertex colours | rendering defaults are not physics |
 | A bigger window could not stop fires reaching the edge | edge-reach sweep 128–256 cells (Phase 2) | define the task as initial attack: border = escape (terminated + penalty) | measure the rule before trusting it; a 20 % target was not reachable |
 | "Every direction ≥ 0.95" was really 0.947 | the acceptance script compared the raw number with the target | docs corrected, the row stays FAIL until fixed or accepted | round only when printing, compare raw numbers |
 | A tile came out flat at 0 m | rebuilt tile compared with the old one | builder now refuses a failed DEM download | silent fallbacks ("no data = sea") hide failures |
@@ -165,14 +160,12 @@ Numba for the fire front + truck route (identical results, D86) → 1 env 41.0�
 ## 11. Tools & process (short paragraph) · ✅
 Contract-first development; frozen test set; config-only numbers; every decision logged (§16); Claude Code as pair programmer
 with audits and independent review rounds (claude.ai); feature branches + reviewed PRs into `main`; GitHub Actions CI
-(lint, contract sync, C++ core build, full pytest, team-rule check that blocks edits to the frozen sets).
-Unreal Engine 5.8 used as a 3D window only: Python is the only simulator (decision 2026-10-18); Unreal replays Python episodes
-(the sim-v1 C++ port was proven identical to Python, then frozen).
+(lint, contract sync, full pytest, team-rule check that blocks edits to the frozen sets).
+Python is the only simulator (decision 2026-10-18); the web viewer replays Python episodes.
 
 ## 12. Presentation & demo · 🟡
 - Replay of RL vs baseline on the same scenario (side by side) · ⬜
-- Unreal `WildfireSim` bridge: the trained agent plays in Python, Unreal shows it live · 🟡 (bridge built; first check pending)
-- Live mode: pick a map, click an ignition, the agent responds · ⬜ (needs a Python server or the bridge + an ignition message)
+- Live mode: pick a map, click an ignition, the agent responds · ⬜ (needs a Python server)
 - Backup: static web replay (works without a server).
 
 ---
@@ -183,7 +176,6 @@ Unreal Engine 5.8 used as a 3D window only: Python is the only simulator (decisi
 | Why model-free RL if you have a simulator? | The simulator is a sampler, not a written P(s′\|s,a). Its state space is astronomically large. DP is only possible on the abstract MDP, which we also solve. |
 | Why truncation, not termination, at 6 h? | The fire keeps burning after the cutoff. Truncation lets PPO bootstrap the future loss; termination would teach it that unfinished fires are free. |
 | How do you know the fire model is right? | Rothermel vs Anderson 1982 (≤ 8 %), emergent front speed within ±1 %, 16-gon area test, every one of 16 directions ≥ 0.947 of its ellipse rate, fire shape vs Anderson (1983) L/B, sanity tests, deterministic replays. |
-| Why not Unreal physics? | Unreal has no wildfire-spread model. We keep the validated Python engine as the **only** simulator (decision 2026-10-18): Unreal only draws Python episodes (replayed files, or frames streamed live over a TCP bridge). A C++ copy proven identical for sim-v1 exists but is frozen: porting every change twice was not worth it for a viewer. |
 | Why did the fire go right of the wind arrow? | Because the slope beat the wind. In that run the wind was light (2.9 m/s, blowing to 334°) and the ignition sat on a 23° slope rising to 29°. Rothermel adds the wind factor (φw = 2.5) and the slope factor (φs = 4.8) as vectors: the sum points to 11°, and the fire leaned 13–18°, i.e. uphill and to the right of the arrow. Same run in a second implementation: identical. With a strong wind (φw ≈ 14) our fires lean within ~5° of downwind. Figure: `docs/audit/simv2/phase0_*.png`. |
 | Why is the fire so narrow in strong wind? | It was (8 neighbours: ≈ 3× too narrow). With 16 directions shapes match Anderson within ±25 % up to L/B ≈ 3; only very elongated fires (L/B > 4, e.g. grass at 10 m/s) stay too narrow, because the grid can't spread closer than 26.6° to the head. Measured, tested (strict xfail) and stated as a limitation (D68). |
 | Is the agent just memorizing maps? | Train / validation / test are different regions, ≥ 3 km apart, plus per-episode map variation. |

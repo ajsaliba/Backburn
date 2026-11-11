@@ -2,7 +2,7 @@
 
 Used by .github/workflows/integration.yml right after `scripts/make_sample_episode.py`: since contract v2 the web
 viewer is frozen at v1 (SIMV2_BRIEF S14), so a fresh episode can no longer be checked by playing it in the browser.
-This script checks the file itself, against the key lists in `src/contract.py`, which the Unreal viewer also reads:
+This script checks the file itself, against the key lists in `src/contract.py`:
 
 - format_version is EPISODE_FORMAT_VERSION and contract_version the simulator's CONTRACT_VERSION; top-level, header
   and frame keys are the contract's lists (`decision` only on decision minutes, with one entry per unit)

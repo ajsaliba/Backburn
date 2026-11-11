@@ -20,5 +20,3 @@
   `EPISODE_*` in `src/contract.py`; `scripts/check_episode.py` must stay clean on every recorded file.
 - Viewer data: `uv run python scripts/make_sample_episode.py` → `web/public/data/`.
 - Human explanation: `docs/how-env-works.md`.
-- **C++ mirror (Unreal):** `WfEnv.cpp`, `WfRouting.cpp` (threat), `WfProtocol.cpp` in `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core` is **frozen at sim-v1** (team decision 2026-10-18, PROJECT.md §16 D59). Python is the only simulator: do **not** port changes there; `tests/test_ue_core.py` is skipped.
-  History of the sim-v1 port: `docs/how-unreal-works.md`.

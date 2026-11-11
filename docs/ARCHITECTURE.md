@@ -2,8 +2,7 @@
 
 > **Audience:** both teammates and every Claude session (claude.ai chat, Claude Code). Read this before changing code you didn't write.
 > **Scope:** the repo `ajsaliba/Wildfire-Multi-Agent` at `main` = `806e4b3` (2026-10-17). Facts were checked against the code that day.
-> **Updated 2026-10-18:** team decision D59 (PROJECT.md §16): **Python is the only simulator**; Unreal and its C++ are demo/visualization
-> only; `WildfireCore` is frozen at sim-v1 (no more ports, parity tests skipped).
+> **Updated 2026-10-18:** team decision D59 (PROJECT.md §16): **Python is the only simulator**.
 > If the code and this file disagree, the code wins and this file gets fixed in the same PR.
 > Related: what each module does inside → `docs/how-*-works.md` · spec → `PROJECT.md` · commands → `docs/USER_GUIDE.md`.
 
@@ -23,32 +22,19 @@ flowchart TB
     E --> P["src/baselines · src/eval<br/>policies · evaluation"]
   end
   subgraph IFACE["L6 · Interfaces (contract v2; viewers frozen at v1)"]
-    C["contract.py ⇄ contract.ts<br/>(WfContract.h frozen at v1)"]
+    C["contract.py ⇄ contract.ts"]
     EP["Episode file<br/>(.json.gz, PROJECT.md §10.2)"]
-    BR["Bridge protocol<br/>(framed JSON + float32)"]
-  end
-  subgraph MIRROR["C++ physics copies (not used from sim-v2 on, D59)"]
-    WC["unreal/WildfireSim/.../Private/Core<br/>WildfireCore = port of sim-v1<br/>🧊 FROZEN at sim-v1"]
-    WS["unreal/Wildfire/Source/WildfireSim<br/>STANDALONE rewrite<br/>⛔ physics retired (S1)"]
   end
   subgraph CLIENTS["L7 · Clients (draw only)"]
     W["web/ viewer<br/>React + Three.js (replay)"]
-    UE1["UE 5.8 · WildfireSim<br/>replay + live view (Phase 7)"]
-    UE2["UE 5.8 · Wildfire<br/>standalone viewer"]
   end
   T --> E
   Y --> E
   E --> EP --> W
-  EP --> UE1
-  E -- live frames --> BR --> UE1
-  WC -. sim-v1 only .-> UE1
-  WS -.-> UE2
 ```
 
 **One sentence:** Python owns the physics, the environment, training, testing and evaluation (decision D59, 2026-10-18). Everything
-else only *draws* what Python decided: the web viewer and Unreal replay Python episode files, and for the live demo Python streams
-frames to Unreal over the TCP bridge. The C++ copies of the physics are not used from sim-v2 on: `WildfireCore` is frozen at
-sim-v1, the standalone `unreal/Wildfire` physics is retired (§5).
+else only *draws* what Python decided: the web viewer replays Python episode files (§5).
 
 ---
 
@@ -62,8 +48,6 @@ sim-v1, the standalone `unreal/Wildfire` physics is retired (§5).
 | Quality | Python | pytest 9.1.1 · ruff 0.17.0 | Tests + lint (CI runs both) |
 | Web viewer | **TypeScript** | React 18.3.1 · three 0.169 · @react-three/fiber 8.17.10 · drei 9.122 · Tailwind 4.3.3 (D80) · Vite 8.3.4 · uPlot 1.6.31 · Playwright 1.61.1 | Static replay viewer, deployable without a server |
 | Project website (`site/`, D83) | **TypeScript** (Node ≥ 22) | Express 5.3.0 · React 18.3.1 · Tailwind 4.3.3 · Vite 8.3.4 · tsx 4.23.15 (dev + `node --test`) · concurrently 10.0.6 · font Inter (@fontsource-variable 5.3.1 / 5.3.0) | Descriptive page about the project; Express serves the content API and the built page locally; production on Cloudflare Workers (wrangler 4.152.0, D84) |
-| C++ core (port, **frozen at sim-v1**) | **C++17**, no Unreal types | own JSON + xoshiro256** RNG · CMake (+ Ninja / MSVC / MinGW g++) | Was the sim-v1 physics inside Unreal; since D59 only kept compiling (CI build check), not updated |
-| Unreal projects | **C++ (UE 5.8)** + editor Python | ProceduralMeshComponent · (standalone: SunPosition, GeoReferencing, Enhanced Input, Slate, Automation tests, commandlets) | 3D view, demo, packaged .exe |
 | Automation | YAML (GitHub Actions) + Python | `scripts/ci_pr_checks.py` (stdlib only) | Enforces the team rules on every PR |
 | AI tooling | Markdown + Python hooks | `.claude/` skills, subagents, hooks; `.mcp.json` (Playwright MCP 0.0.83) | Keeps Claude Code inside the rules |
 
@@ -135,32 +119,21 @@ islands, difficulty profile) · `src/experiments.py` (`experiments/<run_id>/` wi
 ### L6 · Interfaces (the contract)
 | Interface | Defined in | Mirrors | Guard |
 |---|---|---|---|
-| Contract v2 (window/pooling/sectors, enums, channels, modes, nvec, vec size, escape) | `src/contract.py` | `web/src/contract.ts`, `WfContract.h`, `WildfireContract.h` stay at v1 (frozen; sync check compares against v1) | `check_contract_sync.py`, `test_contract.py`, CI |
-| Episode file | `src/env/recorder.py` (PROJECT.md §10.2) | viewer `lib/replay.ts`, C++ `EpisodeRecorder` | `test_recorder_frames_rebuild_the_final_state`, C++ equivalent |
-| Bridge protocol | `src/ue_bridge/transport.py` | `WfProtocol.h` · `WildfireBridge` (standalone, its own) | `test_tcp_transport_speaks_the_bridge_protocol` (skipped with the frozen core); Phase 7 reuses it to stream Python frames |
-
-Bridge framing: `[uint32 header length][uint32 payload length][UTF-8 JSON header][raw bytes]`. The sim-v1 14×128×128 grid travels
-as raw float32 (~0.9 MB per step). `UnrealWildfireEnv` (`src/ue_bridge/remote_env.py`) is a `gym.Env` with the same spaces and masks
-as `WildfireEnv`, over `transport="headless"` (C++ core subprocess) or `"tcp"` (Unreal on 127.0.0.1:7777). Python still
-samples every scenario (`setup.py` exports it as JSON), so splits and frozen sets live in **one** place. Since D59 this path is
-sim-v1 only; for sim-v2 the bridge carries frames **from** Python **to** Unreal (SIMV2_BRIEF Phase 7).
+| Contract v2 (window/pooling/sectors, enums, channels, modes, nvec, vec size, escape) | `src/contract.py` | `web/src/contract.ts` stays at v1 (frozen; sync check compares against v1) | `check_contract_sync.py`, `test_contract.py`, CI |
+| Episode file | `src/env/recorder.py` (PROJECT.md §10.2) | viewer `lib/replay.ts` | `test_recorder_frames_rebuild_the_final_state`, `scripts/check_episode.py` |
 
 ### L7 · Clients
 | Client | Where | Built from | Notes |
 |---|---|---|---|
 | **Web viewer** | `web/` | episode files in `web/public/data/` | `lib/replay.ts` + `frameSource.ts` (replay now, live later) · `fireTiming.ts` (continuous front from 1-min frames) · components Terrain/Vegetation/Fire/Units/Hud/CameraRig/LabelDeclutter · presets Low/Med/High · `?perf=1` overlay with GPU name |
 | **Project website** | `site/` | `site/shared/content.ts` (text copied from PROJECT.md/README), served at `/api/content` by Express (local) or the Cloudflare Worker (production), same `shared/api.ts` | describes the project, never runs the simulator; `docs/how-site-works.md` |
-| **UE WildfireSim** | `unreal/WildfireSim/` | `WildfireCore` plugin: `Private/Core` (sim-v1 physics port, frozen) + `Private/View` (one visual class per object kind) + `AWildfireSimActor` (Demo / Bridge) + `WildfireBridgeServer` | looks are data: `Content/Visuals/objects.json` (`test_ue_visuals.py`); no binary assets, the scene is spawned from C++; built OK in UE 5.8 on 2026-10-17 |
-| **UE Wildfire (standalone)** | `unreal/Wildfire/` (copy of `Documents/Unreal Projects/Wildfire`, synced by `scripts/sync_unreal_project.py`) | its own module `WildfireSim` (physics) + `Wildfire` (view) | richer view (sun position, 12 km hills, instanced vegetation, Ctrl+click ignition, baselines 1–5) but **its own physics** (§5) |
 
 ### L8 · Quality and automation
 | Level | What | Count (2026-10-17) |
 |---|---|---|
-| Python unit + sanity + physics | `tests/` (spread speed ±1 %, 16-gon area, 16-direction rates, Anderson L/B (3 strict xfail, D68), smoulder rule, wind walk, Rothermel vs Anderson, units, env, maps, hooks, eval, realism) | 2026-10-24: 197 passed + 4 strict xfail (incl. the test set at W 192, D89), plus 13 C++ parity tests (skipped since 2026-10-18, D59) |
-| C++ core self-tests | `unreal/core_build/tests/core_tests.cpp` | 56 checks (sim-v1; not run in CI since D59, CI only compiles the core) |
-| UE automation (standalone) | `unreal/Wildfire/.../Tests` | 16 (basic §15 set) |
+| Python unit + sanity + physics | `tests/` (spread speed ±1 %, 16-gon area, 16-direction rates, Anderson L/B (3 strict xfail, D68), smoulder rule, wind walk, Rothermel vs Anderson, units, env, maps, hooks, eval, realism) | 2026-10-24: 197 passed + 4 strict xfail (incl. the test set at W 192, D89) |
 | Browser | `web/tests/*.spec.ts` (smoke, direction) | 5 (1 known flaky) |
-| CI | `.github/workflows/`: `ci.yml` (lint, contract, C++ core compile check, pytest) · `integration.yml` (simulator episode → viewer build → headless browser) · `pr-checks.yml` (frozen sets, contract rows, experiment folders) · `pr-format.yml` (title + description) · `weekly.yml` · `release-notes.yml` · `label.yml` · Dependabot | runs on every PR into `main` |
+| CI | `.github/workflows/`: `ci.yml` (lint, contract, pytest) · `integration.yml` (simulator episode → viewer build → headless browser) · `pr-checks.yml` (frozen sets, contract rows, experiment folders) · `pr-format.yml` (title + description) · `weekly.yml` · `release-notes.yml` · `label.yml` · Dependabot | runs on every PR into `main` |
 | Claude tooling | `.claude/` skills (`/session-ritual`, `/fire-physics`, `/realism-audit`, …), subagents (`test-runner`, `physics-reviewer`, `contract-guardian`, `module-explainer`), hooks (`guard.py` blocks frozen-set edits, `post_edit.py` lint, `session_context.py`) | local only |
 
 ---
@@ -188,25 +161,13 @@ sequenceDiagram
 
 ---
 
-## 5. The three simulators: what each may be used for
+## 5. One simulator
 
 > [!IMPORTANT]
 > **Decision D59 (2026-10-18, both students):** only the Python simulator is used for physics, training, testing and evaluation.
-> `WildfireCore` is frozen at sim-v1 (the table below describes it as it stands) and is no longer ported; Unreal draws Python episodes.
-
-| | Python `src/` | C++ `WildfireCore` (port) | C++ `unreal/Wildfire` (standalone) |
-|---|---|---|---|
-| Physics | **reference (sim-v1)** | line-by-line copy, NumPy dtype rules reproduced | fresh rewrite of the spec |
-| Spread rule | 16 per-direction accumulators (S2, since 2026-10-18; 8 in sim-v1) | 8 (sim-v1, frozen) | **one shared accumulator per cell** (the rule rejected on 2026-10-14: point fires ~29 % too big) |
-| Proven equal to Python? | — | **yes for sim-v1**: 0 differing cells in 15 whole episodes (random draws off); re-checked 2026-10-18 on the Phase 0 run; no longer run by CI | **no** |
-| Spread-speed / octagon tests | yes | yes, via parity | **no** (only the basic §15 set) |
-| Other differences | — | none (even copies the `order_changed` quirk on purpose) | episode clock starts at the alarm; empty bucket at start; Rothermel wind limit on; FM2 for open canopy; LCES crew rules; A* time-aware routing |
-| Speed | 96 decisions/s (i7) | 130–384 decisions/s (i5) | 780 decisions/s, 854 with 10 clients |
-| **Allowed for** | training · testing · evaluation · reports (the only simulator from sim-v2 on) | sim-v1 history only: frozen, not ported, not used for sim-v2 results | nothing: physics retired (S1); its view code is reused by Phase 7 |
 
 > [!WARNING]
-> Results from different simulators never go in the same table. Every result records `sim_version` + `config_hash`.
-> The standalone project has no `config_hash` of ours, so its numbers stay out of the report.
+> Every result records `sim_version` + `config_hash`; results from different versions never go in the same table.
 
 ---
 
@@ -214,11 +175,11 @@ sequenceDiagram
 
 | Thing | Rule |
 |---|---|
-| Seeds | Every random draw goes through a seeded generator (`np.random.Generator`). (The frozen C++ core used xoshiro256**, so its sim-v1 parity was tested with spotting, aim error and forecast noise off.) |
-| `CONTRACT_VERSION` | 1 (frozen 2026-10-13). Changing shapes, channels, slots, modes, reward terms or the episode format → `/contract-change`, bump in `contract.py` + `contract.ts` (the C++ mirrors stay at v1, D59), §16 row |
+| Seeds | Every random draw goes through a seeded generator (`np.random.Generator`). |
+| `CONTRACT_VERSION` | 1 (frozen 2026-10-13). Changing shapes, channels, slots, modes, reward terms or the episode format → `/contract-change`, bump in `contract.py` + `contract.ts`, §16 row |
 | `sim_version` / `config_hash` | 1 / `018aa74ef341`. Any physics or config-number change → `sim_version + 1`, re-run the baselines, §16 row, new tag `sim-vN` |
 | Tags | `test-set-v1` (frozen sets) · `sim-v1` (frozen simulator) |
-| Physics edits | change `src/fire|units|env` only, with Python tests; **never** port to `WildfireCore/Private/Core` (frozen at sim-v1, D59) |
+| Physics edits | change `src/fire|units|env` only, with Python tests |
 
 ---
 
@@ -230,9 +191,7 @@ sequenceDiagram
 | Full env, 1 process | 87.7–95.9 (sim-v1) → 73.6 (Phase 1b) → **69.0 at W 128 / 41.8 at W 192** (Phase 2, escape on) | same |
 | 10 workers, process pool (`benchmark.py`) | 415.5 (sim-v1) → W 128: **264.9** ÷ slowest / **379.5** busy · W 192: 143.8 / 195.1 (env ceiling) | same (single-threaded BLAS) |
 | **PPO training incl. learning** (`ppo_smoke.py`) | Phase S 73.5 → **Phase 2: 136.3 at W 128 / obs 64** (100k run 130.7, 2 M ≈ 4.1–4.3 h), 74.9 at W 192 / obs 96 (compact obs, 4 threads, 14 workers, n_steps 512); 555 MiB GPU; acceptance run 1 (16:27): 83.5 at W 192, 1 env 31.5 | 2026-10-22, i7-13650HX + RTX 4050 |
-| C++ core headless | 130–384 decisions/s (Python 37–80 on that laptop) | 2026-10-16, i5-13420H |
 | Web viewer, High | 152 FPS (RTX 4050) · ~100 FPS (RTX 3050) | 2026-10-15/16 |
-| UE WildfireSim | ~65 fps at 1600×900 | 2026-10-17, RTX 4050 |
 
 ---
 
@@ -241,10 +200,8 @@ sequenceDiagram
 | You change… | Also do |
 |---|---|
 | a number in `configs/fire|units|scenario|reward|tiles.yaml` | `assumptions.md` row · §16 row · `sim_version + 1` · re-run baselines · regenerate the viewer episode files |
-| physics code in `src/fire`, `src/units`, `src/env` | Python tests (`/physics-acceptance`) · `physics-reviewer` · `how-fire/units/env-works.md` (no C++ port, D59) |
-| the contract | `/contract-change`: `contract.py`, `contract.ts`, §16, regenerate sample episodes; the Unreal viewer reads the new episode format |
-| what an object looks like in UE WildfireSim | only `Content/Visuals/objects.json` + `pytest tests/test_ue_visuals.py` (no compile) |
-| the standalone UE project | edit in `Documents/Unreal Projects/Wildfire`, then `scripts/sync_unreal_project.py`; its decisions go in its `docs/DECISIONS.md` **and** §16 |
+| physics code in `src/fire`, `src/units`, `src/env` | Python tests (`/physics-acceptance`) · `physics-reviewer` · `how-fire/units/env-works.md` |
+| the contract | `/contract-change`: `contract.py`, `contract.ts`, §16, regenerate sample episodes |
 | a command or workflow | `docs/USER_GUIDE.md` |
 
 ---
@@ -253,8 +210,6 @@ sequenceDiagram
 
 | # | Item | Impact | Owner / next step |
 |---|---|---|---|
-| T1 | Standalone `unreal/Wildfire` physics untested against Python (§5) | wrong fire if anyone trains, evaluates or reports on it | **closed 2026-10-18:** physics retired (S1), Python only (D59) |
-| T2 | Three viewers (web, UE WildfireSim, UE Wildfire) | duplicated effort | **revised 2026-10-29 (team, D98):** the web viewer (TypeScript + three.js) is the demo viewer; both Unreal projects are frozen (no new work). The viewer draws only what Python recorded (no re-routing of its own). (2026-10-18: Unreal was the main viewer, S1) |
 | T3 | `order_changed` never reset (`src/units/base.py`): crews re-plan every decision | behaviour quirk | fixed in SIMV2 Phase 4 (S8) |
 | T4 | REFUELING reported as REFILLING; caught crews report `grounded` | ambiguous observation | contract v2 (with fleet slots) |
 | T5 | Very elongated fires (L/B > 4) still too narrow on the 16-direction grid (accepted limitation, D68); 48 % of do-nothing fires reach the window edge | realism of the training env | SIMV2_BRIEF Phase 2 (window) |

@@ -9,7 +9,7 @@ published to GitHub Packages.
 | Version | Supported |
 |---|---|
 | `main` | ✅ |
-| version tags (`python-sim-v*`, `web-viewer-v*`, `unreal-wildfiresim-v*`, `unreal-wildfire-v*`), `sim-v1` | ❌ frozen snapshots, not patched |
+| version tags (`python-sim-v*`, `web-viewer-v*`), `sim-v1` | ❌ frozen snapshots, not patched |
 | container images `ghcr.io/ajsaliba/wildfire-*:latest` / `:main` | ✅ rebuilt from `main` on every push |
 
 Only the latest `main` is maintained and receives security fixes. A fix is never back-ported to an older tag: the
@@ -71,8 +71,6 @@ preferred channel.
 - Configs and scenario sets are read with `yaml.safe_load`, and map tiles with `np.load` without pickle.
 - **Model checkpoints are pickles.** Stable-Baselines3 checkpoints (`.zip`) can run code when loaded. Load only
   checkpoints you made yourself; never load one from an untrusted source.
-- The Unreal bridge (`src/ue_bridge/`, frozen) connects to `127.0.0.1:7777` and has no authentication. Do not expose
-  that port beyond your own machine.
 
 ### Container images (`docker/`, `deploy/k8s/`)
 - All three images run as a non-root user (the simulator as uid 10001, the site as 1000, the viewer on nginx's

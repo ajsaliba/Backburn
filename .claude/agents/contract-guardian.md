@@ -8,8 +8,7 @@ model: haiku
 Check contract consistency and report in ≤ 12 lines.
 
 1. Run `uv run python scripts/check_contract_sync.py` (compares Python vs TypeScript constants).
-2. Run `uv run pytest tests/test_contract.py tests/test_recorder.py -q`. (The C++ mirror `WfContract.h` is frozen at contract v1
-   with `WildfireCore`, decision 2026-10-18; it is not checked.)
+2. Run `uv run pytest tests/test_contract.py tests/test_recorder.py -q`.
 3. Grep `src/env/observation.py` and `src/env/recorder.py` for hard-coded channel indices or state strings
    that bypass `src/contract.py` (they must import from it).
 4. If CONTRACT_VERSION changed in the diff (`git diff main...HEAD`), confirm PROJECT.md §16 has a new row.

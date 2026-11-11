@@ -802,7 +802,7 @@ Fires under 1 ha at first work, by wind (line_ahead, integration):
 | Demo fires, nearest (burned ha · escape min · caught) | chouf_01 349.4 · no · 1 · akkar_01 817.0 · 149 · 0 · bank_28 578.4 · 290 · 0 · bentael_01 30.7 · no · 0 |
 | Demo fires, line_ahead | chouf_01 322.7 · no · 0 · akkar_01 878.4 · 154 · 1 · bank_28 334.2 · 233 · 0 · bentael_01 38.8 · no · 0 |
 | Speed, Numba on (30 val, 1 worker · 8 workers busy) | 13.2 / 12.3 · 63.1 / 67.1 decisions/s |
-| Speed vs G5, both without Numba, one interleaved pair (1 worker · 8 workers busy) | G5 8.9 · 44.5, this branch 8.7 · 40.2 decisions/s: same within noise (the second pair was stopped) |
+| Speed vs G5, both without Numba, 2 interleaved pairs (1 worker · 8 workers busy) | pair 1: G5 8.9 · 44.5, this branch 8.7 · 40.2; pair 2: G5 11.3 · 49.7, this branch 10.3 · 27.7 decisions/s. 1 worker: −2 % and −9 %, inside the 20 % limit. 8 workers: too noisy to read (this branch alone gave 62.9 at 19:02 and 27.7 at 19:09) |
 
 Speed was measured on the i7-13650HX laptop, 2026-11-11, W 192. The laptop slowed during the day: G5 alone went from
 11.2 to 8.9 decisions/s between runs, so only interleaved pairs count. The G5 worktree has no Numba, which is why both

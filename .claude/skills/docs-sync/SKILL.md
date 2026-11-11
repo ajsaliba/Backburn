@@ -31,7 +31,6 @@ Then walk this map: change in → files to check.
 | `site/` | `site/README.md` · `site/CLAUDE.md` · `docs/how-site-works.md` · `.claude/skills/site-dev/SKILL.md` |
 | `.github/` · CI | `docs/how-ci-works.md` · `README.md` `.github/` row |
 | `docker/` · `deploy/` · `compose.yaml` | `docs/how-containers-work.md` · `.claude/skills/containers/SKILL.md` · `README.md` Docker section |
-| `unreal/` · `src/ue_bridge/` | `docs/how-unreal-works.md` · `unreal/README.md` (frozen: only if really touched) |
 | `scripts/` | `README.md` scripts table + Run block · `docs/USER_GUIDE.md` commands · `CLAUDE.md` code map |
 | a new module, library or language | `docs/ARCHITECTURE.md` · `CLAUDE.md` code map · `docs/knowledge/README.md` |
 | a new command or workflow | `docs/USER_GUIDE.md` Part B |
@@ -46,7 +45,7 @@ Then walk this map: change in → files to check.
 - Captions, alt text and dates must match the new screenshots (wind, time, tile, seed).
 - Never edit history: old `PROJECT.md` §16 rows, `docs/JOURNAL.md` entries, `docs/log/WORKLOG.md` lines, `docs/audit/`
   reports and old `docs/releases/*.md` notes stay as written. Append instead.
-- Frozen things stay frozen (test sets, contract v1 mirrors, Unreal).
+- Frozen things stay frozen (test sets, the contract v1 mirror).
 - `docs/log/WORKLOG.md`: append one line for the change (date · who · type · what · result).
 
 ## 4. Check before committing

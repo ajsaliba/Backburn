@@ -34,15 +34,11 @@ result records `sim_version` + `config_hash`, so numbers from different versions
 | **Baselines** | Simple rules to beat: do nothing, random, nearest flames (more coming) | ✅ 1–3 |
 | **Evaluation** | Run rules or an agent on a fixed set of scenarios and get averages with error bars | ✅ |
 | **Web viewer** | Watch a recorded fire in 3D in the browser (no server) | ✅ |
-| **Unreal Engine viewer `WildfireSim`** | Watch the *same* simulator in Unreal: demo loop, or driven live from Python | ✅ built, bridge check pending |
-| **Unreal Engine project `Wildfire`** (standalone) | Rich 3D view; pick a seed or click to start a fire | ⚠️ **demo only**: its fire physics is a separate, untested copy |
 | **Learning** (value iteration, Q-learning, PPO) | Train the commander | ⬜ not started |
-| **Live mode** (pick a map, click a fire, the trained agent responds) | Final demo | ⬜ planned (Unreal client + Python server) |
+| **Live mode** (pick a map, click a fire, the trained agent responds) | Final demo | ⬜ planned (web viewer + FastAPI server) |
 
 > [!IMPORTANT]
-> **Golden rule:** the Python simulator decides what burns. Viewers only draw it. The `WildfireSim` Unreal project is
-> allowed to run the physics because 13 tests prove it gives *exactly* the same fire as Python. The standalone `Wildfire`
-> project is not proven yet, so never train, evaluate or report numbers with it.
+> **Golden rule:** the Python simulator decides what burns. Viewers only draw it.
 
 ---
 
@@ -58,7 +54,7 @@ result records `sim_version` + `config_hash`, so numbers from different versions
 | 4. GPU for training | `uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available())"` | `2.14.1+cu130 True` |
 | 5. Web viewer | `npm --prefix web ci` | — |
 | 6. Data | nothing to do: all 65 tiles (`data/maps/`) and their road caches (`data/roads/`) come with the repo (53 MB, D107); `git pull` updates them | `ls data/maps` shows 65 folders |
-| 7. Tests | `uv run pytest` | all green (the 13 C++ parity tests are skipped: `WildfireCore` frozen at sim-v1, decision 2026-10-18) |
+| 7. Tests | `uv run pytest` | all green |
 
 > [!WARNING]
 > Never run `uv sync --extra gis` and `uv sync --extra rl` separately: each `uv sync` removes the extras you didn't name.
@@ -66,9 +62,6 @@ result records `sim_version` + `config_hash`, so numbers from different versions
 **Chrome on the NVIDIA GPU** (otherwise the web viewer crawls): Windows Settings › System › Display › Graphics › Chrome → *High
 performance* **and** NVIDIA Control Panel › Manage 3D settings › Program settings › Chrome → *High-performance NVIDIA processor*.
 Check: open the viewer with `?perf=1`; the overlay must end with **NVIDIA GeForce RTX 4050**.
-
-**Unreal (only if you want the 3D Unreal view):** Unreal Engine **5.8** (Epic Games Launcher, ~40–60 GB) + Visual Studio 2022
-17.14+ with *Game development with C++* and a Windows 11 SDK ≥ 10.0.22621. Full walkthrough: `docs/unreal-setup-guide.md`.
 
 ## 4. Quick start (5 minutes)
 
@@ -121,34 +114,10 @@ uv run python -m src.eval.run_set --set val                        # baselines o
 | Viewer screenshots for the docs | build and preview on port 4173, then `cd web ; node scripts/docs-shots.mjs` |
 | Website screenshots and hero clip | in `site/`: `npm run build`, `$env:PORT=3001; npm start`; then in `web/`: `node scripts/site-shots.mjs <dir>` and `node scripts/site-hero-video.mjs <dir>` |
 
-### 5.3 Unreal `WildfireSim` (the 3D viewer; its C++ physics is frozen at sim-v1)
-Since 2026-10-29 (team, D98) both Unreal projects are **frozen**: the demo viewer is the web viewer. Since 2026-10-18 (D59) Unreal had been for demo and visualization only. Demo mode and `UnrealWildfireEnv` still run the frozen
-sim-v1 C++ core, so use them only to show sim-v1; sim-v2 episodes will be replayed or streamed from Python (SIMV2_BRIEF Phase 7).
-| Task | Command |
-|---|---|
-| Which engine/project will be used | `uv run python scripts/run_unreal.py where` |
-| Compile | `uv run python scripts/run_unreal.py build` (first build ~15 min) |
-| **Demo**: baselines fight the demo fires | `uv run python scripts/run_unreal.py game --windowed --speed 10` |
-| **Bridge**: Python drives, Unreal shows | ① `uv run python scripts/run_unreal.py game --bridge --port 7777` ② `uv run python scripts/watch_in_unreal.py --policy nearest --episodes 3 [--record DIR]` |
-| Editor | `uv run python scripts/run_unreal.py editor`, then **Play** |
-| Standalone .exe | `uv run python scripts/run_unreal.py package` |
-| New demo scenarios | `uv run python scripts/export_ue_scenarios.py --seeds 0 1 2` (training split only) |
-| The frozen sim-v1 C++ core without Unreal | `uv run python scripts/build_ue_core.py --test` → `UnrealWildfireEnv(transport="headless")` (sim-v1 only) |
-| Change how things look (no compile) | edit `unreal/WildfireSim/Content/Visuals/objects.json` → `uv run pytest tests/test_ue_visuals.py` |
-
-In-game keys: **W/A/S/D** pan · **Q/E** turn · **R/F** tilt · wheel or **Z/X** zoom · right-drag orbit · **T** top view · **Space** pause ·
-**+/-** speed · **N** next scenario · **B** restart · **P** demo policy · **L** day/night.
-
-### 5.4 Unreal `Wildfire` (standalone, ⚠️ demo only)
-Working copy: `Documents/Unreal Projects/Wildfire`. The repo copy in `unreal/Wildfire/` is refreshed with `scripts/sync_unreal_project.py`.
-Setup, switches (`-WildfireTile=`, `-WildfireSeed=`, `-WildfireCommander=`…) and keys (**Ctrl+click** = start a fire, **1–6**
-= follow a unit, **T** threat map, **G** sectors): `unreal/Wildfire/README.md`. Its physics is retired (S1, D59): its training server
-and evaluation commandlet are **never** used for results; only its view code is reused.
-
 ## 6. Main workflows
 
 ### 6.1 Watch a policy on a map
-Record an episode (§5.1) → open the web viewer → pick it in **Episode** → ▶ (speed 1×–40×). Unreal live view of Python episodes: SIMV2_BRIEF Phase 7 (not built yet).
+Record an episode (§5.1) → open the web viewer → pick it in **Episode** → ▶ (speed 1×–40×).
 
 ### 6.2 Compare policies fairly
 `run_set --set val`, then read the **paired** differences and the per-tile summary (losses are heavy-tailed). Report the Bentael
@@ -162,11 +131,10 @@ Record an episode (§5.1) → open the web viewer → pick it in **Episode** →
 Measure first and after: `uv run python scripts/diag_fire_direction.py all --label before|after` (Phase 0 lean,
 L/B vs Anderson, 16-direction rates, window-edge reach → `experiments/`), plus `scripts/benchmark.py`.
 Python only (`src/fire|units|env`) with its tests (`/physics-acceptance`) → `physics-reviewer` → update `docs/how-*-works.md`.
-No C++ port: `WildfireCore` is frozen at sim-v1 (decision 2026-10-18, D59).
 
 ### 6.5 Change the contract
-`/contract-change` skill: `src/contract.py`, `web/src/contract.ts`, `CONTRACT_VERSION + 1`, §16 row, regenerate episodes
-(the C++ mirrors stay at v1 with the frozen core). Every trained model becomes invalid.
+`/contract-change` skill: `src/contract.py`, `web/src/contract.ts`, `CONTRACT_VERSION + 1`, §16 row, regenerate episodes.
+Every trained model becomes invalid.
 
 ### 6.6 Git and pull requests
 ```powershell
@@ -190,7 +158,6 @@ Add a `docs/JOURNAL.md` entry → tick the tracker tasks → add a line to `docs
 | `configs/tiles.yaml` · `tile_bank.yaml` | tiles, splits, hold-out regions |
 | `configs/sim.yaml` | `sim_version` (1) |
 | `configs/test_set.yaml` · `val_set.yaml` | 🔒 frozen scenarios |
-| `unreal/WildfireSim/Content/Visuals/objects.json` | how every object looks in Unreal (view only) |
 
 ## 8. Troubleshooting
 | Symptom | Fix |
@@ -201,9 +168,6 @@ Add a `docs/JOURNAL.md` entry → tick the tracker tasks → add a line to `docs
 | Workers run out of memory | use `src.parallel.single_threaded_workers()` |
 | rasterio PROJ errors | handled automatically (`build_tile.use_bundled_proj_data()`) |
 | Edit to a frozen set blocked | intended (hook + CI) |
-| Unreal "5.8 not found" | `--engine "D:\\Epic\\UE_5.8"` or set `UE_ROOT` |
-| Unreal scene washed out / grey | `-WildfireExposure=-2`; see `unreal/README.md` §5 |
-| `ConnectionRefusedError` from Python | Unreal not in Bridge mode or another port; the HUD shows the port |
 | Browser test flaky "flying N,E,S,W" | known flake (~1 in 3) |
 
 ## Data sources and attribution
@@ -213,6 +177,4 @@ The tiles in `data/maps/` are derived from Copernicus DEM + WorldCover; `data/ro
 ## 9. Glossary
 **Episode** one fire, ≤ 6 h = 72 decisions · **Sector** one of 8 × 8 = 64 squares of the window (480 m at W 128) · **Escape** the fire reached the window border: initial attack failed, the episode ends · **ROS** rate of spread (m/min) · **WET** recently
 watered cell (delays the fire ~30 min) · **FIREBREAK** cut line (holds; embers can jump it) · **Truncated** time limit reached (the agent
-estimates the rest) vs **terminated** (fire out) · **Baseline** hand-written rule · **sim-v1** frozen simulator · **Parity** two
-implementations giving identical results (Python ↔ C++ for sim-v1; frozen since 2026-10-18) · **Bridge** the TCP connection between
-Python and Unreal (from sim-v2 on it carries Python frames to the Unreal viewer).
+estimates the rest) vs **terminated** (fire out) · **Baseline** hand-written rule · **sim-v1** frozen simulator.

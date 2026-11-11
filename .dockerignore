@@ -28,7 +28,6 @@ site/build
 site/.wrangler
 
 # Not part of any image
-unreal
 VisibleSim
 docs
 experiments

@@ -18,8 +18,6 @@ Check, for the diff you are given (`git diff main...HEAD -- src/fire src/units c
 4. Time accounting: travel + fill + refuel + swap times actually consume sim minutes.
 5. Every assumed number lives in `configs/*.yaml` and is listed in `docs/knowledge/assumptions.md`.
 6. Determinism: all randomness uses the passed `np.random.Generator`.
-7. No C++ port is expected: `WildfireCore` is frozen at sim-v1 (decision 2026-10-18, D59). Flag a PR that edits
-   `.../WildfireCore/Private/Core` physics as out of scope.
 
 Output: a short list `severity (high/med/low) · file:line · issue · suggested fix`, then one line verdict.
 Keep it under 30 lines. Do not edit files.

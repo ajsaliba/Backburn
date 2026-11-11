@@ -14,15 +14,13 @@ dispatch rules and an optimization baseline on maps, fires and winds it never tr
 > **New here? Read [`START_HERE.md`](START_HERE.md) first** (state of the project, reading order, where to continue).
 
 ## Current version (main, 2026-11-08)
-The repository holds four version lines, one for each simulator or viewer. Each has its own tags and release notes
+The repository holds two version lines: the simulator and the viewer. Each has its own tags and release notes
 ([rules](docs/releases/README.md#rules)).
 
 | Track | Current version | What it is |
 |---|---|---|
 | **Python simulator** (`src/`, `configs/`) | **[`python-sim-v2.0.0-alpha.5`](docs/releases/python-sim-v2.0.0-alpha.5.md)** ⭐ Latest tag | The only simulator used for training, testing and evaluation (team decision D59). alpha.3 = SIM-V2 Phases 1b, S, 2, the speed step, 384² tiles and Phase 4a–4c on `main` (contract v2 amended: real helibases, dip sites and roads; heli · engine · hand crew · drone in 13 slots; `config_hash 2d7e4bfa5d95`, W 192). alpha.4 adds roads and crews on foot, several fires, episode format v2 and the Batch 1 water, hose and speed fixes (`config_hash 57678750f604`). alpha.5 adds the engagement doctrine and hand crews on the roads (fleet 3 · 4 · 3 · 3, `config_hash b6fb7887086c`). sim-v2 is not frozen yet: `sim_version` is still 1, so results are identified by `config_hash` |
 | **Web viewer** (`web/`) | [`web-viewer-v2.1.0`](docs/releases/web-viewer-v2.1.0.md) | 2.5D React Three Fiber replay of recorded episodes: true size, continuous fire, real OpenStreetMap roads, a detailed world around the window, realistic water; also on the project website at `/simulator/`. Since 2026-10-30 `main` has the **v2 interface**: reads episode format v2 and any window size, decision log, ending card, episode identity (D109), and, since 2026-11-08, one design shared with the project website, night or day (D143, D144). Since 2026-11-03 it **draws only what the simulator recorded** (D122): every unit along its recorded per-minute path (trucks on the road cells they drove, aircraft through their recorded turning points), crews on foot along their recorded walk, one label per fire when there are several (D121); no routing or guessing in the browser. See [The web viewer](#the-web-viewer) |
-| **Unreal port** (`unreal/WildfireSim/`, `unreal/core_build/`, `src/ue_bridge/`) | [`unreal-wildfiresim-v1.1.1`](docs/releases/unreal-wildfiresim-v1.1.1.md) | sim-v1 physics in C++ with an Unreal Engine 5.8 view. Physics frozen at sim-v1; demo and visualization only |
-| **Standalone Unreal** (`unreal/Wildfire/`) | [`unreal-wildfire-v1.0.0`](docs/releases/unreal-wildfire-v1.0.0.md) | A fresh C++ build of the spec in UE 5.8 (16/16 automation tests). Final version; its physics is retired (D59) |
 
 The last **frozen** physics is **sim-v1** (`python-sim-v1.0.0` = marker tag `sim-v1`, `config_hash 018aa74ef341`, notes
 [`docs/log/RELEASE-sim-v1.md`](docs/log/RELEASE-sim-v1.md)). The evaluation sets are frozen at tag `test-set-v1`.
@@ -59,7 +57,6 @@ The last **frozen** physics is **sim-v1** (`python-sim-v1.0.0` = marker tag `sim
 | Gymnasium `WildfireEnv` (13 unit slots, threat map, masks, reward, several fires, episode recorder format v2, mock env) | `src/env/` | passes the Gymnasium checker | [how-env-works](docs/how-env-works.md) |
 | Baselines 1–3, evaluation harness (bootstrap CIs, paired differences), realism probes | `src/baselines/`, `src/eval/` | sim-v1 validation results in `experiments/` | [how-eval-works](docs/how-eval-works.md) |
 | 2.5D replay viewer (React Three Fiber), interface in the website's design (D144) | `web/` | static, no backend needed; reads episode format v2 (and older files); draws only the recorded paths (D122) | [how-viewer-works](docs/how-viewer-works.md) |
-| Unreal Engine 5.8 (two projects) | `unreal/`, `src/ue_bridge/` | **frozen** (team 2026-10-29, D98: the demo viewer is `web/`); sim-v1 C++ core frozen (D59) | [how-unreal-works](docs/how-unreal-works.md) · [run guide](unreal/README.md) |
 | GitHub Actions (tests, simulator ↔ viewer integration, team rules, PR format, weekly health, release notes) | `.github/` | runs on every PR into `main` | [how-ci-works](docs/how-ci-works.md) |
 | Project website (descriptive, not a simulator): one-page React + Tailwind site (night and day modes), the live viewer at `/simulator/`, Express API, Cloudflare Worker | `site/` | runs locally; Cloudflare deploy ready (needs the two secrets, D84) | [how-site-works](docs/how-site-works.md) · [site/README](site/README.md) |
 | Baselines 4–6, abstract MDP, PPO, FastAPI live mode | — | planned (`PROJECT.md` §13) | |
@@ -137,7 +134,7 @@ To use an older version, check out its tag, for example `git checkout python-sim
 
 ## Run
 ```
-uv run pytest                                                       # unit + §15 sanity + acceptance tests (C++ parity skipped, D59)
+uv run pytest                                                       # unit + §15 sanity + acceptance tests
 uv run python scripts/benchmark.py                                  # fire ≥1,000 steps/s · env (≥30 at W 192) · process-pool env ceiling
 uv run python scripts/acceptance.py --window 192                    # SIM-V2 PASS/FAIL table (physics, difficulty, speed, pipeline; ~8 min)
 uv run python scripts/diag_fire_direction.py                        # fire lean, L/B vs Anderson, 16 direction rates, edge reach
@@ -176,22 +173,6 @@ kubectl apply -k deploy/k8s/base                                      # site, vi
 ```
 The packages are private like the repository: `docker login ghcr.io` with a token that has `read:packages` first.
 
-## Run in Unreal Engine 5.8 (visualization)
-Needs Unreal Engine 5.8 (Epic Games Launcher) + Visual Studio 2022 17.14+/2026 with "Game development with C++".
-Full guide (install, build, editor, packaging, controls, troubleshooting): [`unreal/README.md`](unreal/README.md);
-step by step from a clean PC: [`docs/unreal-setup-guide.md`](docs/unreal-setup-guide.md).
-```
-uv run python scripts/run_unreal.py where                   # which Unreal install + project will be used
-uv run python scripts/run_unreal.py game --windowed         # build + run: Demo mode, baselines fight scenario fires
-uv run python scripts/run_unreal.py game --bridge           # build + run: waits for Python on 127.0.0.1:7777
-uv run python scripts/watch_in_unreal.py --episodes 3       # Python plays nearest-flames episodes in that window
-uv run python scripts/run_unreal.py editor                  # open in the Unreal Editor, then press Play
-uv run python scripts/run_unreal.py package                 # standalone unreal/Packaged/Windows/WildfireSim.exe
-uv run python scripts/build_ue_core.py                      # compile the frozen sim-v1 C++ core without Unreal
-uv run python scripts/sync_unreal_project.py                # refresh unreal/Wildfire from Documents/Unreal Projects/Wildfire
-```
-The Unreal C++ core runs **sim-v1** physics. For current results always use the Python `WildfireEnv`.
-
 ## Repository layout
 Every tracked directory, top to bottom.
 
@@ -222,7 +203,6 @@ Every tracked directory, top to bottom.
 | `src/baselines/` | `simple.py`: do-nothing, random, nearest-flames (baselines 1–3) |
 | `src/eval/` | `run_set.py` (policies × frozen set → bootstrap CIs, paired differences) · `realism.py` (realism probes) |
 | `src/experiments.py` · `src/parallel.py` | reproducible `experiments/<run_id>/` folders (config + seed + commit + hash) · worker pools with single-threaded BLAS |
-| `src/ue_bridge/` | `UnrealWildfireEnv` (same API as `WildfireEnv`) on the sim-v1 C++ core: `transport.py` (TCP / headless), `remote_env.py`, `setup.py` (episode setup export) |
 
 Nested `CLAUDE.md` files in `src/fire/`, `src/units/`, `src/env/` hold the rules for working in that module.
 
@@ -245,14 +225,12 @@ Nested `CLAUDE.md` files in `src/fire/`, `src/units/`, `src/env/` hold the rules
 | `fetch_tile_roads.py` · `phase4b_geography.py` | OSM road caches + coastline (D101) · per-tile helibase / dip / road-reach table |
 | `fetch_tile_sources.py` · `check_tile_centres.py` · `diag_train_val.py` · `figure_tiles384.py` | map source files once (D90) · realism check: central 256² of rebuilt tiles = old tiles · train vs val escape inputs next to outcomes · training start positions figure |
 | `check_contract_sync.py` · `ci_pr_checks.py` · `inspect_artifact.py` | Python ↔ TypeScript contract check · PR team-rule checks (CI) · safe summary of rasters/`.npz`/episodes |
-| `build_ue_core.py` · `run_unreal.py` · `watch_in_unreal.py` · `export_ue_scenarios.py` · `sync_unreal_project.py` | Unreal: build the C++ core · build/run/package UE · drive Unreal from Python · export demo scenarios · copy the standalone project in |
 
-### `tests/`: pytest suite (316 tests: 300 pass, 13 C++ parity skipped, 3 strict xfail; 2026-10-30)
+### `tests/`: pytest suite (379 tests: 374 pass, 2 skipped without torch / stable-baselines3, 3 strict xfail; 2026-11-11)
 Fire physics and Rothermel (`test_rothermel.py`, `test_fire_sanity.py`, `test_spread_physics.py`, `test_wind_walk.py`),
 maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), env and contract (`test_env.py`,
 `test_contract.py`), evaluation and frozen sets (`test_eval.py`, `test_scenario_sets.py`, `test_realism.py`,
-`test_parallel.py`), tooling (`test_hooks.py`, `test_ci_pr_checks.py`), Unreal (`test_ue_core.py` skipped since D59,
-`test_ue_visuals.py`). Shared fixtures are in `conftest.py` and `fire_helpers.py`.
+`test_parallel.py`), tooling (`test_hooks.py`, `test_ci_pr_checks.py`). Shared fixtures are in `conftest.py` and `fire_helpers.py`.
 
 ### `data/` and `experiments/`
 | Path | What |
@@ -283,16 +261,6 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 | `site/scripts/check-viewer.mjs` · `site/build/client/simulator/` (built) | checks the viewer copy built into the site (no course words, no external files) · the live viewer at `/simulator/` (D97) |
 | `site/README.md` · `site/CLAUDE.md` | quick start · rules for site work (skill `/site-dev`, full doc `docs/how-site-works.md`) |
 
-### `unreal/`: Unreal Engine 5.8 (visualization)
-| Path | What |
-|---|---|
-| `unreal/README.md` | run guide for both projects |
-| `unreal/WildfireSim/` | the **Unreal port**: `WildfireSim.uproject`, game mode / camera / HUD (`Source/`), plugin `Plugins/WildfireCore` (sim-v1 C++ core in `Private/Core`, one view class per kind of thing in `Private/View`), demo scenarios and the object catalog `Content/Visuals/objects.json` |
-| `unreal/core_build/` | CMake build of the C++ core without Unreal: `server/main.cpp` (`wf_core_server`), `tests/core_tests.cpp` |
-| `unreal/Wildfire/` | the **standalone Unreal simulator** (copy of `Documents/Unreal Projects/Wildfire`): `Source/WildfireSim` (fire, map, units, env, commanders, bridge, commandlets, 16 tests) and `Source/Wildfire` (view), `Content/`, `Config/`, `Tools/` (asset build, tile export, Python client), `docs/DECISIONS.md`, `CHANGELOG.md`, `README.md` |
-
-`VisibleSim/` (a reference project for the Unreal look) exists only on local machines and is ignored by git.
-
 ### `docker/` and `deploy/k8s/`: containers (D113)
 | Path | What |
 |---|---|
@@ -306,20 +274,19 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 |---|---|
 | `docs/README.md` | documentation map: which file answers which question |
 | `docs/USER_GUIDE.md` · `ARCHITECTURE.md` · `JOURNAL.md` · `REPORT_NOTES.md` | how to use it · all layers and interfaces · the project story · notes for the report and defence |
-| `docs/how-*-works.md` | one per module: fire, maps, units, env, eval, viewer, site, unreal, ci, containers |
-| `docs/unreal-setup-guide.md` | clean Windows PC → running Unreal simulator |
+| `docs/how-*-works.md` | one per module: fire, maps, units, env, eval, viewer, site, ci, containers |
 | `docs/releases/` | **one notes file per version**, the version table and the release rules |
 | `docs/knowledge/` | `README.md` (module map) · `assumptions.md` (every assumed number) · `implementation-decisions.md` (D1–D65) |
 | `docs/log/` | `STATUS.md` (where the last session stopped) · `WORKLOG.md` (commit-level log) · `RELEASE-sim-v1.md` |
 | `docs/audit/` | audits, briefs and reviews (FIX, REALISM, VIEWER, SIMV2), `realism/`, `simv2/` reports, `screens/` |
-| `docs/figures/` | tile figures and viewer/Unreal screenshots (`screens/`) |
+| `docs/figures/` | tile figures and viewer screenshots (`screens/`) |
 
 ### `.github/` and `.claude/`: automation
 | Path | What |
 |---|---|
-| `.github/workflows/` | `ci.yml` (lint, contract sync, C++ compile, pytest) · **`integration.yml`** (current simulator records an episode and `scripts/check_episode.py` checks it; the frozen v1 viewer builds and plays a committed episode headless; artifacts `episode-current-sim`, `viewer-build`) · **`site.yml`** (project website: type check, tests, build, smoke test, Cloudflare dry run; artifact `site-build`) · **`deploy-site.yml`** (site on Cloudflare Workers: a preview per PR, production on merge into `main`) · **`security.yml`** (pip-audit + npm audit) · **`containers.yml`** (build the three images → test them in a kind Kubernetes cluster → publish to GitHub Packages) · **`workflow-lint.yml`** (actionlint) · `pr-checks.yml` (team rules) · **`pr-format.yml`** (PR title + description) · `weekly.yml` (benchmark + val baselines) · **`release-notes.yml`** (GitHub Releases from `docs/releases/`) · `label.yml` |
+| `.github/workflows/` | `ci.yml` (lint, contract sync, pytest) · **`integration.yml`** (current simulator records an episode and `scripts/check_episode.py` checks it; the frozen v1 viewer builds and plays a committed episode headless; artifacts `episode-current-sim`, `viewer-build`) · **`site.yml`** (project website: type check, tests, build, smoke test, Cloudflare dry run; artifact `site-build`) · **`deploy-site.yml`** (site on Cloudflare Workers: a preview per PR, production on merge into `main`) · **`security.yml`** (pip-audit + npm audit) · **`containers.yml`** (build the three images → test them in a kind Kubernetes cluster → publish to GitHub Packages) · **`workflow-lint.yml`** (actionlint) · `pr-checks.yml` (team rules) · **`pr-format.yml`** (PR title + description) · `weekly.yml` (benchmark + val baselines) · **`release-notes.yml`** (GitHub Releases from `docs/releases/`) · `label.yml` |
 | `.github/dependabot.yml` · `labeler.yml` · `pull_request_template.md` · `ISSUE_TEMPLATE/` | action + container base image updates · PR labels by path · PR description (What / Why / How it was tested) · bug report and feature request forms (D117) |
-| `.claude/skills/` | `/session-ritual` `/env-dev` `/fire-physics` `/map-tiles` `/viewer-dev` `/experiment-run` `/contract-change` `/feature-branch` `/sanity-check` `/realism-audit` `/physics-acceptance` `/sim-release` `/site-dev` `/containers` `/docs-sync` (`/parity-port` is legacy) |
+| `.claude/skills/` | `/session-ritual` `/env-dev` `/fire-physics` `/map-tiles` `/viewer-dev` `/experiment-run` `/contract-change` `/feature-branch` `/sanity-check` `/realism-audit` `/physics-acceptance` `/sim-release` `/site-dev` `/containers` `/docs-sync` |
 | `.claude/agents/` | `test-runner`, `physics-reviewer`, `contract-guardian`, `module-explainer` |
 | `.claude/hooks/` · `settings.json` | session context, guard (frozen sets, rasters, contract), ruff + contract check after edits |
 

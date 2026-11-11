@@ -281,10 +281,6 @@ Benchmark 2026-10-15 (i7-13650HX laptop, 60 frozen val scenarios, nearest-flames
 **Real training** (PPO smoke test, 2026-10-22, `docs/audit/simv2/phaseS.md`): **73.5 decisions/s incl. learning** with 10 `SubprocVecEnv` workers (2 M decisions ≈ 7.6 h). Per 2,560 decisions: env stepping ~17 s — through
 `SubprocVecEnv` the env alone gives 153 decisions/s, because all workers step in lock-step and wait for the slowest fire, and 10 observations of 917 KB cross the pipes every step — policy forward ~11 s, PPO update ~9 s.
 
-**Running on the C++ core / in Unreal:** `src.ue_bridge.UnrealWildfireEnv` has the same API, spaces, masks and
-info; it samples the scenario with this env and runs every step in the C++ simulator (`transport="headless"`)
-or in the Unreal game (`transport="tcp"`). C++ core speed 130–384 decisions/s (i5-13420H, 2026-10-16).
-
 **Phase 2 (contract v2, 2026-10-22, escape on):** one process 69.0 dec/s at W 128, 41.8 at W 192 (budget ≥ 50 ❌);
 per decision 14.2 ms (W 128) / 24.5 ms (W 192): crews 3.4 / 5.8 (routing 2.0 / 4.4), threat map 3.0 / 6.2, fire step
 3.0 / 3.3, ROS rebuild 2.1 / 4.4, observation 1.1 / 2.3 (`scripts/profile_env.py`). PPO training (compact obs, 4 learner
@@ -298,14 +294,6 @@ acceptance run 59.9. PPO training: 74.6 → 75.7 with Numba (within noise) → 9
 ## Assumptions
 All flagged numbers, sources and confidence: [`knowledge/assumptions.md`](knowledge/assumptions.md)
 (section "Scenario and reward"). In this module: every row marked 🔴 above, plus night 18:00–06:00 🟡.
-
-## C++ / Unreal Engine mirror
-
-The same environment step loop also exists in C++ for the Unreal Engine 5.8 simulator: `WfEnv.cpp` (step, observation, masks, reward, recorder), `WfRouting.cpp` (threat map) and `WfProtocol.cpp` (bridge) (under `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core`).
-It was a line-for-line port of **sim-v1** (`tests/test_ue_core.py` showed whole episodes matching the Python version
-cell by cell). **Frozen at sim-v1 (team decision 2026-10-18, D59): Python is the only simulator, changes here are NOT
-ported there, and the parity test is skipped.** How it works: [`how-unreal-works.md`](how-unreal-works.md); how to run
-it in Unreal: [`../unreal/README.md`](../unreal/README.md).
 
 ## Questions the instructor may ask
 1. *Is it an MDP?* v1 observes the full fire state, unit states, weather and time of day; the hidden remainder

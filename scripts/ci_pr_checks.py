@@ -39,7 +39,6 @@ SIZE_IGNORED = (
     "experiments/",
     "data/",
     "docs/figures/",
-    "unreal/Wildfire/",
 )
 # Code folder → the doc that explains it (docs/knowledge/README.md has the same map).
 MODULE_DOCS = {
@@ -51,7 +50,6 @@ MODULE_DOCS = {
     "src/eval/": "docs/how-eval-works.md",
     "web/src/": "docs/how-viewer-works.md",
     "site/": "docs/how-site-works.md",
-    "unreal/WildfireSim/": "docs/how-unreal-works.md",
 }
 
 

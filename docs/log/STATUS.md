@@ -17,8 +17,8 @@ Branch `docs/realism-plan-2026-11-08` (local, not pushed).
 (merge `3389bbd`, D93–D97, `web-viewer-v1.1.0`). Team 2026-10-29: merges into main **only through PRs**. **Current:
 `feat/simv2-phase4`** (from main; pushed 2026-10-29 with OK up to the D100 acceptance; 4b commits local). **Tags:** `test-set-v1`, `sim-v1`, D65 tags incl.
 `python-sim-v2.0.0-alpha.2` (pushed 2026-10-29), `web-viewer-v1.1.0`, **`python-sim-v2.0.0-alpha.3` NOT TAGGED** (checked 2026-11-03: the tag was never created; LATEST back to alpha.2) (2026-10-30: release PR `chore/release-python-sim-v2.0.0-alpha.3` brings `feat/simv2-phase4` into main, Phase 4a–4c, `config_hash 2d7e4bfa5d95`, LATEST; tag the PR merge commit after merging).
-**Roles (team 2026-10-29):** Phase 4 simulation = Charbel (Python); viewer = Antonios (`web/`, the demo viewer, D98;
-Unreal frozen). The viewer draws only Python's recorded paths.
+**Roles (team 2026-10-29):** Phase 4 simulation = Charbel (Python); viewer = Antonios (`web/`, the demo viewer, D98).
+The viewer draws only Python's recorded paths.
 **Plan order:** 1b ✅ → S ✅ → 2 ✅ → speed + 384 tiles ✅ → 4a design ✅ (D100 team) → 4b geography ✅ (D101 ✅ team 2026-10-30) → **4c unit types + 13 slots ✅ (D102 proposed, review)** → 4d–4h units →
 5 calibration → 6 freeze (**Nov 6**) → 7 web viewer on format v2 (Antonios, in parallel).
 **2026-11-03 Phase 4d + 4e minimum on `feat/simv2-phase4d` (from main `298a7f3`, LOCAL, not pushed):** engines on roads only, crews on foot, fleet 3 · 4 · 0 · 3 (D119 proposed); statuses WAITING/REFUELING/CAUGHT, orders persist, interception (D120 proposed). Tests 311/13/3/0, config_hash `3d89e1804f6c`, 1 env 38.8 dec/s at W 192. Report `docs/audit/simv2/phase4_progress.md` §3–5. Next (on OK): 4f–4h, Phase 5.
@@ -77,28 +77,7 @@ REFILLING; Phase 4 not started before today.
 - Traps: benchmarks need AC power and interleaved runs (back-to-back drift 15–25 %); separate worktree + venv per version;
   `git_commit()` "+dirty" counts every tracked/untracked change outside experiments/ → don't edit files during runs;
   float32 rollouts ≥ 14 × 512 at 96² run out of memory (use --compact-obs); `uv sync --extra gis --extra rl --extra speed` together (without `speed` Numba is uninstalled);
-  heredocs with quotes break in the Bash tool → write scripts to files; UE 5.8.3 installed but no Visual Studio yet.
-
-## Unreal Engine 5.8 simulator (2026-10-16, branch `feat/unreal-sim`, merged into main and pushed)
-- [x] sim-v1 physics + units + env ported to pure C++ (`unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core`)
-- [x] standalone build + self-tests (`scripts/build_ue_core.py --test`, 56 checks) · Python bridge `src/ue_bridge`
-- [x] parity: `tests/test_ue_core.py` 13 pass — whole episodes identical cell by cell with spotting/aim/forecast noise off
-- [x] UE project: sim actor (terrain, fire, units, Demo + Bridge modes), TCP bridge, game mode, camera, HUD, 3 demo scenarios
-- [x] run helpers `scripts/run_unreal.py` (where/build/editor/game/package) + `scripts/watch_in_unreal.py`; docs everywhere
-- [x] **first build in Unreal** (2026-10-17, UE 5.8 + VS 2022 17.14): compiles first try, 0 errors / 0 warnings, 14.5 min
-  (only 1 parallel compile: ~0.5 GB free RAM); Demo runs and loops the 3 scenarios, ~22–25 fps, no log errors
-- [x] Unreal visuals fix (branch `fix/unreal-visuals`): scene was washed to white — manual exposure (−2 EV, unbound
-  post-process volume, `-WildfireExposure=`) + vertex colours stored linearly (`bSRGBConversion=false`)
-- [x] Code-only realistic view (D27): trees/bushes/houses that char, flame tongues, smoke, fire light, sun from the
-  simulated hour + moonlight, unit models; ~65 fps at 1600×900 (i7-13650HX / RTX 4050, 2026-10-17)
-- [x] Objects built the VisibleSim way (D28): looks as data in `unreal/WildfireSim/Content/Visuals/objects.json`
-  (4 tree species, maquis, 2 house types, snag/ruin, AB 212 + Bambi bucket, 4×4 engine, quadcopter, fire/wind),
-  one visual class per kind in `Private/View`; `tests/test_ue_visuals.py` (7) · rebuild 2026-10-17: 0 errors / 0 warnings
-- [x] Fine terrain (D29): 4 × 4 vertices per cell, round colour blending, noise-bent boundaries — 30 m "pixels" gone;
-  rebuild 0 errors / 0 warnings, verified in Demo (`docs/figures/screens/unreal_terrain_fine.png`)
-- [ ] README §6 remaining: Bridge check (`watch_in_unreal.py`) · `run_unreal.py package` (check engine content gets cooked)
-- [ ] team: D21–D25 + Q1 (`order_changed` never reset in `src/units/base.py`) in `implementation-decisions.md`
-- Full suite after the change: 148 pass + 1 skip (stable_baselines3 not installed) · contract sync OK (2026-10-17, incl. 7 catalog tests).
+  heredocs with quotes break in the Bash tool → write scripts to files.
 
 ## REALISM_BRIEF (2026-10-16)
 - [x] **Part A** report `docs/audit/2026-10-16-realism.md` (commits ff79153 code · 249abac report · 1fc6b35 runs):

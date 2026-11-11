@@ -28,7 +28,7 @@ and the site match our release tracks (`docs/releases/`): `python-sim-v*` → `w
 `wildfire-viewer` and `wildfire-site` (the site ships that viewer).
 
 **Not in the images:** PyTorch and the training stack (`--extra rl`: a multi-GB CUDA download, and training runs on our
-laptops' GPUs), rasterio (`--extra gis`, only for rebuilding tiles), the tests, the docs, Unreal.
+laptops' GPUs), rasterio (`--extra gis`, only for rebuilding tiles), the tests, the docs.
 
 ### How a Dockerfile is built (the ideas you need)
 
@@ -39,7 +39,7 @@ for an attacker to use.
 
 Each instruction is a **layer**, cached by Docker. We copy the lockfiles (`uv.lock`, `package-lock.json`) **before**
 the code and install packages first: changing a `.py` or `.tsx` file then reuses the slow install layer and only redoes
-the last, fast steps. `.dockerignore` keeps `node_modules`, `.git`, Unreal, docs etc. out of the build entirely, and env files (`.env`, `.env.*`, `.dev.vars`) too, so no secret can end up in an image layer (D118).
+the last, fast steps. `.dockerignore` keeps `node_modules`, `.git`, docs etc. out of the build entirely, and env files (`.env`, `.env.*`, `.dev.vars`) too, so no secret can end up in an image layer (D118).
 
 All three run as a **non-root user with a fixed number** (sim 10001, site 1000 = `node`, viewer 101 = `nginx`), so a
 bug in our code can't change the container's system files, and Kubernetes can check it (`runAsNonRoot`).

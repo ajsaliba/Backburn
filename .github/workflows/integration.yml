@@ -5,8 +5,8 @@
 #
 #   simulator-episode : the CURRENT simulator records an episode (scripts/make_sample_episode.py, a training tile,
 #                       never test) and scripts/check_episode.py checks the file against the episode format in
-#                       src/contract.py (PROJECT.md §10.2), which the Unreal viewer reads. Uploaded as the artifact
-#                       `episode-current-sim` (episode + map file) for watching it in Unreal.
+#                       src/contract.py (PROJECT.md §10.2). Uploaded as the artifact `episode-current-sim`
+#                       (episode + map file).
 #   viewer            : production build of web/ (includes `tsc --noEmit`) → headless Chromium with software WebGL
 #                       plays a COMMITTED v1 episode (web/tests/ci/integration.spec.ts). Proves the frozen fallback
 #                       viewer still builds and runs after a dependency or code change. Uploads the built viewer as

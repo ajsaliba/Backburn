@@ -10,5 +10,3 @@
 - Spread: 16 directions (`spread.neighbours`), target-fuel smoulder rule (`spread.max_front_wait_min` = 120, D67);
   tests that check the accumulator's own speeds use the `MECHANISM` override (rule off) in test_spread_physics.py.
 - Full explanation for humans: `docs/how-fire-works.md`.
-- **C++ mirror (Unreal):** `WfFirePhysics.cpp`, `WfFireGrid.cpp` in `unreal/WildfireSim/Plugins/WildfireCore/Source/WildfireCore/Private/Core` is **frozen at sim-v1** (team decision 2026-10-18, PROJECT.md §16 D59). Python is the only simulator: do **not** port changes there; `tests/test_ue_core.py` is skipped.
-  History of the sim-v1 port: `docs/how-unreal-works.md`.

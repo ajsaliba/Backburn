@@ -15,8 +15,6 @@ The contract is FROZEN (v1 2026-10-13; **v2 2026-10-22**, D72/D74). A PreToolUse
 3. Edit the Python truth `src/contract.py` and bump `CONTRACT_VERSION` (`+1`; not for additions to v2 before the freeze).
    - **not** the TypeScript mirror `web/src/contract.ts`: the web viewer is frozen and stays at contract v1 (team 2026-10-22);
      `scripts/check_contract_sync.py` checks it against the v1 values
-   - **not** the C++ mirror `WfContract.h`: `WildfireCore` is frozen at sim-v1 (decision 2026-10-18, D59) and stays at contract v1.
-     The Unreal viewer reads the new episode format instead (SIMV2_BRIEF Phase 7)
 4. Update `PROJECT.md` §5/§10 text and add a §16 row:
    `| YYYY-MM-DD | <decision> | <why> | 🟡 proposed |` (becomes ✅ team after review).
 5. Run `uv run python scripts/check_contract_sync.py` and `uv run pytest tests/test_contract.py -q`.

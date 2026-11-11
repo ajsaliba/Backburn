@@ -6,7 +6,7 @@ export function Project({ content }: { content: SiteContent }) {
     <Section
       id="project"
       title="Code, versions and stack"
-      intro="One repository holds four version lines. The Python simulator is the only one used for training and evaluation."
+      intro="One repository holds two version lines. The Python simulator is the only one used for training and evaluation."
     >
       <Panels className="sm:grid-cols-2">
         {content.tracks.map((t) => (

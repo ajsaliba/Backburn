@@ -70,7 +70,6 @@ flight cost). Containment rate is a report metric, not pass/fail.
 - Burning out / backfiring (the main real tool on big fires), dozer lines, retardant lines
 - Window 256 (rejected now: ~1.8× slower and a contract change; G5 handles the edge escapes)
 - Validation against ForeFire / ELMFIRE; more Lebanese tiles; satellite texture, wind particles
-- Unreal replay (dropped this semester)
 
 ## For the report
 - Lebanese context: "Origin" column in assumptions (Lebanese / Mediterranean / US reference / assumption)

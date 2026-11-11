@@ -7,7 +7,7 @@ Read the one note you need; don't read everything.
 |---|---|
 | [`../../PROJECT.md`](../../PROJECT.md) | the spec / plan / decision log (source of truth) |
 | [`../../README.md`](../../README.md) | the **current version** of every track and what lives in **every directory** of the repo |
-| [`../releases/README.md`](../releases/README.md) | versions: the four tracks (Python simulator, web viewer, Unreal port, standalone Unreal), current version of each, all tags with release notes, how to make a release (D65) |
+| [`../releases/README.md`](../releases/README.md) | versions: the two tracks (Python simulator, web viewer), current version of each, all tags with release notes, how to make a release (D65) |
 | [`assumptions.md`](assumptions.md) | you need a number's value, source and confidence (🔴/🟡), or you add one |
 | [`implementation-decisions.md`](implementation-decisions.md) | you wonder *why* the code does X where the spec was silent or ambiguous |
 | [`../how-fire-works.md`](../how-fire-works.md) | Rothermel, moisture, directional spread, spotting, wet/firebreak cells |
@@ -20,9 +20,6 @@ Read the one note you need; don't read everything.
 | [`../how-site-works.md`](../how-site-works.md) | the descriptive project website in `site/`: Express API + React/Tailwind page, where its text lives (`shared/content.ts`), design and accessibility rules, CI (D83) |
 | [`../how-containers-work.md`](../how-containers-work.md) | the Docker images (`docker/`), Docker Compose, the Kubernetes files (`deploy/k8s/`), how `containers.yml` tests them in kind and publishes them as GitHub Packages, pull secrets, limits (D113) |
 | [`../how-ci-works.md`](../how-ci-works.md) | the GitHub Actions workflows: what each one checks, when it runs, what a red check means, how to run the same checks locally |
-| [`../how-unreal-works.md`](../how-unreal-works.md) | the Unreal Engine 5.8 project: sim-v1 C++ port of the physics (**frozen 2026-10-18, D59**), bridge to Python, parity tests (skipped), what Unreal shows and how each object is built (object catalog `unreal/WildfireSim/Content/Visuals/objects.json`, VisibleSim-style sim/look split) |
-| [`../../unreal/Wildfire/README.md`](../../unreal/Wildfire/README.md) | the **standalone** Unreal simulator (fresh C++ build of the spec, not a port): setup, how to run (viewer, tests, training server, evaluation), every switch, structure, verified numbers; changes in its `CHANGELOG.md`, choices in its `docs/DECISIONS.md` |
-| [`../unreal-setup-guide.md`](../unreal-setup-guide.md) | step by step from a clean Windows PC: installs (VS, UE 5.8, uv, CMake), source layout, first build, launching, troubleshooting |
 | [`../audit/2026-10-16-realism.md`](../audit/2026-10-16-realism.md) | is the simulator realistic and learnable? direction check, unburned islands, difficulty, units, scale (`src/eval/realism.py`, `scripts/realism_audit.py`) |
 
 ## Module dependency graph

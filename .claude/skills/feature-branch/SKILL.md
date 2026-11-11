@@ -8,7 +8,7 @@ description: Git and GitHub workflow for the team — one short-lived branch per
 1. **Start from fresh `main`:** `git switch main && git pull && git switch -c <prefix>/<topic>`
    - prefixes the CI expects: `feat/` · `fix/` · `chore/` · `contract/vN-<topic>` · `exp/` (others get a warning)
 2. **Commit small and often:** an imperative summary line, then *why* in the body. End every commit with the configured attribution trailer.
-3. **Physics or env change?** Python only, with its tests (`/physics-acceptance`). No C++ port: `WildfireCore` is frozen at sim-v1 (decision 2026-10-18, §16 D59): Python is the only simulator, no C++ port.
+3. **Physics or env change?** Python only, with its tests (`/physics-acceptance`). Python is the only simulator (D59).
 4. **Before pushing,** run locally (via `test-runner`):
    - `uv run ruff check .`
    - `uv run python scripts/check_contract_sync.py`
@@ -26,6 +26,5 @@ description: Git and GitHub workflow for the team — one short-lived branch per
    Yellow warnings (PR size, branch name, config without a §16 row, module without its `how-*-works.md`) should be fixed too.
 7. **Review:** the other teammate reviews within 24 h. Keep PRs under ~400 changed lines (lockfiles, data, experiments not counted); split otherwise.
 8. **Never** commit `data/raw/`, bank tiles, checkpoints, `node_modules/`, build output or `.env`. Never push to `main` directly.
-   Tags (`sim-vN`, `test-set-vN`) only through `/sim-release`. Version tags (`python-sim-v*`, `web-viewer-v*`,
-   `unreal-wildfiresim-v*`, `unreal-wildfire-v*`) follow `docs/releases/README.md`, always with a notes file.
+   Tags (`sim-vN`, `test-set-vN`) only through `/sim-release`. Version tags (`python-sim-v*`, `web-viewer-v*`) follow `docs/releases/README.md`, always with a notes file.
 9. Every PR that changes behaviour updates its `docs/how-<module>-works.md` (+ `ARCHITECTURE.md` / `USER_GUIDE.md` if layers or commands changed).

@@ -41,7 +41,7 @@ what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios S
 | Training: Q-learning on the abstract MDP + PPO on the full env; baselines 4–5 | ⬜ after the freeze (owners TBD) |
 
 ## 3. Key decisions to know (full list: `PROJECT.md` §16)
-- **D59 / D98:** Python is the only simulator. The web viewer is the demo and **draws only Python's recorded paths**. Unreal frozen.
+- **D59 / D98:** Python is the only simulator. The web viewer is the demo and **draws only Python's recorded paths**.
 - **Fleet (fixed, D103, D140):** 3 helicopters · 4 engines (each truck carries its crew, who walk out to cut lines) · 3 hand crews · 3 drones,
   the 13 slots of the contract (D102).
 - **Interception is a must** for helicopters and engines; **drones** are visible scouts following the fire front, the
@@ -85,8 +85,7 @@ EU and ESA) · ESA WorldCover 2021 (CC BY 4.0). Full text: README "License and d
 - **First (2026-11-08 plan, `docs/audit/simv2/realism_check_2026-11-08.md` §10, decisions in §10 "Decisions needed"):** P0 truth view + sync checks
   (both), then P1 simulator fixes (Charbel: water put-out cells stay out, longer/fading wet, hose model, `line_ahead`
   baseline, containment rows) in parallel with P2 viewer (Antonios: map truth with variation off, demo recording, live
-  view, POVs, trajectories, heat maps). The Phase 6 freeze (Nov 6–7) was missed: new target ~Nov 14–15. Unreal stays
-  frozen (D59/D98; §13 of the report).
+  view, POVs, trajectories, heat maps). The Phase 6 freeze (Nov 6–7) was missed: new target ~Nov 14–15.
 - **Antonios:** open the PR of `feat/sim-multi-fire` (D121) into `main`, then the PR of `contract/v2-episode-format` (D122;
   rebase on `main` after the first merge, or merge the first into it); get D121/D122 reviewed by Charbel (contract
   addition). Daytime demo: done 2026-11-03 (D126, `DEMO_TILES` now fixes each start hour, 09–12 h, so helicopters fly in the

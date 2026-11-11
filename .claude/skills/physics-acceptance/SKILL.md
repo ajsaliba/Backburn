@@ -38,5 +38,4 @@ Tests live in `tests/test_spread_physics.py` (spread/shape), `tests/test_fire_sa
 | Sensors (sensed mode) | drone over a burning cell | revealed within 1 minute; an unseen cell is never shown |
 
 ## Then
-Run the whole suite (`test-runner`), and if this closes a realism item, re-run `/realism-audit`. There is no C++ port step:
-`WildfireCore` is frozen at sim-v1 (decision 2026-10-18, §16 D59).
+Run the whole suite (`test-runner`), and if this closes a realism item, re-run `/realism-audit`.

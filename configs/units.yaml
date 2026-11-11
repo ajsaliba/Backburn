@@ -110,6 +110,11 @@ crew:   # = the ENGINE (v1 name kept as the config key)
     margin_cells: 1             # beyond the farthest landing cell                                        🔴
     lateral_cells: 2            # ≈ 3 × fire.spotting.lateral_sigma_cells (0.7)                            🔴
     walk_back_factor: 1.5       # straight flat walk × this = time back to the truck (terrain, detours)    🔴
+  # D153 strong-wind doctrine (LACES / stand-down in extreme wind): no work on foot this close to the fire; crews stay
+  # with their transport (an engine: roadside wet line only, no roadside cut). Sources in docs/knowledge/assumptions.md.
+  strong_wind: &strong_wind
+    wind_mps: 9.0               # 10-m wind at or above this                                              🔴
+    fire_cells: 5               # no crew on foot within 5 cells (150 m, Chebyshev) of a burning cell     🔴
   walking: &walking             # on-foot routing over the window (src/units/pathing.py with these rules)
     max_grade: 1.0              # steeper than 100 % (45°) on a 30 m step: not walkable  🔴
     village_core_neighbours: 9  # 9 = never: people walk through village lanes
@@ -158,6 +163,7 @@ handcrew:
   park_gap_cells: 2             # same as the engines: no stacking 🔴
   retreat_arrival_min: 10       # same as the engine crews 🔴
   ember_safety: *ember_safety   # same as the engine crews (G4, D151)
+  strong_wind: *strong_wind     # same as the engine crews (D153)
   local_arrival_margin_cells: 40 # cost bound of the local fire-arrival estimate (1.2 km)
   standoff: *standoff           # the transport keeps the same stand-off as an engine
   turnout_min: [10, 20]         # minutes from the alarm until the transport leaves     🔴

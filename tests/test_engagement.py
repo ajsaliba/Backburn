@@ -291,3 +291,90 @@ def test_sampled_ignitions_keep_away_from_their_station():
         x, y = cell_center(r, c)
         gap = float(np.hypot(scenario.station_xy[0] - x, scenario.station_xy[1] - y))
         assert gap >= cfg["scenario"]["ignition_free_station_m"] - 30.0, gap  # cell-centre rounding
+
+
+# ------------------------------------------------------------------ D153: strong-wind doctrine (stand-down)
+def test_stand_down_zone_near_the_fire_in_strong_wind():
+    """At `strong_wind.wind_mps` cells within `fire_cells` of the flames are closed to people on foot; one cell
+    farther, or in lighter wind, they are not."""
+    sw = CREW["strong_wind"]
+    fire_cell = (ROAD_ROW + 10, COL)
+    engine, ctx = _parked_engine([fire_cell])
+    ctx.wind_speed_mps = sw["wind_mps"]
+    assert engine._stood_down(ctx, (fire_cell[0] - sw["fire_cells"], COL))
+    assert not engine._stood_down(ctx, (fire_cell[0] - sw["fire_cells"] - 1, COL))
+    ctx.wind_speed_mps = sw["wind_mps"] - 0.1
+    assert not engine._stood_down(ctx, (fire_cell[0] - sw["fire_cells"], COL))
+    assert UNITS["handcrew"]["strong_wind"] == sw  # hand crews follow the same doctrine
+
+
+def test_no_roadside_cut_in_the_stand_down_zone():
+    """The G3 roadside cut beside the truck is work on foot: barred within the zone in strong wind (wet line only)."""
+    engine, ctx = _barred_engine()  # fire 4 rows from the truck
+    need = 30.0 / engine.line_rate(str(ctx.fuel_category[ROAD_ROW + 1, COL])) + CREW["indirect_work"]["margin_min"]
+    ctx.arrival_min[ROAD_ROW + 1, COL] = need + 10.0
+    ctx.wind_speed_mps = CREW["strong_wind"]["wind_mps"] - 0.1
+    assert engine._roadside_cut_cell(ctx, (ROAD_ROW, COL)) == (ROAD_ROW + 1, COL)
+    ctx.wind_speed_mps = CREW["strong_wind"]["wind_mps"]
+    assert engine._roadside_cut_cell(ctx, (ROAD_ROW, COL)) is None
+
+
+def test_a_crew_on_foot_away_from_its_truck_leaves_the_stand_down_zone():
+    """Crew on foot 3 cells from its truck, 4 cells from the fire (slow grass, nothing due soon): in light wind it
+    keeps working; in strong wind it goes back to the truck."""
+    fire_cell = (ROAD_ROW + 7, COL)
+    for wind, retreats in ((CREW["strong_wind"]["wind_mps"] - 1.0, False), (CREW["strong_wind"]["wind_mps"], True)):
+        engine, ctx = _parked_engine([fire_cell])
+        ctx.wind_speed_mps, ctx.wind_from_deg = wind, 0.0  # from the north: embers go south, away from the crew
+        ctx.arrival_min = np.full(ctx.fire.state.shape, np.inf)
+        engine.crew_on_foot, (engine.crew_x, engine.crew_y) = True, cell_center(ROAD_ROW + 3, COL)
+        engine._local_arrival = lambda ctx: np.full(ctx.fire.state.shape, np.inf)  # nothing due soon
+        engine.start_minute()
+        assert engine._crew_safety(ctx, 1.0) is retreats, wind
+
+
+# ------------------------------------------------------------------ D154: no back-and-forth on foot
+def test_a_retreat_to_a_safe_truck_ends_at_the_truck():
+    """Once a crew on foot retreats towards a safe truck it keeps going, even when the fire is no longer due soon
+    (before: it turned back the next minute, then retreated again: one-minute dithering)."""
+    engine, ctx = _parked_engine([(ROAD_ROW + 30, COL)])  # fire far away: not soon, beyond the clearance
+    ctx.arrival_min = np.full(ctx.fire.state.shape, np.inf)
+    engine.crew_on_foot, (engine.crew_x, engine.crew_y) = True, cell_center(ROAD_ROW + 4, COL)
+    engine.retreating = True
+    engine.start_minute()
+    before = float(np.hypot(engine.crew_x - engine.x, engine.crew_y - engine.y))
+    assert engine._crew_safety(ctx, 1.0)
+    assert engine.retreating
+    assert float(np.hypot(engine.crew_x - engine.x, engine.crew_y - engine.y)) < before
+
+
+def test_a_line_walk_keeps_out_of_the_safety_radius():
+    """The walk out to a line cell is planned clear of the safety radius (where the crew would at once turn back):
+    behind a burning cell the route goes round it at more than `safety_radius_cells`."""
+    burning = (ROAD_ROW + 4, COL)
+    engine, ctx = _parked_engine([burning])
+    engine.crew_on_foot, (engine.crew_x, engine.crew_y) = True, cell_center(ROAD_ROW, COL)
+    engine._walk(ctx, *cell_center(ROAD_ROW + 8, COL), 0.0, clear=True)
+    assert engine.walk_reaches and engine.walk_kind == "clear"
+    gap = ctx.fire_gap()
+    assert all(gap[ctx.walk_router.cell_of(*w)] > CREW["safety_radius_cells"] for w in engine.walk_wps[:-1])
+
+
+def test_road_path_check_needs_one_road_piece_from_station_to_fire():
+    """Step 5 (D155): a road from the station that ends within 1 km of the ignition passes; one that stops 1.5 km
+    short (and a separate road piece near the fire) does not; a tile without roads is not checked."""
+    from types import SimpleNamespace
+
+    from src.env.scenario import road_path_ok
+
+    cfg = load_config()
+    max_m = cfg["scenario"]["road_path_check"]["max_m"]
+    station, fire = (10, 10), (10, 100)
+    road = np.zeros((128, 128), dtype=np.int8)
+    road[10, 10:70] = MINOR  # ends 30 cells (900 m) before the fire
+    assert road_path_ok(SimpleNamespace(tile_id="t_near", road_class=road), station, fire, max_m, cfg)
+    road = np.zeros((128, 128), dtype=np.int8)
+    road[10, 10:50] = MINOR  # ends 50 cells (1.5 km) short
+    road[10, 60:110] = MINOR  # another piece past the fire, 10 cells of gap: not joined
+    assert not road_path_ok(SimpleNamespace(tile_id="t_far", road_class=road), station, fire, max_m, cfg)
+    assert road_path_ok(SimpleNamespace(tile_id="t_none", road_class=None), station, fire, max_m, cfg) is None

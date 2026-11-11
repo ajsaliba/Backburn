@@ -89,6 +89,11 @@ starts gave about half the training episodes without air support. The frozen set
 waits at its base until `alarm + turnout[slot]`, then travels for real (helicopters straight, trucks along
 `GroundRouter` paths). This replaced the old flat "dispatch delay 15–30 min".
 
+*Training ignitions are re-drawn (Step 5)* when they fall within 90 m of the station (D151) or when no road piece joins
+the station's road to a road cell within 1 km of the ignition (D155, `scenario.road_path_check`, logged at INFO; about
+8 % of draws). The frozen sets keep their ignitions. For the report only, `scenario.diagnostics.dispatch_at_ignition`
+(D156, default off) lets every unit leave at minute 0.
+
 **Frozen scenario sets.** `configs/test_set.yaml` and `configs/val_set.yaml` (60 scenarios each) store
 **explicit** scenarios: tile, window centre, ignitions `[row, col, t0]`, start hour, wind, optional wind shift,
 moisture, helibase, station, alarm, per-slot turnout, dip distance, `sim_seed`. Replay with

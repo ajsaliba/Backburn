@@ -6,14 +6,14 @@ flight cost). Containment rate is a report metric, not pass/fail.
 
 ## MUST, before the freeze (~Nov 14–15)
 **Batch 1 finish (A), prompt of Nov 10 night:**
-- [ ] Integration branch `integration/batch1-2026-11-10` (docs-install → line_ahead → containment → G1…G5), one PR into main
-- [ ] Walk-back dithering bug (keep the route; re-plan only when it becomes unsafe or blocked)
-- [ ] Strong-wind doctrine D153: no work on foot within 5 cells 🔴 of the fire in wind ≥ 9 m/s 🔴
-- [ ] Step 5 road-path check (station → near the ignition), training sampler only
-- [ ] Crews caught < 2 per 60 val per policy (now 5–7)
-- [ ] Diagnostics for the report: no alarm delay · 6 helicopters · containment by fire size at first arrival
-- [ ] Verify on integration: full suite, physics-acceptance, gate, 4 demo fires, speed (1 and 8 workers)
-- [ ] Mark D148–D152 accepted
+- [x] Integration branch `integration/batch1-2026-11-10` (docs-install → line_ahead → containment → G1…G5), one PR into main (branch ready 2026-11-11; Charbel pushes + opens the PR)
+- [x] Walk-back dithering bug (keep the route; re-plan only when it becomes unsafe or blocked) — D154: bank_28 nearest 0 dithering min, 0 caught
+- [x] Strong-wind doctrine D153: no work on foot within 5 cells 🔴 of the fire in wind ≥ 9 m/s 🔴
+- [x] Step 5 road-path check (station → near the ignition), training sampler only — D155, 8 % of draws re-drawn
+- [ ] Crews caught < 2 per 60 val per policy — **not met**: nearest 6 · line_ahead 6 · do-nothing 0 (report §18)
+- [x] Diagnostics for the report: no alarm delay · 6 helicopters (as 2× bucket: 3 slots) · containment by fire size at first arrival (report §18)
+- [x] Verify on integration: full suite, physics-acceptance, gate, 4 demo fires, speed (1 and 8 workers) (report §18)
+- [x] Mark D148–D152 accepted
 
 **Step 6 (A):**
 - [ ] Episode checker (header, unit paths, fire diffs, drops ↔ cell changes, ending)

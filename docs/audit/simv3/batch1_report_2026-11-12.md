@@ -706,3 +706,106 @@ The rule: stop when line_ahead contains 40–95 % or after G5. After G5 it is st
 - Full test suite on `fix/g5-escape-rule`: 375 passed, 13 skipped, 3 xfailed, 0 failed.
 - Branches, all local and stacked on `test/containment`: `fix/g1-line-rates` → `fix/g2-anchored-line` →
   `fix/g3-engine-indirect` → `fix/g4-crew-safety` → `fix/g5-escape-rule`.
+
+## 18. Integration branch, option (f) (`integration/batch1-2026-11-10`, 2026-11-11)
+Team decision (Charbel, Nov 10): option (f). The gate is a report metric, not pass/fail. The agent's job: catch fires
+early, otherwise limit damage. The reward is unchanged, with no shaping for early action. D146–D152 accepted.
+The branch is `fix/g5-escape-rule` + 4 commits, no rebase.
+
+### 18.1 Fixes
+- **No back-and-forth on foot (D154).** On bank_28 (nearest) the crews spent about 100 minutes walking back and forth,
+  and 3 were caught. The causes, and what changed:
+  - **Retreat flag.** It switched off as soon as the fire was no longer "soon", and "soon" includes the walk back, which
+    shrinks as the crew walks back. Now a retreat to a safe truck ends at the truck. A crew called back to a threatened
+    truck goes all the way.
+  - **Routes.** The next black-only plan call threw away a normal route. Now a route is kept until a cell on it becomes
+    unsafe by the rule it was planned with.
+  - **Walk out to a line.** It went within the safety radius, so the crew turned back every ~6 min. Now the walk out
+    keeps clear of the radius, and the "too late" test for LINE is the same test the retreat uses.
+  - **Cut-off truck.** A crew that walked away from a cut-off truck was sent back to it by its next order. It now stays
+    apart (D139 `left_truck`).
+  - **Far crew.** A crew 1 km from its truck walked back along the fire's edge and was caught. The truck now drives
+    towards a crew whose walk back is over 10 min.
+  - **Result on bank_28 nearest:** 0 dithering minutes and 0 crews caught. Test: `tests/test_crew_dither.py` (slow). A
+    dithering minute = two reversals in a row (A-B-A-B).
+- **Strong-wind doctrine (D153).** Rule: at ≥ 9 m/s 🔴, no work on foot within 5 cells 🔴 of the flames. Crews stay with
+  their transport; an engine keeps only its roadside wet line. A transport with no wet line to work pulls out to 6 cells.
+  This follows standard doctrine (LACES, stand-down in extreme wind) 🔴.
+- **Road-path check (Step 5, D155).** In the training sampler, an ignition is re-drawn if no road piece joins the
+  station's road to within 1 km 🔴 of it. That happens to 8 % of draws, mostly on bank_13. The frozen sets are
+  unchanged.
+
+### 18.2 Crews caught on the 60 val scenarios (target < 2 per policy): **not met**
+
+| Version | do-nothing | nearest | line_ahead |
+|---|---|---|---|
+| G5 | 0 | 5 | 7 |
+| + D154 (dithering) | 0 | 6 | 7 |
+| + D153 (strong wind, committed) | **0** | **6** | **6** |
+| D153 at 6 m/s and 10 cells (diagnostic, not kept) | 0 | 4 | 7 |
+| + walk back slowed by land cover (tried, reverted) | 0 | 8 | 6 |
+
+**What is left (12 crews):**
+- 6 are in wind ≥ 9 m/s on bentael_01 (scenarios 03 ×2, 23 ×2, 24, 39). Fires there spot and close the roads within
+  minutes. Crews are caught while retreating on foot (4), or aboard when their truck is cut off (2).
+- The other 6 are in 2.9–8.6 m/s (bentael_01 04 ×3, 36, chouf_01 03, 05). They are on a refill, on the hose, on an
+  intercept, or retreating, when a nearby front speeds up.
+- Even the much stricter rule does not get below 4. At this level each rule change moves which crews are caught more
+  than how many.
+- On the 4 demo fires, crews caught (G5 → now): nearest 7 → 1, line_ahead 2 → 1.
+
+### 18.3 Diagnostics (report only, `--config`, nothing changed by default)
+
+| Run (30 medium val fires) | line_ahead contained | nearest contained | escaped (line_ahead) | burned ha (line_ahead) |
+|---|---|---|---|---|
+| Integration (`experiments/20261111-0841_eval_val_gate`) | 17 % [3, 30] | 17 % [3, 30] | 23 % | 144.8 |
+| No alarm or turnout delay, all leave at minute 0 (`…-0844_…dispatch_at_ignitiontrue_gate`) | 20 % [7, 37] | 17 % | 23 % | 140.7 |
+| "6 helicopters" = 3 with a 1,400 L bucket, same litres per hour (`…-1006_…bucket_L1400_gate`) | 17 % [3, 30] | 13 % | 23 % | 143.3 |
+
+The contract has 3 helicopter slots, so 6 helicopters would change the obs/action shape. The 2× bucket is the nearest
+same-shape test.
+
+Containment by fire size when the first unit starts work (line_ahead, all 60 val; 5-min resolution):
+
+| Size at first work | < 1 ha | 1–5 ha | 5–20 ha | > 20 ha |
+|---|---|---|---|---|
+| Integration | 14 / 39 | 0 / 10 | 0 / 6 | 0 / 5 |
+| Dispatch at ignition | 15 / 47 | 0 / 10 | 0 / 3 | 0 / 0 |
+
+Fires under 1 ha at first work, by wind (line_ahead, integration):
+
+| Wind | 0–4 m/s | 4–6 | 6–9 | ≥ 9 |
+|---|---|---|---|---|
+| contained | 8 / 8 | 4 / 7 | 1 / 8 | 1 / 16 |
+
+**The bottleneck:**
+- **Response time** is not it. Sending everyone at ignition (first work after a median of 5 min instead of 25) puts 8
+  more fires in the < 1 ha bin, but holds only one more.
+- **Water capacity** is not it either. Twice the helicopter water changes nothing.
+- **What decides is the wind.** Every contained fire was under 1 ha when work started, so being early is needed. But it
+  is not enough: under 1 ha, 12 of 15 fires are held below 6 m/s, and 2 of 24 at 6 m/s or more.
+- 6 m/s is where engine crews go roadside-only and the ember zone starts. In stronger wind the ground crews may not
+  attack directly, the hand lines are short (≤ 10 cells per episode, §17), and helicopter water alone does not hold the
+  head.
+- So the limit is **line capacity in wind**, under the safety doctrine. That matches §11 and §17. The commander's real
+  lever is triage: send everything early to the light-wind fires, and limit damage on the windy ones.
+
+### 18.4 Verification on the integration branch (`91b4b75`)
+
+| Check | Result |
+|---|---|
+| Full suite (slow included) | 399 tests: 383 passed, 13 skipped (frozen Unreal core), 3 xfailed (L/B limit, D68), 0 failed |
+| Physics acceptance (`test_spread_physics`, `test_fire_sanity`, `test_rothermel`, `test_realism`) | 83 passed, 3 xfailed: unchanged |
+| Gate, 30 medium fires (do-nothing · nearest · line_ahead contained) | 0 % · 17 % · 17 % (G5: 0 · 13 · 13 %) |
+| Crews caught per episode, medium 30 | 0.00 · 0.20 · 0.13 |
+| Crews caught, 60 val | 0 · 6 · 6 (target < 2: not met) |
+| Demo fires, nearest (burned ha · escape min · caught) | chouf_01 349.4 · no · 1 · akkar_01 817.0 · 149 · 0 · bank_28 578.4 · 290 · 0 · bentael_01 30.7 · no · 0 |
+| Demo fires, line_ahead | chouf_01 322.7 · no · 0 · akkar_01 878.4 · 154 · 1 · bank_28 334.2 · 233 · 0 · bentael_01 38.8 · no · 0 |
+| Speed, Numba on (30 val, 1 worker · 8 workers busy) | 13.2 / 12.3 · 63.1 / 67.1 decisions/s |
+| Speed vs G5, both without Numba, one interleaved pair (1 worker · 8 workers busy) | G5 8.9 · 44.5, this branch 8.7 · 40.2 decisions/s: same within noise (the second pair was stopped) |
+
+Speed was measured on the i7-13650HX laptop, 2026-11-11, W 192. The laptop slowed during the day: G5 alone went from
+11.2 to 8.9 decisions/s between runs, so only interleaved pairs count. The G5 worktree has no Numba, which is why both
+are compared without it. The ≥ 30 decisions/s budget is not shown on this machine today, by either version.
+
+**STOP.** Charbel pushes `integration/batch1-2026-11-10` and opens one PR into main. Step 6 starts after the merge.

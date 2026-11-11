@@ -128,6 +128,19 @@ file shown; change it there, never in code.
 | Breaking threshold | heightfield slope > 0.3 | 🟡 | steep waves break near ka ≈ 0.3–0.4 |
 | Bucket | radius 0.95 m, height 1.8 m, solid of its outer size | 🔴 | the model's size; water flowing in over the rim is ignored |
 
+## Strong-wind doctrine (D153; `configs/units.yaml` `crew.strong_wind`, shared by hand crews)
+
+| Parameter | Value | Conf. | Origin | Source / reasoning |
+|---|---|---|---|---|
+| Stand-down wind | ≥ 9 m/s (10-m wind) | 🔴 | US reference + assumption | team 2026-11-10: standard doctrine (LACES: escape routes and safety zones; stand down when fire behaviour is extreme, NWCG IRPG). The 9 m/s is our number, not a published threshold |
+| Stand-down distance | no work on foot within 5 cells (150 m) of a burning cell | 🔴 | assumption | team 2026-11-10; crews stay with their transport, an engine works only its roadside wet line |
+
+## Road-path check (Step 5, D155; `configs/scenario.yaml` `road_path_check`)
+
+| Parameter | Value | Conf. | Origin | Source / reasoning |
+|---|---|---|---|---|
+| Road reach | a road piece joined to the station's road must come within 1 km of the ignition (training sampler only) | 🔴 | assumption | team 2026-11-10; 2 × the crews' 500 m walk limit, so a truck can at least get near |
+
 ## Escape rule (G5, D152; `configs/scenario.yaml` `escape`)
 
 | Parameter | Value | Conf. | Source / reasoning |

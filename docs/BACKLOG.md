@@ -6,22 +6,24 @@ flight cost). Containment rate is a report metric, not pass/fail.
 
 ## MUST, before the freeze (~Nov 14–15)
 **Batch 1 finish (A), prompt of Nov 10 night:**
-- [x] Integration branch `integration/batch1-2026-11-10` (docs-install → line_ahead → containment → G1…G5), one PR into main (branch ready 2026-11-11; Charbel pushes + opens the PR)
+- [x] Integration branch `integration/batch1-2026-11-10` (docs-install → line_ahead → containment → G1…G5), one PR into main (merged as #51, 2026-11-11; D153–D156 accepted)
 - [x] Walk-back dithering bug (keep the route; re-plan only when it becomes unsafe or blocked) — D154: bank_28 nearest 0 dithering min, 0 caught
 - [x] Strong-wind doctrine D153: no work on foot within 5 cells 🔴 of the fire in wind ≥ 9 m/s 🔴
 - [x] Step 5 road-path check (station → near the ignition), training sampler only — D155, 8 % of draws re-drawn
-- [ ] Crews caught < 2 per 60 val per policy — **not met**: nearest 6 · line_ahead 6 · do-nothing 0 (report §18)
+- [x] Crews caught < 2 per 60 val per policy — **not met** (nearest 6 · line_ahead 6 · do-nothing 0, report §18); **accepted by the team 2026-11-11 as a known limitation**, stated in the report
 - [x] Diagnostics for the report: no alarm delay · 6 helicopters (as 2× bucket: 3 slots) · containment by fire size at first arrival (report §18)
 - [x] Verify on integration: full suite, physics-acceptance, gate, 4 demo fires, speed (1 and 8 workers) (report §18)
 - [x] Mark D148–D152 accepted
 
 **Step 6 (A):**
-- [ ] Episode checker (header, unit paths, fire diffs, drops ↔ cell changes, ending)
-- [ ] Live = replay test (same seed, identical frames)
-- [ ] Demo episodes recorded true north (rotation/mirror off)
-- [ ] `obs_mode` switch full | drone (same obs shape, no behaviour change now)
-- [ ] `metrics.flame_length_max_m` in frames (v2 amendment, no version bump)
-- [ ] `hour` parameter in `POST /api/live` (viewer gap 6)
+(branch `feat/step6-7`, stacked on the merged integration branch)
+- [x] Episode checker (header, unit paths, fire diffs, drops ↔ cell changes, ending) — D160, CI step "Sample episodes" (`check_episode.py --all --true-north`)
+- [x] Live = replay test (same seed, identical frames) — `tests/test_live.py`, also for a reused server env
+- [x] Demo episodes recorded true north (rotation/mirror off) — D158, ids now `…k0`; links in site / web scripts / CI updated
+- [x] `obs_mode` switch full | drone (same obs shape, no behaviour change now) — D157, replaces `partial_observability`
+- [x] `metrics.flame_length_max_m` in frames (v2 amendment, no version bump) — D159, `EPISODE_METRIC_KEYS`
+- [x] `hour` parameter in `POST /api/live` (viewer gap 6) — also `true_north` (default true); bad hour → 400
+- [ ] Viewer (B): show `metrics.flame_length_max_m`; the site hero video was cut from the old rotated Chouf episode (re-cut with `web/scripts/site-hero-video.mjs`)
 
 **Step 7 (A): learnability**
 - [ ] 30-min MaskablePPO smoke run: reward curve, entropy, value loss, PPO vs do-nothing / nearest / line_ahead

@@ -11,12 +11,12 @@ import { mkdirSync } from "node:fs";
 
 const OUT = "../docs/figures/screens";
 const SHOTS = {
-  "viewer-overview": "run=bank_28_r169c68k1_nearest_s13&t=150&view=overview",
-  "viewer-fire": "run=bank_28_r169c68k1_nearest_s13&t=150&view=fire",
-  "viewer-helibase": "run=bank_28_r169c68k1_nearest_s13&t=40&view=helibase",
-  "viewer-follow-heli": "run=bank_28_r169c68k1_nearest_s13&t=60&follow=heli_1",
-  "viewer-top": "run=chouf_01_r167c152k1_nearest_s13&t=200&view=top",
-  "viewer-do-nothing": "run=bank_28_r169c68k1_do_nothing_s13&t=170&view=overview",
+  "viewer-overview": "run=bank_28_r169c68k0_nearest_s13&t=150&view=overview",
+  "viewer-fire": "run=bank_28_r169c68k0_nearest_s13&t=150&view=fire",
+  "viewer-helibase": "run=bank_28_r169c68k0_nearest_s13&t=40&view=helibase",
+  "viewer-follow-heli": "run=bank_28_r169c68k0_nearest_s13&t=60&follow=heli_1",
+  "viewer-top": "run=chouf_01_r167c152k0_nearest_s13&t=200&view=top",
+  "viewer-do-nothing": "run=bank_28_r169c68k0_do_nothing_s13&t=170&view=overview",
 };
 
 mkdirSync(OUT, { recursive: true });

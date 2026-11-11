@@ -114,7 +114,7 @@ jobs:
     timeout-minutes: 30
     env:
       # A committed demo episode on a training tile (web/public/data/runs/index.json, scripts/make_sample_episode.py).
-      RUN_ID: chouf_01_r167c152k1_nearest_s13
+      RUN_ID: chouf_01_r167c152k0_nearest_s13
     steps:
       - uses: actions/checkout@v7
 

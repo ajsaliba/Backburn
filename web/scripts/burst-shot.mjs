@@ -2,7 +2,7 @@
 //
 //   npm run build && npm run preview -- --port 4173        (in another terminal)
 //   node scripts/burst-shot.mjs <out-dir> <name> "<query>" <ms after play, comma-separated>
-//   e.g. node scripts/burst-shot.mjs ../shots drop "run=chouf_01_r167c152k1_nearest_s13&t=25.95&follow=heli_2" 300,900,1800
+//   e.g. node scripts/burst-shot.mjs ../shots drop "run=chouf_01_r167c152k0_nearest_s13&t=25.95&follow=heli_2" 300,900,1800
 //
 // Loads the deep link paused, waits for the scene (?perf=1 probe) and the outer world, presses Space to play (or
 // "." to step one frame, STEP=1), then saves one screenshot per delay as <name>_<ms>.jpg.

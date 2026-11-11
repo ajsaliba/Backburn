@@ -92,6 +92,11 @@ ignition_free_station_m: 90     # the station cell and its neighbours: no fire s
                                 # fires start near villages (val median 387 m, 39 / 60 within 600 m); a wide zone
                                 # would move training fires away from the val/test mix 🔴
 ignition_free_tries: 50         # then keep the last draw (logged as a warning)                  🔴
+# Step 5 (D155), training sampler only: an ignition the station's trucks cannot reach by road (no road piece joins the
+# station's road to one within max_m of the ignition) is re-drawn (logged at INFO), with the same tries as above.
+road_path_check:
+  enabled: true
+  max_m: 1000                   # the road must come within 1 km of the ignition (a crew walks ≤ max_walk_m 500 m) 🔴
 dip_site_distance_km: [5.0, 15.0]
 prefer_real_dip_sites: true     # use sea/large-reservoir cells of the tile when present
 # Real geography on real tiles (Phase 4b, D101; src/mapprep/places.py). Off = the old random helibase/dip rules.
@@ -124,3 +129,6 @@ real_geography:
     - {name: Zaarour lake, kind: lake, lat: 33.92118, lon: 35.80713, area_ha: 1.2}             # osm.org/way/556350891 🟡
 
 partial_observability: false    # v1 false (fire fully visible); v2 true (drones reveal)
+# Report-only diagnostics (batch1 report §18; switched on with --config, never in training or the result tables).
+diagnostics:
+  dispatch_at_ignition: false   # true: every unit leaves its base at minute 0 (no alarm delay, no turnout)

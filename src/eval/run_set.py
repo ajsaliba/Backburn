@@ -23,12 +23,14 @@ import yaml
 
 from src.baselines.simple import POLICIES
 from src.config import ROOT, load_config
+from src.contract import UnitStatus
 from src.env.fleet import add_fleet_argument, fleet_label, parse_fleet
 from src.env.scenario import MAPS_DIR, tile_split
 from src.env.wildfire_env import WildfireEnv
 from src.experiments import new_run_dir
 from src.mapprep.tilemap import TileMap
 from src.parallel import single_threaded_workers
+from src.units.drone import Drone
 
 # escaped (contract v2): the fire reached the window border = initial attack failed; escape rate is a MAIN metric.
 METRICS = ["episode_return", "value_lost", "burned_ha", "escaped", "fire_out", "minutes", "water_used_L", "flight_min",
@@ -62,16 +64,24 @@ def run_one(env: WildfireEnv, policy, spec: dict) -> dict:
     """Play one explicit scenario; return the metric row.
 
     `contained` (D146): the fire did not escape and, over the last hour of the episode, the burned area grew by at most
-    `evaluation.contained_growth_ha` (a fire that went out counts as contained). `growth_last_hour_ha` is that growth."""
+    `evaluation.contained_growth_ha` (a fire that went out counts as contained). `growth_last_hour_ha` is that growth.
+    `first_work_min` / `ha_at_first_work` (report §18): the first decision at which water has been used or a
+    helicopter / engine / hand crew is WORKING, and the burned area then (None: nobody worked on the fire)."""
     rng = np.random.default_rng(spec["sim_seed"])
     obs, info = env.reset(seed=spec["sim_seed"], options={"spec": spec})
     total, done = 0.0, False
     burned = [(0, 0.0)]  # (minute, burned ha) after every decision
+    first_work = None  # (minute, burned ha) when the first unit worked on the fire
     while not done:
         obs, reward, terminated, truncated, info = env.step(policy(obs, env.action_masks(), env.fleet, rng))
         total += reward
         done = terminated or truncated
         burned.append((env.t, float(info["burned_ha"])))
+        if first_work is None and (
+            float(info.get("water_used_L") or 0.0) > 0
+            or any(u.status == UnitStatus.WORKING and not isinstance(u, Drone) for u in env.units)
+        ):
+            first_work = burned[-1]
     rule = contained_rule()
     hour_ago = max((ha for t, ha in burned if t <= env.t - 60), default=0.0)
     growth = burned[-1][1] - hour_ago
@@ -80,6 +90,8 @@ def run_one(env: WildfireEnv, policy, spec: dict) -> dict:
     row.update(
         episode_return=total, minutes=env.t, fire_out=bool(info["fire_out"]), escaped=bool(info["escaped"]),
         contained=bool(contained), growth_last_hour_ha=round(growth, 2),
+        first_work_min=None if first_work is None else first_work[0],
+        ha_at_first_work=None if first_work is None else round(first_work[1], 2),
     )  # fmt: skip
     return row
 

@@ -315,6 +315,8 @@ class WildfireEnv(gym.Env):
             unit_type = self.fleet[slot]
             counts[unit_type] += 1
             n, leave = counts[unit_type], sc.alarm_delay_min + minutes
+            if self.cfg["scenario"].get("diagnostics", {}).get("dispatch_at_ignition"):
+                leave = 0.0  # report-only diagnostic (no alarm delay, no turnout); never on in training or the tables
             if unit_type == UnitType.HELI:
                 unit = Helicopter(slot, n, units_cfg["helicopter"], leave, self.heli_base)
             elif unit_type == UnitType.ENGINE:

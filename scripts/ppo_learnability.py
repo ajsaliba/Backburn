@@ -169,7 +169,7 @@ def curves(run_dir: Path) -> list[dict]:
     return rows
 
 
-def evaluate_all(model, workers: int) -> tuple[list[dict], dict]:
+def evaluate_all(model, workers: int, limit: int | None = None) -> tuple[list[dict], dict]:
     """PPO (deterministic, this process) and the baselines (process pool) on the 60 val specs; rows joined by scenario."""
     from src.eval.run_set import evaluate
 
@@ -177,8 +177,8 @@ def evaluate_all(model, workers: int) -> tuple[list[dict], dict]:
         action, _ = model.predict(obs, action_masks=masks, deterministic=True)
         return action
 
-    _, _, base_dir = evaluate("val", BASELINES, label="step7_baselines", workers=workers)
-    _, _, ppo_dir = evaluate("val", ["ppo"], extra_policies={"ppo": ppo_policy}, label="step7_ppo")
+    _, _, base_dir = evaluate("val", BASELINES, limit=limit, label="step7_baselines", workers=workers)
+    _, _, ppo_dir = evaluate("val", ["ppo"], limit=limit, extra_policies={"ppo": ppo_policy}, label="step7_ppo")
     rows = []
     for folder in (base_dir, ppo_dir):
         with open(folder / "episodes.csv", encoding="utf-8") as fh:
@@ -303,13 +303,16 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--eval-workers", type=int, default=8)
     parser.add_argument("--wind-samples", type=int, default=1000)
+    parser.add_argument("--eval-limit", type=int, default=None, help="first N val scenarios only (dry run)")
+    parser.add_argument("--label", default="", help="suffix of the experiment folder (e.g. dryrun)")
     parser.add_argument("--determinism", action="store_true")
     parser.add_argument("--det-decisions", type=int, default=2048)
     args = parser.parse_args()
     single_threaded_workers()
 
     cfg = load_config()
-    run_dir = new_run_dir("ppo_determinism" if args.determinism else "ppo_learnability", cfg, seed=SEED)
+    name = "ppo_determinism" if args.determinism else "ppo_learnability"
+    run_dir = new_run_dir(name + (f"_{args.label}" if args.label else ""), cfg, seed=SEED)
     meta = {"hyperparameters": HYPER, "workers": args.workers, "numba": accel.enabled(),
             "torch": torch.__version__, "cuda": torch.cuda.is_available()}  # fmt: skip
     if args.determinism:
@@ -319,7 +322,7 @@ def main() -> None:
     else:
         model, counts = train(args.minutes, args.workers, run_dir)
         curve = curves(run_dir)
-        rows, eval_dirs = evaluate_all(model, args.eval_workers)
+        rows, eval_dirs = evaluate_all(model, args.eval_workers, args.eval_limit)
         table = compare(rows)
         write_csv(run_dir / "compare.csv", table)
         wind = wind_distribution(args.wind_samples)

@@ -315,6 +315,8 @@ class WildfireEnv(gym.Env):
             unit_type = self.fleet[slot]
             counts[unit_type] += 1
             n, leave = counts[unit_type], sc.alarm_delay_min + minutes
+            if self.cfg["scenario"].get("diagnostics", {}).get("dispatch_at_ignition"):
+                leave = 0.0  # report-only diagnostic (no alarm delay, no turnout); never on in training or the tables
             if unit_type == UnitType.HELI:
                 unit = Helicopter(slot, n, units_cfg["helicopter"], leave, self.heli_base)
             elif unit_type == UnitType.ENGINE:
@@ -340,6 +342,7 @@ class WildfireEnv(gym.Env):
         self.water_used = 0.0
         self.crews_caught = 0
         self.escaped = False
+        self.border_first_min: int | None = None  # G5: first minute the fire reached the window border
         self.terminal_value_counted = False
         self.cutoff = {"burning_at_cutoff_ha": 0.0, "value_at_risk_at_cutoff": 0.0}
         self.threat = self._threat(self.fire.state)
@@ -545,8 +548,25 @@ class WildfireEnv(gym.Env):
         return self.fire.is_out() and not pending
 
     def _border_burning(self, events: list[dict]) -> bool:
-        """True if a cell on the window border is BURNING (the fire escaped); adds an 'escape' event at that cell."""
+        """True if the fire has ESCAPED; adds an 'escape' event at a burning border cell.
+
+        G5 (D152, Phase 5): the fire has escaped once it has held the window border: at least
+        `scenario.escape.border_cells` border cells have burned (put-out cells do not count), the first of them at least
+        `scenario.escape.hold_min` minutes ago, and a border cell is still burning now. One cell touching the border, or
+        a border fire the crews put out, no longer ends the episode (before: the first burning border cell did)."""
         state, last = self.fire.state, self.n_cells - 1
+        rule = self.cfg["scenario"].get("escape")
+        if rule:
+            border = np.zeros(state.shape, dtype=bool)
+            border[[0, last], :] = True
+            border[:, [0, last]] = True
+            lit = border & np.isin(state, (CellState.BURNING, CellState.BURNED)) & ~self.fire.extinguished
+            if lit.any() and self.border_first_min is None:
+                self.border_first_min = self.t
+            burning_now = bool((border & (state == CellState.BURNING)).any())
+            held = self.border_first_min is not None and self.t - self.border_first_min >= rule["hold_min"]
+            if not (int(lit.sum()) >= rule["border_cells"] and held and burning_now):
+                return False
         for name, line in (
             ("top", state[0]),
             ("bottom", state[last]),

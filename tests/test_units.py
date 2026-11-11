@@ -106,14 +106,25 @@ def test_crew_line_cuts_firebreak_on_edge_facing_fire(units_cfg):
     sector = 2 * 8 + 2
     r0, r1, c0, c1 = sector_bounds(sector, 128)
     ctx = make_ctx(grid, staging=cell_center(r1 - 1, c0))
-    crew = Crew(2, 1, units_cfg["crew"], 0.0, ctx.staging_xy)
+    # A big crew (60 people → 4.2 m/min of grass line) so 90 min cut enough cells to check WHERE the line goes.
+    crew = Crew(2, 1, dict(units_cfg["crew"], crew_size=60), 0.0, ctx.staging_xy)
     crew.set_order(sector, CrewMode.LINE)
     run_minutes([crew], ctx, 90)
     cut = np.argwhere(grid.state == CellState.FIREBREAK)
     assert len(cut) >= 5
     assert np.all(cut[:, 0] == r0)  # the north edge of the sector, facing the fire
-    # grass line rate 4 m/min → ≤ one 30 m cell per 7.5 min (plus travel)
-    assert len(cut) <= 90 / (30 / units_cfg["crew"]["line_rate_m_per_min"]["grass"]) + 1
+    # rate = per-person × size (D148) → ≤ one 30 m cell per 30 / rate min (plus travel)
+    assert len(cut) <= 90 / (30 / crew.line_rate("grass")) + 1
+
+
+def test_line_rate_is_per_person_rate_times_crew_size(units_cfg):
+    """D148: line rate = NWCG per-person rate × crew size; the hand crew is bigger than the engine crew."""
+    engine = Crew(2, 1, units_cfg["crew"], 0.0, (0.0, 0.0))
+    rates = units_cfg["crew"]["line_rate_per_person_m_per_min"]
+    assert engine.line_rate("shrub") == pytest.approx(rates["shrub"] * units_cfg["crew"]["crew_size"])
+    assert engine.line_rate("") == pytest.approx(min(rates.values()) * units_cfg["crew"]["crew_size"])
+    hand = Crew(6, 1, units_cfg["handcrew"], 0.0, (0.0, 0.0))  # HandCrew inherits line_rate from Crew
+    assert hand.line_rate("shrub") > engine.line_rate("shrub")
 
 
 def test_crew_attack_uses_tank_then_refills(units_cfg):

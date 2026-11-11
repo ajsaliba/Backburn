@@ -36,8 +36,8 @@ helicopter:
   direct_attack_max_flame_m: 2.4 # D139: no drop straight on longer flames, wet ahead instead (hauling chart, 8 ft) 🔴
 
 crew:   # = the ENGINE (v1 name kept as the config key)
-  # One "crew" = one engine + ~15–20 people (Civil Defense + volunteers), team decision 2026-10-14 🔴
-  # (line rates below assume that size; sensitivity run later at ÷4 for a small engine crew).
+  # One "crew" = one engine + its crew of `crew_size` people (G1, D148; was ~15–20 people, team 2026-10-14).
+  crew_size: 5                  # Lebanese Civil Defence truck crew, 4–6 people (Charbel 2026-11-10) 🔴
   tank_L: 3000                  # D100 §3: between 1,000 L NGO units and 7,500 L engines (FAO 2000)  🟡
   water_per_cell_L: 200         # litres sprayed per minute on the target cell in ATTACK 🔴
   spray_cells_per_min: 1        # one target cell per minute                           🔴
@@ -45,6 +45,9 @@ crew:   # = the ENGINE (v1 name kept as the config key)
   # Bases, no patrol: crews start at a Civil Defense station (nearest village ≥ station_min_cells
   # in the 256² tile), leave after the turnout delay and drive a routed path to the fire.
   turnout_min: [5, 10]          # minutes from the alarm until the engine leaves      🔴
+  station_alarm: &station_alarm # G4 (D151): a fire this close to the station is seen there: the crew leaves early
+    cells: 10                   # 300 m: a fire this near a staffed station is seen at once             🔴
+    turnout_min: 2              # into the truck and away                                                🔴
   station_min_cells: 6          # a village this big has a station                    🔴
   offmap_station_km: 5.0        # no such village in the tile → station off-map at this distance 🔴
   hose_reach_cells: 3           # v1 rule only (no road layer: synthetic maps): spray this many cells from the truck 🔴
@@ -62,16 +65,35 @@ crew:   # = the ENGINE (v1 name kept as the config key)
   # Engagement doctrine (Batch 1 Step 2b, D139). Sources in docs/knowledge/assumptions.md.
   direct_attack_max_flame_m: 2.4 # hose stream or crew one cell away only on shorter flames (hauling chart, 8 ft) 🔴
   roadside_only_wind_mps: 6.0   # at this wind or more the crew stays at the truck: no hose lay away from the road 🔴
+  # G3 (D150): when direct attack is barred (wind above, or flames >= direct_attack_max_flame_m within hose reach) the
+  # engine crew works indirectly: a wet line (unburned cells in reach the fire reaches while still fully wet, soonest
+  # first), else it cuts line beside the parked truck.
+  indirect_work:
+    enabled: true
+    margin_min: 20              # a roadside cut is finished this long before the fire reaches the cell 🔴
   standoff: &standoff           # how far a truck stays from any burning cell (with a road layer)
     min_cells: 1                # never closer than this                                🔴
     flame_factor: 4.0           # × the longest flame nearby (NWCG safety zone ≈ 4 × flame height) 🟡
     flame_window_cells: 3       # "nearby" = within this many cells of the truck's cell 🔴
-  # Hand-line production (m of line per minute) by fuel category, NWCG-style.        🟡/🔴
-  line_rate_m_per_min:
-    grass: 4.0
-    shrub: 1.5
-    forest: 2.0
-    village: 1.0
+  # Hand-line production (G1, D148): line rate = per-person rate × crew_size (m of line per minute).
+  # Per person = the NWCG sustained rate of a 20-person Type II crew cutting INDIRECT line ÷ 20:
+  # 4.2 ch/h (range 2.7–5.7), the same for fuel models 1–6 and 8–10 → 0.21 ch/h = 0.0704 m/min per person
+  # (1 chain = 20.117 m). Source: NWCG Fire Line Production Rate Tables (2021; from PMS 210, San Dimas Tech Tip
+  # 1151-1805P, 2011). NWCG's per-person INITIAL-ACTION table is not used: "do not use these rates to estimate
+  # sustained line construction". Was grass 4.0 · shrub 1.5 · forest 2.0 · village 1.0 m/min per crew.
+  line_rate_per_person_m_per_min:
+    grass: 0.0704               # FM1 short grass                      🟡
+    shrub: 0.0704               # FM4 chaparral / FM6 dormant brush    🟡
+    forest: 0.0704              # FM2 / FM10 timber                    🟡
+    village: 0.05               # no table for built-up ground (old 1.0 m/min ÷ 20) 🔴
+  # G2 (D149): LINE = an anchored line along a fire isochrone (src/units/anchored_line.py) instead of the sector edge.
+  anchored_line: &anchored_line
+    enabled: true
+    margin_min: 20              # finish each cell this long before the fire reaches it (= 2 × retreat_arrival_min) 🔴
+    step_min: 10                # isochrones tried every 10 min of fire arrival                                    🔴
+    max_min: 300                # no line farther than 5 h of fire spread (not reached within the 6 h episode)     🔴
+    tie_in_max_cells: 8         # connector to an anchor (burned / firebreak / non-fuel) at most 240 m             🔴
+    travel_kmh: 20              # straight-line travel speed to rank isochrones (= intercept_drive_kmh)            🔴
   max_walk_cells: 6             # v1 terrain driving (no road layer): walk from the parked truck at most this far 🔴
   # Phase 4d (D103): with a road layer the truck stays on the road and its crew walks out to cut line.
   max_walk_m: 500               # the crew walks at most this far (straight line) from the parked truck 🔴
@@ -81,6 +103,18 @@ crew:   # = the ENGINE (v1 name kept as the config key)
   intercept_drive_kmh: 20       # effective road speed (detours included) for ranking targets by ETA  🔴
   intercept_tie_min: 5          # cells reached within this of the soonest count as equal (then the nearest) 🔴
   retreat_arrival_min: 10       # a crew on foot leaves a cell the fire reaches within this; LINE skips such cells 🔴
+  # G4 (D151): people on foot in strong wind. "Soon" also counts the walk back to the truck; in the ember zone of a
+  # burning cell (downwind, within its spotting reach from configs/fire.yaml) a crew does not work and retreats.
+  ember_safety: &ember_safety
+    wind_mps: 6.0               # = fire.spotting.wind_threshold_mps: no embers below it                   🔴
+    margin_cells: 1             # beyond the farthest landing cell                                        🔴
+    lateral_cells: 2            # ≈ 3 × fire.spotting.lateral_sigma_cells (0.7)                            🔴
+    walk_back_factor: 1.5       # straight flat walk × this = time back to the truck (terrain, detours)    🔴
+  # D153 strong-wind doctrine (LACES / stand-down in extreme wind): no work on foot this close to the fire; crews stay
+  # with their transport (an engine: roadside wet line only, no roadside cut). Sources in docs/knowledge/assumptions.md.
+  strong_wind: &strong_wind
+    wind_mps: 9.0               # 10-m wind at or above this                                              🔴
+    fire_cells: 5               # no crew on foot within 5 cells (150 m, Chebyshev) of a burning cell     🔴
   walking: &walking             # on-foot routing over the window (src/units/pathing.py with these rules)
     max_grade: 1.0              # steeper than 100 % (45°) on a 30 m step: not walkable  🔴
     village_core_neighbours: 9  # 9 = never: people walk through village lanes
@@ -120,28 +154,33 @@ roads:
   offmap_speed_kmh: 40.0        # engines outside the window (roads there are not loaded): straight leg at this speed 🔴
 
 handcrew:
-  # One hand crew = ~20 people on foot with hand tools (D100). Rides its own transport on the roads to the
+  # One hand crew = `crew_size` people on foot with hand tools (D100; size G1, D148). Rides its own transport on the roads to the
   # road cell nearest the work, then walks over passable cells only and cuts the line. No water (D140).
   tank_L: 0                     # hand tools only
+  crew_size: 8                  # Civil Defence + army / volunteers, 7–10 people (Charbel 2026-11-10); gate also at 5 / 12 🔴
   direct_attack_max_flame_m: 1.2 # no cutting one cell from longer flames (hauling chart, 4 ft: hand tools) 🔴
   max_walk_m: 500               # same walk limit from the transport as the engine crews 🔴
   park_gap_cells: 2             # same as the engines: no stacking 🔴
   retreat_arrival_min: 10       # same as the engine crews 🔴
+  ember_safety: *ember_safety   # same as the engine crews (G4, D151)
+  strong_wind: *strong_wind     # same as the engine crews (D153)
   local_arrival_margin_cells: 40 # cost bound of the local fire-arrival estimate (1.2 km)
   standoff: *standoff           # the transport keeps the same stand-off as an engine
   turnout_min: [10, 20]         # minutes from the alarm until the transport leaves     🔴
+  station_alarm: *station_alarm # the same early leave as the engine crews (G4, D151)
   drive_speed_kmh: 15.0         # transport off the road graph (synthetic maps, off-map legs) 🔴
   walk_speed_kmh: 3.0           # on foot (flat); × Tobler slope factor × land-cover walk factor 🔴
   safety_radius_cells: 2        # same safety rule as the engine crews (§5.4)
   retreat_clearance_cells: 5    # 🔴
   escape_directions: 16
-  # Hand-line production (m of line per minute) by fuel category for the whole crew (the v1 crew rates). 🟡/🔴
-  line_rate_m_per_min:
-    grass: 4.0
-    shrub: 1.5
-    forest: 2.0
-    village: 1.0
+  # Hand-line production (G1, D148): per-person rate × crew_size, the same NWCG row as the engine crews. 🟡/🔴
+  line_rate_per_person_m_per_min:
+    grass: 0.0704               # 🟡
+    shrub: 0.0704               # 🟡
+    forest: 0.0704              # 🟡
+    village: 0.05               # 🔴
   walking: *walking             # the same on-foot rules as the engine crews (crew.walking)
+  anchored_line: *anchored_line # the same LINE rule as the engine crews (G2, D149)
 
 drone:
   speed_mps: 10.0               # 🔴

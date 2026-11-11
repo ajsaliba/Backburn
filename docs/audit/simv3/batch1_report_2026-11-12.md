@@ -4,6 +4,8 @@
 `d39bdfb`). **Base:** `main` `92bf81f`. **Machine:** i7-13650HX laptop, AC, Windows "Balanced" power plan.
 This file sits in `docs/audit/simv3/`, next to the plan.
 
+**Status 2026-11-10:** Steps 0, 1, 2 final and 2b are on `main` (#48, #49); D135, D137–D140 accepted. State check and the Step 2b effect: §9. Steps 3–4: §10 onwards.
+
 **Status: Step 0 (speed) and Step 2 final are done and stopped for review.** Steps 3–7 are for tomorrow.
 **All branches below are pushed** (Charbel's OK, 2026-11-08 evening); PRs in the order of the handoff.
 
@@ -271,3 +273,539 @@ fires, not on every fire. The commander also pays `C_crew` for each one, so it h
 - Flame intensity uses `I_R · 384/σ` for `H·w`, because the total fuel load overshoots Anderson's flame lengths.
 - Flame length is in `info` only, not the episode file, since adding it would be a format change.
 - The stand-off of "1 cell" means a truck may be on the next cell to a burning one; driving past keeps the 2-cell zone.
+
+## 9. State check and the Step 2b effect (Charbel, 2026-11-10)
+
+### 9.1 State of `main` (`9e19362`)
+- Merged: #48 (integration of docs, water, speed, hose branches), #49 (Step 2b), #50 (site and viewer, D141–D145).
+- Decisions (Charbel 2026-11-10): D137, D138 ✅; D139, D140 ✅ (team) with the table below; D141–D145 stay proposed.
+- Tests: 341 passed · 19 skipped · 3 xfailed · 0 failed (all extras). Physics acceptance + engagement: 104 passed, 3 xfailed.
+- **The fire did not change.** Do-nothing on 6 val runs, fire states + rewards only: the same hash on `ed64ea5` (before
+  Step 2b) and on `main`, with both fleets (`0465ae6ce347bd35`). The old `8baf33367bb6df2a` was a nearest-flames hash on
+  the speed branch: it still reproduces there, but every unit rule since then changes what nearest-flames does.
+- **Speed** (1 worker, W 192, 30 val scenarios, Numba on, Balanced, fire-only ≈ 1,600 steps/s, interleaved, 2 runs each):
+  speed branch alone 35.7 / 36.3 · `main` 3·4·3·3 17.4 / 17.5 · `main` 3·4·0·3 20.2 / 22.2 decisions/s. The reset fix
+  still works; the per-minute engine logic of D136 + D139 costs it back (engines 71 % of the step time: local arrival
+  estimate, road-out check, escape point, hose). **Below the 30 target; accepted for now** (Charbel): the speed step is
+  after Step 7, only if training throughput is too low.
+- Install: `uv sync --extra gis --extra rl --extra speed` (without `speed`, `uv sync` removes Numba).
+
+### 9.2 Step 2b effect: 4 demo fires, nearest-flames, fleet 3·4·3·3
+Same seeds and start hours as the demo episodes; each version run with the same fleet, so the fires are the same.
+Step 1 = `fix/water-control` `2be25d0` (3-cell square hose, up to 127 m) · Step 2 final = `ed64ea5` (90 m, 2-cell
+stand-off) · Step 2b = `main` (120 m, flame-based stand-off, flame limits, roadside-only at wind ≥ 6 m/s).
+Direct / indirect minutes are counted the same way on all three versions, from the recorded events: direct = an engine
+spray (1 min) or a helicopter drop (× drop time) on a cell that was burning; indirect = a spray or drop on an unburned cell
+(wetting ahead) + a minute in which a ground unit cut line. (Step 2b's own counters, which count every minute in LINE
+mode, read 104/225, 0/193, 16/149, 50/252.)
+
+| Fire | Version | Burned ha | Escape (min) | Engine sprays | Engine put-outs | Line cells | Crews caught | Direct / indirect min |
+|---|---|---|---|---|---|---|---|---|
+| chouf_01 | Step 1 | 211.1 | no | 362 | 84 | 7 | 0 | 222 / 177 |
+| | Step 2 final | 339.7 | no | 89 | 6 | 6 | 0 | 24 / 102 |
+| | **Step 2b** | **329.1** | no | 152 | 38 | 12 | 0 | 106 / 88 |
+| akkar_01 | Step 1 | 106.9 | **yes, 173** | 85 | 3 | 0 | 0 | 20 / 83 |
+| | Step 2 final | 606.6 | **yes, 141** | 22 | 1 | 0 | 1 | 4 / 38 |
+| | **Step 2b** | **572.8** | **yes, 142** | 13 | 0 | 10 | 0 | 0 / 43 |
+| bank_28 | Step 1 | 280.6 | **yes, 217** | 120 | 17 | 2 | 1 | 82 / 49 |
+| | Step 2 final | 291.6 | **yes, 220** | 57 | 1 | 3 | 0 | 11 / 58 |
+| | **Step 2b** | **284.1** | **yes, 220** | 76 | 6 | 4 | 0 | 17 / 72 |
+| bentael_01 | Step 1 | 25.0 | no | 192 | 28 | 0 | 0 | 97 / 142 |
+| | Step 2 final | 33.0 | no | 69 | 3 | 0 | 0 | 16 / 100 |
+| | **Step 2b** | **31.9** | no | 94 | 11 | 7 | 0 | 50 / 96 |
+
+Do-nothing on the same fires: 352.5 · 741.9 (escapes) · 290.6 (escapes) · 49.1 ha.
+
+### 9.3 Are the engines effective again? (honest)
+- **Partly, at putting fire out; not at containing it.** Against Step 2 final, Step 2b's engines spray 1.4–1.7× more and
+  put out 6× more cells on Chouf (6 → 38) and 3–6× more on Bentael and Bank. That is about half of Step 1's direct work
+  (Chouf 106 vs 222 direct minutes, 38 vs 84 put-outs), and Step 1's hose reach was not honest.
+- **Burned area barely moves:** −3 to −6 % against Step 2 final on every fire, and the outcome (escape or not) is the same
+  on all 4 fires in all 3 versions. Chouf with nearest is only 7 % better than do-nothing (329 vs 353 ha).
+- **Akkar:** at 10.7 m/s wind the roadside-only rule leaves the engines no direct work at all (0 direct minutes). That is
+  the doctrine, but it means engines cannot help on windy fires, which is when they are needed.
+- **The safety result holds:** 0 crews caught on all 4 fires (Step 1 and Step 2 final each had one with this fleet).
+- **What this does and does not say:** nearest-flames sends every unit at the closest flames and never anchors or cuts
+  ahead, so it measures the units' rules, not what a good tactic can do with them. Whether this fleet can hold a medium fire
+  is exactly the Step 4 gate, with `line_ahead` (Step 3).
+
+### 9.4 Viewer format check (read only, for Antonios)
+`main`'s viewer (v2.1.0) loads a fresh episode recorded today, the re-recorded demos and live mode with 0 console errors;
+contract sync passes; hand crews and the `hose_setup` / `hose` reasons are shown. Not drawn honestly yet: put-out cells
+(no `extinguish` handling, they look burned out), the hose during set-up, and the nozzle at the recorded crew. Flame
+length is not in the episode (a format change). Full list: `docs/audit/simv3/VIEWER_GAPS_2026-11-10.md`.
+
+## 10. Step 3: baseline 4 `line_ahead` (D146, `feat/baseline-line-ahead`, 2026-11-10)
+Branch: on top of `docs/install-speed-decisions-2026-11-10` (not merged yet). Code commit `0d59fd1`.
+
+### 10.1 What it does
+A rule policy on the existing orders, reading only the observation and the mask (like the agent):
+- **Head:** from the threat map (arrival time per 60 m block), the direction in which the fire will spread in the next
+  hour; downwind if that is unclear.
+- **Hand crews (3): LINE across the head.** The sector ahead of the head that the fire reaches no sooner than 80 min
+  (travel 30 + first cut 30 + safety margin 20 🔴), nearest the head's axis, plus its two neighbours across the head.
+  A crew keeps its line while the fire is still ≥ 15 min away.
+- **Engines (4): ATTACK the flanks** (burning sectors to the side of the head, left and right in turn). The engine
+  rules decide direct vs indirect by flame length (D139).
+- **Helicopters (3):** 2 DROP on the head sector, 1 on the burning sector nearest the line. **Drones:** SCAN.
+- Numbers in `configs/baselines.yaml`, set before the first run. One design fix before any evaluation run: sorting line
+  sectors by arrival alone picked diagonal sectors (the unit test caught it); now "straight ahead first".
+
+### 10.2 Results: 60 val scenarios, fleet 3·4·3·3, W 192
+Run `experiments/20261110-1355_eval_val` (commit `0d59fd1`, clean; config hash `b6fb7887086c`), 8 workers, 2 min.
+Mean [95 % CI]. Contained = not escaped and ≤ 1 ha growth in the last hour (or out).
+
+| Policy | Contained | Escaped | Fires out | Burned ha | Value lost | Crews caught (scenarios) |
+|---|---|---|---|---|---|---|
+| do-nothing | 7 % | 40 % | 0 % | 124.0 | 2,508 [1,064, 4,829] | 6 (2) |
+| nearest | 25 % | 38 % | 17 % | 109.8 | 2,288 [807, 4,810] | 17 (9) |
+| **line_ahead** | **23 %** | **38 %** | **15 %** | **105.1** | **2,267 [846, 4,569]** | **14 (9)** |
+
+Paired against do-nothing, line_ahead: burned −18.8 ha [−27.5, −10.5] (better in 75 % of scenarios), value lost
+−241 [−375, −105]; nearest: −14.1 ha [−25.5, −3.4], −220 [−489, +65]. Training tiles (n 20) vs held-out Bentael (n 40):
+line_ahead contains 10 % vs 30 %.
+
+### 10.3 Reading (honest)
+- **line_ahead is not better than nearest.** It contains 14 fires, nearest 15; 13 of them are the same fires. It burns a
+  little less (105 vs 110 ha) and its value-lost CI is a bit tighter, but the outcome (escape or not) changes in only
+  1–2 scenarios out of 60.
+- **The lines are too slow to matter.** On Chouf the 3 hand crews cut 54 cells (1.6 km) in 6 h, while the fire's perimeter
+  grows by several km. With the hand-line rates in `units.yaml` (1.5–4 m/min per crew 🟡/🔴, in the NWCG range) a
+  720 m sector edge takes one crew 3–8 h.
+- **Escape decides most fires:** 38–40 % reach the window border under every policy, mostly early (the training
+  tiles: 60–65 %).
+- **Crews caught are not rare:** 14–17 per 60 episodes with units working, and 6 with do-nothing. The do-nothing ones
+  are caught at the staging point (`val_akkar_01_01`: 4, `val_bentael_01_18`: 2), which is the station-in-fire problem of
+  Step 5. The others are in the unit rules (D136/D139), mostly in strong wind (Step 2b found 3.3 % per crew sent).
+- Nothing was tuned to improve these numbers.
+
+## 11. Step 4: control tests + CONTROLLABILITY GATE (`test/containment`, 2026-11-10) — **STOP: too hard**
+Branch on top of `feat/baseline-line-ahead`. Tests + `scripts/controllability_gate.py`: commit `8853909`.
+
+### 11.1 Control tests (`tests/test_containment.py`, all pass; numbers from `pytest -s`)
+| # | Test | Result |
+|---|---|---|
+| 1 | Put-out holds: every burning cell of a 20 min grass fire put out | 46 cells put out; out, and burned area unchanged for 6 h |
+| 2 | No reignition: 50 seeded fires (spotting + ROS noise on, 3 fuels, wind 0–12 m/s), water every 5 min | 1,983 put-out cells, **0** burned again |
+| 3 | Wet band (3 cells, 90 min wet) dropped 2 cells ahead of a 5 m/s grass head | held **76 min**: more than the 60 min fully wet (D135 fade), **less than the plan's ≥ 81 min** (wet − 10 %), which predates the fade |
+| 4a | Complete 1-cell LINE ring, shrub, 10 m/s, no spotting | nothing outside burns in 6 h (36 cells still creep upwind inside) |
+| 4b | Same ring with spotting on (20 seeds) | **the fire got out in 14 of 20** (embers 2–5 cells over a 30 m line); the plan expected "small" |
+| 5 | Water + line together (the realistic tactic) | = the gate below: **13 %** contained |
+| 6 | No hidden spread: 20 env episodes × 2 h, nearest-flames | 2,049 physics minutes, **0** cells lit without a burning neighbour (chained over sub-steps) or an ember |
+
+Water and lines do what they should cell by cell (1, 2, 4a, 6). Two numbers are weaker than the plan assumed: a wet band
+holds ~15 % less than "wet time − 10 %", and a hand line in strong wind is crossed by embers in most runs.
+
+Full suite on `test/containment` (all extras incl. Numba): 361 passed · 13 skipped · 3 xfailed · 0 failed.
+
+### 11.2 The gate
+Run `experiments/20261110-1402_eval_val_gate` (commit `8853909`, clean; 8 workers). Medium = the middle 30 of
+the 60 val scenarios by do-nothing difficulty (none goes out alone): 21 Bentael (held-out), 5 Akkar, 4 Chouf.
+
+| Policy | Contained [95 % CI] | Escaped | Fires out | Burned ha [95 % CI] | Crews caught / episode |
+|---|---|---|---|---|---|
+| do-nothing | 0 % [0, 0] | 30 % | 0 % | 151.3 [116.4, 196.8] | 0.00 |
+| nearest | 13 % [3, 27] | 27 % | 10 % | 126.3 [92.6, 167.8] | 0.37 |
+| **line_ahead** | **13 % [3, 27]** | **27 %** | **10 %** | **124.8 [90.8, 166.9]** | **0.20** |
+
+**Verdict: STOP. line_ahead contains 13 % < 40 % of medium fires: too hard** (handoff: expected ≈ 60–70 %).
+- Not a threshold effect: of line_ahead's 30 medium fires, 8 escape (minute 106–273) and 18 are still growing
+  6–71 ha in the last hour. With 5 ha it would still be 13 %, with 10 ha 30 %.
+- Same rows as the Step 3 run on every one of the 180 episodes (two process pools): the result is deterministic.
+- line_ahead = nearest here: the tactic does not change the outcome, the fleet's means do.
+
+### 11.3 What this says, and the options for the team (no change made)
+The fire engine, the water and the lines are correct cell by cell (11.1). What fails is the **amount** of control the
+fleet produces against the size and speed of these fires in 6 h:
+- **Hand-line production:** 3 crews cut ~1.6 km in 6 h on Chouf (§10.3); one sector edge (720 m) takes a crew 3–8 h
+  (`line_rate_m_per_min` 1.5–4 🟡/🔴). Check against the NWCG production-rate tables (crew type, fuel model).
+- **Lines are crossed by embers** in strong wind (4b: 14 / 20) and the LINE order cuts one straight sector edge, not a
+  line that follows the fire and ties into the black.
+- **Wet bands hold ~76 min** (11.1 #3), helicopters carry 700 L at 0.5 delivery efficiency 🔴, and the 9.5–20 km dip
+  trips limit the drop rate.
+- **Escape at the window border** ends 27–30 % of the medium fires within 2–4.5 h (W 192 = 5.8 km).
+Options, one at a time, each with a §16 row and the gate re-run (handoff Plan B allows tuning 🔴 values only after
+training starts; the gate asks the team to decide now): (a) re-check hand-line rates and crew size against NWCG tables;
+(b) LINE that follows the fire edge and anchors (unit script change); (c) engine crews also cut line in line_ahead
+(policy change); (d) heli water: delivery efficiency / dip distance; (e) a larger window or a later escape rule (Phase 5);
+(f) accept "too hard" and train anyway (the agent would learn to reduce damage, not contain).
+
+## 12. Gate review (Charbel, 2026-11-10) and G1: crew sizes and NWCG line rates (`fix/g1-line-rates`, D148)
+D146 and D147 accepted. Plan: fix controllability one change at a time (G1–G5), gate + 4 demo fires after each;
+stop when line_ahead contains 40–95 % or after G5; hard deadline Nov 13, then option (f).
+
+### 12.1 What changed
+- **Line rate = per-person rate × crew size** (`Crew.line_rate`, used by engines and hand crews).
+- **Per-person rate:** NWCG *Fire Line Production Rate Tables* (2021, the PMS 210 tables, from San Dimas Tech Tip
+  1151-1805P, 2011). Sustained line of a 20-person **Type II** crew, **indirect**: 4.2 ch/h (range 2.7–5.7), the same for
+  fuel models 1–6 and 8–10. ÷ 20 = **0.0704 m/min per person**. Village 0.05 (no table).
+  - Why Type II: Lebanese crews are not hotshots.
+  - Why indirect: LINE cuts ahead of the fire.
+  - Why not NWCG's per-person *initial-action* table: NWCG says not to use it for sustained line. It is tried below as
+    a sensitivity run only.
+- **Crew sizes (Lebanese context 🔴, Charbel):** engine crew 5 (4–6, Civil Defence truck), hand crew 8 (7–10, Civil
+  Defence + army / volunteers). Before: ~15–20 per engine, ~20 per hand crew, and rates of grass 4 · shrub 1.5 ·
+  forest 2 m/min per crew, which mixed direct and indirect columns.
+- A hand crew of 8 now cuts 0.56 m/min, so one 30 m cell takes **53 min**. An engine crew of 5: 0.35 m/min, 85 min.
+- Test 3 (wet band) now checks the D135 fade formula: held = T_full + √(2·n·F·d/R) + d/R
+  (T_full = 60, F = 30 min, n = 3, d = 30 m, R = the measured head speed). Measured 27.3 m/min → formula 75.2 min,
+  measured 76 min.
+- `scripts/controllability_gate.py --config KEY=VALUE` runs the gate with config overrides (sensitivity runs).
+
+### 12.2 Gate (30 medium val fires), fleet 3·4·3·3
+Runs: `experiments/20261110-2112_eval_val_gate` (hand crew 8), `…-2114_eval_val_crew_size5_gate`, `…-2117_eval_val_crew_size12_gate`, `…-2119_eval_val_line_rate_per_person_m_p_line_rate_per_person_m_p_gate` (initial-action rates), all commit `768de23`.
+
+| Variant | line_ahead contained | escaped | burned ha | crews caught / ep. | nearest contained | nearest burned ha |
+|---|---|---|---|---|---|---|
+| Before G1 (§11) | 13 % | 27 % | 124.8 | 0.20 | 13 % | 126.3 |
+| **G1, hand crew 8 (default)** | **13 % [3, 27]** | 30 % | 133.4 | 0.23 | 13 % | 124.9 |
+| G1, hand crew 5 | 13 % | 27 % | 135.0 | 0.20 | 13 % | 120.9 |
+| G1, hand crew 12 | 13 % | 27 % | 131.6 | 0.23 | 13 % | 121.4 |
+| G1 + NWCG initial-action per-person rates (sensitivity) | 13 % | 27 % | 122.7 | 0.10 | 13 % | 124.2 |
+
+The initial-action rates are 4.0 ch/h per person in grass (FM1), 0.4 in shrub (FM4), 1.0 in forest (FM10) and 2.0 in
+villages (FM8), for both crew types. That is 2–19× the sustained rate.
+
+**Verdict: STOP rule not met, so on to G2.** line_ahead contains 13 % (< 40 %) at every crew size, and also with rates
+2–19× faster. Do-nothing stays 0 % / 151 ha.
+
+### 12.3 Demo fires (G1 default), burned ha · escape minute · line cells · crews caught
+
+| Fire | Step 2b, nearest | G1, nearest | G1, line_ahead |
+|---|---|---|---|
+| chouf_01 | 329.1 · no · 12 · 0 | 329.3 · no · 2 · 1 | 326.5 · no · 8 · 0 |
+| akkar_01 | 572.8 · 142 · 10 · 0 | 572.8 · 142 · 2 · 0 | 698.2 · 144 · 0 · 1 |
+| bank_28 | 284.1 · 220 · 4 · 0 | 300.5 · 223 · 0 · 1 | 289.0 · 218 · 4 · 0 |
+| bentael_01 | 31.9 · no · 7 · 0 | 35.9 · no · 5 · 0 | 36.4 · no · 6 · 0 |
+
+### 12.4 What G1 shows
+Hand line does not decide the outcome on these fires, at any crew size we can defend.
+- At the NWCG sustained rate, 3 hand crews of 8 cut about 20 cells (600 m) in 6 h. The medium fires have perimeters
+  of several km.
+- Even at the faster initial-action rates the containment rate does not change.
+- What holds or loses a fire here is water (helicopters, engines) and the escape at the window border.
+- Not changed, on purpose: `line_ahead`'s own `first_cut_min` 30 (`configs/baselines.yaml`) was set with the old rates.
+  It is a policy number, and the gate review says to tune nothing beyond each G.
+
+## 13. G2: anchored line (`fix/g2-anchored-line`, on top of G1, D149)
+### 13.1 What changed
+LINE no longer cuts one straight sector edge (`src/units/anchored_line.py`, used by `Engine._plan_line`, so by
+engines and hand crews):
+1. **Follow the fire's edge.** The line is the border of the region the fire reaches before T. It follows the fire
+   "T minutes ahead".
+2. **Choose T.** The first T (every 10 min, up to 300) at which the crew can get there, cut every cell in order, and
+   still finish each cell 20 min before the fire. If no T works, the T with the most cells finished in time.
+3. **Anchor and tie in.** Start at the end nearest an anchor: burned, firebreak or non-fuel. Straight 4-connected
+   connectors of ≤ 8 cells link the anchor to the start, and the far end to its nearest anchor.
+   - **OSM roads are not anchors:** the fire grid does not know them, and a road cell burns like its land cover.
+- If the fire reaches no cell of the sector within 300 min, the old sector-edge rule is used.
+- Numbers: `units.crew.anchored_line` (shared by hand crews) 🔴.
+- 6 synthetic tests (`tests/test_anchored_line.py`).
+
+### 13.2 Gate (`experiments/20261110-2127_eval_val_gate`, commit `78d7add`)
+
+| | line_ahead | nearest | do-nothing |
+|---|---|---|---|
+| contained | **13 % [3, 27]** | 10 % [0, 20] | 0 % |
+| escaped | 27 % | 27 % | 30 % |
+| burned ha | 136.2 | 119.5 | 151.3 |
+| crews caught / episode | 0.30 | 0.23 | 0.00 |
+
+### 13.3 Demo fires (burned ha · escape minute · line cells · crews caught)
+
+| Fire | G1, nearest | **G2, nearest** | G1, line_ahead | **G2, line_ahead** |
+|---|---|---|---|---|
+| chouf_01 | 329.3 · no · 2 · 1 | 329.2 · no · 6 · 0 | 326.5 · no · 8 · 0 | 330.9 · no · 7 · 1 |
+| akkar_01 | 572.8 · 142 · 2 · 0 | 572.8 · 142 · 0 · 0 | 698.2 · 144 · 0 · 1 | 698.2 · 144 · 0 · 1 |
+| bank_28 | 300.5 · 223 · 0 · 1 | 284.5 · 220 · 3 · 0 | 289.0 · 218 · 4 · 0 | 289.4 · 218 · 5 · 0 |
+| bentael_01 | 35.9 · no · 5 · 0 | 26.9 · no · 10 · 0 | 36.4 · no · 6 · 0 | 39.4 · no · 9 · 0 |
+
+**Verdict: STOP rule not met, so on to G3.** The line is now in the right place, but at the G1 rates it is only 0–10
+cells (≤ 300 m) per episode. Where it goes cannot change these fires.
+
+## 14. G3: engine crews work indirectly when direct attack is barred (`fix/g3-engine-indirect`, on G2, D150)
+### 14.1 What changed
+**When:** direct attack is barred. Either the wind is ≥ 6 m/s (roadside only), or a burning cell within hose reach
+has flames ≥ 2.4 m.
+
+**What the engine crew does instead of waiting:**
+1. **Wet line.** It sprays unburned cells in hose reach that the fire will reach while they are still fully wet
+   (arrival between set-up + `retreat_arrival_min` = 13 min and the 60 min full-wet time), soonest first. In
+   roadside-only wind the nozzle stays at the truck.
+2. **Else, cut line beside the road.** It cuts the cell beside the parked truck that the fire reaches soonest, but no
+   sooner than the cut time + 20 min.
+
+Config: `units.crew.indirect_work` 🔴. Tests: 2 in `tests/test_engagement.py`.
+
+### 14.2 Gate (`experiments/20261110-2133_eval_val_gate`, commit `353e82e`)
+
+| | line_ahead | nearest | do-nothing |
+|---|---|---|---|
+| contained | **17 % [3, 30]** | 17 % [3, 30] | 0 % |
+| escaped | 23 % | 27 % | 30 % |
+| fires out | 17 % | 10 % | 0 % |
+| burned ha | 125.4 | 127.7 | 151.3 |
+| crews caught / episode | 0.33 | 0.17 | 0.00 |
+
+### 14.3 Demo fires (burned ha · escape minute · engine sprays · crews caught)
+
+| Fire | G2, nearest | **G3, nearest** | G2, line_ahead | **G3, line_ahead** |
+|---|---|---|---|---|
+| chouf_01 | 329.2 · no · 157 · 0 | 324.2 · no · 151 · 0 | 330.9 · no · 69 · 1 | 317.2 · no · 125 · 0 |
+| akkar_01 | 572.8 · 142 · 13 · 0 | 604.4 · 138 · 61 · 0 | 698.2 · 144 · 0 · 1 | 630.4 · 141 · 6 · 1 |
+| bank_28 | 284.5 · 220 · 76 · 0 | 294.8 · 220 · 73 · 0 | 289.4 · 218 · 46 · 0 | 298.1 · 223 · 65 · 0 |
+| bentael_01 | 26.9 · no · 153 · 0 | 29.6 · no · 114 · 0 | 39.4 · no · 70 · 0 | 36.9 · no · 111 · 0 |
+
+**Verdict: STOP rule not met, so on to G4.**
+- G3 is the first change that moves the gate: +1 fire contained, escapes 27 → 23 %, fires out 10 → 17 %.
+- Akkar (10.7 m/s wind) now gets a wet line from the engines (nearest: 61 sprays, was 13), but it still escapes at
+  minute 138.
+- Crews caught are still well above the G4 target.
+
+## 15. G4 = Step 5: crew safety and the station fix (`fix/g4-crew-safety`, on G3, D151)
+### 15.1 What the crews were caught by (G3, 60 val × 3 policies, traced minute by minute)
+34 crews caught: do-nothing 6, nearest 11, line_ahead 17. None of the 34 cells was lit directly by an ember.
+- **A. At the station (6 per policy, every policy).** `akkar_01_01` and `bentael_01_18` ignite 360 m and ~100 m from
+  the station. The crews sit out the alarm delay + turnout (~23 min). When they may leave, every road is closed, so
+  they leave the truck on foot and are caught at minutes 26–29.
+- **B. On the job.** Mostly hand crews on LINE, and engine crews on the hose or walking. They start to retreat when
+  the fire is 1–2 cells away, mostly in wind ≥ 6.5 m/s (up to 15).
+
+### 15.2 What changed
+1. **Station alarm** (`Engine._station_alarm`, `units.*.station_alarm`). A crew still in its delay leaves 2 min after
+   the fire comes within 10 cells (300 m) of its station. Traced: `akkar_01_01` now leaves at minute 6 and is at
+   staging by minute 15.
+2. **Ember zone** (`Engine._ember_zone`, `units.*.ember_safety`). In wind ≥ 6 m/s, a cell is in the ember zone if it
+   lies downwind of a burning cell, within that cell's spotting reach from `fire.spotting` (5 cells, 20 for crown) + 1,
+   and ≤ 2 cells off the wind axis. A crew on foot there retreats; LINE skips such cells; no nozzle goes there.
+3. **Walk back.** "Soon" (time to retreat) now adds the walk back to the truck (straight, flat, × 1.5) to
+   `retreat_arrival_min`.
+4. **Ignition-free zone (Step 5), training sampler only.** An ignition within 90 m of its station is re-drawn.
+   - A first try at 600 m re-drew 39 of every 60 typical ignitions (val median: 387 m from the station) and all 4 demo
+     fires. That would move training fires away from the val/test mix, so it is now 90 m (the station and its
+     neighbour cells). Run `experiments/20261110-2157_eval_val_gate` is the 600 m version (same val numbers: the
+     frozen specs keep their ignitions).
+   - The helibase is off-map by construction.
+   - **Not done:** the Step 5 check "a road path from the station to the fire area".
+5. A test fix found on the way. `test_road_line` counts a point on the boundary between two diagonal road cells as on
+   the road (within 1.5 m): the truck follows the OSM polyline across a cell corner.
+
+### 15.3 Crews caught on the 60 val scenarios (target: < 1 per 60, every policy)
+
+| Version | do-nothing | nearest | line_ahead |
+|---|---|---|---|
+| G3 | 6 | 11 | 17 |
+| **G4 (committed)** | **0** ✅ | **5** ❌ | **6** ❌ |
+| G4 + keep the route back to the truck (tried, reverted) | 0 | 10 | 7 |
+| G4 + "worst-case fast head" check (tried, reverted) | 0 | 12 | 9 |
+
+The two reverted tries:
+- **Keep the route.** A crew walking back to its truck re-planned every minute (black-only route, then the normal
+  one) and dithered in one spot. On the bank_28 demo three crews were caught that way at minute 187. Keeping the
+  route fixed that case, but on val more crews were caught on the longer routes they then kept.
+- **Worst-case fast head.** Distance to the nearest fire ÷ the fastest `fire.ros` towards the crew, ≤ margin → leave.
+  It made crews leave more often, and more were caught.
+
+**What is left (G4 committed, 11 crews):**
+- 6 are in wind ≥ 8.9 m/s. `bentael_01_23` alone (15 m/s) is most of nearest's. People on foot cannot outrun a fire
+  there once it is 1–2 cells away.
+- 5 are in light wind: on a refill, the hose, an intercept or walking to the line. The fire's arrival estimate at the
+  crew's cell drops from ~50 to < 5 min within 3 minutes, when a nearby front speeds up.
+
+A rule that would likely work but is a doctrine decision for the team: **no work on foot within N cells of the fire
+in wind ≥ X m/s** (crews stay with their transport).
+
+### 15.4 Gate (`experiments/20261110-2205_eval_val_gate`, commit `387ac63`)
+
+| | line_ahead | nearest | do-nothing |
+|---|---|---|---|
+| contained | **13 % [3, 27]** | 13 % [3, 27] | 0 % |
+| escaped | 27 % | 27 % | 30 % |
+| burned ha | 126.7 | 123.1 | 151.3 |
+| crews caught / episode (medium 30) | 0.10 | 0.17 | 0.00 |
+
+### 15.5 Demo fires (burned ha · escape minute · crews caught)
+
+| Fire | G3, nearest | **G4, nearest** | G3, line_ahead | **G4, line_ahead** |
+|---|---|---|---|---|
+| chouf_01 | 324.2 · no · 0 | 341.3 · no · 1 | 317.2 · no · 0 | 331.6 · no · 1 |
+| akkar_01 | 604.4 · 138 · 0 | 705.8 · 145 · 3 | 630.4 · 141 · 1 | 698.2 · 144 · 1 |
+| bank_28 | 294.8 · 220 · 0 | 531.4 · 280 · 3 | 298.1 · 223 · 0 | 293.6 · 223 · 0 |
+| bentael_01 | 29.6 · no · 0 | 33.2 · no · 0 | 36.9 · no · 0 | 36.9 · no · 0 |
+
+**Verdict: STOP rule not met (line_ahead 13 %), so on to G5. The G4 target is met for do-nothing only.**
+- On val, G4 removes the station losses and halves the rest.
+- On the demo fires, nearest loses 7 crews (G3: 0): the walk-back retreat sends crews into the dithering described
+  above.
+- The gate goes back from 17 % (G3) to 13 %: crews leave the fire earlier.
+
+## 16. G5: sturdier escape rule (`fix/g5-escape-rule`, on G4, D152)
+### 16.1 What changed
+The fire has escaped once it has **held the window border**:
+- ≥ 3 border cells have burned (put-out cells do not count);
+- the first of them ≥ 10 min ago;
+- a border cell is still burning.
+
+Before, the first burning border cell ended the episode. Config: `scenario.escape` 🔴. The episode format is the same:
+the `escape` event and `ending.escape_cells` are unchanged, only their timing moves.
+
+Tests (`tests/test_env.py`): a real escape after `hold_min`; one border cell for 20 min is not an escape; put-out
+border cells do not count.
+
+### 16.2 Gate (`experiments/20261110-2228_eval_val_gate`, commit `affdf3a`)
+
+| | line_ahead | nearest | do-nothing |
+|---|---|---|---|
+| contained | **13 % [3, 27]** | 13 % [3, 27] | 0 % |
+| escaped | 27 % | 27 % | 27 % |
+| burned ha | 143.3 | 138.4 | 168.6 |
+| crews caught / episode (medium 30) | 0.10 | 0.17 | 0.00 |
+
+Crews caught on all 60 val scenarios: nearest 5, line_ahead 7, do-nothing 0.
+
+### 16.3 Demo fires (burned ha · escape minute · crews caught)
+
+| Fire | G4, nearest | **G5, nearest** | G4, line_ahead | **G5, line_ahead** |
+|---|---|---|---|---|
+| chouf_01 | 341.3 · no · 1 | 341.3 · no · 1 | 331.6 · no · 1 | 331.6 · no · 1 |
+| akkar_01 | 705.8 · 145 · 3 | 892.1 · 155 · 3 | 698.2 · 144 · 1 | 878.4 · 154 · 1 |
+| bank_28 | 531.4 · 280 · 3 | 574.7 · 290 · 3 | 293.6 · 223 · 0 | 330.9 · 233 · 0 |
+| bentael_01 | 33.2 · no · 0 | 33.2 · no · 0 | 36.9 · no · 0 | 36.9 · no · 0 |
+
+**Verdict:**
+- The fires that escaped still escape, about 10 min later, with more area burned.
+- No medium fire that touched the border was held there.
+
+## 17. G1–G5 result: STOP, the gate is not passed (2026-11-10)
+The rule: stop when line_ahead contains 40–95 % or after G5. After G5 it is still **13 %**.
+
+| Step | line_ahead contained | nearest contained | escaped (line_ahead) | crews caught / 60 val (nearest · line_ahead) |
+|---|---|---|---|---|
+| Before (§11) | 13 % | 13 % | 27 % | 17 · 14 (Step 3 run) |
+| G1 line rates (NWCG) + crew sizes | 13 % | 13 % | 30 % | — |
+| G2 anchored line | 13 % | 10 % | 27 % | — |
+| G3 engine indirect work | **17 %** | 17 % | 23 % | 11 · 17 |
+| G4 crew safety + station fix | 13 % | 13 % | 27 % | 5 · 6 (do-nothing 6 → 0) |
+| G5 escape rule | 13 % | 13 % | 27 % | 5 · 7 |
+
+**What this says:**
+- No unit-script change moves containment by more than one fire in 30.
+- The hand lines are now cut at NWCG rates and in the right place, but they are only ≤ 10 cells (300 m) per episode.
+- What decides these fires is the amount of water and line the fleet puts down against their size and speed. That
+  matches the §11 diagnosis.
+- G4 removed the station losses (do-nothing 0). Crews on foot are still caught in strong wind (≥ 8.9 m/s) and when a
+  nearby front speeds up: 5–7 per 60 episodes for the active policies (target < 1). See §15.3.
+
+**Next (team):**
+- The deadline rule says: if < 40 % on Nov 13, option (f), train anyway. The agent would then learn to limit damage,
+  not to contain.
+- Steps 6–7 are not started. Step 7 (learnability, PPO 30 min) was "after the gate passes", so it needs the (f)
+  decision first.
+- Open from G4: the doctrine rule "no work on foot near the fire in very strong wind" (§15.3), and the Step 5 road-path
+  check.
+- Full test suite on `fix/g5-escape-rule`: 375 passed, 13 skipped, 3 xfailed, 0 failed.
+- Branches, all local and stacked on `test/containment`: `fix/g1-line-rates` → `fix/g2-anchored-line` →
+  `fix/g3-engine-indirect` → `fix/g4-crew-safety` → `fix/g5-escape-rule`.
+
+## 18. Integration branch, option (f) (`integration/batch1-2026-11-10`, 2026-11-11)
+Team decision (Charbel, Nov 10): option (f). The gate is a report metric, not pass/fail. The agent's job: catch fires
+early, otherwise limit damage. The reward is unchanged, with no shaping for early action. D146–D152 accepted.
+The branch is `fix/g5-escape-rule` + 4 commits, no rebase.
+
+### 18.1 Fixes
+- **No back-and-forth on foot (D154).** On bank_28 (nearest) the crews spent about 100 minutes walking back and forth,
+  and 3 were caught. The causes, and what changed:
+  - **Retreat flag.** It switched off as soon as the fire was no longer "soon", and "soon" includes the walk back, which
+    shrinks as the crew walks back. Now a retreat to a safe truck ends at the truck. A crew called back to a threatened
+    truck goes all the way.
+  - **Routes.** The next black-only plan call threw away a normal route. Now a route is kept until a cell on it becomes
+    unsafe by the rule it was planned with.
+  - **Walk out to a line.** It went within the safety radius, so the crew turned back every ~6 min. Now the walk out
+    keeps clear of the radius, and the "too late" test for LINE is the same test the retreat uses.
+  - **Cut-off truck.** A crew that walked away from a cut-off truck was sent back to it by its next order. It now stays
+    apart (D139 `left_truck`).
+  - **Far crew.** A crew 1 km from its truck walked back along the fire's edge and was caught. The truck now drives
+    towards a crew whose walk back is over 10 min.
+  - **Result on bank_28 nearest:** 0 dithering minutes and 0 crews caught. Test: `tests/test_crew_dither.py` (slow). A
+    dithering minute = two reversals in a row (A-B-A-B).
+- **Strong-wind doctrine (D153).** Rule: at ≥ 9 m/s 🔴, no work on foot within 5 cells 🔴 of the flames. Crews stay with
+  their transport; an engine keeps only its roadside wet line. A transport with no wet line to work pulls out to 6 cells.
+  This follows standard doctrine (LACES, stand-down in extreme wind) 🔴.
+- **Road-path check (Step 5, D155).** In the training sampler, an ignition is re-drawn if no road piece joins the
+  station's road to within 1 km 🔴 of it. That happens to 8 % of draws, mostly on bank_13. The frozen sets are
+  unchanged.
+
+### 18.2 Crews caught on the 60 val scenarios (target < 2 per policy): **not met**
+
+| Version | do-nothing | nearest | line_ahead |
+|---|---|---|---|
+| G5 | 0 | 5 | 7 |
+| + D154 (dithering) | 0 | 6 | 7 |
+| + D153 (strong wind, committed) | **0** | **6** | **6** |
+| D153 at 6 m/s and 10 cells (diagnostic, not kept) | 0 | 4 | 7 |
+| + walk back slowed by land cover (tried, reverted) | 0 | 8 | 6 |
+
+**What is left (12 crews):**
+- 6 are in wind ≥ 9 m/s on bentael_01 (scenarios 03 ×2, 23 ×2, 24, 39). Fires there spot and close the roads within
+  minutes. Crews are caught while retreating on foot (4), or aboard when their truck is cut off (2).
+- The other 6 are in 2.9–8.6 m/s (bentael_01 04 ×3, 36, chouf_01 03, 05). They are on a refill, on the hose, on an
+  intercept, or retreating, when a nearby front speeds up.
+- Even the much stricter rule does not get below 4. At this level each rule change moves which crews are caught more
+  than how many.
+- On the 4 demo fires, crews caught (G5 → now): nearest 7 → 1, line_ahead 2 → 1.
+
+### 18.3 Diagnostics (report only, `--config`, nothing changed by default)
+
+| Run (30 medium val fires) | line_ahead contained | nearest contained | escaped (line_ahead) | burned ha (line_ahead) |
+|---|---|---|---|---|
+| Integration (`experiments/20261111-0841_eval_val_gate`) | 17 % [3, 30] | 17 % [3, 30] | 23 % | 144.8 |
+| No alarm or turnout delay, all leave at minute 0 (`…-0844_…dispatch_at_ignitiontrue_gate`) | 20 % [7, 37] | 17 % | 23 % | 140.7 |
+| "6 helicopters" = 3 with a 1,400 L bucket, same litres per hour (`…-1006_…bucket_L1400_gate`) | 17 % [3, 30] | 13 % | 23 % | 143.3 |
+
+The contract has 3 helicopter slots, so 6 helicopters would change the obs/action shape. The 2× bucket is the nearest
+same-shape test.
+
+Containment by fire size when the first unit starts work (line_ahead, all 60 val; 5-min resolution):
+
+| Size at first work | < 1 ha | 1–5 ha | 5–20 ha | > 20 ha |
+|---|---|---|---|---|
+| Integration | 14 / 39 | 0 / 10 | 0 / 6 | 0 / 5 |
+| Dispatch at ignition | 15 / 47 | 0 / 10 | 0 / 3 | 0 / 0 |
+
+Fires under 1 ha at first work, by wind (line_ahead, integration):
+
+| Wind | 0–4 m/s | 4–6 | 6–9 | ≥ 9 |
+|---|---|---|---|---|
+| contained | 8 / 8 | 4 / 7 | 1 / 8 | 1 / 16 |
+
+**The bottleneck:**
+- **Response time** is not it. Sending everyone at ignition (first work after a median of 5 min instead of 25) puts 8
+  more fires in the < 1 ha bin, but holds only one more.
+- **Water capacity** is not it either. Twice the helicopter water changes nothing.
+- **What decides is the wind.** Every contained fire was under 1 ha when work started, so being early is needed. But it
+  is not enough: under 1 ha, 12 of 15 fires are held below 6 m/s, and 2 of 24 at 6 m/s or more.
+- 6 m/s is where engine crews go roadside-only and the ember zone starts. In stronger wind the ground crews may not
+  attack directly, the hand lines are short (≤ 10 cells per episode, §17), and helicopter water alone does not hold the
+  head.
+- So the limit is **line capacity in wind**, under the safety doctrine. That matches §11 and §17. The commander's real
+  lever is triage: send everything early to the light-wind fires, and limit damage on the windy ones.
+
+### 18.4 Verification on the integration branch (`91b4b75`)
+
+| Check | Result |
+|---|---|
+| Full suite (slow included) | 399 tests: 383 passed, 13 skipped (frozen Unreal core), 3 xfailed (L/B limit, D68), 0 failed |
+| Physics acceptance (`test_spread_physics`, `test_fire_sanity`, `test_rothermel`, `test_realism`) | 83 passed, 3 xfailed: unchanged |
+| Gate, 30 medium fires (do-nothing · nearest · line_ahead contained) | 0 % · 17 % · 17 % (G5: 0 · 13 · 13 %) |
+| Crews caught per episode, medium 30 | 0.00 · 0.20 · 0.13 |
+| Crews caught, 60 val | 0 · 6 · 6 (target < 2: not met) |
+| Demo fires, nearest (burned ha · escape min · caught) | chouf_01 349.4 · no · 1 · akkar_01 817.0 · 149 · 0 · bank_28 578.4 · 290 · 0 · bentael_01 30.7 · no · 0 |
+| Demo fires, line_ahead | chouf_01 322.7 · no · 0 · akkar_01 878.4 · 154 · 1 · bank_28 334.2 · 233 · 0 · bentael_01 38.8 · no · 0 |
+| Speed, Numba on (30 val, 1 worker · 8 workers busy) | 13.2 / 12.3 · 63.1 / 67.1 decisions/s |
+| Speed vs G5, both without Numba, 2 interleaved pairs (1 worker · 8 workers busy) | pair 1: G5 8.9 · 44.5, this branch 8.7 · 40.2; pair 2: G5 11.3 · 49.7, this branch 10.3 · 27.7 decisions/s. 1 worker: −2 % and −9 %, inside the 20 % limit. 8 workers: too noisy to read (this branch alone gave 62.9 at 19:02 and 27.7 at 19:09) |
+
+Speed was measured on the i7-13650HX laptop, 2026-11-11, W 192. The laptop slowed during the day: G5 alone went from
+11.2 to 8.9 decisions/s between runs, so only interleaved pairs count. The G5 worktree has no Numba, which is why both
+are compared without it. The ≥ 30 decisions/s budget is not shown on this machine today, by either version.
+
+**STOP.** Charbel pushes `integration/batch1-2026-11-10` and opens one PR into main. Step 6 starts after the merge.

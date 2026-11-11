@@ -14,6 +14,8 @@ its turnout time and the real trip from its base.
 
 from __future__ import annotations
 
+import logging
+import warnings
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -27,6 +29,9 @@ from src.mapprep.roads import attach_roads
 from src.mapprep.synthetic import BUILT, landcover_to_layers, procedural_map
 from src.mapprep.tilemap import TileMap
 from src.mapprep.variation import rotate_bearing, transform_point, vary
+from src.units.roadgraph import RoadGraph
+
+log = logging.getLogger(__name__)
 
 MAPS_DIR = Path(__file__).resolve().parents[2] / "data" / "maps"
 # Scenario sets v1 (test-set-v1) were made on 256² tiles with 128² windows. A spec without its own `tile_cells` /
@@ -276,6 +281,34 @@ def _station_cell(tile: TileMap, ignition_rc: tuple[int, int], min_cells: int) -
     return int(r), int(c)
 
 
+_TILE_ROADS: dict[str, RoadGraph] = {}  # one road graph per tile (the tile's roads never change)
+
+
+def road_path_ok(
+    tile: TileMap, station_rc: tuple[int, int], ignition_rc: tuple[int, int], max_m: float, cfg: dict
+) -> bool | None:
+    """Step 5 (D155): is there a road path from the station to within `max_m` of the ignition? = the road cell nearest
+    the station and some drivable road cell within `max_m` of the ignition are in one road piece (gaps of
+    `roads.bridge_gap_cells` joined, as in the env). None when the tile has no road layer (nothing to check)."""
+    road_class = getattr(tile, "road_class", None)
+    if road_class is None:
+        return None
+    if tile.tile_id not in _TILE_ROADS:
+        roads_cfg = cfg["units"]["roads"]
+        _TILE_ROADS[tile.tile_id] = RoadGraph(road_class, roads_cfg["speed_kmh"], roads_cfg["bridge_gap_cells"])
+    graph = _TILE_ROADS[tile.tile_id]
+    start = graph.nearest_road_cell(*station_rc)
+    if start is None:
+        return False
+    k = int(max_m // CELL_SIZE_M)
+    r, c = ignition_rc
+    r0, c0 = max(r - k, 0), max(c - k, 0)
+    box = graph.component[r0 : r + k + 1, c0 : c + k + 1]
+    rows, cols = np.mgrid[r0 : r0 + box.shape[0], c0 : c0 + box.shape[1]]
+    near = np.hypot(rows - r, cols - c) * CELL_SIZE_M <= max_m
+    return bool((near & (box == graph.component[start])).any())
+
+
 def _sample_wind(rng: np.random.Generator, wind_cfg: dict) -> tuple[float, float, bool]:
     """(speed m/s, from-direction degrees, hot-dry flag) from the climatology mixture."""
     hot = wind_cfg["hot_dry_wind"]
@@ -310,10 +343,28 @@ def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -
     inner = np.zeros_like(weights)
     inner[half : h - half + 1, half : w - half + 1] = weights[half : h - half + 1, half : w - half + 1]
     flat = inner.ravel() / inner.sum()
-    r, c = np.unravel_index(int(rng.choice(flat.size, p=flat)), inner.shape)
+    # G4 / Step 5 (D151): no ignition within `ignition_free_station_m` of its station; re-draw (bounded).
+    # Step 5 (D155): and a road path from the station to within `road_path_check.max_m` of the ignition.
+    free_cells = float(scen_cfg.get("ignition_free_station_m", 0.0)) / CELL_SIZE_M
+    path_cfg = scen_cfg.get("road_path_check", {})
+    for _ in range(int(scen_cfg.get("ignition_free_tries", 1))):
+        r, c = np.unravel_index(int(rng.choice(flat.size, p=flat)), inner.shape)
+        station_rc = _station_cell(tile, (int(r), int(c)), cfg["units"]["crew"]["station_min_cells"])
+        if station_rc is None:
+            break  # off-map station: engines come by the off-map leg, nothing to check
+        if np.hypot(station_rc[0] - r, station_rc[1] - c) < free_cells:
+            continue
+        if path_cfg.get("enabled") and road_path_ok(tile, station_rc, (int(r), int(c)), float(path_cfg["max_m"]), cfg) is False:
+            log.info("%s: no road path from the station to within %s m of ignition (%d, %d); re-drawn",
+                     tile.tile_id, path_cfg["max_m"], r, c)
+            continue
+        break
+    else:
+        warnings.warn(
+            f"{tile.tile_id}: no ignition clear of its station with a road path to it; kept the last draw", stacklevel=2
+        )
     origin = (int(r) - half, int(c) - half)
     window = tile.crop(origin[0], origin[1], n, suffix="")
-    station_rc = _station_cell(tile, (int(r), int(c)), cfg["units"]["crew"]["station_min_cells"])
 
     # 2) Map variation (training only). Track the ignition through rot90/flip with a marker array.
     marker = np.zeros((n, n), dtype=bool)

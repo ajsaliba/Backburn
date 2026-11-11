@@ -46,8 +46,9 @@ unit; a sampled fleet uses its own random streams so the rest of the scenario do
    - `t += 1`; a delayed ignition (second/third fire of a scenario) is lit when `t == t0`;
    - belief update (v2 only) and, if recording, one frame.
    The loop stops early if no cell is burning **and** no ignition is still pending.
-3. **End flags.** `terminated` = fire out (no BURNING cell, no pending ignition) **or escaped** (contract v2: a BURNING
-   cell on the window border, checked every physics minute; the loop stops that minute, adds an `escape` event and
+3. **End flags.** `terminated` = fire out (no BURNING cell, no pending ignition) **or escaped** (contract v2; since G5, D152: the
+   fire holds the window border, ≥ 3 border cells burned (put-out excluded), the first ≥ 10 min ago, a border cell
+   still burning; checked every physics minute; the loop stops that minute, adds an `escape` event and
    `info["escaped"] = True`; see §6 for the penalty). `truncated` = `not terminated and
    t ≥ 360`. On truncation the still-burning cells are stored as `burning_at_cutoff_ha` / `value_at_risk_at_cutoff`
    (evaluation only, decision D10); they enter the reward only if `count_burning_at_truncation: true` (it is false).
@@ -87,6 +88,11 @@ starts gave about half the training episodes without air support. The frozen set
 *Why bases instead of patrols (team 2026-10-14):* in reality nobody is pre-positioned over a fire. Each unit
 waits at its base until `alarm + turnout[slot]`, then travels for real (helicopters straight, trucks along
 `GroundRouter` paths). This replaced the old flat "dispatch delay 15–30 min".
+
+*Training ignitions are re-drawn (Step 5)* when they fall within 90 m of the station (D151) or when no road piece joins
+the station's road to a road cell within 1 km of the ignition (D155, `scenario.road_path_check`, logged at INFO; about
+8 % of draws). The frozen sets keep their ignitions. For the report only, `scenario.diagnostics.dispatch_at_ignition`
+(D156, default off) lets every unit leave at minute 0.
 
 **Frozen scenario sets.** `configs/test_set.yaml` and `configs/val_set.yaml` (60 scenarios each) store
 **explicit** scenarios: tile, window centre, ignitions `[row, col, t0]`, start hour, wind, optional wind shift,

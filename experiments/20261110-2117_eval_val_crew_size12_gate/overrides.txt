@@ -1,0 +1,1 @@
+units.handcrew.crew_size=12

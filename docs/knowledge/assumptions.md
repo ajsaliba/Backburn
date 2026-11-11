@@ -57,10 +57,10 @@ file shown; change it there, never in code.
 | Interception | target = unburned sector cell the fire reaches soonest after the unit's ETA; ties 5 min; engine ETA = straight distance at 20 km/h + 2 min set-up | 🔴 | D120 |
 | Arrival safety | crews on foot and trucks leave a cell the fire reaches within 10 min | 🔴 | D120 |
 | Fleet sampler (training) | heli 1–3 · engine 1–4 · hand crew 0–3 · drone 0–3, uniform; off by default | 🔴 | D102 |
-| Hand crew | ~20 people, hand tools, no water; turnout 10–20 min; walk 3 km/h × Tobler × land-cover walk factor (tree 0.6 · shrub 0.4 · grass 1 · crop 0.9 · built 1 · bare 0.8 · snow 0.4 · water/wetland 0); no step steeper than 100 %; line rates = the v1 crew rates | 🔴 | D102 (walking used from 4d) |
+| Hand crew | **8 people** (`units.handcrew.crew_size`; 7–10; G1 gate also at 5 / 12), hand tools, no water; turnout 10–20 min; walk 3 km/h × Tobler × land-cover walk factor (tree 0.6 · shrub 0.4 · grass 1 · crop 0.9 · built 1 · bare 0.8 · snow 0.4 · water/wetland 0); no step steeper than 100 %; line rate = per-person rate × crew size (D148) | 🔴 | D102 (walking used from 4d) |
 | Extra dip sites | 9 named OSM reservoirs/lakes in Lebanon that hold a 3 × 3 block (Mseilha, Nahr el Moussa, Marj el Khail, Brissa, Taanayel, Birket Jabbour, Al Awali, Bnashi, Zaarour); seasonal level unknown | 🟡/🔴 | team 2026-10-30, `scripts/fetch_dip_sites.py` |
 | Helicopter delivery efficiency | 0.5 (drift + canopy interception) → 350 effective L per drop | 🔴 | team 2026-10-14 (D4) |
-| One crew | one engine + ~15–20 people (Civil Defense + volunteers); sensitivity ÷4 later | 🔴 | team 2026-10-14 (Q6); line rates assume this size |
+| One crew | one engine + **5 people** (`units.crew.crew_size`; 4–6) | 🔴 | **Lebanese context**: a Civil Defence truck crew (Charbel 2026-11-10, G1, D148); was ~15–20 people (team 2026-10-14, Q6) |
 | Truck tank | 3,000 L (was 1,500) | 🟡 | D100 §3, in since 4d (D119) |
 | Hose spray | 200 L per minute on one target cell, delivery efficiency 1.0 (a forest cell takes ~4 min / 700–800 L) | 🔴 | §5.8; D4 team 2026-10-14 |
 | Civil Defense station | nearest village ≥ 6 built-up cells in the tile (384² since D90; else off-map 5 km); turnout 5–10 min | 🔴 | team 2026-10-14 |
@@ -68,7 +68,7 @@ file shown; change it there, never in code.
 | Direct attack limit | flames < **2.4 m** for engines and helicopters, < **1.2 m** for hand crews (`direct_attack_max_flame_m`). Above: wet ahead or cut line only | 🔴 | D139; NWCG Fireline Handbook / Fire Behavior Field Reference Guide hauling chart: < 4 ft hand tools direct, 4–8 ft equipment, > 8 ft indirect |
 | Truck stand-off | max(**1 cell**, **4 ×** the longest flame within **3 cells**), rounded up to whole cells (`units.crew.standoff.*`) | 🟡 factor / 🔴 rest | D139; NWCG Incident Response Pocket Guide: safety-zone separation ≈ 4 × flame height (Butler & Cohen 1998) |
 | Roadside-only hose work | at wind ≥ **6 m/s** the crew stays at the truck (`units.crew.roadside_only_wind_mps`) | 🔴 | D139; embers and fast flanks can cut off a crew on a hose lay |
-| Hand crew | 3 per episode; transport on roads, walks ≤ 500 m, no water, same line rates as engine crews | 🔴 | D140, handoff 2026-11-08 |
+| Hand crew | 3 per episode; transport on roads, walks ≤ 500 m, no water, same per-person line rate as engine crews, 8 people | 🔴 | D140, handoff 2026-11-08 |
 | Hose set-up | **3 min** per new nozzle position, walking the hose out included (`units.crew.hose_setup_min`, was `setup_min` 2 in the ETA only) | 🔴 | D136 |
 | Nozzle | the crew stands next to the sprayed cell (stream ≈ one cell), not burning, in the black or ≥ 10 min from the fire by the local estimate | 🔴 | D136 |
 | Crew refill | travel + 10 min | 🔴 | §5.8 |
@@ -77,7 +77,7 @@ file shown; change it there, never in code.
 | Max drivable grade | 35 % (≈19°) on a 30 m step | 🔴 | 4×4 wildland engines manage ~30–40 % off-road; the 30 m DEM already smooths the steepest bits |
 | Village core | built-up cell with 8 built-up neighbours → no truck | 🔴 | old Lebanese village cores have lanes narrower than an engine (~2.5 m) |
 | Crew walks from the parked truck | ≤ 6 cells (180 m) without a road layer (v1 terrain driving); 500 m on roads (D119) | 🔴 | beyond that the order can't be carried out and the crew waits |
-| Line production | grass 4 · shrub 1.5 · forest 2 · village 1 m/min | 🔴 | order of magnitude of NWCG hand-crew tables — replace with the table values |
+| Line production | **per-person rate × crew size**: 0.0704 m/min per person in grass, shrub and forest (engine crew of 5 → 0.35 m/min, 85 min per 30 m cell; hand crew of 8 → 0.56 m/min, 53 min per cell); village 0.05 per person (no table) | 🟡 grass/shrub/forest · 🔴 village · 🔴 crew sizes (Lebanese context) | G1 (D148): NWCG *Fire Line Production Rate Tables* (2021, the tables of PMS 210 *Wildland Fire Incident Management Field Guide*, from San Dimas Tech Tip 1151-1805P *Fireline Production Rates*, 2011): sustained rate of a 20-person Type II crew, **indirect** line, 4.2 ch/h (range 2.7–5.7) in fuel models 1–6 and 8–10 alike; ÷ 20 = 0.21 ch/h = 0.0704 m/min per person (1 ch = 20.117 m). Type II, not Type I (hotshots): Lebanese crews are not specialised line crews; indirect, not direct: LINE cuts line ahead of the fire. NWCG's per-person *initial-action* table is not used ("do not use these rates to estimate sustained line construction"). Was grass 4 · shrub 1.5 · forest 2 · village 1 m/min per crew |
 | Safety | retreat if fire ≤ 2 cells, until ≥ 5 cells | 🔴 | §5.4 |
 | Drone | 10 m/s · 7×7 cells · 30 min + 10 min swap | 🔴 | §5.8 |
 
@@ -127,6 +127,68 @@ file shown; change it there, never in code.
 | Spray threshold | wall jet > 11 m/s | 🟡 | Beaufort 6: whitecaps start |
 | Breaking threshold | heightfield slope > 0.3 | 🟡 | steep waves break near ka ≈ 0.3–0.4 |
 | Bucket | radius 0.95 m, height 1.8 m, solid of its outer size | 🔴 | the model's size; water flowing in over the rim is ignored |
+
+## Strong-wind doctrine (D153; `configs/units.yaml` `crew.strong_wind`, shared by hand crews)
+
+| Parameter | Value | Conf. | Origin | Source / reasoning |
+|---|---|---|---|---|
+| Stand-down wind | ≥ 9 m/s (10-m wind) | 🔴 | US reference + assumption | team 2026-11-10: standard doctrine (LACES: escape routes and safety zones; stand down when fire behaviour is extreme, NWCG IRPG). The 9 m/s is our number, not a published threshold |
+| Stand-down distance | no work on foot within 5 cells (150 m) of a burning cell | 🔴 | assumption | team 2026-11-10; crews stay with their transport, an engine works only its roadside wet line |
+
+## Road-path check (Step 5, D155; `configs/scenario.yaml` `road_path_check`)
+
+| Parameter | Value | Conf. | Origin | Source / reasoning |
+|---|---|---|---|---|
+| Road reach | a road piece joined to the station's road must come within 1 km of the ignition (training sampler only) | 🔴 | assumption | team 2026-11-10; 2 × the crews' 500 m walk limit, so a truck can at least get near |
+
+## Escape rule (G5, D152; `configs/scenario.yaml` `escape`)
+
+| Parameter | Value | Conf. | Source / reasoning |
+|---|---|---|---|
+| Border cells | ≥ 3 border cells burned (put-out excluded) | 🔴 | HANDOFF_2026-11-03 Phase 5 via the gate review: one cell touching the border is not a lost fire |
+| Hold time | the first ≥ 10 min ago, a border cell still burning | 🔴 | same source: a border fire put out within 10 min is held, not escaped |
+
+## Crew safety (G4, D151; `configs/units.yaml` `crew.station_alarm`, `crew.ember_safety`, shared by hand crews)
+
+| Parameter | Value | Conf. | Source / reasoning |
+|---|---|---|---|
+| Station alarm | fire within 10 cells (300 m) of the station → the crew leaves after 2 min | 🔴 | a fire that close to a staffed station is seen at once; before, crews sat out the full delay and were cut off |
+| Ember wind | ≥ 6 m/s | 🔴 | = `fire.spotting.wind_threshold_mps`: no embers below it |
+| Ember zone | downwind of a burning cell, ≤ its spotting reach (5 cells, crown 20) + 1, ≤ 2 cells off the axis | 🔴 | the fire's own spotting numbers; 2 ≈ 3 × the 0.7-cell lateral scatter |
+| Walk back | straight flat walk × 1.5 to the truck, added to `retreat_arrival_min` | 🔴 | terrain and detours; a crew must be able to get back before the fire arrives |
+| Ignition-free zone (training sampler) | 90 m around the station | 🔴 | the station cell + neighbours; wider moves training fires away from the val/test mix (val median 387 m) |
+
+## Engine indirect work (G3, D150; `configs/units.yaml` `crew.indirect_work`)
+
+| Parameter | Value | Conf. | Source / reasoning |
+|---|---|---|---|
+| When | wind ≥ 6 m/s (roadside only) or flames ≥ 2.4 m within hose reach | 🔴 | the D139 limits: no direct attack there, so indirect work (NWCG: wet line / line from a road when direct attack is unsafe) |
+| Wet line cells | unburned, in hose reach, fire due between 13 min (set-up 3 + retreat 10) and 60 min (fully wet part of the 90 min wetting) | 🔴 | wetting a cell the fire reaches after it has dried does nothing |
+| Roadside cut margin | the cut is finished ≥ 20 min before the fire | 🔴 | = the anchored-line margin |
+
+## Anchored line (G2, D149; `configs/units.yaml` `crew.anchored_line`, shared by hand crews)
+
+| Parameter | Value | Conf. | Source / reasoning |
+|---|---|---|---|
+| Safety margin | finish each cell ≥ 20 min before the fire reaches it | 🔴 | = 2 × `retreat_arrival_min`, as `line_ahead` |
+| Isochrone step / max | every 10 min, up to 300 min | 🔴 | farther than 5 h of spread is not reached in a 6 h episode |
+| Tie-in connector | ≤ 8 cells (240 m) to an anchor | 🔴 | a crew ties into the black or rock nearby, not km away |
+| Anchors | burned, firebreak, non-fuel cells; **not** OSM roads | 🔴 | the fire grid has no road barrier: a line tied to a road cell would leak |
+| Travel speed for choosing T | 20 km/h straight line | 🔴 | = `intercept_drive_kmh` |
+
+## Baseline `line_ahead` and the evaluation rules (`configs/baselines.yaml`, D146; policy numbers, not simulator)
+Set 2026-11-10 before the first run; not tuned on results.
+
+| Parameter | Value | Conf. | Source / reasoning |
+|---|---|---|---|
+| Head direction horizon | 60 min of the arrival map | 🔴 | one hour of spread shows where the head goes (wind + slope) |
+| "Ahead" cone | ±60° of the head direction | 🔴 | a line across the head; wider is flank work |
+| Line lead time | travel 30 + first cut 30 + safety margin 20 = 80 min before the fire reaches the line sector | 🔴 | NWCG Fireline Handbook: indirect line far enough ahead to finish before the fire arrives; hand-line rates when set (1.5–4 m/min per crew) gave 2–4 cells in 30 min (since D148 one cell takes 53 min; not re-tuned: policy number); margin = 2 × `retreat_arrival_min` |
+| Max lead | 300 min | 🔴 | a line farther away is not reached within the 6 h episode |
+| Keep a line | while the fire is ≥ 15 min from its sector | 🔴 | crews finish a line instead of restarting every 5 min |
+| Helicopters on the head | 2 of 3 | 🔴 | water on the head slows it; the third on the fire nearest the line |
+| Contained | not escaped and ≤ 1 ha growth in the last hour (or out) | 🔴 | ≈ 11 cells: a held perimeter may creep into a pocket, a free front grows far more |
+| Medium scenarios (gate) | middle 30 of the val scenarios that do not go out alone, ranked by do-nothing difficulty (escape above any non-escape, earlier escape harder; else burned ha) | 🔴 | handoff "30 medium val seeds"; chosen with do-nothing only, so it cannot favour a policy |
 
 ## Scenario (`configs/scenario.yaml`) and reward (`configs/reward.yaml`)
 | Parameter | Value | Conf. |

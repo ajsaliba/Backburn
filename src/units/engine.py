@@ -48,12 +48,14 @@ from src.contract import (
     sector_bounds,
     sector_center_m,
 )
+from src.units.anchored_line import plan_anchored_line
 from src.units.base import WorldContext, cell_center, cell_of, nearest_point, on_map
 from src.units.crew import BURNING, UNBURNED, WET, Crew
 from src.units.roaddrive import RoadTrip
 
 # Cells that cannot ignite: a crew standing on one is "in the black" (safe from the fire spreading into its cell).
 BLACK = (int(CellState.BURNED), int(CellState.FIREBREAK), int(CellState.NONFUEL))
+
 
 def step_towards(
     x: float, y: float, tx: float, ty: float, speed_m_min: float, budget: float
@@ -91,10 +93,14 @@ class Engine(Crew):
         self.target: tuple[int, int] | None = None  # current ATTACK target cell
         self.crew_on_foot = False
         self.crew_x, self.crew_y = self.x, self.y  # the crew's position (= the truck's while aboard)
-        self.crew_trail: list[tuple[float, float]] = []  # what the crew walked this minute (episode `crew.path`)
+        self.crew_trail: list[
+            tuple[float, float]
+        ] = []  # what the crew walked this minute (episode `crew.path`)
         self.walk_wps: list[tuple[float, float]] = []  # remaining walk route (cell centres)
         self.walk_goal: tuple[int, int] | None = None
         self.walk_reaches = True
+        self.walk_kind = "normal"  # how the current route was planned: normal | black | clear (D154)
+        self.regrouping = False  # D154: called back to a threatened truck; ends when the crew is aboard
         self._held = False  # the last drive was stopped by the safety zone
         self.intercepting = False  # the ATTACK target came from interception (reason "intercept")
         self._wait_for: tuple[int, int] | None = None  # target this truck waits for (no road in reach)
@@ -104,7 +110,9 @@ class Engine(Crew):
         self.setting_up = False  # this minute went into the hose set-up (reason hose_setup)
         self.boarded_this_minute = False  # a crew that boarded gets off again next minute at the earliest
         self.no_way_out = False  # the last escape search found no road cell clear of the fire (D139)
-        self.left_truck = False  # the crew left a truck with no road out and stays clear of it until a road opens (D139)
+        self.left_truck = (
+            False  # the crew left a truck with no road out and stays clear of it until a road opens (D139)
+        )
 
     def set_order(self, sector: int, mode: int) -> None:
         super().set_order(sector, mode)
@@ -200,6 +208,40 @@ class Engine(Crew):
         near = ctx.flame_length_m()[max(r - 1, 0) : r + 2, max(c - 1, 0) : c + 2]
         return bool(near.max() >= self.cfg["direct_attack_max_flame_m"])
 
+    def _ember_zone(self, ctx: WorldContext, cell: tuple[int, int]) -> bool:
+        """G4 (D151): in wind >= `ember_safety.wind_mps`, `cell` lies where embers from a burning cell can land: downwind of
+        it, no farther than that cell's ember reach (`fire.spotting.max_cells`, `crown_max_cells` for a crown-fire cell)
+        + `margin_cells`, and within `lateral_cells` of its downwind axis (≈ 3 × `fire.spotting.lateral_sigma_cells`).
+        People on foot do not stand there: spot fires light up around them faster than they can walk out."""
+        cfg = self.cfg.get("ember_safety")
+        if not cfg or ctx.wind_speed_mps < float(cfg["wind_mps"]):
+            return False
+        spot = ctx.fire.cfg["spotting"]
+        crown = ctx.fire.crown
+        far = int(spot["crown_max_cells"] if crown.any() else spot["max_cells"]) + int(cfg["margin_cells"])
+        r, c = cell
+        r0, c0 = max(r - far, 0), max(c - far, 0)
+        rows, cols = np.nonzero(ctx.fire.state[r0 : r + far + 1, c0 : c + far + 1] == BURNING)
+        if rows.size == 0:
+            return False
+        rows, cols = rows + r0, cols + c0
+        phi = np.radians(ctx.wind_from_deg)
+        down_r, down_c = np.cos(phi), -np.sin(phi)  # row 0 is north; wind FROM phi blows towards (cos, -sin)
+        dr, dc = r - rows, c - cols
+        along = dr * down_r + dc * down_c
+        lateral = np.abs(dr * down_c - dc * down_r)
+        reach = np.where(crown[rows, cols], spot["crown_max_cells"], spot["max_cells"]) + int(
+            cfg["margin_cells"]
+        )
+        return bool(((along > 0) & (along <= reach) & (lateral <= float(cfg["lateral_cells"]))).any())
+
+    def _walk_back_min(self, at: tuple[float, float] | None = None) -> float:
+        """G4: minutes the crew on foot needs to get back to its truck from where it stands (or from `at`): straight line
+        at the flat walk speed × `ember_safety.walk_back_factor` for terrain and detours."""
+        factor = float(self.cfg.get("ember_safety", {}).get("walk_back_factor", 1.0))
+        x, y = (self.crew_x, self.crew_y) if at is None else at
+        return float(np.hypot(x - self.x, y - self.y)) / self.walk * factor
+
     def _road_out(self, ctx: WorldContext) -> np.ndarray:
         """Road cells that still have an open way out by road (see `WorldContext.road_escape`)."""
         return ctx.road_escape(int(self.cfg["retreat_clearance_cells"]), self.cfg["retreat_arrival_min"])
@@ -208,7 +250,11 @@ class Engine(Crew):
         """The fire is near the truck and the road out is closing: leave while it can (D139). Near = closer than the
         retreat clearance; farther away the check is skipped, so the road search does not run every minute for nothing."""
         cell = self._truck_cell(ctx)
-        if cell is None or ctx.roads.speed[cell] <= 0 or ctx.fire_gap()[cell] >= self.cfg["retreat_clearance_cells"]:
+        if (
+            cell is None
+            or ctx.roads.speed[cell] <= 0
+            or ctx.fire_gap()[cell] >= self.cfg["retreat_clearance_cells"]
+        ):
             return False
         return not self._road_out(ctx)[cell]
 
@@ -216,9 +262,33 @@ class Engine(Crew):
         """A truck may stay parked on `cell`: the exact opposite of the rules that make it leave, so it never returns to a
         spot it must leave again the next minute (trucks did, until the fire reached them: bank_28, akkar_01)."""
         gap = ctx.fire_gap()[cell]
-        if gap < self._standoff(ctx)[cell] or self._foot_arrival_at(ctx, cell) <= self.cfg["retreat_arrival_min"]:
+        if (
+            gap < self._standoff(ctx)[cell]
+            or self._foot_arrival_at(ctx, cell) <= self.cfg["retreat_arrival_min"]
+        ):
             return False
         return gap >= self.cfg["retreat_clearance_cells"] or bool(self._road_out(ctx)[cell])
+
+    def _stand_down_cells(self, ctx: WorldContext) -> int | None:
+        """D153 strong-wind doctrine: in wind >= `strong_wind.wind_mps` no work on foot within `strong_wind.fire_cells`
+        of the flames (LACES / stand-down in extreme wind; crews stay with their transport, roadside wet line only).
+        Returns that distance in cells, or None when the rule is off or the wind is lighter."""
+        cfg = self.cfg.get("strong_wind")
+        if not cfg or ctx.wind_speed_mps < float(cfg["wind_mps"]):
+            return None
+        return int(cfg["fire_cells"])
+
+    def _stood_down(self, ctx: WorldContext, cell: tuple[int, int]) -> bool:
+        """D153: this cell is too close to the flames for people on foot in this wind."""
+        k = self._stand_down_cells(ctx)
+        return k is not None and int(ctx.fire_gap()[cell]) <= k
+
+    def _clearance_cells(self, ctx: WorldContext) -> int:
+        """How far from the fire a retreating truck goes: `retreat_clearance_cells`, and in strong wind (D153) out of the
+        stand-down zone (before, it stopped at its edge and crept back a cell at a time as the fire came)."""
+        k = self._stand_down_cells(ctx)
+        base = int(self.cfg["retreat_clearance_cells"])
+        return base if k is None else max(base, k + 1)
 
     def _roadside_only(self, ctx: WorldContext) -> bool:
         """Too windy to lay hose away from the road (spot fires can cut the crew off)."""
@@ -309,7 +379,9 @@ class Engine(Crew):
         if on_map(tx, ty, ctx.n_cells):
             r, c = cell_of(tx, ty, ctx.n_cells)
             r0, c0, reach = max(r - safety - 1, 0), max(c - safety - 1, 0), safety + 2
-            closed[r0 : r + reach, c0 : c + reach] = (gap < self._standoff(ctx))[r0 : r + reach, c0 : c + reach]
+            closed[r0 : r + reach, c0 : c + reach] = (gap < self._standoff(ctx))[
+                r0 : r + reach, c0 : c + reach
+            ]
         return closed
 
     def _escape_point(
@@ -323,9 +395,7 @@ class Engine(Crew):
         if ctx.roads is None or x is not None:
             return super()._escape_point(ctx, x, y)
         self.no_way_out = False
-        ok = (ctx.roads.component == self._component(ctx)) & (
-            ctx.fire_gap() >= self.cfg["retreat_clearance_cells"]
-        )
+        ok = (ctx.roads.component == self._component(ctx)) & (ctx.fire_gap() >= self._clearance_cells(ctx))
         if ctx.arrival_min is not None:
             ok &= ctx.arrival_min > self.cfg["retreat_arrival_min"]
         # D139: and the finer local estimate (with the 60 m map alone, three trucks fled to one cell as it burned, akkar_01)
@@ -393,26 +463,51 @@ class Engine(Crew):
                     return True
         return False
 
+    def _closed_cells(self, ctx: WorldContext, kind: str) -> np.ndarray:
+        """Cells a walk of this kind may not use. normal: burning. black (D136): also unburned/wet cells due to burn
+        within `retreat_arrival_min` (local estimate from the fire physics). clear (D154, the walk out to a line cell):
+        also every cell within `safety_radius_cells` of the flames, where the crew would at once turn back."""
+        burning = ctx.fire.state == BURNING
+        if kind == "black":
+            state = ctx.fire.state
+            burnable = (state == UNBURNED) | (state == WET)
+            return burning | (burnable & (self._local_arrival(ctx) <= self.cfg["retreat_arrival_min"]))
+        if kind == "clear":
+            k = max(int(self.cfg["safety_radius_cells"]), self._stand_down_cells(ctx) or 0)  # D153 in strong wind
+            return burning | (ctx.fire_gap() <= k)
+        return burning
+
     def _walk(
-        self, ctx: WorldContext, tx: float, ty: float, budget: float, black_only: bool = False
+        self,
+        ctx: WorldContext,
+        tx: float,
+        ty: float,
+        budget: float,
+        black_only: bool = False,
+        clear: bool = False,
     ) -> tuple[bool, float]:
         """Walk the crew towards (tx, ty) over passable cells (walk router: land-cover walk factor × Tobler, never
         through burning cells). Returns (arrived, minutes left); a goal no walk reaches is never 'arrived'.
         `black_only` (D136): near the fire only through the black — unburned cells the fire can reach within
         `retreat_arrival_min` (local estimate) are closed too, and with no full safe route the crew does not walk "as
-        close as it can" towards the flames."""
+        close as it can" towards the flames. `clear` (D154): the route stays out of the safety radius (no full route:
+        not 'arrived', and no waypoints, as for black_only)."""
         router = ctx.walk_router
-        burning = ctx.fire.state == BURNING
-        if black_only:
-            state = ctx.fire.state
-            burnable = (state == UNBURNED) | (state == WET)
-            near = self._local_arrival(ctx) <= self.cfg["retreat_arrival_min"]
-            burning = burning | (burnable & near)
         goal = router.cell_of(tx, ty)
-        if goal != self.walk_goal or any(burning[router.cell_of(*w)] for w in self.walk_wps):
-            self.walk_wps, self.walk_reaches = router.route((self.crew_x, self.crew_y), (tx, ty), burning)
-            self.walk_goal = goal
-            if black_only and not self.walk_reaches:
+        kind = "black" if black_only else "clear" if clear else "normal"
+        # D154 (dithering fix): keep the planned route to the same goal; re-plan only when a cell left on it becomes closed
+        # by the rule it was planned with (`_closed_cells` of its kind). Before, a normal route (no black way existed)
+        # was dropped by the next black-only plan call, then re-planned, and the crew walked back and forth between the
+        # two (bank_28, 2026-11-11).
+        keep = goal == self.walk_goal
+        if keep and self.walk_wps:
+            still_closed = self._closed_cells(ctx, self.walk_kind)
+            keep = not any(still_closed[router.cell_of(*w)] for w in self.walk_wps)
+        if not keep:
+            closed = self._closed_cells(ctx, kind)
+            self.walk_wps, self.walk_reaches = router.route((self.crew_x, self.crew_y), (tx, ty), closed)
+            self.walk_goal, self.walk_kind = goal, kind
+            if kind != "normal" and not self.walk_reaches:
                 self.walk_wps = []
         while self.walk_wps and budget > 1e-9:
             wx, wy = self.walk_wps[0]
@@ -433,10 +528,18 @@ class Engine(Crew):
         """The crew walks back to the truck and gets in. Returns the minutes left (0 while still walking).
         If no walk reaches the truck (it stands on a bridge, the fire cut the way), the crew walks as close as it can
         and the truck drives to the road cell nearest to the crew; they board once within one cell of each other."""
+        far = self._walk_back_min() > self.cfg["retreat_arrival_min"]
+        if far and not self._truck_threatened(ctx):
+            # D154: a walk back longer than the retreat margin is no safe escape route: the truck comes towards the crew
+            # by road, when that is shorter (`_drive_to_crew`). Before, a crew 1 km from its truck walked back along the
+            # fire's edge and was caught (bank_28 engine_4, minute 248).
+            self._drive_to_crew(ctx, budget)
         self._walk(ctx, self.x, self.y, 0.0)  # plan only (no time spent)
         near = float(np.hypot(self.crew_x - self.x, self.crew_y - self.y)) <= 1.5 * CELL_SIZE_M
         if not near and not self.walk_reaches and self._crew_into_black(ctx):
-            self.status = UnitStatus.WAITING  # D139: cut off from the truck: wait in the black until a way opens
+            self.status = (
+                UnitStatus.WAITING
+            )  # D139: cut off from the truck: wait in the black until a way opens
             return 0.0
         arrived, budget = self._walk(ctx, self.x, self.y, budget)
         near = float(np.hypot(self.crew_x - self.x, self.crew_y - self.y)) <= 1.5 * CELL_SIZE_M
@@ -449,9 +552,11 @@ class Engine(Crew):
             )
             self._crew_mark()
         if arrived:
-            self.crew_on_foot, self.walk_goal = False, None
+            self.crew_on_foot, self.walk_goal, self.regrouping = False, None, False
             self.crew_x, self.crew_y = self.x, self.y
-            self.boarded_this_minute = True  # D136: no "get off again" in the same minute (the record jumped 274 m)
+            self.boarded_this_minute = (
+                True  # D136: no "get off again" in the same minute (the record jumped 274 m)
+            )
             self.nozzle, self.setup_left = None, 0.0  # the hose is back on the truck
             self._crew_mark()  # the walk of this minute ends at the truck (episode `crew`, on_foot false)
             return budget
@@ -464,6 +569,8 @@ class Engine(Crew):
     def _drive_to_crew(self, ctx: WorldContext, budget: float) -> None:
         """The truck drives to the safe road cell nearest its crew, only if that brings it closer to them (D139): a
         "nearest safe cell" far away made the truck leave its crew, who were then caught on foot (chouf_01, bentael_01)."""
+        if len(self.trail) > 1:
+            return  # the truck already drove this minute
         truck = self._truck_cell(ctx)
         pick = self._park_near(ctx, cell_of(self.crew_x, self.crew_y, ctx.n_cells), 2 * ctx.n_cells)
         if pick is None or truck is None:
@@ -503,11 +610,17 @@ class Engine(Crew):
         hose = self._on_hose()
         on = on_map(cx, cy, ctx.n_cells)
         if self.left_truck:
-            self._escape_point(ctx)  # is there a road out from the truck again, and is it safe to go back to it?
+            self._escape_point(
+                ctx
+            )  # is there a road out from the truck again, and is it safe to go back to it?
             if self.no_way_out or self._truck_threatened(ctx):
                 # D139: it does not walk back to a truck the fire has cut off (one did, into the flames: akkar_01). It moves
                 # only if the fire comes for it.
-                near = on and self._foot_arrival_at(ctx, cell_of(cx, cy, ctx.n_cells)) <= self.cfg["retreat_arrival_min"]
+                near = (
+                    on
+                    and self._foot_arrival_at(ctx, cell_of(cx, cy, ctx.n_cells))
+                    <= self.cfg["retreat_arrival_min"]
+                )
                 if near or self._fire_distance_cells(ctx, cx, cy) <= self.cfg["safety_radius_cells"]:
                     self._walk(ctx, *self._escape_point(ctx, cx, cy), budget)
                 self.status = UnitStatus.TRAVELING
@@ -516,20 +629,33 @@ class Engine(Crew):
         if hose and not self.retreating and on and int(ctx.fire.state[cell_of(cx, cy, ctx.n_cells)]) in BLACK:
             return False
         dist = self._fire_distance_cells(ctx, cx, cy)
-        soon = on and self._foot_arrival_at(ctx, cell_of(cx, cy, ctx.n_cells)) <= self.cfg["retreat_arrival_min"]
+        # G4 (D151): "soon" = the fire (its head too: the arrival estimate covers the whole fire, not the nearest
+        # burning cell) reaches the crew before it could walk back to the truck + the retreat margin; or embers can land
+        # where it stands.
+        here = cell_of(cx, cy, ctx.n_cells)
+        at_truck = float(np.hypot(cx - self.x, cy - self.y)) <= 1.5 * CELL_SIZE_M
+        soon = on and (
+            self._foot_arrival_at(ctx, here) <= self.cfg["retreat_arrival_min"] + self._walk_back_min()
+            or self._ember_zone(ctx, here)
+            or (not at_truck and self._stood_down(ctx, here))  # D153: away from the transport near the fire
+        )
         if soon or (dist <= self.cfg["safety_radius_cells"] and not hose):
             self.retreating = True
         if not self.retreating:
             return False
-        if not soon and (hose or dist >= self.cfg["retreat_clearance_cells"]):
-            self.retreating = False
-            return False
         self._escape_point(ctx)  # updates `no_way_out` for the truck, from where it stands
         truck_safe = not self._truck_too_close(ctx) and not (ctx.roads is not None and self.no_way_out)
-        at_truck = float(np.hypot(cx - self.x, cy - self.y)) <= 1.5 * CELL_SIZE_M
+        # D154: a retreat to a safe truck, once called, ends at the truck (LACES: escape route → safety zone); the truck's
+        # own rule clears it after boarding. Before, "soon" (which includes the walk back) went false as the crew neared
+        # its truck, it turned back to the hose or line, and "soon" came back: one-minute back and forth (bank_28).
+        if not truck_safe and not soon and (hose or dist >= self.cfg["retreat_clearance_cells"]):
+            self.retreating = False
+            return False
         if truck_safe:
             left = self._regroup(ctx, budget)
-            if not self.crew_on_foot and self._truck_threatened(ctx):  # D139: aboard and threatened: drive out right away
+            if not self.crew_on_foot and self._truck_threatened(
+                ctx
+            ):  # D139: aboard and threatened: drive out right away
                 self.retreating = True
                 self._go(ctx, *self._escape_point(ctx), left, escaping=True)
         elif at_truck and ctx.roads is not None and not self.no_way_out:
@@ -540,6 +666,10 @@ class Engine(Crew):
                 self.retreating = True
                 self._go(ctx, *self._escape_point(ctx), left, escaping=True)
         else:
+            # D154: the crew walks away from a truck the fire threatens or has cut off. It is now apart from it (the D139
+            # `left_truck` rule): it does not walk back until the truck is safe again. Before, the retreat was released
+            # a minute later and the order (refill: board) sent it back towards the burning truck (bank_28 engine_4).
+            self.left_truck = True
             self._walk(ctx, *self._escape_point(ctx, cx, cy), budget)
         self.status = UnitStatus.TRAVELING
         return True
@@ -552,13 +682,21 @@ class Engine(Crew):
         dist = self._fire_distance_cells(ctx)
         truck = self._truck_cell(ctx)
         # D136: the earlier of the arrival map and the local physics estimate (the 60 m map is late next to a front)
-        arrival = self._arrival_at(ctx, self.x, self.y) if truck is None else self._foot_arrival_at(ctx, truck)
+        arrival = (
+            self._arrival_at(ctx, self.x, self.y) if truck is None else self._foot_arrival_at(ctx, truck)
+        )
         soon = arrival <= self.cfg["retreat_arrival_min"]
+        # D153: in strong wind a transport with no roadside wet line to work (a hand crew, or an engine not on ATTACK or
+        # with an empty tank) keeps its crew out of the stand-down zone too (val_bentael_01_23: a hand crew's transport
+        # idled 4 cells from a 15 m/s fire until the roads closed, its crew left on foot and was caught).
+        wet_line = self._on_hose() and self.water_L > 0
+        if truck is not None and not wet_line and self._stood_down(ctx, truck):
+            soon = True
         if self._truck_too_close(ctx) or soon or self._cut_off(ctx):
             self.retreating = True
         if not self.retreating:
             return False
-        if dist >= self.cfg["retreat_clearance_cells"] and not soon:
+        if dist >= self._clearance_cells(ctx) and not soon:
             self.retreating = False
             return False
         ex, ey = self._escape_point(ctx)
@@ -604,11 +742,40 @@ class Engine(Crew):
             return False
         x, y = cell_center(*cell)
         cx, cy = self.crew_xy()
-        rate = self.cfg["line_rate_m_per_min"].get(str(ctx.fuel_category[cell]), 1.0)
+        rate = self.line_rate(ctx.fuel_category[cell])
         need = np.hypot(x - cx, y - cy) / self.walk + CELL_SIZE_M / rate + self.cfg["retreat_arrival_min"]
-        return float(ctx.arrival_min[cell]) < need
+        # D154: the same test the retreat rule uses once the crew stands there (local estimate + the walk back to the
+        # truck), so a crew is not sent to a cell it would at once retreat from (bank_28: work → retreat every ~6 min).
+        need += self._walk_back_min((x, y))
+        return self._foot_arrival_at(ctx, cell) < need
 
     # ------------------------------------------------------------ LINE (crew on foot)
+    def _plan_line(self, ctx: WorldContext) -> None:
+        """G2 (D149): an anchored line that follows the fire's edge at a safe distance (src/units/anchored_line.py),
+        when the config enables it and the arrival map exists; otherwise the v1 rule (the sector edge facing the fire)."""
+        cfg = self.cfg.get("anchored_line")
+        if not cfg or not cfg.get("enabled") or ctx.arrival_min is None:
+            super()._plan_line(ctx)
+            return
+        speed = (
+            float(cfg["travel_kmh"]) * 1000.0 / 60.0
+        )  # m/min, straight line: ranks T only, the real trip is routed
+
+        def eta(cell: tuple[int, int]) -> float:
+            x, y = cell_center(*cell)
+            return float(np.hypot(x - self.x, y - self.y)) / speed
+
+        def rate(cell: tuple[int, int]) -> float:
+            return self.line_rate(ctx.fuel_category[cell])
+
+        box = sector_bounds(self.order_sector, ctx.n_cells)
+        here = cell_of(self.x, self.y, ctx.n_cells)
+        path = plan_anchored_line(ctx.fire.state, ctx.arrival_min, box, here, eta, rate, cfg)
+        if path:
+            self.line_cells = path
+        else:  # the fire reaches no cell of the sector within max_min: the v1 edge
+            super()._plan_line(ctx)
+
     def _line_park(self, ctx: WorldContext, cell: tuple[int, int]) -> tuple[int, int] | None:
         """The park cell for walking to line cell `cell`: a reachable road cell within the walk limit of it."""
         return self._park_near(ctx, cell, int(self.cfg["max_walk_m"] // CELL_SIZE_M))
@@ -631,6 +798,8 @@ class Engine(Crew):
             or self.line_cells[0] in others
             or self._too_late(ctx, self.line_cells[0])
             or self._next_to_hot(ctx, self.line_cells[0])  # D139: too hot to work one cell from these flames
+            or self._ember_zone(ctx, self.line_cells[0])  # G4 (D151): embers land there
+            or self._stood_down(ctx, self.line_cells[0])  # D153: strong wind, too close to the flames
         ):
             self.line_cells.pop(
                 0
@@ -641,13 +810,16 @@ class Engine(Crew):
         cell = self.line_cells[0]
         self._claim(ctx, "line", cell)
         if self.crew_on_foot:
-            if self._truck_threatened(ctx):  # D139: as on the hose: the crew comes back first, so the truck can still leave
+            if self.regrouping or self._truck_threatened(ctx):
+                # D139: as on the hose: the crew comes back first, so the truck can still leave. D154: once called back
+                # it goes all the way (before: the threat cleared a minute later and it turned back, bank_28 minute 154).
+                self.regrouping = True
                 self.status = UnitStatus.TRAVELING
                 return self._regroup(ctx, budget)
             if not self._truck_within_walk(cell):
                 self.status = UnitStatus.TRAVELING  # back to the truck, which then moves closer
                 return self._board(ctx, budget)
-            arrived, budget = self._walk(ctx, *cell_center(*cell), budget)
+            arrived, budget = self._walk(ctx, *cell_center(*cell), budget, clear=True)
             if not arrived:
                 if not self.walk_wps:  # no walk reaches this cell (cliff, water, fire in the way): skip it
                     self.line_cells.pop(0)
@@ -680,7 +852,7 @@ class Engine(Crew):
     def _cut(self, ctx: WorldContext, cell: tuple[int, int], budget: float) -> float:
         """Cut line on `cell` at the hand-line rate of its fuel (the v1 rule); the crew stands on it."""
         row, col = cell
-        rate = self.cfg["line_rate_m_per_min"].get(str(ctx.fuel_category[row, col]), 1.0)
+        rate = self.line_rate(ctx.fuel_category[row, col])
         self.cut_progress_m += rate * budget
         self.indirect_min += budget
         self.status = UnitStatus.WORKING
@@ -690,7 +862,8 @@ class Engine(Crew):
             if ctx.fire.make_firebreak(row, col):
                 x, y = cell_center(row, col)
                 ctx.events.append({"type": "firebreak", "x": x, "y": y, "unit": self.uid})
-            self.line_cells.pop(0)
+            if self.line_cells and self.line_cells[0] == cell:  # a LINE order (G3 roadside cuts have no list)
+                self.line_cells.pop(0)
             return leftover
         return 0.0
 
@@ -745,7 +918,9 @@ class Engine(Crew):
             return super()._attack_target(ctx)
         intercept = self._intercept_target(ctx)
         self.intercepting = intercept is not None
-        allowed = ctx.flame_length_m() < self.cfg["direct_attack_max_flame_m"]  # D139: no direct attack on hotter cells
+        allowed = (
+            ctx.flame_length_m() < self.cfg["direct_attack_max_flame_m"]
+        )  # D139: no direct attack on hotter cells
         target = intercept or super()._attack_target(ctx, avoid=self._others(ctx, "target"), allowed=allowed)
         self.target = target
         self._claim(ctx, "target", target)
@@ -776,6 +951,8 @@ class Engine(Crew):
             return False
         if int(ctx.fire.state[cell]) in BLACK:
             return True
+        if self._ember_zone(ctx, cell):  # G4 (D151)
+            return False
         return self._foot_arrival_at(ctx, cell) > self.cfg["retreat_arrival_min"]
 
     def _nozzle_for(
@@ -827,7 +1004,9 @@ class Engine(Crew):
             rows, cols = np.nonzero(ctx.fire.state[lo_r:hi_r, lo_c:hi_c] == BURNING)
             rows, cols = rows + lo_r, cols + lo_c
             ok = np.hypot(rows - truck[0], cols - truck[1]) * CELL_SIZE_M <= reach_m + 1e-6
-            ok &= ctx.flame_length_m()[rows, cols] < self.cfg["direct_attack_max_flame_m"]  # D139: direct attack limit
+            ok &= (
+                ctx.flame_length_m()[rows, cols] < self.cfg["direct_attack_max_flame_m"]
+            )  # D139: direct attack limit
             rows, cols = rows[ok], cols[ok]
             if self.nozzle is not None:
                 covered = np.maximum(np.abs(rows - self.nozzle[0]), np.abs(cols - self.nozzle[1])) <= 1
@@ -842,7 +1021,70 @@ class Engine(Crew):
             nozzle = self._nozzle_for(ctx, truck, target)
             if nozzle is not None:
                 return target, nozzle
+        if self._indirect_on() and self._direct_blocked(ctx, truck):  # G3: wet line instead of waiting
+            for cell in self._wet_line_cells(ctx, truck):
+                nozzle = self._nozzle_for(ctx, truck, cell)
+                if nozzle is not None:
+                    return cell, nozzle
         return None, None
+
+    # ------------------------------------------------------------ G3 (D150): indirect work when direct attack is barred
+    def _indirect_on(self) -> bool:
+        return bool(self.cfg.get("indirect_work", {}).get("enabled", False))
+
+    def _direct_blocked(self, ctx: WorldContext, truck: tuple[int, int]) -> bool:
+        """Direct attack is not allowed from here: too windy to lay hose (`roadside_only_wind_mps`), or a burning cell
+        within hose reach has flames at or above `direct_attack_max_flame_m` (D139)."""
+        if self._roadside_only(ctx):
+            return True
+        reach = self._hose_reach_cells()
+        r0, c0 = max(truck[0] - reach, 0), max(truck[1] - reach, 0)
+        window = ctx.fire.state[r0 : truck[0] + reach + 1, c0 : truck[1] + reach + 1] == BURNING
+        flames = ctx.flame_length_m()[r0 : truck[0] + reach + 1, c0 : truck[1] + reach + 1]
+        return bool((window & (flames >= self.cfg["direct_attack_max_flame_m"])).any())
+
+    def _wet_line_cells(self, ctx: WorldContext, truck: tuple[int, int]) -> list[tuple[int, int]]:
+        """Unburned cells within hose reach that the fire reaches while a wetting would still be fully wet (arrival
+        between the set-up + `retreat_arrival_min` and the full-wet time of the fire config), soonest first: a wet band
+        along the road ahead of the fire."""
+        if ctx.arrival_min is None:
+            return []
+        wet = ctx.fire.cfg["wet"]
+        full_wet = float(wet["duration_min"]) * (1.0 - float(wet.get("fade_fraction", 0.0)))
+        earliest = float(self.cfg["retreat_arrival_min"]) + float(self.cfg["hose_setup_min"])
+        reach = self._hose_reach_cells()
+        r0, c0 = max(truck[0] - reach, 0), max(truck[1] - reach, 0)
+        r1, c1 = min(truck[0] + reach + 1, ctx.n_cells), min(truck[1] + reach + 1, ctx.n_cells)
+        arrival = ctx.arrival_min[r0:r1, c0:c1]
+        ok = (ctx.fire.state[r0:r1, c0:c1] == UNBURNED) & (arrival >= earliest) & (arrival <= full_wet)
+        rows, cols = np.nonzero(ok)
+        rows, cols = rows + r0, cols + c0
+        near = np.hypot(rows - truck[0], cols - truck[1]) * CELL_SIZE_M <= self.cfg["hose_reach_m"] + 1e-6
+        rows, cols = rows[near], cols[near]
+        order = np.argsort(ctx.arrival_min[rows, cols], kind="stable")
+        return [(int(rows[i]), int(cols[i])) for i in order]
+
+    def _roadside_cut_cell(self, ctx: WorldContext, truck: tuple[int, int]) -> tuple[int, int] | None:
+        """G3: when there is no water work, the crew cuts line on a cell beside the parked truck: the one the fire
+        reaches soonest, but no sooner than the cut time + `indirect_work.margin_min` (it must be finished first)."""
+        if ctx.arrival_min is None:
+            return None
+        margin = float(self.cfg["indirect_work"]["margin_min"])
+        best, best_t = None, np.inf
+        for dr in (-1, 0, 1):
+            for dc in (-1, 0, 1):
+                q = (truck[0] + dr, truck[1] + dc)
+                if not (dr or dc) or not (0 <= q[0] < ctx.n_cells and 0 <= q[1] < ctx.n_cells):
+                    continue
+                if int(ctx.fire.state[q]) not in (UNBURNED, WET) or self._next_to_hot(ctx, q):
+                    continue
+                if self._stood_down(ctx, q):
+                    continue  # D153: strong wind, no cutting on foot this close to the fire (wet line only)
+                need = (CELL_SIZE_M - self.cut_progress_m) / self.line_rate(ctx.fuel_category[q]) + margin
+                t = float(ctx.arrival_min[q])
+                if need <= t < best_t:
+                    best, best_t = q, t
+        return best
 
     def _work_attack(self, ctx: WorldContext, budget: float) -> float:
         """ATTACK with roads (D136): pick the target (interception, else nearest flames), park within hose reach of
@@ -858,7 +1100,8 @@ class Engine(Crew):
             cell, nozzle = self._hose_pick(ctx, target)
         if self.crew_on_foot:
             self.status = UnitStatus.TRAVELING
-            if self._truck_threatened(ctx):
+            if self.regrouping or self._truck_threatened(ctx):
+                self.regrouping = True  # D154: once called back, the crew goes all the way to the truck
                 return self._regroup(ctx, budget)  # the fire is closing in on the truck: drop the hose, regroup now
             if cell is None:
                 return self._board(ctx, budget)  # nothing in reach from here: hose back on the truck
@@ -872,7 +1115,14 @@ class Engine(Crew):
             if park is None:
                 self.status = UnitStatus.WAITING
                 return 0.0
-            arrived, _ = self._go(ctx, *cell_center(*park), budget)
+            arrived, left = self._go(ctx, *cell_center(*park), budget)
+            truck = self._truck_cell(ctx)
+            if arrived and truck is not None and self._indirect_on() and self._direct_blocked(ctx, truck):
+                cut = self._roadside_cut_cell(
+                    ctx, truck
+                )  # G3: no water work in reach: cut line beside the road
+                if cut is not None:
+                    return self._cut(ctx, cut, left)
             self.status = UnitStatus.WAITING if arrived or self._held else UnitStatus.TRAVELING
             return 0.0
         if not self._may_get_off():  # the ride and the walk of one minute are recorded apart (one crew path)
@@ -948,7 +1198,9 @@ class Engine(Crew):
             # Already waiting for this target (no road within reach): keep the spot, no whole-window search per minute.
             self._claim(ctx, "park", self.park)
             return self.park
-        reach = 1 if self._roadside_only(ctx) else self._hose_reach_cells()  # D139: roadside work = next to the truck
+        reach = (
+            1 if self._roadside_only(ctx) else self._hose_reach_cells()
+        )  # D139: roadside work = next to the truck
         self.park = self._park_near(ctx, target, reach, reach_m=self.cfg["hose_reach_m"])
         self._wait_for = None
         if self.park is None:
@@ -965,7 +1217,10 @@ class Engine(Crew):
             return True
         cell = cell_of(x, y, ctx.n_cells)
         limit = self.cfg["retreat_arrival_min"]
-        return ctx.fire_gap()[cell] > self.cfg["safety_radius_cells"] and self._foot_arrival_at(ctx, cell) > limit
+        return (
+            ctx.fire_gap()[cell] > self.cfg["safety_radius_cells"]
+            and self._foot_arrival_at(ctx, cell) > limit
+        )
 
     def _water_point(self, ctx: WorldContext) -> tuple[float, float]:
         """Roadside water points only (an engine fills from a hydrant / tank it can park at), on its own piece of the
@@ -986,7 +1241,13 @@ class Engine(Crew):
             [inside[i] and (int(rows[i]), int(cols[i])) in parks for i in range(len(points))], bool
         )
         safe = np.array([self._water_point_safe(ctx, *p) for p in points], bool)
-        for ok in (reachable & ~taken & safe, reachable & safe, reachable & ~taken, reachable, np.ones(len(points), bool)):
+        for ok in (
+            reachable & ~taken & safe,
+            reachable & safe,
+            reachable & ~taken,
+            reachable,
+            np.ones(len(points), bool),
+        ):
             if ok.any():
                 break
         d = np.where(ok, np.hypot(points[:, 0] - self.x, points[:, 1] - self.y), np.inf)
@@ -998,7 +1259,20 @@ class Engine(Crew):
         return self.refill_xy
 
     # ------------------------------------------------------------ main script
+    def _station_alarm(self, ctx: WorldContext) -> None:
+        """G4 (D151): a crew still at its station (alarm delay + turnout not over) sees a fire that comes within
+        `station_alarm.cells` of it and leaves after `station_alarm.turnout_min`, while the roads are still open. Before,
+        it sat out the whole delay and the fire closed every road first (val akkar_01_01, bentael_01_18: 6 crews lost
+        at minutes 26–29 under every policy, do-nothing included)."""
+        cfg = self.cfg.get("station_alarm")
+        if not cfg or self.injured or not on_map(self.x, self.y, ctx.n_cells):
+            return
+        if int(ctx.fire_gap()[cell_of(self.x, self.y, ctx.n_cells)]) <= int(cfg["cells"]):
+            self.arrive_min = min(self.arrive_min, ctx.t_min + float(cfg["turnout_min"]))
+
     def tick(self, ctx: WorldContext, dt_min: float = 1.0) -> None:
+        if not self.available(ctx.t_min):
+            self._station_alarm(ctx)
         if ctx.roads is None or not self.available(ctx.t_min):
             super().tick(ctx, dt_min)
             return
@@ -1039,7 +1313,11 @@ class Engine(Crew):
         frame = super().to_frame(mode_names)
         if self.crew_on_foot:
             self._crew_mark()
-        if not self.crew_on_foot and self.boarded_this_minute and (self.crew_x, self.crew_y) != (self.x, self.y):
+        if (
+            not self.crew_on_foot
+            and self.boarded_this_minute
+            and (self.crew_x, self.crew_y) != (self.x, self.y)
+        ):
             # Boarded this minute and the truck drove on (D136, e.g. out of the fire): the crew rode the rest of the
             # minute, so its path ends where the truck is (on_foot false), not where it got in.
             self.crew_x, self.crew_y = self.x, self.y

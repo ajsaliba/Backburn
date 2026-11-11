@@ -1,6 +1,6 @@
 # START HERE
 
-**Last updated:** 2026-11-08 · **Read this first** (people and AI assistants). It says where the project stands, what to read,
+**Last updated:** 2026-11-10 · **Read this first** (people and AI assistants). It says where the project stands, what to read,
 and where to continue. Keep it short and current: update it at the end of every work session.
 
 ## 1. The project in three lines
@@ -17,7 +17,11 @@ what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios S
 | Batch 1 Step 0: env reset 1.33 → 0.36 s, 21.7 → 31.9 decisions/s | ✅ merged (#48, D137 proposed) |
 | Batch 1 Step 2 final: 90 m hose, 3 min set-up, crew at the nozzle, 8 safety fixes, 0 crews caught | ✅ merged (#48, D136 proposed); ⚠ engines ~6× weaker: Step 2b engagement doctrine next (handoff) |
 | Batch 1 Step 2b: engagement doctrine, flame length, fleet 3 · 4 · 3 · 3 | ✅ merged (#49, D139, D140 proposed): engines work again, 0 crews caught on the 4 demo fires (not 0 on every validation scenario), env about 18 % slower (`batch1_report_2026-11-12.md` §8) |
-| Batch 1 Steps 3–7 (`line_ahead`, control tests + controllability gate, station fix, episode checker + `obs_mode`, PPO smoke) | ⬜ next |
+| Batch 1 Step 3: baseline 4 `line_ahead` + `contained` metric | ✅ on `feat/baseline-line-ahead` (D146 proposed): contains 23 % of the 60 val fires, nearest 25 % |
+| Batch 1 Step 4: control tests + controllability gate | ⛔ **STOP, team decision**: on `test/containment` (D147 proposed); water and lines work cell by cell, but line_ahead contains 13 % of medium fires (< 40 %): too hard (`batch1_report_2026-11-12.md` §11) |
+| Gate review G1–G5 (line rates, anchored line, engine indirect work, crew safety = Step 5, escape rule) | ⛔ **STOP, team decision**: done on `fix/g1-line-rates` … `fix/g5-escape-rule` (D148–D152 proposed); line_ahead still contains 13 % of medium fires; crews caught per 60 val episodes nearest 5 · line_ahead 7 · do-nothing 0 (`batch1_report_2026-11-12.md` §12–17) |
+| Batch 1 integration, option (f) (dithering fix D154, strong-wind doctrine D153, road-path check D155, diagnostics D156) | ✅ on `integration/batch1-2026-11-10` (D146–D152 accepted, D153–D156 proposed): gate is now a report metric (line_ahead 17 %); crews caught per 60 val nearest 6 · line_ahead 6 · do-nothing 0 (target < 2 not met); the bottleneck is line capacity in wind ≥ 6 m/s, not response time or water (`batch1_report_2026-11-12.md` §18). Waiting for the push + PR into main |
+| Batch 1 Steps 6–7 (episode checker + `obs_mode` + flame-length metric + live hour, PPO learnability) | ⬜ after the integration PR is merged |
 | Batch 2 viewer (truth toggle, terrain + roads, unit motion incl. hose, fire/water look, IR layer, live = replay) | ⬜ after the Step 4 gate (`BATCH2_VIEWER.md`) |
 | Fire physics (Rothermel, 16 directions, wind walk, smoulder cap, crown spotting) | ✅ validated, merged |
 | Window 192 × 192 (5.76 km), agent view 96 × 96, 384² real tiles, optional Numba | ✅ merged |

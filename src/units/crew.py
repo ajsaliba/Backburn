@@ -53,6 +53,12 @@ class Crew(Unit):
     def default_mode(self) -> int:
         return int(CrewMode.RETREAT)
 
+    def line_rate(self, category: str) -> float:
+        """Metres of line this crew cuts per minute in a fuel category (G1, D148): the NWCG per-person rate × the
+        crew's size. A category without a rate (non-fuel) gets the slowest listed rate; such cells are never cut."""
+        per_person = self.cfg["line_rate_per_person_m_per_min"]
+        return float(per_person.get(str(category), min(per_person.values()))) * float(self.cfg["crew_size"])
+
     def _mode_name(self) -> str:
         """The current order's name in lower case (each crew type has its own list of modes)."""
         return CrewMode(self.order_mode).name.lower()
@@ -262,7 +268,7 @@ class Crew(Unit):
         if not arrived:
             self.status = UnitStatus.TRAVELING
             return 0.0
-        rate = self.cfg["line_rate_m_per_min"].get(str(ctx.fuel_category[row, col]), 1.0)
+        rate = self.line_rate(ctx.fuel_category[row, col])
         self.cut_progress_m += rate * budget
         self.status = UnitStatus.WORKING
         if self.cut_progress_m >= CELL_SIZE_M:

@@ -1,0 +1,2 @@
+units.handcrew.line_rate_per_person_m_per_min={grass: 1.341, shrub: 0.134, forest: 0.335, village: 0.67}
+units.crew.line_rate_per_person_m_per_min={grass: 1.341, shrub: 0.134, forest: 0.335, village: 0.67}

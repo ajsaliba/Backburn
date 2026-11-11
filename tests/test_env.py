@@ -123,21 +123,60 @@ def test_episode_ends_by_truncation_fire_out_or_escape():
     assert trunc == (env.t >= 360 and not term)
 
 
-def test_fire_on_the_window_border_escapes():
-    """Contract v2: a BURNING border cell = initial attack failed → terminated, info["escaped"], escape penalty,
-    an 'escape' event in the episode file, and no fire-out bonus."""
-    env = WildfireEnv(map_source="synthetic", record=True)
+def test_fire_holding_the_window_border_escapes():
+    """Contract v2 + G5 (D152): >= `escape.border_cells` border cells burned, the first >= `escape.hold_min` min ago, and
+    the border still burning = initial attack failed → terminated, info["escaped"], escape penalty, an 'escape' event,
+    no fire-out bonus. Ends in the minute the rule is met, not at the end of the decision."""
+    env = WildfireEnv(map_source="synthetic", record=True, config_overrides={"fire": {"burn_minutes": {
+        "grass": 600, "shrub": 600, "forest": 600, "village": 600}}})  # fmt: skip
     obs, _ = env.reset(seed=5)
-    rows, cols = np.nonzero(env.window.burnable[0:1, :])
-    env.fire.ignite(rows[:1], cols[:1])  # a burnable cell on the top border
-    obs, r, term, trunc, info = env.step(POLICIES["do_nothing"](obs, env.action_masks(), env.fleet, None))
+    rule = env.cfg["scenario"]["escape"]
+    _, cols = np.nonzero(env.window.burnable[0:1, :])
+    env.fire.ignite(np.zeros(rule["border_cells"], dtype=int), cols[: rule["border_cells"]])  # on the top border
+    term = trunc = False
+    while not (term or trunc):
+        obs, r, term, trunc, info = env.step(POLICIES["do_nothing"](obs, env.action_masks(), env.fleet, None))
     assert term and not trunc and info["escaped"]
     assert info["reward_terms"]["escape"] == pytest.approx(
         -env.cfg["reward"]["escape_penalty"] / env.cfg["reward"]["value_norm"]
     )
     assert info["reward_terms"]["fire_out_bonus"] == 0.0
-    assert env.t < 5  # ends in the first minute it is seen, not at the end of the decision
+    assert rule["hold_min"] <= env.t < rule["hold_min"] + 5
     assert any(e["type"] == "escape" for f in env.recorder.frames for e in f["events"])
+
+
+def _border_env():
+    env = WildfireEnv(map_source="synthetic")
+    env.reset(seed=5)
+    env.fire.state[:] = CellState.UNBURNED
+    return env, env.cfg["scenario"]["escape"]
+
+
+def test_one_border_cell_is_not_an_escape():
+    """G5: one burning border cell, even for 20 min, is not an escape (it used to end the episode at once)."""
+    env, rule = _border_env()
+    env.fire.state[0, 50] = CellState.BURNING
+    for t in range(21):
+        env.t = t
+        assert not env._border_burning([])
+
+
+def test_border_cells_put_out_do_not_count_and_the_hold_time_counts():
+    """G5: 3 burning border cells escape only after `hold_min`; put-out border cells (BURNED + extinguished) with no
+    border cell burning are no escape."""
+    env, rule = _border_env()
+    env.fire.state[0, 50 : 50 + rule["border_cells"]] = CellState.BURNING
+    env.t = 0
+    assert not env._border_burning([])
+    env.t = rule["hold_min"]
+    assert env._border_burning([])
+    env, rule = _border_env()
+    env.fire.state[0, 50 : 50 + rule["border_cells"]] = CellState.BURNED
+    env.fire.extinguished[0, 50 : 50 + rule["border_cells"]] = True
+    env.t = 0
+    env._border_burning([])
+    env.t = 30
+    assert not env._border_burning([])
 
 
 def test_test_tiles_are_never_used_for_training():

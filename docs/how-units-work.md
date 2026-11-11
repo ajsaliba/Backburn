@@ -40,7 +40,11 @@ Without a road layer (synthetic maps) the engine behaves as the v1 crew below.
 ## Engine crew, v1 rules (`crew.py`) — truck with a tank (3,000 L since D119), 3–5 people
 | Mode | Behaviour |
 |---|---|
-| LINE | Plan the 16 cells of the sector edge that faces the fire's centroid; walk along it cutting a firebreak at the fuel's line rate (grass 4 · shrub 1.5 · forest 2 m/min); skip cells that can't be cut |
+| Strong wind (D153) | At ≥ 9 m/s nobody works on foot within 5 cells of the fire: LINE skips those cells, the walk out goes round them, a crew there away from its transport retreats, there is no roadside cut (an engine still wets a line from the truck), and a transport with nothing to do there pulls out to 6 cells |
+| No back-and-forth (D154) | A walk route is kept until a cell on it becomes unsafe. A retreat (or a call back to a threatened truck) ends at the truck. A crew that walked away from a cut-off truck stays apart until the truck is safe; a crew far from its truck (walk back > 10 min) gets the truck driven towards it |
+| Safety on foot (G4, D151) | A crew on foot retreats when the fire is due within `retreat_arrival_min` + its walk back to the truck, or when it stands in the ember zone (wind ≥ 6 m/s, downwind of burning cells within their spotting reach); LINE and the nozzle avoid those cells. A crew still at its station leaves 2 min after the fire comes within 300 m |
+| ATTACK, direct attack barred (G3, D150) | Wind ≥ 6 m/s or flames ≥ 2.4 m in hose reach: wet a line (cells the fire reaches within the 60 min full-wet time, soonest first; nozzle at the truck in strong wind), else cut line beside the parked truck |
+| LINE | **With roads + arrival map (G2, D149):** cut an anchored line along a fire isochrone in the sector (`src/units/anchored_line.py`: first T the crew can finish with a 20 min margin, start at an anchor, tie into burned / non-fuel); otherwise (v1): plan the 16 cells of the sector edge that faces the fire's centroid; walk along it cutting a firebreak at the crew's line rate (per-person rate × crew size, D148: 0.0704 m/min per person, engine crew of 5 → 0.35 m/min); skip cells that can't be cut |
 | ATTACK | Drive to a stand-off point at hose reach (3 cells) from the nearest burning cell of the sector; spray 1 cell/min at 200 L each (enough water puts it out → BURNED for good, D135); auto-refill when the tank is empty |
 | REFILL | Drive to the nearest water point (village hydrant, reservoir), fill for 10 min, wait there |
 | RETREAT | Drive back to the staging point (placed 1.5 km upwind of the ignition) |
@@ -74,7 +78,7 @@ Tests: `tests/test_pathing.py`.
 ## Hand crew (`handcrew.py`, D102, D140) — ~20 people with hand tools, no water, brought by road
 | Mode | Behaviour |
 |---|---|
-| LINE | The transport drives on the roads and parks within 500 m of the work; the crew walks in, cuts a firebreak along the sector edge that faces the fire at the fuel's line rate (`handcrew.line_rate_m_per_min`). It cuts no cell next to flames of 1.2 m or more |
+| LINE | (Where the line goes: the anchored isochrone line of G2, D149.) The transport drives on the roads and parks within 500 m of the work; the crew walks in, cuts a firebreak along the sector edge that faces the fire at the crew's line rate (per-person rate × `crew_size` 8 = 0.56 m/min, 53 min per 30 m cell, D148). It cuts no cell next to flames of 1.2 m or more |
 | RETREAT | Back in the transport, drive to the staging point (default before the first order) |
 | HOLD | Stay where it is |
 

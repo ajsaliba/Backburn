@@ -1,0 +1,1 @@
+scenario.diagnostics.dispatch_at_ignition=true

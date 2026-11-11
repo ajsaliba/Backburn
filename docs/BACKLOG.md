@@ -1,0 +1,80 @@
+# Backlog: must / can / later (updated 2026-11-11)
+
+Everything we discussed and haven't done yet. Owner A = Charbel, B = Antonios. 🔴 = assumed value.
+Goal (team, Nov 10): with a Lebanese-sized fleet, **catch fires early, otherwise limit damage** (value lost, crews,
+flight cost). Containment rate is a report metric, not pass/fail.
+
+## MUST, before the freeze (~Nov 14–15)
+**Batch 1 finish (A), prompt of Nov 10 night:**
+- [x] Integration branch `integration/batch1-2026-11-10` (docs-install → line_ahead → containment → G1…G5), one PR into main (branch ready 2026-11-11; Charbel pushes + opens the PR)
+- [x] Walk-back dithering bug (keep the route; re-plan only when it becomes unsafe or blocked) — D154: bank_28 nearest 0 dithering min, 0 caught
+- [x] Strong-wind doctrine D153: no work on foot within 5 cells 🔴 of the fire in wind ≥ 9 m/s 🔴
+- [x] Step 5 road-path check (station → near the ignition), training sampler only — D155, 8 % of draws re-drawn
+- [ ] Crews caught < 2 per 60 val per policy — **not met**: nearest 6 · line_ahead 6 · do-nothing 0 (report §18)
+- [x] Diagnostics for the report: no alarm delay · 6 helicopters (as 2× bucket: 3 slots) · containment by fire size at first arrival (report §18)
+- [x] Verify on integration: full suite, physics-acceptance, gate, 4 demo fires, speed (1 and 8 workers) (report §18)
+- [x] Mark D148–D152 accepted
+
+**Step 6 (A):**
+- [ ] Episode checker (header, unit paths, fire diffs, drops ↔ cell changes, ending)
+- [ ] Live = replay test (same seed, identical frames)
+- [ ] Demo episodes recorded true north (rotation/mirror off)
+- [ ] `obs_mode` switch full | drone (same obs shape, no behaviour change now)
+- [ ] `metrics.flame_length_max_m` in frames (v2 amendment, no version bump)
+- [ ] `hour` parameter in `POST /api/live` (viewer gap 6)
+
+**Step 7 (A): learnability**
+- [ ] 30-min MaskablePPO smoke run: reward curve, entropy, value loss, PPO vs do-nothing / nearest / line_ahead
+- [ ] Determinism (same seed → same file), speed
+
+**Phase 5, the rest (A):**
+- [ ] Escape penalty scaled to the fire (replace the flat −10)
+- [ ] Average-day weather: spring / summer / fall (no winter, no extremes); medium difficulty, fixed
+- [ ] Loophole / reward-hacking tests (e.g. idle units, crew sacrifice, escape timing)
+- [x] Sturdier escape rule (G5, D152)
+
+**Freeze (Both):**
+- [ ] Tag `sim-v2`, regenerate baselines + demo episodes, CONTRACT/format check, record config hashes
+
+**Viewer (B), `VIEWER_GAPS_2026-11-10.md` + `BATCH2_VIEWER.md`:**
+- [ ] Put-out cells drawn differently (`extinguish` event)
+- [ ] Hose drawn during `hose_setup`; nozzle at the recorded crew (drop `JET_REACH_M`)
+- [ ] No "0 L" for hand crews; flame length in the HUD once in frames
+- [ ] Live start hour; truth toggle; terrain/roads accuracy checks; unit motion; fire/water look; IR layer
+- [ ] Charbel reviews D141–D145
+
+## Training (Nov 16–29)
+- [ ] PPO theory session + pre-training lecture (architecture, MDP, masks, reward, defence Q&A)
+- [ ] MaskablePPO (CNN 14×96×96 + MLP), ≥ 5 seeds per config, parallel runs (one recipe: commit + config hash + uv.lock)
+- [ ] Abstract MDP: value iteration + tabular Q-learning
+- [ ] Baselines 1–5 (6 = rolling optimisation, if time)
+- [ ] Curriculum: small/early fires first, then medium
+- [ ] BC warm start from line_ahead (discuss with Dr. Fouad first)
+- [ ] Plan B: if PPO doesn't learn after 1–2 days, tune 🔴 values one at a time (flame bands, safety factor, hose reach,
+      wet time, fleet), with a log row for each
+- [ ] Held-out evaluation: Damour, Horsh Ehden (frozen test set); final tables + plots; report; rehearse the demo (Dec 3)
+
+## CAN, after the first training results (if time)
+- [ ] **Reinforcement waves** from neighbouring stations (e.g. +2 trucks at 1 h, +2 at 2 h 🔴), or a "request
+      reinforcements" action with a cost. Realistic for Lebanon (Civil Defence, army, volunteers); helps fires not caught
+      early. Needs mid-episode masks.
+- [ ] Drone-only view (POMDP) as an ablation via `obs_mode = drone` (visibility mask + last seen)
+- [ ] Speed step `perf/unit-step` (shared per-minute arrival map + road-out check; same hash)
+- [ ] Ablations: number of helicopters, dip distance, bucket 700 vs 4,000 L, crew size 5/8/12
+- [ ] Unit-unavailable events / variable fleet; 2–3 simultaneous fires
+- [ ] Side-by-side viewer (RL vs baseline, same seed); fleet picker in the viewer
+
+## LATER / future work (after Dec 3 or report only)
+- On-foot nozzle model (archive branch `fix/hose-reach`)
+- Spot-fire prediction for crews; far-fast-head check; hose lay routed through the black
+- Burning out / backfiring (the main real tool on big fires), dozer lines, retardant lines
+- Window 256 (rejected now: ~1.8× slower and a contract change; G5 handles the edge escapes)
+- Validation against ForeFire / ELMFIRE; more Lebanese tiles; satellite texture, wind particles
+- Unreal replay (dropped this semester)
+
+## For the report
+- Lebanese context: "Origin" column in assumptions (Lebanese / Mediterranean / US reference / assumption)
+- Crew sizes 5 (engine) and 8 (hand crew) 🔴, with sensitivity 5/8/12; NWCG per-person rates scaled to our crews
+- Finding: with a Lebanese-sized fleet, success depends on early response; big fires are a multi-day, weather-ended event
+  (Oct 2019). The agent's job is triage and damage limitation in the first 6 h.
+- Limitations: US fire science (Rothermel, Anderson) with mapped land cover; crown fire proxy (L1); no burning out

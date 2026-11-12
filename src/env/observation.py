@@ -4,7 +4,7 @@ grid float32[14, W/2, W/2] (contract v2: window 128 → 64 × 64, 192 → 96 × 
   0 burning · 1 burned · 2 wet (remaining fraction) · 3 firebreak · 4 non-fuel ·
   5 spread potential (max ROS / 30 m/min) · 6 elevation (min-max in the window) · 7 slope (tan, clip 1) ·
   8 value (log1p / log1p 100) · 9 threat · 10–12 heli / crew / drone positions · 13 seen mask
-vec float32[13 + 12 × slots] — see contract.VEC_GLOBAL_FIELDS / VEC_UNIT_FIELDS.
+vec float32[13 + 15 × slots] (208 for the 13 slots, D120) — see contract.VEC_GLOBAL_FIELDS / VEC_UNIT_FIELDS.
 
 Pooling (contract v2, SIM-V2 Phase 2): the fire and the units run on a W × W window of 30 m cells; the agent sees
 it in 2 × 2 blocks (60 m pixels). Burning, wet, threat and the unit positions take the block MAX (one burning cell
@@ -110,8 +110,8 @@ def build_grid(
     for channel, layer in static.items():
         grid[channel] = layer
     for unit in units:
-        if unit.unit_type == UnitType.DRONE and not unit.cfg.get("enabled", True):
-            continue  # disabled drones (v1) are masked and never drawn: channel 12 stays 0
+        if unit.disabled:
+            continue  # a unit switched off in the config (v1 drones) is masked and never drawn
         if on_map(unit.x, unit.y, n) and not unit.injured:
             grid[POS_CHANNEL[unit.unit_type]][pooler.block_of(*cell_of(unit.x, unit.y, n))] = 1.0
     return grid

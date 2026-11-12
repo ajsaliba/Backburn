@@ -1,7 +1,5 @@
 # Per-episode scenario sampling (PROJECT.md §5.7). 🔴 = draft ranges.
 
-tiles_split: train              # which tiles to sample from (train | test); test = held out
-
 ignition:
   # Exactly ONE fire per map (D121, user 2026-11-03): no second fire is sampled any more (was 32 % since D69).
   # The frozen v1 val/test sets still hold 19 + 20 two-fire scenarios until Phase 6 regenerates them with one fire

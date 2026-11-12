@@ -5,7 +5,7 @@ One `step(action)` = one decision = 5 physics minutes:
     orders → for each minute: units.tick → fire.step → crews caught? → metrics → frame
            → threat map → reward → observation → masks
 
-Observation: Dict(grid=float32[14,W/2,W/2], vec=float32[13 + 12·13]) — contract v2: the fire and units run on a
+Observation: Dict(grid=float32[14,W/2,W/2], vec=float32[13 + 15·13 = 208]) — contract v2: the fire and units run on a
 W × W window of 30 m cells (W = scenario.window.cells: 128 or 192), pooled 2 × 2 for the agent (src/env/observation.py).
 Action: MultiDiscrete([64, n_modes] per slot) over the 13 fixed slots heli ×3 · engine ×4 · hand crew ×3 · drone ×3
 (D100); the episode's fleet (src/env/fleet.py) fills some of them, the absent slots are masked to sector 0 + one
@@ -23,14 +23,12 @@ Example:
 from __future__ import annotations
 
 import dataclasses
-import json
-from pathlib import Path
 
 import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
 
-from src.config import config_hash, load_config
+from src.config import load_config
 from src.contract import (
     ACTION_NVEC,
     CELL_AREA_HA,
@@ -43,24 +41,20 @@ from src.contract import (
     N_SECTORS,
     N_SLOTS,
     NO_OP_MODE,
-    UNIT_STATUS_NAMES,
-    UNIT_TYPE_NAMES,
     CellState,
-    DroneMode,
-    HeliMode,
     UnitType,
     fleet_slots,
     obs_cells,
     vec_size,
 )
 from src.env.fleet import fleet_label, fleet_types, parse_fleet
+from src.env.logistics import place_logistics
 from src.env.observation import Pooler, build_grid, build_vec, static_channels
-from src.env.recorder import EpisodeRecorder
+from src.env.recorder import EpisodeRecorder, episode_ending, record_minute, start_recording
 from src.env.reward import decision_reward
 from src.env.scenario import (
     Scenario,
     WindWalk,
-    load_tiles,
     sample_scenario,
     scenario_from_spec,
     turnout_draws,
@@ -70,17 +64,10 @@ from src.fire.moisture import class_at, class_index, in_hours
 from src.fire.ros_field import RosTable, directional_ros
 from src.fire.spread import FireGrid
 from src.fire.terrain import slope_and_upslope
-from src.mapprep.places import dippable_cells, georeferenced, nearest_place, offmap_dip_sites, roadside_cell
-from src.mapprep.roads import window_roads
+from src.mapprep.catalog import load_tiles
 from src.mapprep.tilemap import TileMap
-from src.units.base import Unit, WorldContext, cell_center, offset_point
-from src.units.crew import Crew
-from src.units.drone import Drone
-from src.units.engine import Engine
-from src.units.handcrew import HandCrew
-from src.units.helicopter import Helicopter
-from src.units.pathing import GroundRouter
-from src.units.roadgraph import RoadGraph
+from src.units.base import Unit, WorldContext
+from src.units.registry import build_unit
 
 
 class WildfireEnv(gym.Env):
@@ -100,7 +87,8 @@ class WildfireEnv(gym.Env):
         """
         map_source: "auto" (built tiles, else procedural) · "tiles" (built tiles only) · "synthetic"
         split: "train" or "test" — the held-out tiles are only ever used with split="test"
-        record: keep an EpisodeRecorder (env.recorder) for the 2.5D viewer
+        record: keep an EpisodeRecorder (env.recorder) for the viewer; CHRONICLE (src/env/recorder.py) builds and
+            saves it (`save_recording(env, out_dir, run_id)`, `map_file(env)`)
         fleet: hand-picked fleet for every episode ("3,4,3,3" or {type: n}); overrides sets and the sampler
         """
         super().__init__()
@@ -214,91 +202,22 @@ class WildfireEnv(gym.Env):
             if t0 <= 0:  # later ignitions start in _physics_minute
                 self.fire.ignite(np.array([r]), np.array([c]))
 
-        # Logistics points (metres in the window frame; may be off-map).
-        ir, ic = sc.ignitions[0]
-        fx, fy = cell_center(ir, ic)
-        staging_dist = units_cfg["crew"]["staging_distance_cells"] * CELL_SIZE_M
-        sx, sy = offset_point(fx, fy, self.wind_from, staging_dist)  # upwind of the fire = safer
-        self.staging = (float(np.clip(sx, 60, self.size_m - 60)), float(np.clip(sy, 60, self.size_m - 60)))
-        # Trucks follow passable terrain; staging and water points sit where a truck can park.
-        self.router = GroundRouter(window.elevation, window.landcover, units_cfg["crew"]["routing"])
-        self.staging = self.router.nearest_passable(*self.staging)
-        center = self.size_m / 2
-        # Real geography on real tiles (Phase 4b, D101): nearest Air Force base, real dip sites, roadside water
-        # points. Synthetic maps (and real_geography.enabled: false) keep the old random rules.
-        geo_cfg = self.cfg["scenario"]["real_geography"]
-        real = bool(geo_cfg["enabled"]) and georeferenced(window)
-        self.places: dict = {}
-        # Bases, no patrol (team decision 2026-10-14): the helibase is off-map; crews start at the Civil Defense
-        # station (snapped to a drivable cell if on-map).
-        if real:
-            base = nearest_place(units_cfg["helicopter"]["bases"], window)
-            self.heli_base = (base["x"], base["y"])
-            self.places["helibase"] = {k: base[k] for k in ("name", "x", "y", "dist_km")}
-        else:
-            self.heli_base = offset_point(
-                center, center, sc.helibase["bearing_deg"], sc.helibase["dist_km"] * 1000.0
-            )
-        # Phase 4d (D100, D103): on a real tile with a road layer the engines drive only on the road graph and their
-        # crews walk (passable cells, walk factor × Tobler); the station and staging sit on a road cell.
-        has_roads = real and window.road_class is not None
-        roads_cfg = units_cfg["roads"]
-        self.roads = (
-            RoadGraph(window.road_class, roads_cfg["speed_kmh"], roads_cfg["bridge_gap_cells"])
-            if has_roads
-            else None
+        # Logistics points: where staging, the station, the helibase, the water and the roads are (D166). A job of
+        # its own, in src/env/logistics.py; the env keeps them as attributes (units, recorder and scripts read them).
+        self.logistics = lg = place_logistics(window, sc, self.cfg, self.wind_from, rng)
+        self.router, self.walk_router, self.roads, self.road_pieces = (
+            lg.router, lg.walk_router, lg.roads, lg.road_pieces,
+        )  # fmt: skip
+        self.staging, self.station, self.heli_base, self.places = (
+            lg.staging,
+            lg.station,
+            lg.heli_base,
+            lg.places,
         )
-        if self.roads is not None and self.roads.n_road_cells == 0:
-            self.roads = None
-        # D123: the real road lines of the window (the same ones the viewer draws), and the trucks' anchors on them.
-        self.road_pieces: list[dict] = []
-        if self.roads is not None and window.road_ways is not None:
-            self.road_pieces = window_roads(
-                window.road_ways, tuple(window.meta["window_origin"]), self.n_cells,
-                int(window.meta.get("rot90", 0)), bool(window.meta.get("flip", False)),
-            )  # fmt: skip
-            self.roads.set_geometry(self.road_pieces)
-        self.walk_router = (
-            GroundRouter(window.elevation, window.landcover, units_cfg["crew"]["walking"])
-            if self.roads
-            else None
-        )
+        self.dip_sites, self.water_points, self.engine_water_points = (
+            lg.dip_sites, lg.water_points, lg.engine_water_points,
+        )  # fmt: skip
         self.claims: dict = {}  # engine uid → claimed park / target cell (no stacking, 4d)
-        self.station = tuple(float(v) for v in sc.station_xy)
-        if 0 <= self.station[0] < self.size_m and 0 <= self.station[1] < self.size_m:
-            self.station = self._on_road(self.router.nearest_passable(*self.station), main_only=True)
-        self.staging = self._on_road(self.staging, main_only=True)
-        if real:  # dippable water of the window + the real off-map sites; helicopters use the nearest
-            dips = np.argwhere(dippable_cells(window, geo_cfg["dip_min_width_cells"]))
-            on_map = [cell_center(r, c) for r, c in dips[:: max(1, len(dips) // 200)]]
-            off_map = offmap_dip_sites(window, geo_cfg["dip_sites"])
-            self.dip_sites = np.array(on_map + [(d["x"], d["y"]) for d in off_map])
-            self.places["dip_sites"] = off_map
-            self.places["dip_cells_in_window"] = len(dips)
-        elif (dips := np.argwhere(window.dip_site)).size and self.cfg["scenario"]["prefer_real_dip_sites"]:
-            self.dip_sites = np.array([cell_center(r, c) for r, c in dips[:: max(1, len(dips) // 200)]])
-        else:
-            self.dip_sites = np.array(
-                [offset_point(center, center, float(rng.uniform(0, 360)), sc.dip_distance_km * 1000)]
-            )
-        wps = np.argwhere(window.water_point)
-        if wps.size:
-            road_m = units_cfg["roads"]["water_point_road_m"]
-            points = []
-            for r, c in wps:  # on the nearest drivable road cell (D95 rule), else the nearest passable cell
-                road = roadside_cell(window.road_class, int(r), int(c), road_m) if real else None
-                points.append(
-                    cell_center(*road) if road else self.router.nearest_passable(*cell_center(r, c))
-                )
-            self.water_points = np.array(points)
-        else:
-            away = (self.wind_from + 180.0 + 180.0) % 360  # further upwind, away from the fire
-            self.water_points = np.array(
-                [offset_point(*self.staging, away, units_cfg["crew"]["offmap_water_point_km"] * 1000)]
-            )
-
-        # Engines fill only at road cells: each water point moved to its nearest road cell (4d).
-        self.engine_water_points = np.array([self._on_road(tuple(p)) for p in self.water_points])
 
         # Units of this episode's fleet fill their slots; they wait at their base until alarm + their own turnout
         # time, then travel for real. Absent slots stay None (masked, all-zero status block).
@@ -310,6 +229,7 @@ class WildfireEnv(gym.Env):
                 self.episode_fleet, self.cfg, np.random.default_rng([self.episode_seed, 13])
             )
         self.slot_units: list[Unit | None] = [None] * N_SLOTS
+        homes = {"station": self.station, "heli_base": self.heli_base}  # where each type waits (Unit.home)
         counts = {t: 0 for t in UnitType}
         for slot, minutes in zip(slots, turnout, strict=True):
             unit_type = self.fleet[slot]
@@ -317,24 +237,8 @@ class WildfireEnv(gym.Env):
             n, leave = counts[unit_type], sc.alarm_delay_min + minutes
             if self.cfg["scenario"].get("diagnostics", {}).get("dispatch_at_ignition"):
                 leave = 0.0  # report-only diagnostic (no alarm delay, no turnout); never on in training or the tables
-            if unit_type == UnitType.HELI:
-                unit = Helicopter(slot, n, units_cfg["helicopter"], leave, self.heli_base)
-            elif unit_type == UnitType.ENGINE:
-                unit = Engine(
-                    slot, n, units_cfg["crew"], leave, self.station, units_cfg["roads"]["offmap_speed_kmh"]
-                )
-            elif unit_type == UnitType.HANDCREW:
-                unit = HandCrew(
-                    slot,
-                    n,
-                    units_cfg["handcrew"],
-                    leave,
-                    self.station,
-                    units_cfg["roads"]["offmap_speed_kmh"],
-                )
-            else:
-                unit = Drone(slot, n, units_cfg["drone"], leave, self.station)
-            self.slot_units[slot] = unit
+            # VANGUARD's registry picks the script of this type (D163): no unit class is named in the env.
+            self.slot_units[slot] = build_unit(unit_type, slot, n, units_cfg, leave, homes)
         self.units: list[Unit] = [u for u in self.slot_units if u is not None]
 
         # Bookkeeping
@@ -356,8 +260,7 @@ class WildfireEnv(gym.Env):
         self.forecast = self._forecast()
         self.decision: dict | None = None  # the last decision log (info["decision"], episode `decision`)
         if self.record:
-            self.recorder = EpisodeRecorder(self._episode_header(), initial=self.fire.state)
-            self._record_frame([])
+            self.recorder = start_recording(self)  # CHRONICLE: header + frame 0
 
     # ================================================================ time & weather
     @property
@@ -435,7 +338,7 @@ class WildfireEnv(gym.Env):
         if self.record:
             self.recorder.decide(self.decision)
 
-        flight_before = self._flight_min()
+        flight_before = self.flight_min()
         value_before, caught_before = self.value_lost, self.crews_caught
         terminated = False
         for minute in range(DECISION_EVERY_MIN):
@@ -465,7 +368,7 @@ class WildfireEnv(gym.Env):
         self.forecast = self._forecast()
         reward, terms = decision_reward(
             self.value_lost - value_before,
-            self._flight_min() - flight_before,
+            self.flight_min() - flight_before,
             self.crews_caught - caught_before,
             terminated and not self.escaped,  # fire out (an escape also terminates, without the bonus)
             self.cfg["reward"],
@@ -473,28 +376,8 @@ class WildfireEnv(gym.Env):
         )
         info = self._info(terms)
         if self.record and (terminated or truncated):
-            self.recorder.finish(self._ending(info, truncated))
+            self.recorder.finish(episode_ending(self, truncated))
         return self._observation(), reward, terminated, truncated, info
-
-    def _ending(self, info: dict, truncated: bool, stopped: bool = False) -> dict:
-        """How the episode ended (format v2 `ending`): the reason, the burning border cells of an escape and the
-        totals. `stopped`: the recording script ended it early (no end was reached)."""
-        reason = (
-            "stopped" if stopped else "escaped" if self.escaped else "time_limit" if truncated else "fire_out"
-        )
-        state, last = self.fire.state, self.n_cells - 1
-        border = np.zeros(state.shape, dtype=bool)
-        border[[0, last], :] = True
-        border[:, [0, last]] = True
-        escape_cells = np.flatnonzero(border & (state == CellState.BURNING)) if self.escaped else []
-        return {
-            "t": self.t,
-            "reason": reason,
-            "escape_cells": [int(i) for i in escape_cells],
-            "burned_ha": round(info["burned_ha"], 2),
-            "value_lost": round(info["value_lost"], 1),
-            "crews_caught": int(info["crews_caught"]),
-        }
 
     def _physics_minute(self) -> bool:
         """One sim-minute: weather update → units act → fire spreads → crews safe? → frame."""
@@ -508,7 +391,7 @@ class WildfireEnv(gym.Env):
         for unit in self.units:
             unit.start_minute()  # episode `path`: what the unit moves along in this minute (Phase 4g)
             unit.tick(ctx, 1.0)
-            if isinstance(unit, Drone) and unit.revealed is not None:
+            if unit.revealed is not None:  # cells a unit saw from the air this minute (drones)
                 seen |= unit.revealed
         for (
             r,
@@ -524,7 +407,7 @@ class WildfireEnv(gym.Env):
             r, c = divmod(int(spot), self.n_cells)
             ctx.events.append({"type": "spot", "x": (c + 0.5) * CELL_SIZE_M, "y": (r + 0.5) * CELL_SIZE_M})
         for unit in self.units:
-            if isinstance(unit, Crew) and unit.check_caught(ctx):
+            if unit.check_caught(ctx):  # only people on the ground can be caught (Unit.check_caught)
                 self.crews_caught += 1
         self.value_lost += float(self.window.value.ravel()[result.newly_burned].sum())
         self.water_used += ctx.water_used_L
@@ -541,7 +424,7 @@ class WildfireEnv(gym.Env):
         if self._border_burning(ctx.events):
             self.escaped = True  # contract v2: initial attack failed, the episode ends this minute
         if self.record:
-            self._record_frame(ctx.events)
+            record_minute(self, ctx.events)
         if self.escaped:
             return True
         pending = any(t0 > self.t for t0 in self.ignition_times)  # a later fire is still to come
@@ -580,15 +463,6 @@ class WildfireEnv(gym.Env):
                 events.append({"type": "escape", "x": (c + 0.5) * CELL_SIZE_M, "y": (r + 0.5) * CELL_SIZE_M})
                 return True
         return False
-
-    def _on_road(self, xy: tuple[float, float], main_only: bool = False) -> tuple[float, float]:
-        """Point on the real road line (the anchor, D123) of the road cell nearest to an on-map point (unchanged
-        without a road graph or off the map); `main_only`: on the largest piece of the network (station, staging:
-        every engine must reach them)."""
-        if self.roads is None or not (0 <= xy[0] < self.size_m and 0 <= xy[1] < self.size_m):
-            return (float(xy[0]), float(xy[1]))
-        cell = self.roads.nearest_road_cell(int(xy[1] // CELL_SIZE_M), int(xy[0] // CELL_SIZE_M), main_only)
-        return self.roads.anchor(cell)
 
     def _threat(self, state: np.ndarray) -> np.ndarray:
         """Threat map (obs channel 9, helicopter targets) on the grid set by scenario.threat.pool (D88)."""
@@ -636,7 +510,7 @@ class WildfireEnv(gym.Env):
             return
         seen = seen_by_drones.copy()
         for unit in self.units:
-            if isinstance(unit, Crew) and unit.available(self.t):
+            if unit.ground_crew and unit.available(self.t):
                 r, c = (
                     int(np.clip(unit.y // CELL_SIZE_M, 0, self.n_cells - 1)),
                     int(np.clip(unit.x // CELL_SIZE_M, 0, self.n_cells - 1)),
@@ -675,17 +549,8 @@ class WildfireEnv(gym.Env):
                 m[NO_OP_MODE[self.fleet[slot]]] = True
                 masks.append(m)
                 continue
-            m = np.ones(len(MODES[unit.unit_type]), dtype=bool)
-            if unit.unit_type == UnitType.HELI and night:
-                m[:] = False
-                m[HeliMode.HOLD] = True  # grounded: no DROP / REFILL after dark
-            elif unit.unit_type in (UnitType.ENGINE, UnitType.HANDCREW) and unit.injured:
-                m[:] = False
-                m[NO_OP_MODE[unit.unit_type]] = True  # RETREAT
-            elif unit.unit_type == UnitType.DRONE and not self.cfg["units"]["drone"]["enabled"]:
-                m[:] = False
-                m[DroneMode.RETURN] = True
-            masks.append(m)
+            # Each type knows its own rule (heli grounded at night, caught crew, disabled drone): Unit.allowed_modes.
+            masks.append(unit.allowed_modes(night))
         return masks
 
     def action_masks(self) -> np.ndarray:
@@ -697,8 +562,9 @@ class WildfireEnv(gym.Env):
             parts += [np.ones(N_SECTORS, dtype=bool) if unit is not None else absent_sector, m]
         return np.concatenate(parts)
 
-    def _flight_min(self) -> float:
-        return float(sum(u.airborne_min for u in self.units if isinstance(u, Helicopter)))
+    def flight_min(self) -> float:
+        """Helicopter minutes airborne so far (reward term, info, recorded metrics)."""
+        return float(sum(u.airborne_min for u in self.units))  # ground units stay at 0 (Unit.airborne_min)
 
     def _info(self, reward_terms: dict) -> dict:
         state = self.fire.state
@@ -713,8 +579,8 @@ class WildfireEnv(gym.Env):
             "burned_ha": affected * CELL_AREA_HA,
             "value_lost": self.value_lost,
             "water_used_L": self.water_used,
-            "flight_min": self._flight_min(),
-            "crew_min": float(sum(u.busy_min for u in self.units if isinstance(u, Crew))),
+            "flight_min": self.flight_min(),
+            "crew_min": float(sum(u.busy_min for u in self.units if u.ground_crew)),
             "fire_out": self.fire.is_out(),
             "escaped": self.escaped,
             "units": [
@@ -735,155 +601,7 @@ class WildfireEnv(gym.Env):
             "decision": self.decision,  # format v2: the last decision log (None after reset)
         }
 
-    # ================================================================ recording & rendering
-    def _record_frame(self, events: list[dict]) -> None:
-        affected = int(np.isin(self.fire.state, [CellState.BURNING, CellState.BURNED]).sum())
-        self.recorder.record(
-            t=self.t,
-            state=self.fire.state,
-            units=[self._unit_entry(u) for u in self.units],
-            events=events,
-            wind={"speed": round(self.wind_speed, 2), "dir": round(self.wind_from, 1)},
-            metrics={
-                "burned_ha": round(affected * CELL_AREA_HA, 2),
-                "value_lost": round(self.value_lost, 2),
-                "water_used_L": round(self.water_used, 1),
-                "flight_min": round(self._flight_min(), 1),
-                "hour": round(self.hour, 3),
-            },
-        )
-
-    def _unit_entry(self, unit: Unit) -> dict:
-        """One unit in an episode frame (format v2, `EPISODE_UNIT_KEYS`): the frame dict with `water` as `water_L`, this
-        minute's `path`, what it does (`reason`, `target`) and its fuel (helicopter fuel / drone battery minutes;
-        null for ground units). Engines also carry `crew` (on foot, with its own path; null while aboard)."""
-        entry = unit.to_frame([m.name for m in MODES[unit.unit_type]])
-        entry["water_L"] = entry.pop("water")
-        entry["path"] = unit.path()
-        report = unit.report(self.t)
-        entry["reason"], entry["target"] = report["reason"], report["target"]
-        if isinstance(unit, Helicopter):
-            entry["fuel"] = round(unit.fuel_min, 1)
-        elif isinstance(unit, Drone):
-            entry["fuel"] = round(unit.battery_min, 1)
-        else:
-            entry["fuel"] = None
-        return entry
-
-    def _episode_header(self) -> dict:
-        """Header of the episode file (format v2, phase4_design §4 / `EPISODE_HEADER_KEYS`): who played, the exact
-        simulator, where the window lies on the real tile, timing, weather, fleet and places. Plus the v1
-        keys `map_id` and `config` (scenario, fleet, slots, bases) that older readers and the phase-0 tools use."""
-        from src.experiments import git_commit
-
-        sc, window = self.scenario, self.window
-        meta = window.meta
-        origin_utm = None
-        if "transform" in meta:  # top-left corner of the window on the tile (before any rotation / flip)
-            a, _, x0, _, e, y0 = meta["transform"][:6]
-            origin_utm = [round(x0 + sc.window_origin[1] * a, 1), round(y0 + sc.window_origin[0] * e, 1)]
-        named = self.places.get("dip_sites", [])
-
-        def dip(x: float, y: float) -> dict:
-            hit = next((d for d in named if abs(d["x"] - x) < 1.0 and abs(d["y"] - y) < 1.0), None)
-            out = {"x": round(float(x), 1), "y": round(float(y), 1)}
-            return dict(out, name=hit["name"], kind=hit["kind"]) if hit else out
-
-        def point(xy: tuple[float, float]) -> dict:
-            return {"x": round(float(xy[0]), 1), "y": round(float(xy[1]), 1)}
-
-        base = self.places.get("helibase")
-        slots = [{"id": u.uid, "type": UNIT_TYPE_NAMES[u.unit_type], "slot": u.slot} for u in self.units]
-        return {
-            "run_id": None,  # set by save_recording
-            "map_id": window.tile_id,
-            "policy": self.policy_name,
-            "seed": self.episode_seed,
-            "sim_version": self.cfg["sim"]["sim_version"],
-            "config_hash": config_hash(self.cfg),
-            "git_commit": git_commit(),
-            "map": {
-                "map_id": window.tile_id,
-                "tile_id": sc.tile_id,
-                "split": meta.get("split"),
-                "window_cells": self.n_cells,
-                "cell_m": CELL_SIZE_M,
-                "tile_cells": meta.get("cells"),
-                "window_origin_rc": list(sc.window_origin),
-                "crs": meta.get("crs"),
-                "origin_utm_m": origin_utm,
-                "k_rot90": sc.k_rot90,
-                "flip": sc.flip,
-            },
-            "start_hour": sc.start_hour,
-            "frame_min": 1,
-            "decision_every_min": DECISION_EVERY_MIN,
-            "max_min": EPISODE_MAX_MIN,
-            "weather": {
-                "wind_mps": sc.wind_speed_mps,
-                "wind_from_deg": sc.wind_from_deg,
-                "moisture": sc.moisture,
-                "wind_shift": sc.wind_shift,
-            },
-            "fleet": slots,
-            "places": {
-                "helibases": [
-                    dict(point(self.heli_base), name=base["name"]) if base else point(self.heli_base)
-                ],
-                "dip_sites": [dip(x, y) for x, y in self.dip_sites],
-                "water_points": [point(xy) for xy in self.water_points],
-                "stations": [point(self.station)],
-                "staging": point(self.staging),
-            },
-            "statuses": list(UNIT_STATUS_NAMES),
-            "config": {
-                "sim_version": self.cfg["sim"]["sim_version"],
-                "config_hash": config_hash(self.cfg),
-                "scenario": sc.to_dict(),
-                "fleet": dict(self.episode_fleet),
-                "slots": slots,
-                # v1: drones are masked; the viewer hides them instead of drawing idle drones (VIEWER_BRIEF V7).
-                "drones_enabled": bool(self.cfg["units"]["drone"]["enabled"]),
-                # Where units wait before the alarm (metres in the window frame, may be off-map).
-                "bases": {
-                    "helibase": list(self.heli_base),
-                    "station": list(self.station),
-                    "staging": list(self.staging),
-                },
-            },
-        }
-
-    def map_json(self) -> dict:
-        """The window's map file for the viewer, from the simulator's own data (D123): static layers, every dip site and
-        water point the units can use (no cut: the off-map sea/reservoirs come after the window's own water cells, so a
-        cut could hide them), the real places' names, the flaming minutes of every cell (the fire engine's own burn
-        time, layer `flaming_min`: the viewer's flame / smoulder split is the simulation's) and the road lines the trucks
-        drive on (`roads`, the same polylines as `self.road_pieces`)."""
-        from src.env.recorder import map_to_json
-
-        extra = {"staging": list(self.staging), "heli_base": list(self.heli_base),
-                 "dip_sites": self.dip_sites.round(1).tolist(), "water_points": self.water_points.round(1).tolist(),
-                 "places": self.places}  # fmt: skip
-        data = map_to_json(self.window, self.window.tile_id, extra)
-        data["layers"]["flaming_min"] = np.round(self.burn_minutes, 1).ravel().tolist()
-        if self.road_pieces:
-            data["roads"] = self.road_pieces
-            data["meta"]["roads_source"] = (self.window.road_ways or {}).get("source", "OpenStreetMap")
-        return data
-
-    def save_recording(self, out_dir: Path, run_id: str) -> tuple[Path, Path]:
-        """Write runs/<run_id>.json.gz and maps/<map_id>.json for the viewer."""
-        map_path = out_dir / "maps" / f"{self.window.tile_id}.json"
-        map_path.parent.mkdir(parents=True, exist_ok=True)
-        map_path.write_text(json.dumps(self.map_json(), separators=(",", ":")), encoding="utf-8")
-        self.recorder.header["run_id"] = run_id
-        if (
-            self.recorder.ending is None
-        ):  # the script stopped before the episode ended (e.g. a 2 h direction check)
-            self.recorder.finish(self._ending(self._info({}), truncated=False, stopped=True))
-        run_path = self.recorder.save(out_dir / "runs" / f"{run_id}.json.gz")
-        return map_path, run_path
-
+    # ================================================================ rendering
     def render(self):
         if self.render_mode != "rgb_array":
             return None

@@ -30,6 +30,8 @@ BURNING, UNBURNED = 1, 0
 class Helicopter(Unit):
     unit_type = UnitType.HELI
     n_modes = 3
+    config_key = "helicopter"
+    home = "heli_base"
 
     def __init__(
         self, slot: int, index_of_type: int, cfg: dict, arrive_min: float, base_xy: tuple[float, float]
@@ -60,6 +62,13 @@ class Helicopter(Unit):
 
     def fuel_fraction(self) -> float:
         return self.fuel_min / self.cfg["endurance_min"]
+
+    def fuel_left_min(self) -> float:
+        return self.fuel_min
+
+    def stand_down_only(self, night: bool) -> bool:
+        """Grounded after dark: no DROP / REFILL, only HOLD."""
+        return night
 
     # ------------------------------------------------------------ helpers
     def is_night(self, ctx: WorldContext) -> bool:

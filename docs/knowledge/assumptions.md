@@ -203,8 +203,7 @@ Set 2026-11-10 before the first run; not tuned on results.
 | Lebanon border for the bank | hand-drawn 21-vertex polygon, ±~2 km | 🔴 ours |
 | Horsh Ehden cedar box | lat 34.295–34.325, lon 35.955–35.995, ≥ 1,400 m | 🔴 ours (approximate reserve outline) |
 | Test-set second fire | starts 0 / 10 / 20 min after the first | 🔴 ours |
-| Fires asked for on purpose (D121) | extra fires start `extra_fire_delay_min` = [0] after fire 1 (all at once); ≥ 20 cells apart and from the border; staging upwind of fire 1 only | 🔴 ours, 2026-11-03 |
-| Training second fire / wind shift | P(second fire) 0.32, starts 0 / 10 / 20 min later; P(wind shift) 0.18, ±45–135° at 60–300 min, new speed = old + N(0, 2 m/s) | 🔴 | team 2026-10-21 (D69) = validation-set rates (19/60, 11/60); recipe copied from `scripts/make_scenario_set.py` |
+| Training wind shift (second fire: none since D161, one fire per map) | P(wind shift) 0.18, ±45–135° at 60–300 min, new speed = old + N(0, 2 m/s) | 🔴 | team 2026-10-21 (D69) = validation-set rates (19/60, 11/60); recipe copied from `scripts/make_scenario_set.py` |
 | Dip-site distance | 5–15 km (unless a real sea/reservoir is in the window) | 🔴 §5.7 |
 | Value weights | village 100 · cedar 50 · farm 20 · forest 1 · shrub 0.5 · grass 0.3 | 🔴 §5.2 |
 | Reward (single divisor) | V_norm 1,000 · C_crew 5,000 · c_fly 1 / heli-min · B_out 500 (value units) | 🔴 team 2026-10-14 (Q2) |

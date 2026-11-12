@@ -32,7 +32,8 @@ Then walk this map: change in → files to check.
 | `.github/` · CI | `docs/how-ci-works.md` · `README.md` `.github/` row |
 | `docker/` · `deploy/` · `compose.yaml` | `docs/how-containers-work.md` · `.claude/skills/containers/SKILL.md` · `README.md` Docker section |
 | `scripts/` | `README.md` scripts table + Run block · `docs/USER_GUIDE.md` commands · `CLAUDE.md` code map |
-| a new module, library or language | `docs/ARCHITECTURE.md` · `CLAUDE.md` code map · `docs/knowledge/README.md` |
+| a new module, library or language | `docs/ARCHITECTURE.md` · `CLAUDE.md` code map · `docs/knowledge/README.md` · `docs/system/components.yaml` (assign it to a component) |
+| any code under a component's `paths` | that component's `docs/system/components/<id>/README.md` + `TECHNICAL.md` (`/component-docs`); communication or process changes → `docs/system/SYSTEM_DESIGN.md` (`/system-design`); run `scripts/check_component_docs.py` |
 | a new command or workflow | `docs/USER_GUIDE.md` Part B |
 | a decision / changed number | `PROJECT.md` §16 row (`proposed`) · `docs/knowledge/implementation-decisions.md` · `docs/knowledge/assumptions.md` |
 | a version / tag | `docs/releases/` notes + table · `README.md` current version · `site/shared/content.ts` |

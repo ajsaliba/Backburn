@@ -17,7 +17,6 @@ from __future__ import annotations
 import logging
 import warnings
 from dataclasses import asdict, dataclass, field
-from pathlib import Path
 
 import numpy as np
 from scipy import ndimage
@@ -25,15 +24,14 @@ from scipy.ndimage import distance_transform_edt
 
 from src.contract import CELL_SIZE_M, UNIT_TYPE_NAMES, WINDOW_CELLS_V1
 from src.env.fleet import parse_fleet, sample_fleet
-from src.mapprep.roads import attach_roads
-from src.mapprep.synthetic import BUILT, landcover_to_layers, procedural_map
+from src.mapprep.catalog import load_tile, tile_split
+from src.mapprep.synthetic import BUILT
 from src.mapprep.tilemap import TileMap
 from src.mapprep.variation import rotate_bearing, transform_point, vary
 from src.units.roadgraph import RoadGraph
 
 log = logging.getLogger(__name__)
 
-MAPS_DIR = Path(__file__).resolve().parents[2] / "data" / "maps"
 # Scenario sets v1 (test-set-v1) were made on 256² tiles with 128² windows. A spec without its own `tile_cells` /
 # `window_cells` fields is replayed on a bigger tile / window by shifting its coordinates (scenario_from_spec).
 SET_V1_TILE_CELLS = 256
@@ -117,53 +115,6 @@ class WindWalk:
         return float(speed), float((mean_from_deg + decay * self.dir_offset_deg) % 360.0)
 
 
-def load_tiles(split: str, cfg: dict, source: str = "auto") -> list[TileMap]:
-    """Tiles of one split from data/maps/. `source="synthetic"` (or no built tiles) → procedural tiles."""
-    tiles: list[TileMap] = []
-    if source in ("auto", "tiles") and MAPS_DIR.exists():
-        for directory in sorted(MAPS_DIR.iterdir()):
-            if (directory / "meta.json").exists():
-                tile = TileMap.load(directory)
-                if tile_split(tile, cfg) == split:
-                    attach_roads(tile)  # OSM road layer when data/roads has a frame-checked cache (D101)
-                    tiles.append(tile)
-    if source == "tiles" and not tiles:
-        raise FileNotFoundError(f"no built '{split}' tiles in {MAPS_DIR}; run src.mapprep.build_tile")
-    if not tiles:
-        fuel_keys = list(cfg["fire"]["fuel_models"])
-        offset = 0 if split == "train" else 10_000  # different procedural worlds for test
-        tiles = [procedural_map(cfg["tiles"]["tile_cells"], offset + s, cfg, fuel_keys) for s in range(4)]
-        for tile in tiles:
-            tile.meta["split"] = split
-    for tile in tiles:
-        refresh_fuel(tile, cfg)
-    return tiles
-
-
-def tile_split(tile: TileMap, cfg: dict) -> str:
-    """train | val | test. The CONFIG is authoritative (configs/tiles.yaml, then configs/tile_bank.yaml),
-    not the meta.json written at build time — so moving a region to val/test can't be undone by a stale file."""
-    named = cfg["tiles"]["tiles"].get(tile.tile_id)
-    if named is not None:
-        return named["split"]
-    bank = cfg.get("tile_bank") or {}
-    if tile.tile_id in (bank.get("tiles") or {}):
-        return "train"
-    return tile.meta.get("split", "train")
-
-
-def refresh_fuel(tile: TileMap, cfg: dict) -> None:
-    """Re-derive the fuel layer from land cover with the CURRENT configs.
-
-    Why: a tile stores fuel as an index into the fuel-model list of configs/fire.yaml at build time.
-    Adding a model (e.g. FM8) or remapping a class (villages FM9 → FM8) would silently shift those
-    indices. Land cover is the raw data, so the fuel is always rebuilt from it at load time.
-    """
-    fuel_keys = list(cfg["fire"]["fuel_models"])
-    tile.fuel = landcover_to_layers(tile.landcover, cfg["tiles"], fuel_keys)["fuel"]
-    tile.fuel_keys = fuel_keys
-
-
 def _ignition_weights(tile: TileMap, scen_cfg: dict) -> np.ndarray:
     """Where fires start: burnable cells, weighted by fire history and boosted near villages/farms."""
     ign = scen_cfg["ignition"]
@@ -184,9 +135,7 @@ def scenario_from_spec(spec: dict, cfg: dict) -> tuple[Scenario, TileMap]:
     Nothing is sampled here: every number comes from the file, so later changes to the sampler can never
     silently change a frozen set. Variation is always "none" for evaluation sets.
     """
-    tile = TileMap.load(MAPS_DIR / spec["tile"])
-    refresh_fuel(tile, cfg)
-    attach_roads(tile)
+    tile = load_tile(spec["tile"], cfg)  # ATLAS (src/mapprep/catalog.py)
     # Same world, bigger frame (SIM-V2 Phase 2, D73): a v1 spec is centred in the same place of the real map; a tile
     # built larger around the same centre shifts tile coordinates by dt, a larger window shifts window coordinates
     # (ignitions, station) by dw. With a 256² tile and a 128² window both shifts are 0 = the v1 replay.
@@ -235,9 +184,7 @@ def scenario_from_record(rec: dict, cfg: dict) -> tuple[Scenario, TileMap]:
         raise ValueError(
             f"recording has a {rec.get('window_cells', WINDOW_CELLS_V1)}-cell window, config says {n}"
         )
-    tile = TileMap.load(MAPS_DIR / rec["tile_id"])
-    attach_roads(tile)
-    refresh_fuel(tile, cfg)
+    tile = load_tile(rec["tile_id"], cfg)  # ATLAS (src/mapprep/catalog.py)
     dt = (tile.shape[0] - int(rec.get("tile_cells", SET_V1_TILE_CELLS))) // 2
     origin = (int(rec["window_origin"][0]) + dt, int(rec["window_origin"][1]) + dt)
     window = tile.crop(origin[0], origin[1], n, suffix="")
@@ -295,7 +242,9 @@ def road_path_ok(
         return None
     if tile.tile_id not in _TILE_ROADS:
         roads_cfg = cfg["units"]["roads"]
-        _TILE_ROADS[tile.tile_id] = RoadGraph(road_class, roads_cfg["speed_kmh"], roads_cfg["bridge_gap_cells"])
+        _TILE_ROADS[tile.tile_id] = RoadGraph(
+            road_class, roads_cfg["speed_kmh"], roads_cfg["bridge_gap_cells"]
+        )
     graph = _TILE_ROADS[tile.tile_id]
     start = graph.nearest_road_cell(*station_rc)
     if start is None:
@@ -354,14 +303,23 @@ def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -
             break  # off-map station: engines come by the off-map leg, nothing to check
         if np.hypot(station_rc[0] - r, station_rc[1] - c) < free_cells:
             continue
-        if path_cfg.get("enabled") and road_path_ok(tile, station_rc, (int(r), int(c)), float(path_cfg["max_m"]), cfg) is False:
-            log.info("%s: no road path from the station to within %s m of ignition (%d, %d); re-drawn",
-                     tile.tile_id, path_cfg["max_m"], r, c)
+        if (
+            path_cfg.get("enabled")
+            and road_path_ok(tile, station_rc, (int(r), int(c)), float(path_cfg["max_m"]), cfg) is False
+        ):
+            log.info(
+                "%s: no road path from the station to within %s m of ignition (%d, %d); re-drawn",
+                tile.tile_id,
+                path_cfg["max_m"],
+                r,
+                c,
+            )
             continue
         break
     else:
         warnings.warn(
-            f"{tile.tile_id}: no ignition clear of its station with a road path to it; kept the last draw", stacklevel=2
+            f"{tile.tile_id}: no ignition clear of its station with a road path to it; kept the last draw",
+            stacklevel=2,
         )
     origin = (int(r) - half, int(c) - half)
     window = tile.crop(origin[0], origin[1], n, suffix="")

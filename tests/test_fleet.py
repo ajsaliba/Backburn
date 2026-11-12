@@ -23,8 +23,9 @@ from src.contract import (
     VEC_UNIT_FIELDS,
 )
 from src.env.fleet import fleet_label, parse_fleet, sample_fleet
-from src.env.scenario import load_tiles, sample_scenario
+from src.env.scenario import sample_scenario
 from src.env.wildfire_env import WildfireEnv
+from src.mapprep.catalog import load_tiles
 
 SMALL = {"scenario": {"window": {"cells": 128}}}
 
@@ -171,7 +172,7 @@ def test_fleet_sampler_keeps_the_rest_of_the_scenario():
 def test_set_entry_keeps_its_fleet_and_fleet_flag_overrides_it():
     import yaml
 
-    from src.env.scenario import MAPS_DIR
+    from src.mapprep.catalog import MAPS_DIR
 
     spec = yaml.safe_load((MAPS_DIR.parents[1] / "configs" / "val_set.yaml").read_text(encoding="utf-8"))[
         "scenarios"

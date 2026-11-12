@@ -144,11 +144,11 @@ def caps_row() -> dict:
 # ------------------------------------------------------------------ difficulty (worker processes)
 def play_val(job: tuple[str, int, int]) -> dict:
     """Play validation scenario `index` with `policy` on a `window`-cell window; return its row."""
-    from src.baselines.simple import POLICIES
-    from src.env.scenario import MAPS_DIR, tile_split
     from src.env.wildfire_env import WildfireEnv
     from src.eval.run_set import load_set, run_one
+    from src.mapprep.catalog import MAPS_DIR, tile_split
     from src.mapprep.tilemap import TileMap
+    from src.policies import get_policy
 
     policy, index, window = job
     ov = {"scenario": {"window": {"cells": window}}}
@@ -156,15 +156,15 @@ def play_val(job: tuple[str, int, int]) -> dict:
     env = WildfireEnv(
         split=tile_split(TileMap.load(MAPS_DIR / spec["tile"]), load_config(ov)), config_overrides=ov
     )
-    out = run_one(env, POLICIES[policy], spec)
+    out = run_one(env, get_policy(policy), spec)
     out.update(policy=policy, scenario=spec["id"], oldest_past_flaming_min=oldest_past_flaming(env))
     return out
 
 
 def play_train(job: tuple[int, int]) -> dict:
     """Play one sampled TRAINING scenario (seed) with do-nothing; return escape + burned area."""
-    from src.baselines.simple import POLICIES
     from src.env.wildfire_env import WildfireEnv
+    from src.policies import get_policy
 
     seed, window = job
     env = WildfireEnv(split="train", config_overrides={"scenario": {"window": {"cells": window}}})
@@ -172,7 +172,9 @@ def play_train(job: tuple[int, int]) -> dict:
     rng = np.random.default_rng(seed)
     done, info = False, {}
     while not done:
-        obs, _, term, trunc, info = env.step(POLICIES["do_nothing"](obs, env.action_masks(), env.fleet, rng))
+        obs, _, term, trunc, info = env.step(
+            get_policy("do_nothing")(obs, env.action_masks(), env.fleet, rng)
+        )
         done = term or trunc
     return {"seed": seed, "tile": env.window.tile_id, "escaped": bool(info["escaped"]),
             "burned_ha": float(info["burned_ha"]), "fire_out": bool(info["fire_out"])}  # fmt: skip
@@ -323,7 +325,13 @@ def tests_row(skip: bool) -> dict:
 
 # ------------------------------------------------------------------ table
 def row(
-    group: str, name: str, target: str, value, ok: bool | None, note: str = "", detail: dict | None = None,
+    group: str,
+    name: str,
+    target: str,
+    value,
+    ok: bool | None,
+    note: str = "",
+    detail: dict | None = None,
     accepted: bool = False,
 ) -> dict:
     """One acceptance row; ok None = NOT RUN; `accepted` = within a team-accepted exception (used only if not ok)."""
@@ -387,7 +395,9 @@ def main() -> None:
     print("| Group | Check | Target | Measured | Verdict |\n|---|---|---|---|---|")
     for r in rows:
         print(f"| {r['group']} | {r['check']} | {r['target']} | {r['measured']} | **{r['verdict']}** |")
-    counts = {v: sum(r["verdict"] == v for r in rows) for v in ("PASS", "ACCEPTED EXCEPTION", "FAIL", "NOT RUN")}
+    counts = {
+        v: sum(r["verdict"] == v for r in rows) for v in ("PASS", "ACCEPTED EXCEPTION", "FAIL", "NOT RUN")
+    }
     print(
         f"\n{counts} · window {window} (obs {window // 2}²) · {result['minutes']} min → {run_dir.relative_to(ROOT)}"
     )

@@ -37,6 +37,14 @@ On a real tile with a road layer every engine is an `Engine` (a `Crew` subclass)
 - Statuses (4e): `waiting`, `caught` (and the helicopters' `refueling`) join the v1 five.
 Without a road layer (synthetic maps) the engine behaves as the v1 crew below.
 
+**Route memo (D158, 2026-11-11).** Every route question (`GroundRouter.route` for walking and off-road driving,
+`RoadGraph.route` for roads) is answered from `src/units/route_memo.py` when the same start cell, goal and closed cells
+were asked before in this episode; a search that had to explore the whole window also leaves its distance map, so other
+goals from the same start need no new search. Measured on 200 decisions (W 192, nearest): 59 % of the questions were
+repeats (typically a crew asking every minute for a way to a cell behind the fire); terrain searches 1,061 → 255. The
+answers are exactly those of a fresh search (whole-episode fingerprints identical); `WILDFIRE_ROUTE_CACHE=0` turns it off.
+Component view: [WAYFINDER](system/components/wayfinder/TECHNICAL.md).
+
 ## Engine crew, v1 rules (`crew.py`) — truck with a tank (3,000 L since D119), 3–5 people
 | Mode | Behaviour |
 |---|---|
@@ -110,6 +118,18 @@ The episode file (format v2) shows what each unit did, minute by minute, so the 
   otherwise the status name. `target` = the point it aims at (helicopter: the drop / dip / base point; engine: the
   ATTACK target cell, the water point of a refill trip, the next line cell). Helicopters also give `eta_min` (straight
   distance at cruise speed); ground units leave it null (their route is not a straight line).
+
+## How the env uses a unit without knowing its type (D163) — `registry.py`, `base.py`
+`registry.py` holds one table, `UNIT_CLASSES`: unit type → the class that scripts it. The env calls
+`build_unit(type, slot, n, units_cfg, leave_min, homes)`; each class reads its own section of `configs/units.yaml`
+(`config_key`) and starts at its own home point (`home`: the station or the helibase). After that the env never asks
+"is this a helicopter?". It asks every unit the same questions, and the base class `Unit` gives the neutral answer:
+`allowed_modes(night)` (all modes), `check_caught(ctx)` (False), `revealed` (None), `airborne_min` (0),
+`fuel_left_min()` (None), `disabled` (False). A type overrides only what is special about it: the helicopter is
+grounded at night and counts flight minutes, a crew can be caught, the drone reveals cells and can be switched off.
+**Why:** adding a unit type used to mean editing the env, the observation, the recorder and the evaluation. Now it is
+the type's own file and one line in the table (`docs/system/EXTENDING.md` §3). `check_registry()` (a test) fails if the
+contract's types and modes and the scripts disagree.
 
 ## Masks (in the env)
 Helicopters at night → only HOLD. Caught crews → only RETREAT. Disabled drones → only RETURN.

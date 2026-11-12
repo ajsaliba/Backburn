@@ -43,11 +43,11 @@ def state_to_rgb(state: np.ndarray, window) -> np.ndarray:
 
 
 def main() -> None:
-    from src.baselines.simple import POLICIES
     from src.env.wildfire_env import WildfireEnv
+    from src.policies import get_policy, policy_names
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--policy", default="nearest", choices=list(POLICIES))
+    parser.add_argument("--policy", default="nearest", choices=policy_names())
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--synthetic", action="store_true")
     args = parser.parse_args()
@@ -55,9 +55,10 @@ def main() -> None:
     env = WildfireEnv(map_source="synthetic" if args.synthetic else "auto")
     obs, _ = env.reset(seed=args.seed)
     rng = np.random.default_rng(args.seed)
+    policy = get_policy(args.policy)
     frames, done = [], False
     while not done:
-        obs, _, term, trunc, info = env.step(POLICIES[args.policy](obs, env.action_masks(), env.fleet, rng))
+        obs, _, term, trunc, info = env.step(policy(obs, env.action_masks(), env.fleet, rng))
         frames.append((env.fire.state.copy(), info["units"], env.t, info["burned_ha"], info["value_lost"]))
         done = term or trunc
 

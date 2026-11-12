@@ -46,7 +46,9 @@ def test_line_starts_at_an_anchor_and_ties_into_one():
     state[18:, :8] = int(CellState.BURNED)  # the black at the south end
     arrival[18:, :8] = np.inf
     box = (6, 18, 0, 24)
-    path = plan_anchored_line(state, arrival, box, (12, 23), lambda c: 0.0, lambda c: 30.0, CFG)  # 1 min per cell
+    path = plan_anchored_line(
+        state, arrival, box, (12, 23), lambda c: 0.0, lambda c: 30.0, CFG
+    )  # 1 min per cell
     assert _touches(path[0], state, [CellState.NONFUEL]), path[0]
     assert _touches(path[-1], state, [CellState.BURNED]), path[-1]
     steps = [abs(a[0] - b[0]) + abs(a[1] - b[1]) for a, b in zip(path, path[1:], strict=False)]

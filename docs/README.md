@@ -15,6 +15,8 @@
 | I want to… | Read |
 |---|---|
 | See all layers, languages, libraries, interfaces | [`ARCHITECTURE.md`](ARCHITECTURE.md) ✅ structure |
+| See how all components work together from start to finish (six stages, hand-offs) | [`system/END_TO_END.md`](system/END_TO_END.md) |
+| See the named components (ATLAS … HANGAR), how they communicate and where the time goes | [`system/SYSTEM_DESIGN.md`](system/SYSTEM_DESIGN.md) · plain language [`system/README.md`](system/README.md) · per component `system/components/<id>/` |
 | The exact spec: env, obs, action, reward, scope, roadmap | [`../PROJECT.md`](../PROJECT.md) ✅ spec |
 | Every decision and its status | `PROJECT.md` §16 ✅ decisions |
 | Every assumed number (🔴) and its source | [`knowledge/assumptions.md`](knowledge/assumptions.md) ✅ numbers |

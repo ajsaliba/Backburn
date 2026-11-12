@@ -1,9 +1,13 @@
-"""Baselines 1–3 (PROJECT.md §7): do nothing · random · nearest flames; baseline 4 `line_ahead` is registered here too.
+"""Baselines 1–3 (PROJECT.md §7): do nothing · random · nearest flames.
 
 Same interface as the agent: they see only the observation and the action mask, and return a
 MultiDiscrete action. (Baselines 4–6 belong to Person B and follow the same signature.)
 
     policy(obs, mask, fleet, rng) -> np.ndarray[int64] of length 2 × len(fleet)
+
+Each baseline registers itself with `@register("name")` (src/policies.py, D164); look policies up with
+`get_policy(name)`, never by importing them. `src/baselines/__init__.py` imports every baseline module, so the
+registry is complete whichever module is imported first.
 """
 
 from __future__ import annotations
@@ -24,6 +28,7 @@ from src.contract import (
     UnitType,
     sector_of_cell,
 )
+from src.policies import register
 
 STAND_DOWN = NO_OP_MODE  # heli HOLD · engine RETREAT · hand crew RETREAT · drone RETURN
 WORK = {
@@ -44,6 +49,7 @@ def _pick(mode: int, allowed: np.ndarray, fallback: int) -> int:
     return int(mode) if allowed[mode] else int(fallback if allowed[fallback] else np.flatnonzero(allowed)[0])
 
 
+@register("do_nothing")
 def do_nothing(obs: dict, mask: np.ndarray, fleet: list[UnitType], rng: np.random.Generator) -> np.ndarray:
     """Baseline 1: every unit stands down (the fire burns freely)."""
     action = []
@@ -53,6 +59,7 @@ def do_nothing(obs: dict, mask: np.ndarray, fleet: list[UnitType], rng: np.rando
     return np.array(action, dtype=np.int64)
 
 
+@register("random")
 def random_policy(obs: dict, mask: np.ndarray, fleet: list[UnitType], rng: np.random.Generator) -> np.ndarray:
     """Baseline 2: a random sector and a random allowed mode for every unit."""
     action = []
@@ -62,6 +69,7 @@ def random_policy(obs: dict, mask: np.ndarray, fleet: list[UnitType], rng: np.ra
     return np.array(action, dtype=np.int64)
 
 
+@register("nearest")
 def nearest_flames(
     obs: dict, mask: np.ndarray, fleet: list[UnitType], rng: np.random.Generator
 ) -> np.ndarray:
@@ -91,22 +99,6 @@ def nearest_flames(
         allowed = _mode_mask(mask, fleet, slot)
         action += [sector, _pick(WORK[unit_type], allowed, STAND_DOWN[unit_type])]
     return np.array(action, dtype=np.int64)
-
-
-def line_ahead(obs: dict, mask: np.ndarray, fleet: list[UnitType], rng: np.random.Generator) -> np.ndarray:
-    """Baseline 4 (src/baselines/line_ahead.py, D146). Imported here on first use: that module builds on the helpers
-    above, so a top-level import would be circular."""
-    from src.baselines.line_ahead import line_ahead as policy
-
-    return policy(obs, mask, fleet, rng)
-
-
-POLICIES = {
-    "do_nothing": do_nothing,
-    "random": random_policy,
-    "nearest": nearest_flames,
-    "line_ahead": line_ahead,
-}
 
 
 def run_episode(env, policy, seed: int, rng_seed: int | None = None) -> dict:

@@ -25,6 +25,7 @@ from src.contract import CELL_AREA_HA, CELL_SIZE_M, CellState, UnitStatus
 from src.env.wildfire_env import WildfireEnv
 from src.fire.rothermel import MPS_TO_FT_PER_MIN
 from src.fire.terrain import NEIGHBOR_BEARINGS, bearing_to_vector
+from src.policies import get_policy
 from src.units.crew import Crew
 from src.units.helicopter import Helicopter
 
@@ -185,15 +186,14 @@ class ProbeEnv(WildfireEnv):
 
 def run_probe(spec: dict, policy_name: str) -> dict:
     """Play one frozen-set scenario with a baseline; return a flat row of A1/A3 measurements."""
-    from src.baselines.simple import POLICIES
     from src.config import load_config
-    from src.env.scenario import MAPS_DIR, tile_split
+    from src.mapprep.catalog import MAPS_DIR, tile_split
     from src.mapprep.tilemap import TileMap
 
     cfg = load_config()
     split = tile_split(TileMap.load(MAPS_DIR / spec["tile"]), cfg)
     env = ProbeEnv(split=split, map_source="tiles")
-    policy = POLICIES[policy_name]
+    policy = get_policy(policy_name)
     rng = np.random.default_rng(spec["sim_seed"])
     obs, info = env.reset(seed=spec["sim_seed"], options={"spec": spec})
     rc = tuple(int(v) for v in env.scenario.ignitions[0])

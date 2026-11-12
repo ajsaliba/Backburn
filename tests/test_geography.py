@@ -10,7 +10,7 @@ import pytest
 
 from src.config import load_config
 from src.contract import CELL_SIZE_M
-from src.env.scenario import MAPS_DIR
+from src.mapprep.catalog import MAPS_DIR
 from src.mapprep.places import (
     dippable_cells,
     georeferenced,
@@ -178,4 +178,6 @@ def test_env_uses_real_places_and_can_switch_them_off():
 def _val_specs() -> list[dict]:
     import yaml
 
-    return yaml.safe_load((MAPS_DIR.parents[1] / "configs" / "val_set.yaml").read_text(encoding="utf-8"))["scenarios"]
+    return yaml.safe_load((MAPS_DIR.parents[1] / "configs" / "val_set.yaml").read_text(encoding="utf-8"))[
+        "scenarios"
+    ]

@@ -10,12 +10,12 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from src.baselines.simple import POLICIES
 from src.config import load_config
 from src.env.fleet import parse_fleet
-from src.env.scenario import MAPS_DIR, tile_split
 from src.env.wildfire_env import WildfireEnv
+from src.mapprep.catalog import MAPS_DIR, tile_split
 from src.mapprep.tilemap import TileMap
+from src.policies import get_policy
 from src.units.engine import Engine
 
 STEP_M = 10.0  # a crew that moved less than this in a minute is standing (cutting, on the hose), not walking
@@ -67,7 +67,7 @@ def test_bank_28_crews_do_not_dither_and_are_not_caught():
     rng = np.random.default_rng(13)
     while True:
         obs, _, terminated, truncated, _ = env.step(
-            POLICIES["nearest"](obs, env.action_masks(), env.fleet, rng)
+            get_policy("nearest")(obs, env.action_masks(), env.fleet, rng)
         )
         if terminated or truncated:
             break

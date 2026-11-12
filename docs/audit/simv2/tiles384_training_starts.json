@@ -17,7 +17,7 @@
    ],
    "wind_mps": 11.2,
    "moisture": "very_dry",
-   "burned_ha": 26.64,
+   "burned_ha": 96.21,
    "escaped": true,
    "fire_out": false
   },
@@ -30,9 +30,9 @@
    ],
    "wind_mps": 11.24,
    "moisture": "moderate",
-   "burned_ha": 173.25,
-   "escaped": true,
-   "fire_out": false
+   "burned_ha": 0.09,
+   "escaped": false,
+   "fire_out": true
   },
   {
    "seed": 50004,
@@ -43,7 +43,7 @@
    ],
    "wind_mps": 8.14,
    "moisture": "very_dry",
-   "burned_ha": 308.78999999999996,
+   "burned_ha": 356.03999999999996,
    "escaped": true,
    "fire_out": false
   }

@@ -44,6 +44,15 @@ def load_config(overrides: dict[str, Any] | None = None, config_dir: Path = CONF
     return deep_merge(cfg, overrides or {})
 
 
+def read_config_file(name: str, config_dir: Path = CONFIG_DIR) -> dict[str, Any]:
+    """One parameter file that is not part of the simulator config, e.g. `read_config_file("baselines")`.
+
+    ALMANAC is the only component that opens configs/*.yaml (D162): DOCTRINE (`line_ahead`) and VERDICT (the contained
+    rule) read their sections of configs/baselines.yaml through here instead of opening the file themselves."""
+    with open(config_dir / f"{name}.yaml", encoding="utf-8") as fh:
+        return yaml.safe_load(fh)
+
+
 def config_hash(cfg: dict) -> str:
     """Short SHA-256 of the simulator-defining config sections (fire, units, scenario, reward, tiles).
 

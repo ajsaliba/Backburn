@@ -15,7 +15,8 @@ threads of the learner process), --workers, --n-steps (rollout length per worker
 (the workers inherit the variable). Both are written to the report.
 
 Run: uv run python scripts/ppo_smoke.py [--decisions 100000] [--workers 10] [--max-minutes 50] [--window 192]
-     [--compact-obs] [--torch-threads 4] [--n-steps 256] [--threat-pool 1|2] [--skip-eval] [--label name]
+     [--compact-obs] [--torch-threads 4] [--n-steps 256] [--threat-pool 1|2] [--envs-per-worker 1]
+     [--skip-eval] [--label name]
 """
 
 from __future__ import annotations
@@ -28,50 +29,14 @@ import threading
 import time
 from pathlib import Path
 
-import gymnasium as gym
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.parallel import single_threaded_workers  # noqa: E402
+from src.agents.relay import make_training_venv, worker_factory  # noqa: E402  (RELAY, D159)
 
 SEED = 0
-
-
-class MaskCheck(gym.Wrapper):
-    """Counts actions that pick a masked mode, BEFORE WildfireEnv.step silently replaces them with a default."""
-
-    def __init__(self, env):
-        super().__init__(env)
-        self.nvec = np.asarray(env.action_space.nvec)
-        self.offsets = np.concatenate([[0], np.cumsum(self.nvec)[:-1]])
-
-    def action_masks(self) -> np.ndarray:
-        return self.env.unwrapped.action_masks()
-
-    def step(self, action):
-        mask = self.action_masks()
-        action = np.asarray(action).reshape(-1)
-        masked = int(np.sum(~mask[self.offsets + action]))
-        obs, reward, terminated, truncated, info = self.env.step(action)
-        info["masked_actions"] = masked
-        return obs, reward, terminated, truncated, info
-
-
-def make_env(rank: int, overrides: dict, compact: bool):
-    """Factory for one training-split env with these config overrides (window, ...), seeded per worker (first reset)."""
-
-    def _init():
-        from src.agents.compact_obs import CompactObs
-        from src.env.wildfire_env import WildfireEnv
-
-        env = WildfireEnv(map_source="auto", split="train", config_overrides=overrides)
-        env = MaskCheck(CompactObs(env) if compact else env)  # MaskCheck outermost: it serves action_masks()
-        env.reset(seed=1000 + rank)
-        return env
-
-    return _init
 
 
 class GpuSampler(threading.Thread):
@@ -99,7 +64,6 @@ def main() -> None:
     import torch
     from sb3_contrib import MaskablePPO
     from stable_baselines3.common.callbacks import BaseCallback
-    from stable_baselines3.common.vec_env import SubprocVecEnv, VecMonitor
 
     from src.agents.features import GridVecExtractor
     from src.config import load_config
@@ -117,6 +81,9 @@ def main() -> None:
         "--torch-threads", type=int, default=None, help="CPU threads of the learner (step 3b)"
     )
     parser.add_argument("--n-steps", type=int, default=256, help="rollout length per worker (step 3d)")
+    parser.add_argument(
+        "--envs-per-worker", type=int, default=1, help="envs per worker process (RELAY batched workers, D159)"
+    )
     parser.add_argument(
         "--threat-pool", type=int, default=None, help="threat map grid: 1 = 30 m, 2 = 60 m (D88)"
     )
@@ -160,7 +127,6 @@ def main() -> None:
     threat_pool = int(cfg["scenario"]["threat"]["pool"])
     run_name = "ppo_smoke" + (f"_{args.label}" if args.label else "")
     run_dir = new_run_dir(run_name, cfg, seed=SEED)
-    single_threaded_workers()  # 1 BLAS thread per worker, or 10 workers exhaust RAM on Windows
     if args.torch_threads:
         torch.set_num_threads(args.torch_threads)  # the learner process only; workers keep 1 BLAS thread
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -170,12 +136,15 @@ def main() -> None:
         "policy_kwargs": {"features_extractor_class": "GridVecExtractor",
                           "net_arch": {"pi": [256], "vf": [256]}, "normalize_images": False},
         "window": window, "compact_obs": args.compact_obs, "torch_threads": torch.get_num_threads(),
-        "workers": args.workers, "threat_pool": threat_pool, "numba": accel.enabled(),
+        "workers": args.workers, "envs_per_worker": args.envs_per_worker, "threat_pool": threat_pool, "numba": accel.enabled(),
     }  # fmt: skip
     (run_dir / "ppo_hyperparams.json").write_text(json.dumps(hyper, indent=1) + "\n", encoding="utf-8")
 
     t0 = time.perf_counter()
-    venv = VecMonitor(SubprocVecEnv([make_env(i, overrides, args.compact_obs) for i in range(args.workers)]))
+    # RELAY (D159): 1 BLAS thread per worker, MaskCheck outermost, compact observations when asked.
+    venv = make_training_venv(
+        args.workers, overrides, compact=args.compact_obs, envs_per_worker=args.envs_per_worker
+    )
     startup_s = time.perf_counter() - t0
     # normalize_images=False: our grid is already 0..1; without it SB3 would divide the uint8 part by 255.
     policy_kwargs = {
@@ -219,7 +188,7 @@ def main() -> None:
         torch.equal(a.cpu(), b.cpu()) for a, b in zip(model.policy.state_dict().values(),
                                                         loaded.policy.state_dict().values(), strict=True)
     )  # fmt: skip
-    probe = make_env(99, overrides, args.compact_obs)()
+    probe = worker_factory(99, overrides, args.compact_obs)()
     obs, _ = probe.reset(seed=4242)
     same_actions = True
     for _ in range(5):
@@ -254,7 +223,7 @@ def main() -> None:
         "device": torch.cuda.get_device_name(0) if device == "cuda" else "cpu",
         "window": window, "obs_cells": window // 2, "compact_obs": args.compact_obs, "threat_pool": threat_pool,
         "numba": accel.enabled(),
-        "torch_threads": torch.get_num_threads(), "n_steps": args.n_steps, "workers": args.workers, "policy_parameters": n_params, "worker_startup_s": round(startup_s, 1),
+        "torch_threads": torch.get_num_threads(), "n_steps": args.n_steps, "workers": args.workers, "envs_per_worker": args.envs_per_worker, "policy_parameters": n_params, "worker_startup_s": round(startup_s, 1),
         "decisions": decisions, "train_seconds": round(train_s, 1), "decisions_per_s_incl_learning": round(rate, 1),
         "hours_for_2M_decisions": round(2e6 / rate / 3600, 2),
         "masked_actions_taken": counters.masked, "episodes_finished": len(eps),

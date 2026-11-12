@@ -17,7 +17,7 @@ build_tile.build_tile(tile_id)   — windowed HTTP reads of Cloud-Optimised GeoT
                                                        + cedar boxes (tree cells ≥ 1,400 m) → value 50
         ▼
 data/maps/<tile>/static.npz + meta.json                                     preview.py → docs/figures/tile_<id>.png
-        ▼  load_tiles(split) (src/env/scenario.py) → refresh_fuel(): fuel re-derived from land cover with current configs
+        ▼  load_tiles(split) (src/mapprep/catalog.py) → refresh_fuel(): fuel re-derived from land cover with current configs
    ┌────────────── training ──────────────┐            ┌──────── evaluation (frozen) ────────┐
    sample_scenario: W² window centred on the            scenario_from_spec: window, ignitions, wind, bases
    ignition → variation.vary (rot90/flip + wind,        read from configs/test_set.yaml / val_set.yaml,
@@ -59,7 +59,7 @@ in each 30 m cell), since averaging class codes like 10 and 30 would give 20 = s
 - **Fire history** is all ones. FIRMS weighting was skipped (no `FIRMS_MAP_KEY`, §16 row 2026-10-14), so
   `use_fire_history: true` in `scenario.yaml` currently has no effect.
 
-**`refresh_fuel` (in `src/env/scenario.py`, §16 2026-10-14, accepted).** A tile stores fuel as an *index* into
+**`refresh_fuel` (in `src/mapprep/catalog.py`, moved from `src/env/scenario.py` by D162; §16 2026-10-14, accepted).** A tile stores fuel as an *index* into
 the fuel-model list of the day it was built. `bentael_01/meta.json` still lists
 `[FM1, FM2, FM4, FM6, FM9, FM10]` (no FM8), so index 4 meant FM9 then and means FM8 now. Land cover is the raw data,
 so every tile's fuel is rebuilt from it whenever a tile is loaded. Only the fuel is rebuilt; `value` and `canopy` keep

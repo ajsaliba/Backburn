@@ -22,7 +22,7 @@ Commands
 Rules
 - Test tiles (`split: test`, e.g. Damour/Mechref 2019) are **never** used in training. Map variation
   (`src/mapprep/variation.py`) only ever receives training tiles.
-- Freeze the test set at end of W2: generate `data/test_set/` scenarios then `touch data/test_set/FROZEN`;
-  after that, hooks block edits.
+- The test and validation sets are frozen (`configs/test_set.yaml`, `configs/val_set.yaml`, tag `test-set-v1`): the
+  guard hook blocks edits; never regenerate them.
 - Land-cover→fuel mapping and value weights live in `configs/fire.yaml` / `configs/tiles.yaml`, not code.
 - Raw downloads go to `data/raw/` (gitignored). Needs the `gis` extra: `uv sync --extra gis`.

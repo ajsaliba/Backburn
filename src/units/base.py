@@ -20,6 +20,7 @@ from scipy import ndimage
 from src.contract import CELL_SIZE_M, UNIT_TYPE_NAMES, UnitStatus, UnitType
 from src.fire.spread import FireGrid
 from src.fire.terrain import bearing_to_vector
+from src.units.grid import cell_index
 from src.units.pathing import GroundRouter
 from src.units.roadgraph import RoadGraph
 
@@ -167,9 +168,7 @@ class WorldContext:
 
 def cell_of(x: float, y: float, n_cells: int) -> tuple[int, int]:
     """(row, col) of the cell containing (x, y), clipped to an n_cells x n_cells window."""
-    col = int(np.clip(x // CELL_SIZE_M, 0, n_cells - 1))
-    row = int(np.clip(y // CELL_SIZE_M, 0, n_cells - 1))
-    return row, col
+    return cell_index(y, n_cells), cell_index(x, n_cells)
 
 
 def cell_center(row: int, col: int) -> tuple[float, float]:
@@ -196,10 +195,28 @@ def tobler_factor(ctx: WorldContext, x: float, y: float, heading_deg: float) -> 
 
 
 class Unit:
-    """Common state of every unit slot."""
+    """Common state of every unit slot, and the questions the rest of the system may ask ANY unit (D163).
+
+    The env, the observation, the recorder and the evaluation never test which class a unit is. They ask the unit:
+    `allowed_modes`, `check_caught`, `revealed`, `airborne_min`, `fuel_left_min`, `disabled`, and read the class facts
+    below. A new unit type answers these in its own file and is added to `src/units/registry.py`; nothing else changes.
+    """
 
     unit_type: UnitType = UnitType.HELI
     n_modes: int = 3
+    config_key: str = ""  # section of configs/units.yaml with this type's numbers
+    home: str = "station"  # logistics point where it waits before dispatch: "station" or "heli_base"
+    ground_crew: bool = (
+        False  # people on the ground: they see the cells around them and count in info["crew_min"]
+    )
+    fights_fire: bool = True  # False for scouts: their WORKING status is not "work on the fire" (evaluation)
+
+    @classmethod
+    def create(
+        cls, slot: int, index_of_type: int, units_cfg: dict, arrive_min: float, home_xy: tuple[float, float]
+    ) -> Unit:
+        """Build one unit from the whole `units` config: each type picks its own section (and extras) here."""
+        return cls(slot, index_of_type, units_cfg[cls.config_key], arrive_min, home_xy)
 
     def __init__(self, slot: int, index_of_type: int, cfg: dict, arrive_min: float, x: float, y: float):
         self.slot = slot
@@ -223,6 +240,10 @@ class Unit:
         self.water_L = 0.0
         self.capacity_L = 0.0
         self.busy_min = 0.0  # minutes spent not idle (crew_min / flight bookkeeping)
+        self.airborne_min = 0.0  # minutes in the air (reward cost c_fly); stays 0 for ground units
+        self.revealed: np.ndarray | None = (
+            None  # cells seen from the air this minute (drones); None = sees nothing
+        )
         self.direct_min = 0.0  # minutes of water on burning cells (D139, reporting only)
         self.indirect_min = 0.0  # minutes of water ahead of the fire or cutting line (D139, reporting only)
 
@@ -241,6 +262,32 @@ class Unit:
 
     def available(self, t_min: float) -> bool:
         return t_min >= self.arrive_min and not self.injured
+
+    # ------------------------------------------------------------ capabilities (asked by the env, never by class)
+    @property
+    def disabled(self) -> bool:
+        """True for a unit switched off in the config: masked to its stand-down mode, not drawn in the observation."""
+        return False
+
+    def stand_down_only(self, night: bool) -> bool:
+        """True when the only order this unit can take now is its stand-down mode (PROJECT.md §5.6 masks)."""
+        return self.disabled
+
+    def allowed_modes(self, night: bool) -> np.ndarray:
+        """Action mask over this unit's modes: all allowed, or only the stand-down mode (`stand_down_only`)."""
+        if not self.stand_down_only(night):
+            return np.ones(self.n_modes, dtype=bool)
+        mask = np.zeros(self.n_modes, dtype=bool)
+        mask[self.default_mode()] = True
+        return mask
+
+    def check_caught(self, ctx: WorldContext) -> bool:
+        """After the fire moves: was this unit caught by the fire this minute? Only people on the ground can be."""
+        return False
+
+    def fuel_left_min(self) -> float | None:
+        """Minutes of fuel or battery left (episode file `fuel`); None for units that do not track it."""
+        return None
 
     # ------------------------------------------------------------ movement
     def start_minute(self) -> None:

@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.config import load_config  # noqa: E402
-from src.env.scenario import MAPS_DIR, refresh_fuel  # noqa: E402
+from src.mapprep.catalog import MAPS_DIR, refresh_fuel  # noqa: E402
 from src.mapprep.synthetic import BUILT, WATER  # noqa: E402
 from src.mapprep.tilemap import TileMap  # noqa: E402
 

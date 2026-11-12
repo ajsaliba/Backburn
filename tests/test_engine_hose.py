@@ -119,7 +119,9 @@ def test_recorded_sprays_stay_within_the_hose_and_the_crew_does_not_jump():
                 step = np.hypot(crew["path"][0][0] - prev[u["id"]][0], crew["path"][0][1] - prev[u["id"]][1])
                 assert step < 1.0, (frame["t"], u["id"])  # this minute's walk starts where the last one ended
             if crew["on_foot"]:  # a boarding minute may end with a ride in the truck (on_foot false)
-                walked = sum(np.hypot(*np.subtract(b, a)) for a, b in zip(crew["path"], crew["path"][1:], strict=False))
+                walked = sum(
+                    np.hypot(*np.subtract(b, a)) for a, b in zip(crew["path"], crew["path"][1:], strict=False)
+                )
                 assert walked <= walk_cap * 1.001, (frame["t"], u["id"], walked)  # no ride recorded as a walk
             prev[u["id"]] = (crew["x"], crew["y"]) if crew["on_foot"] else None
     assert sprays > 0, "no hose spray in 3 h of ATTACK"

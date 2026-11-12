@@ -1,0 +1,78 @@
+# HANGAR — technical reference
+
+`.github/workflows/` · `docker/` · `deploy/k8s/` · `compose.yaml` · `docs/releases/` · owner **both** · decisions D58
+(CI), D65 (versions), D79 (integration), D113/D115/D118 (containers) · checked against `perf/system-design-pass` on
+2026-11-11. Deep dives: [`docs/how-ci-works.md`](../../../how-ci-works.md), [`docs/how-containers-work.md`](../../../how-containers-work.md).
+
+## Responsibilities
+**Does:** CI (lint, contract sync, pytest), simulator↔viewer integration, PR team rules and PR format, labels, weekly
+health, security audits, workflow lint, site CI + Cloudflare deploys, container builds (kind test, GHCR publish),
+release notes.
+**Does not:** train or benchmark at scale (2-vCPU runners).
+
+## Code map
+| File | Role |
+|---|---|
+| `ci.yml` | `uv sync --locked` → ruff → `check_contract_sync.py` → pytest |
+| `integration.yml` | record an episode → `check_episode.py` → viewer build → headless browser |
+| `pr-checks.yml` (`scripts/ci_pr_checks.py`) | frozen sets unchanged since `test-set-v1`; contract change needs PROJECT.md; run folders complete |
+| `pr-format.yml` (`scripts/ci_pr_format.py`) | title `type(scope): summary` ≤ 72; What / Why / How tested |
+| `weekly.yml` · `security.yml` · `workflow-lint.yml` · `label.yml` | health benchmark + baselines on val · pip-audit / npm audit · actionlint · area labels |
+| `site.yml` · `deploy-site.yml` | SHOWCASE CI · Cloudflare preview / production |
+| `containers.yml` + `docker/*.Dockerfile` + `deploy/k8s/` + `compose.yaml` | `wildfire-sim` / `wildfire-viewer` / `wildfire-site` images, kind test, GHCR |
+| `release-notes.yml` + `docs/releases/` | GitHub Releases per tag notes file |
+
+## Interfaces
+GitHub events (PR, push, tag, schedule, manual); images `ghcr.io/ajsaliba/wildfire-{sim,viewer,site}`; release tags
+`python-sim-v*`, `web-viewer-v*`.
+
+## Diagrams
+```mermaid
+flowchart LR
+  PR["pull request into main"] --> CI["ci.yml<br/>ruff · contract · pytest"]
+  PR --> RULES["pr-checks.yml<br/>team rules"]
+  PR --> FMT["pr-format.yml"]
+  PR --> INT["integration.yml<br/>episode → check → viewer → browser"]
+  PR --> CONT["containers.yml<br/>build · kind test"]
+  CI --> MERGE{"all green?"}
+  RULES --> MERGE
+  FMT --> MERGE
+  INT --> MERGE
+  CONT --> MERGE
+  MERGE -->|"merge commit"| MAIN["main"]
+  MAIN --> PUB["containers.yml publish → GHCR"]
+  MAIN --> REL["release-notes.yml (tags)"]
+```
+What a pull request goes through (path filters decide which workflows run).
+
+```mermaid
+flowchart TB
+  subgraph K8S["Kubernetes (deploy/k8s base + overlays/local)"]
+    JOB["Job: wildfire-sim<br/>(records an episode, ends)"]
+    V["Deployment: wildfire-viewer<br/>nginx :8080"]
+    S["Deployment: wildfire-site<br/>Express :8080 (+ /simulator/)"]
+  end
+  GHCR["ghcr.io/ajsaliba/wildfire-*"] --> JOB
+  GHCR --> V
+  GHCR --> S
+```
+Deployment view of the three images: the simulator is a batch job, viewer and site are services.
+
+## Data and state
+Workflow artifacts; images in GHCR; releases on GitHub.
+
+## Performance
+Runners: 2 vCPU (D115 CPU requests). Heavy runs stay on the laptops.
+
+## Configuration
+Workflow YAML, Dependabot (actions + base images monthly), repository secrets.
+
+## Tests
+`tests/test_ci_pr_checks.py`, `tests/test_ci_pr_format.py`, `tests/test_hooks.py`; `workflow-lint.yml`.
+
+## Change recipe
+New workflow → `docs/how-ci-works.md` table + README `.github/` row; image change → `docs/how-containers-work.md` +
+`/containers` skill.
+
+## Known limits and next steps
+Containers exclude the training stack (PyTorch CUDA) on purpose; training runs on the laptops.

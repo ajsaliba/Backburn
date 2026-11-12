@@ -70,7 +70,7 @@ field is a compile error on both sides, the same idea as `src/contract.py` ↔ `
 
 ## The live viewer (`/simulator/`, D97)
 `npm run build` runs `build:viewer` after the page: `npm --prefix ../web run build -- --mode site --outDir
-../site/build/client/simulator`, then `scripts/check-viewer.mjs`. So the site needs `web/`'s dependencies too
+../site/build/client/simulator`, then `site/scripts/check-viewer.mjs`. So the site needs `web/`'s dependencies too
 (`npm ci --prefix ../web`; CI does it). The viewer is built with `base: "./"`, so its scripts and data load relative
 to `/simulator/` (both servers redirect `/simulator` to `/simulator/`). `--mode site` (in `web/vite.config.ts`) makes it
 follow this site's rules: no font CDN (CSP `default-src 'self'`; since D112 the viewer self-hosts the site's fonts from npm, in both modes), page text that names

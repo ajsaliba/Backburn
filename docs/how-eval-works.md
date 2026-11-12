@@ -9,7 +9,7 @@ configs/test_set.yaml (60, needs --final)     ─┤
                                               ▼
   src/eval/run_set.py  evaluate()  ── for each scenario spec, for each policy:
         │                                 WildfireEnv(split).reset(seed=spec.sim_seed, options={"spec": spec})
-        │   policy(obs, mask, fleet, rng) ◄── src/baselines/simple.py (1–3) · src/baselines/rules.py (4–5, if present)
+        │   policy(obs, mask, fleet, rng) ◄── get_policy(name) (src/policies.py, D164): a registered baseline, or ppo:<path> for a trained model
         ▼
   rows (one per policy × scenario) ─► summarize()          ─► summary.csv  (all · per split · per tile)
                                    ─► paired_differences() ─► paired.csv   (policy − reference, per scenario)
@@ -167,6 +167,10 @@ Folders today: `20261015-1034_eval_val` (+ `_duration_min15`, `_duration_min45`,
 `20261015-2358_realism_val`. Checkpoints and TensorBoard logs are gitignored.
 
 ## 6. Parallel workers — `src/parallel.py`
+Training workers are built by RELAY (`src/agents/relay.py`, D159): `make_training_venv` calls `single_threaded_workers()`
+and can host several envs per worker process (`--envs-per-worker`, `src/agents/relay_batch.py`); see
+[RELAY](system/components/relay/TECHNICAL.md) for the lockstep-barrier measurements.
+
 `single_threaded_workers()` sets `OPENBLAS_NUM_THREADS`, `OMP_NUM_THREADS`, `MKL_NUM_THREADS` to 1 (unless
 already set) before workers start. Measured 2026-10-15 on the i7-13650HX: NumPy and SciPy each bundle
 OpenBLAS, which reserves ~32 MB per CPU thread, i.e. 1,269 MiB per process with 20 threads vs 48 MiB with one.

@@ -27,12 +27,13 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.baselines.simple import POLICIES  # noqa: E402
 from src.config import load_config  # noqa: E402
 from src.env.fleet import add_fleet_argument  # noqa: E402
-from src.env.scenario import MAPS_DIR, tile_split  # noqa: E402
+from src.env.recorder import save_recording  # noqa: E402
 from src.env.wildfire_env import WildfireEnv  # noqa: E402
+from src.mapprep.catalog import MAPS_DIR, tile_split  # noqa: E402
 from src.mapprep.tilemap import TileMap  # noqa: E402
+from src.policies import get_policy, policy_names  # noqa: E402
 
 OUT = ROOT / "web" / "public" / "data"
 # (seed, tile): picked 2026-10-30 for sim-v2 (window 192 on the 384² tiles, real roads and places, D101) among seeds 3–17:
@@ -42,11 +43,18 @@ OUT = ROOT / "web" / "public" / "data"
 # daytime starts by chance; once the scenario sampler changed its random draws (D121: no second fire) they all fell
 # at night, with every helicopter grounded. Fixing the hour keeps the same tile, fire and wind for each seed.
 DEMO_TILES = [(13, "chouf_01", 10.0), (8, "akkar_01", 11.0), (13, "bank_28", 9.0), (7, "bentael_01", 12.0)]
-DEMO_SET = [(policy, seed, tile, hour) for seed, tile, hour in DEMO_TILES for policy in ("do_nothing", "nearest")]
+DEMO_SET = [
+    (policy, seed, tile, hour) for seed, tile, hour in DEMO_TILES for policy in ("do_nothing", "nearest")
+]
 
 
 def record(
-    policy: str, seed: int, tile: str | None, split: str, fleet: str | None = None, start_hour: float | None = None
+    policy: str,
+    seed: int,
+    tile: str | None,
+    split: str,
+    fleet: str | None = None,
+    start_hour: float | None = None,
 ) -> dict:
     if tile:
         split = tile_split(TileMap.load(MAPS_DIR / tile), load_config())
@@ -62,11 +70,11 @@ def record(
     rng = np.random.default_rng(seed)
     done, total = False, 0.0
     while not done:
-        obs, reward, term, trunc, info = env.step(POLICIES[policy](obs, env.action_masks(), env.fleet, rng))
+        obs, reward, term, trunc, info = env.step(get_policy(policy)(obs, env.action_masks(), env.fleet, rng))
         total += reward
         done = term or trunc
     run_id = f"{env.window.tile_id}_{policy}_s{seed}"
-    env.save_recording(OUT, run_id)  # the map file carries the simulator's own road lines (D123)
+    save_recording(env, OUT, run_id)  # the map file carries the simulator's own road lines (D123)
     entry = {
         "id": run_id,
         "map": env.window.tile_id,
@@ -92,7 +100,7 @@ def record(
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--policy", choices=list(POLICIES))
+    parser.add_argument("--policy", choices=policy_names())
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--tile")
     parser.add_argument("--split", default="train", help="only used without --tile")

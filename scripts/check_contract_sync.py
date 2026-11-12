@@ -24,7 +24,9 @@ V1_FROZEN = {
     "MAP_CELLS": C.WINDOW_CELLS_V1,
     "SECTOR_CELLS": C.sector_cells(C.WINDOW_CELLS_V1),
 }
-V1_EVENT_TYPES = [e for e in C.EVENT_TYPES if e not in ("escape", "extinguish")]  # both new in v2 (D135: extinguish)
+V1_EVENT_TYPES = [
+    e for e in C.EVENT_TYPES if e not in ("escape", "extinguish")
+]  # both new in v2 (D135: extinguish)
 
 
 def ts_number(text: str, name: str) -> float | None:

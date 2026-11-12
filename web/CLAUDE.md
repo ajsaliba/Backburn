@@ -37,7 +37,6 @@ Fiber + drei, uPlot for charts. Human explanation: `docs/how-viewer-works.md`.
 | `src/lib/waterSim.ts` | dip-site wave simulation (D125): GPU heightfield in SI units, rotor downwash (momentum theory) + bucket displacement (Archimedes) |
 | `src/components/icons.tsx` | inline SVG icons (no icon library) |
 | `src/components/PostFx.tsx` | bloom (three's EffectComposer + UnrealBloomPass, 4× MSAA target), toggle "glow" |
-| `src/components/FireLabels.tsx` | several fires (D121): one label per fire at its ignition cell (area burned / starts / out, from the frame's `fires`) |
 | `src/components/FireHistory.tsx` | hourly perimeter isochrones (marching squares on `igniteT`), spread path + arrows, ignition markers, DEM peak labels (D128) |
 | `src/components/SensorView.tsx` | followed aircraft's EO/IR camera, picture-in-picture (render target every 4th frame, scissor blit, D129) |
 | `src/components/RidePanels.tsx` | Orbit/Chase/Cockpit buttons, telemetry card, sensor HUD frame (D129) |

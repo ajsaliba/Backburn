@@ -2,9 +2,9 @@
 
 import numpy as np
 
-from src.baselines.simple import POLICIES
 from src.contract import CELL_SIZE_M
 from src.mapprep.roads import MINOR
+from src.policies import get_policy
 from src.units.roadgraph import RoadGraph
 
 SPEED = {"major": 40, "minor": 25, "track": 15}
@@ -68,7 +68,7 @@ def test_trucks_stay_on_the_road_line_in_a_real_episode():
     obs, _ = env.reset(seed=13, options={"tile_id": "bank_28"})
     rng = np.random.default_rng(13)
     for _ in range(30):
-        obs, _, term, trunc, _ = env.step(POLICIES["random"](obs, env.action_masks(), env.fleet, rng))
+        obs, _, term, trunc, _ = env.step(get_policy("random")(obs, env.action_masks(), env.fleet, rng))
         if term or trunc:
             break
     segs = []
@@ -92,7 +92,9 @@ def test_trucks_stay_on_the_road_line_in_a_real_episode():
                 rows = {int((y + e) // CELL_SIZE_M) for e in (-EDGE_M, EDGE_M)}
                 cols = {int((x + e) // CELL_SIZE_M) for e in (-EDGE_M, EDGE_M)}
                 n = env.n_cells
-                off_network += not any(env.roads.speed[r, c] > 0 for r in rows for c in cols if 0 <= r < n and 0 <= c < n)
+                off_network += not any(
+                    env.roads.speed[r, c] > 0 for r in rows for c in cols if 0 <= r < n and 0 <= c < n
+                )
                 u = np.clip(((np.array([x, y]) - a) * d).sum(1) / length2, 0, 1)
                 dist.append(float(np.hypot(*(a + u[:, None] * d - (x, y)).T).min()))
     dist = np.array(dist)

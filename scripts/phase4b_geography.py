@@ -28,8 +28,9 @@ sys.path.insert(0, str(ROOT))
 
 from src.config import load_config  # noqa: E402
 from src.contract import CELL_SIZE_M  # noqa: E402
-from src.env.scenario import MAPS_DIR, _station_cell, tile_split  # noqa: E402
+from src.env.scenario import _station_cell  # noqa: E402
 from src.experiments import new_run_dir  # noqa: E402
+from src.mapprep.catalog import MAPS_DIR, tile_split  # noqa: E402
 from src.mapprep.places import dippable_cells, nearest_place, offmap_dip_sites  # noqa: E402
 from src.mapprep.roads import attach_roads  # noqa: E402
 from src.mapprep.tilemap import TileMap  # noqa: E402

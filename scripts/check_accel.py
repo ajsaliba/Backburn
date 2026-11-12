@@ -32,9 +32,9 @@ sys.path.insert(0, str(ROOT))
 from src import accel  # noqa: E402
 from src.baselines.simple import nearest_flames  # noqa: E402
 from src.config import load_config  # noqa: E402
-from src.env.scenario import MAPS_DIR, tile_split  # noqa: E402
 from src.env.wildfire_env import WildfireEnv  # noqa: E402
 from src.eval.run_set import load_set  # noqa: E402
+from src.mapprep.catalog import MAPS_DIR, tile_split  # noqa: E402
 from src.mapprep.tilemap import TileMap  # noqa: E402
 from src.units.pathing import GroundRouter  # noqa: E402
 
@@ -132,7 +132,11 @@ def main() -> None:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument(
-        "--episodes", type=int, nargs="+", default=[12, 45, 6, 49, 22], help="val set indices (default: 5 long 6 h fires with the most unit work)"
+        "--episodes",
+        type=int,
+        nargs="+",
+        default=[12, 45, 6, 49, 22],
+        help="val set indices (default: 5 long 6 h fires with the most unit work)",
     )
     parser.add_argument("--window", type=int, default=None, help="physics window cells (default: configs)")
     args = parser.parse_args()

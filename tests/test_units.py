@@ -133,7 +133,10 @@ def test_crew_attack_uses_tank_then_refills(units_cfg):
     )
     grid.ignite(np.arange(40, 56), np.full(16, 40))
     ctx = make_ctx(grid, staging=cell_center(48, 30))
-    cfg = {**units_cfg["crew"], "tank_L": 1500}  # a small tank, so this short fire empties it (default 3,000 L, D100)
+    cfg = {
+        **units_cfg["crew"],
+        "tank_L": 1500,
+    }  # a small tank, so this short fire empties it (default 3,000 L, D100)
     crew = Crew(2, 1, cfg, 0.0, ctx.staging_xy)
     crew.set_order(sector_of_cell(48, 40, 128), CrewMode.ATTACK)
     run_minutes([crew], ctx, 40)

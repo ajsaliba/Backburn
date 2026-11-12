@@ -31,10 +31,10 @@ from src.parallel import single_threaded_workers  # noqa: E402
 def play(job: tuple[int, int, bool]) -> dict:
     """One val fire with nearest-flames and threat `pool`; with `compare`, also both maps at every decision."""
     from src.baselines.simple import nearest_flames
-    from src.env.scenario import MAPS_DIR, tile_split
     from src.env.threat import threat_map
     from src.env.wildfire_env import WildfireEnv
     from src.eval.run_set import load_set
+    from src.mapprep.catalog import MAPS_DIR, tile_split
     from src.mapprep.tilemap import TileMap
 
     index, pool, compare = job

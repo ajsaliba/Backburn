@@ -64,14 +64,14 @@ def instrument() -> None:
 
 
 def profile(window: int, n_scenarios: int, policy_name: str) -> dict:
-    from src.baselines.simple import POLICIES
-    from src.env.scenario import MAPS_DIR, tile_split
     from src.env.wildfire_env import WildfireEnv
     from src.eval.run_set import load_set
+    from src.mapprep.catalog import MAPS_DIR, tile_split
     from src.mapprep.tilemap import TileMap
+    from src.policies import get_policy
 
     TIMES.clear()
-    policy = stopwatch("policy (baseline)", POLICIES[policy_name])
+    policy = stopwatch("policy (baseline)", get_policy(policy_name))
     ov = {"scenario": {"window": {"cells": window}}}
     cfg = load_config(ov)
     envs: dict[str, WildfireEnv] = {}

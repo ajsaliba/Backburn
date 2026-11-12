@@ -9,7 +9,7 @@ import pytest
 from gymnasium.utils.env_checker import check_env
 
 from scripts.check_episode import check_episode
-from src.baselines.simple import POLICIES, nearest_flames, run_episode
+from src.baselines.simple import nearest_flames, run_episode
 from src.contract import (
     ACTION_NVEC,
     CELL_STATE_NAMES,
@@ -23,8 +23,9 @@ from src.contract import (
     obs_cells,
     vec_size,
 )
-from src.env.mock_env import MockWildfireEnv
+from src.env.recorder import save_recording
 from src.env.wildfire_env import WildfireEnv
+from src.policies import get_policy
 
 
 @pytest.fixture(scope="module")
@@ -34,13 +35,6 @@ def env():
 
 def test_gymnasium_checker(env):
     check_env(env, skip_render_check=True)
-
-
-def test_mock_env_has_the_same_spaces(env):
-    mock = MockWildfireEnv()
-    check_env(mock, skip_render_check=True)
-    assert mock.observation_space == env.observation_space
-    assert mock.action_space == env.action_space
 
 
 def test_contract_shapes(env):
@@ -87,7 +81,7 @@ def test_same_seed_gives_identical_episode():
 
 def test_reward_value_term_adds_up_to_value_lost():
     env = WildfireEnv(map_source="synthetic")
-    info = run_episode(env, POLICIES["do_nothing"], seed=3)
+    info = run_episode(env, get_policy("do_nothing"), seed=3)
     # do-nothing: no flights, no crews caught; reward = −(value_lost − B_out·[fire out] + C_escape·[escaped]) / V_norm
     rcfg = env.cfg["reward"]
     bonus = rcfg["fire_out_bonus"] if info["fire_out"] and not info["escaped"] else 0.0
@@ -115,7 +109,9 @@ def test_episode_ends_by_truncation_fire_out_or_escape():
     env = WildfireEnv(map_source="synthetic")
     obs, _ = env.reset(seed=5)
     for _ in range(EPISODE_MAX_DECISIONS):
-        obs, r, term, trunc, info = env.step(POLICIES["do_nothing"](obs, env.action_masks(), env.fleet, None))
+        obs, r, term, trunc, info = env.step(
+            get_policy("do_nothing")(obs, env.action_masks(), env.fleet, None)
+        )
         if term or trunc:
             break
     assert term or trunc
@@ -132,10 +128,14 @@ def test_fire_holding_the_window_border_escapes():
     obs, _ = env.reset(seed=5)
     rule = env.cfg["scenario"]["escape"]
     _, cols = np.nonzero(env.window.burnable[0:1, :])
-    env.fire.ignite(np.zeros(rule["border_cells"], dtype=int), cols[: rule["border_cells"]])  # on the top border
+    env.fire.ignite(
+        np.zeros(rule["border_cells"], dtype=int), cols[: rule["border_cells"]]
+    )  # on the top border
     term = trunc = False
     while not (term or trunc):
-        obs, r, term, trunc, info = env.step(POLICIES["do_nothing"](obs, env.action_masks(), env.fleet, None))
+        obs, r, term, trunc, info = env.step(
+            get_policy("do_nothing")(obs, env.action_masks(), env.fleet, None)
+        )
     assert term and not trunc and info["escaped"]
     assert info["reward_terms"]["escape"] == pytest.approx(
         -env.cfg["reward"]["escape_penalty"] / env.cfg["reward"]["value_norm"]
@@ -265,7 +265,7 @@ def test_units_start_at_their_bases_and_wait_for_the_alarm():
 def test_cutoff_metrics_are_reported_but_not_in_the_reward():
     """D10 (Q7): at truncation info reports burning_at_cutoff_ha / value_at_risk_at_cutoff; reward excludes it."""
     env = WildfireEnv(map_source="synthetic")
-    info = run_episode(env, POLICIES["do_nothing"], seed=3)
+    info = run_episode(env, get_policy("do_nothing"), seed=3)
     assert "burning_at_cutoff_ha" in info and "value_at_risk_at_cutoff" in info
     if not info["fire_out"]:
         assert info["burning_at_cutoff_ha"] > 0
@@ -275,7 +275,7 @@ def test_cutoff_metrics_are_reported_but_not_in_the_reward():
 def test_recorder_frames_rebuild_the_final_state(tmp_path):
     env = WildfireEnv(map_source="synthetic", record=True, policy_name="nearest")
     run_episode(env, nearest_flames, seed=2)
-    map_path, run_path = env.save_recording(tmp_path, "test_run")
+    map_path, run_path = save_recording(env, tmp_path, "test_run")
     with gzip.open(run_path, "rt", encoding="utf-8") as fh:
         episode = json.load(fh)
     assert episode["contract_version"] == CONTRACT_VERSION
@@ -349,7 +349,7 @@ def test_six_hour_limit_reaches_sb3_as_a_truncation():
     while True:
         single = {k: v[0] for k, v in obs.items()}
         obs, _, dones, infos = venv.step(
-            np.array([POLICIES["do_nothing"](single, env.action_masks(), env.fleet, rng)])
+            np.array([get_policy("do_nothing")(single, env.action_masks(), env.fleet, rng)])
         )
         steps += 1
         if dones[0]:

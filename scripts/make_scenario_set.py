@@ -31,7 +31,8 @@ sys.path.insert(0, str(ROOT))
 
 from src.config import load_config  # noqa: E402
 from src.contract import CELL_SIZE_M  # noqa: E402
-from src.env.scenario import MAPS_DIR, _sample_wind, _station_cell, refresh_fuel  # noqa: E402
+from src.env.scenario import _sample_wind, _station_cell  # noqa: E402
+from src.mapprep.catalog import MAPS_DIR, refresh_fuel  # noqa: E402
 from src.mapprep.tilemap import TileMap  # noqa: E402
 
 # Exactly one fire per map from Phase 6 on (D121, 2026-11-03): n_two_fire is 0. The frozen v1 sets (tag test-set-v1)

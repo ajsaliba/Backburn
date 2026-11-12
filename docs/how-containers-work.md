@@ -138,7 +138,7 @@ local cluster) Kubernetes only logs a warning and pulls without it. Never commit
 build (sim, viewer, site in parallel)  →  kubernetes (kind cluster)  →  publish (not on PRs)
 ```
 
-1. **build:** `docker/build-push-action` builds each image (layers cached in the GitHub Actions cache) and saves it as an
+1. **build:** the GitHub Action `docker/build-push-action@v6` builds each image (layers cached in the GitHub Actions cache) and saves it as an
    artifact file. It adds the standard labels; `org.opencontainers.image.source` = this repository is what makes GitHub
    show the package on the repository page.
 2. **kubernetes:** a fresh kind cluster, the three image files loaded into it, `kubectl apply -k

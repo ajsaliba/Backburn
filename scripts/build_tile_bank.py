@@ -218,7 +218,9 @@ def check_holdout(cfg: dict, bank: dict) -> None:
         gap = holdout_gap_km(utm_xy(centre, crs), cells, held)
         bad += gap < buffer_km
         print(f"{tid:>12} {cells}² gap {gap:5.2f} km {'OK' if gap >= buffer_km else 'TOO CLOSE'}")
-    print(f"held-out tiles as {held_cells}² squares · {len(rows) - bad}/{len(rows)} training tiles ≥ {buffer_km} km")
+    print(
+        f"held-out tiles as {held_cells}² squares · {len(rows) - bad}/{len(rows)} training tiles ≥ {buffer_km} km"
+    )
 
 
 def main() -> None:
@@ -226,7 +228,9 @@ def main() -> None:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--build", action="store_true", help="build every listed bank tile into data/maps/")
-    parser.add_argument("--check-holdout", action="store_true", help="print sizes + held-out gaps, build nothing")
+    parser.add_argument(
+        "--check-holdout", action="store_true", help="print sizes + held-out gaps, build nothing"
+    )
     args = parser.parse_args()
     cfg = load_config()
     bank = yaml.safe_load(BANK_FILE.read_text(encoding="utf-8"))

@@ -1,9 +1,13 @@
 # 🏗️ Architecture: how the code is built, layer by layer
 
-> **Audience:** both teammates and every Claude session (claude.ai chat, Claude Code). Read this before changing code you didn't write.
-> **Scope:** the repo `ajsaliba/Wildfire-Multi-Agent` at `main` = `806e4b3` (2026-10-17). Facts were checked against the code that day.
-> **Updated 2026-10-18:** team decision D59 (PROJECT.md §16): **Python is the only simulator**.
-> If the code and this file disagree, the code wins and this file gets fixed in the same PR.
+> **Main architecture document:** [`system/`](system/README.md). It names the 18 components (ATLAS … HANGAR), says how
+> they work together from start to finish ([`END_TO_END.md`](system/END_TO_END.md)), what each one is responsible for and
+> what each boundary costs ([`SYSTEM_DESIGN.md`](system/SYSTEM_DESIGN.md)), with one plain and one technical page per
+> component. **This file is the code reference underneath it:** the layers, languages, libraries, interfaces and change
+> recipes, for someone about to edit a file.
+>
+> **Scope:** branch `perf/system-design-pass` on 2026-11-11 (on top of `main` + D157). Facts checked against the code
+> that day. If the code and this file disagree, the code wins and this file gets fixed in the same PR.
 > Related: what each module does inside → `docs/how-*-works.md` · spec → `PROJECT.md` · commands → `docs/USER_GUIDE.md`.
 
 ---
@@ -12,129 +16,148 @@
 
 ```mermaid
 flowchart TB
-  subgraph DATA["L0 · Data"]
-    R["Copernicus DEM 30 m<br/>ESA WorldCover 10 m"] --> T["data/maps/&lt;tile&gt;/static.npz + meta.json<br/>(65 tiles)"]
-    Y["configs/*.yaml<br/>(every number)"]
+  subgraph DATA["L0 · Data (ATLAS)"]
+    R["Copernicus DEM 30 m · ESA WorldCover 10 m · OpenStreetMap"] --> T["data/maps/&lt;tile&gt;/ + data/roads/&lt;tile&gt;.json.gz<br/>(65 tiles, in git)"]
   end
-  subgraph CORE["L1–L5 · Python core = SOURCE OF TRUTH"]
-    F["src/fire<br/>Rothermel · spread"] --> E["src/env<br/>WildfireEnv (Gymnasium)"]
-    U["src/units<br/>heli · crew · drone"] --> E
-    E --> P["src/baselines · src/eval<br/>policies · evaluation"]
+  subgraph CFG["L1 · Configuration (ALMANAC)"]
+    Y["configs/*.yaml — every number"]
   end
-  subgraph IFACE["L6 · Interfaces (contract v2; viewers frozen at v1)"]
-    C["contract.py ⇄ contract.ts"]
-    EP["Episode file<br/>(.json.gz, PROJECT.md §10.2)"]
+  subgraph CORE["L2–L5 · Python core = SOURCE OF TRUTH"]
+    F["src/fire · EMBER"] --> E["src/env · ARENA (Gymnasium)"]
+    U["src/units · VANGUARD + WAYFINDER"] --> E
+    E --> P["src/baselines · DOCTRINE<br/>src/eval · VERDICT"]
+    E --> AG["src/agents · RELAY + COMMANDER"]
+  end
+  subgraph IFACE["L6 · Interfaces (PACT, contract v2)"]
+    C["src/contract.py (+ v1 mirror web/src/contract.ts)"]
+    EP["Episode file format v2 (CHRONICLE)"]
   end
   subgraph CLIENTS["L7 · Clients (draw only)"]
-    W["web/ viewer<br/>React + Three.js (replay)"]
+    W["web/ · PANORAMA (replay + live)"]
+    S["site/ · SHOWCASE"]
+    B["src/server · BEACON (live SSE)"]
   end
   T --> E
   Y --> E
   E --> EP --> W
+  E --> B --> W
+  W --> S
 ```
 
-**One sentence:** Python owns the physics, the environment, training, testing and evaluation (decision D59, 2026-10-18). Everything
-else only *draws* what Python decided: the web viewer replays Python episode files (§5).
+**One sentence:** Python owns the physics, the units, the environment, training, testing and evaluation (D59, 2026-10-18);
+everything else only *draws* what Python recorded (D98, D122).
 
 ---
 
 ## 2. Languages, libraries and versions
 
-| Layer | Language | Main libraries (locked versions, `uv.lock` / `package.json`) | Why this choice |
+| Layer | Language | Main libraries (locked, `uv.lock` / `package.json`) | Why this choice |
 |---|---|---|---|
-| Simulation, env, eval | **Python 3.11** (uv) | NumPy 2.4.6 · SciPy 1.17.1 (Dijkstra) · Gymnasium 1.4.0 · PyYAML 6.0.3 · Matplotlib 3.11.2 | Readable, vectorised, standard RL API |
+| Simulation, env, eval | **Python 3.11** (uv) | NumPy 2.4.6 · SciPy 1.17.1 (Dijkstra, connected components) · Gymnasium 1.4.0 · PyYAML 6.0.3 · Matplotlib 3.11.2 | Readable, vectorised, standard RL API |
+| Speed (`--extra speed`) | Python | Numba 0.68.0 (AFTERBURNER, optional, bit-identical) | Hot loops compiled (D86) |
 | Map building (`--extra gis`) | Python | rasterio 1.4.4 (+ bundled GDAL/PROJ) | Reads the DEM / WorldCover rasters |
-| Learning (`--extra rl`) | Python | PyTorch 2.14.1 **+cu130** · Stable-Baselines3 2.9.0 · sb3-contrib 2.9.0 (MaskablePPO) · TensorBoard 2.21 | Standard PPO with action masks, on the RTX 4050 |
+| Learning (`--extra rl`) | Python | PyTorch 2.14.1 **+cu130** · Stable-Baselines3 2.9.0 · sb3-contrib 2.9.0 (MaskablePPO) · TensorBoard 2.21.0 | Standard PPO with action masks on the RTX 4050 |
 | Quality | Python | pytest 9.1.1 · ruff 0.17.0 | Tests + lint (CI runs both) |
-| Web viewer | **TypeScript** | React 18.3.1 · three 0.169 · @react-three/fiber 8.17.10 · drei 9.122 · Tailwind 4.3.3 (D80) · Vite 8.3.4 · uPlot 1.6.31 · Playwright 1.61.1 | Static replay viewer, deployable without a server |
-| Project website (`site/`, D83) | **TypeScript** (Node ≥ 22) | Express 5.3.0 · React 18.3.1 · Tailwind 4.3.3 · Vite 8.3.4 · tsx 4.23.15 (dev + `node --test`) · concurrently 10.0.6 · font Inter (@fontsource-variable 5.3.1 / 5.3.0) | Descriptive page about the project; Express serves the content API and the built page locally; production on Cloudflare Workers (wrangler 4.152.0, D84) |
-| Automation | YAML (GitHub Actions) + Python | `scripts/ci_pr_checks.py` (stdlib only) | Enforces the team rules on every PR |
-| AI tooling | Markdown + Python hooks | `.claude/` skills, subagents, hooks; `.mcp.json` (Playwright MCP 0.0.83) | Keeps Claude Code inside the rules |
+| Web viewer | **TypeScript** 5.6.3 | React 18.3.1 · three 0.169.0 · @react-three/fiber 8.17.10 · drei 9.122.0 · Tailwind 4.3.3 · Vite 8.3.4 · uPlot 1.6.31 · Playwright 1.61.1 | Static replay viewer, live mode over SSE |
+| Project website | **TypeScript** (Node ≥ 22) | Express 5.3.0 · React 18.3.1 · Tailwind 4.3.3 · Vite 8.3.4 · tsx 4.23.15 · wrangler 4.152.0 | Descriptive page; Cloudflare Workers in production (D84) |
+| Containers | Dockerfile, kustomize YAML | three images on GHCR, kind in CI (D113) | Run anything with one command |
+| Automation | YAML (GitHub Actions) + Python | `scripts/ci_pr_checks.py`, `ci_pr_format.py` (stdlib only) | Team rules on every PR |
+| AI tooling | Markdown + Python hooks | `.claude/` skills, subagents, hooks | Keeps Claude Code inside the rules |
 
 ---
 
 ## 3. Layer by layer
 
-### L0 · Data: from rasters to tiles
+### L0 · Data: from rasters to tiles (ATLAS)
 | File | Role |
 |---|---|
-| `src/mapprep/build_tile.py` | Cuts a 384×384-cell (11.5 km) tile from Copernicus DEM + ESA WorldCover; the central 256² is read on its own grid, so it is identical to the v1 tile (D90). Reads `data/raw/sources/` copies when present (`scripts/fetch_tile_sources.py`). Mosaics source tiles (fixes the fake-sea bug). Land cover → fuel / value / water layers. Uses rasterio's bundled PROJ data. |
-| `scripts/build_tile_bank.py` | Screens Lebanon (120 m overviews), keeps windows with enough fuel, ≥ 6 km apart, ≥ 3 km from test/val regions → `configs/tile_bank.yaml` (60 tiles). `--build` builds the listed tiles (no re-pick) at 384², or smaller where needed to keep 3 km from test/val (D91). |
-| `src/mapprep/tilemap.py` · `variation.py` · `synthetic.py` | Load a tile (`TileMap`); per-episode rotate/flip/noise/warp (wind rotated consistently); procedural maps for unit tests only. |
-| `src/mapprep/roads.py` · `places.py` · `src/units/roadgraph.py` | OSM roads per tile with a frame check, rasterised into `TileMap.road_class`; nearest real Air Force base, real dip sites (sea, Qaraoun, Chabrouh, window water), roadside water points; a 30 m drivable road graph (Phase 4b, D101). |
-| `configs/tiles.yaml` | Tile list + **split** (train / val / test). |
-| `configs/test_set.yaml` · `val_set.yaml` | 🔒 60 + 60 **explicit** scenarios, tag `test-set-v1`; edits blocked by a hook and by CI. |
-| `data/maps/<tile>/` | `static.npz` (layers) + `meta.json` (bbox, CRS, split). Committed: `chouf_01`, `akkar_01`, `bentael_01`, `damour_test`, `horsh_ehden_test`. The 60 `bank_*` tiles are git-ignored and rebuilt deterministically by `build_tile_bank.py --build`. |
+| `src/mapprep/build_tile.py` | Cuts a 384 × 384-cell (11.5 km) tile from Copernicus DEM + ESA WorldCover; the central 256² is read on its own grid, identical to the v1 tile (D90) |
+| `scripts/build_tile_bank.py` | Screens Lebanon, keeps windows with enough fuel, ≥ 6 km apart, ≥ 3 km from test/val → writes `configs/tile_bank.yaml` (60 tiles); `--build` builds them (D91) |
+| `src/mapprep/catalog.py` | Tile catalogue (D162): `MAPS_DIR`, `load_tiles` (once per process and config, D159), `load_tile`, `tile_split` (the config is authoritative), `refresh_fuel` |
+| `src/mapprep/tilemap.py` · `variation.py` · `synthetic.py` | `TileMap` (layers, save/load, crop that copies); per-episode rotate/flip/noise/warp (training only); procedural maps for tests |
+| `src/mapprep/roads.py` · `places.py` | OSM roads per tile (frame-checked cache, rasterised `road_class`, `window_roads`); nearest Air Force helibase, real dip sites, roadside water points (D101) |
+| `data/maps/<tile>/` · `data/roads/<tile>.json.gz` | all 65 tiles (`static.npz` + `meta.json`) and their road caches, 53 MB, in git (D107) |
 
-### L1 · Configuration
-`configs/{fire,units,scenario,reward,tiles}.yaml` hold **every number**. `src/config.py` loads them into one plain dict,
-`deep_merge`s test overrides, and computes `config_hash` (sha256 of those five sections). `configs/sim.yaml` holds
-`sim_version: 1`. Both values are written into every episode header and experiment folder.
-**sim-v1 = `config_hash 018aa74ef341`.** On 2026-10-17 `main` still hashes to exactly this value.
+### L1 · Configuration (ALMANAC)
+`configs/{fire,units,scenario,reward,tiles,sim,baselines}.yaml` hold every hand-written number. `src/config.py` is the
+only code that opens them (D162): `load_config(overrides)` reads the sections fire, units, scenario, reward, tiles,
+tile_bank, sim and deep-merges overrides; `read_config_file("baselines")` serves DOCTRINE and VERDICT; `config_hash`
+(sha256 of fire, units, scenario, reward, tiles) goes into every episode header and run folder. Today: `sim_version: 1`,
+`config_hash 463dc3a94400`; simulator versions are tracked by release tags (`python-sim-v2.0.0-alpha.5`, D65).
+`configs/test_set.yaml` / `val_set.yaml` are VERDICT's frozen sets (tag `test-set-v1`), `tile_bank.yaml` is ATLAS's.
 
-### L2 · Fire physics (`src/fire/`)
+### L2 · Fire physics (`src/fire/`, EMBER)
 ```
-rothermel.py   Rothermel (1972) + Albini (1976): R0, wind factor φw, slope factor φs (imperial units, ×0.3048 at the end)
+rothermel.py   Rothermel (1972) + Albini (1976): R0, wind factor φw, slope factor φs (imperial internally, m/min out)
      ↓
-ros_field.py   RosTable per (fuel model × moisture class × load multiplier); directional_ros():
-               wind + slope added as vectors → effective wind → Anderson (1983) L/B → ellipse → ROS into each of
-               16 directions (8 grid + 8 knight, S2); caps tan θ ≤ 1 and head ROS ≤ 120 m/min; crown proxy (Rothermel 1991)
-moisture.py    moisture class at the current hour (afternoon one class drier, night one class wetter)
-terrain.py     slope + upslope bearing from the DEM (np.gradient, rows grow south)
+ros_field.py   RosTable per (fuel model × moisture class × load); directional_ros(): wind + slope as vectors → Anderson L/B
+               ellipse → ROS into 16 directions (8 grid + 8 knight); caps; crown proxy (Rothermel 1991)
+moisture.py    moisture class at the hour (afternoon drier, night wetter)
+terrain.py     slope + upslope bearing, 16-neighbourhood, knight in-between cells
      ↓
-spread.py      FireGrid: per-direction ARRIVAL-TIME ACCUMULATOR (16 progress values per cell, knight moves need fuel
-               in both in-between cells, ignite at max ≥ 1, lead carry-over), adaptive sub-steps (Courant ≤ 1, ≤ 4),
-               per-cell lognormal ROS noise (σ 0.15), burn-out (flaming time + no front that arrives within
-               120 min (D67) + no wet neighbour, 360 min cap), WET (delays, D1), FIREBREAK, spotting (flaming
-               shrub/forest/village cells, 2–5 cells; crown cells 2–20, D70), D4 effective water
+spread.py      FireGrid: per-direction arrival-time accumulator, adaptive sub-steps, lognormal ROS noise, burn-out +
+               smoulder rule, WET (fade-in, put-out cells stay out, D135), FIREBREAK, spotting, fireline intensity (D139)
 ```
+Optional Numba kernel for the front update: `src/accel.py` (AFTERBURNER, D86).
 
-### L3 · Units (`src/units/`)
-`base.py` (shared movement, time budget, `set_order`) → `helicopter.py` (phases landed/flying/filling/dropping/refueling,
-night grounding, aim error) · `crew.py` (routed truck + walking with Tobler's slope speed, LINE / ATTACK / REFILL /
-RETREAT, 16-direction safe escape) · `drone.py` (lawnmower scan, battery; **disabled in v1**) · `pathing.py` (sparse
-graph built once per episode, Dijkstra, blocked edges = ∞).
-
-### L4 · Environment (`src/env/`)
+### L3 · Units (`src/units/`, VANGUARD + WAYFINDER)
 | File | Role |
 |---|---|
-| `wildfire_env.py` | `WildfireEnv(gym.Env)`: `reset(seed, options={"spec": …})`, `step(action)` = orders → 5 × [weather → units tick → fire step → losses] → threat map → reward → observation; `action_masks()`; `terminated` when no cell burns or the fire escapes (border cell burning, contract v2), `truncated` at 6 h |
-| `scenario.py` | Samples an episode (tile by split, window, ignitions, wind, moisture, start hour 75 % day, bases, alarm/turnout); any number of fires on request (`n_fires`, D121); replays frozen specs exactly; refuses test tiles |
-| `fires.py` | `FireTracker` (D121): which fire every burning/burned cell belongs to → `info["fires"]` (per-fire area, burning cells, out) |
-| `observation.py` | 14 × W/2 × W/2 grid (W × W window pooled 2 × 2; contract channel order) + 85-float vector |
+| `base.py` | `Unit` (movement, 1-minute budget, `set_order`, per-minute `path`, `report` reasons, D122), `WorldContext` with per-minute caches (`fire_gap`, `local_arrival_min`, `road_escape`) |
+| `helicopter.py` | phases landed / flying / filling / dropping / refueling; 700 L; night grounding; interception (D106) |
+| `engine.py` · `crew.py` | truck on roads + crew on foot (D119), hose 120 m + 3 min set-up, LINE / ATTACK / REFILL / RETREAT, engagement doctrine (D139), safety (D136, D151, D153) · v1 crew rules for maps without roads |
+| `handcrew.py` · `anchored_line.py` | hand crew LINE / RETREAT / HOLD (D102) · anchored line on a fire isochrone (D149) |
+| `drone.py` | SCAN / HOLD / RETURN; **disabled in configs** (`units.drone.enabled: false`): masked and not drawn |
+| `registry.py` · `roaddrive.py` | unit registry (`UNIT_CLASSES`, `build_unit`, D163) · driving a vehicle along a road route (VANGUARD since D165) |
+| `pathing.py` · `roadgraph.py` · `route_memo.py` · `grid.py` | WAYFINDER: terrain + walking router, road graph, exact route memo (D158), `cell_index` |
+Default fleet 3 helicopters · 4 engines · 3 hand crews · 3 drones (D140) over the 13 fixed slots.
+
+### L4 · Environment (`src/env/`, ARENA + CHRONICLE)
+| File | Role |
+|---|---|
+| `wildfire_env.py` | `WildfireEnv(gym.Env)`: `reset(seed, options={"spec"|"scenario"|"tile_id"|"start_hour"})`, `step(action)` = orders → 5 × [weather → units tick → fire step → losses] → threat map → reward → observation; `action_masks()`; `terminated` (fire out or escape, D152), `truncated` at 6 h; calls CHRONICLE's hooks when `record=True` |
+| `scenario.py` | samples an episode from the tiles ATLAS gives: window, **one fire per map** (D161), wind + walk + shift, moisture, start hour, bases, alarm/turnout, road-path check (D155); replays frozen specs exactly (incl. their stored two-fire entries) |
+| `fleet.py` | episode fleet over the 13 slots (override → set → sampler → config, D102) |
+| `observation.py` | `float32[14, W/2, W/2]` grid (2 × 2 pooled) + `float32[208]` vector (13 global + 15 per slot) |
+| `threat.py` | multi-source Dijkstra arrival time on 60 m blocks (D88), horizon 360 min |
 | `reward.py` | `r = −(value + 5000·caught + 1·heli-min − 500·out + 10000·escaped) / 1000` |
-| `threat.py` | Channel 9: multi-source Dijkstra arrival time, horizon 360 min; computed on 2 × 2 blocks (60 m) by default (D88) |
-| `../accel.py` | optional Numba kernels: fire accumulator step, truck Dijkstra (D86); identical results, `WILDFIRE_NUMBA=0` = off |
-| `recorder.py` | Episode file for the viewer, format v2 (D122): one frame per sim-minute, sparse cell diffs, each unit's recorded `path` (+ the crew's walk), reasons, decision log, per-fire state, ending |
-| `mock_env.py` · `debug_view.py` | Same spaces with fake dynamics (for early UI work) · matplotlib top-down view |
+| `recorder.py` | CHRONICLE: `EpisodeRecorder` + everything that turns the env into episode format v2 (`start_recording`, `record_minute`, `episode_ending`, `map_file`, `save_recording(env, …)`, D122, D162) |
+| `logistics.py` | where staging, station, helibase, water and roads are placed (D166) |
+| `debug_view.py` | matplotlib view for `render()` |
 
-### L5 · Policies, evaluation, experiments
-`src/baselines/simple.py` (`POLICIES = do_nothing, random, nearest`; interface `policy(obs, mask, fleet, rng)`) ·
-`src/eval/run_set.py` (policy × frozen set → per-episode CSV, bootstrap 95 % CI, paired differences, per-tile summaries;
-`--final` required for the test set; `--config KEY=VALUE` sensitivity runs) · `src/eval/realism.py` (direction lean,
-islands, difficulty profile) · `src/experiments.py` (`experiments/<run_id>/` with config + seed + commit) ·
-`src/parallel.py` (single-threaded BLAS in workers; Windows memory fix).
-**Not built yet:** `src/agents/` (abstract MDP, value iteration, Q-learning, PPO), baselines 4–6 in Python, `src/server/` (FastAPI live mode).
+### L5 · Policies, training, evaluation, experiments
+| File | Role |
+|---|---|
+| `src/baselines/simple.py` · `line_ahead.py` | DOCTRINE: `do_nothing`, `random`, `nearest`, `line_ahead` (D146); interface `policy(obs, mask, fleet, rng)` |
+| `src/agents/relay.py` · `relay_batch.py` · `compact_obs.py` · `src/parallel.py` | RELAY: worker envs, `make_training_venv` (k envs per worker, D159), compact observations, one BLAS thread per worker |
+| `src/agents/features.py` · `scripts/ppo_smoke.py` | COMMANDER: CNN + vector extractor for MaskablePPO; the PPO smoke test |
+| `src/eval/run_set.py` · `realism.py` · `scripts/acceptance.py` | VERDICT: policies × frozen set → CSV, bootstrap CIs, paired differences (`--final` for the test set); realism probes; acceptance table |
+| `src/experiments.py` | LOGBOOK: `experiments/<run_id>/` with config + seed + commit + sim version |
+**Not built yet:** the full PPO training script, the abstract MDP (value iteration, Q-learning) and the optimisation
+baseline (`PROJECT.md` §7).
 
-### L6 · Interfaces (the contract)
-| Interface | Defined in | Mirrors | Guard |
+### L6 · Interfaces (PACT)
+| Interface | Defined in | Read by | Guard |
 |---|---|---|---|
-| Contract v2 (window/pooling/sectors, enums, channels, modes, nvec, vec size, escape) | `src/contract.py` | `web/src/contract.ts` stays at v1 (frozen; sync check compares against v1) | `check_contract_sync.py`, `test_contract.py`, CI |
-| Episode file | `src/env/recorder.py` (PROJECT.md §10.2) | viewer `lib/replay.ts` | `test_recorder_frames_rebuild_the_final_state`, `scripts/check_episode.py` |
+| Contract v2: window / pooling / sectors, enums, 14 channels, 13 slots, modes, `ACTION_NVEC` (26 dims, 875 logits), vec 208, escape | `src/contract.py` | ARENA, RELAY, COMMANDER, DOCTRINE, CHRONICLE | `tests/test_contract.py`, `check_contract_sync.py` (the viewer's `web/src/contract.ts` stays at v1) |
+| Episode file format v2 (`EPISODE_*` keys) | `src/contract.py` + `src/env/recorder.py` | PANORAMA (`lib/episode.ts`, `lib/replay.ts`), BEACON | `scripts/check_episode.py` (CI integration), `test_recorder_frames_rebuild_the_final_state` |
+| Live stream | `src/server/live.py` (SSE, same frames) | PANORAMA `lib/live.ts` | `tests/test_live.py` |
 
 ### L7 · Clients
 | Client | Where | Built from | Notes |
 |---|---|---|---|
-| **Web viewer** | `web/` | episode files in `web/public/data/` | `lib/replay.ts` + `frameSource.ts` (replay now, live later) · `fireTiming.ts` (continuous front from 1-min frames) · components Terrain/Vegetation/Fire/Units/Hud/CameraRig/LabelDeclutter · presets Low/Med/High · `?perf=1` overlay with GPU name |
-| **Project website** | `site/` | `site/shared/content.ts` (text copied from PROJECT.md/README), served at `/api/content` by Express (local) or the Cloudflare Worker (production), same `shared/api.ts` | describes the project, never runs the simulator; `docs/how-site-works.md` |
+| **Web viewer** (PANORAMA) | `web/` | episode + map files in `web/public/data/`, or BEACON's live stream | draws only recorded paths (D122); console layout (D132); presets Low/Med/High; `?perf=1` |
+| **Live server** (BEACON) | `src/server/live.py` | a running `WildfireEnv` + a DOCTRINE policy | standard library only, one session at a time (D124) |
+| **Project website** (SHOWCASE) | `site/` | `site/shared/content.ts`, Express locally, Cloudflare Worker in production | hosts the viewer at `/simulator/` (D97) |
 
-### L8 · Quality and automation
-| Level | What | Count (2026-10-17) |
+### L8 · Quality and automation (HANGAR)
+| Level | What | Count (2026-11-11) |
 |---|---|---|
-| Python unit + sanity + physics | `tests/` (spread speed ±1 %, 16-gon area, 16-direction rates, Anderson L/B (3 strict xfail, D68), smoulder rule, wind walk, Rothermel vs Anderson, units, env, maps, hooks, eval, realism) | 2026-10-24: 197 passed + 4 strict xfail (incl. the test set at W 192, D89) |
-| Browser | `web/tests/*.spec.ts` (smoke, direction) | 5 (1 known flaky) |
-| CI | `.github/workflows/`: `ci.yml` (lint, contract, pytest) · `integration.yml` (simulator episode → viewer build → headless browser) · `pr-checks.yml` (frozen sets, contract rows, experiment folders) · `pr-format.yml` (title + description) · `weekly.yml` · `release-notes.yml` · `label.yml` · Dependabot | runs on every PR into `main` |
-| Claude tooling | `.claude/` skills (`/session-ritual`, `/fire-physics`, `/realism-audit`, …), subagents (`test-runner`, `physics-reviewer`, `contract-guardian`, `module-explainer`), hooks (`guard.py` blocks frozen-set edits, `post_edit.py` lint, `session_context.py`) | local only |
+| Python tests | `tests/` (physics, units, env, maps, roads, routing memo, RELAY, contract, eval, hooks, CI scripts, component docs) | 392 collected: 386 passed · 3 skipped (no PyTorch/SB3 here) · 3 strict xfail (Anderson L/B, D68) |
+| Browser | `web/tests/` (smoke, direction, format-v2) + `web/tests/ci/` (headless integration) | run in CI and with `PW_CHANNEL=chrome` locally |
+| CI | `.github/workflows/`: `ci` · `integration` · `pr-checks` · `pr-format` · `label` · `weekly` · `security` · `workflow-lint` · `site` · `deploy-site` · `containers` · `release-notes` + Dependabot | every PR into `main` (path filters) |
+| Docs | `scripts/check_component_docs.py`: registry paths exist, one owner per path, one responsibility per component, both docs per component | in `tests/test_component_docs.py` |
+| Claude tooling | `.claude/` skills (`/system-design`, `/component-docs`, `/docs-sync`, …), subagents (`test-runner`, `physics-reviewer`, `contract-guardian`, `module-explainer`), hooks (`guard.py`, `post_edit.py`, `session_context.py`) | local only |
 
 ---
 
@@ -142,21 +165,23 @@ islands, difficulty profile) · `src/experiments.py` (`experiments/<run_id>/` wi
 
 ```mermaid
 sequenceDiagram
-  participant A as Agent / baseline
-  participant E as WildfireEnv.step
-  participant U as Units (scripts)
-  participant F as FireGrid
-  participant R as Recorder
-  A->>E: action (sector, mode) × 6 slots + masks
+  participant A as Policy (COMMANDER via RELAY, or DOCTRINE)
+  participant E as ARENA · WildfireEnv.step
+  participant U as VANGUARD units
+  participant W as WAYFINDER
+  participant F as EMBER · FireGrid
+  participant R as CHRONICLE (record=True only)
+  A->>E: action int[26] = (sector, mode) × 13 slots, masked
   loop 5 physics minutes
-    E->>E: weather (moisture class, wind) → ROS field if changed
-    E->>U: tick(1 min): move, drop, cut line, spray, refill, retreat
-    E->>F: step(1 min): ≤ 4 sub-steps of the accumulator, burn-out, spotting
-    E->>E: losses of newly BURNED cells, crews caught, delayed ignitions
-    E->>R: frame (sparse cell diffs, units, events, metrics)
+    E->>E: weather (moisture class, wind walk) → ROS field if changed
+    E->>U: tick(1 min): move, drop, spray, cut line, refill, retreat
+    U->>W: routes (memo first, D158)
+    E->>F: step(1 min): accumulator sub-steps, burn-out, spotting
+    E->>E: losses, crews caught, escape check
+    E->>R: record_minute (sparse cell diffs, units with paths, events)
   end
-  E->>E: threat map (Dijkstra) + noisy 1-h forecast
-  E-->>A: obs (14×W/2×W/2 + 85), reward, terminated, truncated, info
+  E->>E: threat map + noisy 1 h forecast
+  E-->>A: obs (14 × W/2 × W/2 + 208), reward, terminated, truncated, info
 ```
 
 ---
@@ -164,10 +189,11 @@ sequenceDiagram
 ## 5. One simulator
 
 > [!IMPORTANT]
-> **Decision D59 (2026-10-18, both students):** only the Python simulator is used for physics, training, testing and evaluation.
+> **D59 (2026-10-18):** only the Python simulator is used for physics, training, testing and evaluation. The viewer
+> draws only what Python recorded (D98, D122). The Unreal Engine port was removed from the repository (D157).
 
 > [!WARNING]
-> Every result records `sim_version` + `config_hash`; results from different versions never go in the same table.
+> Every result records `sim_version` + `config_hash`; results from different simulator versions never go in the same table.
 
 ---
 
@@ -175,11 +201,11 @@ sequenceDiagram
 
 | Thing | Rule |
 |---|---|
-| Seeds | Every random draw goes through a seeded generator (`np.random.Generator`). |
-| `CONTRACT_VERSION` | 1 (frozen 2026-10-13). Changing shapes, channels, slots, modes, reward terms or the episode format → `/contract-change`, bump in `contract.py` + `contract.ts`, §16 row |
-| `sim_version` / `config_hash` | 1 / `018aa74ef341`. Any physics or config-number change → `sim_version + 1`, re-run the baselines, §16 row, new tag `sim-vN` |
-| Tags | `test-set-v1` (frozen sets) · `sim-v1` (frozen simulator) |
-| Physics edits | change `src/fire|units|env` only, with Python tests |
+| Seeds | Every random draw goes through a seeded `np.random.Generator` (wind walk, wind shift and map variation have their own derived generators, D69). Same seed → same episode (tested). |
+| `CONTRACT_VERSION` | **2** (v1 frozen 2026-10-13, v2 2026-10-22, amended by D100/D102/D120/D122). Changes → `/contract-change`, `PROJECT.md` §16 row |
+| Simulator version | release tags `python-sim-v*` (latest `python-sim-v2.0.0-alpha.5`) + `config_hash` in every result (`463dc3a94400` on 2026-11-11); `sim_version` in `configs/sim.yaml` is 1 |
+| Tags | `test-set-v1` (frozen sets) · `sim-v1` · `python-sim-v*` · `web-viewer-v*` (latest `web-viewer-v2.1.0`) |
+| Speed-ups | must leave results identical: fingerprint whole episodes before/after (method in `system/components/wayfinder/TECHNICAL.md`) |
 
 ---
 
@@ -187,11 +213,12 @@ sequenceDiagram
 
 | Measure | Value | When / where |
 |---|---|---|
-| Fire only, 128×128 | 1,052–1,120 steps/s (8 dir., sim-v1) → 1,044 (Phase 1b) → **1,017** (Phase 2) | 2026-10-15 / 2026-10-22, i7-13650HX |
-| Full env, 1 process | 87.7–95.9 (sim-v1) → 73.6 (Phase 1b) → **69.0 at W 128 / 41.8 at W 192** (Phase 2, escape on) | same |
-| 10 workers, process pool (`benchmark.py`) | 415.5 (sim-v1) → W 128: **264.9** ÷ slowest / **379.5** busy · W 192: 143.8 / 195.1 (env ceiling) | same (single-threaded BLAS) |
-| **PPO training incl. learning** (`ppo_smoke.py`) | Phase S 73.5 → **Phase 2: 136.3 at W 128 / obs 64** (100k run 130.7, 2 M ≈ 4.1–4.3 h), 74.9 at W 192 / obs 96 (compact obs, 4 threads, 14 workers, n_steps 512); 555 MiB GPU; acceptance run 1 (16:27): 83.5 at W 192, 1 env 31.5 | 2026-10-22, i7-13650HX + RTX 4050 |
+| Fire only, 128 × 128 | 1,017 steps/s (budget ≥ 1,000) | 2026-10-22, i7-13650HX |
+| Full env, 1 process, W 192 | 53–60 decisions/s after Numba + pooled threat map → **13.5 (nearest) / 18.4 (line_ahead)** after the Batch 1 unit doctrine, with the route memo (D158) | 2026-10-24 → 2026-11-11, i7-13650HX |
+| PPO training incl. learning | 74.9 → **93.3 decisions/s** at W 192 (compact obs, 4 torch threads, 14 workers, n_steps 512); not re-measured since Batch 1 | 2026-10-22/24, i7-13650HX + RTX 4050 |
+| Lockstep efficiency (model) | 0.30 at 14 × 1 → 0.51 at 10 × 4 envs per worker (D159) | 2026-11-11, `scripts/relay_barrier.py` |
 | Web viewer, High | 152 FPS (RTX 4050) · ~100 FPS (RTX 3050) | 2026-10-15/16 |
+Where the time goes, per component: [`system/SYSTEM_DESIGN.md`](system/SYSTEM_DESIGN.md) §5–§7.
 
 ---
 
@@ -199,20 +226,25 @@ sequenceDiagram
 
 | You change… | Also do |
 |---|---|
-| a number in `configs/fire|units|scenario|reward|tiles.yaml` | `assumptions.md` row · §16 row · `sim_version + 1` · re-run baselines · regenerate the viewer episode files |
-| physics code in `src/fire`, `src/units`, `src/env` | Python tests (`/physics-acceptance`) · `physics-reviewer` · `how-fire/units/env-works.md` |
-| the contract | `/contract-change`: `contract.py`, `contract.ts`, §16, regenerate sample episodes |
+| a number in `configs/*.yaml` | `assumptions.md` row · §16 row · re-run baselines · regenerate viewer episodes |
+| physics code in `src/fire`, `src/units`, `src/env` | Python tests (`/physics-acceptance`) · `physics-reviewer` · `how-*-works.md` · component docs (`/component-docs`) |
+| a speed-up | fingerprint before/after (identical), §16 row, the component's §Performance |
+| the contract | `/contract-change`: `contract.py`, §16, regenerate sample episodes, `contract-guardian` |
+| a module's owner or a new module | `system/components.yaml` (one owner, one responsibility, `depends_on`) · `/system-design` |
+| a unit type, a baseline, a learning algorithm, logistics placement | the one place listed in `system/EXTENDING.md` §3 (D163–D166); never an `isinstance` or a concrete policy import in a caller |
+| an import across components | allowed only if `depends_on` lists it and no cycle appears: `scripts/check_architecture.py` |
 | a command or workflow | `docs/USER_GUIDE.md` |
 
 ---
 
-## 9. Known technical debt (2026-10-17)
+## 9. Known technical debt (2026-11-11)
 
-| # | Item | Impact | Owner / next step |
+| # | Item | Impact | Next step |
 |---|---|---|---|
-| T3 | `order_changed` never reset (`src/units/base.py`): crews re-plan every decision | behaviour quirk | fixed in SIMV2 Phase 4 (S8) |
-| T4 | REFUELING reported as REFILLING; caught crews report `grounded` | ambiguous observation | contract v2 (with fleet slots) |
-| T5 | Very elongated fires (L/B > 4) still too narrow on the 16-direction grid (accepted limitation, D68); 48 % of do-nothing fires reach the window edge | realism of the training env | SIMV2_BRIEF Phase 2 (window) |
-| T6 | No `src/agents/`, no Python baselines 4–5, no server | learning not started | next brief |
-| T7 | CLAUDE.md setup line still shows separate `uv sync` calls; branch rule written two ways | confusion | docs sync |
-| T8 | ~20 §16 rows still 🟡 proposed (D15–D58) | decisions not confirmed | team review |
+| T1 | One env runs at 13.5–18.4 decisions/s, below the W 192 budget of 30 | training slower than planned | team: new budget, or optimise VANGUARD's safety analysis (`_safety_retreat`, `road_escape`, `local_arrival_min` ≈ 50 % of a decision) |
+| T2 | Resets cost 0.36–0.8 s (≈ 14 % of time) and stall a lockstep worker | lost training throughput | cheaper setup or prepare the next episode while waiting |
+| T3 | RELAY batched workers (D159) not yet run end to end with PyTorch | gain is a model estimate | `ppo_smoke.py --workers 10 --envs-per-worker 4 --n-steps 128` on the RTX laptop |
+| T4 | Frozen v1 sets still hold 19 + 20 two-fire scenarios while training has one fire per map (D161) | evaluation slightly harder than training | team decision (sets are frozen) |
+| T5 | Very elongated fires (L/B > 4) too wide on the 16-direction grid (D68) | accepted limitation | — |
+| T6 | Viewer contract mirror frozen at v1 | the viewer reads episode v2 fields directly | keep, or bump with `/contract-change` |
+| T7 | Many §16 rows still 🟡 proposed (incl. D158–D162) | decisions not confirmed | team review |

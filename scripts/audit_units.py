@@ -17,12 +17,12 @@ import numpy as np  # noqa: E402
 import yaml  # noqa: E402
 
 sys.path.insert(0, str(Path.cwd()))
-from src.baselines.simple import POLICIES  # noqa: E402
 from src.config import load_config  # noqa: E402
 from src.contract import CELL_SIZE_M, CellState, CrewMode, UnitType  # noqa: E402
-from src.env.scenario import MAPS_DIR, tile_split  # noqa: E402
 from src.env.wildfire_env import WildfireEnv  # noqa: E402
+from src.mapprep.catalog import MAPS_DIR, tile_split  # noqa: E402
 from src.mapprep.tilemap import TileMap  # noqa: E402
+from src.policies import get_policy  # noqa: E402
 from src.units import helicopter as heli_mod  # noqa: E402
 
 OUT = Path(sys.argv[1])
@@ -74,7 +74,7 @@ for sid in IDS:
     obs, info = env.reset(seed=spec["sim_seed"], options={"spec": spec})
     done = False
     while not done:
-        action = np.array(POLICIES["nearest"](obs, env.action_masks(), env.fleet, rng))
+        action = np.array(get_policy("nearest")(obs, env.action_masks(), env.fleet, rng))
         if (
             POLICY == "nearest_line"
         ):  # same sectors, engines cut LINE instead of ATTACK (exercises the crews on foot)

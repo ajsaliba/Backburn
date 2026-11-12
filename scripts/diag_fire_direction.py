@@ -154,10 +154,10 @@ def direction_case(fuel: str, wind: float, size: int = 121, max_min: int = 360) 
 # ------------------------------------------------------------------ Phase 0 run on real terrain
 def phase0_lean(overrides: dict | None = None) -> dict:
     """Re-play the Phase 0 sample run from its recorded scenario and measure the lean (always its 128-cell window)."""
-    from src.baselines.simple import POLICIES
     from src.env.scenario import scenario_from_record
     from src.env.wildfire_env import WildfireEnv
     from src.eval.realism import angle_diff, lean, main_component, wind_slope_factors
+    from src.policies import get_policy
 
     # Only the recorded header is kept (tests/fixtures): the viewer's demo data is re-recorded per simulator version.
     header = json.loads(PHASE0_HEADER.read_text(encoding="utf-8"))["header"]
@@ -176,7 +176,7 @@ def phase0_lean(overrides: dict | None = None) -> dict:
     n = f7["phi_w"] * np.cos(np.radians(down)) + f7["phi_s"] * np.cos(np.radians(f7["upslope_deg"]))
     expected = float(np.degrees(np.arctan2(e, n)) % 360.0)
     rng = np.random.default_rng(header["seed"])
-    policy = POLICIES[header["policy"]]
+    policy = get_policy(header["policy"])
     snaps, done = {}, False
     while not done:
         obs, _, term, trunc, _ = env.step(policy(obs, env.action_masks(), env.fleet, rng))
@@ -213,11 +213,11 @@ def edge_reach(overrides: dict | None = None, limit: int | None = None) -> dict:
     Burned cells stay burned and do-nothing never wets anything, so the final state answers "reached the edge
     within 6 h". Each spec is played in its tile's split (40 held-out Bentael + 20 training-tile scenarios).
     """
-    from src.baselines.simple import POLICIES
-    from src.env.scenario import MAPS_DIR, tile_split
     from src.env.wildfire_env import WildfireEnv
     from src.eval.run_set import load_set
+    from src.mapprep.catalog import MAPS_DIR, tile_split
     from src.mapprep.tilemap import TileMap
+    from src.policies import get_policy
 
     cfg = load_config(overrides)
     specs = load_set("val")[:limit]
@@ -231,7 +231,7 @@ def edge_reach(overrides: dict | None = None, limit: int | None = None) -> dict:
         done = False
         while not done:
             obs, _, term, trunc, info = env.step(
-                POLICIES["do_nothing"](obs, env.action_masks(), env.fleet, rng)
+                get_policy("do_nothing")(obs, env.action_masks(), env.fleet, rng)
             )
             done = term or trunc
         s = env.fire.state

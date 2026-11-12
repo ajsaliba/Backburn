@@ -119,8 +119,21 @@ the contract mirror (`check_contract_sync.py`) and the episode check (`integrati
 The label must exist once in the repository: `gh label create architecture-change --description "Approved change to the
 locked system architecture (D169)"`.
 
-## Recommended GitHub settings (one-time, by the repo owner)
+## GitHub settings: branch protection on `main` (applied 2026-11-12, D169)
 
-Settings → Branches → add a rule for `main`: *Require a pull request* + *Require status checks to pass* →
-select **Lint + tests (Python 3.11)**, **Team rules**, **Title + description**, **Simulator records a valid episode**, **Frozen v1 viewer builds and plays an episode**, **Architecture / whole system** and every **Architecture / &lt;component&gt;** check (D169). Optionally add `docs/system/components.yaml` and `docs/system/architecture.lock.json` to a `CODEOWNERS` file so both teammates must review an architecture change.
-This matters: the Tailwind 4 break (D80) reached `main` through a merged Dependabot PR. With these checks required, `main` can't be broken by a direct push or a red PR.
+`main` accepts changes only through a pull request (no approval count required: two people, and every PR is still
+reviewed by the other teammate by team rule), and only when these checks are green:
+**Team rules**, **Title + description**, **Architecture / whole system** and every **Architecture / &lt;component&gt;**
+check (17 today). They run on every PR, whatever it changes. Admins can still override in an emergency.
+
+**Deliberately not required:** **Lint + tests (Python 3.11)**, **Simulator records a valid episode** and **Frozen v1
+viewer builds and plays an episode**. Their workflows have path filters (`ci.yml` skips docs-only PRs, `integration.yml`
+runs only for simulator/viewer paths), and a required check that never starts leaves the PR waiting forever. They still
+run and show red on every PR they apply to: do not merge a red PR. To make them required, first give those workflows a
+job that always reports (for example, run on every PR and skip the steps when no relevant file changed).
+
+A new component's `Architecture / <id>` check is not required until it is added here:
+`gh api -X POST repos/ajsaliba/Wildfire-Multi-Agent/branches/main/protection/required_status_checks/contexts -f "contexts[]=Architecture / <id>"`.
+Optionally add `docs/system/components.yaml` and `docs/system/architecture.lock.json` to a `CODEOWNERS` file so both
+teammates must review an architecture change.
+This matters: the Tailwind 4 break (D80) reached `main` through a merged Dependabot PR.

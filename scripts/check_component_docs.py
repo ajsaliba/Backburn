@@ -128,9 +128,16 @@ def _expand(path: str) -> list[str]:
 
 
 def _ignored(path: str) -> bool:
-    """True for paths git ignores on purpose (raw rasters, caches): they exist only on a working machine."""
-    done = subprocess.run(["git", "check-ignore", "-q", path], cwd=ROOT, capture_output=True)
-    return done.returncode == 0
+    """True for paths git ignores on purpose (raw rasters, caches): they exist only on a working machine.
+
+    Also asked as a folder (`path/`): a folder rule such as `__pycache__/` matches a path git cannot see as a folder,
+    and a fresh checkout (CI) has no `src/__pycache__` yet, so without the second form the result depended on whether
+    Python had already run on the machine."""
+    for candidate in (path, path.rstrip("/") + "/"):
+        done = subprocess.run(["git", "check-ignore", "-q", candidate], cwd=ROOT, capture_output=True)
+        if done.returncode == 0:
+            return True
+    return False
 
 
 def _exists(path: str, doc_dir: Path) -> bool:

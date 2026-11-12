@@ -26,6 +26,12 @@ def test_doc_paths_resolve_from_the_root_or_the_docs_folder(tmp_path):
     assert not check_component_docs._exists("src/fire/fuel_models.py", tmp_path)  # removed long ago
 
 
+def test_an_ignored_cache_folder_counts_even_before_it_exists():
+    """A fresh CI checkout has no src/__pycache__; the folder rule `__pycache__/` must still match (D169 CI fix)."""
+    assert check_component_docs._ignored("src/no_such_package/__pycache__")
+    assert not check_component_docs._ignored("src/no_such_package/module.py")
+
+
 def test_brace_lists_expand_to_every_file():
     assert check_component_docs._expand("src/units/{base,engine}.py") == [
         "src/units/base.py",

@@ -57,9 +57,9 @@ def run_scenarios(
     from src.baselines.simple import nearest_flames
     from src.config import load_config
     from src.env.fleet import fleet_override
-    from src.env.scenario import MAPS_DIR, tile_split
     from src.env.wildfire_env import WildfireEnv
     from src.eval.run_set import load_set
+    from src.mapprep.catalog import MAPS_DIR, tile_split
     from src.mapprep.tilemap import TileMap
 
     overrides: dict = {"scenario": {}}

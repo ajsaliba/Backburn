@@ -31,14 +31,15 @@ from matplotlib.colors import LightSource, ListedColormap  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.baselines.simple import POLICIES  # noqa: E402
 from src.config import config_hash, load_config  # noqa: E402
 from src.contract import CELL_SIZE_M, WINDOW_CELLS_V1, CellState  # noqa: E402
-from src.env.scenario import MAPS_DIR, scenario_from_record, tile_split  # noqa: E402
+from src.env.scenario import scenario_from_record  # noqa: E402
 from src.env.wildfire_env import WildfireEnv  # noqa: E402
 from src.eval.realism import wind_slope_factors  # noqa: E402
 from src.eval.run_set import load_set  # noqa: E402
+from src.mapprep.catalog import MAPS_DIR, tile_split  # noqa: E402
 from src.mapprep.tilemap import TileMap  # noqa: E402
+from src.policies import get_policy  # noqa: E402
 
 SNAP = (60, 180, 360)
 BURNT = [int(CellState.BURNING), int(CellState.BURNED)]
@@ -51,7 +52,7 @@ OVERRIDES: dict = {}  # set in main(): the window size to draw
 def play(env: WildfireEnv, obs: dict, policy_name: str, seed: int) -> tuple[dict, dict, int]:
     """Play one episode; keep the cell states, unit positions and wind at each snapshot minute."""
     rng = np.random.default_rng(seed)
-    policy = POLICIES[policy_name]
+    policy = get_policy(policy_name)
 
     def snapshot() -> dict:
         return {

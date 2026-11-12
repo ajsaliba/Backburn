@@ -65,12 +65,12 @@ Everything is drawn from the episode's `np_random`, so a seed reproduces the epi
 
 | Step | What the code does | Numbers (`configs/`) |
 |---|---|---|
-| Tile | uniform over the env's split (`load_tiles`); split comes from `tiles.yaml`/`tile_bank.yaml`, not `meta.json` | procedural tiles if none are built |
+| Tile | uniform over the env's split (`load_tiles`, ATLAS `src/mapprep/catalog.py`); split comes from `tiles.yaml`/`tile_bank.yaml`, not `meta.json` | procedural tiles if none are built |
 | Fuel | `refresh_fuel` rebuilds fuel from land cover at load time, so adding a fuel model never shifts stored indices | – |
 | Ignition | burnable cell × fire-history density, ×4 within 1 km of a cell with value ≥ 20, ×0.25 *on* such a cell ("next to, not inside"); must be ≥ 64 cells from the tile edge | `near_value_boost 4.0` 🔴 |
 | Window | W×W crop centred on the ignition → ignition at cell (W/2, W/2); W = `window.cells` (128 or 192, contract v2) | `window.cells` |
 | Variation | training only: rot90 × flip + fuel/canopy/terrain noise; the ignition and the wind bearing turn with the map | `variation.*` 🔴 |
-| Extra fires | default: a second fire with `second_fire_prob` (own `mix_rng`, starts 0 / 10 / 20 min later). On purpose (D121): `n_fires` K from the config, `WildfireEnv(n_fires=K)`, `reset(options={"n_fires": K})` or `--fires K`; extra fires drawn from their own generator `[variation_seed, 6]` (a seed keeps its weather, hour and fleet with any K) and start `extra_fire_delay_min` after fire 1. All: ≥ 20 cells (Chebyshev) from the others and ≥ 20 cells from the window border (else it would escape at once, D76); fewer are placed if no room is left | `n_fires: 1`, `extra_fire_delay_min: [0]`, `border_margin_cells: 20` 🔴 |
+| Number of fires | **exactly one per map** (D161, supersedes D121): the ignition above, lit at minute 0; no second fire is sampled. Only the frozen v1 sets hold two-fire entries (second fire 0 / 10 / 20 min later, ≥ 20 cells from the first and from the border, written by `scripts/make_scenario_set.py`); the env replays them as stored | `min_separation_cells`, `border_margin_cells` (set generator only) |
 | Wind | 20 %: hot dry easterly 8–12 m/s, 90° ± 20°, forces `very_dry`; else 2–12 m/s, 60 % from 250° ± 30°, 40 % from 90° ± 35° | 🔴 |
 | Wind walk (S9, 2026-10-18) | the sampled wind is the MEAN; around it an Ornstein–Uhlenbeck walk (exact AR(1) step every 15 min, ρ = e^(−15/60)) with long-run std 15° in direction and 15 % in speed; own generator seeded from the episode seed (same seed → same wind, no other draw moves); a scheduled shift moves the mean | `wind.walk.*` 🔴 |
 | Moisture | very dry / dry / moderate = 0.3 / 0.4 / 0.3 | 🔴 |
@@ -107,19 +107,13 @@ flies 23.22 km / 2 km/min ≈ 11.6 min to the window centre (= the ignition), so
 time sin, cos = sin, cos(141.75°) = 0.619, −0.785 · minutes to dark = (18 − 9.45) · 60 / 720 = 0.71 ·
 wind 4.04 / 15 = 0.269, sin, cos(96.4°) = 0.994, −0.111.
 
-**Several fires (D121) — `fires.py`.** With K fires the scenario lists K ignitions and their start minutes
-(`ignition_times`, fire 1 at 0). Fire k is lit at its minute (`ignite` event with `fire: k`). The fire engine only knows
-cell states, so `FireTracker` keeps a label grid beside it: every cell that starts burning in a minute takes the label of
-its nearest labelled neighbour within 2 cells (the reach of the 16-direction stencil), repeated while that labels
-anything (a front can run several cells in one minute); what is left came from spotting and takes the nearest labelled
-cell anywhere. Where two fires meet, new cells join one of them; nothing is relabelled. `info["fires"]` then reports
-per fire `id, row, col, x, y, start_min, started, burning_cells, burned_ha, out`; the areas add up to `burned_ha`
-exactly (`tests/test_fires.py`). The episode still ends as escaped if *any* fire reaches the border, and as fire-out
-only when *all* fires are out and none is still to start. Worked example: `WildfireEnv(n_fires=3, fleet="3,4,0,3")`,
-seed 7, do-nothing: ignitions (95, 95), (73, 68), (161, 67); escaped after 70 decisions with 426 + 328 + 21 = 775 ha.
+**One fire per map (D161).** A sampled scenario has one ignition, lit at minute 0. The env still accepts the list of
+ignitions and start minutes a frozen spec stores (`ignition_times`): a later ignition is lit at its minute, the episode
+ends as escaped if any burning cell reaches the border, and as fire-out only when nothing burns and no ignition is still
+to come. There is no per-fire bookkeeping (`fires.py` and `info["fires"]` were removed in #46).
 
-**Logistics points** (`_setup_world`): staging = 50 cells (1.5 km) **upwind** of the first ignition (also with several
-fires, 🔴: one staging area for the whole incident), clipped into
+**Logistics points** (`_setup_world`): staging = 50 cells (1.5 km) **upwind** of the ignition (of the first one in a frozen
+two-fire spec, 🔴), clipped into
 the map and snapped to a drivable cell (crew RETREAT target, drone home). Water points = real ones of the window,
 else one point 3 km further upwind of staging.
 
@@ -189,7 +183,18 @@ the station and staging to the main road piece and every water point to its near
 and keeps `claims` (each engine's park / target / line cell) across minutes so engines do not stack. Synthetic maps have
 no road layer: engines then drive the v1 way.
 
+## 4b. Logistics points — `logistics.py` (D166)
+`place_logistics(window, scenario, cfg, wind_from_deg, rng)` decides, once per episode, where things are: staging
+(upwind of the fire), the station, the helibase, the dip sites, the water points, the road graph and the two routers.
+It returns a `Logistics` record; the env copies its fields (`env.staging`, `env.roads`, …) and passes them to the units
+in the `WorldContext`. It was the middle of `_setup_world`; the lines and their order are unchanged, so each random
+draw happens at the same point and the same seed still gives the same episode.
+
 ## 5. Masks — `WildfireEnv.action_masks()`
+Since D163 the env does not hold the per-type rules: each unit answers `allowed_modes(night)` (helicopter: HOLD only
+at night; a caught crew: RETREAT only; a disabled drone: RETURN only) and the env puts the answers side by side. An
+absent slot still gets sector 0 + its no-op mode from the contract.
+
 Flat boolean vector of length `sum(nvec)` = 6 × 64 + (3+3+4+4+3+3) = **404**, the format sb3-contrib expects.
 Sectors are always allowed. Modes: helicopter at night → HOLD only · injured crew → RETREAT only · drones while
 `drone.enabled: false` (v1) → RETURN only. *Why mask:* the agent never wastes samples learning that a
@@ -223,24 +228,26 @@ Contract: `burned_ha` (BURNING + BURNED cells × 0.09 ha) · `value_lost` (cumul
 `flight_min` (heli airborne, cumulative) · `crew_min` · `fire_out` · `units` (per slot: frame dict + `fuel` +
 `available`). Extra: `crews_caught` · `burning_at_cutoff_ha` · `value_at_risk_at_cutoff` (0 until truncation) ·
 `crown_cells` (cells currently in the crown-fire proxy) · `sim_version` · `t_min` · `reward_terms` (`{}` after reset) ·
-`fires` (D121: one entry per fire, see §2 "Several fires") · `decision` (D122: the last decision log, None after reset).
+`decision` (D122: the last decision log, None after reset).
 The extras were added for the realism audit and eval tables (ff79153); they do not change the contract.
 
 ## 8. Recorder — `recorder.py` → viewer (episode format v2, `PROJECT.md` §10.2, D122)
-`WildfireEnv(record=True)` keeps an `EpisodeRecorder`; `env.save_recording(dir, run_id)` writes two files:
+`WildfireEnv(record=True)` keeps an `EpisodeRecorder`; everything about the file lives in CHRONICLE (`recorder.py`, D162):
+the env only calls `start_recording` at reset, `record_minute` each minute and `episode_ending` at the end, and
+`save_recording(env, dir, run_id)` writes two files:
 - `runs/<run_id>.json.gz`: `{"format_version": 2, "contract_version": 2, "header", "frames", "ending"}` (key lists
-  `EPISODE_*` in `src/contract.py`; spec `docs/audit/simv2/phase4_design.md` §4). The env builds the header
-  (`_episode_header`): `run_id, policy, seed, sim_version, config_hash, git_commit`, `map` (tile, window size, origin on
+  `EPISODE_*` in `src/contract.py`; spec `docs/audit/simv2/phase4_design.md` §4). CHRONICLE builds the header
+  (`episode_header(env)`): `run_id, policy, seed, sim_version, config_hash, git_commit`, `map` (tile, window size, origin on
   the tile in cells and in UTM metres before any rotation, CRS, rotation/flip), `start_hour, frame_min 1,
   decision_every_min 5, max_min 360`, `weather` (wind, moisture, wind shift), `fleet` (id, type, slot), `places`
   (helibases with names, every dip site with names for the real off-map ones, water points, station, staging),
-  `statuses`, `fires` (D121), and the v1 keys `map_id` + `config` (scenario, fleet, slots, bases).
+  `statuses`, and the v1 keys `map_id` + `config` (scenario, fleet, slots, bases).
   **One frame per physics minute** (frame 0 at reset): `t`, `fire` = only cells that changed, as `[row·W + col,
   "STATE"]` (frame 0 lists the ignitions relative to the static map), `units`, `events` (`drop, spray, firebreak,
   spot, ignite` (with `fire`), `caught, wind_shift, escape, extinguish` (water put a BURNING cell out: it stays BURNED for
   good, D135)), `wind {speed, dir}`, `metrics {burned_ha, value_lost,
   water_used_L, flight_min, hour}`, `fires` (per fire: `id, started, burning_cells, burned_ha, out`).
-  **Each unit** (`_unit_entry`): `id, type, x, y, status, order, water_L, fuel` (helicopter fuel / drone battery
+  **Each unit** (`unit_entry(env, unit)`): `id, type, x, y, status, order, water_L, fuel` (helicopter fuel / drone battery
   minutes, null for ground units), `reason` + `target` (`unit.report`, see `how-units-work.md`), **`path`** = the points
   it moved through in the minute that ends at this frame (starts at the previous frame's position, ends at `x, y`), and
   for engines **`crew`** = `{x, y, on_foot, path}` while the crew walks (null while aboard).
@@ -259,14 +266,7 @@ turns at the dip site; with the path the viewer draws what the unit did and neve
 `scripts/check_episode.py` (the format v2 check of the integration CI) on the file.
 Inspect a run with `uv run --no-sync python scripts/inspect_artifact.py <file>` (do not open it directly).
 
-## 9. Mock env — `mock_env.py`
-`MockWildfireEnv`: same observation/action spaces and the real `decision_reward`, no physics. A fire blob at
-(64, 64) grows randomly (neighbour ignites with p 0.3, burning cell burns out with p 0.2 per decision); values are
-random (0.3 / 1 / 20 / 100); units teleport to their sector centre; masks are all True; `vec` is zeros; `units`
-in info is empty. *Why:* Person B could build evaluation and server code on day 1 (§11 "mocks on day 1").
-`test_mock_env_has_the_same_spaces` keeps it in sync.
-
-## 10. Debug view — `debug_view.py`
+## 9. Debug view — `debug_view.py`
 Day-1 fallback viewer (§9): runs one episode with a baseline policy and saves a matplotlib GIF (land cover ×
 hillshade, fire states on top, ▲ heli, ■ crew, ● drone). Also `env.render()` with `render_mode="rgb_array"`.
 
@@ -275,6 +275,13 @@ hillshade, fire states on top, ▲ heli, ■ crew, ● drone). Also `env.render(
 ![nearest-flames, seed 3](figures/debug_nearest_s3.gif)
 
 ## Speed
+**2026-11-11 (system design pass, D158/D159, i7-13650HX, W 192, 16 mixed training episodes each):** 74.2 ms per decision
+with nearest-flames (13.5 /s; 81.8 ms before the route memo) and 54.3 ms with line_ahead (18.4 /s; was 58.0). The Batch 1
+unit doctrine made the env ~3× slower than on 2026-10-24, so training is env-bound again. `load_tiles` (ATLAS, `src/mapprep/catalog.py`) now loads the
+tiles once per process and config and shares them between envs (~98 MB per extra env instead of ~312 MB), which makes
+RELAY's batched workers (several envs per process) practical. Time split and the communication map:
+[`docs/system/SYSTEM_DESIGN.md`](system/SYSTEM_DESIGN.md) §5–§7.
+
 Benchmark 2026-10-15 (i7-13650HX laptop, 60 frozen val scenarios, nearest-flames;
 `docs/audit/2026-10-15-progress-report-2.md`): full env 87.7–95.9 decisions/s single process (budget ≥ 50) ·
 415.5 decisions/s with 10 workers (budget ≥ 300) — sim-v1. **Now (16 directions, 2026-10-22):** 70.5–75.6 decisions/s single process, 10 workers 282 ± 35 by `benchmark.py` (total ÷ slowest worker), 324 counted per busy worker (`benchmark.py` prints both numbers since 2026-10-22).

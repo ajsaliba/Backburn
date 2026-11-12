@@ -102,10 +102,18 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 | `src/fire/` | Rothermel table, moisture cycle, directional ROS field, `FireGrid` spread/spotting |
 | `src/mapprep/` | real tiles (DEM + WorldCover; 384², central 256² identical to v1, D90), synthetic maps, map variation, `TileMap`; OSM roads with frame check + road layer (`roads.py`), real helibases / dip sites / roadside water points (`places.py`, D101) |
 | `src/units/` | helicopter / engine (`engine.py`: truck on roads only + crew on foot, D119; v1 rules in `crew.py`) / hand crew (`handcrew.py`, D102) / drone scripts on a shared movement base; terrain + walk router (`pathing.py`), road graph (`roadgraph.py`, D101) + road driving (`roaddrive.py`); interception from the arrival map (D120) |
-| `src/env/` | `WildfireEnv` (Gymnasium, 13 fixed unit slots), fleet per episode (`fleet.py`, D102), scenario sampling (any number of fires, `fires.py` labels them, D121), threat map (on the pooled grid, D88), obs, reward, recorder, mock env, debug view |
+| `src/env/` | `WildfireEnv` (Gymnasium, 13 fixed unit slots), fleet per episode (`fleet.py`, D102), scenario sampling (one fire per map, D161; frozen two-fire specs replayed as stored), threat map (on the pooled grid, D88), obs, reward, recorder, logistics placement (`logistics.py`, D166), debug view |
 | `src/accel.py` | optional Numba kernels (fire front, truck Dijkstra; D86), identical results, off with `WILDFIRE_NUMBA=0` (`scripts/check_accel.py`) |
+| `src/agents/` | RELAY training transport: `relay.py` (`make_training_venv`, `worker_factory`, `MaskCheck`), `relay_batch.py` (k envs per worker process, D159), `compact_obs.py`; COMMANDER network `features.py` |
+| `src/mapprep/catalog.py` | ATLAS tile catalogue (D162): `MAPS_DIR`, `load_tiles` (per-process cache), `load_tile`, `tile_split`, `refresh_fuel` |
+| `src/env/recorder.py` | CHRONICLE (D162): all recording, `save_recording(env, out_dir, run_id)`, `map_file(env)`; the env only calls its hooks |
+| `src/units/route_memo.py` | WAYFINDER exact route memo (D158), off with `WILDFIRE_ROUTE_CACHE=0` |
+| `src/units/registry.py` | unit registry (D163): `UNIT_CLASSES`, `build_unit`; callers ask the unit (`allowed_modes`, `check_caught`, `revealed`, …), never `isinstance` |
+| `src/policies.py` | policy interface + registry (D164): `@register`, `get_policy("nearest" \| "ppo:<path>")`; trained model → policy in `src/agents/policy.py` |
+| `docs/system/EXTENDING.md` | **read before any structural change**: one place per kind of change, the dependency rule (`components.yaml` `depends_on`, `scripts/check_architecture.py`, D165), training design |
 | `src/baselines/simple.py` | do-nothing, random, nearest-flames (baselines 1–3) |
 | `src/eval/` | `run_set.py` eval harness (frozen sets, CIs) · `realism.py` realism audit probes (`scripts/realism_audit.py`) |
+| `docs/system/` | **named components** (D160): `components.yaml` registry (ATLAS … HANGAR → code paths), `END_TO_END.md` (all components from start to finish, six stages), `SYSTEM_DESIGN.md` (communication map, measured costs), `components/<id>/README.md` (plain) + `TECHNICAL.md` (engineers); checked by `scripts/check_component_docs.py` |
 | `configs/` | `fire.yaml` `units.yaml` `scenario.yaml` `reward.yaml` `tiles.yaml` |
 | `.github/` | GitHub Actions: CI, simulator↔viewer integration (`web/tests/ci/`), PR team rules (`scripts/ci_pr_checks.py`) + PR format (`scripts/ci_pr_format.py`, `pull_request_template.md`), weekly health, release notes (`docs/how-ci-works.md`) |
 | `docker/` · `deploy/k8s/` · `compose.yaml` | **container images** (D113): `sim` / `viewer` / `site` Dockerfiles, kustomize base (GHCR images) + `overlays/local`; built, tested in kind and published to `ghcr.io/ajsaliba/wildfire-*` by `containers.yml` (see `docs/how-containers-work.md`, skill `/containers`) |
@@ -118,6 +126,7 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 - **Skills** (`.claude/skills/`, load on demand): `/session-ritual` `/env-dev` `/fire-physics` `/map-tiles`
   `/viewer-dev` `/experiment-run` `/contract-change` `/feature-branch` `/sanity-check` `/realism-audit`
   `/physics-acceptance` `/sim-release` `/site-dev` `/containers` `/docs-sync` (before every commit/PR: all concerned docs)
+  `/system-design` (components, communication, measure-then-optimise) `/component-docs` (a component's plain + technical docs)
   · vendored (D134, `.claude/skills/VENDORED.md`): viewer UI/motion `/impeccable` `/emil-design-eng` `/review-animations`
   `/animation-performance` `/improve-animations` `/choreograph` `/break-ui` `/pick-ui-library` `/animation-vocabulary`
   `/find-animation-opportunities` `/frontend-design`, viewer checks `/webapp-testing`, website only `/taste-skill`

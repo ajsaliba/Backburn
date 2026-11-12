@@ -5,7 +5,6 @@ import numpy as np
 import pytest
 
 from src.baselines.line_ahead import _absent, line_ahead, line_ahead_config
-from src.baselines.simple import POLICIES
 from src.contract import (
     FLEET_LAYOUT,
     MODES,
@@ -19,6 +18,7 @@ from src.contract import (
     UnitType,
 )
 from src.env.threat import THREAT_HORIZON_MIN
+from src.policies import policy_names
 
 N = 96  # agent grid at W 192: 12 × 12 blocks per sector
 
@@ -55,7 +55,7 @@ def _orders(action: np.ndarray, unit_type: UnitType) -> list[tuple[int, int]]:
 
 
 def test_registered_with_the_other_baselines():
-    assert "line_ahead" in POLICIES
+    assert "line_ahead" in policy_names()
 
 
 def test_hand_crews_cut_line_ahead_of_the_head_not_behind_it():
@@ -108,9 +108,9 @@ def test_no_fire_means_stand_down():
 def test_plays_a_real_episode_with_allowed_actions_only():
     """Every choice it makes on a real val scenario is allowed by the mask."""
     from src.config import load_config
-    from src.env.scenario import MAPS_DIR, tile_split
     from src.env.wildfire_env import WildfireEnv
     from src.eval.run_set import load_set
+    from src.mapprep.catalog import MAPS_DIR, tile_split
     from src.mapprep.tilemap import TileMap
 
     spec = load_set("val")[0]

@@ -10,11 +10,11 @@ import numpy as np
 import pytest
 import yaml
 
-from src.baselines.simple import POLICIES
 from src.config import ROOT, load_config
 from src.contract import CELL_SIZE_M, CrewMode, UnitType
 from src.env.wildfire_env import WildfireEnv
 from src.mapprep.roads import MAJOR, MINOR
+from src.policies import get_policy
 from src.units.roadgraph import RoadGraph
 
 SPEEDS = {"major": 40.0, "minor": 25.0, "track": 15.0}
@@ -67,7 +67,7 @@ def _episode(engine_mode: int | None, decisions: int = 24):
         int, int
     ] = {}  # engine slot → its first sector: a LINE order is held (repeated), not moved around
     for _ in range(decisions):
-        action = np.array(POLICIES["nearest"](obs, env.action_masks(), env.fleet, rng))
+        action = np.array(get_policy("nearest")(obs, env.action_masks(), env.fleet, rng))
         if engine_mode is not None:
             for u in env.units:
                 if u.unit_type == UnitType.ENGINE:
@@ -131,7 +131,9 @@ def test_crews_walk_on_passable_cells_and_trucks_stay_on_roads():
                 continue
             on_foot += 1
             assert env.walk_router.factor[_cell(crew["x"], crew["y"])] > 0
-            if u["id"] in prev and crew["on_foot"]:  # D136: a boarding minute ends with a ride (on_foot false)
+            if (
+                u["id"] in prev and crew["on_foot"]
+            ):  # D136: a boarding minute ends with a ride (on_foot false)
                 assert (
                     np.hypot(crew["x"] - prev[u["id"]][0], crew["y"] - prev[u["id"]][1]) <= walk_cap * 1.001
                 )

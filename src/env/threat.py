@@ -30,7 +30,10 @@ from src.fire.terrain import neighbourhood
 
 THREAT_HORIZON_MIN = 360.0  # threat = 1 − arrival / horizon; the units read arrival back from it (Phase 4e)
 _GRAPHS: dict[tuple, tuple] = {}  # (h, w, n_dirs, cell_m) → cached graph structure (see _grid_graph)
-_POOLED_ROS: list = [None, None]  # [ROS field object, its pooled version]: recomputed only when the field is replaced
+_POOLED_ROS: list = [
+    None,
+    None,
+]  # [ROS field object, its pooled version]: recomputed only when the field is replaced
 
 
 def _shift(sl: tuple[slice, slice], dr: int, dc: int) -> tuple[slice, slice]:
@@ -109,7 +112,9 @@ def pooled_inputs(
     def any_block(mask: np.ndarray) -> np.ndarray:
         return mask.reshape(blk).any(axis=(1, 3))
 
-    out = np.full((h // pool, w // pool), CellState.BURNED, dtype=np.uint8)  # nothing left to burn = blocks paths
+    out = np.full(
+        (h // pool, w // pool), CellState.BURNED, dtype=np.uint8
+    )  # nothing left to burn = blocks paths
     out[any_block(state == CellState.WET)] = CellState.WET
     out[any_block(state == CellState.UNBURNED)] = CellState.UNBURNED
     out[any_block(state == CellState.BURNING)] = CellState.BURNING
@@ -132,7 +137,11 @@ def pooled_ros(ros: np.ndarray, pool: int) -> np.ndarray:
 
 
 def threat_map(
-    state: np.ndarray, ros: np.ndarray, wet_left: np.ndarray, horizon_min: float = THREAT_HORIZON_MIN, pool: int = 1
+    state: np.ndarray,
+    ros: np.ndarray,
+    wet_left: np.ndarray,
+    horizon_min: float = THREAT_HORIZON_MIN,
+    pool: int = 1,
 ) -> np.ndarray:
     """Channel 9 of the observation: 0–1, higher = the fire arrives sooner. [H, W] at 30 m in both modes;
     with pool > 1 it is computed on pool × pool blocks and repeated back (D88)."""

@@ -21,9 +21,11 @@ apply orders → for 5 min: units.tick(1 min) (move/drop/cut/spray) → fire.ste
 | reward | `src/env/reward.py` + `configs/reward.yaml` |
 | threat map (time-to-arrival, Dijkstra) | `src/env/threat.py` |
 | scenario sampling (tile, ignition, wind, moisture, hour, delay, dip distance) | `src/env/scenario.py` |
-| units | `src/units/{helicopter,crew,drone}.py`, shared movement in `src/units/base.py` |
+| units | `src/units/{helicopter,engine,handcrew,drone}.py` (v1 crew rules in `crew.py`), shared movement and the questions
+every unit answers in `src/units/base.py`, type → script in `src/units/registry.py` (D163) |
+| logistics points (staging, station, helibase, water, roads) | `src/env/logistics.py` (D166) |
+| policies by name (baselines, trained models) | `src/policies.py` (D164) |
 | episode JSON (§10.2) | `src/env/recorder.py` |
-| fake env for B | `src/env/mock_env.py` |
 
 Rules
 - Units are **scripts**; only the commander learns (CLAUDE.md rule 6).

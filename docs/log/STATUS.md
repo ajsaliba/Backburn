@@ -1,5 +1,21 @@
 # STATUS — where we are (read this first after a context compaction)
 
+**2026-11-12, architecture pass (`perf/system-design-pass`, local, not committed):** D163 unit registry + unit
+capabilities (no `isinstance` / `if type` in the env, observation, recorder, `run_set`), D164 one policy interface and
+registry (`src/policies.py`; a trained model plays through `get_policy("ppo:<path>")`), D165 dependency rule checked by
+a test (`depends_on` in `components.yaml`, `scripts/check_architecture.py`; 2 import cycles removed), D166 logistics
+placement in `src/env/logistics.py` (env 721 → 605 lines). No behaviour change: 9 episode fingerprints (masks, actions,
+observations, rewards, info, recorded frames) byte-identical before/after. D167 cleanup: mock env, `measure_demo_fires.py`,
+`scenario.tiles_split`, `save_map_json` and the second policy lookup removed; living docs checked for stale paths
+(23 fixed). Tests 398 passed, 3 skipped, 3 xfailed (pytest summary, 2026-11-12); ruff clean; contract sync OK. Guide: `docs/system/EXTENDING.md`. Web viewer and site untouched. Next: team review of D163–D166;
+try one real checkpoint through `ppo:<path>` on the RTX laptop (PyTorch is not installed on this machine).
+
+**2026-11-11, system design pass (`perf/system-design-pass`, from `chore/remove-unreal`, local):** D158 exact route memo
+(identical fingerprints, −6/−9 % per decision), D159 RELAY batched workers + per-process tile cache (lockstep model
++22 % at the same RAM), D160 18 named components with plain + technical docs (`docs/system/`), skills `/component-docs`
+`/system-design`. Tests 381 passed + new memo/RELAY/doc tests. Next: confirm D159 with `ppo_smoke.py --workers 10
+--envs-per-worker 4 --n-steps 128` on the RTX laptop; merge `chore/remove-unreal` first (D157).
+
 **2026-11-08, latest:** `main` has #49 (D139, D140: fleet 3 · 4 · 3 · 3). `feat/site-ops-console` (on top of it, not yet committed): website and viewer design D141–D144, demo episodes re-recorded with the current simulator and site facts updated (D145).
 
 **2026-11-08, Step 2b (`fix/engagement-doctrine`, PR to `main`):** doctrine and hand crews built, tests green. 0 crews caught on the 4 demo fires; 7 on 30 validation scenarios (4 on `main`, same rate per crew). Env about 18 % slower (interleaved). D139 and D140 wait for Charbel: see `batch1_report_2026-11-12.md` §8.

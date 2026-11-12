@@ -32,10 +32,9 @@ import numpy as np
 from scipy import ndimage
 
 from src.config import ROOT, load_config
+from src.mapprep.catalog import MAPS_DIR
 from src.mapprep.synthetic import BUILT, TREE, WATER, landcover_to_layers
 from src.mapprep.tilemap import TileMap
-
-MAPS_DIR = ROOT / "data" / "maps"
 
 
 def use_bundled_proj_data() -> None:
@@ -244,7 +243,9 @@ def build_tile(tile_id: str, cfg: dict, cells: int | None = None) -> TileMap:
     urls = _source_urls(_grid_bounds_latlon(dst_transform, crs, cells), tiles_cfg["sources"])
 
     print(f"[{tile_id}] DEM  ← {len(urls['dem'])} tile(s): {urls['dem']}")
-    elevation = _read_layer(urls["dem"], lat, lon, cells, centre, crs, Resampling.bilinear, np.float32, np.nan)
+    elevation = _read_layer(
+        urls["dem"], lat, lon, cells, centre, crs, Resampling.bilinear, np.float32, np.nan
+    )
     dem_missing = np.isnan(elevation)
     print(f"[{tile_id}] land ← {len(urls['worldcover'])} tile(s): {urls['worldcover']}")
     landcover = _read_layer(urls["worldcover"], lat, lon, cells, centre, crs, Resampling.mode, np.uint8, 0)

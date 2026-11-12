@@ -6,7 +6,8 @@ import sys
 import numpy as np
 
 from src.config import ROOT
-from src.eval.run_set import all_policies, bootstrap_ci
+from src.eval.run_set import bootstrap_ci
+from src.policies import policy_names
 
 
 def test_bootstrap_ci_brackets_the_mean_and_collapses_for_constant_data():
@@ -16,7 +17,7 @@ def test_bootstrap_ci_brackets_the_mean_and_collapses_for_constant_data():
 
 
 def test_baselines_are_registered():
-    assert {"do_nothing", "random", "nearest"} <= set(all_policies())
+    assert {"do_nothing", "random", "nearest"} <= set(policy_names())
 
 
 def test_the_test_set_needs_final():

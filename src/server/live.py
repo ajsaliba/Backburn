@@ -11,7 +11,7 @@ POST requests. That covers what §10.1 planned with a WebSocket.
 Routes (JSON unless said otherwise):
     GET  /api/health                         → {"ok": true}
     POST /api/live   {tile, policy, seed, fleet, speed}   → {"session_id", "run_id", "map_id"}
-    GET  /api/live/<id>/map                  → the window's map file (`WildfireEnv.map_json`: layers, roads, places)
+    GET  /api/live/<id>/map                  → the window's map file (CHRONICLE `map_file(env)`: layers, roads, places)
     GET  /api/live/<id>/events               → text/event-stream, in order:
              event `header`  {format_version, contract_version, header}       once
              event `frames`  [frame, ...]   the frames of one decision (5 sim-minutes), paced at `speed`
@@ -40,9 +40,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import numpy as np
 
-from src.baselines.simple import POLICIES
 from src.contract import CONTRACT_VERSION, EPISODE_FORMAT_VERSION
+from src.env.recorder import map_file
 from src.env.wildfire_env import WildfireEnv
+from src.policies import get_policy, policy_names
 
 DEFAULT_SPEED = 2.0  # sim-minutes streamed per real second (a decision every 2.5 s); the viewer can change it
 MAX_SPEED = 60.0
@@ -65,7 +66,7 @@ class Session:
     def step(self) -> bool:
         """One decision of the policy (5 physics minutes). Returns True when the episode is over."""
         env = self.env
-        action = POLICIES[self.policy](self.obs, env.action_masks(), env.fleet, self.rng)
+        action = get_policy(self.policy)(self.obs, env.action_masks(), env.fleet, self.rng)
         self.obs, _, terminated, truncated, _ = env.step(action)
         return bool(terminated or truncated)
 
@@ -82,14 +83,15 @@ class LiveServer:
     def start(self, body: dict) -> Session:
         """POST /api/live: a new episode on the asked tile / policy / seed (replaces the current session)."""
         policy = str(body.get("policy") or "nearest")
-        if policy not in POLICIES:
-            raise ValueError(f"unknown policy {policy!r}; one of {sorted(POLICIES)}")
+        # Registered names only: a request must never make the server load a model file from a path it sends.
+        if policy not in policy_names():
+            raise ValueError(f"unknown policy {policy!r}; one of {sorted(policy_names())}")
         seed = int(body.get("seed") or 0)
         tile = body.get("tile") or None
         split = str(body.get("split") or "train")
         if tile:
             from src.config import load_config
-            from src.env.scenario import MAPS_DIR, tile_split
+            from src.mapprep.catalog import MAPS_DIR, tile_split
             from src.mapprep.tilemap import TileMap
 
             split = tile_split(TileMap.load(MAPS_DIR / tile), load_config())
@@ -173,7 +175,7 @@ class Handler(BaseHTTPRequestHandler):
         except KeyError:
             return self._json(404, {"error": f"no live session {m.group(1)}"})
         if m.group(2) == "map":
-            return self._json(200, session.env.map_json())
+            return self._json(200, map_file(session.env))
         self._stream(session)
 
     def do_POST(self) -> None:

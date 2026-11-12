@@ -29,6 +29,7 @@ sys.path.insert(0, str(ROOT))
 
 from src.config import load_config  # noqa: E402
 from src.contract import CELL_SIZE_M  # noqa: E402
+from src.env.recorder import save_recording  # noqa: E402
 from src.eval import realism  # noqa: E402
 from src.experiments import new_run_dir  # noqa: E402
 from src.parallel import single_threaded_workers  # noqa: E402
@@ -103,7 +104,7 @@ def direction_episode(case_id: str, record_dir: Path | None) -> dict:
         }  # fmt: skip
     if record_dir is not None:
         run_id = f"{case_id}_do_nothing_s0"
-        env.save_recording(record_dir, run_id)
+        save_recording(env, record_dir, run_id)
         out["run_id"] = run_id
     return out
 

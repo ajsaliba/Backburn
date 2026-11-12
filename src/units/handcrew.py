@@ -25,6 +25,7 @@ from src.units.engine import Engine
 class HandCrew(Engine):
     unit_type = UnitType.HANDCREW
     n_modes = len(HandCrewMode)
+    config_key = "handcrew"
 
     def default_mode(self) -> int:
         return int(HandCrewMode.RETREAT)

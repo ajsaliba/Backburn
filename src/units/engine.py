@@ -78,6 +78,14 @@ def _metres(a: tuple[int, int], b: tuple[int, int]) -> float:
 class Engine(Crew):
     unit_type = UnitType.ENGINE
 
+    @classmethod
+    def create(
+        cls, slot: int, index_of_type: int, units_cfg: dict, arrive_min: float, home_xy: tuple[float, float]
+    ) -> Engine:
+        """Engines and hand crews also need the road speed used off the map (`units.roads.offmap_speed_kmh`)."""
+        section, offmap_kmh = units_cfg[cls.config_key], units_cfg["roads"]["offmap_speed_kmh"]
+        return cls(slot, index_of_type, section, arrive_min, home_xy, offmap_kmh)
+
     def __init__(
         self,
         slot: int,
@@ -473,7 +481,9 @@ class Engine(Crew):
             burnable = (state == UNBURNED) | (state == WET)
             return burning | (burnable & (self._local_arrival(ctx) <= self.cfg["retreat_arrival_min"]))
         if kind == "clear":
-            k = max(int(self.cfg["safety_radius_cells"]), self._stand_down_cells(ctx) or 0)  # D153 in strong wind
+            k = max(
+                int(self.cfg["safety_radius_cells"]), self._stand_down_cells(ctx) or 0
+            )  # D153 in strong wind
             return burning | (ctx.fire_gap() <= k)
         return burning
 
@@ -1102,7 +1112,9 @@ class Engine(Crew):
             self.status = UnitStatus.TRAVELING
             if self.regrouping or self._truck_threatened(ctx):
                 self.regrouping = True  # D154: once called back, the crew goes all the way to the truck
-                return self._regroup(ctx, budget)  # the fire is closing in on the truck: drop the hose, regroup now
+                return self._regroup(
+                    ctx, budget
+                )  # the fire is closing in on the truck: drop the hose, regroup now
             if cell is None:
                 return self._board(ctx, budget)  # nothing in reach from here: hose back on the truck
             return self._hose_work(ctx, cell, nozzle, budget)

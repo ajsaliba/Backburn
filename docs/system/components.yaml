@@ -1,0 +1,194 @@
+# Component registry (system design pass, D160). ONE entry per named component of the system.
+# Read by scripts/check_component_docs.py (CI-free check, also a pytest) and by the /component-docs skill.
+# Rules: every path listed must exist; every component has docs/system/components/<id>/README.md (plain language)
+# and TECHNICAL.md (engineers). A new module belongs to exactly one component: add its path here in the same PR.
+#
+# Fields: id (folder name) · name (codename) · tagline · responsibility (its ONE job, owned by no other component)
+#         · tier (data | core | training | evaluation | delivery | platform) · owner (A | B | both)
+#         · paths (code and files it owns: no path, or folder containing it, may appear under two components)
+#         · talks_to (component ids it calls or feeds: the communication map, any direction)
+#         · depends_on (component ids whose code it may IMPORT: the dependency rule, D165). It must match the real
+#           imports and contain no cycle; checked by scripts/check_architecture.py (also tests/test_architecture.py).
+# File rule (D162): whoever WRITES a file owns it. ALMANAC owns the hand-written parameter files and is the only loader of
+# configs/*.yaml; generated catalogues belong to their generator (tile_bank.yaml → ATLAS, test/val sets → VERDICT).
+
+components:
+  - id: atlas
+    name: ATLAS
+    tagline: Terrain forge. Turns satellite elevation and land cover of Lebanon into simulation-ready map tiles.
+    responsibility: "Owns the maps: builds tiles, keeps the tile catalogue and splits, loads tiles, crops and varies the episode window."
+    tier: data
+    owner: A
+    paths: [src/mapprep, scripts/build_tile_bank.py, scripts/fetch_tile_sources.py, data/maps, data/roads, configs/tile_bank.yaml]
+    talks_to: [arena, panorama]
+    depends_on: [almanac, pact]
+
+  - id: almanac
+    name: ALMANAC
+    tagline: Every number in one place. Loads configs/*.yaml into one config and fingerprints it.
+    responsibility: "Owns the parameters: every hand-written number file and the only loader of configs/*.yaml, with the config hash."
+    tier: platform
+    owner: both
+    paths: [src/config.py, configs/fire.yaml, configs/units.yaml, configs/scenario.yaml, configs/reward.yaml, configs/tiles.yaml, configs/sim.yaml, configs/baselines.yaml]
+    talks_to: [ember, vanguard, wayfinder, arena, logbook]
+    depends_on: []
+
+  - id: pact
+    name: PACT
+    tagline: The contract. Shapes, channels, unit slots, modes and file keys every component agrees on.
+    responsibility: "Owns the shared interfaces: data shapes (enums, channels, slots, modes, action sizes, episode-file keys) and the policy signature with its name lookup."
+    tier: platform
+    owner: both
+    paths: [src/contract.py, src/policies.py, web/src/contract.ts, scripts/check_contract_sync.py]
+    talks_to: [arena, chronicle, commander, doctrine, panorama]
+    depends_on: []
+
+  - id: ember
+    name: EMBER
+    tagline: Fire physics engine. Rothermel spread on a 30 m grid, minute by minute.
+    responsibility: "Owns fire behaviour: rate of spread and how the fire grid changes each minute."
+    tier: core
+    owner: A
+    paths: [src/fire]
+    talks_to: [arena, vanguard, afterburner]
+    depends_on: [afterburner, pact]
+
+  - id: afterburner
+    name: AFTERBURNER
+    tagline: Optional compiled kernels (Numba) for the hottest loops, bit-identical to the NumPy code.
+    responsibility: "Owns compiled speed-ups: Numba versions of hot loops that give bit-identical results."
+    tier: core
+    owner: A
+    paths: [src/accel.py, scripts/check_accel.py]
+    talks_to: [ember, wayfinder]
+    depends_on: []
+
+  - id: vanguard
+    name: VANGUARD
+    tagline: The responders. Scripted helicopters, fire engines, hand crews and drones that carry out orders.
+    responsibility: "Owns unit behaviour: turns one order per unit into minute-by-minute actions, movement along routes and safety; the registry of unit types."
+    tier: core
+    owner: A
+    paths: [src/units/base.py, src/units/helicopter.py, src/units/engine.py, src/units/crew.py, src/units/handcrew.py, src/units/drone.py, src/units/anchored_line.py, src/units/registry.py, src/units/roaddrive.py]
+    talks_to: [wayfinder, ember, arena]
+    depends_on: [ember, pact, wayfinder]
+
+  - id: wayfinder
+    name: WAYFINDER
+    tagline: Route planning. Truck roads, off-road driving and walking routes around the fire, with an exact route memo.
+    responsibility: "Owns route planning: quickest drivable and walkable routes around closed cells, and their memo."
+    tier: core
+    owner: A
+    paths: [src/units/pathing.py, src/units/roadgraph.py, src/units/route_memo.py, src/units/grid.py]
+    talks_to: [vanguard, afterburner]
+    depends_on: [afterburner, atlas, pact]
+
+  - id: arena
+    name: ARENA
+    tagline: The training ground. The Gymnasium environment that runs one decision = 5 simulated minutes.
+    responsibility: "Owns the episode loop: scenario sampling, world setup, decisions, observation, masks, reward and episode end."
+    tier: core
+    owner: A
+    paths: [src/env/wildfire_env.py, src/env/scenario.py, src/env/logistics.py, src/env/fleet.py, src/env/threat.py, src/env/observation.py, src/env/reward.py, src/env/debug_view.py]
+    talks_to: [ember, vanguard, wayfinder, chronicle, relay, doctrine, verdict, beacon]
+    depends_on: [almanac, atlas, chronicle, ember, pact, vanguard, wayfinder]
+
+  - id: chronicle
+    name: CHRONICLE
+    tagline: The flight recorder. Writes every simulated minute into an episode file the viewer replays.
+    responsibility: "Owns recording: turns a running episode into the episode and map files, and checks them."
+    tier: core
+    owner: A
+    paths: [src/env/recorder.py, scripts/check_episode.py, scripts/make_sample_episode.py]
+    talks_to: [panorama, beacon]
+    depends_on: [almanac, atlas, logbook, pact]
+
+  - id: relay
+    name: RELAY
+    tagline: Training transport. Runs many ARENA copies in worker processes and ships their data to the learner.
+    responsibility: "Owns the training transport: worker processes, batching and moving data between envs and the learner."
+    tier: training
+    owner: A
+    paths: [src/agents/relay.py, src/agents/relay_batch.py, src/agents/compact_obs.py, src/parallel.py, scripts/relay_barrier.py]
+    talks_to: [arena, commander]
+    depends_on: [arena, pact]
+
+  - id: commander
+    name: COMMANDER
+    tagline: The learner. The neural network policy (MaskablePPO) that decides where every unit goes.
+    responsibility: "Owns learning: the policy network and the PPO training loop."
+    tier: training
+    owner: A
+    paths: [src/agents/features.py, src/agents/policy.py, scripts/ppo_smoke.py, scripts/ppo_throughput_check.py]
+    talks_to: [relay, verdict, logbook]
+    depends_on: [pact, relay]
+
+  - id: doctrine
+    name: DOCTRINE
+    tagline: The rule book. Hand-written dispatch policies the learner must beat.
+    responsibility: "Owns the rule baselines: hand-written policies with the agent's interface."
+    tier: evaluation
+    owner: B
+    paths: [src/baselines]
+    talks_to: [arena, verdict, beacon]
+    depends_on: [almanac, arena, pact]
+
+  - id: verdict
+    name: VERDICT
+    tagline: The judge. Runs policies on frozen scenario sets and reports results with confidence intervals.
+    responsibility: "Owns judging: the frozen scenario sets, evaluation runs, statistics, realism and acceptance checks."
+    tier: evaluation
+    owner: B
+    paths: [src/eval, scripts/acceptance.py, scripts/realism_audit.py, scripts/make_scenario_set.py, configs/test_set.yaml, configs/val_set.yaml]
+    talks_to: [arena, doctrine, commander, logbook]
+    depends_on: [almanac, arena, atlas, ember, logbook, pact, relay, vanguard]
+
+  - id: logbook
+    name: LOGBOOK
+    tagline: The lab notebook. Gives every run a folder with config, seed, commit and simulator version.
+    responsibility: "Owns reproducibility: one run folder per experiment with config, seed, commit and simulator version."
+    tier: evaluation
+    owner: both
+    paths: [src/experiments.py, experiments]
+    talks_to: []
+    depends_on: [almanac]
+
+  - id: beacon
+    name: BEACON
+    tagline: Live broadcast. Streams a running simulation to the browser as it happens.
+    responsibility: "Owns live streaming: runs one episode on request and pushes its frames to the browser."
+    tier: delivery
+    owner: B
+    paths: [src/server]
+    talks_to: [arena, doctrine, panorama]
+    depends_on: [almanac, arena, atlas, chronicle, pact]
+
+  - id: panorama
+    name: PANORAMA
+    tagline: The 3D viewer. Replays recorded or live episodes as a landscape in the browser.
+    responsibility: "Owns visualisation: draws recorded or live episodes in 3D, never simulates."
+    tier: delivery
+    owner: B
+    paths: [web/src/App.tsx, web/src/main.tsx, web/src/index.css, web/src/components, web/src/lib, web/public, web/tests, web/scripts, web/index.html, web/package.json, web/package-lock.json, web/vite.config.ts, web/tsconfig.json, web/postcss.config.js, web/playwright.config.ts, web/playwright.ci.config.ts, web/CLAUDE.md]  # web/src/contract.ts is PACT's mirror
+    talks_to: []
+    depends_on: []
+
+  - id: showcase
+    name: SHOWCASE
+    tagline: The project website. Explains the project and hosts the viewer at /simulator/.
+    responsibility: "Owns the public website: explains the project and hosts the viewer."
+    tier: delivery
+    owner: B
+    paths: [site]
+    talks_to: [panorama]
+    depends_on: []
+
+  - id: hangar
+    name: HANGAR
+    tagline: Build, test and ship. Containers, Kubernetes files, CI workflows and release notes.
+    responsibility: "Owns delivery: CI checks, container images, deployment and release notes."
+    tier: platform
+    owner: both
+    paths: [docker, deploy/k8s, compose.yaml, .github/workflows, docs/releases, scripts/check_architecture.py, scripts/check_component_docs.py]
+    talks_to: [atlas, arena, panorama, showcase]
+    depends_on: []

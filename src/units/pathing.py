@@ -39,6 +39,9 @@ from scipy.sparse.csgraph import dijkstra
 
 from src import accel
 from src.contract import CELL_SIZE_M
+from src.units import route_memo
+from src.units.grid import cell_index
+from src.units.route_memo import RouteMemo
 
 # ESA WorldCover class codes → names used as keys of crew.routing.speed_factor.
 WORLDCOVER_NAMES = {
@@ -93,8 +96,11 @@ class GroundRouter:
         self.factor = speed_factor_grid(landcover, routing_cfg)
         self.max_grade = float(routing_cfg["max_grade"])
         self.rows, self.cols = self.factor.shape
-        self._passable = np.nonzero(self.factor > 0)  # parking cells for nearest_passable (the map never changes)
+        self._passable = np.nonzero(
+            self.factor > 0
+        )  # parking cells for nearest_passable (the map never changes)
         self._build_edges()
+        self.memo = RouteMemo()  # D158: exact answers of earlier searches on this (fixed) graph
 
     def _build_edges(self) -> None:
         """All drivable steps: source/target cell index, the two side cells, and the cost in metres."""
@@ -142,9 +148,7 @@ class GroundRouter:
 
     # ------------------------------------------------------------ cells
     def cell_of(self, x: float, y: float) -> tuple[int, int]:
-        col = int(np.clip(x // CELL_SIZE_M, 0, self.cols - 1))
-        row = int(np.clip(y // CELL_SIZE_M, 0, self.rows - 1))
-        return row, col
+        return cell_index(y, self.rows), cell_index(x, self.cols)  # D158: no np.clip on single numbers
 
     @staticmethod
     def center(row: int, col: int) -> tuple[float, float]:
@@ -186,18 +190,21 @@ class GroundRouter:
         s, g = sr * self.cols + sc, gr * self.cols + gc
         if s == g:
             return [goal], True
+        # D158: the same question (start cell, exact goal point, closed cells) is answered from the memo.
+        use_memo = route_memo.enabled()
+        key = route_memo.mask_key(blocked) if use_memo else b""
+        answer_key = (float(goal[0]), float(goal[1]))
+        if use_memo:
+            found = self.memo.answer(key, s, answer_key)
+            if found is not None:
+                return list(found[0]), found[1]
         n = self.rows * self.cols
         b = np.zeros(n, dtype=bool) if blocked is None else np.ascontiguousarray(blocked, dtype=bool).ravel()
-        if accel.enabled():
-            dist = accel.route_distances(self._csr_indptr, self._csr_indices, self._csr_cost, self._csr_a,
-                                         self._csr_b, b, s, g)  # fmt: skip
-        else:
-            weights = self._csr_cost.copy()
-            if b.any():
-                cut = b[self._csr_indices] | b[self._csr_a] | b[self._csr_b]
-                weights[cut] = np.inf
-            graph = csr_matrix((weights, self._csr_indices, self._csr_indptr), shape=(n, n))
-            dist = dijkstra(graph, indices=s)
+        dist = self.memo.complete_distances(key, s) if use_memo else None
+        if dist is None:
+            dist, complete = self._distances(b, s, g)
+            if use_memo and complete:
+                self.memo.store_complete(key, s, dist)
         end = g
         if not np.isfinite(dist[g]):
             # Unreachable: stop at the reachable cell closest (straight line) to the goal.
@@ -209,7 +216,26 @@ class GroundRouter:
         reached = bool(cells) and cells[-1] == g
         if reached:
             waypoints[-1] = goal
+        if use_memo:
+            self.memo.store_answer(key, s, answer_key, (tuple(waypoints), reached))
         return waypoints, reached
+
+    def _distances(self, b: np.ndarray, s: int, g: int) -> tuple[np.ndarray, bool]:
+        """Dijkstra distances from cell s with the closed cells `b`; and whether they are exact EVERYWHERE.
+
+        The Numba search stops once the goal is settled (exact only up to the goal), unless the goal is unreachable:
+        then it has explored every reachable cell. SciPy always explores every reachable cell."""
+        if accel.enabled():
+            dist = accel.route_distances(self._csr_indptr, self._csr_indices, self._csr_cost, self._csr_a,
+                                         self._csr_b, b, s, g)  # fmt: skip
+            return dist, not np.isfinite(dist[g])
+        n = self.rows * self.cols
+        weights = self._csr_cost.copy()
+        if b.any():
+            cut = b[self._csr_indices] | b[self._csr_a] | b[self._csr_b]
+            weights[cut] = np.inf
+        graph = csr_matrix((weights, self._csr_indices, self._csr_indptr), shape=(n, n))
+        return dijkstra(graph, indices=s), True
 
     def _path_back(self, dist: np.ndarray, b: np.ndarray, s: int, end: int) -> list[int]:
         """Cells of the route from s (exclusive) to `end`, read back by the canonical rule (module docstring, D87).

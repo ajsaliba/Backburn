@@ -197,12 +197,12 @@ def test_no_hidden_spread_in_20_episodes():
     """20 env episodes (val scenarios, nearest-flames so water and lines are in play, first 2 h): every cell that becomes
     BURNING in a minute has a burning neighbour within the spread stencil (16 directions) before that minute, through a
     chain of cells lit in the same minute's sub-steps, or was lit by an ember."""
-    from src.baselines.simple import POLICIES
     from src.config import load_config
-    from src.env.scenario import MAPS_DIR, tile_split
     from src.env.wildfire_env import WildfireEnv
     from src.eval.run_set import load_set
+    from src.mapprep.catalog import MAPS_DIR, tile_split
     from src.mapprep.tilemap import TileMap
+    from src.policies import get_policy
 
     cfg = load_config()
     envs: dict = {}
@@ -224,7 +224,7 @@ def test_no_hidden_spread_in_20_episodes():
         env.fire.step = checked_step
         rng = np.random.default_rng(spec["sim_seed"])
         for _ in range(24):
-            obs, _, term, trunc, _ = env.step(POLICIES["nearest"](obs, env.action_masks(), env.fleet, rng))
+            obs, _, term, trunc, _ = env.step(get_policy("nearest")(obs, env.action_masks(), env.fleet, rng))
             if term or trunc:
                 break
     print(f"\n[no hidden spread] {checked} physics minutes in 20 episodes, {bad} cells lit without a source")

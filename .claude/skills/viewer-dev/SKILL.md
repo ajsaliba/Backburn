@@ -13,7 +13,7 @@ Read `web/CLAUDE.md` (component map + perf rules) before editing. Quick facts:
 - Types mirror `src/contract.py` in `web/src/contract.ts` — a contract change goes through `/contract-change`.
 - Checks: `npm --prefix web run typecheck` and `npm --prefix web run build` (static, deployable to Netlify).
 - Browser tests: `cd web && npx playwright test` (production build, RTX flags; `PW_CHANNEL=chrome` uses the installed
-  Chrome if Playwright's Chromium is missing). `tests/direction.spec.ts` = end-to-end wind/slope direction check.
+  Chrome if Playwright's Chromium is missing). `web/tests/direction.spec.ts` = end-to-end wind/slope direction check.
   Known flake: the 4-direction flight's edge-stop check fails ~1 in 3 (pre-existing, see how-viewer-works.md).
 - Look at a change: `npm run preview -- --port 4173` (background) + `node scripts/quick-shot.mjs <dir> "name=query"`;
   before/after report: `node scripts/viewer-report.mjs <label>`. Deep links: `?run=&t=&paused=1&view=fire|top|…`.

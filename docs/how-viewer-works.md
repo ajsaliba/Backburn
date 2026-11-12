@@ -15,7 +15,7 @@ App ─► Replay (diffs → full state, keyframes) ─► <Canvas>
      Hud: transport bar · incident card ·          World     (endless terrain chunks streamed around the camera)
           situation · chart · resource roster      Vegetation (instanced cedars/pines/oaks, maquis, houses)
                                                    Logistics (reservoir, helibase, staging, water points)
-                                                   Fire (flames · smoke · fire light) · FireLabels · Units (tracks.ts) · Effects
+                                                   Fire (flames · smoke · fire light) · Units (tracks.ts) · Effects
                                                    SectorGrid · CameraRig (mouse/keyboard) · PostFx (bloom)
 ```
 
@@ -233,11 +233,8 @@ aircraft are then drawn side by side (`SPREAD_M`, like a wingman / the next park
 14 m behind each other along the road they came on, so they stay on it (D111). Since Phase 4d engines never park
 within 2 cells of each other, so this only shows at the station before they leave; the recorded positions are unchanged.
 
-**Several fires (D121).** An episode with two or more fires shows one label per fire over the cell where it was
-lit (`FireLabels.tsx`: "Fire 2 · 12.3 ha burned", "starts 14:20" before it is lit, "out" when it is out) and a
-**Fires** list under the Situation numbers (state and area of each fire). Both read the frame's `fires`, which
-Python's `FireTracker` (`src/env/fires.py`) recorded; the viewer computes nothing. The episode picker shows the number
-of fires next to the seed.
+**One fire per map (D161).** Episodes have one fire, so the viewer has no per-fire labels or fire list (the D121
+`FireLabels.tsx` and `fires` reader were removed with it in #46).
 
 **Labels never overlap** (`LabelDeclutter.tsx`): ten times a second the screen rectangles of all labels are read
 and walked in priority order (units first, then places). A label that would overlap one already shown, or any HUD

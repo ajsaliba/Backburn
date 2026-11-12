@@ -30,6 +30,12 @@ UNBURNED, BURNING, BURNED, WET = 0, 1, 2, 3
 class Crew(Unit):
     unit_type = UnitType.ENGINE  # v1 name: crew
     n_modes = 4
+    config_key = "crew"
+    ground_crew = True
+
+    def stand_down_only(self, night: bool) -> bool:
+        """A crew caught by the fire takes no more orders (masked to RETREAT)."""
+        return self.injured
 
     def __init__(
         self, slot: int, index_of_type: int, cfg: dict, arrive_min: float, staging_xy: tuple[float, float]

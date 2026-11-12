@@ -291,7 +291,9 @@ def road_class_grid(
     pts = [np.asarray(w["p"], dtype=float).reshape(-1, 2) for w in roads["ways"]]
     a = np.concatenate([p[:-1] for p in pts])  # every segment's start, end and class, all ways at once
     b = np.concatenate([p[1:] for p in pts])
-    k = np.concatenate([np.full(len(p) - 1, w["c"], dtype=np.uint8) for p, w in zip(pts, roads["ways"], strict=True)])
+    k = np.concatenate(
+        [np.full(len(p) - 1, w["c"], dtype=np.uint8) for p, w in zip(pts, roads["ways"], strict=True)]
+    )
     n = (np.hypot(*(b - a).T) // step_m).astype(np.int64) + 2  # samples per segment
     seg = np.repeat(np.arange(len(a)), n)
     first = np.repeat(np.cumsum(n) - n, n)
@@ -330,7 +332,9 @@ def _clip_segment(p: np.ndarray, q: np.ndarray, lo: float, hi: float) -> tuple[n
     return p + t0 * d, p + t1 * d
 
 
-def _clip_segments(p: np.ndarray, q: np.ndarray, lo: float, hi: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def _clip_segments(
+    p: np.ndarray, q: np.ndarray, lo: float, hi: float
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """`_clip_segment` for many segments at once (rows of p, q): (inside?, clipped start, clipped end).
 
     The same Liang-Barsky arithmetic per segment, so the result is bit-identical to the scalar version (tested). t0
@@ -376,7 +380,9 @@ def window_roads(
         return []
     a = np.concatenate(starts)
     b = np.concatenate([w[1:] for w in pts])
-    way_of = np.concatenate([np.full(len(w) - 1 if len(w) else 0, i, dtype=np.int64) for i, w in enumerate(pts)])
+    way_of = np.concatenate(
+        [np.full(len(w) - 1 if len(w) else 0, i, dtype=np.int64) for i, w in enumerate(pts)]
+    )
     ok, ca, cb = _clip_segments(a, b, 0.0, size_m)
     # Does segment i start where segment i - 1 ended (after clipping)? `np.allclose` per pair, all at once (same
     # formula, default rtol 1e-5 and atol 1e-8).

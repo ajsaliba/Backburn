@@ -22,6 +22,8 @@ from src.units.base import Unit, WorldContext, cell_center, cell_of, on_map
 class Drone(Unit):
     unit_type = UnitType.DRONE
     n_modes = 3
+    config_key = "drone"
+    fights_fire = False  # a scout: SCAN is WORKING, but it puts nothing on the fire
 
     def __init__(
         self, slot: int, index_of_type: int, cfg: dict, arrive_min: float, staging_xy: tuple[float, float]
@@ -40,6 +42,14 @@ class Drone(Unit):
     def fuel_fraction(self) -> float:
         """Battery left, 0–1."""
         return self.battery_min / self.cfg["endurance_min"]
+
+    def fuel_left_min(self) -> float:
+        return self.battery_min
+
+    @property
+    def disabled(self) -> bool:
+        """`drone.enabled: false` (v1): the slot exists but is masked to RETURN and never drawn."""
+        return not self.cfg.get("enabled", True)
 
     def available(self, t_min: float) -> bool:
         """Disabled drones (v1: `drone.enabled: false`) are never available: their slot stays in the

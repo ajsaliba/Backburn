@@ -92,13 +92,19 @@ def check_episode(episode: dict, rows: int, cols: int) -> list[str]:
         where = f"frame t={t}"
         extra = sorted(set(frame) - set(EPISODE_FRAME_KEYS) - set(EPISODE_FRAME_OPTIONAL_KEYS))
         if extra or any(k not in frame for k in EPISODE_FRAME_KEYS):
-            problems.append(f"{where}: keys {sorted(frame)}, expected {sorted(EPISODE_FRAME_KEYS)} (+ decision)")
+            problems.append(
+                f"{where}: keys {sorted(frame)}, expected {sorted(EPISODE_FRAME_KEYS)} (+ decision)"
+            )
             continue
         if "decision" in frame:
             if t % every:
-                problems.append(f"{where}: decision on a minute that is not a decision minute (every {every})")
+                problems.append(
+                    f"{where}: decision on a minute that is not a decision minute (every {every})"
+                )
             if len(frame["decision"].get("units", [])) != len(frame["units"]):
-                problems.append(f"{where}: decision lists {len(frame['decision'].get('units', []))} units, frame has {len(frame['units'])}")
+                problems.append(
+                    f"{where}: decision lists {len(frame['decision'].get('units', []))} units, frame has {len(frame['units'])}"
+                )
         if last_t is not None and t <= last_t:
             problems.append(f"{where}: t does not increase (previous {last_t})")
         last_t = t
@@ -143,7 +149,9 @@ def _check_unit(unit: dict, where: str, statuses: set[str]) -> list[str]:
         problems.append(f"{where}: {unit['id']} path does not end at its position ({unit['x']}, {unit['y']})")
     crew = unit.get("crew")
     if crew is not None and not (
-        isinstance(crew, dict) and "on_foot" in crew and _ends_at(crew.get("path"), crew.get("x", 0), crew.get("y", 0))
+        isinstance(crew, dict)
+        and "on_foot" in crew
+        and _ends_at(crew.get("path"), crew.get("x", 0), crew.get("y", 0))
     ):
         problems.append(f"{where}: {unit['id']} crew must be null or {{x, y, on_foot, path}} ending at x, y")
     return problems

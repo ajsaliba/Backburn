@@ -89,7 +89,7 @@ uv run python -m src.eval.run_set --set val                        # baselines o
 | Threat map 30 m vs 60 m | `uv run python scripts/compare_threat.py` | D88 measured alone: map difference, ms per call, escape / value lost with pool 1 vs 2. ~1 min |
 | Env profile | `uv run python scripts/profile_env.py [--windows 128 192] [--scenarios 20]` | ms per decision per env part, one process |
 | Fire figures | `uv run python scripts/figure_phase1b.py [--window 128\|192] [--specs name=val_id ...] [--prefix p]` | 3 top-down fires with the current configs; title shows X and the config hash |
-| Record an episode | `uv run python scripts/make_sample_episode.py --policy do_nothing\|random\|nearest --seed N [--tile ID \| --split train\|val] [--fleet H,E,C,D] [--fires K]` | Writes `web/public/data/runs/<run>.json.gz` + `maps/<map>.json` + `runs/index.json`. **Never a test tile** |
+| Record an episode | `uv run python scripts/make_sample_episode.py --policy do_nothing\|random\|nearest --seed N [--tile ID \| --split train\|val] [--fleet H,E,C,D]` | Writes `web/public/data/runs/<run>.json.gz` + `maps/<map>.json` + `runs/index.json`. **Never a test tile** |
 | Evaluate (validation) | `uv run python -m src.eval.run_set --set val [--policies do_nothing random nearest] [--limit N]` | → `experiments/<run_id>/` (CSV, 95 % CIs, paired differences, plot) |
 | Sensitivity run | `... run_set --set val --config fire.wet.duration_min=15` | Any `section.key=value` |
 | **Final** test evaluation | `uv run python -m src.eval.run_set --set test --final` | ⛔ Final report only. Never tune on it |
@@ -153,7 +153,7 @@ Add a `docs/JOURNAL.md` entry → tick the tracker tasks → add a line to `docs
 |---|---|
 | `configs/fire.yaml` | fuel models, wind factors, moisture cycle, 16 spread directions, smoulder rule (120 min), spotting (crown 600 m), crown proxy, caps, sub-steps, wet time, water amounts |
 | `configs/units.yaml` | helicopter / crew / drone speeds, tanks, rates, endurance, routing, bases, delays |
-| `configs/scenario.yaml` | how training episodes are sampled (wind + wind walk + shift 18 %, moisture, start hour 1/3 day like the frozen sets, second fire 32 %, `n_fires` + `extra_fire_delay_min` for several fires on purpose (D121), variation) |
+| `configs/scenario.yaml` | how training episodes are sampled (wind + wind walk + shift 18 %, moisture, start hour 1/3 day like the frozen sets, one fire per map (D161), variation) |
 | `configs/reward.yaml` | `V_norm` 1000 · `C_crew` 5000 · `c_fly` 1 · `B_out` 500 · value weights |
 | `configs/tiles.yaml` · `tile_bank.yaml` | tiles, splits, hold-out regions |
 | `configs/sim.yaml` | `sim_version` (1) |

@@ -139,14 +139,14 @@ def test_recorded_paths_are_continuous_and_end_at_each_unit():
     viewer can draw it without routing (D98); the decision log sits on decision minutes with one entry per unit."""
     import numpy as np
 
-    from src.baselines.simple import POLICIES
     from src.env.wildfire_env import WildfireEnv
+    from src.policies import get_policy
 
     env = WildfireEnv(map_source="synthetic", record=True, policy_name="random")
     obs, _ = env.reset(seed=3)
     rng = np.random.default_rng(3)
     for _ in range(12):
-        obs, _, term, trunc, info = env.step(POLICIES["random"](obs, env.action_masks(), env.fleet, rng))
+        obs, _, term, trunc, info = env.step(get_policy("random")(obs, env.action_masks(), env.fleet, rng))
         if term or trunc:
             break
     frames = env.recorder.frames

@@ -40,11 +40,11 @@ def overrides_for(wait: str) -> dict:
 
 def play_one(job: tuple[str, str, int]) -> dict:
     """Play validation scenario `index` with `policy` under smoulder setting `wait`; return its metrics."""
-    from src.baselines.simple import POLICIES
-    from src.env.scenario import MAPS_DIR, tile_split
     from src.env.wildfire_env import WildfireEnv
     from src.eval.run_set import load_set
+    from src.mapprep.catalog import MAPS_DIR, tile_split
     from src.mapprep.tilemap import TileMap
+    from src.policies import get_policy
 
     wait, policy, index = job
     spec = load_set("val")[index]
@@ -55,7 +55,7 @@ def play_one(job: tuple[str, str, int]) -> dict:
     rng = np.random.default_rng(spec["sim_seed"])
     done, info = False, {}
     while not done:
-        obs, _, term, trunc, info = env.step(POLICIES[policy](obs, env.action_masks(), env.fleet, rng))
+        obs, _, term, trunc, info = env.step(get_policy(policy)(obs, env.action_masks(), env.fleet, rng))
         done = term or trunc
     fire = env.fire
     state = fire.state

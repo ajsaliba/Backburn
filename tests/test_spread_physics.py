@@ -208,7 +208,9 @@ def test_smouldering_next_to_water_is_capped():
     """Water that never dries cannot keep a cell burning forever: the flaming + max_edge_burn_min[forest] cap ends it.
     The backstop is tested with the target-fuel smoulder rule off (MECHANISM): with it on, D1 revised (D135) already
     lets this source burn out at its flaming time (see the next test)."""
-    grid, cfg = make_fire(size=9, fuel_key="FM10", moisture_class=2, wind_mps=0.0, overrides={"fire": MECHANISM})
+    grid, cfg = make_fire(
+        size=9, fuel_key="FM10", moisture_class=2, wind_mps=0.0, overrides={"fire": MECHANISM}
+    )
     grid.ignite(np.array([4]), np.array([4]))
     for r, c in RING:
         grid.apply_water(r, c, minutes=10_000)

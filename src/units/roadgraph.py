@@ -29,6 +29,8 @@ from scipy.sparse.csgraph import connected_components, dijkstra
 
 from src.contract import CELL_SIZE_M
 from src.mapprep.roads import MAJOR, MINOR, TRACK
+from src.units import route_memo
+from src.units.route_memo import RouteMemo
 
 CLASS_KEYS = {MAJOR: "major", MINOR: "minor", TRACK: "track"}
 STEPS = [(-1, 0, 1.0), (1, 0, 1.0), (0, -1, 1.0), (0, 1, 1.0)] + [
@@ -60,11 +62,16 @@ class RoadGraph:
         # Anchors (D123): the cell centres until set_geometry puts them on the real line.
         rows, cols = np.mgrid[0 : self.rows, 0 : self.cols]
         self.anchor_xy = np.stack([(cols + 0.5) * CELL_SIZE_M, (rows + 0.5) * CELL_SIZE_M], axis=-1)
-        self.anchor_piece = np.full(road_class.shape, -1, dtype=np.int64)  # road piece of the anchor (−1: none)
+        self.anchor_piece = np.full(
+            road_class.shape, -1, dtype=np.int64
+        )  # road piece of the anchor (−1: none)
         self.anchor_s = np.zeros(road_class.shape)  # metres along that piece
         self.lines: list[np.ndarray] = []  # drivable road pieces of the window, (n, 2) points each
         self.line_cum: list[np.ndarray] = []  # arc length at each point of a piece
-        self._vertex_at: dict[tuple[int, int], list[tuple[int, int]]] = {}  # point (0.1 m) → (piece, index): junctions
+        self._vertex_at: dict[
+            tuple[int, int], list[tuple[int, int]]
+        ] = {}  # point (0.1 m) → (piece, index): junctions
+        self.memo = RouteMemo()  # D158: exact answers of earlier route searches on this (fixed) graph
 
     def _build(self) -> None:
         rows, cols = np.mgrid[0 : self.rows, 0 : self.cols]
@@ -231,7 +238,12 @@ class RoadGraph:
             return [end]
         _, ja, jb = best
         junction = self.lines[ka][int(np.argmin(np.abs(self.line_cum[ka] - ja)))]
-        return self._along(ka, sa, ja) + [(float(junction[0]), float(junction[1]))] + self._along(kb, jb, sb) + [end]
+        return (
+            self._along(ka, sa, ja)
+            + [(float(junction[0]), float(junction[1]))]
+            + self._along(kb, jb, sb)
+            + [end]
+        )
 
     def _along(self, k: int, s0: float, s1: float) -> list[tuple[float, float]]:
         """The vertices of piece k strictly between arc lengths s0 and s1, in driving order."""
@@ -294,7 +306,9 @@ class RoadGraph:
         flat = closed.ravel()
         keep = ~(flat[self.e_src] | flat[self.e_dst])
         n = self.rows * self.cols
-        graph = coo_matrix((np.ones(int(keep.sum()), dtype=bool), (self.e_src[keep], self.e_dst[keep])), shape=(n, n))
+        graph = coo_matrix(
+            (np.ones(int(keep.sum()), dtype=bool), (self.e_src[keep], self.e_dst[keep])), shape=(n, n)
+        )
         return connected_components(graph, directed=False)[1].reshape(self.rows, self.cols)
 
     def _blocked_graph(self, blocked: np.ndarray | None) -> csr_matrix:
@@ -315,11 +329,23 @@ class RoadGraph:
         reachable road cell). Burning cells (`blocked`) cannot be entered: the re-route rule of 4d.
         """
         s = start[0] * self.cols + start[1]
-        dist, pred = dijkstra(
-            self._blocked_graph(blocked), directed=True, indices=s, return_predecessors=True
-        )
-        reach = np.flatnonzero(np.isfinite(dist))
         g = goal[0] * self.cols + goal[1]
+        # D158: SciPy explores every reachable road cell, so one search from `start` (per closed mask) answers every goal.
+        use_memo = route_memo.enabled()
+        key = route_memo.mask_key(blocked) if use_memo else b""
+        if use_memo:
+            found = self.memo.answer(key, s, g)
+            if found is not None:
+                return list(found[0]), found[1]
+        searched = self.memo.complete_distances(key, s) if use_memo else None
+        if searched is None:
+            searched = dijkstra(
+                self._blocked_graph(blocked), directed=True, indices=s, return_predecessors=True
+            )
+            if use_memo:
+                self.memo.store_complete(key, s, searched)
+        dist, pred = searched
+        reach = np.flatnonzero(np.isfinite(dist))
         if not np.isfinite(dist[g]):
             d2 = (reach // self.cols - goal[0]) ** 2 + (reach % self.cols - goal[1]) ** 2
             g = int(reach[np.argmin(d2)])
@@ -328,7 +354,10 @@ class RoadGraph:
             cells.append((v // self.cols, v % self.cols))
             v = int(pred[v])
         cells.reverse()
-        return cells, (g // self.cols, g % self.cols)
+        park = (g // self.cols, g % self.cols)
+        if use_memo:
+            self.memo.store_answer(key, s, goal[0] * self.cols + goal[1], (tuple(cells), park))
+        return cells, park
 
     def step_minutes(self, a: tuple[int, int], b: tuple[int, int]) -> float:
         """Minutes to drive from road cell a to its neighbour b: half the step at each cell's speed."""

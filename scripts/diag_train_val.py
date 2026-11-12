@@ -21,9 +21,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.config import load_config  # noqa: E402
-from src.env.scenario import MAPS_DIR, scenario_from_spec, tile_split  # noqa: E402
+from src.env.scenario import scenario_from_spec  # noqa: E402
 from src.env.wildfire_env import WildfireEnv  # noqa: E402
 from src.eval.run_set import load_set  # noqa: E402
+from src.mapprep.catalog import MAPS_DIR, tile_split  # noqa: E402
 from src.mapprep.tilemap import TileMap  # noqa: E402
 
 

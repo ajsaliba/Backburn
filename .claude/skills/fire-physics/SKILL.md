@@ -9,8 +9,7 @@ Read `docs/how-fire-works.md` for the full derivation (equations, units, sources
 
 | File | What |
 |---|---|
-| `src/fire/fuel_models.py` | loads Anderson-13 style fuel models from `configs/fire.yaml` |
-| `src/fire/rothermel.py` | Rothermel (1972) no-wind/no-slope ROS `R0` + wind/slope coefficients per (fuel, moisture) → `RosTable` |
+| `src/fire/rothermel.py` | reads the Anderson-13 style fuel models from `configs/fire.yaml`; Rothermel (1972) no-wind/no-slope ROS `R0` + wind/slope coefficients per (fuel, moisture) → `RosTable` |
 | `src/fire/moisture.py` | moisture classes (Scott & Burgan D/L), per-episode scenario + afternoon/night shift |
 | `src/fire/ros_field.py` | per-cell, per-direction ROS (m/min) from wind vector + slope, elliptical spread (Anderson 1983 L/B) |
 | `src/fire/spread.py` | `FireGrid`: deterministic arrival-time accumulator (one front per direction, lead carry-over, adaptive sub-steps), burn-out rule, WET timers, D4 water, firebreaks, spotting |

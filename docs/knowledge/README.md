@@ -6,6 +6,7 @@ Read the one note you need; don't read everything.
 | Note | Read it when |
 |---|---|
 | [`../../PROJECT.md`](../../PROJECT.md) | the spec / plan / decision log (source of truth) |
+| [`../system/SYSTEM_DESIGN.md`](../system/SYSTEM_DESIGN.md) | the 18 named components (ATLAS … HANGAR), how they communicate, measured costs; per component `../system/components/<id>/` (plain + technical) |
 | [`../../README.md`](../../README.md) | the **current version** of every track and what lives in **every directory** of the repo |
 | [`../releases/README.md`](../releases/README.md) | versions: the two tracks (Python simulator, web viewer), current version of each, all tags with release notes, how to make a release (D65) |
 | [`assumptions.md`](assumptions.md) | you need a number's value, source and confidence (🔴/🟡), or you add one |

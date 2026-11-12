@@ -320,8 +320,9 @@ WorldCover CC BY 4.0 and OpenStreetMap ODbL do), credited in [`README.md` › Li
 ## Adding a baseline or a policy
 1. Add it next to the existing baselines in `src/baselines/` with the same signature,
    `policy(obs, mask, fleet, rng) -> action`, and pick only actions the mask allows.
-2. Register it in `POLICIES` (`src/baselines/simple.py`) or `RULE_POLICIES` (`src/baselines/rules.py`), which the
-   evaluation harness (`src/eval/run_set.py`) reads, and add a test.
+2. Register it: `@register("name")` on the function (`src/policies.py`) and, for a new module, one import line in
+   `src/baselines/__init__.py`. The evaluation harness, the live server and the recording scripts find it by name
+   (D164). Add a test.
 3. Evaluate on the **validation** set: `uv run python -m src.eval.run_set --set val --policies <name> nearest`.
    Read the paired differences and the confidence intervals, not single episodes.
 4. The **test** set (`--set test --final`) is used once, for the final report.

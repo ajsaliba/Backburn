@@ -1,6 +1,6 @@
 # START HERE
 
-**Last updated:** 2026-11-10 · **Read this first** (people and AI assistants). It says where the project stands, what to read,
+**Last updated:** 2026-11-12 · **Read this first** (people and AI assistants). It says where the project stands, what to read,
 and where to continue. Keep it short and current: update it at the end of every work session.
 
 ## 1. The project in three lines
@@ -8,7 +8,7 @@ An RL **commander** learns to send helicopters, fire trucks (with their crews) a
 terrain. Python does all physics, unit behaviour, training and evaluation. The **web viewer** (TypeScript + three.js) only draws
 what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios Saliba · build done Nov 22, buffer to Nov 29.
 
-## 2. Where we are (2026-11-08)
+## 2. Where we are (2026-11-12)
 **Now: simv3 Batch 1** (`docs/audit/simv3/`: plan `BATCH1_SIM_FIX.md`, report `batch1_report_2026-11-12.md`, **handoff `HANDOFF_2026-11-08.md`**). Steps 0, 1 and 2 final are on `main` (#48), tagged `python-sim-v2.0.0-alpha.4`; Step 2b (#49) is `python-sim-v2.0.0-alpha.5` (`fix/hose-reach` = archive, never merge).
 
 | Area | State |
@@ -20,8 +20,8 @@ what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios S
 | Batch 1 Step 3: baseline 4 `line_ahead` + `contained` metric | ✅ on `feat/baseline-line-ahead` (D146 proposed): contains 23 % of the 60 val fires, nearest 25 % |
 | Batch 1 Step 4: control tests + controllability gate | ⛔ **STOP, team decision**: on `test/containment` (D147 proposed); water and lines work cell by cell, but line_ahead contains 13 % of medium fires (< 40 %): too hard (`batch1_report_2026-11-12.md` §11) |
 | Gate review G1–G5 (line rates, anchored line, engine indirect work, crew safety = Step 5, escape rule) | ⛔ **STOP, team decision**: done on `fix/g1-line-rates` … `fix/g5-escape-rule` (D148–D152 proposed); line_ahead still contains 13 % of medium fires; crews caught per 60 val episodes nearest 5 · line_ahead 7 · do-nothing 0 (`batch1_report_2026-11-12.md` §12–17) |
-| Batch 1 integration, option (f) (dithering fix D154, strong-wind doctrine D153, road-path check D155, diagnostics D156) | ✅ on `integration/batch1-2026-11-10` (D146–D152 accepted, D153–D156 proposed): gate is now a report metric (line_ahead 17 %); crews caught per 60 val nearest 6 · line_ahead 6 · do-nothing 0 (target < 2 not met); the bottleneck is line capacity in wind ≥ 6 m/s, not response time or water (`batch1_report_2026-11-12.md` §18). Waiting for the push + PR into main |
-| Batch 1 Steps 6–7 (episode checker + `obs_mode` + flame-length metric + live hour, PPO learnability) | ⬜ after the integration PR is merged |
+| Batch 1 integration, option (f) (dithering fix D154, strong-wind doctrine D153, road-path check D155, diagnostics D156) | ✅ on `integration/batch1-2026-11-10` (D146–D152 accepted, D153–D156 proposed): gate is now a report metric (line_ahead 17 %); crews caught per 60 val nearest 6 · line_ahead 6 · do-nothing 0 (target < 2 not met); the bottleneck is line capacity in wind ≥ 6 m/s, not response time or water (`batch1_report_2026-11-12.md` §18). Merged into `main` (#51) |
+| Batch 1 Steps 6–7 (episode checker + `obs_mode` + flame-length metric + live hour, PPO learnability) | ⬜ next (integration merged, #51) |
 | Batch 2 viewer (truth toggle, terrain + roads, unit motion incl. hose, fire/water look, IR layer, live = replay) | ⬜ after the Step 4 gate (`BATCH2_VIEWER.md`) |
 | Fire physics (Rothermel, 16 directions, wind walk, smoulder cap, crown spotting) | ✅ validated, merged |
 | Window 192 × 192 (5.76 km), agent view 96 × 96, 384² real tiles, optional Numba | ✅ merged |
@@ -31,14 +31,16 @@ what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios S
 | Phase 4c unit types + 13 fixed slots + masks + fleet per episode | ✅ on `feat/simv2-phase4` (D102 accepted) |
 | Phase 4d movement (engines on roads only, crews on foot from the truck; fleet default → 3 · 4 · 0 · 3) | ✅ merged (#45, D119 proposed) |
 | Phase 4e minimum (statuses WAITING / REFUELING / CAUGHT, orders persist, interception) | ✅ merged (#45, D120 proposed) |
-| **Several fires in one episode** (`--fires K`, `n_fires`, per-fire labels and `info["fires"]`) | ✅ on `feat/sim-multi-fire` (D121 proposed), PR into `main` |
-| **Phase 4g: episode format v2 written by Python** (per-minute `path`, crew walk, reasons, decision log, per-fire state, ending) | ✅ on `contract/v2-episode-format` (from `feat/sim-multi-fire`, D122 proposed), PR after the one above |
+| ~~Several fires in one episode~~ → **one fire per map** | ✅ multi-fire (D121) removed in #46 (2026-11-03, user decision); recorded as D161 (2026-11-11). Frozen two-fire specs still replay as stored |
+| **Phase 4g: episode format v2 written by Python** (per-minute `path`, crew walk, reasons, decision log, ending) | ✅ on `contract/v2-episode-format` (from `feat/sim-multi-fire`, D122 proposed), PR after the one above |
 | Phase 4f (drones follow the front), 4h (short audit) | ⬜ 4f after the freeze (handoff 2026-11-03 §5) |
 | Phase 5 rules (escape + penalty, seasonal weather, medium difficulty, loophole tests) | ⬜ direction decided |
 | Phase 6 freeze sim-v2 | ⬜ moved to ~Nov 15 (handoff 2026-11-08) |
 | Viewer v2 (read contract/episode v2, 192 window, draw only Python paths) + demo re-recorded on the real tiles | ✅ D108/D109 on `main`; **draws only the recorded paths since D122** (truck router + crew guess deleted, fire labels for several fires), demo re-recorded with the current simulator on 2026-11-08 (D145: fleet 3 · 4 · 3 · 3, daytime starts) |
 | Website and viewer design (D141–D144): large spacious layout, hero clip of a recorded fire, viewer in the same design | ✅ on `feat/site-ops-console`, D141–D145 proposed |
-| Training: Q-learning on the abstract MDP + PPO on the full env; baselines 4–5 | ⬜ after the freeze (owners TBD) |
+| **System design pass (2026-11-11):** 18 named components + plain/technical docs (`docs/system/`, D160), exact route memo (D158, identical results, −6/−9 % per decision), RELAY batched workers + tile cache for training (D159, model +22 % at the same RAM) | ✅ on `perf/system-design-pass` (D158–D160 proposed); D159 to confirm with `ppo_smoke.py --envs-per-worker` on the RTX laptop |
+| **Architecture pass (2026-11-12):** unit registry + capabilities (D163), one policy interface for rules and trained models (D164), dependency rule checked by a test (D165), logistics placement out of the env (D166); guide `docs/system/EXTENDING.md` | ✅ on `perf/system-design-pass` (D163–D166 proposed): masks, observations, rewards, info and recorded frames of 9 episodes byte-identical; loading a real PPO checkpoint through `ppo:<path>` still to try on the RTX laptop |
+| Training: Q-learning on the abstract MDP + PPO on the full env; baselines 5–6 (baseline 4 `line_ahead` exists, D146) | ⬜ after the freeze (owners TBD) |
 
 ## 3. Key decisions to know (full list: `PROJECT.md` §16)
 - **D59 / D98:** Python is the only simulator. The web viewer is the demo and **draws only Python's recorded paths**.
@@ -81,19 +83,18 @@ Attribution: © OpenStreetMap contributors (ODbL 1.0) · Copernicus DEM GLO-30 (
 EU and ESA) · ESA WorldCover 2021 (CC BY 4.0). Full text: README "License and data".
 
 ## 6. Where to continue
-- **Now (2026-11-08):** follow `docs/audit/simv3/HANDOFF_2026-11-08.md`: the handoff's 4 branches are merged (#48), so Step 2b (`fix/engagement-doctrine`, in review), then Steps 3–7; Batch 2 after the Step 4 gate. The bullets below are from 2026-11-03.
-- **First (2026-11-08 plan, `docs/audit/simv2/realism_check_2026-11-08.md` §10, decisions in §10 "Decisions needed"):** P0 truth view + sync checks
-  (both), then P1 simulator fixes (Charbel: water put-out cells stay out, longer/fading wet, hose model, `line_ahead`
-  baseline, containment rows) in parallel with P2 viewer (Antonios: map truth with variation off, demo recording, live
-  view, POVs, trajectories, heat maps). The Phase 6 freeze (Nov 6–7) was missed: new target ~Nov 14–15.
-- **Antonios:** open the PR of `feat/sim-multi-fire` (D121) into `main`, then the PR of `contract/v2-episode-format` (D122;
-  rebase on `main` after the first merge, or merge the first into it); get D121/D122 reviewed by Charbel (contract
-  addition). Daytime demo: done 2026-11-03 (D126, `DEMO_TILES` now fixes each start hour, 09–12 h, so helicopters fly in the
-  demo); check the viewer on the NVIDIA GPU (FPS, trucks on the ribbon, crews walking).
-- **Charbel (sim, handoff 2026-11-03 §2):** scenario fix (stations inside the early fire), Phase 5 rules (sturdier escape,
-  scaled escape penalty, seasonal weather, loophole tests), then the Phase 6 freeze (target Nov 6–7). With several fires
-  available, decide whether training keeps the default mix (P 0.32 of a second fire) or adds 3-fire episodes.
-- **Both, after the freeze:** pre-training lecture, owners for baselines 4–5 / abstract MDP / PPO, then training.
+- **Before any structural change:** `docs/system/EXTENDING.md`: one place per kind of change, the dependency rule and the
+  docs rule are tests (`check_architecture.py`, `check_component_docs.py`, both run by `pytest`). Big picture:
+  `docs/system/END_TO_END.md`; components and measured costs: `docs/system/SYSTEM_DESIGN.md`.
+- **Simulator (Charbel):** Batch 1 integration is on `main` (#51), so Batch 1 Steps 6–7 are unblocked (episode checker +
+  `obs_mode` + flame-length metric + live hour, PPO learnability; `docs/audit/simv3/HANDOFF_2026-11-08.md`), then Phase 5
+  rules and the Phase 6 freeze (~Nov 14–15).
+- **This branch (Antonios):** `perf/system-design-pass` (D158–D160, D163–D167, local) sits on `chore/remove-unreal`
+  (D157): merge D157 first, then open this PR; the team reviews D158–D167. On the RTX laptop: the D159 check
+  (`docs/system/components/relay/TECHNICAL.md`) and one evaluation of a real checkpoint through `ppo:<path>`.
+- **Viewer:** Batch 2 (`docs/audit/simv3/BATCH2_VIEWER.md`) after the freeze.
+- **Both, after the freeze:** pre-training lecture, owners for baselines 5–6 / abstract MDP / PPO, then training through
+  the seams in `docs/system/EXTENDING.md` §4.
 
 ## 7. End of every session
 Update `docs/log/STATUS.md`, `WORKLOG.md`, `JOURNAL.md`, `REPORT_NOTES.md` if a result appeared, `PROJECT.md` §16 for every

@@ -28,10 +28,9 @@ from __future__ import annotations
 from functools import lru_cache
 
 import numpy as np
-import yaml
 
 from src.baselines.simple import STAND_DOWN, WORK, _mode_mask, _pick, do_nothing
-from src.config import CONFIG_DIR
+from src.config import read_config_file
 from src.contract import (
     MODES,
     N_SECTORS,
@@ -44,6 +43,7 @@ from src.contract import (
     UnitType,
 )
 from src.env.threat import THREAT_HORIZON_MIN
+from src.policies import register
 
 S = SECTORS_PER_SIDE
 
@@ -51,8 +51,7 @@ S = SECTORS_PER_SIDE
 @lru_cache(maxsize=1)
 def line_ahead_config() -> dict:
     """configs/baselines.yaml `line_ahead` (read once)."""
-    with open(CONFIG_DIR / "baselines.yaml", encoding="utf-8") as fh:
-        return yaml.safe_load(fh)["line_ahead"]
+    return read_config_file("baselines")["line_ahead"]  # through ALMANAC (D162)
 
 
 def _sector_view(grid: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, int]:
@@ -134,6 +133,7 @@ def _line_sectors(sec_burning, sec_arrival, cos_head, off_axis, centres, head, s
     return line
 
 
+@register("line_ahead")
 def line_ahead(obs: dict, mask: np.ndarray, fleet: list[UnitType], rng: np.random.Generator) -> np.ndarray:
     """Baseline 4: line across the head (hand crews), flanks (engines), water on the head and hot spot (helicopters)."""
     cfg = line_ahead_config()

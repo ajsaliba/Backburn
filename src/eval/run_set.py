@@ -2,6 +2,7 @@
 
     uv run python -m src.eval.run_set --set val --policies do_nothing random nearest
     uv run python -m src.eval.run_set --set test --final --policies ...      # only for the final report
+    uv run python -m src.eval.run_set --set val --policies nearest ppo:experiments/<run>/model   # a trained model
 
 Rules it enforces (PROJECT.md §7, CLAUDE.md rules 2–3):
 - The test set is refused unless `--final` is given: nobody tunes while looking at it.
@@ -21,32 +22,19 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from src.baselines.simple import POLICIES
-from src.config import ROOT, load_config
+from src.config import ROOT, load_config, read_config_file
 from src.contract import UnitStatus
 from src.env.fleet import add_fleet_argument, fleet_label, parse_fleet
-from src.env.scenario import MAPS_DIR, tile_split
 from src.env.wildfire_env import WildfireEnv
 from src.experiments import new_run_dir
+from src.mapprep.catalog import MAPS_DIR, tile_split
 from src.mapprep.tilemap import TileMap
 from src.parallel import single_threaded_workers
-from src.units.drone import Drone
+from src.policies import get_policy
 
 # escaped (contract v2): the fire reached the window border = initial attack failed; escape rate is a MAIN metric.
 METRICS = ["episode_return", "value_lost", "burned_ha", "escaped", "fire_out", "minutes", "water_used_L", "flight_min",
            "crews_caught", "burning_at_cutoff_ha", "value_at_risk_at_cutoff", "contained", "growth_last_hour_ha"]  # fmt: skip
-
-
-def all_policies() -> dict:
-    """Baselines 1–3 (+ 4–5 when src/baselines/rules.py exists)."""
-    policies = dict(POLICIES)
-    try:
-        from src.baselines.rules import RULE_POLICIES
-
-        policies.update(RULE_POLICIES)
-    except ImportError:
-        pass
-    return policies
 
 
 def load_set(name: str) -> list[dict]:
@@ -56,8 +44,7 @@ def load_set(name: str) -> list[dict]:
 
 def contained_rule() -> dict:
     """configs/baselines.yaml `evaluation`: when a fire counts as contained (D146)."""
-    with open(ROOT / "configs" / "baselines.yaml", encoding="utf-8") as fh:
-        return yaml.safe_load(fh)["evaluation"]
+    return read_config_file("baselines")["evaluation"]  # through ALMANAC (D162)
 
 
 def run_one(env: WildfireEnv, policy, spec: dict) -> dict:
@@ -79,7 +66,7 @@ def run_one(env: WildfireEnv, policy, spec: dict) -> dict:
         burned.append((env.t, float(info["burned_ha"])))
         if first_work is None and (
             float(info.get("water_used_L") or 0.0) > 0
-            or any(u.status == UnitStatus.WORKING and not isinstance(u, Drone) for u in env.units)
+            or any(u.status == UnitStatus.WORKING and u.fights_fire for u in env.units)
         ):
             first_work = burned[-1]
     rule = contained_rule()
@@ -106,10 +93,10 @@ def _run_spec(task: tuple[dict, list[str], dict]) -> list[dict]:
     split = tile_split(TileMap.load(MAPS_DIR / spec["tile"]), cfg)
     if split not in _WORKER_ENVS:
         _WORKER_ENVS[split] = WildfireEnv(config_overrides=config_overrides, split=split, map_source="tiles")
-    env, policies = _WORKER_ENVS[split], all_policies()
+    env = _WORKER_ENVS[split]
     return [
         {"policy": name, "scenario": spec["id"], "tile": spec["tile"], "tile_split": split,
-         **run_one(env, policies[name], spec)}
+         **run_one(env, get_policy(name), spec)}
         for name in policy_names
     ]  # fmt: skip
 
@@ -161,7 +148,8 @@ def evaluate(
     if overrides:  # the exact values, next to the merged config.yaml
         (run_dir / "overrides.txt").write_text("\n".join(overrides) + "\n", encoding="utf-8")
     envs: dict[str, WildfireEnv] = {}
-    policies = {**all_policies(), **(extra_policies or {})}
+    # A name is a registered baseline, a trained model spec ("ppo:<path>", loaded once), or one of `extra_policies`.
+    policies = {name: (extra_policies or {}).get(name) or get_policy(name) for name in policy_names}
     rows = []
     if workers > 1 and not extra_policies:
         single_threaded_workers()

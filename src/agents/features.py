@@ -1,4 +1,4 @@
-"""Feature extractor for the commander's Dict observation {grid [14,96,96], vec [85]} (PPO smoke test, Phase S).
+"""Feature extractor for the commander's Dict observation {grid [14,96,96], vec [208]} (PPO smoke test, Phase S).
 
 Why not SB3's default MultiInputPolicy: our grid is float32 with 14 channels, so SB3 does not treat it as an image and
 flattens 129,024 numbers into an MLP (millions of parameters, no notion of "nearby"). A small CNN sees neighbourhoods
@@ -9,7 +9,7 @@ Shape walk-through (contract v2: agent grid n = W/2 = 64 or 96, n/8 pixels per c
 14×n×n → conv 5×5 stride 2 → 32×(n/2)² → conv 3×3 s2 → 64×(n/4)² → conv k×k stride k with k = n/32 (2 for 64, 3 for 96)
 → 64×8×8 (one value per command sector: each output reads exactly one sector's block of the previous layer)
 → conv 3×3 s1 → 64×8×8 (neighbouring sectors) → flatten 4,096 → linear 256.
-The status vector (85 numbers) goes through one linear layer of 64. Output: 256 + 64 = 320 features.
+The status vector (208 numbers since D120; 85 in v1) goes through one linear layer of 64. Output: 256 + 64 = 320 features.
 With the CompactObs wrapper (src/agents/compact_obs.py) the grid arrives as uint8 + float16 parts; forward() puts
 the 14 channels back in contract order as float32 first, so the network is the same.
 """

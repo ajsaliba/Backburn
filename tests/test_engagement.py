@@ -45,7 +45,9 @@ def test_flames_are_longer_at_the_head_than_on_the_flank():
     a head cell, with only the upwind neighbour left it is a backing cell."""
 
     def flame(open_side: int) -> float:
-        grid, _ = make_fire(size=64, wind_mps=8.0, overrides=LONG_BURN)  # wind from the west (270°) pushes east
+        grid, _ = make_fire(
+            size=64, wind_mps=8.0, overrides=LONG_BURN
+        )  # wind from the west (270°) pushes east
         grid.flaming_heat = np.full(grid.state.shape, 10_000.0, dtype=np.float32)
         grid.state[:] = CellState.BURNED
         grid.state[32, 32] = CellState.BURNING
@@ -242,7 +244,10 @@ def test_barred_engine_cuts_line_beside_the_road_when_no_cell_needs_water():
     """No cell in reach is due within the wet time: cut the cell beside the truck the fire reaches soonest, but only
     if the cut (30 m at the crew's rate) + margin fits before the fire."""
     engine, ctx = _barred_engine()
-    need = 30.0 / engine.line_rate(str(ctx.fuel_category[ROAD_ROW + 1, COL])) + CREW["indirect_work"]["margin_min"]
+    need = (
+        30.0 / engine.line_rate(str(ctx.fuel_category[ROAD_ROW + 1, COL]))
+        + CREW["indirect_work"]["margin_min"]
+    )
     ctx.arrival_min[ROAD_ROW + 1, COL] = need - 1.0  # too soon to finish
     ctx.arrival_min[ROAD_ROW + 1, COL + 1] = need + 10.0
     ctx.arrival_min[ROAD_ROW - 1, COL] = need + 50.0
@@ -280,7 +285,8 @@ def test_ember_zone_is_downwind_of_burning_cells_in_strong_wind():
 
 def test_sampled_ignitions_keep_away_from_their_station():
     """Training sampler (Step 5): no ignition within `scenario.ignition_free_station_m` of its station."""
-    from src.env.scenario import load_tiles, sample_scenario
+    from src.env.scenario import sample_scenario
+    from src.mapprep.catalog import load_tiles
 
     cfg = load_config()
     tiles = load_tiles("train", cfg)
@@ -311,7 +317,10 @@ def test_stand_down_zone_near_the_fire_in_strong_wind():
 def test_no_roadside_cut_in_the_stand_down_zone():
     """The G3 roadside cut beside the truck is work on foot: barred within the zone in strong wind (wet line only)."""
     engine, ctx = _barred_engine()  # fire 4 rows from the truck
-    need = 30.0 / engine.line_rate(str(ctx.fuel_category[ROAD_ROW + 1, COL])) + CREW["indirect_work"]["margin_min"]
+    need = (
+        30.0 / engine.line_rate(str(ctx.fuel_category[ROAD_ROW + 1, COL]))
+        + CREW["indirect_work"]["margin_min"]
+    )
     ctx.arrival_min[ROAD_ROW + 1, COL] = need + 10.0
     ctx.wind_speed_mps = CREW["strong_wind"]["wind_mps"] - 0.1
     assert engine._roadside_cut_cell(ctx, (ROAD_ROW, COL)) == (ROAD_ROW + 1, COL)
@@ -323,9 +332,15 @@ def test_a_crew_on_foot_away_from_its_truck_leaves_the_stand_down_zone():
     """Crew on foot 3 cells from its truck, 4 cells from the fire (slow grass, nothing due soon): in light wind it
     keeps working; in strong wind it goes back to the truck."""
     fire_cell = (ROAD_ROW + 7, COL)
-    for wind, retreats in ((CREW["strong_wind"]["wind_mps"] - 1.0, False), (CREW["strong_wind"]["wind_mps"], True)):
+    for wind, retreats in (
+        (CREW["strong_wind"]["wind_mps"] - 1.0, False),
+        (CREW["strong_wind"]["wind_mps"], True),
+    ):
         engine, ctx = _parked_engine([fire_cell])
-        ctx.wind_speed_mps, ctx.wind_from_deg = wind, 0.0  # from the north: embers go south, away from the crew
+        ctx.wind_speed_mps, ctx.wind_from_deg = (
+            wind,
+            0.0,
+        )  # from the north: embers go south, away from the crew
         ctx.arrival_min = np.full(ctx.fire.state.shape, np.inf)
         engine.crew_on_foot, (engine.crew_x, engine.crew_y) = True, cell_center(ROAD_ROW + 3, COL)
         engine._local_arrival = lambda ctx: np.full(ctx.fire.state.shape, np.inf)  # nothing due soon

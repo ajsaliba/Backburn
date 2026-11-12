@@ -29,11 +29,11 @@ from matplotlib.patches import Rectangle  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.baselines.simple import POLICIES  # noqa: E402
 from src.contract import CellState  # noqa: E402
 from src.env.scenario import _ignition_weights  # noqa: E402  (the sampler's own start weights)
 from src.env.wildfire_env import WildfireEnv  # noqa: E402
 from src.mapprep.preview import LANDCOVER_COLORS, hillshade  # noqa: E402
+from src.policies import get_policy  # noqa: E402
 
 OUT = ROOT / "docs" / "audit" / "simv2" / "tiles384_training_starts"
 SEED0, SEEDS, OLD_TILE = 50_000, 60, 256
@@ -73,7 +73,9 @@ def play_do_nothing(env: WildfireEnv, seed: int) -> dict:
     rng = np.random.default_rng(seed)
     obs, info, done = env.last_obs, {}, False
     while not done:
-        obs, _, term, trunc, info = env.step(POLICIES["do_nothing"](obs, env.action_masks(), env.fleet, rng))
+        obs, _, term, trunc, info = env.step(
+            get_policy("do_nothing")(obs, env.action_masks(), env.fleet, rng)
+        )
         done = term or trunc
     return info
 

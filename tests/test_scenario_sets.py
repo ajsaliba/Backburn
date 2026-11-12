@@ -8,8 +8,8 @@ import yaml
 
 from src.baselines.simple import do_nothing
 from src.config import ROOT, load_config
-from src.env.scenario import MAPS_DIR, tile_split
 from src.env.wildfire_env import WildfireEnv
+from src.mapprep.catalog import MAPS_DIR, tile_split
 from src.mapprep.tilemap import TileMap
 
 SETS = {
@@ -116,7 +116,8 @@ def test_training_start_hours_follow_day_prob():
 def test_training_mix_matches_the_validation_set():
     """Phase 1b (team 2026-10-21): training samples a second fire, a wind shift and night starts at about the frozen
     validation set's rates (0.32 / 0.18 / 52 % outside 06–18), and the second fire starts 0, 10 or 20 min later."""
-    from src.env.scenario import load_tiles, sample_scenario
+    from src.env.scenario import sample_scenario
+    from src.mapprep.catalog import load_tiles
 
     cfg = load_config()
     tiles = load_tiles("train", cfg, "synthetic")
@@ -138,12 +139,11 @@ def test_training_mix_matches_the_validation_set():
 def test_training_mix_draws_do_not_move_the_other_draws():
     """The new mix draws come from their own generator: with the mix switched off, the same seed gives the same
     scenario as with it on (apart from the second fire and the shift themselves)."""
-    from src.env.scenario import load_tiles, sample_scenario
+    from src.env.scenario import sample_scenario
+    from src.mapprep.catalog import load_tiles
 
     on = load_config()
-    off = load_config(
-        {"scenario": {"wind": {"shift": {"enabled": False}}}}
-    )
+    off = load_config({"scenario": {"wind": {"shift": {"enabled": False}}}})
     tiles = load_tiles("train", on, "synthetic")
     for seed in range(20):
         a, _ = sample_scenario(np.random.default_rng(seed), on, tiles)

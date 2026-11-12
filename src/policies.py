@@ -8,10 +8,11 @@ Rule baselines and trained models are both policies. The evaluation harness, the
 the diagnostics ask for a policy by a text **spec** and never import a concrete one:
 
     get_policy("nearest")                        # a registered rule (src/baselines registers its rules at import)
-    get_policy("ppo:experiments/<run>/model")    # a trained model: "<loader>:<path>", loaded once per process
+    get_policy("<loader>:experiments/<run>/model")  # a trained model, loaded once per process (needs a LOADERS line)
 
-So a new baseline is one decorated function, and a new learning algorithm is one loader line in `LOADERS`; the
-evaluation, the server and the scripts do not change.
+So a new baseline is one decorated function, and a trained model is one loader line in `LOADERS`; the evaluation,
+the server and the scripts do not change. No loader is registered yet: the training component (COMMANDER, planned,
+D168) adds its own, e.g. `LOADERS = {"ppo": "src.agents.<module>:<function>"}`.
 """
 
 from __future__ import annotations
@@ -29,9 +30,10 @@ POLICIES: dict[
 
 # Modules that register named policies when imported (imported on the first lookup, not at start-up).
 PROVIDERS = ("src.baselines",)
-# Trained models: spec prefix → "module:function"; the function takes the path and returns a Policy. The module is
-# imported only when such a spec is asked for, so nothing here needs PyTorch.
-LOADERS = {"ppo": "src.agents.policy:load_maskable_ppo"}
+# Trained models: spec prefix → "module:function"; the function takes the saved model's path and returns a Policy.
+# The module is imported only when such a spec is asked for, so nothing here needs the learning library.
+# Empty until the training component exists (D168).
+LOADERS: dict[str, str] = {}
 
 _loaded: dict[str, Policy] = {}  # "<loader>:<path>" specs already loaded in this process
 

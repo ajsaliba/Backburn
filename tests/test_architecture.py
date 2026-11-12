@@ -7,13 +7,12 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from gymnasium import spaces
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import check_architecture  # noqa: E402
 
-from src.agents.policy import model_policy  # noqa: E402
+import src.policies  # noqa: E402
 from src.contract import ACTION_NVEC, FLEET_LAYOUT, MODES, N_CHANNELS, N_SLOTS, UnitType, vec_size  # noqa: E402
 from src.policies import POLICIES, get_policy, policy_names, register  # noqa: E402
 from src.units.registry import UNIT_CLASSES, build_unit, check_registry  # noqa: E402
@@ -22,6 +21,24 @@ from src.units.registry import UNIT_CLASSES, build_unit, check_registry  # noqa:
 # ------------------------------------------------------------------ dependency rule (D165)
 def test_imports_follow_the_declared_dependencies():
     assert check_architecture.problems() == []
+
+
+def test_a_planned_component_must_drop_the_flag_once_it_holds_code(tmp_path, monkeypatch):
+    """The training slot (D168) holds only a docstring `__init__.py`; the first real module ends the "planned" state."""
+    slot = tmp_path / "slot"
+    slot.mkdir()
+    (slot / "__init__.py").write_text('"""docstring only"""\n', encoding="utf-8")
+    monkeypatch.setattr(check_architecture, "ROOT", tmp_path)
+    assert not check_architecture.has_code({"paths": ["slot"]})
+    (slot / "train.py").write_text("x = 1\n", encoding="utf-8")
+    assert check_architecture.has_code({"paths": ["slot"]})
+
+
+def test_the_training_slot_is_prepared_but_empty():
+    """COMMANDER is declared with the imports it will be allowed (never units, fire or maps) and holds no code yet."""
+    commander = next(c for c in check_architecture.load() if c["id"] == "commander")
+    assert commander["planned"] is True and not check_architecture.has_code(commander)
+    assert set(commander["depends_on"]) == {"afterburner", "almanac", "arena", "logbook", "pact"}
 
 
 def test_a_dependency_cycle_is_reported():
@@ -101,28 +118,32 @@ def test_unknown_policy_and_double_registration_are_errors():
         register("nearest")(lambda obs, mask, fleet, rng: None)
 
 
-class _FakeModel:
-    """Stands in for a trained SB3 model: remembers what it was given and returns one fixed action."""
-
-    def __init__(self, compact: bool):
-        keys = ["grid_bin", "grid_frac", "vec"] if compact else ["grid", "vec"]
-        self.observation_space = spaces.Dict({k: spaces.Box(0, 1, (1,)) for k in keys})
-        self.seen: dict = {}
-
-    def predict(self, obs, action_masks=None, deterministic=False):
-        self.seen = {"keys": sorted(obs), "mask": action_masks, "deterministic": deterministic}
-        return np.zeros((1, len(ACTION_NVEC)), dtype=np.int32), None
+LOADED_PATHS: list[str] = []
 
 
-@pytest.mark.parametrize("compact", [False, True])
-def test_a_trained_model_plays_through_the_policy_interface(compact):
-    model = _FakeModel(compact)
+def load_fake_model(path: str):
+    """Stands in for the training component's loader (D168): remembers the path, returns a policy."""
+    LOADED_PATHS.append(path)
+
+    def policy(obs, mask, fleet, rng):
+        assert mask.dtype == bool and set(obs) == {"grid", "vec"}  # a model sees only what a baseline sees
+        return np.zeros(len(ACTION_NVEC), dtype=np.int64)
+
+    return policy
+
+
+def test_a_trained_model_plugs_in_with_one_loader_line(monkeypatch):
+    """The seam the training component uses: one LOADERS entry, then "<prefix>:<path>" works everywhere."""
+    monkeypatch.setattr(src.policies, "LOADERS", {"fake": "tests.test_architecture:load_fake_model"})
+    monkeypatch.setattr(src.policies, "_loaded", {})
+    LOADED_PATHS.clear()
+    policy = get_policy("fake:experiments/run/model")
+    assert get_policy("fake:experiments/run/model") is policy  # loaded once per process
+    assert LOADED_PATHS == ["experiments/run/model"]
     obs = {
         "grid": np.zeros((N_CHANNELS, 8, 8), dtype=np.float32),
         "vec": np.zeros(vec_size(N_SLOTS), dtype=np.float32),
     }
     mask = np.ones(int(np.sum(ACTION_NVEC)), dtype=bool)
-    action = model_policy(model)(obs, mask, FLEET_LAYOUT, np.random.default_rng(0))
+    action = policy(obs, mask, FLEET_LAYOUT, np.random.default_rng(0))
     assert action.shape == (len(ACTION_NVEC),) and action.dtype == np.int64
-    assert model.seen["keys"] == (["grid_bin", "grid_frac", "vec"] if compact else ["grid", "vec"])
-    assert model.seen["mask"] is mask and model.seen["deterministic"] is True

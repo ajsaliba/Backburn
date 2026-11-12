@@ -73,7 +73,7 @@ The frozen sets; overrides via `--config`.
 `tests/test_ci_pr_checks.py`.
 
 ## Change recipe
-Policies come from `get_policy(spec)` (D164): a registered baseline name or `ppo:<path>`; never import a concrete
+Policies come from `get_policy(spec)` (D164): a registered baseline name or `<loader>:<path>` (a trained model, once COMMANDER adds its loader); never import a concrete
 policy or a unit class here (`fights_fire` replaces the drone test). Never edit the frozen sets. New metric → `run_set.py` + `docs/how-eval-works.md` + report table; results only with
 baselines next to them.
 

@@ -8,10 +8,15 @@ freeze (Phase 6, Oct 31 – Nov 1)**, as PASS or ACCEPTED EXCEPTION.
 
 ```
 uv sync --extra rl --extra gis --extra speed
-uv run python scripts/acceptance.py --window 192      # ~8 min on the i7-13650HX; --skip-ppo / --skip-tests for quick reruns
+uv run python scripts/acceptance.py --window 192      # ~8 min on the i7-13650HX; --skip-tests for quick reruns
 ```
-Output: `experiments/<stamp>_acceptance_W<W>/results.json` (every episode, the PPO report) + the printed table. Commit
-first: the PPO run records the commit hash and any uncommitted change outside `experiments/` marks it "+dirty".
+Output: `experiments/<stamp>_acceptance_W<W>/results.json` (every episode) + the printed table. Commit first: the run
+records the commit hash and any uncommitted change outside `experiments/` marks it "+dirty".
+
+**Since 2026-11-12 (D168):** the training code, including `ppo_smoke.py`, was removed so the training component can be
+designed from scratch. The three rows that came from the PPO run (PPO training speed, masked actions, reload identical)
+keep their targets and print **NOT RUN** until the training component measures them (`training_rows` in
+`scripts/acceptance.py`). The run results below are history.
 
 ## 1. The rows
 

@@ -1,13 +1,15 @@
 # Team-rule checks on every PR (scripts/ci_pr_checks.py has the full list and runs locally too).
 # Red = a hard rule broken (frozen test/val sets edited, contract changed without a §16 row,
-# experiment folder without config/seed/commit). Yellow annotations = reminders (PR size, branch name,
+# experiment folder without config/seed/commit, architecture changed without a §16 decision and the
+# human-applied label `architecture-change`, D169). Yellow annotations = reminders (PR size, branch name,
 # config change without §16 row, module changed without its how-it-works doc).
 name: PR checks
 
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
+    # labeled / unlabeled: adding or removing the `architecture-change` label re-runs the check.
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
 
 concurrency:
   group: pr-checks-${{ github.event.pull_request.number }}
@@ -33,9 +35,10 @@ jobs:
           python-version-file: .python-version
 
       # The script uses only the standard library, so no dependency install is needed.
-      # Branch names go through env vars, never pasted into the script: a branch name is user text.
+      # Branch names and labels go through env vars, never pasted into the script: they are user text.
       - name: Check team rules
         env:
           BASE_REF: ${{ github.base_ref }}
           HEAD_REF: ${{ github.head_ref }}
-        run: python scripts/ci_pr_checks.py --base "origin/$BASE_REF" --branch "$HEAD_REF"
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: python scripts/ci_pr_checks.py --base "origin/$BASE_REF" --branch "$HEAD_REF" --labels "$PR_LABELS"

@@ -1,0 +1,1852 @@
+{
+ "components": {
+  "afterburner": {
+   "interface": {
+    "src/accel.py": {
+     "BURNING": "constant",
+     "HAVE_NUMBA": "constant",
+     "UNBURNED": "constant",
+     "WET": "constant",
+     "enabled": "def()",
+     "front_update": "def(state, edge, ros, lead, age, burn_minutes, dist_m, dr, dc, via, r0, r1, c0, c1, dt, wait_min, use_wait, wet_fade)",
+     "route_distances": "def(indptr, indices, cost, side_a, side_b, blocked, source, goal)",
+     "route_path": "def(rin_ptr, rin_src, rin_cost, rin_a, rin_b, blocked, dist, source, end)"
+    },
+    "src/parallel.py": {
+     "WORKER_THREAD_VARS": "constant",
+     "single_threaded_workers": "def()"
+    }
+   },
+   "registry": {
+    "depends_on": [],
+    "id": "afterburner",
+    "name": "AFTERBURNER",
+    "owner": "A",
+    "paths": [
+     "src/accel.py",
+     "src/parallel.py",
+     "scripts/check_accel.py"
+    ],
+    "responsibility": "Owns speed-ups that never change a result: Numba versions of hot loops (bit-identical) and the one-thread-per-worker setting for process pools.",
+    "tagline": "Speed settings. Optional compiled kernels (Numba) bit-identical to the NumPy code, and lean worker processes.",
+    "talks_to": [
+     "ember",
+     "wayfinder",
+     "verdict",
+     "commander"
+    ],
+    "tier": "core"
+   },
+   "uses": []
+  },
+  "almanac": {
+   "interface": {
+    "src/config.py": {
+     "CONFIG_DIR": "constant",
+     "ROOT": "constant",
+     "SECTIONS": "constant",
+     "SIM_SECTIONS": "constant",
+     "config_hash": "def(cfg)",
+     "deep_merge": "def(base, override)",
+     "load_config": "def(overrides=, config_dir=)",
+     "read_config_file": "def(name, config_dir=)"
+    }
+   },
+   "registry": {
+    "depends_on": [],
+    "id": "almanac",
+    "name": "ALMANAC",
+    "owner": "both",
+    "paths": [
+     "src/config.py",
+     "configs/fire.yaml",
+     "configs/units.yaml",
+     "configs/scenario.yaml",
+     "configs/reward.yaml",
+     "configs/tiles.yaml",
+     "configs/sim.yaml",
+     "configs/baselines.yaml"
+    ],
+    "responsibility": "Owns the parameters: every hand-written number file and the only loader of configs/*.yaml, with the config hash.",
+    "tagline": "Every number in one place. Loads configs/*.yaml into one config and fingerprints it.",
+    "talks_to": [
+     "ember",
+     "vanguard",
+     "wayfinder",
+     "arena",
+     "logbook"
+    ],
+    "tier": "platform"
+   },
+   "uses": []
+  },
+  "arena": {
+   "interface": {
+    "src/env/debug_view.py": {
+     "LANDCOVER_RGB": "constant",
+     "STATE_RGB": "constant",
+     "UNIT_STYLE": "constant",
+     "main": "def()",
+     "state_to_rgb": "def(state, window)"
+    },
+    "src/env/fleet.py": {
+     "NAME_TO_TYPE": "constant",
+     "add_fleet_argument": "def(parser)",
+     "fleet_label": "def(fleet)",
+     "fleet_override": "def(value)",
+     "fleet_types": "def(fleet)",
+     "parse_fleet": "def(value)",
+     "sample_fleet": "def(sampler_cfg, rng)"
+    },
+    "src/env/logistics.py": {
+     "Logistics": {
+      "bases": [],
+      "members": {
+       "dip_sites": "attribute",
+       "engine_water_points": "attribute",
+       "heli_base": "attribute",
+       "places": "attribute",
+       "road_pieces": "attribute",
+       "roads": "attribute",
+       "router": "attribute",
+       "staging": "attribute",
+       "station": "attribute",
+       "walk_router": "attribute",
+       "water_points": "attribute"
+      }
+     },
+     "on_road": "def(roads, xy, size_m, main_only=)",
+     "place_logistics": "def(window, sc, cfg, wind_from_deg, rng)"
+    },
+    "src/env/observation.py": {
+     "POS_CHANNEL": "constant",
+     "Pooler": {
+      "bases": [],
+      "members": {
+       "__init__": "def(self, n_in)",
+       "block_of": "def(self, row, col)",
+       "max": "def(self, layer)",
+       "mean": "def(self, layer)",
+       "n_in": "attribute",
+       "n_out": "attribute",
+       "pool": "def(self, channel, layer)"
+      }
+     },
+     "build_grid": "def(state, wet_left, wet_duration, ros, ros_norm, threat, static, units, seen, pooler)",
+     "build_vec": "def(hour, night_hours, wind_speed, wind_from, forecast_speed, forecast_from, moisture, units, t_min, is_night, window_cells)",
+     "static_channels": "def(elevation, tan_slope, value, nonfuel, pooler)"
+    },
+    "src/env/reward.py": {
+     "decision_reward": "def(value_lost, heli_flight_min, crews_caught, fire_out, reward_cfg, *, escaped=)"
+    },
+    "src/env/scenario.py": {
+     "SET_V1_TILE_CELLS": "constant",
+     "Scenario": {
+      "bases": [],
+      "members": {
+       "alarm_delay_min": "attribute",
+       "dip_distance_km": "attribute",
+       "extras": "attribute",
+       "fleet": "attribute",
+       "flip": "attribute",
+       "helibase": "attribute",
+       "hot_dry_wind": "attribute",
+       "ignition_times": "attribute",
+       "ignitions": "attribute",
+       "k_rot90": "attribute",
+       "moisture": "attribute",
+       "start_hour": "attribute",
+       "station_xy": "attribute",
+       "tile_id": "attribute",
+       "to_dict": "def(self)",
+       "turnout_min": "attribute",
+       "variation_seed": "attribute",
+       "wind_from_deg": "attribute",
+       "wind_shift": "attribute",
+       "wind_speed_mps": "attribute",
+       "window_origin": "attribute"
+      }
+     },
+     "WindWalk": {
+      "bases": [],
+      "members": {
+       "__init__": "def(self, walk_cfg, episode_seed)",
+       "advance": "def(self)",
+       "apply": "def(self, mean_speed, mean_from_deg, ahead_min=)",
+       "cfg": "attribute",
+       "dir_offset_deg": "attribute",
+       "rho": "attribute",
+       "rng": "attribute",
+       "speed_offset": "attribute"
+      }
+     },
+     "log": "constant",
+     "road_path_ok": "def(tile, station_rc, ignition_rc, max_m, cfg)",
+     "sample_scenario": "def(rng, cfg, tiles)",
+     "sample_start_hour": "def(rng, hour_cfg)",
+     "scenario_from_record": "def(rec, cfg)",
+     "scenario_from_spec": "def(spec, cfg)",
+     "turnout_draws": "def(fleet, cfg, rng)"
+    },
+    "src/env/threat.py": {
+     "THREAT_HORIZON_MIN": "constant",
+     "arrival_minutes": "def(state, ros, wet_left, horizon_min, cell_m=)",
+     "pooled_inputs": "def(state, ros, wet_left, pool)",
+     "pooled_ros": "def(ros, pool)",
+     "threat_map": "def(state, ros, wet_left, horizon_min=, pool=)"
+    },
+    "src/env/wildfire_env.py": {
+     "WildfireEnv": {
+      "bases": [
+       "gym.Env"
+      ],
+      "members": {
+       "__init__": "def(self, config_overrides=, map_source=, split=, record=, policy_name=, render_mode=, seed=, fleet=)",
+       "action_masks": "def(self)",
+       "action_space": "attribute",
+       "base_moisture": "attribute",
+       "belief": "attribute",
+       "border_first_min": "attribute",
+       "burn_minutes": "attribute",
+       "cfg": "attribute",
+       "claims": "attribute",
+       "crews_caught": "attribute",
+       "cutoff": "attribute",
+       "decision": "attribute",
+       "dip_sites": "attribute",
+       "engine_water_points": "attribute",
+       "episode_fleet": "attribute",
+       "episode_seed": "attribute",
+       "escaped": "attribute",
+       "fire": "attribute",
+       "fleet": "attribute",
+       "fleet_override": "attribute",
+       "flight_min": "def(self)",
+       "forecast": "attribute",
+       "fuel_category": "attribute",
+       "heli_base": "attribute",
+       "hour": "property",
+       "ignition_times": "attribute",
+       "is_night": "def(self)",
+       "logistics": "attribute",
+       "mean_wind_from": "attribute",
+       "mean_wind_speed": "attribute",
+       "metadata": "attribute",
+       "moisture_class": "attribute",
+       "n_cells": "attribute",
+       "nvec": "attribute",
+       "observation_space": "attribute",
+       "partial": "attribute",
+       "places": "attribute",
+       "policy_name": "attribute",
+       "pooler": "attribute",
+       "record": "attribute",
+       "recorder": "attribute",
+       "render": "def(self)",
+       "render_mode": "attribute",
+       "reset": "def(self, *, seed=, options=)",
+       "road_pieces": "attribute",
+       "roads": "attribute",
+       "router": "attribute",
+       "scenario": "attribute",
+       "seen_now": "attribute",
+       "size_m": "attribute",
+       "slot_units": "attribute",
+       "split": "attribute",
+       "staging": "attribute",
+       "static": "attribute",
+       "station": "attribute",
+       "step": "def(self, action)",
+       "t": "attribute",
+       "table": "attribute",
+       "tan_slope": "attribute",
+       "terminal_value_counted": "attribute",
+       "threat": "attribute",
+       "threat_t": "attribute",
+       "tiles": "attribute",
+       "units": "attribute",
+       "upslope": "attribute",
+       "value_lost": "attribute",
+       "walk_router": "attribute",
+       "water_points": "attribute",
+       "water_used": "attribute",
+       "wind_from": "attribute",
+       "wind_speed": "attribute",
+       "wind_walk": "attribute",
+       "window": "attribute"
+      }
+     }
+    }
+   },
+   "registry": {
+    "depends_on": [
+     "almanac",
+     "atlas",
+     "chronicle",
+     "ember",
+     "pact",
+     "vanguard",
+     "wayfinder"
+    ],
+    "id": "arena",
+    "name": "ARENA",
+    "owner": "A",
+    "paths": [
+     "src/env/wildfire_env.py",
+     "src/env/scenario.py",
+     "src/env/logistics.py",
+     "src/env/fleet.py",
+     "src/env/threat.py",
+     "src/env/observation.py",
+     "src/env/reward.py",
+     "src/env/debug_view.py"
+    ],
+    "responsibility": "Owns the episode loop: scenario sampling, world setup, decisions, observation, masks, reward and episode end.",
+    "tagline": "The training ground. The Gymnasium environment that runs one decision = 5 simulated minutes.",
+    "talks_to": [
+     "ember",
+     "vanguard",
+     "wayfinder",
+     "chronicle",
+     "commander",
+     "doctrine",
+     "verdict",
+     "beacon"
+    ],
+    "tier": "core"
+   },
+   "uses": [
+    "src.config:ROOT",
+    "src.config:load_config",
+    "src.contract:ACTION_NVEC",
+    "src.contract:CELL_AREA_HA",
+    "src.contract:CELL_SIZE_M",
+    "src.contract:CellState",
+    "src.contract:Channel",
+    "src.contract:DECISION_EVERY_MIN",
+    "src.contract:EPISODE_MAX_MIN",
+    "src.contract:FLEET_LAYOUT",
+    "src.contract:FLEET_SLOTS",
+    "src.contract:MAX_POOLED_CHANNELS",
+    "src.contract:MODES",
+    "src.contract:MOISTURE_SCENARIOS",
+    "src.contract:NO_OP_MODE",
+    "src.contract:N_CHANNELS",
+    "src.contract:N_SECTORS",
+    "src.contract:N_SLOTS",
+    "src.contract:POOL",
+    "src.contract:UNIT_TYPE_NAMES",
+    "src.contract:UnitStatus",
+    "src.contract:UnitType",
+    "src.contract:VEC_GLOBAL_FIELDS",
+    "src.contract:VEC_UNIT_FIELDS",
+    "src.contract:WINDOW_CELLS_V1",
+    "src.contract:fleet_slots",
+    "src.contract:obs_cells",
+    "src.contract:vec_size",
+    "src.env.recorder:EpisodeRecorder",
+    "src.env.recorder:episode_ending",
+    "src.env.recorder:record_minute",
+    "src.env.recorder:start_recording",
+    "src.fire.moisture:class_at",
+    "src.fire.moisture:class_index",
+    "src.fire.moisture:in_hours",
+    "src.fire.ros_field:RosTable",
+    "src.fire.ros_field:directional_ros",
+    "src.fire.spread:FireGrid",
+    "src.fire.terrain:neighbourhood",
+    "src.fire.terrain:slope_and_upslope",
+    "src.mapprep.catalog:load_tile",
+    "src.mapprep.catalog:load_tiles",
+    "src.mapprep.catalog:tile_split",
+    "src.mapprep.places:dippable_cells",
+    "src.mapprep.places:georeferenced",
+    "src.mapprep.places:nearest_place",
+    "src.mapprep.places:offmap_dip_sites",
+    "src.mapprep.places:roadside_cell",
+    "src.mapprep.preview:hillshade",
+    "src.mapprep.roads:window_roads",
+    "src.mapprep.synthetic:BUILT",
+    "src.mapprep.tilemap:TileMap",
+    "src.mapprep.variation:rotate_bearing",
+    "src.mapprep.variation:transform_point",
+    "src.mapprep.variation:vary",
+    "src.policies:get_policy",
+    "src.policies:policy_names",
+    "src.units.base:Unit",
+    "src.units.base:WorldContext",
+    "src.units.base:cell_center",
+    "src.units.base:cell_of",
+    "src.units.base:offset_point",
+    "src.units.base:on_map",
+    "src.units.pathing:GroundRouter",
+    "src.units.registry:build_unit",
+    "src.units.roadgraph:RoadGraph"
+   ]
+  },
+  "atlas": {
+   "interface": {
+    "src/mapprep/build_tile.py": {
+     "LOCAL_SOURCES_DIR": "constant",
+     "build_tile": "def(tile_id, cfg, cells=)",
+     "main": "def()",
+     "source_path": "def(url)",
+     "summarize": "def(tile)",
+     "use_bundled_proj_data": "def()",
+     "water_layers": "def(landcover, tiles_cfg)"
+    },
+    "src/mapprep/catalog.py": {
+     "MAPS_DIR": "constant",
+     "TILE_CACHE_CONFIGS": "constant",
+     "load_tile": "def(tile_id, cfg)",
+     "load_tiles": "def(split, cfg, source=)",
+     "refresh_fuel": "def(tile, cfg)",
+     "tile_split": "def(tile, cfg)"
+    },
+    "src/mapprep/places.py": {
+     "COAST_BBOX": "constant",
+     "COAST_FILE": "constant",
+     "coast_points": "def()",
+     "dippable_cells": "def(window, min_width_cells)",
+     "fetch_coastline": "def(refresh=)",
+     "georeferenced": "def(window)",
+     "latlon_to_window": "def(lat, lon, window)",
+     "nearest_place": "def(places, window)",
+     "nearest_sea_point": "def(window)",
+     "offmap_dip_sites": "def(window, dips_cfg)",
+     "roadside_cell": "def(road_class, r, c, max_m)"
+    },
+    "src/mapprep/preview.py": {
+     "LANDCOVER_COLORS": "constant",
+     "hillshade": "def(elevation, cell_m=, azimuth=, altitude=)",
+     "main": "def()",
+     "render": "def(tile, path)"
+    },
+    "src/mapprep/roads.py": {
+     "CLASS_NAMES": "constant",
+     "HIGHWAY_CLASS": "constant",
+     "MAJOR": "constant",
+     "MINOR": "constant",
+     "OVERPASS_SERVERS": "constant",
+     "PATH": "constant",
+     "ROADS_DIR": "constant",
+     "TRACK": "constant",
+     "USER_AGENT": "constant",
+     "UTM_K0": "constant",
+     "WGS84_A": "constant",
+     "WGS84_F": "constant",
+     "add_roads_to_map_file": "def(map_path, refresh=)",
+     "attach_roads": "def(tile)",
+     "cache_frame": "def(cache)",
+     "fetch_tile_roads": "def(tile_id, meta, refresh=, margin_m=)",
+     "fit_roads_to_tile": "def(cache, meta)",
+     "load_tile_roads": "def(tile_id, meta)",
+     "read_cache": "def(path)",
+     "road_class_grid": "def(roads, shape, cell_m=, step_m=)",
+     "utm_forward": "def(lat_deg, lon_deg, zone)",
+     "utm_inverse": "def(easting, northing, zone, guess)",
+     "utm_zone": "def(crs)",
+     "window_roads": "def(roads, window_origin, size_cells, k_rot90, flip, cell_m=)"
+    },
+    "src/mapprep/synthetic.py": {
+     "BARE": "constant",
+     "BUILT": "constant",
+     "CROP": "constant",
+     "GRASS": "constant",
+     "SHRUB": "constant",
+     "TREE": "constant",
+     "WATER": "constant",
+     "landcover_to_layers": "def(landcover, tiles_cfg, fuel_keys)",
+     "procedural_map": "def(size, seed, cfg, fuel_keys)",
+     "uniform_map": "def(size, landcover_code, cfg, fuel_keys, slope_deg=, upslope_bearing_deg=)"
+    },
+    "src/mapprep/tilemap.py": {
+     "LAYERS": "constant",
+     "TileMap": {
+      "bases": [],
+      "members": {
+       "burnable": "property",
+       "canopy": "attribute",
+       "crop": "def(self, row0, col0, size, suffix=)",
+       "dip_site": "attribute",
+       "elevation": "attribute",
+       "fire_history": "attribute",
+       "fuel": "attribute",
+       "fuel_keys": "attribute",
+       "landcover": "attribute",
+       "load": "classmethod def(cls, directory)",
+       "load_mult": "attribute",
+       "meta": "attribute",
+       "road_class": "attribute",
+       "road_ways": "attribute",
+       "save": "def(self, directory)",
+       "shape": "property",
+       "tile_id": "attribute",
+       "transformed": "def(self, k_rot90, flip)",
+       "value": "attribute",
+       "water_point": "attribute"
+      }
+     }
+    },
+    "src/mapprep/variation.py": {
+     "rotate_bearing": "def(bearing_deg, k_rot90, flip)",
+     "transform_point": "def(x, y, k_rot90, flip, size_m)",
+     "vary": "def(tile, var_cfg, rng)"
+    }
+   },
+   "registry": {
+    "depends_on": [
+     "almanac",
+     "pact"
+    ],
+    "id": "atlas",
+    "name": "ATLAS",
+    "owner": "A",
+    "paths": [
+     "src/mapprep",
+     "scripts/build_tile_bank.py",
+     "scripts/fetch_tile_sources.py",
+     "data/maps",
+     "data/roads",
+     "configs/tile_bank.yaml"
+    ],
+    "responsibility": "Owns the maps: builds tiles, keeps the tile catalogue and splits, loads tiles, crops and varies the episode window.",
+    "tagline": "Terrain forge. Turns satellite elevation and land cover of Lebanon into simulation-ready map tiles.",
+    "talks_to": [
+     "arena",
+     "panorama"
+    ],
+    "tier": "data"
+   },
+   "uses": [
+    "src.config:ROOT",
+    "src.config:load_config",
+    "src.contract:CELL_SIZE_M"
+   ]
+  },
+  "beacon": {
+   "interface": {
+    "src/server/live.py": {
+     "DEFAULT_SPEED": "constant",
+     "Handler": {
+      "bases": [
+       "BaseHTTPRequestHandler"
+      ],
+      "members": {
+       "do_GET": "def(self)",
+       "do_OPTIONS": "def(self)",
+       "do_POST": "def(self)",
+       "log_message": "def(self, fmt, *args)",
+       "server_version": "attribute"
+      }
+     },
+     "LiveServer": {
+      "bases": [],
+      "members": {
+       "__init__": "def(self)",
+       "count": "attribute",
+       "envs": "attribute",
+       "get": "def(self, session_id)",
+       "lock": "attribute",
+       "session": "attribute",
+       "start": "def(self, body)"
+      }
+     },
+     "MAX_SPEED": "constant",
+     "Session": {
+      "bases": [],
+      "members": {
+       "env": "attribute",
+       "obs": "attribute",
+       "paused": "attribute",
+       "policy": "attribute",
+       "rng": "attribute",
+       "run_id": "attribute",
+       "session_id": "attribute",
+       "speed": "attribute",
+       "step": "def(self)",
+       "stopped": "attribute"
+      }
+     },
+     "main": "def()"
+    }
+   },
+   "registry": {
+    "depends_on": [
+     "almanac",
+     "arena",
+     "atlas",
+     "chronicle",
+     "pact"
+    ],
+    "id": "beacon",
+    "name": "BEACON",
+    "owner": "B",
+    "paths": [
+     "src/server"
+    ],
+    "responsibility": "Owns live streaming: runs one episode on request and pushes its frames to the browser.",
+    "tagline": "Live broadcast. Streams a running simulation to the browser as it happens.",
+    "talks_to": [
+     "arena",
+     "doctrine",
+     "panorama"
+    ],
+    "tier": "delivery"
+   },
+   "uses": [
+    "src.config:load_config",
+    "src.contract:CONTRACT_VERSION",
+    "src.contract:EPISODE_FORMAT_VERSION",
+    "src.env.recorder:map_file",
+    "src.env.wildfire_env:WildfireEnv",
+    "src.mapprep.catalog:MAPS_DIR",
+    "src.mapprep.catalog:tile_split",
+    "src.mapprep.tilemap:TileMap",
+    "src.policies:get_policy",
+    "src.policies:policy_names"
+   ]
+  },
+  "chronicle": {
+   "interface": {
+    "src/env/recorder.py": {
+     "EpisodeRecorder": {
+      "bases": [],
+      "members": {
+       "__init__": "def(self, header, initial)",
+       "decide": "def(self, decision)",
+       "ending": "attribute",
+       "finish": "def(self, ending)",
+       "frames": "attribute",
+       "header": "attribute",
+       "record": "def(self, t, state, units, events, wind, metrics)",
+       "save": "def(self, path)",
+       "to_dict": "def(self)"
+      }
+     },
+     "episode_ending": "def(env, truncated, stopped=)",
+     "episode_header": "def(env)",
+     "map_file": "def(env)",
+     "map_to_json": "def(window, map_id, extra=)",
+     "record_minute": "def(env, events)",
+     "save_recording": "def(env, out_dir, run_id)",
+     "start_recording": "def(env)",
+     "unit_entry": "def(env, unit)"
+    }
+   },
+   "registry": {
+    "depends_on": [
+     "almanac",
+     "atlas",
+     "logbook",
+     "pact"
+    ],
+    "id": "chronicle",
+    "name": "CHRONICLE",
+    "owner": "A",
+    "paths": [
+     "src/env/recorder.py",
+     "scripts/check_episode.py",
+     "scripts/make_sample_episode.py"
+    ],
+    "responsibility": "Owns recording: turns a running episode into the episode and map files, and checks them.",
+    "tagline": "The flight recorder. Writes every simulated minute into an episode file the viewer replays.",
+    "talks_to": [
+     "panorama",
+     "beacon"
+    ],
+    "tier": "core"
+   },
+   "uses": [
+    "src.config:config_hash",
+    "src.contract:CELL_AREA_HA",
+    "src.contract:CELL_SIZE_M",
+    "src.contract:CELL_STATE_NAMES",
+    "src.contract:CONTRACT_VERSION",
+    "src.contract:CellState",
+    "src.contract:DECISION_EVERY_MIN",
+    "src.contract:EPISODE_FORMAT_VERSION",
+    "src.contract:EPISODE_MAX_MIN",
+    "src.contract:MODES",
+    "src.contract:UNIT_STATUS_NAMES",
+    "src.contract:UNIT_TYPE_NAMES",
+    "src.experiments:git_commit",
+    "src.mapprep.tilemap:TileMap"
+   ]
+  },
+  "commander": {
+   "interface": {},
+   "registry": {
+    "depends_on": [
+     "afterburner",
+     "almanac",
+     "arena",
+     "logbook",
+     "pact"
+    ],
+    "id": "commander",
+    "name": "COMMANDER",
+    "owner": "A",
+    "paths": [
+     "src/agents"
+    ],
+    "planned": true,
+    "responsibility": "Owns learning: the training loop, its worker processes and the trained model, handed back to the system as a policy.",
+    "tagline": "The learner. Trains the policy that decides where every unit goes (planned, built after the freeze).",
+    "talks_to": [
+     "arena",
+     "verdict",
+     "logbook"
+    ],
+    "tier": "training"
+   },
+   "uses": []
+  },
+  "doctrine": {
+   "interface": {
+    "src/baselines/line_ahead.py": {
+     "S": "constant",
+     "line_ahead": "def(obs, mask, fleet, rng)",
+     "line_ahead_config": "def()"
+    },
+    "src/baselines/simple.py": {
+     "STAND_DOWN": "constant",
+     "WORK": "constant",
+     "do_nothing": "def(obs, mask, fleet, rng)",
+     "nearest_flames": "def(obs, mask, fleet, rng)",
+     "random_policy": "def(obs, mask, fleet, rng)",
+     "run_episode": "def(env, policy, seed, rng_seed=)"
+    }
+   },
+   "registry": {
+    "depends_on": [
+     "almanac",
+     "arena",
+     "pact"
+    ],
+    "id": "doctrine",
+    "name": "DOCTRINE",
+    "owner": "B",
+    "paths": [
+     "src/baselines"
+    ],
+    "responsibility": "Owns the rule baselines: hand-written policies with the agent's interface.",
+    "tagline": "The rule book. Hand-written dispatch policies the learner must beat.",
+    "talks_to": [
+     "arena",
+     "verdict",
+     "beacon"
+    ],
+    "tier": "evaluation"
+   },
+   "uses": [
+    "src.config:read_config_file",
+    "src.contract:Channel",
+    "src.contract:CrewMode",
+    "src.contract:DroneMode",
+    "src.contract:HandCrewMode",
+    "src.contract:HeliMode",
+    "src.contract:MODES",
+    "src.contract:NO_OP_MODE",
+    "src.contract:N_SECTORS",
+    "src.contract:SECTORS_PER_SIDE",
+    "src.contract:UnitType",
+    "src.contract:VEC_GLOBAL_FIELDS",
+    "src.contract:VEC_UNIT_FIELDS",
+    "src.contract:sector_of_cell",
+    "src.env.threat:THREAT_HORIZON_MIN",
+    "src.policies:register"
+   ]
+  },
+  "ember": {
+   "interface": {
+    "src/fire/moisture.py": {
+     "class_at": "def(base_class, hour, fire_cfg)",
+     "class_index": "def(name, fire_cfg)",
+     "in_hours": "def(hour, window)",
+     "moisture_fractions": "def(class_idx, fire_cfg)"
+    },
+    "src/fire/ros_field.py": {
+     "BTU_PER_FT2_TO_KJ_PER_M2": "constant",
+     "FT_PER_MIN_TO_MPH": "constant",
+     "RosTable": {
+      "bases": [],
+      "members": {
+       "__init__": "def(self, fire_cfg)",
+       "bearings": "attribute",
+       "beta_ratio": "attribute",
+       "burn_minutes": "attribute",
+       "caps": "attribute",
+       "categories": "attribute",
+       "crown": "attribute",
+       "crown_active": "def(self, fuel, moisture_class, wind_speed_mps)",
+       "crown_eligible": "attribute",
+       "crown_ros": "def(self, moisture_class, wind_speed_mps)",
+       "flaming_heat": "def(self, fuel, load_mult, moisture_class)",
+       "flaming_heat_kj_m2": "attribute",
+       "fuel_index": "def(self, key)",
+       "fuel_keys": "attribute",
+       "load_bins": "attribute",
+       "max_edge_burn": "attribute",
+       "max_lb": "attribute",
+       "moisture_names": "attribute",
+       "r0": "attribute",
+       "slope_k": "attribute",
+       "waf": "attribute",
+       "wind_b": "attribute",
+       "wind_c": "attribute",
+       "wind_e": "attribute"
+      }
+     },
+     "directional_ros": "def(table, fuel, load_mult, moisture_class, wind_speed_mps, wind_from_deg, tan_slope, upslope_deg, return_crown=)"
+    },
+    "src/fire/rothermel.py": {
+     "FT_TO_M": "constant",
+     "FuelModel": {
+      "bases": [],
+      "members": {
+       "category": "attribute",
+       "depth_ft": "attribute",
+       "key": "attribute",
+       "loads": "attribute",
+       "mx_dead": "attribute",
+       "savs": "attribute"
+      }
+     },
+     "MPS_TO_FT_PER_MIN": "constant",
+     "RothermelResult": {
+      "bases": [],
+      "members": {
+       "beta": "attribute",
+       "beta_ratio": "attribute",
+       "phi_wind": "def(self, midflame_ft_min)",
+       "r0_ft_min": "attribute",
+       "reaction_intensity": "attribute",
+       "sigma": "attribute",
+       "slope_k": "attribute",
+       "wind_b": "attribute",
+       "wind_c": "attribute",
+       "wind_e": "attribute"
+      }
+     },
+     "TONS_PER_ACRE_TO_LB_PER_FT2": "constant",
+     "fuel_model_from_config": "def(key, spec, constants)",
+     "ros_m_per_min": "def(result, midflame_mps, tan_slope=)",
+     "rothermel": "def(fuel, moisture, constants, load_multiplier=)"
+    },
+    "src/fire/spread.py": {
+     "BURNED": "constant",
+     "BURNING": "constant",
+     "FIREBREAK": "constant",
+     "FireGrid": {
+      "bases": [],
+      "members": {
+       "__init__": "def(self, burnable, burn_minutes, spot_source, fire_cfg, rng, extinguish_L=, *, edge_burn_cap)",
+       "apply_water": "def(self, row, col, minutes=, litres=, by=)",
+       "burn_age": "attribute",
+       "burn_minutes": "attribute",
+       "cfg": "attribute",
+       "crown": "attribute",
+       "dc": "attribute",
+       "direction_table": "def(self, reach)",
+       "dist_m": "attribute",
+       "dr": "attribute",
+       "edge_burn_cap": "attribute",
+       "edge_progress": "attribute",
+       "extinguish_L": "attribute",
+       "extinguish_log": "attribute",
+       "extinguished": "attribute",
+       "fireline_intensity": "def(self, rows, cols)",
+       "flame_length_m": "def(self)",
+       "flaming_heat": "attribute",
+       "h": "attribute",
+       "ignite": "def(self, rows, cols)",
+       "is_out": "def(self)",
+       "lead": "attribute",
+       "make_firebreak": "def(self, row, col)",
+       "max_front_wait_min": "attribute",
+       "max_ros": "attribute",
+       "n_dirs": "attribute",
+       "n_substeps": "def(self, dt_min=)",
+       "progress": "property",
+       "rng": "attribute",
+       "ros": "attribute",
+       "ros_factor": "attribute",
+       "set_conditions": "def(self, ros, wind_speed_mps, wind_from_deg, crown=, flaming_heat=)",
+       "spot_source": "attribute",
+       "state": "attribute",
+       "step": "def(self, dt_min=)",
+       "take_extinguished": "def(self)",
+       "via": "attribute",
+       "w": "attribute",
+       "water_applied": "attribute",
+       "wet_fade": "attribute",
+       "wet_left": "attribute",
+       "wind_from_deg": "attribute",
+       "wind_speed_mps": "attribute"
+      }
+     },
+     "NONFUEL": "constant",
+     "PAD": "constant",
+     "StepResult": {
+      "bases": [],
+      "members": {
+       "newly_burned": "attribute",
+       "newly_burning": "attribute",
+       "spot_cells": "attribute"
+      }
+     },
+     "UNBURNED": "constant",
+     "WET": "constant"
+    },
+    "src/fire/terrain.py": {
+     "NEIGHBORS": "constant",
+     "NEIGHBOR_BEARINGS": "constant",
+     "NEIGHBOR_DIST_CELLS": "constant",
+     "bearing_to_vector": "def(bearing_deg)",
+     "knight_via": "def(dr, dc)",
+     "neighbourhood": "def(n)",
+     "slope_and_upslope": "def(elevation, cell_m)"
+    }
+   },
+   "registry": {
+    "depends_on": [
+     "afterburner",
+     "pact"
+    ],
+    "id": "ember",
+    "name": "EMBER",
+    "owner": "A",
+    "paths": [
+     "src/fire"
+    ],
+    "responsibility": "Owns fire behaviour: rate of spread and how the fire grid changes each minute.",
+    "tagline": "Fire physics engine. Rothermel spread on a 30 m grid, minute by minute.",
+    "talks_to": [
+     "arena",
+     "vanguard",
+     "afterburner"
+    ],
+    "tier": "core"
+   },
+   "uses": [
+    "src.accel:*",
+    "src.contract:CELL_SIZE_M",
+    "src.contract:CellState"
+   ]
+  },
+  "hangar": {
+   "interface": {},
+   "registry": {
+    "depends_on": [],
+    "id": "hangar",
+    "name": "HANGAR",
+    "owner": "both",
+    "paths": [
+     "docker",
+     "deploy/k8s",
+     "compose.yaml",
+     ".github/workflows",
+     "docs/releases",
+     "scripts/check_architecture.py",
+     "scripts/check_component_docs.py"
+    ],
+    "responsibility": "Owns delivery: CI checks, container images, deployment and release notes.",
+    "tagline": "Build, test and ship. Containers, Kubernetes files, CI workflows and release notes.",
+    "talks_to": [
+     "atlas",
+     "arena",
+     "panorama",
+     "showcase"
+    ],
+    "tier": "platform"
+   },
+   "uses": []
+  },
+  "logbook": {
+   "interface": {
+    "src/experiments.py": {
+     "EXPERIMENTS_DIR": "constant",
+     "git_commit": "def()",
+     "new_run_dir": "def(name, cfg, seed)"
+    }
+   },
+   "registry": {
+    "depends_on": [
+     "almanac"
+    ],
+    "id": "logbook",
+    "name": "LOGBOOK",
+    "owner": "both",
+    "paths": [
+     "src/experiments.py",
+     "experiments"
+    ],
+    "responsibility": "Owns reproducibility: one run folder per experiment with config, seed, commit and simulator version.",
+    "tagline": "The lab notebook. Gives every run a folder with config, seed, commit and simulator version.",
+    "talks_to": [],
+    "tier": "evaluation"
+   },
+   "uses": [
+    "src.config:ROOT",
+    "src.config:config_hash"
+   ]
+  },
+  "pact": {
+   "interface": {
+    "src/contract.py": {
+     "ACTION_NVEC": "constant",
+     "ACTION_NVEC_V1": "constant",
+     "CELL_AREA_HA": "constant",
+     "CELL_SIZE_M": "constant",
+     "CELL_STATE_NAMES": "constant",
+     "CONTRACT_VERSION": "constant",
+     "CellState": {
+      "bases": [
+       "IntEnum"
+      ],
+      "members": {
+       "BURNED": "attribute",
+       "BURNING": "attribute",
+       "FIREBREAK": "attribute",
+       "NONFUEL": "attribute",
+       "UNBURNED": "attribute",
+       "WET": "attribute"
+      }
+     },
+     "Channel": {
+      "bases": [
+       "IntEnum"
+      ],
+      "members": {
+       "BURNED": "attribute",
+       "BURNING": "attribute",
+       "CREW_POS": "attribute",
+       "DRONE_POS": "attribute",
+       "ELEVATION": "attribute",
+       "FIREBREAK": "attribute",
+       "HELI_POS": "attribute",
+       "NONFUEL": "attribute",
+       "SEEN": "attribute",
+       "SLOPE": "attribute",
+       "SPREAD_POTENTIAL": "attribute",
+       "THREAT": "attribute",
+       "VALUE": "attribute",
+       "WET": "attribute"
+      }
+     },
+     "CrewMode": {
+      "bases": [
+       "IntEnum"
+      ],
+      "members": {
+       "ATTACK": "attribute",
+       "LINE": "attribute",
+       "REFILL": "attribute",
+       "RETREAT": "attribute"
+      }
+     },
+     "DECISION_EVERY_MIN": "constant",
+     "DroneMode": {
+      "bases": [
+       "IntEnum"
+      ],
+      "members": {
+       "HOLD": "attribute",
+       "RETURN": "attribute",
+       "SCAN": "attribute"
+      }
+     },
+     "EPISODE_ENDING_REASONS": "constant",
+     "EPISODE_FORMAT_VERSION": "constant",
+     "EPISODE_FRAME_KEYS": "constant",
+     "EPISODE_FRAME_KEYS_V1": "constant",
+     "EPISODE_FRAME_OPTIONAL_KEYS": "constant",
+     "EPISODE_HEADER_KEYS": "constant",
+     "EPISODE_HEADER_KEYS_V1": "constant",
+     "EPISODE_MAX_DECISIONS": "constant",
+     "EPISODE_MAX_MIN": "constant",
+     "EPISODE_TOP_KEYS": "constant",
+     "EPISODE_TOP_KEYS_V1": "constant",
+     "EPISODE_UNIT_KEYS": "constant",
+     "EVENT_TYPES": "constant",
+     "EngineMode": "constant",
+     "FLEET_LAYOUT": "constant",
+     "FLEET_SLOTS": "constant",
+     "GAMMA": "constant",
+     "HandCrewMode": {
+      "bases": [
+       "IntEnum"
+      ],
+      "members": {
+       "HOLD": "attribute",
+       "LINE": "attribute",
+       "RETREAT": "attribute"
+      }
+     },
+     "HeliMode": {
+      "bases": [
+       "IntEnum"
+      ],
+      "members": {
+       "DROP": "attribute",
+       "HOLD": "attribute",
+       "REFILL": "attribute"
+      }
+     },
+     "INFO_KEYS": "constant",
+     "MAX_POOLED_CHANNELS": "constant",
+     "MODES": "constant",
+     "MOISTURE_SCENARIOS": "constant",
+     "NO_OP_MODE": "constant",
+     "N_CHANNELS": "constant",
+     "N_SECTORS": "constant",
+     "N_SLOTS": "constant",
+     "PHYSICS_STEP_MIN": "constant",
+     "POOL": "constant",
+     "REWARD_TERMS": "constant",
+     "SECTORS_PER_SIDE": "constant",
+     "UNIT_STATUS_NAMES": "constant",
+     "UNIT_STATUS_NAMES_V1": "constant",
+     "UNIT_TYPE_NAMES": "constant",
+     "UNIT_TYPE_NAMES_V1": "constant",
+     "UnitStatus": {
+      "bases": [
+       "IntEnum"
+      ],
+      "members": {
+       "CAUGHT": "attribute",
+       "GROUNDED": "attribute",
+       "IDLE": "attribute",
+       "REFILLING": "attribute",
+       "REFUELING": "attribute",
+       "TRAVELING": "attribute",
+       "WAITING": "attribute",
+       "WORKING": "attribute"
+      }
+     },
+     "UnitType": {
+      "bases": [
+       "IntEnum"
+      ],
+      "members": {
+       "CREW": "attribute",
+       "DRONE": "attribute",
+       "ENGINE": "attribute",
+       "HANDCREW": "attribute",
+       "HELI": "attribute"
+      }
+     },
+     "V1_FLEET": "constant",
+     "VALUE_CLASSES": "constant",
+     "VALUE_WEIGHTS_V1": "constant",
+     "VEC_GLOBAL_FIELDS": "constant",
+     "VEC_UNIT_FIELDS": "constant",
+     "WINDOW_CELLS_V1": "constant",
+     "action_nvec": "def(fleet)",
+     "cell_index": "def(row, col, n_cells)",
+     "fleet_slots": "def(fleet)",
+     "obs_cells": "def(window_cells)",
+     "sector_bounds": "def(sector, n_cells)",
+     "sector_cells": "def(n_cells)",
+     "sector_center_m": "def(sector, n_cells)",
+     "sector_of_cell": "def(row, col, n_cells)",
+     "vec_size": "def(n_slots)"
+    },
+    "src/policies.py": {
+     "LOADERS": "constant",
+     "POLICIES": "constant",
+     "PROVIDERS": "constant",
+     "Policy": "constant",
+     "get_policy": "def(spec)",
+     "policy_names": "def()",
+     "register": "def(name)"
+    }
+   },
+   "registry": {
+    "depends_on": [],
+    "id": "pact",
+    "name": "PACT",
+    "owner": "both",
+    "paths": [
+     "src/contract.py",
+     "src/policies.py",
+     "web/src/contract.ts",
+     "scripts/check_contract_sync.py"
+    ],
+    "responsibility": "Owns the shared interfaces: data shapes (enums, channels, slots, modes, action sizes, episode-file keys) and the policy signature with its name lookup.",
+    "tagline": "The contract. Shapes, channels, unit slots, modes and file keys every component agrees on.",
+    "talks_to": [
+     "arena",
+     "chronicle",
+     "commander",
+     "doctrine",
+     "panorama"
+    ],
+    "tier": "platform"
+   },
+   "uses": []
+  },
+  "panorama": {
+   "interface": {},
+   "registry": {
+    "depends_on": [],
+    "id": "panorama",
+    "name": "PANORAMA",
+    "owner": "B",
+    "paths": [
+     "web/src/App.tsx",
+     "web/src/main.tsx",
+     "web/src/index.css",
+     "web/src/components",
+     "web/src/lib",
+     "web/public",
+     "web/tests",
+     "web/scripts",
+     "web/index.html",
+     "web/package.json",
+     "web/package-lock.json",
+     "web/vite.config.ts",
+     "web/tsconfig.json",
+     "web/postcss.config.js",
+     "web/playwright.config.ts",
+     "web/playwright.ci.config.ts",
+     "web/CLAUDE.md"
+    ],
+    "responsibility": "Owns visualisation: draws recorded or live episodes in 3D, never simulates.",
+    "tagline": "The 3D viewer. Replays recorded or live episodes as a landscape in the browser.",
+    "talks_to": [],
+    "tier": "delivery"
+   },
+   "uses": []
+  },
+  "showcase": {
+   "interface": {},
+   "registry": {
+    "depends_on": [],
+    "id": "showcase",
+    "name": "SHOWCASE",
+    "owner": "B",
+    "paths": [
+     "site"
+    ],
+    "responsibility": "Owns the public website: explains the project and hosts the viewer.",
+    "tagline": "The project website. Explains the project and hosts the viewer at /simulator/.",
+    "talks_to": [
+     "panorama"
+    ],
+    "tier": "delivery"
+   },
+   "uses": []
+  },
+  "vanguard": {
+   "interface": {
+    "src/units/anchored_line.py": {
+     "ANCHOR_STATES": "constant",
+     "CUTTABLE": "constant",
+     "REACHED_STATES": "constant",
+     "anchor_cells": "def(state, box, reach)",
+     "cells_in_time": "def(path, arrival, eta_min, cut_min, margin)",
+     "isochrone_cells": "def(state, arrival, box, t_min)",
+     "order_path": "def(cells, start)",
+     "plan_anchored_line": "def(state, arrival, box, crew_cell, eta_min, rate_m_per_min, cfg)",
+     "straight_cells": "def(a, b)"
+    },
+    "src/units/base.py": {
+     "Unit": {
+      "bases": [],
+      "members": {
+       "__init__": "def(self, slot, index_of_type, cfg, arrive_min, x, y)",
+       "aim": "attribute",
+       "airborne_min": "attribute",
+       "allowed_modes": "def(self, night)",
+       "arrive_min": "attribute",
+       "available": "def(self, t_min)",
+       "back_to": "def(self, old, n_points)",
+       "busy_min": "attribute",
+       "capacity_L": "attribute",
+       "cfg": "attribute",
+       "check_caught": "def(self, ctx)",
+       "config_key": "attribute",
+       "create": "classmethod def(cls, slot, index_of_type, units_cfg, arrive_min, home_xy)",
+       "default_mode": "def(self)",
+       "disabled": "property",
+       "fights_fire": "attribute",
+       "fuel_fraction": "def(self)",
+       "fuel_left_min": "def(self)",
+       "ground_crew": "attribute",
+       "heading_to": "def(self, tx, ty)",
+       "home": "attribute",
+       "injured": "attribute",
+       "mark": "def(self)",
+       "move_towards": "def(self, tx, ty, speed_m_min, budget_min)",
+       "n_modes": "attribute",
+       "order_changed": "attribute",
+       "order_mode": "attribute",
+       "order_sector": "attribute",
+       "path": "def(self)",
+       "reason": "attribute",
+       "report": "def(self, t_min)",
+       "revealed": "attribute",
+       "set_order": "def(self, sector, mode)",
+       "slot": "attribute",
+       "stand_down_only": "def(self, night)",
+       "start_minute": "def(self)",
+       "status": "attribute",
+       "tick": "def(self, ctx, dt_min=)",
+       "to_frame": "def(self, mode_names)",
+       "trail": "attribute",
+       "uid": "attribute",
+       "unit_type": "attribute",
+       "water_L": "attribute",
+       "water_fraction": "def(self)",
+       "x": "attribute",
+       "y": "attribute"
+      }
+     },
+     "WorldContext": {
+      "bases": [],
+      "members": {
+       "arrival_min": "attribute",
+       "claims": "attribute",
+       "dip_sites_xy": "attribute",
+       "elevation": "attribute",
+       "engine_water_points_xy": "attribute",
+       "events": "attribute",
+       "fire": "attribute",
+       "fire_gap": "def(self)",
+       "flame_length_m": "def(self)",
+       "fuel_category": "attribute",
+       "heli_base_xy": "attribute",
+       "hour": "attribute",
+       "local_arrival_min": "def(self, margin_cells)",
+       "n_cells": "property",
+       "rng": "attribute",
+       "road_escape": "def(self, clearance_cells, arrival_limit_min)",
+       "roads": "attribute",
+       "router": "attribute",
+       "staging_xy": "attribute",
+       "standoff_cells": "def(self, cfg)",
+       "t_min": "attribute",
+       "tan_slope": "attribute",
+       "threat": "attribute",
+       "upslope_deg": "attribute",
+       "value": "attribute",
+       "walk_router": "attribute",
+       "water_points_xy": "attribute",
+       "water_used_L": "attribute",
+       "wind_from_deg": "attribute",
+       "wind_speed_mps": "attribute"
+      }
+     },
+     "cell_center": "def(row, col)",
+     "cell_of": "def(x, y, n_cells)",
+     "nearest_point": "def(points, x, y)",
+     "offset_point": "def(x, y, bearing_deg, dist_m)",
+     "on_map": "def(x, y, n_cells)",
+     "tobler_factor": "def(ctx, x, y, heading_deg)"
+    },
+    "src/units/crew.py": {
+     "BURNED": "constant",
+     "BURNING": "constant",
+     "Crew": {
+      "bases": [
+       "Unit"
+      ],
+      "members": {
+       "__init__": "def(self, slot, index_of_type, cfg, arrive_min, staging_xy)",
+       "aim": "attribute",
+       "busy_min": "attribute",
+       "capacity_L": "attribute",
+       "caught": "attribute",
+       "check_caught": "def(self, ctx)",
+       "config_key": "attribute",
+       "cut_progress_m": "attribute",
+       "default_mode": "def(self)",
+       "drive": "attribute",
+       "filling_left": "attribute",
+       "ground_crew": "attribute",
+       "injured": "attribute",
+       "line_cells": "attribute",
+       "line_rate": "def(self, category)",
+       "n_modes": "attribute",
+       "reason": "attribute",
+       "refill_xy": "attribute",
+       "refilling": "attribute",
+       "report": "def(self, t_min)",
+       "retreating": "attribute",
+       "route_goal": "attribute",
+       "route_reaches": "attribute",
+       "set_order": "def(self, sector, mode)",
+       "stand_down_only": "def(self, night)",
+       "status": "attribute",
+       "tick": "def(self, ctx, dt_min=)",
+       "unit_type": "attribute",
+       "walk": "attribute",
+       "water_L": "attribute",
+       "waypoints": "attribute"
+      }
+     },
+     "UNBURNED": "constant",
+     "WET": "constant"
+    },
+    "src/units/drone.py": {
+     "Drone": {
+      "bases": [
+       "Unit"
+      ],
+      "members": {
+       "__init__": "def(self, slot, index_of_type, cfg, arrive_min, staging_xy)",
+       "available": "def(self, t_min)",
+       "battery_min": "attribute",
+       "busy_min": "attribute",
+       "config_key": "attribute",
+       "default_mode": "def(self)",
+       "disabled": "property",
+       "fights_fire": "attribute",
+       "flying": "attribute",
+       "fuel_fraction": "def(self)",
+       "fuel_left_min": "def(self)",
+       "n_modes": "attribute",
+       "revealed": "attribute",
+       "set_order": "def(self, sector, mode)",
+       "speed": "attribute",
+       "status": "attribute",
+       "swap_left": "attribute",
+       "tick": "def(self, ctx, dt_min=)",
+       "unit_type": "attribute",
+       "waypoints": "attribute"
+      }
+     }
+    },
+    "src/units/engine.py": {
+     "BLACK": "constant",
+     "Engine": {
+      "bases": [
+       "Crew"
+      ],
+      "members": {
+       "__init__": "def(self, slot, index_of_type, cfg, arrive_min, start_xy, offmap_speed_kmh)",
+       "arrive_min": "attribute",
+       "boarded_this_minute": "attribute",
+       "busy_min": "attribute",
+       "caught": "attribute",
+       "check_caught": "def(self, ctx)",
+       "create": "classmethod def(cls, slot, index_of_type, units_cfg, arrive_min, home_xy)",
+       "crew_on_foot": "attribute",
+       "crew_trail": "attribute",
+       "crew_x": "attribute",
+       "crew_xy": "def(self)",
+       "crew_y": "attribute",
+       "cut_progress_m": "attribute",
+       "injured": "attribute",
+       "intercepting": "attribute",
+       "left_truck": "attribute",
+       "line_cells": "attribute",
+       "no_way_out": "attribute",
+       "nozzle": "attribute",
+       "park": "attribute",
+       "refill_xy": "attribute",
+       "refilling": "attribute",
+       "regrouping": "attribute",
+       "report": "def(self, t_min)",
+       "retreating": "attribute",
+       "set_order": "def(self, sector, mode)",
+       "setting_up": "attribute",
+       "setup_left": "attribute",
+       "start_minute": "def(self)",
+       "status": "attribute",
+       "target": "attribute",
+       "tick": "def(self, ctx, dt_min=)",
+       "to_frame": "def(self, mode_names)",
+       "trip": "attribute",
+       "unit_type": "attribute",
+       "walk_goal": "attribute",
+       "walk_kind": "attribute",
+       "walk_reaches": "attribute",
+       "walk_wps": "attribute",
+       "water_L": "attribute"
+      }
+     },
+     "step_towards": "def(x, y, tx, ty, speed_m_min, budget)"
+    },
+    "src/units/handcrew.py": {
+     "HandCrew": {
+      "bases": [
+       "Engine"
+      ],
+      "members": {
+       "busy_min": "attribute",
+       "config_key": "attribute",
+       "default_mode": "def(self)",
+       "n_modes": "attribute",
+       "status": "attribute",
+       "unit_type": "attribute"
+      }
+     }
+    },
+    "src/units/helicopter.py": {
+     "BURNING": "constant",
+     "Helicopter": {
+      "bases": [
+       "Unit"
+      ],
+      "members": {
+       "__init__": "def(self, slot, index_of_type, cfg, arrive_min, base_xy)",
+       "aim": "attribute",
+       "airborne_min": "attribute",
+       "busy_min": "attribute",
+       "capacity_L": "attribute",
+       "choose_target": "def(self, ctx)",
+       "config_key": "attribute",
+       "default_mode": "def(self)",
+       "fuel_fraction": "def(self)",
+       "fuel_left_min": "def(self)",
+       "fuel_min": "attribute",
+       "goal": "attribute",
+       "home": "attribute",
+       "intercept_target": "def(self, ctx)",
+       "intercepting": "attribute",
+       "is_night": "def(self, ctx)",
+       "n_modes": "attribute",
+       "phase": "attribute",
+       "phase_left": "attribute",
+       "reason": "attribute",
+       "report": "def(self, t_min)",
+       "speed": "attribute",
+       "stand_down_only": "def(self, night)",
+       "status": "attribute",
+       "target_cell": "attribute",
+       "tick": "def(self, ctx, dt_min=)",
+       "unit_type": "attribute",
+       "water_L": "attribute"
+      }
+     },
+     "UNBURNED": "constant"
+    },
+    "src/units/registry.py": {
+     "HOMES": "constant",
+     "UNIT_CLASSES": "constant",
+     "build_unit": "def(unit_type, slot, index_of_type, units_cfg, arrive_min, homes)",
+     "check_registry": "def()"
+    },
+    "src/units/roaddrive.py": {
+     "RoadTrip": {
+      "bases": [],
+      "members": {
+       "__init__": "def(self, offmap_speed_m_min)",
+       "cells": "attribute",
+       "drive": "def(self, unit, roads, burning, tx, ty, budget)",
+       "goal": "attribute",
+       "leg": "attribute",
+       "leg_speed": "attribute",
+       "offmap_speed": "attribute",
+       "reaches": "attribute",
+       "reset": "def(self)"
+      }
+     }
+    }
+   },
+   "registry": {
+    "depends_on": [
+     "ember",
+     "pact",
+     "wayfinder"
+    ],
+    "id": "vanguard",
+    "name": "VANGUARD",
+    "owner": "A",
+    "paths": [
+     "src/units/base.py",
+     "src/units/helicopter.py",
+     "src/units/engine.py",
+     "src/units/crew.py",
+     "src/units/handcrew.py",
+     "src/units/drone.py",
+     "src/units/anchored_line.py",
+     "src/units/registry.py",
+     "src/units/roaddrive.py"
+    ],
+    "responsibility": "Owns unit behaviour: turns one order per unit into minute-by-minute actions, movement along routes and safety; the registry of unit types.",
+    "tagline": "The responders. Scripted helicopters, fire engines, hand crews and drones that carry out orders.",
+    "talks_to": [
+     "wayfinder",
+     "ember",
+     "arena"
+    ],
+    "tier": "core"
+   },
+   "uses": [
+    "src.contract:CELL_SIZE_M",
+    "src.contract:CellState",
+    "src.contract:CrewMode",
+    "src.contract:DroneMode",
+    "src.contract:HandCrewMode",
+    "src.contract:HeliMode",
+    "src.contract:MODES",
+    "src.contract:NO_OP_MODE",
+    "src.contract:UNIT_TYPE_NAMES",
+    "src.contract:UnitStatus",
+    "src.contract:UnitType",
+    "src.contract:sector_bounds",
+    "src.contract:sector_center_m",
+    "src.fire.moisture:in_hours",
+    "src.fire.spread:FireGrid",
+    "src.fire.terrain:bearing_to_vector",
+    "src.units.grid:cell_index",
+    "src.units.pathing:GroundRouter",
+    "src.units.roadgraph:RoadGraph"
+   ]
+  },
+  "verdict": {
+   "interface": {
+    "src/eval/realism.py": {
+     "BURNED": "constant",
+     "BURNING": "constant",
+     "FIREBREAK": "constant",
+     "ISLAND_REASONS": "constant",
+     "NONFUEL": "constant",
+     "Probe": {
+      "bases": [],
+      "members": {
+       "burned_ha_at": "attribute",
+       "edge_min": "attribute",
+       "first_crew_work_min": "attribute",
+       "first_drop_min": "attribute",
+       "lean_at": "attribute",
+       "out_min": "attribute",
+       "wind_at": "attribute",
+       "wind_vec_sum": "attribute"
+      }
+     },
+     "ProbeEnv": {
+      "bases": [
+       "WildfireEnv"
+      ],
+      "members": {
+       "finish": "def(self)",
+       "probe": "attribute"
+      }
+     },
+     "SNAPSHOT_MIN": "constant",
+     "UNBURNED": "constant",
+     "WET": "constant",
+     "angle_diff": "def(a_deg, b_deg)",
+     "island_reasons": "def(state, ignite_min, t, fuel_category, burn_minutes)",
+     "lean": "def(mask, rc)",
+     "main_component": "def(state, rc)",
+     "replay_states": "def(frames, nonfuel, t_end)",
+     "ros_head_bearing": "def(env, mask)",
+     "run_probe": "def(spec, policy_name)",
+     "vector_bearing": "def(east, north)",
+     "wind_slope_factors": "def(env, rc, radius=)"
+    },
+    "src/eval/run_set.py": {
+     "METRICS": "constant",
+     "SUMMARY_METRICS": "constant",
+     "bootstrap_ci": "def(values, seed=, n=)",
+     "contained_rule": "def()",
+     "evaluate": "def(set_name, policy_names, limit=, overrides=, extra_policies=, label=, workers=)",
+     "load_set": "def(name)",
+     "main": "def()",
+     "paired_differences": "def(rows, policy_names)",
+     "parse_overrides": "def(items)",
+     "plot_summary": "def(summary, path, set_name)",
+     "run_one": "def(env, policy, spec)",
+     "summarize": "def(rows, policy_names)"
+    }
+   },
+   "registry": {
+    "depends_on": [
+     "afterburner",
+     "almanac",
+     "arena",
+     "atlas",
+     "ember",
+     "logbook",
+     "pact",
+     "vanguard"
+    ],
+    "id": "verdict",
+    "name": "VERDICT",
+    "owner": "B",
+    "paths": [
+     "src/eval",
+     "scripts/acceptance.py",
+     "scripts/realism_audit.py",
+     "scripts/make_scenario_set.py",
+     "configs/test_set.yaml",
+     "configs/val_set.yaml"
+    ],
+    "responsibility": "Owns judging: the frozen scenario sets, evaluation runs, statistics, realism and acceptance checks.",
+    "tagline": "The judge. Runs policies on frozen scenario sets and reports results with confidence intervals.",
+    "talks_to": [
+     "arena",
+     "doctrine",
+     "commander",
+     "logbook"
+    ],
+    "tier": "evaluation"
+   },
+   "uses": [
+    "src.config:ROOT",
+    "src.config:load_config",
+    "src.config:read_config_file",
+    "src.contract:CELL_AREA_HA",
+    "src.contract:CELL_SIZE_M",
+    "src.contract:CELL_STATE_NAMES",
+    "src.contract:CellState",
+    "src.contract:UnitStatus",
+    "src.env.fleet:add_fleet_argument",
+    "src.env.fleet:fleet_label",
+    "src.env.fleet:parse_fleet",
+    "src.env.wildfire_env:WildfireEnv",
+    "src.experiments:new_run_dir",
+    "src.fire.rothermel:MPS_TO_FT_PER_MIN",
+    "src.fire.terrain:NEIGHBOR_BEARINGS",
+    "src.fire.terrain:bearing_to_vector",
+    "src.mapprep.catalog:MAPS_DIR",
+    "src.mapprep.catalog:tile_split",
+    "src.mapprep.tilemap:TileMap",
+    "src.parallel:single_threaded_workers",
+    "src.policies:get_policy",
+    "src.units.crew:Crew",
+    "src.units.helicopter:Helicopter"
+   ]
+  },
+  "wayfinder": {
+   "interface": {
+    "src/units/grid.py": {
+     "cell_index": "def(v, n)"
+    },
+    "src/units/pathing.py": {
+     "BUILT": "constant",
+     "GroundRouter": {
+      "bases": [],
+      "members": {
+       "__init__": "def(self, elevation, landcover, routing_cfg)",
+       "cell_of": "def(self, x, y)",
+       "center": "staticmethod def(row, col)",
+       "cols": "attribute",
+       "e_cost": "attribute",
+       "e_dst": "attribute",
+       "e_side_a": "attribute",
+       "e_side_b": "attribute",
+       "e_src": "attribute",
+       "factor": "attribute",
+       "h": "attribute",
+       "max_grade": "attribute",
+       "memo": "attribute",
+       "nearest_passable": "def(self, x, y)",
+       "route": "def(self, start, goal, blocked=)",
+       "rows": "attribute",
+       "step_speed": "def(self, a, b, length_m)"
+      }
+     },
+     "STEPS": "constant",
+     "WORLDCOVER_NAMES": "constant",
+     "speed_factor_grid": "def(landcover, routing_cfg)",
+     "tobler_grade": "def(grade)"
+    },
+    "src/units/roadgraph.py": {
+     "CLASS_KEYS": "constant",
+     "RoadGraph": {
+      "bases": [],
+      "members": {
+       "__init__": "def(self, road_class, speed_kmh, bridge_gap_cells=)",
+       "anchor": "def(self, cell)",
+       "anchor_piece": "attribute",
+       "anchor_s": "attribute",
+       "anchor_xy": "attribute",
+       "between": "def(self, a, b)",
+       "cols": "attribute",
+       "component": "attribute",
+       "e_cost": "attribute",
+       "e_dst": "attribute",
+       "e_src": "attribute",
+       "graph": "attribute",
+       "line_cum": "attribute",
+       "lines": "attribute",
+       "main_component": "attribute",
+       "memo": "attribute",
+       "minutes_from": "def(self, sources, blocked=)",
+       "n_road_cells": "property",
+       "nearest_edge_cell": "def(self, x, y)",
+       "nearest_road_cell": "def(self, r, c, main_only=)",
+       "open_pieces": "def(self, closed)",
+       "road_class": "attribute",
+       "route": "def(self, start, goal, blocked=)",
+       "rows": "attribute",
+       "set_geometry": "def(self, pieces, margin_m=)",
+       "speed": "attribute",
+       "step_minutes": "def(self, a, b)",
+       "step_speed": "def(self, a, b)"
+      }
+     },
+     "STEPS": "constant"
+    },
+    "src/units/route_memo.py": {
+     "MAX_MASKS": "constant",
+     "RouteMemo": {
+      "bases": [],
+      "members": {
+       "__init__": "def(self, max_masks=)",
+       "answer": "def(self, mask_key, start, goal)",
+       "complete_distances": "def(self, mask_key, start)",
+       "hits": "attribute",
+       "max_masks": "attribute",
+       "misses": "attribute",
+       "store_answer": "def(self, mask_key, start, goal, value)",
+       "store_complete": "def(self, mask_key, start, dist)"
+      }
+     },
+     "enabled": "def()",
+     "mask_key": "def(blocked)"
+    }
+   },
+   "registry": {
+    "depends_on": [
+     "afterburner",
+     "atlas",
+     "pact"
+    ],
+    "id": "wayfinder",
+    "name": "WAYFINDER",
+    "owner": "A",
+    "paths": [
+     "src/units/pathing.py",
+     "src/units/roadgraph.py",
+     "src/units/route_memo.py",
+     "src/units/grid.py"
+    ],
+    "responsibility": "Owns route planning: quickest drivable and walkable routes around closed cells, and their memo.",
+    "tagline": "Route planning. Truck roads, off-road driving and walking routes around the fire, with an exact route memo.",
+    "talks_to": [
+     "vanguard",
+     "afterburner"
+    ],
+    "tier": "core"
+   },
+   "uses": [
+    "src.accel:*",
+    "src.contract:CELL_SIZE_M",
+    "src.mapprep.roads:MAJOR",
+    "src.mapprep.roads:MINOR",
+    "src.mapprep.roads:TRACK"
+   ]
+  }
+ },
+ "decisions": [
+  "D169"
+ ],
+ "lock_version": 1,
+ "note": "Generated by scripts/check_architecture.py --write-lock. Do not edit by hand: change the architecture through /architecture-change (decision in PROJECT.md §16), then regenerate.",
+ "private_imports": [
+  "scripts/fetch_dip_sites.py -> src.mapprep.roads:_servers_alive_first",
+  "scripts/fetch_tile_roads.py -> src.mapprep.roads:_cache_path",
+  "scripts/figure_tiles384.py -> src.env.scenario:_ignition_weights",
+  "scripts/make_scenario_set.py -> src.env.scenario:_sample_wind",
+  "scripts/make_scenario_set.py -> src.env.scenario:_station_cell",
+  "scripts/phase4b_geography.py -> src.env.scenario:_station_cell"
+ ]
+}

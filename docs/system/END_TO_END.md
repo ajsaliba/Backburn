@@ -3,7 +3,8 @@
 > **Audience:** everyone. Plain words first; the details are in the tables under each diagram.
 > This is the top-level view. Next level down: [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) (communication costs, deployment)
 > and [the plain overview](README.md). Each component: `components/<id>/README.md` (plain) and `TECHNICAL.md` (engineers).
-> Checked against `perf/system-design-pass` on 2026-11-11.
+> Checked against `perf/system-design-pass` on 2026-11-11; stage 3 updated 2026-11-12 (D168: training code removed,
+> COMMANDER planned).
 
 ## 1. The whole journey on one page
 
@@ -32,10 +33,9 @@ flowchart TB
     WAYFINDER["WAYFINDER<br/>find routes"]
     AFTERBURNER["AFTERBURNER<br/>speed up loops"]
   end
-  subgraph S3["Stage 3 · Train the commander"]
+  subgraph S3["Stage 3 · Train the commander (planned)"]
     direction LR
-    COMMANDER["COMMANDER<br/>learn"]
-    RELAY["RELAY<br/>run many fires at once"]
+    COMMANDER["COMMANDER<br/>learn (slot ready, code after the freeze)"]
   end
   subgraph S4["Stage 4 · Judge"]
     direction LR
@@ -71,10 +71,10 @@ show and report. HANGAR watches every change throughout.
 |---|---|---|---|---|---|
 | 0 → 2 | map tiles + road caches | `data/maps/<tile>/static.npz + meta.json`, `data/roads/<tile>.json.gz` (65 tiles, in git) | ATLAS | ARENA (per-process tile cache) | split in `configs/tiles.yaml`; test tiles refused for training |
 | 0 → 2 | every number | `configs/*.yaml` + `config_hash` | ALMANAC | EMBER, VANGUARD, WAYFINDER, ARENA | §16 row per change; hash in every result |
-| 0 → all | data shapes | `src/contract.py` (contract v2) | PACT | ARENA, RELAY, COMMANDER, DOCTRINE, CHRONICLE, PANORAMA | `check_contract_sync.py`, `/contract-change` |
+| 0 → all | data shapes | `src/contract.py` (contract v2) | PACT | ARENA, COMMANDER, DOCTRINE, CHRONICLE, PANORAMA | `check_contract_sync.py`, `/contract-change` |
 | 0 → 4 | frozen exam fires | `configs/val_set.yaml`, `configs/test_set.yaml` (60 + 60, tag `test-set-v1`) | VERDICT (`make_scenario_set.py`) | VERDICT | guard hook + CI rule 1 |
-| 2 ↔ 3 | picture + score / orders | observation `{grid_bin, grid_frac, vec}`, reward, done, info / `int[26]` actions, masks | ARENA via RELAY | COMMANDER | `MaskCheck` (0 masked actions) |
-| 3 → 4 | trained model | `experiments/<run>/checkpoints/*.zip` + `tb/` logs | COMMANDER | VERDICT | run folder with config, seed, commit (LOGBOOK, CI rule 3) |
+| 2 ↔ 3 | picture + score / orders | observation `{grid, vec}`, reward, terminated / truncated, info / `int[26]` actions, `action_masks()` | ARENA | COMMANDER (planned) | masks from ARENA; the training component counts masked actions (acceptance row) |
+| 3 → 4 | trained model | a checkpoint in `experiments/<run>/` (format chosen by the training component) | COMMANDER (planned) | VERDICT, through one `LOADERS` line (`src/policies.py`) | run folder with config, seed, commit (LOGBOOK, CI rule 3) |
 | 4 → report | results | `experiments/<stamp>_eval_<set>/` CSV, summary, plot | VERDICT + LOGBOOK | report (`docs/REPORT_NOTES.md`) | baselines always next to the RL result (rule 2) |
 | 2 → 5 | recordings | `web/public/data/runs/<id>.json.gz`, `maps/<map>.json`, `runs/index.json` | CHRONICLE | PANORAMA, SHOWCASE (`/simulator/`) | `check_episode.py` (CI integration) |
 | 2 → 5 | live frames | Server-Sent Events, same frame format | BEACON | PANORAMA | same episode format v2 |
@@ -83,7 +83,7 @@ show and report. HANGAR watches every change throughout.
 flowchart LR
   R["satellite rasters + OSM"] -->|ATLAS| T["tiles + roads (data/)"]
   T -->|ARENA| E["practice episodes (in memory)"]
-  E -->|RELAY| C["trained model (checkpoint)"]
+  E -->|"COMMANDER (planned)"| C["trained model (checkpoint)"]
   C -->|VERDICT| V["evaluation CSV + CI (experiments/)"]
   T -->|ARENA + CHRONICLE| F["episode files (web/public/data)"]
   F -->|PANORAMA| D["3D replay"]
@@ -146,20 +146,21 @@ sequenceDiagram
 ```
 This loop is where almost all computer time goes (see SYSTEM_DESIGN §7).
 
-### Stage 3 · Train the commander
+### Stage 3 · Train the commander (planned)
 ```mermaid
 stateDiagram-v2
   [*] --> Configured: LOGBOOK creates experiments/<run>/ (config, seed, commit)
-  Configured --> WorkersUp: RELAY starts N processes × k envs (stage 2 inside each)
+  Configured --> WorkersUp: COMMANDER starts N worker processes (stage 2 inside each)
   WorkersUp --> Collecting
-  Collecting --> Learning: n_steps decisions per env collected
-  Learning --> Collecting: PPO update on the GPU (4 epochs)
+  Collecting --> Learning: enough decisions collected
+  Learning --> Collecting: update the network on the GPU
   Learning --> Checkpoint: every save interval / end of budget
   Checkpoint --> Collecting: continue
   Checkpoint --> [*]: training budget reached
 ```
-COMMANDER and RELAY repeat collect → learn until the budget (about 2 million decisions) is spent; the checkpoint and
-TensorBoard logs land in the run folder.
+No training code exists since D168: the earlier code was removed so this stage can be designed from scratch. What it
+plugs into (env, configs, run folders, worker setting, model → policy) exists and is tested; the recipe is
+[EXTENDING.md](EXTENDING.md) §4.
 
 ### Stage 4 · Judge
 ```mermaid
@@ -195,10 +196,9 @@ viewer and site images and deploys the site. The report takes VERDICT's tables a
 | AFTERBURNER | | identity checks | fast loops | (inside 2) | (inside 2) | |
 | VANGUARD | | tests, unit audit | unit scripts | (inside 2) | (inside 2) | recorded paths |
 | WAYFINDER | | tests | routes + memo | (inside 2) | (inside 2) | |
-| ARENA | | tests | runs the episode | N × k copies | exam episodes | recorded / live episodes |
+| ARENA | | tests | runs the episode | N copies | exam episodes | recorded / live episodes |
 | CHRONICLE | | records + checks an episode | optional | off | optional samples | demo files |
-| RELAY | | tests | | workers ↔ learner | | |
-| COMMANDER | | smoke test | gives orders | learns | evaluated policy | live policy (later) |
+| COMMANDER (planned) | | slot check | gives orders | learns | evaluated policy | live policy (later) |
 | DOCTRINE | | tests | gives orders | teacher (warm start, planned) | baselines | live demo policy |
 | VERDICT | freezes exam fires | frozen-set rule | | | runs the exams | |
 | LOGBOOK | | run-folder rule | | run folder | results folder | |

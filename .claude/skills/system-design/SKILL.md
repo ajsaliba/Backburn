@@ -1,6 +1,6 @@
 ---
 name: system-design
-description: Run or refresh the whole-system design pass — the named components (ATLAS, ALMANAC, PACT, EMBER, AFTERBURNER, VANGUARD, WAYFINDER, ARENA, CHRONICLE, RELAY, COMMANDER, DOCTRINE, VERDICT, LOGBOOK, BEACON, PANORAMA, SHOWCASE, HANGAR), how they communicate, where the time goes, and docs/system/SYSTEM_DESIGN.md. Use when adding, splitting, merging or renaming a component, when the communication between components changes (new process, protocol, file format, queue), before training-scale performance work, or when the user asks for the architecture, a system design review or "how the components talk".
+description: Run or refresh the whole-system design pass (any change to components or their communication is an architecture change: /architecture-change, D169) — the named components (ATLAS, ALMANAC, PACT, EMBER, AFTERBURNER, VANGUARD, WAYFINDER, ARENA, CHRONICLE, COMMANDER, DOCTRINE, VERDICT, LOGBOOK, BEACON, PANORAMA, SHOWCASE, HANGAR), how they communicate, where the time goes, and docs/system/SYSTEM_DESIGN.md. Use when adding, splitting, merging or renaming a component, when the communication between components changes (new process, protocol, file format, queue), before training-scale performance work, or when the user asks for the architecture, a system design review or "how the components talk".
 ---
 
 # System design pass
@@ -34,8 +34,7 @@ finish: stages, hand-off products, component × stage matrix) → `docs/system/S
 3. **Measure before changing** (never optimise from a guess):
    - one decision by part: cProfile over a short episode loop, or `scripts/profile_env.py`;
    - payload sizes and pickling cost: pickle the (obs, reward, done, info) tuple and the mask;
-   - lockstep cost of the vectorised env: `uv run python scripts/relay_barrier.py --cores <n>`;
-   - end to end with learning: `uv run python scripts/ppo_smoke.py` (needs `--extra rl`).
+   - end to end with learning: the training component's own run, once it exists (COMMANDER is `planned`, D168).
    Write every number with date + machine into the component's TECHNICAL.md §Performance.
 4. **Optimise only what the numbers point at, and keep results identical.** Fingerprint whole episodes before and
    after on the same seeds (obs, reward, info, masks, recorded frames → sha256; the method is in

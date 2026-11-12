@@ -80,11 +80,17 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 9. **Docs follow every change** (`/docs-sync`). After any update, update every concerned Markdown file in the same PR,
    not only `README.md`: the `docs/how-*-works.md`, `USER_GUIDE`, `ARCHITECTURE`, `START_HERE`, `docs/knowledge/`,
    nested `CLAUDE.md` files, `site/README.md`, skills and the work log, plus screenshots and their captions.
+10. **Code fits the architecture, never the reverse** (D169). Before changing code, load `/architecture-guard`: put the
+   change in the component that owns the job, behind its existing interface (private `_names` are free). Public names,
+   imports between components and `docs/system/components.yaml` are locked in `docs/system/architecture.lock.json`
+   (`scripts/check_architecture.py`, one CI check per component). Never edit the registry or the lock, or apply the
+   `architecture-change` label, to make a check pass: if the change cannot fit, stop and tell the humans
+   (`/architecture-change` is their decision).
 
 ## Fixed numbers you must not re-invent
 - Performance budget (`PROJECT.md` §15): fire only ≥ 1,000 physics steps/s · full env ≥ 50 decisions/s
-  per process · training ≥ 300 decisions/s aggregate, measured with the PPO smoke test (`scripts/ppo_smoke.py`, team
-  2026-10-22). **At the chosen window W 192 (team 2026-10-24, D89): full env ≥ 30, PPO training ≥ 75 decisions/s**
+  per process · training ≥ 300 decisions/s aggregate, measured with a short training run (was the PPO smoke test, team
+  2026-10-22; removed with the training code, D168: the training component measures it). **At the chosen window W 192 (team 2026-10-24, D89): full env ≥ 30, PPO training ≥ 75 decisions/s**
   (training time accepted). Report every benchmark
   with date + machine. Any other budget number in nested docs is outdated.
 - Fire physics: in-house Rothermel (1972), validated vs Anderson (1982), e.g. FM10 ≈ 7.9 ch/h at
@@ -104,13 +110,14 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 | `src/units/` | helicopter / engine (`engine.py`: truck on roads only + crew on foot, D119; v1 rules in `crew.py`) / hand crew (`handcrew.py`, D102) / drone scripts on a shared movement base; terrain + walk router (`pathing.py`), road graph (`roadgraph.py`, D101) + road driving (`roaddrive.py`); interception from the arrival map (D120) |
 | `src/env/` | `WildfireEnv` (Gymnasium, 13 fixed unit slots), fleet per episode (`fleet.py`, D102), scenario sampling (one fire per map, D161; frozen two-fire specs replayed as stored), threat map (on the pooled grid, D88), obs, reward, recorder, logistics placement (`logistics.py`, D166), debug view |
 | `src/accel.py` | optional Numba kernels (fire front, truck Dijkstra; D86), identical results, off with `WILDFIRE_NUMBA=0` (`scripts/check_accel.py`) |
-| `src/agents/` | RELAY training transport: `relay.py` (`make_training_venv`, `worker_factory`, `MaskCheck`), `relay_batch.py` (k envs per worker process, D159), `compact_obs.py`; COMMANDER network `features.py` |
+| `src/agents/` | **COMMANDER training slot (planned, D168): no code yet.** All training code was removed; the docstring in `src/agents/__init__.py` lists the seams; recipe in `docs/system/EXTENDING.md` §4 |
 | `src/mapprep/catalog.py` | ATLAS tile catalogue (D162): `MAPS_DIR`, `load_tiles` (per-process cache), `load_tile`, `tile_split`, `refresh_fuel` |
 | `src/env/recorder.py` | CHRONICLE (D162): all recording, `save_recording(env, out_dir, run_id)`, `map_file(env)`; the env only calls its hooks |
 | `src/units/route_memo.py` | WAYFINDER exact route memo (D158), off with `WILDFIRE_ROUTE_CACHE=0` |
 | `src/units/registry.py` | unit registry (D163): `UNIT_CLASSES`, `build_unit`; callers ask the unit (`allowed_modes`, `check_caught`, `revealed`, …), never `isinstance` |
-| `src/policies.py` | policy interface + registry (D164): `@register`, `get_policy("nearest" \| "ppo:<path>")`; trained model → policy in `src/agents/policy.py` |
+| `src/policies.py` | policy interface + registry (D164): `@register`, `get_policy("nearest" \| "<loader>:<path>")`; `LOADERS` is empty until the training component adds its loader |
 | `docs/system/EXTENDING.md` | **read before any structural change**: one place per kind of change, the dependency rule (`components.yaml` `depends_on`, `scripts/check_architecture.py`, D165), training design |
+| `docs/system/architecture.lock.json` | **the locked architecture** (D169, generated, never hand-edited): each component's public interface + every name it imports from another component; checked by `scripts/check_architecture.py` (`--component <id>`), `.github/workflows/architecture.yml`, the hooks; changed only via `/architecture-change` |
 | `src/baselines/simple.py` | do-nothing, random, nearest-flames (baselines 1–3) |
 | `src/eval/` | `run_set.py` eval harness (frozen sets, CIs) · `realism.py` realism audit probes (`scripts/realism_audit.py`) |
 | `docs/system/` | **named components** (D160): `components.yaml` registry (ATLAS … HANGAR → code paths), `END_TO_END.md` (all components from start to finish, six stages), `SYSTEM_DESIGN.md` (communication map, measured costs), `components/<id>/README.md` (plain) + `TECHNICAL.md` (engineers); checked by `scripts/check_component_docs.py` |
@@ -118,7 +125,7 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 | `.github/` | GitHub Actions: CI, simulator↔viewer integration (`web/tests/ci/`), PR team rules (`scripts/ci_pr_checks.py`) + PR format (`scripts/ci_pr_format.py`, `pull_request_template.md`), weekly health, release notes (`docs/how-ci-works.md`) |
 | `docker/` · `deploy/k8s/` · `compose.yaml` | **container images** (D113): `sim` / `viewer` / `site` Dockerfiles, kustomize base (GHCR images) + `overlays/local`; built, tested in kind and published to `ghcr.io/ajsaliba/wildfire-*` by `containers.yml` (see `docs/how-containers-work.md`, skill `/containers`) |
 | `docs/releases/` | one notes file per version tag (`python-sim-v*`, `web-viewer-v*`), `LATEST`, version rules; published as GitHub Releases by `release-notes.yml` |
-| `scripts/` | benchmark, PPO smoke test, **acceptance table** (`acceptance.py`), unit audit (`audit_units.py`: off-road, stacking, speed caps, interception), sample episode + format check (`check_episode.py`), contract sync check, artifact inspector, realism audit |
+| `scripts/` | benchmark, **acceptance table** (`acceptance.py`), unit audit (`audit_units.py`: off-road, stacking, speed caps, interception), sample episode + format check (`check_episode.py`), contract sync check, artifact inspector, realism audit |
 | `web/` | Vite + React + TS + Tailwind + R3F viewer (see `web/CLAUDE.md`) |
 | `site/` | **descriptive project website** (not a simulator): React + TS + Tailwind page (Vite) + Node/Express API; all text in `site/shared/content.ts`; API rules in `site/shared/api.ts` shared by Express and the Cloudflare Worker (`site/worker/`, `site/wrangler.jsonc`); CI `site.yml`, deploy `deploy-site.yml` (see `site/CLAUDE.md`, `docs/how-site-works.md`, D83, D84) |
 
@@ -127,6 +134,8 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
   `/viewer-dev` `/experiment-run` `/contract-change` `/feature-branch` `/sanity-check` `/realism-audit`
   `/physics-acceptance` `/sim-release` `/site-dev` `/containers` `/docs-sync` (before every commit/PR: all concerned docs)
   `/system-design` (components, communication, measure-then-optimise) `/component-docs` (a component's plain + technical docs)
+  **`/architecture-guard`** (before any code change: fit it into the locked architecture) `/architecture-change` (the
+  governed path when the team decides the architecture must change, D169)
   · vendored (D134, `.claude/skills/VENDORED.md`): viewer UI/motion `/impeccable` `/emil-design-eng` `/review-animations`
   `/animation-performance` `/improve-animations` `/choreograph` `/break-ui` `/pick-ui-library` `/animation-vocabulary`
   `/find-animation-opportunities` `/frontend-design`, viewer checks `/webapp-testing`, website only `/taste-skill`
@@ -134,7 +143,9 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
   running pytest here) · `physics-reviewer` · `contract-guardian` · `module-explainer`
 - **Hooks** (`.claude/settings.json`): session context on start · guard blocks reading rasters/.npz/
   episodes/node_modules (use `scripts/inspect_artifact.py`), blocks test-set edits, asks before contract
-  edits · ruff + contract-sync check after edits (silent when clean)
+  edits and before any architecture change (registry, lock, `--write-lock`, the `architecture-change` label) · ruff +
+  contract-sync + architecture check of the edited file's component after edits (silent when clean) · Stop/SubagentStop
+  gate `architecture_gate.py`: Claude cannot end a turn while the working tree breaks the architecture
 - Nested `CLAUDE.md` files in `src/fire/`, `src/units/`, `src/env/`, `web/`, `site/` load only when you work there.
 
 ## Code conventions
@@ -157,7 +168,8 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 1. Read this file; read the `PROJECT.md` section for the area you'll touch.
 2. Ask the human which tracker tasks they are working on (or read them from the tracker if you
    have artifact tools).
-3. Work in small steps on a feature branch; explain each step; run the tests (via `test-runner`).
+3. Before writing code, load `/architecture-guard` and name the component that owns the change. Work in small steps
+   on a feature branch; explain each step; run the tests (via `test-runner`).
 4. Before ending, write a short **log entry** for the human to paste into the tracker
    (template in `/session-ritual`): date · role (A/B) · type · what · why/result · **tracker task ids done**
    (e.g. `w2-01`). Also list any `proposed` decisions you added to §16.

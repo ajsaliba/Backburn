@@ -7,6 +7,10 @@ Reads the hook JSON from stdin and answers with a JSON decision on stdout.
    (frozen 2026-10-14, git tag test-set-v1; PROJECT.md §7).
 3. Ask the human before editing the contract files (src/contract.py,
    web/src/contract.ts) - contract v2 is frozen (PROJECT.md §5, §10, §16).
+4. Ask the human before changing the architecture (D169): editing docs/system/components.yaml or
+   docs/system/architecture.lock.json, rewriting the lock (`check_architecture.py --write-lock`), or applying the
+   PR label `architecture-change` that approves such a change. Code must fit the architecture (/architecture-guard);
+   the architecture changes only by a team decision (/architecture-change).
 Stdlib only.
 """
 
@@ -34,6 +38,14 @@ HEAVY_PATTERNS = [
     r"(^|/)web/public/data/.+\.json$",
 ]
 CONTRACT_FILES = ("src/contract.py", "web/src/contract.ts")
+ARCHITECTURE_FILES = ("docs/system/components.yaml", "docs/system/architecture.lock.json")
+ARCHITECTURE_MSG = (
+    "The system architecture is LOCKED (D169: docs/system/components.yaml + architecture.lock.json). If you are about "
+    "to change it to make a check pass or to fit a solution, STOP: fit the change into the existing components and "
+    "interfaces instead (/architecture-guard). A real architecture change is a team decision: /architecture-change "
+    "(PROJECT.md §16 row, `check_architecture.py --write-lock --decision Dnnn`, PR label architecture-change "
+    "applied by a human). Approve only if the team agreed."
+)
 FROZEN_SETS = ("configs/test_set.yaml", "configs/val_set.yaml")
 FROZEN_MSG = (
     "The test and validation sets are FROZEN (configs/test_set.yaml, configs/val_set.yaml, tag test-set-v1; "
@@ -57,13 +69,17 @@ def rel(path_str: str) -> str:
 
 def decide(decision: str, reason: str) -> None:
     """Print a PreToolUse decision and exit."""
-    print(json.dumps({
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": decision,
-            "permissionDecisionReason": reason,
-        }
-    }))
+    print(
+        json.dumps(
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "permissionDecision": decision,
+                    "permissionDecisionReason": reason,
+                }
+            }
+        )
+    )
     sys.exit(0)
 
 
@@ -83,8 +99,13 @@ def main() -> None:
         if path in FROZEN_SETS and (ROOT / path).exists():
             decide("deny", FROZEN_MSG)
         if path in CONTRACT_FILES and (ROOT / path).exists():  # first creation is not a change
-            decide("ask", "Contract v2 is FROZEN (web contract.ts stays at v1). Editing it needs: contract.py, "
-                          "CONTRACT_VERSION + 1, and a PROJECT.md §16 decision-log row. See /contract-change.")
+            decide(
+                "ask",
+                "Contract v2 is FROZEN (web contract.ts stays at v1). Editing it needs: contract.py, "
+                "CONTRACT_VERSION + 1, and a PROJECT.md §16 decision-log row. See /contract-change.",
+            )
+        if path in ARCHITECTURE_FILES and (ROOT / path).exists():
+            decide("ask", ARCHITECTURE_MSG)
 
     if tool == "Bash":
         cmd = tool_input.get("command", "")
@@ -96,6 +117,12 @@ def main() -> None:
         writes = r"(>>?\s*|\b(rm|mv|cp|truncate)\b[^|;&\n]*\s|\bsed\s+-i\b[^|;&\n]*\s)"
         if re.search(writes + r"\S*configs/(test|val)_set\.yaml", cmd):
             decide("deny", FROZEN_MSG)
+        # Architecture (D169): rewriting the lock, writing the registry or lock from the shell, approving with the label.
+        rewrites_lock = re.search(r"check_architecture\.py\b[^|;&\n]*--write-lock", cmd)
+        writes_arch = re.search(writes + r"\S*docs/system/(components\.yaml|architecture\.lock\.json)", cmd)
+        approves = re.search(r"\bgh\b[^|;&\n]*\barchitecture-change\b", cmd)
+        if rewrites_lock or writes_arch or approves:
+            decide("ask", ARCHITECTURE_MSG)
     sys.exit(0)
 
 

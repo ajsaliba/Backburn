@@ -1,6 +1,6 @@
 ---
 name: component-docs
-description: Write or refresh the two documents of one named system component (ATLAS, EMBER, VANGUARD, WAYFINDER, ARENA, RELAY, COMMANDER, ...) in docs/system/components/<id>/ — README.md in plain language for non-engineers and TECHNICAL.md for engineers, each with diagrams. Use after any change to a component's code, when a new component is added to docs/system/components.yaml, when scripts/check_component_docs.py fails, or when the user asks to "document a component", "explain ARENA", "write the technical/non-technical docs".
+description: Write or refresh the two documents of one named system component (ATLAS, EMBER, VANGUARD, WAYFINDER, ARENA, COMMANDER, ...) in docs/system/components/<id>/ — README.md in plain language for non-engineers and TECHNICAL.md for engineers, each with diagrams. Use after any change to a component's code, when a new component is added to docs/system/components.yaml, when scripts/check_component_docs.py fails, or when the user asks to "document a component", "explain ARENA", "write the technical/non-technical docs".
 ---
 
 # Component docs: one component, two audiences, real diagrams

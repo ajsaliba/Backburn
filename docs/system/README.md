@@ -28,8 +28,7 @@ flowchart LR
     CHRONICLE["CHRONICLE<br/>the recorder"]
   end
   subgraph LEARN["Learn and judge"]
-    RELAY["RELAY<br/>runs many fires at once"]
-    COMMANDER["COMMANDER<br/>the learner"]
+    COMMANDER["COMMANDER<br/>the learner (planned)"]
     DOCTRINE["DOCTRINE<br/>the rule book"]
     VERDICT["VERDICT<br/>the judge"]
     LOGBOOK["LOGBOOK<br/>the lab notebook"]
@@ -50,13 +49,12 @@ flowchart LR
 | ALMANAC | Keeps every number (speeds, volumes, values) in one place, with its source | [ALMANAC](components/almanac/README.md) |
 | PACT | The agreement every part follows about what data looks like | [PACT](components/pact/README.md) |
 | EMBER | Decides where the fire goes, minute by minute, from fire science | [EMBER](components/ember/README.md) |
-| AFTERBURNER | Makes the two busiest calculations faster without changing any result | [AFTERBURNER](components/afterburner/README.md) |
+| AFTERBURNER | Makes the busiest calculations faster, and keeps parallel runs lean, without changing any result | [AFTERBURNER](components/afterburner/README.md) |
 | VANGUARD | The helicopters, engines, hand crews and drones, each with its routine | [VANGUARD](components/vanguard/README.md) |
 | WAYFINDER | Finds the quickest safe way by road, off-road or on foot | [WAYFINDER](components/wayfinder/README.md) |
 | ARENA | The practice world: sets up a fire, takes orders, scores the outcome | [ARENA](components/arena/README.md) |
 | CHRONICLE | Records every minute so it can be replayed | [CHRONICLE](components/chronicle/README.md) |
-| RELAY | Runs many practice fires at once and carries data to the learner | [RELAY](components/relay/README.md) |
-| COMMANDER | The neural network that learns to give orders | [COMMANDER](components/commander/README.md) |
+| COMMANDER | The learner that will learn to give orders (planned: its place is ready, its code comes after the freeze) | [COMMANDER](components/commander/README.md) |
 | DOCTRINE | Hand-written strategies the learner must beat | [DOCTRINE](components/doctrine/README.md) |
 | VERDICT | Runs the exams and reports results with error bars | [VERDICT](components/verdict/README.md) |
 | LOGBOOK | Gives every experiment a folder with everything needed to repeat it | [LOGBOOK](components/logbook/README.md) |
@@ -65,23 +63,22 @@ flowchart LR
 | SHOWCASE | The public website of the project | [SHOWCASE](components/showcase/README.md) |
 | HANGAR | Automatic checks, packaging and releases | [HANGAR](components/hangar/README.md) |
 
-## How one practice decision happens
-1. **RELAY** hands the **COMMANDER** a picture of each running fire.
+## How one practice decision happens (once the COMMANDER exists)
+1. **ARENA** hands the **COMMANDER** a picture of each running fire.
 2. The **COMMANDER** answers with an order for each unit: a place and a task.
 3. In **ARENA**, the **VANGUARD** units carry the orders out for 5 simulated minutes, asking **WAYFINDER** for routes,
    while **EMBER** moves the fire.
 4. **ARENA** scores what happened (villages and forest lost, crews in danger, flight time) and sends the new picture
-   back through **RELAY**.
+   back.
 5. After a few thousand such decisions, the **COMMANDER** studies the results and adjusts itself.
 
 ## What this design pass improved
 - **Fewer repeated route searches.** Crews kept asking for the same route into the fire every minute. **WAYFINDER** now
   remembers its answers. Same results, to the last digit; 6–9 % faster per decision on average, about twice as fast
   when crews keep re-planning around a running front.
-- **Fewer idle cores during training.** The learner waits for the slowest of its practice fires every round, so most
-  cores were waiting. **RELAY** can now let each worker run several practice episodes in turn: about +22 % decisions per second
-  with the same memory, up to about +60 % with a bit more memory (a model built on measured times, to be confirmed in a
-  real training run).
+- **Fewer idle cores during training (measured, then removed).** Letting each worker run several practice fires in turn
+  gave about +22 % decisions per second in a model built on measured times. That training code was removed on
+  2026-11-12 with the rest (below); the measurements are kept for whoever writes the new one.
 - **Less memory per practice fire.** Practice fires in the same worker now share the loaded maps (~100 MB per extra fire
   instead of ~310 MB).
 - **Names and documents for every part**, each with a plain-language page and an engineering page with diagrams.
@@ -90,3 +87,6 @@ flowchart LR
   kind of unit it is talking to, it asks the unit. A test now fails if one part starts using another part it should
   not know about. The simulator's results did not change by a single digit. How to extend it:
   [EXTENDING.md](EXTENDING.md).
+- **A clean place for training (2026-11-12, D168).** All earlier training code was removed so the training part can be
+  designed from scratch. Its place in the system (COMMANDER) is kept, with the list of parts it may use, and a test
+  makes sure it stays empty until the real code arrives and then follows the rules.

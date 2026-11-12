@@ -9,7 +9,7 @@ configs/test_set.yaml (60, needs --final)     ─┤
                                               ▼
   src/eval/run_set.py  evaluate()  ── for each scenario spec, for each policy:
         │                                 WildfireEnv(split).reset(seed=spec.sim_seed, options={"spec": spec})
-        │   policy(obs, mask, fleet, rng) ◄── get_policy(name) (src/policies.py, D164): a registered baseline, or ppo:<path> for a trained model
+        │   policy(obs, mask, fleet, rng) ◄── get_policy(name) (src/policies.py, D164): a registered baseline, or <loader>:<path> for a trained model
         ▼
   rows (one per policy × scenario) ─► summarize()          ─► summary.csv  (all · per split · per tile)
                                    ─► paired_differences() ─► paired.csv   (policy − reference, per scenario)
@@ -79,8 +79,9 @@ uv run python -m src.eval.run_set --set test --final --policies ...             
   with `sim_seed`, so even the random baseline gives the same numbers on every run.
 - **`evaluate()`** builds one env per tile split (the env replays a spec only in its tile's split), runs every
   policy on every scenario, and writes the CSVs and the plot. `extra_policies={name: fn}` adds policies that are
-  not baselines (e.g. a trained PPO model, same signature `fn(obs, masks, fleet, rng) -> action`) and `label`
-  is added to the folder name (`eval_val_ppo_smoke`); used by `scripts/ppo_smoke.py` (2026-10-22, D71).
+  not baselines (same signature `fn(obs, masks, fleet, rng) -> action`) and `label` is added to the folder name; a
+  trained model normally comes through `get_policy("<loader>:<path>")` instead (D164; no loader until the training
+  component exists, D168).
 - **`--workers N`** plays the scenarios in a process pool (same rows, same order); 60 × 3 policies take ~2 min with 8.
 - **`bootstrap_ci(values)`** returns (mean, 2.5th, 97.5th percentile) of 2,000 resampled means (seed 0).
 - **`summarize()`** gives mean ± CI per policy for `all`, per `split:*` and per `tile:*`.
@@ -167,9 +168,8 @@ Folders today: `20261015-1034_eval_val` (+ `_duration_min15`, `_duration_min45`,
 `20261015-2358_realism_val`. Checkpoints and TensorBoard logs are gitignored.
 
 ## 6. Parallel workers — `src/parallel.py`
-Training workers are built by RELAY (`src/agents/relay.py`, D159): `make_training_venv` calls `single_threaded_workers()`
-and can host several envs per worker process (`--envs-per-worker`, `src/agents/relay_batch.py`); see
-[RELAY](system/components/relay/TECHNICAL.md) for the lockstep-barrier measurements.
+Owned by AFTERBURNER (D168). Used by `run_set --workers`, `acceptance.py`, `benchmark.py` and the diagnostics; the
+training component must call it before starting its workers ([EXTENDING](system/EXTENDING.md) §4).
 
 `single_threaded_workers()` sets `OPENBLAS_NUM_THREADS`, `OMP_NUM_THREADS`, `MKL_NUM_THREADS` to 1 (unless
 already set) before workers start. Measured 2026-10-15 on the i7-13650HX: NumPy and SciPy each bundle
@@ -197,21 +197,20 @@ They measure the simulator and change nothing in it. Full report: [`audit/2026-1
 |---|---|---|---|
 | `scripts/benchmark.py` | fire-only steps/s; full env with nearest on the 60 val scenarios; 10-process pool | 1,120 steps/s · 95.9 dec/s · 415.5 dec/s (sim-v1 tag) | ≥ 1,000 · ≥ 50 · ≥ 300 |
 | `scripts/benchmark.py` (2026-10-22, 16 directions) | same; 10 workers printed two ways: ÷ slowest worker and Σ per busy worker | 1,044 · 61.6 · 278.8 / 341.7 | ≥ 1,000 · ≥ 50 · ≥ 300 |
-| `scripts/ppo_smoke.py` (Phase S, 2026-10-22) | MaskablePPO + `GridVecExtractor` CNN (1.43 M params), 10 `SubprocVecEnv`, GPU; masks, checkpoint, val eval | **73.5 dec/s incl. learning**, 1.5 GB GPU, 0 masked actions | ≥ 300 ❌ |
+| PPO smoke test (Phase S, 2026-10-22; removed, D168) | MaskablePPO + `GridVecExtractor` CNN (1.43 M params), 10 `SubprocVecEnv`, GPU; masks, checkpoint, val eval | **73.5 dec/s incl. learning**, 1.5 GB GPU, 0 masked actions | ≥ 300 ❌ |
 | `scripts/diag_window.py` (Phase 2) | edge reach per window size (val, do-nothing + nearest) | W 128/160/192/256: 53/42/40/35 % do-nothing | ≤ 20 % (not met) |
 | `scripts/profile_env.py` (Phase 2) | ms per decision per env part, one process | 14.2 ms (W 128) · 24.5 ms (W 192) | – |
 | `scripts/benchmark.py --window` (Phase 2) | as above, per window | W 128: 1,017 · 69.0 · 264.9 / 379.5 · W 192: 1,052 · 41.8 · 143.8 / 195.1 | – |
-| `scripts/ppo_smoke.py` Phase 2 settings | compact obs, 4 threads, 14 workers, n_steps 512 | **W 128 / obs 64: 136.3 dec/s** (100k run 130.7) · W 192 / obs 96: 74.9 | ≥ 300 (team: measured here) |
+| PPO smoke test, Phase 2 settings (removed, D168) | compact obs, 4 threads, 14 workers, n_steps 512 | **W 128 / obs 64: 136.3 dec/s** (100k run 130.7) · W 192 / obs 96: 74.9 | ≥ 300 (team: measured here) |
 | `scripts/acceptance.py` (2026-10-22, run 1, W 192) | the 14 acceptance rows (`docs/audit/simv2/ACCEPTANCE.md`) | **9 PASS / 5 FAIL**: direction 0.947, L/B 1.28, train/val escape 63/40 %, 1 env 31.5, PPO 83.5 | all PASS (or accepted exception) at the Oct 31 – Nov 1 freeze |
 | `scripts/acceptance.py` (2026-10-24, run 3, W 192, after the speed step) | the same 14 rows | **11 PASS · 2 ACCEPTED EXCEPTION (0.947, 1.28) · 1 FAIL** (train/val escape 63/40 %); 1 env 59.9, PPO 93.3 | train mix ≈ val: Phase 5 |
-| `scripts/ppo_throughput_check.py` (older) | MaskablePPO, default `MultiInputPolicy`, 10 `SubprocVecEnv`, GPU, time budget | 98.2 dec/s incl. learning, 927 MiB GPU, 29.4 M params | (≥ 300 is the env target) |
+| PPO throughput check (older; removed, D168) | MaskablePPO, default `MultiInputPolicy`, 10 `SubprocVecEnv`, GPU, time budget | 98.2 dec/s incl. learning, 927 MiB GPU, 29.4 M params | (≥ 300 is the env target) |
 | `scripts/ros_stats.py` | head ROS per cell at reset, share at the 120 m/min cap, sub-steps used (300 training scenarios) | cell p90 29 m/min · 0.41 % capped · 27 % of steps at 4 sub-steps · crown in 28 % | – |
 
 The benchmark uses the frozen val scenarios so the number does not depend on what a seed happens to
-sample. The PPO check saves nothing learned; it flattens the 14×128×128 grid into an MLP, so the real CNN
-agent will cost differently. Superseded by the smoke test: with the CNN and the 16-direction env, a PPO
-round of 2,560 decisions spends ~17 s stepping envs, ~11 s in the policy forward pass and ~9 s updating
-(2 M decisions ≈ 7.6 h; `docs/audit/simv2/phaseS.md`).
+sample. The PPO rows are history: both PPO scripts were removed with the rest of the training code (D168). With the CNN
+and the 16-direction env, a PPO round of 2,560 decisions spent ~17 s stepping envs, ~11 s in the policy forward pass
+and ~9 s updating (2 M decisions ≈ 7.6 h; `docs/audit/simv2/phaseS.md`).
 
 ## Assumptions
 All numbers with sources and confidence: [`knowledge/assumptions.md`](knowledge/assumptions.md). Evaluation-specific:

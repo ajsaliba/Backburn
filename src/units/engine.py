@@ -864,7 +864,6 @@ class Engine(Crew):
         row, col = cell
         rate = self.line_rate(ctx.fuel_category[row, col])
         self.cut_progress_m += rate * budget
-        self.indirect_min += budget
         self.status = UnitStatus.WORKING
         if self.cut_progress_m >= CELL_SIZE_M:
             leftover = (self.cut_progress_m - CELL_SIZE_M) / rate
@@ -1189,10 +1188,6 @@ class Engine(Crew):
         if self.water_L < litres:
             self.refilling = True  # the crew walks back with the hose, then the truck refills
             return 0.0
-        if ctx.fire.state[cell] == BURNING:
-            self.direct_min += 1.0
-        else:
-            self.indirect_min += 1.0
         ctx.fire.apply_water(*cell, litres=litres * self.cfg["delivery_efficiency"], by=self.uid)
         x, y = cell_center(*cell)
         ctx.events.append({"type": "spray", "x": x, "y": y, "liters": litres, "unit": self.uid})

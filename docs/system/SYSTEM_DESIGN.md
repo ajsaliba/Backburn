@@ -1,12 +1,13 @@
 # System design — Wildfire Containment RL
 
 > **Audience:** engineers (both teammates, every Claude session). Plain-language version: [README.md](README.md).
-> **Scope:** the whole repository on branch `perf/system-design-pass`, 2026-11-11. Registry of components:
+> **Scope:** the whole repository on branch `perf/system-design-pass`, 2026-11-11; updated 2026-11-12 for D168 (training
+> code removed, COMMANDER slot planned). Registry of components:
 > [`components.yaml`](components.yaml) (checked by `scripts/check_component_docs.py`). Per component:
 > `components/<id>/README.md` (plain) and `TECHNICAL.md` (engineers). Layer-by-layer code notes: [`../ARCHITECTURE.md`](../ARCHITECTURE.md).
-> Decisions of this pass: D158 (route memo), D159 (RELAY batched workers + tile cache), D160 (named components + docs),
-> D163–D167 (2026-11-12: unit registry, policy registry, tested dependency rule, logistics out of the env, cleanup +
-> docs rule).
+> Decisions of this pass: D158 (route memo), D159 (RELAY batched workers + tile cache; the transport was removed again
+> by D168, the tile cache stays), D160 (named components + docs), D163–D167 (2026-11-12: unit registry, policy registry,
+> tested dependency rule, logistics out of the env, cleanup + docs rule), D168 (training code removed, slot prepared).
 > **Before adding or changing anything structural:** [EXTENDING.md](EXTENDING.md) (one place per kind of change).
 > **Start here for the big picture:** [END_TO_END.md](END_TO_END.md), how all components work together from building
 > the maps to the final report (six stages, hand-off products, component × stage matrix).
@@ -16,7 +17,8 @@ An RL commander learns to dispatch helicopters, fire engines, hand crews and dro
 terrain, and is evaluated against rule baselines on maps, fires and winds it never trained on. The system has three
 jobs: **simulate** (physics + scripted units), **learn and evaluate** (millions of decisions, honest comparisons),
 **show** (replay and live 3D, website). Training throughput is the binding constraint for the coming weeks, so this
-pass measured every component boundary on the training path and optimised what the numbers pointed at.
+pass measured every component boundary on the training path and optimised what the numbers pointed at. The training
+code itself was removed on 2026-11-12 (D168) so it can be designed from scratch; its slot is ready (COMMANDER, planned).
 
 ## 2. The components
 
@@ -26,13 +28,12 @@ pass measured every component boundary on the training path and optimised what t
 | [ALMANAC](components/almanac/README.md) | platform | every number; config loader + hash | `configs/`, `src/config.py` |
 | [PACT](components/pact/README.md) | platform | contract v2: shapes, slots, modes, file keys; the policy interface | `src/contract.py`, `src/policies.py`, `web/src/contract.ts` |
 | [EMBER](components/ember/README.md) | core | Rothermel fire physics on the 30 m grid | `src/fire` |
-| [AFTERBURNER](components/afterburner/README.md) | core | optional Numba kernels, bit-identical | `src/accel.py` |
+| [AFTERBURNER](components/afterburner/README.md) | core | optional Numba kernels, bit-identical; one BLAS thread per worker | `src/accel.py`, `src/parallel.py` |
 | [VANGUARD](components/vanguard/README.md) | core | scripted units: heli, engine, hand crew, drone; unit registry | `src/units/*` (scripts, `registry.py`, `roaddrive.py`) |
 | [WAYFINDER](components/wayfinder/README.md) | core | routes: terrain, walking, roads; route memo | `src/units/{pathing,roadgraph,route_memo,grid}.py` |
 | [ARENA](components/arena/README.md) | core | Gymnasium env: one decision = 5 sim-minutes | `src/env/*` |
 | [CHRONICLE](components/chronicle/README.md) | core | episode recorder + format check | `src/env/recorder.py` |
-| [RELAY](components/relay/README.md) | training | worker processes ↔ learner transport | `src/agents/relay*.py`, `compact_obs.py`, `src/parallel.py` |
-| [COMMANDER](components/commander/README.md) | training | MaskablePPO policy + training scripts; trained model → policy | `src/agents/features.py`, `policy.py`, `scripts/ppo_*.py` |
+| [COMMANDER](components/commander/README.md) | training (planned) | training loop, its workers, trained model → policy; no code yet (D168) | `src/agents` (slot) |
 | [DOCTRINE](components/doctrine/README.md) | evaluation | rule baselines | `src/baselines` |
 | [VERDICT](components/verdict/README.md) | evaluation | frozen sets, CIs, realism, acceptance | `src/eval`, frozen sets |
 | [LOGBOOK](components/logbook/README.md) | evaluation | reproducible run folders | `src/experiments.py` |
@@ -54,13 +55,12 @@ states it; `scripts/check_component_docs.py` fails if two components claim the s
 | ALMANAC | the parameters: every hand-written number file, the only loader of `configs/*.yaml`, the config hash | own generated catalogues (tile bank → ATLAS, frozen sets → VERDICT) |
 | PACT | the shared data shapes, in Python and the viewer's TypeScript mirror | hold numbers (ALMANAC) or behaviour |
 | EMBER | fire behaviour | decide anything about units (VANGUARD) |
-| AFTERBURNER | compiled, bit-identical speed-ups | change results |
+| AFTERBURNER | speed-ups that never change a result: compiled kernels, one thread per worker | change results |
 | VANGUARD | unit behaviour from one order per unit | plan routes (WAYFINDER), learn (COMMANDER) |
 | WAYFINDER | route planning and its memo | decide where a unit wants to go (VANGUARD) |
 | ARENA | the episode loop: sampling, setup, decisions, observation, masks, reward, end | load tiles (ATLAS), format or save recordings (CHRONICLE), open configs (ALMANAC) |
 | CHRONICLE | recording: env state → episode and map files, and their check | change the env, run in training |
-| RELAY | the training transport | learn (COMMANDER), change env semantics |
-| COMMANDER | learning: network + PPO | move data between processes (RELAY) |
+| COMMANDER (planned) | learning: training loop, its workers, model → policy | simulate (ARENA), define shapes (PACT), judge (VERDICT) |
 | DOCTRINE | rule baselines | read simulator internals, open config files |
 | VERDICT | judging: frozen sets, evaluation, statistics, realism, acceptance | edit frozen sets, open parameter files |
 | LOGBOOK | reproducible run folders | compare runs |
@@ -131,8 +131,8 @@ flowchart TB
     WAYFINDER -.-> AFTERBURNER
     ARENA --> CHRONICLE
   end
-  subgraph TRAIN["training"]
-    COMMANDER --> RELAY
+  subgraph TRAIN["training (planned)"]
+    COMMANDER
   end
   subgraph EVAL["evaluation"]
     VERDICT --> DOCTRINE
@@ -143,7 +143,7 @@ flowchart TB
     PANORAMA
     SHOWCASE --> PANORAMA
   end
-  RELAY --> ARENA
+  COMMANDER -.-> ARENA
   VERDICT --> ARENA
   DOCTRINE --> ARENA
   BEACON --> ARENA
@@ -163,10 +163,7 @@ Measured 2026-11-11, i7-13650HX, W 192, nearest-flames, training tiles, Numba on
 
 | From → to | Channel | Payload | Frequency | Cost |
 |---|---|---|---|---|
-| COMMANDER ↔ RELAY | in-process (SB3 VecEnv API) | stacked obs, actions | per vector step | — |
-| RELAY ↔ ARENA worker | OS pipe, pickle | obs 217 KiB (compact) / 505 KiB, info ~3 KiB, actions | per env step | pickling ~0.1 ms; pipe round trip ~23 µs |
-| RELAY masks | extra pipe round trip (`env_method`) | `bool[875]` | per vector step | ~0.1 ms build + ~23 µs |
-| **Lockstep barrier** | SB3 waits for slowest worker | — | per vector step | **~70 % of worker time idle at 14 × 1 (model)** → batched workers (D159) |
+| COMMANDER ↔ ARENA workers (planned) | the training component's choice (D168) | obs 505 KiB (float32 contract), info ~3 KiB, masks `bool[875]`, actions | per env step | measured with the removed transport: pickling ~0.1 ms, pipe round trip ~23 µs; a lockstep barrier left ~70 % of worker time idle at 14 × 1 (model) |
 | ARENA → EMBER | in-process call | `ros[16,W,W]`, state | per minute (step), per wind change (ROS) | ~17 % of time |
 | ARENA → VANGUARD | in-process call, `WorldContext` | orders; context with per-minute caches | per minute × 13 units | ~58 % of time (ground units) |
 | **VANGUARD → WAYFINDER** | in-process call | start, goal, closed mask `bool[W,W]` | ~6 per decision | **was ~25 % of a step, 59 % repeats** → route memo (D158) |
@@ -176,39 +173,32 @@ Measured 2026-11-11, i7-13650HX, W 192, nearest-flames, training tiles, Numba on
 | ALMANAC → workers | overrides dict pickled at spawn; YAML re-read per process | small | per process | ms |
 | ATLAS → ARENA | tile files → per-process tile cache (D159) | ~300 MB of tiles | once per process (was once per env) | ~98 MB per extra env (was ~312 MB) |
 
-## 6. One training step, end to end
+## 6. One training step, end to end (planned)
 
+No training code exists since D168; this is the shape any training component will have, because the env side is fixed.
 ```mermaid
 sequenceDiagram
   autonumber
-  participant P as COMMANDER (MaskablePPO, GPU)
-  participant R as RELAY (VecEnv, learner side)
-  participant W as RELAY worker (k envs)
+  participant P as COMMANDER learner (planned)
+  participant W as worker process (planned)
   participant A as ARENA
   participant U as VANGUARD
   participant N as WAYFINDER (+ memo)
   participant F as EMBER
-  P->>R: env_method("action_masks")
-  R->>W: masks for k envs
-  W-->>R: bool[875] × k
-  P->>P: forward pass, sample masked actions
-  P->>R: step_async(actions)
-  R->>W: k actions
-  loop each of the k envs
-    W->>A: step(action)
-    loop 5 sim-minutes
-      A->>U: tick
-      U->>N: route? (memo hit → answer)
-      U->>F: water / line
-      A->>F: step(1 min)
-    end
-    A->>A: threat map, reward, observation
-    A-->>W: obs, reward, done, info (auto-reset if done)
+  P->>W: actions (one int[26] per env)
+  W->>A: action_masks() (for the next decision) · step(action)
+  loop 5 sim-minutes
+    A->>U: tick
+    U->>N: route? (memo hit → answer)
+    U->>F: water / line
+    A->>F: step(1 min)
   end
-  W-->>R: k results in one message
-  R-->>P: stacked obs, rewards, dones, infos
+  A->>A: threat map, reward, observation
+  A-->>W: obs, reward, terminated, truncated, info
+  W-->>P: results (reset when an episode ends)
 ```
-Every `n_steps` vector steps PPO learns on the GPU (4 epochs over the rollout buffer), then collection resumes.
+Everything from ARENA down exists and is measured (§5, §7); how workers and learner talk is the training component's
+choice. Lessons from the removed transport are in [COMMANDER's technical page](components/commander/TECHNICAL.md).
 
 ## 7. Where the time goes (one env, after this pass)
 
@@ -228,28 +218,29 @@ Before D158 the same sample took 41.9 s under cProfile with a quarter in route s
 | # | Change | Component | Evidence | Result |
 |---|---|---|---|---|
 | D158 | **Exact route memo** (answers per closed mask; complete distance maps reused for other goals) + plain-Python `cell_index` | WAYFINDER | 59 % of route questions were repeats; 71 % unreachable (full-window search) | identical fingerprints on 32 episodes (2 policies); −6 to −9 % per decision on mixed episodes; terrain searches −76 % and ≈ 2× less CPU on a route-heavy sample |
-| D159 | **RELAY**: one module for the training transport (`worker_factory`, `make_training_venv`, `MaskCheck`), **batched workers** (k envs per process, SB3-compatible), **per-process tile cache**, `relay_barrier.py` | RELAY, ARENA | lockstep efficiency 0.30 at 14 × 1 (model); ~312 MB per env from duplicated tiles | +22 % (10 × 4, same RAM) to +59 % (14 × 4) decisions/s in the model; ~98 MB per extra env |
+| D159 | **RELAY**: one module for the training transport, **batched workers** (k envs per process), **per-process tile cache** (transport removed by D168; the tile cache stays) | RELAY, ARENA | lockstep efficiency 0.30 at 14 × 1 (model); ~312 MB per env from duplicated tiles | +22 % (10 × 4, same RAM) to +59 % (14 × 4) decisions/s in the model; ~98 MB per extra env |
 | D160 | **Named components**, registry, two docs per component, `/component-docs` and `/system-design` skills, doc checker + test | all | — | every `src/` module owned and documented; CI-free check |
 | D163 | **Unit registry + unit capabilities**: the env asks each unit, never its class | VANGUARD, ARENA, CHRONICLE, VERDICT | a unit type was hard-wired in 6 files of 4 components | one file + one registry line per type; 9 fingerprints identical |
-| D164 | **Policy interface + registry**: rules and trained models by one spec | PACT, DOCTRINE, COMMANDER, VERDICT, BEACON | hand-kept dict, circular import, no way in for a trained model | `get_policy("nearest")` / `get_policy("ppo:<path>")` everywhere |
+| D164 | **Policy interface + registry**: rules and trained models by one spec | PACT, DOCTRINE, COMMANDER, VERDICT, BEACON | hand-kept dict, circular import, no way in for a trained model | `get_policy("nearest")` / `get_policy("<loader>:<path>")` everywhere |
 | D165 | **Dependency rule as a test** (`depends_on`, `check_architecture.py`) | all | 2 import cycles found (ARENA ⇄ DOCTRINE, VANGUARD ⇄ WAYFINDER) | both removed; undeclared imports and cycles now fail pytest |
 | D166 | **Logistics placement** out of the env (`src/env/logistics.py`) | ARENA | `_setup_world` was 180 lines with three jobs | env 721 → 605 lines; 9 fingerprints identical |
 | D167 | **Cleanup + docs rule**: unused mock env, script, config key and helper removed; one policy lookup; living docs checked for stale paths | all | 23 stale paths in living docs; code kept only for compatibility | docs check in pytest; nothing left that nothing uses |
+| D169 | **Architecture lock + guards**: `architecture.lock.json` (interfaces + communication per component, generated), one GitHub check per component + whole system (`architecture.yml`), PR rule (decision + human label), Claude hooks (edit check, ask before architecture edits, stop gate) and skills `/architecture-guard`, `/architecture-change` | all, HANGAR | user request: no change may drift from the agreed architecture | any public-name, communication or registry drift fails the owning component's check; no code behaviour change |
+| D168 | **Training code removed, slot prepared**: RELAY, the smoke-test network, the PPO loader and scripts deleted; COMMANDER kept as a `planned` component with its allowed imports; `LOADERS` empty; unused counters and methods removed | COMMANDER, AFTERBURNER, VERDICT, EMBER, VANGUARD, WAYFINDER | team wants the training component designed from scratch | the architecture check knows `planned`; acceptance training rows NOT RUN; simulator results unchanged |
 
 **Measured and deliberately not changed:** the info dict (~3 KiB, 1.1 ms ≈ 1 % of a step) and the extra mask round trip
-(~23 µs): removing them would touch the contract's info keys or SB3 internals for < 1 %. Compact observations stay
-opt-in in the smoke test (`--compact-obs`) and default in `make_training_venv`.
+(~23 µs): removing them would touch the contract's info keys or the learning library's internals for < 1 %.
 
 ## 9. Deployment views
 
 ```mermaid
 flowchart TB
-  subgraph LAPTOP["Training laptop (i7-13650HX 14 cores, RTX 4050, 16 GB)"]
+  subgraph LAPTOP["Training laptop (i7-13650HX 14 cores, RTX 4050, 16 GB) · planned (D168)"]
     subgraph LP["learner process"]
-      PPO["COMMANDER: MaskablePPO + CNN (CUDA)"]
-      BUF["rollout buffer (compact dtypes)"]
+      PPO["COMMANDER: learner + network (CUDA)"]
+      BUF["rollout buffer"]
     end
-    subgraph WK["N worker processes × k envs (1 BLAS thread each)"]
+    subgraph WK["N worker processes (1 BLAS thread each, src/parallel.py)"]
       ENV["ARENA ⊃ EMBER, VANGUARD, WAYFINDER, AFTERBURNER"]
       TC[("tile cache per process")]
     end
@@ -265,7 +256,8 @@ flowchart TB
     GH["GitHub Actions (HANGAR) → GHCR images"]
   end
 ```
-Memory budget for workers on 16 GB: ~660 MB per process + ~100 MB per extra env (D159).
+Memory measured with the removed transport on 16 GB: ~660 MB per worker process + ~100 MB per extra env in the same
+process (D159; the per-process tile cache that makes the second number possible stays).
 
 ## 10. Performance budget and status
 
@@ -273,11 +265,11 @@ Memory budget for workers on 16 GB: ~660 MB per process + ~100 MB per extra env 
 |---|---|---|---|
 | Fire only | ≥ 1,000 steps/s | 1,017 (W 128, 2026-10-22) | EMBER |
 | Full env per process | ≥ 30 decisions/s | 13.5 (nearest) – 18.4 (line_ahead) /s on mixed train episodes, 2026-11-11 | below budget: the unit doctrine of Batch 1 added much work since the budget was set; D158 recovered 6–9 % |
-| PPO training aggregate | ≥ 75 decisions/s | 93.3 (2026-10-24, one env then 53–60 /s; learner-bound) | one env is now 13.5–18.4 /s, so training is env-bound again: re-measure with `--envs-per-worker` (D159) on the RTX laptop |
+| Training aggregate incl. learning | ≥ 75 decisions/s | 93.3 (2026-10-24, removed PPO smoke test; one env then 53–60 /s) | no training code since D168: the training component measures it; the acceptance rows say NOT RUN. One env is now 13.5–18.4 /s, so training will be env-bound |
 
 ## 11. Next steps for the training phase (ranked by measured payoff)
-1. **Confirm D159 end to end**: `scripts/ppo_smoke.py --workers 10 --envs-per-worker 4 --n-steps 128 --compact-obs
-   --torch-threads 4` vs the 14 × 1 baseline, same decisions; record in RELAY §Performance.
+1. **Write the training component in its slot** ([EXTENDING.md](EXTENDING.md) §4) and measure the training budget
+   with it; several envs per worker process paid +22 % in the model of the removed transport (D159).
 2. **VANGUARD safety analysis** (`_safety_retreat` 27 %, `road_escape`/`open_pieces` 16 %, `local_arrival_min` 10 % of a
    step): profile and restrict to the fire's box.
 3. **Hide resets** (14 % of time; ~0.4–0.8 s inside one worker's step): prepare the next episode while waiting.
@@ -287,4 +279,6 @@ Memory budget for workers on 16 GB: ~660 MB per process + ~100 MB per extra env 
 ## 12. How to keep this document true
 `/system-design` for structural changes, `/component-docs` per touched component, `/docs-sync` before every PR;
 `uv run python scripts/check_component_docs.py` (also `tests/test_component_docs.py`) and
-`uv run python scripts/check_architecture.py` (also `tests/test_architecture.py`).
+`uv run python scripts/check_architecture.py` (also `tests/test_architecture.py`, `tests/test_architecture_lock.py`).
+A change to how components depend on or talk to each other is an architecture change: `/architecture-change`, then
+`check_architecture.py --write-lock --decision Dnnn` (D169).

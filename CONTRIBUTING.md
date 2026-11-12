@@ -77,7 +77,7 @@ One repository holds two version lines, each with its own tags and notes in [`do
 | `data/` | built map tiles and road caches (committed); raw rasters stay in `data/raw/` (ignored) |
 | `experiments/` | one folder per run: config, seed, commit, results |
 | `tests/` | pytest suite, including the simulator sanity tests of `PROJECT.md` §15 |
-| `scripts/` | benchmarks, PPO smoke test, acceptance table, episode recording and checks, CI checks, tile tools |
+| `scripts/` | benchmarks, acceptance table, episode recording and checks, CI checks, tile tools |
 | `web/` | the replay viewer (see `web/CLAUDE.md`) |
 | `site/` | the project website (see `site/CLAUDE.md`, `docs/how-site-works.md`) |
 | `docker/` · `deploy/k8s/` · `compose.yaml` | container images and cluster files (`docs/how-containers-work.md`) |
@@ -170,10 +170,11 @@ Run the focused checks first and the heavy ones one after another.
 | You changed | Run |
 |---|---|
 | anything in Python | `uv run ruff check .` · `uv run pytest -q` |
+| anything in `src/` or `scripts/`, or `docs/system/components.yaml` | `uv run python scripts/check_architecture.py` (whole system; `--component <id>` for one); a failure means the change must fit the architecture (`/architecture-guard`), not the lock |
 | `src/fire/`, `src/units/`, fire or unit configs | the above + `scripts/diag_fire_direction.py` before/after · `scripts/benchmark.py` · `/physics-acceptance` skill · `physics-reviewer` subagent |
 | the whole simulator before a release | `uv run python scripts/acceptance.py --window 192` (PASS/FAIL table, ~8 min) |
 | `src/contract.py`, the recorder, the observation | `scripts/check_contract_sync.py` · `scripts/make_sample_episode.py` then `scripts/check_episode.py` · `contract-guardian` subagent |
-| training code | `scripts/ppo_smoke.py` (masks, TensorBoard, checkpoint, speed; not a result) |
+| training code | none yet: the slot is `src/agents/` (COMMANDER, planned, D168); recipe in `docs/system/EXTENDING.md` §4 |
 | `web/` | `npm --prefix web run typecheck` · `npm --prefix web run build` · `cd web && npx playwright test` |
 | `site/` | `npm --prefix site run typecheck` · `npm --prefix site test` · `npm --prefix site run build` |
 | `docker/`, `deploy/`, `compose.yaml` | `docker compose up --build` and open the site and viewer |

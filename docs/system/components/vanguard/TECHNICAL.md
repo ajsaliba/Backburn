@@ -86,7 +86,8 @@ Per minute: `WorldContext` caches. Shared between engines: `claims` (no two truc
 | ms per decision (whole env, profiled) | 209.7 | 87.6 |
 | `Engine.tick` share of the step | 79 % | 67 % |
 | top unit costs after D158 | — | `_safety_retreat` 27 %, `road_escape`/`open_pieces` 16 %, `local_arrival_min` 10 % |
-Re-measure with the cProfile loop in `docs/system/components/relay/TECHNICAL.md` §Performance.
+Re-measure with the profiling loop: reset a `WildfireEnv(split="train")`, play 200 decisions with
+`get_policy("nearest")` from seed 11 (random seeds at episode ends) under `cProfile`, sort by `cumtime`.
 
 ## Configuration
 `configs/units.yaml`: `helicopter.*` (700 L bucket, speeds, endurance, night hours, bases), `crew.*` (walk/drive speed,

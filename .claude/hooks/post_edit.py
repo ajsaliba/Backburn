@@ -5,6 +5,9 @@
   clean edit costs zero tokens.
 - contract.py / contract.ts: run scripts/check_contract_sync.py and report
   any mismatch between the Python and TypeScript mirrors.
+- *.py under src/ or scripts/: check the component that owns the file against the architecture (D169:
+  dependency rule, public interface, communication with other components, private imports), so a change that
+  drifts from the architecture is reported the moment it is written. components.yaml / the lock: the whole system.
 If uv is not on PATH it prints a one-line warning (non-blocking) instead of skipping silently,
 so nobody believes lint/contract checks ran when they did not.
 """
@@ -35,7 +38,9 @@ def main() -> None:
         sys.exit(0)
     if shutil.which("uv") is None:
         warning = "post_edit hook: `uv` not on PATH - ruff and the contract-sync check were NOT run."
-        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": warning}}))
+        print(
+            json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": warning}})
+        )
         sys.exit(0)
     path = Path(file_path)
     try:
@@ -54,6 +59,20 @@ def main() -> None:
         sync = run(["uv", "run", "--quiet", "python", "scripts/check_contract_sync.py"])
         if sync.returncode != 0:
             problems.append("contract.py and contract.ts are out of sync:\n" + sync.stdout.strip()[:1500])
+
+    if rel.endswith(".py") and rel.startswith(("src/", "scripts/")) and (ROOT / rel).exists():
+        arch = run(["uv", "run", "--quiet", "python", "scripts/check_architecture.py", "--file", rel])
+        if arch.returncode != 0:
+            problems.append(
+                "This edit does not fit the system architecture (D169):\n"
+                + arch.stdout.strip()[:2500]
+                + "\nRework the change to fit (/architecture-guard). Do NOT edit components.yaml or the lock to make "
+                "this pass; ask the human if the architecture itself seems wrong (/architecture-change)."
+            )
+    if rel in ("docs/system/components.yaml", "docs/system/architecture.lock.json"):
+        arch = run(["uv", "run", "--quiet", "python", "scripts/check_architecture.py"])
+        if arch.returncode != 0:
+            problems.append("The architecture check fails (D169):\n" + arch.stdout.strip()[:2500])
 
     if problems:
         print("\n\n".join(problems), file=sys.stderr)

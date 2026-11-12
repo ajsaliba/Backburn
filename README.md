@@ -46,7 +46,7 @@ The last **frozen** physics is **sim-v1** (`python-sim-v1.0.0` = marker tag `sim
 - **Demo episodes** in the viewer and on the website were re-recorded with this simulator on 2026-11-08 (D145).
 - Schedule (handoff 2026-11-08): Batch 1 ~Nov 12, Phase 5 Nov 13–14, **sim-v2 freeze ~Nov 15**, training Nov 16–29, demo Dec 3.
 - Very elongated fires (L/B > 4) are too narrow (a limit of the grid, accepted D68).
-- PPO training has not started (only the smoke test: the pipeline works). Baselines 4–6, the abstract MDP and the FastAPI live mode are planned (`PROJECT.md` §13).
+- Training has not started and **no training code exists**: it was removed on 2026-11-12 (D168) so the training component can be designed from scratch. Its slot (COMMANDER, `src/agents/`) and the seams it plugs into are ready (`docs/system/EXTENDING.md` §4). Baselines 5–6 and the abstract MDP are planned (`PROJECT.md` §13).
 
 | Part | Where | Status | Doc |
 |---|---|---|---|
@@ -200,9 +200,9 @@ Every tracked directory, top to bottom.
 | `src/units/` | `base.py` (shared movement, the per-minute `path` and `report` reason codes, D122) · `helicopter.py` · `engine.py` (trucks on roads, crews on foot, D119) · `crew.py` (v1 crew rules) · `handcrew.py` · `drone.py` · `roaddrive.py` + `roadgraph.py` (road routing) · `pathing.py` (terrain router, crews on foot) · `registry.py` (unit registry: type → script, `build_unit`, D163) |
 | `src/env/` | `wildfire_env.py` (Gymnasium env; calls the recorder's hooks only) · `scenario.py` (scenario sampling: one fire per map, D161; wind walk) · `fleet.py` (13 slots, fleet per episode) · `observation.py` · `reward.py` · `threat.py` (fire-arrival threat map) · `recorder.py` (episode files, format v2)· `debug_view.py` (matplotlib) · `logistics.py` (where staging, station, helibase, water and roads are placed, D166) |
 | `src/baselines/` | `simple.py`: do-nothing, random, nearest-flames (baselines 1–3) · `line_ahead.py` (baseline 4); each registers itself by name |
-| `src/policies.py` | the policy interface and registry (D164): `@register`, `get_policy("nearest")`, `get_policy("ppo:<path>")` for a trained model |
+| `src/policies.py` | the policy interface and registry (D164): `@register`, `get_policy("nearest")`; `LOADERS` turns a trained model into a policy (`get_policy("<loader>:<path>")`), empty until the training component adds its loader |
 | `src/eval/` | `run_set.py` (policies × frozen set → bootstrap CIs, paired differences) · `realism.py` (realism probes) |
-| `src/agents/` | RELAY: `relay.py` (training workers, `make_training_venv`), `relay_batch.py` (k envs per worker, D159), `compact_obs.py` · COMMANDER: `features.py` (CNN extractor) · `policy.py` (a trained model as a policy, D164) |
+| `src/agents/` | the training slot (COMMANDER, planned, D168): only a docstring listing the seams; the training code goes here |
 | `src/experiments.py` · `src/parallel.py` | reproducible `experiments/<run_id>/` folders (config + seed + commit + hash) · worker pools with single-threaded BLAS |
 
 Nested `CLAUDE.md` files in `src/fire/`, `src/units/`, `src/env/` hold the rules for working in that module.
@@ -218,7 +218,7 @@ Nested `CLAUDE.md` files in `src/fire/`, `src/units/`, `src/env/` hold the rules
 ### `scripts/`: command-line tools
 | Script | What |
 |---|---|
-| `benchmark.py` · `ppo_smoke.py` · `ppo_throughput_check.py` | speed budgets (fire, env, process-pool ceiling) · PPO smoke test = training speed (≥ 300 target) · older PPO check |
+| `benchmark.py` | speed budgets (fire, env, process-pool ceiling); training speed incl. learning is measured by the training component once it exists (D168) |
 | `acceptance.py` · `diag_window.py` · `profile_env.py` | SIM-V2 PASS/FAIL table (`docs/audit/simv2/ACCEPTANCE.md`) · edge reach per window size · ms per env part |
 | `check_accel.py` · `compare_threat.py` | Numba vs NumPy: whole val episodes compared minute by minute (D86) · threat map 30 m vs 60 m: map difference, ms, outcomes (D88) |
 | `diag_fire_direction.py` · `ros_stats.py` · `realism_audit.py` | fire lean / L/B / direction rates / edge reach · ROS statistics · realism audit |
@@ -286,7 +286,7 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 ### `.github/` and `.claude/`: automation
 | Path | What |
 |---|---|
-| `.github/workflows/` | `ci.yml` (lint, contract sync, pytest) · **`integration.yml`** (current simulator records an episode and `scripts/check_episode.py` checks it; the frozen v1 viewer builds and plays a committed episode headless; artifacts `episode-current-sim`, `viewer-build`) · **`site.yml`** (project website: type check, tests, build, smoke test, Cloudflare dry run; artifact `site-build`) · **`deploy-site.yml`** (site on Cloudflare Workers: a preview per PR, production on merge into `main`) · **`security.yml`** (pip-audit + npm audit) · **`containers.yml`** (build the three images → test them in a kind Kubernetes cluster → publish to GitHub Packages) · **`workflow-lint.yml`** (actionlint) · `pr-checks.yml` (team rules) · **`pr-format.yml`** (PR title + description) · `weekly.yml` (benchmark + val baselines) · **`release-notes.yml`** (GitHub Releases from `docs/releases/`) · `label.yml` |
+| `.github/workflows/` | `ci.yml` (lint, contract sync, pytest) · **`architecture.yml`** (one check per component + whole system against `docs/system/architecture.lock.json`, D169) · **`integration.yml`** (current simulator records an episode and `scripts/check_episode.py` checks it; the frozen v1 viewer builds and plays a committed episode headless; artifacts `episode-current-sim`, `viewer-build`) · **`site.yml`** (project website: type check, tests, build, smoke test, Cloudflare dry run; artifact `site-build`) · **`deploy-site.yml`** (site on Cloudflare Workers: a preview per PR, production on merge into `main`) · **`security.yml`** (pip-audit + npm audit) · **`containers.yml`** (build the three images → test them in a kind Kubernetes cluster → publish to GitHub Packages) · **`workflow-lint.yml`** (actionlint) · `pr-checks.yml` (team rules) · **`pr-format.yml`** (PR title + description) · `weekly.yml` (benchmark + val baselines) · **`release-notes.yml`** (GitHub Releases from `docs/releases/`) · `label.yml` |
 | `.github/dependabot.yml` · `labeler.yml` · `pull_request_template.md` · `ISSUE_TEMPLATE/` | action + container base image updates · PR labels by path · PR description (What / Why / How it was tested) · bug report and feature request forms (D117) |
 | `.claude/skills/` | `/session-ritual` `/env-dev` `/fire-physics` `/map-tiles` `/viewer-dev` `/experiment-run` `/contract-change` `/feature-branch` `/sanity-check` `/realism-audit` `/physics-acceptance` `/sim-release` `/site-dev` `/containers` `/docs-sync` |
 | `.claude/agents/` | `test-runner`, `physics-reviewer`, `contract-guardian`, `module-explainer` |

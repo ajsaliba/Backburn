@@ -1,92 +1,85 @@
-# COMMANDER — technical reference
+# COMMANDER — technical reference (planned)
 
-`src/agents/features.py` · `scripts/ppo_smoke.py` · `scripts/ppo_throughput_check.py` · owner **A** · decisions D71
-(smoke-test network), D77 (speed defaults) · `--extra rl` (PyTorch + CUDA, SB3, sb3-contrib) · checked against
-`perf/system-design-pass` on 2026-11-11.
+`src/agents/` (docstring-only `__init__.py`) · owner **A** · `planned: true` in `components.yaml` · decision D168
+(training code removed, slot prepared, 2026-11-12) · stack declared but not installed by default: `--extra rl`
+(PyTorch + CUDA, SB3, sb3-contrib, TensorBoard; `pyproject.toml`).
 
 ## Responsibilities
-**Does:** the policy network (`GridVecExtractor` + MaskablePPO actor/critic heads), training loop (today: the smoke
-test), checkpoints, evaluation hook (a `policy(obs, masks, fleet, rng)` function for VERDICT).
-**Does not:** step environments or move data between processes (RELAY); define observation shapes (PACT).
+**Will do:** the training loop, its worker processes, the policy network, checkpoints, and one loader that turns a
+checkpoint into a `Policy` (`src/policies.py`).
+**Does not:** simulate (ARENA and below), define observation or action shapes (PACT), judge results (VERDICT), record
+episodes (CHRONICLE).
 
 ## Code map
-| File | Role |
+| Path | Role |
 |---|---|
-| `src/agents/features.py` | `GridVecExtractor`: CNN over `14×n×n` (n = 96 at W 192) → 64×8×8 (one cell per sector) → 256; vec → 64; output 320 |
-| `scripts/ppo_smoke.py` | MaskablePPO smoke test: masks respected, TensorBoard, checkpoint reload, val-set eval next to baselines, decisions/s incl. learning |
-| `scripts/ppo_throughput_check.py` | short throughput probe |
-| `src/agents/compact_obs.py` | (owned by RELAY) compact transport; `GridVecExtractor.grid()` rebuilds float32 on the GPU |
+| `src/agents/__init__.py` | the slot: a docstring listing the seams below; no code |
+| `scripts/` | the training entry script goes here when written (add its path to `components.yaml`) |
+| `configs/` | its hyper-parameters go in a new config file loaded through ALMANAC (add it to ALMANAC's paths) |
 
 ## Interfaces
-| Interface | Contract |
-|---|---|
-| Input | `{"grid": f32[14,n,n], "vec": f32[208]}` or compact `{"grid_bin": u8[4,n,n], "grid_frac": f16[10,n,n], "vec"}` |
-| Output | `MultiDiscrete(ACTION_NVEC)` logits (875) masked by `action_masks()` |
-| Evaluation policy | `ppo_policy(obs, masks, fleet, rng) -> int[26]` passed to `run_set.evaluate(extra_policies=...)` |
-| Hyper-parameters (smoke) | n_steps 256–512, batch 512, 4 epochs, lr 3e-4, γ 0.99, λ 0.95, ent 0.01, clip 0.2, `net_arch pi/vf [256]` |
+The seams it plugs into. All exist and are tested today.
+
+| Seam | Where | Contract |
+|---|---|---|
+| Environment | `WildfireEnv(map_source="auto", split="train", config_overrides=...)` (`src/env/wildfire_env.py`) | Gymnasium; `obs = {"grid": f32[14,n,n], "vec": f32[208]}` (n = W/2); `action_space = MultiDiscrete(ACTION_NVEC)` (26 dims); `action_masks()` → flat bool[875]; 6 h limit → `truncated=True`, never `terminated` (`test_six_hour_limit_is_a_truncation_not_a_termination`) |
+| Settings | `load_config(overrides)` (`src/config.py`) | every number from `configs/*.yaml`; overrides per run |
+| Run folder | `new_run_dir(name, cfg, seed)` (`src/experiments.py`) | `experiments/<stamp>_<name>/` with config, seed, commit, sim version (hard rule 3); checkpoints inside it (gitignored) |
+| Worker processes | `single_threaded_workers()` (`src/parallel.py`) | call before starting workers: one BLAS thread each, or ~10 workers exhaust the Windows commit limit |
+| Model → policy | one line in `LOADERS` (`src/policies.py`): `"<prefix>": "src.agents.<module>:<function>"` | the function takes the checkpoint path and returns `policy(obs, mask, fleet, rng) -> int64[26]`; then `get_policy("<prefix>:<path>")` works in `run_set`, the live server and the recorder scripts (`test_a_trained_model_plugs_in_with_one_loader_line`) |
+| Discount | `GAMMA = 0.99` (`src/contract.py`) | the contract's γ |
 
 ## Diagrams
 ```mermaid
 flowchart LR
-  subgraph IN["observation"]
-    GB["grid_bin u8[4,96,96]"]
-    GF["grid_frac f16[10,96,96]"]
-    V["vec f32[208]"]
-  end
-  GB --> RB["rebuild f32[14,96,96]<br/>(contract channel order, on GPU)"]
-  GF --> RB
-  RB --> C1["conv 5×5 s2 → 32×48×48"] --> C2["conv 3×3 s2 → 64×24×24"] --> C3["conv 3×3 s3 → 64×8×8<br/>(one cell per sector)"] --> C4["conv 3×3 s1 → 64×8×8"] --> FL["flatten 4,096 → 256"]
-  V --> VL["linear → 64"]
-  FL --> CAT["320 features"]
-  VL --> CAT
-  CAT --> PI["policy head 256 → 875 logits (masked)"]
-  CAT --> VF["value head 256 → 1"]
+  CFG["configs/*.yaml + overrides<br/>(ALMANAC)"] --> RUN["new_run_dir<br/>(LOGBOOK)"]
+  CFG --> ENVS["N × WildfireEnv(split='train')<br/>(ARENA, in worker processes)"]
+  PAR["single_threaded_workers()<br/>(AFTERBURNER)"] --> ENVS
+  ENVS -->|"obs, action_masks(), reward,<br/>terminated / truncated"| LEARN["training loop + network<br/>(COMMANDER, to write)"]
+  LEARN -->|"MultiDiscrete actions"| ENVS
+  LEARN -->|"checkpoint"| RUN
 ```
-The third convolution's stride equals the sector size in pixels, so each output cell reads exactly one sector.
+Training: everything left of the learner exists; the learner and its worker setup are the part to write.
 
 ```mermaid
-sequenceDiagram
-  participant L as MaskablePPO (learner, GPU)
-  participant V as RELAY VecEnv (14 workers)
-  participant B as rollout buffer (CPU RAM)
-  loop n_steps per worker
-    L->>V: get action masks (env_method)
-    L->>L: forward pass, sample masked actions
-    L->>V: step_async(actions) / step_wait()
-    V-->>L: obs, rewards, dones, infos
-    L->>B: store obs (compact dtypes), actions, log-probs, values
-  end
-  L->>L: GAE (γ 0.99, λ 0.95), 4 epochs of minibatch updates
+flowchart LR
+  CKPT["experiments/&lt;run&gt;/model"] --> LOADER["loader in src/agents/<br/>(to write)"]
+  LOADER -->|"one LOADERS line"| GET["get_policy('&lt;prefix&gt;:&lt;path&gt;')<br/>(PACT)"]
+  GET --> EVAL["run_set --set val<br/>(VERDICT, baselines next to it)"]
+  GET --> REC["recording · live stream<br/>(CHRONICLE · BEACON)"]
 ```
-One PPO iteration. Collection is bounded by the slowest worker; learning by the GPU.
+After training: the model re-enters the system as a policy and is treated exactly like a rule baseline.
 
 ## Data and state
-Network weights (≈ 1–2 M parameters), optimizer state, rollout buffer (`n_steps × n_workers` observations in the
-space's dtypes: ~1.5 GB compact vs ~3.5 GB float32 at 14 × 512 at W 192), TensorBoard logs and checkpoints in
-`experiments/<run>/` (gitignored).
+None today. When built: network weights, optimizer state, rollout buffer, logs and checkpoints in `experiments/<run>/`.
 
 ## Performance
-Last end-to-end measurements (i7-13650HX + RTX 4050, compact obs, 4 torch threads, 14 workers, n_steps 512): 74.9
-decisions/s incl. learning at W 192 (2026-10-22), **93.3 after Numba + pooled threat map (2026-10-24,
-`docs/how-env-works.md` §Speed)**, when one env ran at 53–60 decisions/s and the learner set the pace. Since Batch 1 one
-env runs at 13.5–18.4 decisions/s (2026-11-11), so the **env is the bottleneck again**; re-measure with
-`uv run python scripts/ppo_smoke.py --window 192 --compact-obs --torch-threads 4 --workers 14 --n-steps 512`.
-Not re-measured in this pass (PyTorch not installed on this laptop).
+Nothing to measure yet. Budget to meet (PROJECT.md §15, D89): **training ≥ 75 decisions/s incl. learning at W 192**,
+reported with date and machine; the acceptance gate's training rows stay NOT RUN until then. One env runs at
+13.5–18.4 decisions/s since Batch 1 (2026-11-11), so the env, not the learner, is likely to set the pace.
+
+Lessons measured with the removed code (code in commit `ef67fee` if useful): one BLAS thread per worker is required on
+16 GB Windows laptops; storing the 4 binary channels as uint8 and the other 10 as float16 cut the rollout buffer from
+~3.5 GB to ~1.5 GB at 14 workers × 512 steps; several envs per worker process left fewer cores idle at the lockstep
+barrier; a convolution whose stride equals the sector size lets each output cell read exactly one of the 64 sectors.
 
 ## Configuration
-CLI flags of the smoke test; hyper-parameters written to `experiments/<run>/ppo_hyperparams.json`.
+None yet. Hyper-parameters go in a config file loaded through ALMANAC and are saved in the run folder.
 
 ## Tests
-`tests/test_agents.py` (skips without PyTorch); the smoke test's own checks (masked actions = 0, checkpoint same
-weights + same actions).
+`tests/test_architecture.py`: the slot is prepared and empty (`test_the_training_slot_is_prepared_but_empty`), a
+planned component must drop the flag once it holds code, and a trained model plugs in with one loader line (fake model).
+`tests/test_env.py`: masks, truncation, `check_env`.
 
 ## Change recipe
-A trained model re-enters the system as a policy: `src/agents/policy.py` `model_policy(model)` (D164), reached with
-`get_policy("ppo:<path>")`; a new algorithm = its loader there + one line in `LOADERS` (`src/policies.py`). Training
-design and the rules for the training script: [`EXTENDING.md`](../../EXTENDING.md) §4.
-New network → keep the sector-aligned stride; record hyper-parameters in the run folder; never report a result
-without baselines next to it (rule 2); evaluation on the validation set only until the final report.
+1. Write the training code in `src/agents/` and its entry script in `scripts/`; add the script's path to this
+   component in `components.yaml`, remove `planned: true` (the architecture check fails until you do), and trim
+   `depends_on` to what the code really imports.
+2. Hyper-parameters in a config file through ALMANAC; every run through `new_run_dir`.
+3. Add its loader to `LOADERS`; evaluate with `uv run python -m src.eval.run_set --set val --policies nearest line_ahead <prefix>:<path>`.
+4. Fill the three training rows of `scripts/acceptance.py` (`training_rows`).
+5. Update this page, `README.md` here, `EXTENDING.md` §4 and `END_TO_END.md` (`/component-docs`, `/docs-sync`).
 
 ## Known limits and next steps
-The real training script (curriculum, longer runs, behaviour-cloning warm start from `line_ahead`) is still to be
-written; it should build its workers with RELAY (`make_training_venv`).
+Everything: the learning brief decides the algorithm, the network and the curriculum after the simulator freeze.
+Loading a real checkpoint through `get_policy` has only been tested with a fake model.

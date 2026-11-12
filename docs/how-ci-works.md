@@ -17,7 +17,8 @@ hold no matter who pushes.
 |---|---|---|---|
 | `ci.yml` | every PR into `main`, every push to `main` (not for docs-only changes) | `uv sync --locked` → `ruff check` → `scripts/check_contract_sync.py` → `pytest` | lint error, `uv.lock` out of date, Python/TS contract mismatch, or a pytest failure |
 | `integration.yml` | PRs/pushes touching `src/`, `configs/`, `data/maps/`, `web/`, the recorder or the lockfiles; or by hand with a tile / seed / policy | two jobs (D79). **`simulator-episode`:** records an episode with the current Python simulator (`make_sample_episode.py`, training tile) and checks the file with `scripts/check_episode.py` (contract version, keys, cell indices and states, event types, map layers); uploads **`episode-current-sim`** (episode + map). **`viewer`:** `npm ci` + `npm run build` (includes `tsc --noEmit`) → headless Chromium with software WebGL plays the committed v1 episode `chouf_01_r167c152k1_nearest_s13` (`web/tests/ci/integration.spec.ts`); uploads **`viewer-build`** (unzip, `npx serve .`). Why two jobs: since contract v2 the simulator records v2 and the frozen web viewer reads only v1 (D72) | simulator job: the recorder or the episode format broke (one `::error` line per problem). Viewer job: a dependency, the TypeScript or the scene broke the frozen viewer (trace + screenshot in the `playwright-trace` artifact) |
-| `pr-checks.yml` | every PR | runs `scripts/ci_pr_checks.py` (below) | a hard team rule is broken |
+| `pr-checks.yml` | every PR; again when a label is added or removed | runs `scripts/ci_pr_checks.py` (below) | a hard team rule is broken |
+| **`architecture.yml`** | every PR into `main`, every push to `main`, by hand (no path filter) | the architecture guard (D169, section below): **one check per component** (`Architecture / <id>`, a matrix built from `docs/system/components.yaml`) and **`Architecture / whole system`**, all with `scripts/check_architecture.py` (+ `check_component_docs.py`) | the code drifted from the locked architecture: a component's imports, public interface or communication differ from `docs/system/architecture.lock.json`, or its docs are missing. Fix the code (`/architecture-guard`), never the lock |
 | `pr-format.yml` | every PR, again when its title or description is edited | runs `scripts/ci_pr_format.py`: title `type(scope): summary` (it becomes the squash commit on `main`), description fills **What / Why / How it was tested** from `.github/pull_request_template.md` | fix the title or description on GitHub; the check re-runs by itself |
 | `label.yml` + `.github/labeler.yml` | every PR (`pull_request_target`, so Dependabot PRs get labels too; it never runs PR code) | adds area labels (`area: fire`, `area: viewer`, `contract`, …) from the changed paths | — |
 | `weekly.yml` | Mondays 07:00 Beirut, or by hand (Actions → Weekly health → Run workflow) | speed benchmark + baselines 1–3 on the **validation** set; numbers go into the run summary, the run folder into an artifact | the simulator crashed or got very slow |
@@ -38,6 +39,10 @@ It compares the PR branch with `main` (`git diff main...HEAD`, three dots = only
 1. `configs/test_set.yaml` or `configs/val_set.yaml` differs from the tag `test-set-v1` (rule 2).
 2. `src/contract.py` or `web/src/contract.ts` changed but `PROJECT.md` did not (rule 1, `/contract-change`).
 3. A new or changed `experiments/<run_id>/` folder is missing `config.yaml`, `seed.txt` or `commit.txt` (rule 3).
+4. `docs/system/components.yaml` or `docs/system/architecture.lock.json` changed without a `PROJECT.md` change naming
+   the lock's newest decision, the registry changed without the lock being regenerated, or the PR lacks the label
+   **`architecture-change`** (added by a human after the team agreed; D169, `/architecture-change`). Adding or removing
+   a label re-runs the check.
 
 **Warnings** (yellow notes, never blocking): branch name not `feat/ fix/ chore/ contract/ exp/`; more than ~400
 changed lines (lockfiles, experiments, data and figures not counted); a `configs/*.yaml` change without a
@@ -84,8 +89,8 @@ npm --prefix web audit --audit-level=high
 
 ## What CI deliberately does not do
 
-- **PPO smoke test:** on Linux `uv` would download the CUDA build of PyTorch (several GB), so `tests/test_env.py`
-  skips it in CI. Run it on a laptop with `uv sync --extra rl`.
+- **The learning library:** no test imports PyTorch or Stable-Baselines3 (there is no training code, D168). Keep it
+  that way: on Linux `uv` would download the CUDA build of PyTorch (several GB).
 - **The laptop Playwright tests** (`web/tests/*.spec.ts`: GPU, North-up, flight limits, direction): they need the laptop GPU
   and a visible window (`web/playwright.config.ts`). CI runs only `web/tests/ci/` with software WebGL.
 - **Benchmark budgets:** `weekly.yml` runs on a 4-vCPU GitHub machine, not on our laptops. Its numbers show a
@@ -93,8 +98,29 @@ npm --prefix web audit --audit-level=high
 - **The test set** is never evaluated in CI. `weekly.yml` uses `--set val` only.
 - **Training.** CI never trains. Experiments run on the laptops (`/experiment-run`).
 
+## The architecture guard (`architecture.yml`, D169)
+
+The architecture is locked in two files: `docs/system/components.yaml` (components, one responsibility each, who may
+import whom) and `docs/system/architecture.lock.json` (generated from the code: each component's public interface and
+every name it imports from another component). `scripts/check_architecture.py` reads the code with `ast` and compares.
+
+| Check | Runs | Fails when |
+|---|---|---|
+| `Architecture / <component>` (one per component, 17 today) | `check_architecture.py --component <id>` | this component imports a component outside its `depends_on`; adds, removes or re-shapes a public name (function parameters, class bases, public methods and attributes, constants); starts or stops using a name of another component, or another component starts or stops using one of its names; a private `_name` of it is imported from outside; its registry entry changed; its two docs are missing or stale |
+| `Architecture / whole system` | `check_architecture.py` + `check_component_docs.py` | any of the above anywhere, a dependency cycle, a module no component owns, a component added or removed |
+
+Private names (leading underscore) are free: that is where normal changes go. The lock changes only on purpose:
+`uv run python scripts/check_architecture.py --write-lock --decision Dnnn` (refuses an id not in `PROJECT.md`), a
+§16 row, and the human-applied PR label (team rule 4 above). The same checks run in `pytest`
+(`tests/test_architecture.py`, `tests/test_architecture_lock.py`) and in Claude's hooks (after each Python edit, and
+before Claude may end a turn). Limit: the TypeScript of the viewer and the site is not parsed; their link to Python is
+the contract mirror (`check_contract_sync.py`) and the episode check (`integration.yml`).
+
+The label must exist once in the repository: `gh label create architecture-change --description "Approved change to the
+locked system architecture (D169)"`.
+
 ## Recommended GitHub settings (one-time, by the repo owner)
 
 Settings → Branches → add a rule for `main`: *Require a pull request* + *Require status checks to pass* →
-select **Lint + tests (Python 3.11)**, **Team rules**, **Title + description**, **Simulator records a valid episode** and **Frozen v1 viewer builds and plays an episode**.
+select **Lint + tests (Python 3.11)**, **Team rules**, **Title + description**, **Simulator records a valid episode**, **Frozen v1 viewer builds and plays an episode**, **Architecture / whole system** and every **Architecture / &lt;component&gt;** check (D169). Optionally add `docs/system/components.yaml` and `docs/system/architecture.lock.json` to a `CODEOWNERS` file so both teammates must review an architecture change.
 This matters: the Tailwind 4 break (D80) reached `main` through a merged Dependabot PR. With these checks required, `main` can't be broken by a direct push or a red PR.

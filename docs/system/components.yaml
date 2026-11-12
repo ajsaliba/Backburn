@@ -9,6 +9,9 @@
 #         · talks_to (component ids it calls or feeds: the communication map, any direction)
 #         · depends_on (component ids whose code it may IMPORT: the dependency rule, D165). It must match the real
 #           imports and contain no cycle; checked by scripts/check_architecture.py (also tests/test_architecture.py).
+#         · planned (optional, D168): true for a component whose slot is prepared but whose code is not written yet.
+#           Its depends_on is then the list it WILL be allowed to import (not checked for unused entries); the check
+#           fails as soon as its folder holds code while planned is still true.
 # File rule (D162): whoever WRITES a file owns it. ALMANAC owns the hand-written parameter files and is the only loader of
 # configs/*.yaml; generated catalogues belong to their generator (tile_bank.yaml → ATLAS, test/val sets → VERDICT).
 
@@ -55,12 +58,12 @@ components:
 
   - id: afterburner
     name: AFTERBURNER
-    tagline: Optional compiled kernels (Numba) for the hottest loops, bit-identical to the NumPy code.
-    responsibility: "Owns compiled speed-ups: Numba versions of hot loops that give bit-identical results."
+    tagline: Speed settings. Optional compiled kernels (Numba) bit-identical to the NumPy code, and lean worker processes.
+    responsibility: "Owns speed-ups that never change a result: Numba versions of hot loops (bit-identical) and the one-thread-per-worker setting for process pools."
     tier: core
     owner: A
-    paths: [src/accel.py, scripts/check_accel.py]
-    talks_to: [ember, wayfinder]
+    paths: [src/accel.py, src/parallel.py, scripts/check_accel.py]
+    talks_to: [ember, wayfinder, verdict, commander]
     depends_on: []
 
   - id: vanguard
@@ -90,7 +93,7 @@ components:
     tier: core
     owner: A
     paths: [src/env/wildfire_env.py, src/env/scenario.py, src/env/logistics.py, src/env/fleet.py, src/env/threat.py, src/env/observation.py, src/env/reward.py, src/env/debug_view.py]
-    talks_to: [ember, vanguard, wayfinder, chronicle, relay, doctrine, verdict, beacon]
+    talks_to: [ember, vanguard, wayfinder, chronicle, commander, doctrine, verdict, beacon]
     depends_on: [almanac, atlas, chronicle, ember, pact, vanguard, wayfinder]
 
   - id: chronicle
@@ -103,25 +106,16 @@ components:
     talks_to: [panorama, beacon]
     depends_on: [almanac, atlas, logbook, pact]
 
-  - id: relay
-    name: RELAY
-    tagline: Training transport. Runs many ARENA copies in worker processes and ships their data to the learner.
-    responsibility: "Owns the training transport: worker processes, batching and moving data between envs and the learner."
-    tier: training
-    owner: A
-    paths: [src/agents/relay.py, src/agents/relay_batch.py, src/agents/compact_obs.py, src/parallel.py, scripts/relay_barrier.py]
-    talks_to: [arena, commander]
-    depends_on: [arena, pact]
-
   - id: commander
     name: COMMANDER
-    tagline: The learner. The neural network policy (MaskablePPO) that decides where every unit goes.
-    responsibility: "Owns learning: the policy network and the PPO training loop."
+    tagline: The learner. Trains the policy that decides where every unit goes (planned, built after the freeze).
+    responsibility: "Owns learning: the training loop, its worker processes and the trained model, handed back to the system as a policy."
     tier: training
     owner: A
-    paths: [src/agents/features.py, src/agents/policy.py, scripts/ppo_smoke.py, scripts/ppo_throughput_check.py]
-    talks_to: [relay, verdict, logbook]
-    depends_on: [pact, relay]
+    planned: true  # D168: the slot is ready (seams below are tested); the code arrives with the learning brief
+    paths: [src/agents]
+    talks_to: [arena, verdict, logbook]
+    depends_on: [afterburner, almanac, arena, logbook, pact]  # what it WILL import; never units, fire or maps
 
   - id: doctrine
     name: DOCTRINE
@@ -141,7 +135,7 @@ components:
     owner: B
     paths: [src/eval, scripts/acceptance.py, scripts/realism_audit.py, scripts/make_scenario_set.py, configs/test_set.yaml, configs/val_set.yaml]
     talks_to: [arena, doctrine, commander, logbook]
-    depends_on: [almanac, arena, atlas, ember, logbook, pact, relay, vanguard]
+    depends_on: [afterburner, almanac, arena, atlas, ember, logbook, pact, vanguard]
 
   - id: logbook
     name: LOGBOOK

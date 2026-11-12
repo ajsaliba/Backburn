@@ -1,11 +1,12 @@
 # HANGAR — technical reference
 
 `.github/workflows/` · `docker/` · `deploy/k8s/` · `compose.yaml` · `docs/releases/` · owner **both** · decisions D58
-(CI), D65 (versions), D79 (integration), D113/D115/D118 (containers) · checked against `perf/system-design-pass` on
-2026-11-11. Deep dives: [`docs/how-ci-works.md`](../../../how-ci-works.md), [`docs/how-containers-work.md`](../../../how-containers-work.md).
+(CI), D65 (versions), D79 (integration), D113/D115/D118 (containers), D169 (architecture guard) · checked against
+`refactor/training-slot` on 2026-11-12. Deep dives: [`docs/how-ci-works.md`](../../../how-ci-works.md), [`docs/how-containers-work.md`](../../../how-containers-work.md).
 
 ## Responsibilities
-**Does:** CI (lint, contract sync, pytest), simulator↔viewer integration, PR team rules and PR format, labels, weekly
+**Does:** CI (lint, contract sync, pytest), the architecture guard (one check per component + whole system, D169),
+simulator↔viewer integration, PR team rules and PR format, labels, weekly
 health, security audits, workflow lint, site CI + Cloudflare deploys, container builds (kind test, GHCR publish),
 release notes.
 **Does not:** train or benchmark at scale (2-vCPU runners).
@@ -15,7 +16,8 @@ release notes.
 |---|---|
 | `ci.yml` | `uv sync --locked` → ruff → `check_contract_sync.py` → pytest |
 | `integration.yml` | record an episode → `check_episode.py` → viewer build → headless browser |
-| `pr-checks.yml` (`scripts/ci_pr_checks.py`) | frozen sets unchanged since `test-set-v1`; contract change needs PROJECT.md; run folders complete |
+| `pr-checks.yml` (`scripts/ci_pr_checks.py`) | frozen sets unchanged since `test-set-v1`; contract change needs PROJECT.md; run folders complete; architecture change needs a §16 decision + the human label `architecture-change` |
+| `architecture.yml` (`scripts/check_architecture.py`, `scripts/check_component_docs.py`) | matrix of `Architecture / <component>` jobs from `components.yaml` + `Architecture / whole system`: dependency rule, the lock `docs/system/architecture.lock.json` (interfaces, communication, registry, private imports), component docs |
 | `pr-format.yml` (`scripts/ci_pr_format.py`) | title `type(scope): summary` ≤ 72; What / Why / How tested |
 | `weekly.yml` · `security.yml` · `workflow-lint.yml` · `label.yml` | health benchmark + baselines on val · pip-audit / npm audit · actionlint · area labels |
 | `site.yml` · `deploy-site.yml` | SHOWCASE CI · Cloudflare preview / production |
@@ -31,6 +33,8 @@ GitHub events (PR, push, tag, schedule, manual); images `ghcr.io/ajsaliba/wildfi
 flowchart LR
   PR["pull request into main"] --> CI["ci.yml<br/>ruff · contract · pytest"]
   PR --> RULES["pr-checks.yml<br/>team rules"]
+  PR --> ARCH["architecture.yml<br/>1 check per component + whole system"]
+  ARCH --> MERGE
   PR --> FMT["pr-format.yml"]
   PR --> INT["integration.yml<br/>episode → check → viewer → browser"]
   PR --> CONT["containers.yml<br/>build · kind test"]
@@ -68,11 +72,14 @@ Runners: 2 vCPU (D115 CPU requests). Heavy runs stay on the laptops.
 Workflow YAML, Dependabot (actions + base images monthly), repository secrets.
 
 ## Tests
-`tests/test_ci_pr_checks.py`, `tests/test_ci_pr_format.py`, `tests/test_hooks.py`; `workflow-lint.yml`.
+`tests/test_ci_pr_checks.py`, `tests/test_ci_pr_format.py`, `tests/test_hooks.py`, `tests/test_architecture.py`,
+`tests/test_architecture_lock.py`; `workflow-lint.yml`.
 
 ## Change recipe
 New workflow → `docs/how-ci-works.md` table + README `.github/` row; image change → `docs/how-containers-work.md` +
-`/containers` skill.
+`/containers` skill. A new component appears as a new `Architecture / <id>` check by itself (the matrix reads
+`components.yaml`); add it to the required checks. Changing the architecture checker's rules is itself an architecture
+decision (§16 row).
 
 ## Known limits and next steps
 Containers exclude the training stack (PyTorch CUDA) on purpose; training runs on the laptops.

@@ -6,7 +6,7 @@
 #   "Contract sync"        → src/contract.py and web/src/contract.ts disagree (scripts/check_contract_sync.py)
 #   "Tests"                → a pytest failure; the log shows the test name and assertion
 #
-# Not run here (and why): the PPO smoke test (needs PyTorch, a multi-GB download → skipped automatically),
+# Not run here (and why): training (no training code yet, D168; PyTorch is a multi-GB download, so no test imports it),
 # the Playwright viewer tests (need a GPU and a visible window), the realism audit and the benchmark
 # (see weekly.yml).
 name: CI

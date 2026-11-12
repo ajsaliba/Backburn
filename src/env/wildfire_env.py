@@ -116,7 +116,6 @@ class WildfireEnv(gym.Env):
         )
         self.action_space = spaces.MultiDiscrete(self.nvec)
         self.recorder: EpisodeRecorder | None = None
-        self._seed = seed
         if seed is not None:
             self.reset(seed=seed)
 

@@ -116,7 +116,7 @@ def shape_case(fuel: str, wind: float, head_cells: int = 60) -> dict:
     }  # fmt: skip
 
 
-def direction_case(fuel: str, wind: float, size: int = 121, max_min: int = 360) -> dict:
+def direction_case(fuel: str, wind: float, size: int = 121) -> dict:
     """Spread rate along the 16 rays / the ellipse's rate in that direction (point fire in the grid centre)."""
     c = size // 2
     need = 4  # cells per ray that we want to see lit (or the ray reaches the grid edge)

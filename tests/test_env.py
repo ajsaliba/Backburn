@@ -330,32 +330,26 @@ def test_observation_has_no_episode_clock():
     assert np.array_equal(early["grid"], late["grid"])
 
 
-def test_six_hour_limit_reaches_sb3_as_a_truncation():
-    """After SB3's DummyVecEnv the 6 h step must carry info["TimeLimit.truncated"] = True, or collect_rollouts
-    would treat it as a real end and never bootstrap the losses still to come."""
-    pytest.importorskip("stable_baselines3")
-    from stable_baselines3.common.vec_env import DummyVecEnv
-
+def test_six_hour_limit_is_a_truncation_not_a_termination():
+    """PROJECT.md §5.6: the 6 h step returns truncated=True, terminated=False, so any learner bootstraps the losses
+    still to come instead of treating an unfinished fire as free (no learning library needed for this check)."""
     long_burn = {"fire": {"burn_minutes": {"grass": 600, "shrub": 600, "forest": 600, "village": 600}}}
-    venv = DummyVecEnv([lambda: WildfireEnv(config_overrides=long_burn, map_source="synthetic")])
-    venv.seed(0)
-    obs = venv.reset()
-    env = venv.envs[0]
+    env = WildfireEnv(config_overrides=long_burn, map_source="synthetic")
+    obs, _ = env.reset(seed=0)
     # Contract v2: a fire reaching the border escapes (terminated). Isolate the ignition cell(s) so the fire can
     # neither spread to the border nor go out (cells burn 10 h): only the 6 h limit can end this episode.
     env.fire.state[env.fire.state != CellState.BURNING] = CellState.NONFUEL
     rng = np.random.default_rng(0)
     steps = 0
     while True:
-        single = {k: v[0] for k, v in obs.items()}
-        obs, _, dones, infos = venv.step(
-            np.array([get_policy("do_nothing")(single, env.action_masks(), env.fleet, rng)])
+        obs, _, terminated, truncated, _ = env.step(
+            get_policy("do_nothing")(obs, env.action_masks(), env.fleet, rng)
         )
         steps += 1
-        if dones[0]:
+        if terminated or truncated:
             break
     assert steps == EPISODE_MAX_DECISIONS  # the fire never goes out on its own here (cells burn 10 h)
-    assert infos[0]["TimeLimit.truncated"] is True
+    assert truncated is True and terminated is False
 
 
 # ---------------------------------------------------------------- no NaN graph weights (review 2026-10-15, claim 7)

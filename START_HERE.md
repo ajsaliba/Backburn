@@ -38,8 +38,10 @@ what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios S
 | Phase 6 freeze sim-v2 | ⬜ moved to ~Nov 15 (handoff 2026-11-08) |
 | Viewer v2 (read contract/episode v2, 192 window, draw only Python paths) + demo re-recorded on the real tiles | ✅ D108/D109 on `main`; **draws only the recorded paths since D122** (truck router + crew guess deleted, fire labels for several fires), demo re-recorded with the current simulator on 2026-11-08 (D145: fleet 3 · 4 · 3 · 3, daytime starts) |
 | Website and viewer design (D141–D144): large spacious layout, hero clip of a recorded fire, viewer in the same design | ✅ on `feat/site-ops-console`, D141–D145 proposed |
-| **System design pass (2026-11-11):** 18 named components + plain/technical docs (`docs/system/`, D160), exact route memo (D158, identical results, −6/−9 % per decision), RELAY batched workers + tile cache for training (D159, model +22 % at the same RAM) | ✅ on `perf/system-design-pass` (D158–D160 proposed); D159 to confirm with `ppo_smoke.py --envs-per-worker` on the RTX laptop |
+| **System design pass (2026-11-11):** 18 named components + plain/technical docs (`docs/system/`, D160), exact route memo (D158, identical results, −6/−9 % per decision), RELAY batched workers + tile cache for training (D159, model +22 % at the same RAM; the RELAY transport was removed again by D168, the tile cache stays) | ✅ on `perf/system-design-pass` (D158–D160 proposed); D159 to confirm with `ppo_smoke.py --envs-per-worker` on the RTX laptop |
 | **Architecture pass (2026-11-12):** unit registry + capabilities (D163), one policy interface for rules and trained models (D164), dependency rule checked by a test (D165), logistics placement out of the env (D166); guide `docs/system/EXTENDING.md` | ✅ on `perf/system-design-pass` (D163–D166 proposed): masks, observations, rewards, info and recorded frames of 9 episodes byte-identical; loading a real PPO checkpoint through `ppo:<path>` still to try on the RTX laptop |
+| **Training slot (2026-11-12):** all training code removed (RELAY, smoke-test network, PPO loader and scripts) so the training component is designed from scratch; COMMANDER kept as a `planned` component (`src/agents/`, allowed imports declared and checked), `LOADERS` empty (one line plugs a trained model in), acceptance training rows NOT RUN; unused counters/methods removed | ✅ on `refactor/training-slot` (D168 proposed), from `perf/system-design-pass`; guide `docs/system/EXTENDING.md` §4 |
+| **Architecture lock (2026-11-12):** the architecture after D168 is frozen in `docs/system/architecture.lock.json` (each component's public interface + every name it imports from another component); one GitHub check per component + one for the whole system (`architecture.yml`); PR rule: decision + human label `architecture-change`; Claude hooks (edit check, ask before architecture edits, stop gate) and skills `/architecture-guard`, `/architecture-change` | ✅ on `refactor/training-slot` (D169 proposed); create the label once on GitHub and add the new checks to the required checks of `main` (`docs/how-ci-works.md`) |
 | Training: Q-learning on the abstract MDP + PPO on the full env; baselines 5–6 (baseline 4 `line_ahead` exists, D146) | ⬜ after the freeze (owners TBD) |
 
 ## 3. Key decisions to know (full list: `PROJECT.md` §16)
@@ -83,18 +85,20 @@ Attribution: © OpenStreetMap contributors (ODbL 1.0) · Copernicus DEM GLO-30 (
 EU and ESA) · ESA WorldCover 2021 (CC BY 4.0). Full text: README "License and data".
 
 ## 6. Where to continue
+- **Before any code change:** `/architecture-guard` (D169): code fits the locked architecture
+  (`docs/system/architecture.lock.json`), never the reverse; `/architecture-change` only by team decision.
 - **Before any structural change:** `docs/system/EXTENDING.md`: one place per kind of change, the dependency rule and the
   docs rule are tests (`check_architecture.py`, `check_component_docs.py`, both run by `pytest`). Big picture:
   `docs/system/END_TO_END.md`; components and measured costs: `docs/system/SYSTEM_DESIGN.md`.
 - **Simulator (Charbel):** Batch 1 integration is on `main` (#51), so Batch 1 Steps 6–7 are unblocked (episode checker +
   `obs_mode` + flame-length metric + live hour, PPO learnability; `docs/audit/simv3/HANDOFF_2026-11-08.md`), then Phase 5
   rules and the Phase 6 freeze (~Nov 14–15).
-- **This branch (Antonios):** `perf/system-design-pass` (D158–D160, D163–D167, local) sits on `chore/remove-unreal`
-  (D157): merge D157 first, then open this PR; the team reviews D158–D167. On the RTX laptop: the D159 check
-  (`docs/system/components/relay/TECHNICAL.md`) and one evaluation of a real checkpoint through `ppo:<path>`.
+- **This branch (Antonios):** `refactor/training-slot` (D168 + D169, local) sits on `perf/system-design-pass` (D158–D160,
+  D163–D167), which sits on `chore/remove-unreal` (D157): merge in that order; the team reviews D158–D169. There is no
+  training code to check on the RTX laptop any more: the training component starts from its slot.
 - **Viewer:** Batch 2 (`docs/audit/simv3/BATCH2_VIEWER.md`) after the freeze.
-- **Both, after the freeze:** pre-training lecture, owners for baselines 5–6 / abstract MDP / PPO, then training through
-  the seams in `docs/system/EXTENDING.md` §4.
+- **Both, after the freeze:** pre-training lecture, owners for baselines 5–6 / abstract MDP / the training component, then
+  write it in its slot (`src/agents/`, COMMANDER) following the arrival checklist in `docs/system/EXTENDING.md` §4.
 
 ## 7. End of every session
 Update `docs/log/STATUS.md`, `WORKLOG.md`, `JOURNAL.md`, `REPORT_NOTES.md` if a result appeared, `PROJECT.md` §16 for every

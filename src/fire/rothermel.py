@@ -53,12 +53,6 @@ class RothermelResult:
         """Wind factor phi_w (eq. 47) for a midflame wind speed in ft/min."""
         return self.wind_c * np.power(midflame_ft_min, self.wind_b) * self.beta_ratio ** (-self.wind_e)
 
-    def effective_wind_ft_min(self, phi_e: np.ndarray | float) -> np.ndarray | float:
-        """Invert phi_w: the wind speed that alone would give the combined factor phi_e."""
-        return np.power(
-            np.asarray(phi_e) / (self.wind_c * self.beta_ratio ** (-self.wind_e)), 1.0 / self.wind_b
-        )
-
 
 def fuel_model_from_config(key: str, spec: dict, constants: dict) -> FuelModel:
     """Build a FuelModel from configs/fire.yaml (tons/acre → lb/ft², % → fraction)."""

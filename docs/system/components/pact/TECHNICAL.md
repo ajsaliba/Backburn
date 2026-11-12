@@ -23,7 +23,7 @@ rule, sector grid, fleet slots, `ACTION_NVEC`, vec layout, episode-file key list
 
 ## Interfaces
 Imported (read-only) by ARENA (`observation.py`, `wildfire_env.py`, `fleet.py`), VANGUARD (enums), CHRONICLE (keys),
-DOCTRINE (channels, slots), COMMANDER/RELAY (`compact_obs.py` channel lists), BEACON, scripts. Mirrored in
+DOCTRINE (channels, slots), COMMANDER (planned), BEACON, scripts. Mirrored in
 TypeScript by `web/src/contract.ts` (v1 values; `check_contract_sync.py` compares).
 
 ## Diagrams

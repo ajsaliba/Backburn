@@ -279,13 +279,14 @@ hillshade, fire states on top, ▲ heli, ■ crew, ● drone). Also `env.render(
 with nearest-flames (13.5 /s; 81.8 ms before the route memo) and 54.3 ms with line_ahead (18.4 /s; was 58.0). The Batch 1
 unit doctrine made the env ~3× slower than on 2026-10-24, so training is env-bound again. `load_tiles` (ATLAS, `src/mapprep/catalog.py`) now loads the
 tiles once per process and config and shares them between envs (~98 MB per extra env instead of ~312 MB), which makes
-RELAY's batched workers (several envs per process) practical. Time split and the communication map:
+several envs per worker process practical for the future training code (the RELAY transport that used it was removed,
+D168). Time split and the communication map:
 [`docs/system/SYSTEM_DESIGN.md`](system/SYSTEM_DESIGN.md) §5–§7.
 
 Benchmark 2026-10-15 (i7-13650HX laptop, 60 frozen val scenarios, nearest-flames;
 `docs/audit/2026-10-15-progress-report-2.md`): full env 87.7–95.9 decisions/s single process (budget ≥ 50) ·
 415.5 decisions/s with 10 workers (budget ≥ 300) — sim-v1. **Now (16 directions, 2026-10-22):** 70.5–75.6 decisions/s single process, 10 workers 282 ± 35 by `benchmark.py` (total ÷ slowest worker), 324 counted per busy worker (`benchmark.py` prints both numbers since 2026-10-22).
-**Real training** (PPO smoke test, 2026-10-22, `docs/audit/simv2/phaseS.md`): **73.5 decisions/s incl. learning** with 10 `SubprocVecEnv` workers (2 M decisions ≈ 7.6 h). Per 2,560 decisions: env stepping ~17 s — through
+**Real training** (PPO smoke test, 2026-10-22, removed since D168, `docs/audit/simv2/phaseS.md`): **73.5 decisions/s incl. learning** with 10 `SubprocVecEnv` workers (2 M decisions ≈ 7.6 h). Per 2,560 decisions: env stepping ~17 s — through
 `SubprocVecEnv` the env alone gives 153 decisions/s, because all workers step in lock-step and wait for the slowest fire, and 10 observations of 917 KB cross the pipes every step — policy forward ~11 s, PPO update ~9 s.
 
 **Phase 2 (contract v2, 2026-10-22, escape on):** one process 69.0 dec/s at W 128, 41.8 at W 192 (budget ≥ 50 ❌);

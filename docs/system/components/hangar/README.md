@@ -8,6 +8,8 @@ the programs into containers that run anywhere, and publish versions with their 
 
 ## What it does
 - Runs all tests and style checks on every proposed change before it can join the main version.
+- Checks every part of the system separately, and the system as a whole, against the agreed architecture: a change
+  that makes one part reach into another, or quietly changes what a part offers to the others, is stopped.
 - Enforces the team rules automatically: the final-exam fires can never be edited, contract changes must be logged,
   experiment folders must be reproducible.
 - Records a fresh fire with the simulator and checks that the viewer can still play it.

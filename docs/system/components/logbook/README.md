@@ -7,7 +7,7 @@ LOGBOOK gives every training run, evaluation or benchmark its own folder that re
 seed, the version of the code and of the simulator, so any result can be traced back and reproduced.
 
 ## What it does
-- Creates a dated folder per run, named after what it is (for example "ppo_smoke" or "eval_val").
+- Creates a dated folder per run, named after what it is (for example "eval_val" or "acceptance_W192").
 - Saves a copy of all the settings, the seed, the code version and the simulator version in it.
 - Keeps heavy files (saved networks, training curves) out of the shared repository.
 - Is checked automatically: a results folder without its settings, seed or code version is refused.

@@ -323,10 +323,6 @@ class FireGrid:
         return False
 
     # ------------------------------------------------------------ queries
-    def burning_mask(self) -> np.ndarray:
-        """Boolean [H, W] of BURNING cells."""
-        return self.state == BURNING
-
     def is_out(self) -> bool:
         """True when no cell is burning."""
         return not np.any(self.state == BURNING)

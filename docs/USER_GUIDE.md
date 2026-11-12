@@ -81,9 +81,8 @@ uv run python -m src.eval.run_set --set val                        # baselines o
 | All tests | `uv run pytest` | In Claude Code: the `test-runner` subagent |
 | Lint | `uv run ruff check .` | CI runs it too |
 | Contract check | `uv run python scripts/check_contract_sync.py` | Python ↔ TypeScript |
-| Speed benchmark | `uv run python scripts/benchmark.py [--workers 10] [--scenarios 60] [--window 128\|192] [--threat-pool 1\|2]` | Budgets: fire ≥ 1,000 steps/s · env ≥ 30 decisions/s at W 192 (≥ 50 at other windows; training speed is measured by the PPO smoke test). `WILDFIRE_NUMBA=0` runs without Numba. Prints the 10-worker number two ways (÷ slowest worker, busy workers); real training speed comes from the smoke test |
-| PPO smoke test | `uv run python scripts/ppo_smoke.py [--decisions 100000] [--workers 14] [--window 128] [--compact-obs] [--torch-threads 4] [--n-steps 512] [--threat-pool 1\|2] [--skip-eval] [--label x]` | Needs `uv sync --extra rl --extra gis --extra speed` + GPU. ~25 min training + ~2 min val eval. Checks masks, TensorBoard, checkpoint, val eval; NOT a result |
-| SIM-V2 acceptance | `uv run python scripts/acceptance.py [--window 192] [--workers 14] [--skip-ppo] [--skip-tests]` | One PASS/FAIL table: physics, difficulty (Phase 5 targets), speed, pipeline (`docs/audit/simv2/ACCEPTANCE.md`). ~8 min; commit first (the PPO run records the commit) |
+| Speed benchmark | `uv run python scripts/benchmark.py [--workers 10] [--scenarios 60] [--window 128\|192] [--threat-pool 1\|2]` | Budgets: fire ≥ 1,000 steps/s · env ≥ 30 decisions/s at W 192 (≥ 50 at other windows; training speed is measured by the training component once it exists, D168). `WILDFIRE_NUMBA=0` runs without Numba. Prints the 10-worker number two ways (÷ slowest worker, busy workers); real training speed comes from the smoke test |
+| SIM-V2 acceptance | `uv run python scripts/acceptance.py [--window 192] [--workers 14] [--skip-tests]` | One PASS/FAIL table: physics, difficulty (Phase 5 targets), speed, pipeline (`docs/audit/simv2/ACCEPTANCE.md`). ~8 min; the 3 training rows say NOT RUN until the training component exists (D168); commit first (the run folder records the commit) |
 | Window edge reach | `uv run python scripts/diag_window.py [--windows 128 160 192 256]` | Share of val fires reaching the window border, per size (Phase 2) |
 | Numba = NumPy check | `uv run python scripts/check_accel.py [--episodes 12 45 6 49 22]` | Plays val fires with and without Numba, compares every minute (fire arrays, units, actions, rewards, obs); exit 1 if anything differs. ~2 min |
 | Threat map 30 m vs 60 m | `uv run python scripts/compare_threat.py` | D88 measured alone: map difference, ms per call, escape / value lost with pool 1 vs 2. ~1 min |
@@ -101,7 +100,6 @@ uv run python -m src.eval.run_set --set val                        # baselines o
 | Lebanon tile bank | `uv run python scripts/fetch_tile_sources.py` then `uv run python scripts/build_tile_bank.py [--build] [--check-holdout]` | Needs `--extra gis`; sources 233 MB once, then the bank builds in ~20 s |
 | Rebuilt tiles = old centre? | `uv run python scripts/check_tile_centres.py --old <backup dir> --all` | Central 256² cell for cell vs the old tiles (D90) |
 | Scenario sets | `uv run python scripts/make_scenario_set.py --set test\|val` | 🔒 refuses to overwrite a frozen set |
-| PPO throughput check | `uv run python scripts/ppo_throughput_check.py` | Measures speed only, nothing is kept |
 | Inspect a big file | `uv run python scripts/inspect_artifact.py <path>` | Instead of opening `.npz` / episodes |
 
 ### 5.2 Web viewer

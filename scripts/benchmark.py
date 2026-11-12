@@ -9,8 +9,8 @@ Measures:
               slowest-worker = all decisions / the slowest worker's time (idle workers count, as in a fixed batch
               of scenarios); busy-worker = Σ (each worker's decisions / its own time), every worker busy all the
               time as in training. Process start-up and map loading are excluded. A plain process pool, so this
-              is the env's ceiling; the PPO smoke test (scripts/ppo_smoke.py) measures the real SubprocVecEnv path
-              with learning, and that number decides.
+              is the env's ceiling; the training budget (incl. learning) is measured by the training component
+              once it exists (D168), and that number decides.
 Run: uv run python scripts/benchmark.py [--workers 10] [--scenarios 60] [--window 128|192] [--threat-pool 1|2]
      (WILDFIRE_NUMBA=0 runs without the optional Numba kernels, D86)
 Always report the numbers with the date and the machine.
@@ -136,7 +136,7 @@ def main() -> None:
         print(f"parallel  : {slowest:8.1f} decisions/s aggregate with {args.workers} workers, slowest-worker")
         print(
             f"parallel  : {busy:8.1f} decisions/s aggregate with {args.workers} workers, busy-worker (env ceiling;"
-            " the >= 300 training target is measured by scripts/ppo_smoke.py, team 2026-10-22)"
+            " the training target incl. learning is measured by the training component, D168)"
         )
 
 

@@ -1,0 +1,83 @@
+# Architecture guard (D169): the code must fit the system architecture, never the other way round.
+# One check per component + one for the whole system, all from scripts/check_architecture.py (stdlib + PyYAML).
+#
+# What turns a check red, and what to do (the log names the component, the file and the name):
+#   "Architecture / <component>" → that component's imports break `depends_on`, its public interface (public names,
+#       parameters, class members) or its communication with other components (names it imports from them, or they
+#       from it) differs from docs/system/architecture.lock.json, or its two docs are missing / stale.
+#   "Architecture / whole system" → the same for all components, plus cycles, unowned modules, private names
+#       imported across a boundary (src/ and scripts/), the registry, and the component docs check.
+# Fix: put the change inside the component that owns the job, behind its existing interface (private `_names` are
+# free) — skill /architecture-guard, docs/system/EXTENDING.md. Changing the architecture on purpose is a team
+# decision: /architecture-change (PROJECT.md §16 row, `check_architecture.py --write-lock --decision Dnnn`, PR label
+# `architecture-change`, which "PR checks / Team rules" requires).
+# No paths filter: the registry lives in docs/ and a change anywhere in src/ or scripts/ can break the rules.
+name: Architecture
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: architecture-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PYYAML: pyyaml==6.0.3 # the version in uv.lock; the checkers need nothing else
+
+jobs:
+  components:
+    name: Architecture / list components
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ids: ${{ steps.list.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+      - run: python -m pip install --disable-pip-version-check --quiet "$PYYAML"
+      - id: list
+        run: echo "ids=$(python scripts/check_architecture.py --list-json)" >> "$GITHUB_OUTPUT"
+
+  component:
+    name: Architecture / ${{ matrix.component }}
+    needs: components
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false # every component reports, not only the first broken one
+      matrix:
+        component: ${{ fromJSON(needs.components.outputs.ids) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+      - run: python -m pip install --disable-pip-version-check --quiet "$PYYAML"
+      - name: Check this component against the architecture
+        env:
+          COMPONENT: ${{ matrix.component }}
+        run: python scripts/check_architecture.py --component "$COMPONENT"
+
+  system:
+    name: Architecture / whole system
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+      - run: python -m pip install --disable-pip-version-check --quiet "$PYYAML"
+      - name: Dependency rule + architecture lock
+        run: python scripts/check_architecture.py
+      - name: Component registry and docs
+        run: python scripts/check_component_docs.py

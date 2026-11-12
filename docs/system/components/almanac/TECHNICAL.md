@@ -29,7 +29,7 @@ writer owns the file; ALMANAC still loads `tile_bank.yaml` as a section).
 | `read_config_file(name) -> dict` | one parameter file outside the simulator config (`baselines`) | DOCTRINE `line_ahead_config`, VERDICT `contained_rule` |
 | `config_hash(cfg) -> str` | sha256 of the physics sections, 12 hex chars | CHRONICLE header, LOGBOOK |
 | `KEY=VALUE` overrides | dotted paths, parsed by VERDICT/`run_set.py --config` | sensitivity runs |
-| `units.fleet_override` | fleet label through the config so worker processes inherit it | RELAY workers, `--fleet` |
+| `units.fleet_override` | fleet label through the config so worker processes inherit it | evaluation workers, `--fleet` |
 
 ## Diagrams
 ```mermaid
@@ -41,12 +41,13 @@ flowchart LR
   CFG --> ARENA
   H --> HDR["episode header + experiments/&lt;run&gt;/config.yaml"]
 ```
-The same overrides dict travels to every RELAY worker, so all processes build identical configs.
+The same overrides dict travels to every worker process (evaluation pool today, training workers later), so all
+processes build identical configs.
 
 ```mermaid
 sequenceDiagram
-  participant S as script (ppo_smoke / run_set)
-  participant R as RELAY worker factory
+  participant S as script (run_set / acceptance)
+  participant R as worker process
   participant W as worker process
   participant A as ALMANAC
   S->>A: load_config(overrides) → cfg, hash
@@ -65,7 +66,7 @@ Negligible (milliseconds, once per env construction).
 
 ## Configuration
 This component *is* the configuration. Non-physics switches live in environment variables instead:
-`WILDFIRE_NUMBA=0` (AFTERBURNER off), `WILDFIRE_ROUTE_CACHE=0` (WAYFINDER memo off, D158), BLAS thread vars (RELAY).
+`WILDFIRE_NUMBA=0` (AFTERBURNER off), `WILDFIRE_ROUTE_CACHE=0` (WAYFINDER memo off, D158), BLAS thread vars (AFTERBURNER's `single_threaded_workers`).
 
 ## Tests
 No dedicated test file: every test that builds an env exercises `load_config`; `tests/test_scenario_sets.py` checks the frozen sets; `tests/test_ci_pr_checks.py` checks the CI rule that a `configs/*.yaml` change needs a §16 row.

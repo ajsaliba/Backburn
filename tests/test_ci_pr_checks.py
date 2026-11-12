@@ -32,3 +32,18 @@ def test_reminders_are_warnings_only_when_relevant():
     text = " ".join(noisy)
     for expected in ("my-branch", "900 changed lines", "configs/fire.yaml", "how-fire-works.md"):
         assert expected in text
+
+
+def test_architecture_change_needs_a_decision_and_the_human_label():
+    """D169: components.yaml / the lock change only with a §16 row and the PR label architecture-change."""
+    lock, registry, label = (
+        "docs/system/architecture.lock.json",
+        "docs/system/components.yaml",
+        ["architecture-change"],
+    )
+    assert checks.check_architecture_change(["src/env/reward.py"], []) == []
+    assert any("PROJECT.md" in e for e in checks.check_architecture_change([lock], label))
+    assert any("label" in e for e in checks.check_architecture_change([lock, "PROJECT.md"], []))
+    assert checks.check_architecture_change([lock, "PROJECT.md"], label) == []  # D169 is in PROJECT.md
+    assert any("regenerate" in e for e in checks.check_architecture_change([registry, "PROJECT.md"], label))
+    assert checks.check_architecture_change([lock, "PROJECT.md"], None) == []  # labels unknown locally

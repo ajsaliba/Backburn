@@ -16,7 +16,7 @@
 | `scripts/ci_pr_checks.py` rule 3 | a new or changed run folder must have config, seed and commit |
 
 ## Interfaces
-`new_run_dir(name: str, cfg: dict, seed: int) -> Path`; callers: `ppo_smoke.py`, `run_set.evaluate`, `acceptance.py`.
+`new_run_dir(name: str, cfg: dict, seed: int) -> Path`; callers: `run_set.evaluate`, `acceptance.py`, the diagnostics scripts; the training component (planned).
 
 ## Diagrams
 ```mermaid

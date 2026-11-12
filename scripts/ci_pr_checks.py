@@ -2,11 +2,15 @@
 
     uv run python scripts/ci_pr_checks.py --base origin/main                 # check this branch locally
     uv run python scripts/ci_pr_checks.py --base origin/main --branch feat/x  # pretend the branch is called feat/x
+    ... --labels "architecture-change,area: env"                               # the PR's labels (CI passes them)
 
 ERRORS (exit code 1, the PR check turns red) — rules we never want broken by accident:
 - the frozen test/val sets differ from the `test-set-v1` tag (hard rule 2)
 - the contract files changed but PROJECT.md did not (hard rule 1: log it in §16)
 - a new experiments/<run_id>/ folder misses config.yaml, seed.txt or commit.txt (hard rule 3)
+- the architecture (docs/system/components.yaml or docs/system/architecture.lock.json) changed without a PROJECT.md
+  row naming the lock's newest decision, or without the PR label `architecture-change` that a human applies (D169).
+  The code itself is compared with the lock by .github/workflows/architecture.yml (scripts/check_architecture.py).
 
 WARNINGS (shown on the PR, never blocking) — reminders a human may have a good reason to ignore:
 - branch name does not start with feat/ fix/ chore/ contract/ exp/ (feature-branch skill)
@@ -18,7 +22,9 @@ WARNINGS (shown on the PR, never blocking) — reminders a human may have a good
 from __future__ import annotations
 
 import argparse
+import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -29,6 +35,8 @@ FROZEN_TAG = "test-set-v1"
 FROZEN_FILES = ["configs/test_set.yaml", "configs/val_set.yaml"]
 CONTRACT_FILES = ["src/contract.py", "web/src/contract.ts"]
 EXPERIMENT_FILES = ["config.yaml", "seed.txt", "commit.txt"]
+ARCHITECTURE_FILES = ["docs/system/components.yaml", "docs/system/architecture.lock.json"]
+ARCHITECTURE_LABEL = "architecture-change"
 BRANCH_TYPES = ("feat/", "fix/", "chore/", "contract/", "exp/", "dependabot/")
 MAX_PR_LINES = 400
 # Not counted in the PR size: generated, recorded or copied files nobody reviews line by line.
@@ -111,6 +119,38 @@ def check_experiments(files: list[str]) -> list[str]:
     return errors
 
 
+def check_architecture_change(files: list[str], labels: list[str] | None) -> list[str]:
+    """D169: the architecture changes only on purpose: a logged decision and a label a human applied to the PR.
+
+    `labels` None = not known (a local run): the label rule is then skipped and reported as a warning by main()."""
+    touched = [f for f in ARCHITECTURE_FILES if f in files]
+    if not touched:
+        return []
+    errors = []
+    lock_path = ROOT / ARCHITECTURE_FILES[1]
+    decisions = (
+        json.loads(lock_path.read_text(encoding="utf-8")).get("decisions", []) if lock_path.exists() else []
+    )
+    newest = decisions[-1] if decisions else None
+    project = (ROOT / "PROJECT.md").read_text(encoding="utf-8") if (ROOT / "PROJECT.md").exists() else ""
+    if "PROJECT.md" not in files:
+        errors.append(
+            f"{', '.join(touched)} changed but PROJECT.md did not: log the architecture decision in §16"
+        )
+    elif newest is None or not re.search(rf"\b{newest}\b", project):
+        errors.append(f"the architecture lock's newest decision ({newest}) is not in PROJECT.md §16")
+    if ARCHITECTURE_FILES[0] in files and ARCHITECTURE_FILES[1] not in files:
+        errors.append(
+            "components.yaml changed but the lock did not: regenerate it (check_architecture.py --write-lock)"
+        )
+    if labels is not None and ARCHITECTURE_LABEL not in labels:
+        errors.append(
+            f"{', '.join(touched)} changed: a human must add the PR label '{ARCHITECTURE_LABEL}' after the team agreed "
+            "(/architecture-change)"
+        )
+    return errors
+
+
 def warnings_for(files: list[str], branch: str, n_lines: int) -> list[str]:
     """The non-blocking reminders listed in the module docstring."""
     warnings = []
@@ -155,12 +195,21 @@ def main() -> int:
     )
     parser.add_argument("--base", default="origin/main", help="branch the PR goes into")
     parser.add_argument("--branch", default=None, help="PR branch name (default: the current branch)")
+    parser.add_argument(
+        "--labels", default=None, help="comma-separated PR labels (CI passes them; unknown locally)"
+    )
     args = parser.parse_args()
+    labels = None if args.labels is None else [x.strip() for x in args.labels.split(",") if x.strip()]
 
     branch = args.branch or git("rev-parse", "--abbrev-ref", "HEAD").strip()
     files = changed_files(args.base)
     errors = check_frozen_sets() + check_contract(files) + check_experiments(files)
+    errors += check_architecture_change(files, labels)
     warnings = warnings_for(files, branch, changed_lines(args.base))
+    if labels is None and any(f in ARCHITECTURE_FILES for f in files):
+        warnings.append(
+            f"architecture files changed: the '{ARCHITECTURE_LABEL}' PR label is checked on GitHub only"
+        )
     report(errors, warnings)
     return 1 if errors else 0
 

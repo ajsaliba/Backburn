@@ -126,14 +126,3 @@ def test_cell_index_matches_numpy_clip():
     values = np.concatenate([rng.uniform(-500, 6500, 2000), [0.0, 29.999, 30.0, 5759.9, 5760.0, -0.1]])
     for v in values:
         assert cell_index(float(v), 192) == int(np.clip(v // 30.0, 0, 191))
-
-
-def test_relay_worker_sends_compact_observations():
-    from src.agents.relay import worker_factory
-
-    env = worker_factory(0)()
-    obs, _ = env.reset(seed=3)
-    assert obs["grid_bin"].dtype == np.uint8 and obs["grid_frac"].dtype == np.float16
-    mask = env.action_masks()
-    obs, _, _, _, info = env.step(env.action_space.sample(mask=None))
-    assert "masked_actions" in info and mask.dtype == bool

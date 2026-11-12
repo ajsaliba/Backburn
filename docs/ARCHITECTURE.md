@@ -26,7 +26,7 @@ flowchart TB
     F["src/fire · EMBER"] --> E["src/env · ARENA (Gymnasium)"]
     U["src/units · VANGUARD + WAYFINDER"] --> E
     E --> P["src/baselines · DOCTRINE<br/>src/eval · VERDICT"]
-    E --> AG["src/agents · RELAY + COMMANDER"]
+    E -.-> AG["src/agents · COMMANDER (planned, no code yet)"]
   end
   subgraph IFACE["L6 · Interfaces (PACT, contract v2)"]
     C["src/contract.py (+ v1 mirror web/src/contract.ts)"]
@@ -129,17 +129,17 @@ Default fleet 3 helicopters · 4 engines · 3 hand crews · 3 drones (D140) over
 | File | Role |
 |---|---|
 | `src/baselines/simple.py` · `line_ahead.py` | DOCTRINE: `do_nothing`, `random`, `nearest`, `line_ahead` (D146); interface `policy(obs, mask, fleet, rng)` |
-| `src/agents/relay.py` · `relay_batch.py` · `compact_obs.py` · `src/parallel.py` | RELAY: worker envs, `make_training_venv` (k envs per worker, D159), compact observations, one BLAS thread per worker |
-| `src/agents/features.py` · `scripts/ppo_smoke.py` | COMMANDER: CNN + vector extractor for MaskablePPO; the PPO smoke test |
+| `src/agents/__init__.py` | COMMANDER (planned, D168): the training slot, a docstring listing the seams; no code yet |
+| `src/parallel.py` | AFTERBURNER: one BLAS thread per worker process (evaluation pools today, training workers later) |
 | `src/eval/run_set.py` · `realism.py` · `scripts/acceptance.py` | VERDICT: policies × frozen set → CSV, bootstrap CIs, paired differences (`--final` for the test set); realism probes; acceptance table |
 | `src/experiments.py` | LOGBOOK: `experiments/<run_id>/` with config + seed + commit + sim version |
-**Not built yet:** the full PPO training script, the abstract MDP (value iteration, Q-learning) and the optimisation
-baseline (`PROJECT.md` §7).
+**Not built yet:** any training code (removed on 2026-11-12 so it can be designed from scratch, D168; recipe in
+`system/EXTENDING.md` §4), the abstract MDP (value iteration, Q-learning) and the optimisation baseline (`PROJECT.md` §7).
 
 ### L6 · Interfaces (PACT)
 | Interface | Defined in | Read by | Guard |
 |---|---|---|---|
-| Contract v2: window / pooling / sectors, enums, 14 channels, 13 slots, modes, `ACTION_NVEC` (26 dims, 875 logits), vec 208, escape | `src/contract.py` | ARENA, RELAY, COMMANDER, DOCTRINE, CHRONICLE | `tests/test_contract.py`, `check_contract_sync.py` (the viewer's `web/src/contract.ts` stays at v1) |
+| Contract v2: window / pooling / sectors, enums, 14 channels, 13 slots, modes, `ACTION_NVEC` (26 dims, 875 logits), vec 208, escape | `src/contract.py` | ARENA, COMMANDER (planned), DOCTRINE, CHRONICLE | `tests/test_contract.py`, `check_contract_sync.py` (the viewer's `web/src/contract.ts` stays at v1) |
 | Episode file format v2 (`EPISODE_*` keys) | `src/contract.py` + `src/env/recorder.py` | PANORAMA (`lib/episode.ts`, `lib/replay.ts`), BEACON | `scripts/check_episode.py` (CI integration), `test_recorder_frames_rebuild_the_final_state` |
 | Live stream | `src/server/live.py` (SSE, same frames) | PANORAMA `lib/live.ts` | `tests/test_live.py` |
 
@@ -153,7 +153,7 @@ baseline (`PROJECT.md` §7).
 ### L8 · Quality and automation (HANGAR)
 | Level | What | Count (2026-11-11) |
 |---|---|---|
-| Python tests | `tests/` (physics, units, env, maps, roads, routing memo, RELAY, contract, eval, hooks, CI scripts, component docs) | 392 collected: 386 passed · 3 skipped (no PyTorch/SB3 here) · 3 strict xfail (Anderson L/B, D68) |
+| Python tests | `tests/` (physics, units, env, maps, roads, routing memo, architecture, contract, eval, hooks, CI scripts, component docs) | count after D168: see `docs/log/STATUS.md` (2026-11-12) |
 | Browser | `web/tests/` (smoke, direction, format-v2) + `web/tests/ci/` (headless integration) | run in CI and with `PW_CHANNEL=chrome` locally |
 | CI | `.github/workflows/`: `ci` · `integration` · `pr-checks` · `pr-format` · `label` · `weekly` · `security` · `workflow-lint` · `site` · `deploy-site` · `containers` · `release-notes` + Dependabot | every PR into `main` (path filters) |
 | Docs | `scripts/check_component_docs.py`: registry paths exist, one owner per path, one responsibility per component, both docs per component | in `tests/test_component_docs.py` |
@@ -165,7 +165,7 @@ baseline (`PROJECT.md` §7).
 
 ```mermaid
 sequenceDiagram
-  participant A as Policy (COMMANDER via RELAY, or DOCTRINE)
+  participant A as Policy (DOCTRINE, or COMMANDER once it exists)
   participant E as ARENA · WildfireEnv.step
   participant U as VANGUARD units
   participant W as WAYFINDER
@@ -215,8 +215,8 @@ sequenceDiagram
 |---|---|---|
 | Fire only, 128 × 128 | 1,017 steps/s (budget ≥ 1,000) | 2026-10-22, i7-13650HX |
 | Full env, 1 process, W 192 | 53–60 decisions/s after Numba + pooled threat map → **13.5 (nearest) / 18.4 (line_ahead)** after the Batch 1 unit doctrine, with the route memo (D158) | 2026-10-24 → 2026-11-11, i7-13650HX |
-| PPO training incl. learning | 74.9 → **93.3 decisions/s** at W 192 (compact obs, 4 torch threads, 14 workers, n_steps 512); not re-measured since Batch 1 | 2026-10-22/24, i7-13650HX + RTX 4050 |
-| Lockstep efficiency (model) | 0.30 at 14 × 1 → 0.51 at 10 × 4 envs per worker (D159) | 2026-11-11, `scripts/relay_barrier.py` |
+| PPO training incl. learning | 74.9 → **93.3 decisions/s** at W 192 with the removed PPO smoke test (compact obs, 4 torch threads, 14 workers, n_steps 512); no training code since D168 | 2026-10-22/24, i7-13650HX + RTX 4050 |
+| Lockstep efficiency (model) | 0.30 at 14 × 1 → 0.51 at 10 × 4 envs per worker (D159, removed transport) | 2026-11-11, i7-13650HX |
 | Web viewer, High | 152 FPS (RTX 4050) · ~100 FPS (RTX 3050) | 2026-10-15/16 |
 Where the time goes, per component: [`system/SYSTEM_DESIGN.md`](system/SYSTEM_DESIGN.md) §5–§7.
 
@@ -231,7 +231,7 @@ Where the time goes, per component: [`system/SYSTEM_DESIGN.md`](system/SYSTEM_DE
 | a speed-up | fingerprint before/after (identical), §16 row, the component's §Performance |
 | the contract | `/contract-change`: `contract.py`, §16, regenerate sample episodes, `contract-guardian` |
 | a module's owner or a new module | `system/components.yaml` (one owner, one responsibility, `depends_on`) · `/system-design` |
-| a unit type, a baseline, a learning algorithm, logistics placement | the one place listed in `system/EXTENDING.md` §3 (D163–D166); never an `isinstance` or a concrete policy import in a caller |
+| a unit type, a baseline, the training component, logistics placement | the one place listed in `system/EXTENDING.md` §3 (D163–D166); never an `isinstance` or a concrete policy import in a caller |
 | an import across components | allowed only if `depends_on` lists it and no cycle appears: `scripts/check_architecture.py` |
 | a command or workflow | `docs/USER_GUIDE.md` |
 
@@ -243,7 +243,7 @@ Where the time goes, per component: [`system/SYSTEM_DESIGN.md`](system/SYSTEM_DE
 |---|---|---|---|
 | T1 | One env runs at 13.5–18.4 decisions/s, below the W 192 budget of 30 | training slower than planned | team: new budget, or optimise VANGUARD's safety analysis (`_safety_retreat`, `road_escape`, `local_arrival_min` ≈ 50 % of a decision) |
 | T2 | Resets cost 0.36–0.8 s (≈ 14 % of time) and stall a lockstep worker | lost training throughput | cheaper setup or prepare the next episode while waiting |
-| T3 | RELAY batched workers (D159) not yet run end to end with PyTorch | gain is a model estimate | `ppo_smoke.py --workers 10 --envs-per-worker 4 --n-steps 128` on the RTX laptop |
+| T3 | No training code (removed, D168) | no learning result, training acceptance rows NOT RUN | write the training component in its slot (`system/EXTENDING.md` §4) |
 | T4 | Frozen v1 sets still hold 19 + 20 two-fire scenarios while training has one fire per map (D161) | evaluation slightly harder than training | team decision (sets are frozen) |
 | T5 | Very elongated fires (L/B > 4) too wide on the 16-direction grid (D68) | accepted limitation | — |
 | T6 | Viewer contract mirror frozen at v1 | the viewer reads episode v2 fields directly | keep, or bump with `/contract-change` |

@@ -244,8 +244,6 @@ class Unit:
         self.revealed: np.ndarray | None = (
             None  # cells seen from the air this minute (drones); None = sees nothing
         )
-        self.direct_min = 0.0  # minutes of water on burning cells (D139, reporting only)
-        self.indirect_min = 0.0  # minutes of water ahead of the fire or cutting line (D139, reporting only)
 
     # ------------------------------------------------------------ orders
     def default_mode(self) -> int:

@@ -171,10 +171,6 @@ class Helicopter(Unit):
         same amount, so only the random aiming error remains.
         """
         tr, tc = self.target_cell
-        if ctx.fire.state[tr, tc] == BURNING:
-            self.direct_min += self.cfg["drop_min"]
-        else:
-            self.indirect_min += self.cfg["drop_min"]
         tx, ty = cell_center(tr, tc)
         east, north = bearing_to_vector(ctx.wind_from_deg + 180.0)
         drift = self.cfg["drift_m_per_mps"] * ctx.wind_speed_mps

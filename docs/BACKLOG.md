@@ -24,7 +24,7 @@ flight cost). Containment rate is a report metric, not pass/fail.
 - [ ] `hour` parameter in `POST /api/live` (viewer gap 6)
 
 **Step 7 (A): learnability**
-- [ ] 30-min MaskablePPO smoke run: reward curve, entropy, value loss, PPO vs do-nothing / nearest / line_ahead
+- [ ] 30-min learnability run: reward curve, entropy, value loss, learner vs do-nothing / nearest / line_ahead (needs the training component first: the old smoke test was removed, D168)
 - [ ] Determinism (same seed → same file), speed
 
 **Phase 5, the rest (A):**

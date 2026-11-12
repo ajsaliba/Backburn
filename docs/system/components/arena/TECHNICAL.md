@@ -8,7 +8,7 @@
 **Does:** Gymnasium API (`reset`, `step`, `action_masks`); scenario sampling (training split only, one fire per map,
 D161) and frozen-spec replay (incl. the frozen two-fire entries); world setup (fire grid, routers, roads, places, units); the decision loop; threat map; observation; reward;
 info; termination (fire out / escape) and truncation (6 h); calling CHRONICLE's recording hooks when asked.
-**Does not:** learn (COMMANDER), batch envs across processes (RELAY), evaluate (VERDICT), draw (PANORAMA), format or
+**Does not:** learn or run worker processes (COMMANDER, planned), evaluate (VERDICT), draw (PANORAMA), format or
 save recordings (CHRONICLE, D162), find or load tiles (ATLAS `src/mapprep/catalog.py`, D162), open config files (ALMANAC).
 
 ## Code map
@@ -38,7 +38,7 @@ save recordings (CHRONICLE, D162), find or load tiles (ATLAS `src/mapprep/catalo
 ## Diagrams
 ```mermaid
 sequenceDiagram
-  participant P as policy (COMMANDER via RELAY, or DOCTRINE)
+  participant P as policy (DOCTRINE, or COMMANDER once it exists)
   participant E as WildfireEnv.step
   participant U as VANGUARD units
   participant W as WAYFINDER
@@ -118,4 +118,4 @@ draw → `self.np_random` or its own seeded generator (D69). Keep `test_same_see
 
 ## Known limits and next steps
 Step cost is dominated by VANGUARD's per-minute safety analysis; resets (0.36 s ≈ 4–6 steps) stall every worker of a
-lockstep vector env (see RELAY).
+lockstep vector env (see COMMANDER §Performance).

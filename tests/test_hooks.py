@@ -43,3 +43,55 @@ def test_edit_tools_cannot_touch_frozen_sets():
     assert decision("Edit", {"file_path": str(ROOT / TEST_SET)}) == "deny"
     assert decision("Write", {"file_path": str(ROOT / VAL_SET)}) == "deny"
     assert decision("Edit", {"file_path": str(ROOT / "configs" / "units.yaml")}) == "allow"
+
+
+# ------------------------------------------------------------------ architecture guards (D169)
+@pytest.mark.parametrize("name", ["docs/system/components.yaml", "docs/system/architecture.lock.json"])
+def test_editing_the_architecture_asks_the_human(name):
+    assert decision("Edit", {"file_path": str(ROOT / name)}) == "ask"
+    assert decision("Write", {"file_path": str(ROOT / name)}) == "ask"
+
+
+@pytest.mark.parametrize(
+    "command, expected",
+    [("uv run python scripts/check_architecture.py --write-lock --decision D170", "ask"),
+     ("gh pr edit 12 --add-label architecture-change", "ask"),
+     ("echo x >> docs/system/components.yaml", "ask"),
+     ("sed -i s/a/b/ docs/system/architecture.lock.json", "ask"),
+     ("uv run python scripts/check_architecture.py --component arena", "allow"),
+     ("git diff docs/system/architecture.lock.json", "allow")],
+)  # fmt: skip
+def test_architecture_commands(command, expected):
+    assert decision("Bash", {"command": command}) == expected
+
+
+def _gate():
+    """The Stop hook as a module (it lives outside the packages)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "architecture_gate", ROOT / ".claude/hooks/architecture_gate.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_stop_is_blocked_once_while_the_architecture_is_broken():
+    gate = _gate()
+    blocked = gate.verdict("✗ arena: starts using src.units.engine:Engine", already_blocked=False)
+    assert blocked["decision"] == "block" and "src.units.engine:Engine" in blocked["reason"]
+    assert (
+        gate.verdict("✗ something", already_blocked=True) is None
+    )  # no endless loop: Claude may then explain
+    assert gate.verdict(None, already_blocked=False) is None
+    assert gate.relevant(["src/env/reward.py"]) and gate.relevant(["docs/system/components.yaml"])
+    assert not gate.relevant(["web/src/App.tsx", "docs/how-env-works.md"])
+
+
+def test_stop_hook_lets_a_second_stop_through():
+    out = subprocess.run(
+        [sys.executable, str(ROOT / ".claude/hooks/architecture_gate.py")],
+        input=json.dumps({"stop_hook_active": True}), capture_output=True, text=True, timeout=30,
+    )  # fmt: skip
+    assert out.returncode == 0 and out.stdout.strip() == ""

@@ -81,7 +81,10 @@ file shown; change it there, never in code.
 | Safety | retreat if fire ≤ 2 cells, until ≥ 5 cells | 🔴 | §5.4 |
 | Drone | 10 m/s · 7×7 cells · 30 min + 10 min swap | 🔴 | §5.8 |
 
-## Learning — PPO smoke test only (`scripts/ppo_smoke.py`, D71 proposed; the learning brief sets the real values)
+## Learning — no values yet (training code removed, D168)
+The PPO smoke test and its placeholder values (D71, D77) were removed with the rest of the training code on 2026-11-12.
+The training component brings its own hyper-parameters in a config file and adds them here. The old values below are
+kept as a starting point only; no code uses them.
 | Parameter | Value | Conf. | Source / reasoning |
 |---|---|---|---|
 | Network | 4 stride-2 convs (32/64/64/64) to 8×8 → 256, vec → 64, heads pi/vf [256]; 1.43 M params | 🔴 | 8×8 = one value per command sector; small so it trains fast; placeholder |

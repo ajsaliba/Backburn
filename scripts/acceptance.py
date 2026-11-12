@@ -1,4 +1,4 @@
-"""SIM-V2 acceptance check: one PASS / FAIL table for physics, difficulty, speed and the training pipeline.
+"""SIM-V2 acceptance check: one PASS / FAIL table for physics, difficulty, speed and the pipeline.
 
 The rows and their targets are defined in docs/audit/simv2/ACCEPTANCE.md (team 2026-10-22). This script only measures
 them, re-using the existing diagnostics so every number comes from the same code as the phase reports:
@@ -8,14 +8,14 @@ them, re-using the existing diagnostics so every number comes from the same code
               the do-nothing validation runs)
   difficulty  the 60 validation fires (never the test set) with do-nothing and nearest-flames on the chosen window:
               escape rates, paired "nearest beats do-nothing", and 60 sampled TRAINING scenarios vs validation
-  speed       scripts/benchmark.py's single-env number (60 validation fires, nearest-flames) and a 20k-decision
-              scripts/ppo_smoke.py run with the D77 defaults (--compact-obs --torch-threads 4 --workers 14 --n-steps 512)
-  pipeline    masked actions and checkpoint reload, both from that PPO run; the full pytest suite
+  speed       scripts/benchmark.py's single-env number (60 validation fires, nearest-flames); training speed incl.
+              learning is NOT RUN until the training component exists (D168)
+  pipeline    the full pytest suite; masked actions and checkpoint reload are NOT RUN until then too
 
 Difficulty rows are the Phase 5 targets, so they may FAIL before Phase 5. A row that was skipped says NOT RUN.
 ACCEPTED EXCEPTION (team 2026-10-24, D78/§16): the row misses its target, but by no more than the grid limit the team
 accepted (every direction 0.947, L/B 1.28); a worse value is a FAIL again. Speed budgets depend on the window (D89).
-Run:  uv run python scripts/acceptance.py [--window 192] [--workers 14] [--skip-ppo] [--skip-tests]
+Run:  uv run python scripts/acceptance.py [--window 192] [--workers 14] [--skip-tests]
       → experiments/<stamp>_acceptance_W<W>/results.json + the printed table. Report it with the date and machine.
 """
 
@@ -53,7 +53,7 @@ DO_NOTHING_ESCAPE = (0.35, 0.55)
 NEAREST_ESCAPE = (0.15, 0.35)
 NEAREST_BEATS_SHARE = 0.70  # share of validation fires where nearest's return > do-nothing's
 TRAIN_VAL_ESCAPE_GAP = 0.10  # |train − val| do-nothing escape rate (our tolerance for "train mix ≈ val")
-# Speed budgets (PROJECT.md §15) per window: (1 env decisions/s, PPO decisions/s incl. learning). Team 2026-10-24 (D89):
+# Speed budgets (PROJECT.md §15) per window: (1 env decisions/s, training decisions/s incl. learning). Team 2026-10-24 (D89):
 # at 192 the training time is accepted (overnight runs on several machines), so 192 has its own, lower budget.
 SPEED_BUDGETS = {192: (30.0, 75.0)}
 DEFAULT_SPEED_BUDGET = (50.0, 100.0)
@@ -62,7 +62,6 @@ ACCEPTED_MIN_DIRECTION_RATIO = 0.947
 ACCEPTED_MAX_LB_RATIO = 1.28
 TRAIN_SAMPLES = 60  # training scenarios sampled for the mix check (same count as the validation set)
 TRAIN_SEED0 = 50_000  # their seeds: 50,000 … 50,059 (any fixed seeds; written to results.json)
-PPO_DECISIONS = 20_000
 
 
 # ------------------------------------------------------------------ physics
@@ -268,47 +267,34 @@ def env_speed_row(window: int) -> dict:
     )
 
 
-def ppo_rows(window: int, skip: bool) -> tuple[list[dict], dict]:
-    """20k-decision PPO smoke run with the D77 defaults → training speed, masked actions, checkpoint reload."""
-    names = (f"PPO training speed incl. learning (20k decisions, D77 defaults, W {window})",
-             "Masked actions taken by PPO (counted before the env's fallback)",
-             "Checkpoint save → reload: identical weights + identical actions")  # fmt: skip
+def training_rows(window: int) -> list[dict]:
+    """The training rows of the gate, NOT RUN until the training component exists (D168).
+
+    Their targets stay as agreed (PROJECT.md §15, D89): the training component measures them with its own short
+    training run and fills these rows (speed incl. learning, masked actions, checkpoint reload)."""
     min_rate = SPEED_BUDGETS.get(window, DEFAULT_SPEED_BUDGET)[1]
-    if skip:
-        return [
-            row("speed", names[0], f"≥ {min_rate:.0f} dec/s", None, None),
-            row("pipeline", names[1], "0", None, None),
-            row("pipeline", names[2], "identical", None, None),
-        ], {}
-    label = f"accept_W{window}"
-    cmd = [sys.executable, str(ROOT / "scripts/ppo_smoke.py"), "--decisions", str(PPO_DECISIONS), "--skip-eval",
-           "--window", str(window), "--compact-obs", "--torch-threads", "4", "--workers", "14", "--n-steps", "512",
-           "--label", label]  # fmt: skip
-    subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True, text=True)
-    run_dir = sorted((ROOT / "experiments").glob(f"*_ppo_smoke_{label}"))[-1]
-    rep = json.loads((run_dir / "smoke_report.json").read_text(encoding="utf-8"))
-    rate = rep["decisions_per_s_incl_learning"]
-    same = rep["checkpoint_same_weights"] and rep["checkpoint_same_actions"]
-    rows = [
+    why = "no training component yet (D168)"
+    return [
         row(
-            "speed",
-            names[0],
-            f"≥ {min_rate:.0f} dec/s",
-            rate,
-            rate >= min_rate,
-            f"{rep['decisions']} decisions in {rep['train_seconds']} s; {rep['hours_for_2M_decisions']} h per 2M",
+            "speed", f"Training speed incl. learning (W {window})", f"≥ {min_rate:.0f} dec/s", None, None, why
         ),
         row(
             "pipeline",
-            names[1],
+            "Masked actions taken by the learner (counted before the env's fallback)",
             "0",
-            rep["masked_actions_taken"],
-            rep["masked_actions_taken"] == 0,
-            f"{rep['decisions']} decisions",
+            None,
+            None,
+            why,
         ),
-        row("pipeline", names[2], "identical", "identical" if same else "DIFFERENT", same),
+        row(
+            "pipeline",
+            "Checkpoint save → reload: identical weights + identical actions",
+            "identical",
+            None,
+            None,
+            why,
+        ),
     ]
-    return rows, {"run_dir": str(run_dir.relative_to(ROOT)), "report": rep}
 
 
 def tests_row(skip: bool) -> dict:
@@ -363,9 +349,6 @@ def main() -> None:
     )
     parser.add_argument("--window", type=int, default=None, help="physics window cells (default: configs)")
     parser.add_argument("--workers", type=int, default=14, help="processes for the difficulty runs")
-    parser.add_argument(
-        "--skip-ppo", action="store_true", help="no PPO run (speed + 2 pipeline rows NOT RUN)"
-    )
     parser.add_argument("--skip-tests", action="store_true", help="no pytest run (row NOT RUN)")
     args = parser.parse_args()
     sys.path.insert(0, str(ROOT / "scripts"))
@@ -380,8 +363,7 @@ def main() -> None:
     single_threaded_workers()  # 1 BLAS thread per worker, or many workers exhaust RAM on Windows
     diff, episodes = difficulty_rows(window, args.workers)
     rows += diff
-    ppo, ppo_info = ppo_rows(window, args.skip_ppo)
-    rows += ppo
+    rows += training_rows(window)
     rows.append(tests_row(args.skip_tests))
     order = ("physics", "difficulty", "speed", "pipeline")
     rows.sort(key=lambda r: order.index(r["group"]))
@@ -389,7 +371,7 @@ def main() -> None:
         "date": time.strftime("%Y-%m-%d %H:%M"), "machine": f"{platform.processor()} · {platform.platform()}",
         "window": window, "obs_cells": window // 2, "minutes": round((time.perf_counter() - start) / 60, 1),
         "numba": accel.enabled(), "threat_pool": int(cfg["scenario"]["threat"]["pool"]),
-        "rows": rows, "ppo": ppo_info, "episodes": episodes,
+        "rows": rows, "episodes": episodes,
     }  # fmt: skip
     (run_dir / "results.json").write_text(json.dumps(result, indent=1, default=str) + "\n", encoding="utf-8")
     print("| Group | Check | Target | Measured | Verdict |\n|---|---|---|---|---|")

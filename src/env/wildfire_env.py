@@ -141,7 +141,13 @@ class WildfireEnv(gym.Env):
             )
             if not tiles:
                 raise ValueError(f"tile {options['tile_id']!r} is not in the '{self.split}' split")
-            self.scenario, self.window = sample_scenario(self.np_random, self.cfg, tiles)
+            # options["true_north"] (D171): no rot90 / mirror, for the viewer's demo and live episodes. Passed to the
+            # map variation as `variation.true_north` on a copy of the config (configs/*.yaml never set it).
+            cfg = self.cfg
+            if options.get("true_north"):
+                scen = dict(cfg["scenario"], variation=dict(cfg["scenario"]["variation"], true_north=True))
+                cfg = dict(cfg, scenario=scen)
+            self.scenario, self.window = sample_scenario(self.np_random, cfg, tiles)
         if "start_hour" in options:
             self.scenario = self._with_start_hour(self.scenario, options)
         self._setup_world(self.window, self.scenario)
@@ -253,7 +259,7 @@ class WildfireEnv(gym.Env):
         self.static = static_channels(
             window.elevation, self.tan_slope, window.value, ~window.burnable, self.pooler
         )
-        self.partial = self.cfg["scenario"]["partial_observability"]
+        self.partial = self._drone_view(self.cfg["scenario"]["obs_mode"])
         self.seen_now = np.ones((self.n_cells, self.n_cells), dtype=np.float32)
         self.belief = self.fire.state.copy()
         self.forecast = self._forecast()
@@ -565,16 +571,29 @@ class WildfireEnv(gym.Env):
         """Helicopter minutes airborne so far (reward term, info, recorded metrics)."""
         return float(sum(u.airborne_min for u in self.units))  # ground units stay at 0 (Unit.airborne_min)
 
+    @staticmethod
+    def _drone_view(mode: str) -> bool:
+        """`scenario.obs_mode` (D170): "full" (true fire state) → False, "drone" (fire known only where drones and crews
+        see it, channel 13 = seen mask) → True; anything else is refused. The observation shape is the same in both."""
+        if mode not in ("full", "drone"):
+            raise ValueError(f"scenario.obs_mode must be 'full' or 'drone', got {mode!r}")
+        return mode == "drone"
+
+    def _front_peak(self) -> tuple[float, float]:
+        """How hot the front is now, at its hottest burning cell (D139): fireline intensity (kW/m) and Byram flame
+        length (m). 0, 0 when nothing burns."""
+        rows, cols = np.nonzero(self.fire.state == CellState.BURNING)
+        peak = float(self.fire.fireline_intensity(rows, cols).max()) if rows.size else 0.0
+        line = self.cfg["fire"]["fireline"]
+        return peak, line["byram_coefficient"] * peak ** line["byram_exponent"]
+
     def _info(self, reward_terms: dict) -> dict:
         state = self.fire.state
         affected = int(np.isin(state, [CellState.BURNING, CellState.BURNED]).sum())
-        rows, cols = np.nonzero(state == CellState.BURNING)
-        peak = float(self.fire.fireline_intensity(rows, cols).max()) if rows.size else 0.0
-        line = self.cfg["fire"]["fireline"]
+        peak, flame = self._front_peak()
         return {
-            # How hot the front is now, at its hottest burning cell (D139): kW/m and metres.
             "fireline_intensity_max_kW_m": peak,
-            "flame_length_max_m": line["byram_coefficient"] * peak ** line["byram_exponent"],
+            "flame_length_max_m": flame,
             "burned_ha": affected * CELL_AREA_HA,
             "value_lost": self.value_lost,
             "water_used_L": self.water_used,

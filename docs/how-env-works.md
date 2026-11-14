@@ -117,6 +117,10 @@ two-fire spec, 🔴), clipped into
 the map and snapped to a drivable cell (crew RETREAT target, drone home). Water points = real ones of the window,
 else one point 3 km further upwind of staging.
 
+**True north (D171):** `reset(options={"true_north": True})` keeps the map's real orientation: the rot90 / mirror is still
+drawn (so the fuel, canopy and terrain noise and every later draw are the same) and then dropped. The demo episodes and
+the live server use it; training does not (rotation is there to make the agent learn general tactics, not one map).
+
 ## 3. Observation — `observation.py` (contract, `PROJECT.md` §5.5)
 `grid` float32[14, W/2, W/2], every channel in 0–1 (contract v2). Each channel is built on the W × W window, then
 pooled in 2 × 2 blocks (`Pooler`: reshape [W, W] → [W/2, 2, W/2, 2]): burning, wet, threat and the unit positions take
@@ -142,6 +146,10 @@ channel 0, but 0.25 in channel 1 if that cell were BURNED.
   speed / 15 · wind-from sin, cos · forecast speed / 15 · forecast sin, cos · moisture one-hot (very_dry, dry, moderate).
 - **12 per slot** (all zeros for an absent slot): available · x / 3840 · y / 3840 (clipped −2…3, so off-map bases still show) · status one-hot
   (idle, traveling, working, refilling, grounded) · water fraction · fuel/battery fraction · order sector / 63 · order mode / (n_modes − 1).
+
+**`scenario.obs_mode` (D170):** `full` (default) = the grid shows the true fire; `drone` = only cells under a drone or
+within 3 cells of a crew are updated, elsewhere the last seen state, and channel 13 marks what is seen now. Same shape in
+both modes, so the same network works on either.
 
 The spec only says "VEC_DIM in `src/contract.py`"; 85 is what the per-slot list needs (decision D9).
 The forecast is the EXPECTED wind 1 h ahead — the mean wind (including a scheduled shift) plus the walk's current
@@ -246,7 +254,8 @@ the env only calls `start_recording` at reset, `record_minute` each minute and `
   "STATE"]` (frame 0 lists the ignitions relative to the static map), `units`, `events` (`drop, spray, firebreak,
   spot, ignite` (with `fire`), `caught, wind_shift, escape, extinguish` (water put a BURNING cell out: it stays BURNED for
   good, D135)), `wind {speed, dir}`, `metrics {burned_ha, value_lost,
-  water_used_L, flight_min, hour}`, `fires` (per fire: `id, started, burning_cells, burned_ha, out`).
+  water_used_L, flight_min, hour, flame_length_max_m}` (flame length added D172, key list in `scripts/check_episode.py`; the longest
+  Byram flame on the front that minute), `fires` (per fire: `id, started, burning_cells, burned_ha, out`).
   **Each unit** (`unit_entry(env, unit)`): `id, type, x, y, status, order, water_L, fuel` (helicopter fuel / drone battery
   minutes, null for ground units), `reason` + `target` (`unit.report`, see `how-units-work.md`), **`path`** = the points
   it moved through in the minute that ends at this frame (starts at the previous frame's position, ends at `x, y`), and
@@ -263,7 +272,11 @@ the env only calls `start_recording` at reset, `record_minute` each minute and `
 *Why a recorded path:* one position per minute is not enough to draw a truck on a winding road or a helicopter that
 turns at the dip site; with the path the viewer draws what the unit did and never routes it (D98).
 `test_recorder_frames_rebuild_the_final_state` replays the diffs and compares with the final grid, and runs
-`scripts/check_episode.py` (the format v2 check of the integration CI) on the file.
+`scripts/check_episode.py` (the format v2 check of the integration CI) on the file. Since Step 6 (D173) the checker also
+replays the whole episode: paths continuous, only legal cell changes, every new WET / FIREBREAK / extinguished cell
+explained by a drop / spray / firebreak / extinguish event that minute, ending consistent with the fire; CI runs it on
+every committed demo episode (`--all --true-north`). `tests/test_live.py` checks live = replay (same seed, hour and
+policy → identical frames).
 Inspect a run with `uv run --no-sync python scripts/inspect_artifact.py <file>` (do not open it directly).
 
 ## 9. Debug view — `debug_view.py`
@@ -305,7 +318,7 @@ All flagged numbers, sources and confidence: [`knowledge/assumptions.md`](knowle
 
 ## Questions the instructor may ask
 1. *Is it an MDP?* v1 observes the full fire state, unit states, weather and time of day; the hidden remainder
-   (RNG state, sub-cell positions, the true future wind) makes it near-Markov. v2 (`partial_observability: true`:
+   (RNG state, sub-cell positions, the true future wind) makes it near-Markov. `scenario.obs_mode: drone` (D170;
    fire known only under drones and within 3 cells of crews) is explicitly a POMDP.
 2. *Why decide every 5 min, not every minute?* Orders are temporally extended (units keep executing them), so there
    are 72 decisions instead of 360 → easier credit assignment; γ = 0.99 per decision ≈ an 8 h horizon.

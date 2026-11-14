@@ -15,7 +15,7 @@ hold no matter who pushes.
 
 | File | When | What it does | A red ❌ means |
 |---|---|---|---|
-| `ci.yml` | every PR into `main`, every push to `main` (not for docs-only changes) | `uv sync --locked` → `ruff check` → `scripts/check_contract_sync.py` → `pytest` | lint error, `uv.lock` out of date, Python/TS contract mismatch, or a pytest failure |
+| `ci.yml` | every PR into `main`, every push to `main` (not for docs-only changes) | `uv sync --locked` → `ruff check` → `scripts/check_contract_sync.py` → `pytest` → `scripts/check_episode.py --all --true-north` ("Sample episodes", D173) | lint error, a committed demo episode that breaks the episode format or its replay rules, `uv.lock` out of date, Python/TS contract mismatch, or a pytest failure |
 | `integration.yml` | PRs/pushes touching `src/`, `configs/`, `data/maps/`, `web/`, the recorder or the lockfiles; or by hand with a tile / seed / policy | two jobs (D79). **`simulator-episode`:** records an episode with the current Python simulator (`make_sample_episode.py`, training tile) and checks the file with `scripts/check_episode.py` (contract version, keys, cell indices and states, event types, map layers); uploads **`episode-current-sim`** (episode + map). **`viewer`:** `npm ci` + `npm run build` (includes `tsc --noEmit`) → headless Chromium with software WebGL plays the committed v1 episode `chouf_01_r167c152k1_nearest_s13` (`web/tests/ci/integration.spec.ts`); uploads **`viewer-build`** (unzip, `npx serve .`). Why two jobs: since contract v2 the simulator records v2 and the frozen web viewer reads only v1 (D72) | simulator job: the recorder or the episode format broke (one `::error` line per problem). Viewer job: a dependency, the TypeScript or the scene broke the frozen viewer (trace + screenshot in the `playwright-trace` artifact) |
 | `pr-checks.yml` | every PR; again when a label is added or removed | runs `scripts/ci_pr_checks.py` (below) | a hard team rule is broken |
 | **`architecture.yml`** | every PR into `main`, every push to `main`, by hand (no path filter) | the architecture guard (D169, section below): **one check per component** (`Architecture / <id>`, a matrix built from `docs/system/components.yaml`) and **`Architecture / whole system`**, all with `scripts/check_architecture.py` (+ `check_component_docs.py`) | the code drifted from the locked architecture: a component's imports, public interface or communication differ from `docs/system/architecture.lock.json`, or its docs are missing. Fix the code (`/architecture-guard`), never the lock |
@@ -81,7 +81,8 @@ uv run python scripts/make_sample_episode.py --policy nearest --seed 3 --tile ch
 uv run python scripts/check_episode.py                                                  #   record + check the file
 git restore web/public/data && git clean -fd web/public/data                            #   drop the recorded run
 npm --prefix web ci && npm --prefix web run build                                       # integration, viewer job:
-RUN_ID=chouf_01_r167c152k1_nearest_s13 PW_CHANNEL=chrome npm --prefix web run test:ci      #   play a demo episode headless
+uv run python scripts/check_episode.py --all --true-north   # what CI step "Sample episodes" runs (D173)
+RUN_ID=chouf_01_r167c152k0_nearest_s13 PW_CHANNEL=chrome npm --prefix web run test:ci      #   play a demo episode headless
 uv export --locked --no-hashes --no-emit-project --no-dev -o req.txt                    # security audit
 uvx --from pip-audit==2.10.1 pip-audit --strict --disable-pip --no-deps -r req.txt
 npm --prefix web audit --audit-level=high

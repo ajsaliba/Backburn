@@ -16,9 +16,25 @@ This script checks the file itself, against the key lists in `src/contract.py`:
 - events: type is one of the contract's EVENT_TYPES
 - the map file the episode points to exists and every layer has rows × cols values
 
+Step 6 (D173) adds the checks that need the whole episode, not one frame:
+- header: `map` has k_rot90 0–3 and a boolean flip, `window_cells` = the map's rows; start_hour in [0, 24);
+  `--true-north` also requires k_rot90 0 and no flip (the demo episodes, D171)
+- every frame's `metrics` has exactly EPISODE_METRIC_KEYS (incl. flame_length_max_m, D172)
+- unit paths are continuous: a unit's `path` starts where the unit was in the previous frame
+- fire diffs: a cell at most once per frame, never NONFUEL, and only the state changes the simulator can make
+  (UNBURNED → BURNING / WET / FIREBREAK, WET → BURNING / UNBURNED / FIREBREAK, BURNING → BURNED; BURNED and
+  FIREBREAK are final), replayed from the static map
+- water and tools ↔ cell changes: every cell that turns WET has a `drop` or `spray` event that minute on it or a
+  neighbour (a bucket covers up to 5 cells around its landing point); FIREBREAK cells and `firebreak` events match one
+  for one; an `extinguish` event's cell turns BURNED that minute. (A drop need not change a cell: water on a burning
+  cell adds up until it puts the cell out.)
+- ending matches the replayed state: fire_out = nothing burning; escaped = a burning border cell and an `escape`
+  event in the last frame; time_limit = the last frame is at the header's max_min
+
 Usage:
     uv run python scripts/check_episode.py                  # the last run in web/public/data/runs/index.json
     uv run python scripts/check_episode.py --run-id <id>
+    uv run python scripts/check_episode.py --all --true-north   # every committed demo episode (CI)
 Exit code 1 and one line per problem when the file is wrong.
 """
 
@@ -47,6 +63,8 @@ from src.contract import (  # noqa: E402
     EVENT_TYPES,
 )
 
+# Every frame's `metrics` (format v2; + flame_length_max_m: v2 amendment 2026-11-11, D172, no version bump).
+EPISODE_METRIC_KEYS = ["burned_ha", "value_lost", "water_used_L", "flight_min", "hour", "flame_length_max_m"]
 DATA = ROOT / "web" / "public" / "data"
 MAX_PROBLEMS = 20  # stop listing after this many: one broken field usually repeats in every frame
 
@@ -65,8 +83,17 @@ def check_map(map_file: dict) -> list[str]:
     return problems
 
 
-def check_episode(episode: dict, rows: int, cols: int) -> list[str]:
-    """Problems in the episode file, given the size of its map."""
+# State changes the simulator can make between two frames (src/fire/spread.py: spread, burn-out, apply_water drying,
+# make_firebreak). BURNED, FIREBREAK and NONFUEL never change again; nothing becomes NONFUEL.
+ALLOWED_CHANGES = {
+    "UNBURNED": {"BURNING", "WET", "FIREBREAK"},
+    "WET": {"BURNING", "UNBURNED", "FIREBREAK"},
+    "BURNING": {"BURNED"},
+}
+
+
+def check_episode(episode: dict, rows: int, cols: int, true_north: bool = False) -> list[str]:
+    """Problems in the episode file, given the size of its map (true_north: also require no rotation / mirror)."""
     problems = []
     if sorted(episode) != sorted(EPISODE_TOP_KEYS):
         problems.append(f"top-level keys {sorted(episode)}, expected {sorted(EPISODE_TOP_KEYS)}")
@@ -82,6 +109,7 @@ def check_episode(episode: dict, rows: int, cols: int) -> list[str]:
         problems.append(f"header misses {missing}")
     statuses = set(header.get("statuses") or [])
     every = int(header.get("decision_every_min") or 5)
+    problems += _check_header(header, rows, true_north)
 
     frames = episode.get("frames", [])
     if not frames:
@@ -131,7 +159,104 @@ def check_episode(episode: dict, rows: int, cols: int) -> list[str]:
         problems.append(f"ending {ending!r}: reason must be one of {EPISODE_ENDING_REASONS}")
     elif frames and ending.get("t") != frames[-1].get("t"):
         problems.append(f"ending at t={ending.get('t')}, last frame is t={frames[-1].get('t')}")
+    if problems:  # the replay checks below assume well-formed frames
+        return problems
+    state: dict[int, str] = {}
+    problems += _check_replay(frames, rows, cols, state)
+    problems += _check_ending(ending, frames, header, state, rows, cols)
     return problems
+
+
+def _check_header(header: dict, rows: int, true_north: bool) -> list[str]:
+    """The header's map orientation and window size, and the start hour."""
+    problems = []
+    m = header.get("map")
+    if not isinstance(m, dict) or m.get("k_rot90") not in (0, 1, 2, 3) or not isinstance(m.get("flip"), bool):
+        return [f"header map {m!r}: needs k_rot90 in 0–3 and a boolean flip"]
+    if m.get("window_cells") not in (None, rows):
+        problems.append(f"header window_cells {m['window_cells']}, map file has {rows} rows")
+    if true_north and (m["k_rot90"] or m["flip"]):
+        problems.append(f"not true north: k_rot90 {m['k_rot90']}, flip {m['flip']} (demo episodes: D171)")
+    hour = header.get("start_hour")
+    if hour is not None and not (isinstance(hour, (int, float)) and 0 <= hour < 24):
+        problems.append(f"start_hour {hour!r} is not in [0, 24)")
+    return problems
+
+
+def _cell_of(x: float, y: float, rows: int, cols: int) -> tuple[int, int]:
+    """(row, col) of a point in metres, clamped to the map (cell 30 m)."""
+    return int(min(max(y // 30.0, 0), rows - 1)), int(min(max(x // 30.0, 0), cols - 1))
+
+
+def _check_replay(frames: list[dict], rows: int, cols: int, state: dict) -> list[str]:
+    """Replay the fire diffs from the static map (`state`: cell → state, filled in place) and check metrics, path
+    continuity, the allowed state changes and the water / firebreak / extinguish events against the cells."""
+    problems, last_xy = [], {}
+    for frame in frames:
+        where = f"frame t={frame['t']}"
+        if sorted(frame["metrics"]) != sorted(EPISODE_METRIC_KEYS):
+            problems.append(f"{where}: metrics {sorted(frame['metrics'])}, expected {sorted(EPISODE_METRIC_KEYS)}")
+        for unit in frame["units"]:
+            before = last_xy.get(unit["id"])
+            start = unit["path"][0]
+            if before and (abs(start[0] - before[0]) > 0.051 or abs(start[1] - before[1]) > 0.051):
+                problems.append(f"{where}: {unit['id']} path starts at {start[:2]}, it was at {list(before)}")
+            last_xy[unit["id"]] = (unit["x"], unit["y"])
+        problems += _check_cells(frame, where, rows, cols, state)
+    return problems
+
+
+def _check_cells(frame: dict, where: str, rows: int, cols: int, state: dict) -> list[str]:
+    """One frame's fire diffs: allowed changes, and every WET / FIREBREAK / extinguished cell explained by an event."""
+    problems, seen = [], set()
+    wet_new, breaks, burned = set(), set(), set()
+    for cell, new in frame["fire"]:
+        old = state.get(cell, "UNBURNED")  # cells never listed are as in the static map (UNBURNED or NONFUEL)
+        if cell in seen:
+            problems.append(f"{where}: cell {cell} listed twice")
+        seen.add(cell)
+        if new not in ALLOWED_CHANGES.get(old, set()):
+            problems.append(f"{where}: cell {cell} {old} → {new} is not a change the simulator makes")
+        state[cell] = new
+        rc = divmod(cell, cols)
+        if new == "WET":
+            wet_new.add(rc)
+        elif new == "FIREBREAK":
+            breaks.add(rc)
+        elif new == "BURNED":
+            burned.add(cell)
+    water, tools = set(), set()
+    for event in frame["events"]:
+        if event["type"] in ("drop", "spray", "firebreak"):
+            r, c = _cell_of(event["x"], event["y"], rows, cols)
+            if event["type"] == "firebreak":
+                tools.add((r, c))
+            else:
+                water |= {(r + dr, c + dc) for dr in (-1, 0, 1) for dc in (-1, 0, 1)}
+        elif event["type"] == "extinguish" and event.get("cell") not in burned:
+            problems.append(f"{where}: extinguish event on cell {event.get('cell')}, which does not turn BURNED")
+    for r, c in sorted(wet_new - water):
+        problems.append(f"{where}: cell {r * cols + c} turned WET with no drop or spray on it")
+    if breaks != tools:
+        problems.append(
+            f"{where}: FIREBREAK cells {sorted(breaks)} and firebreak events {sorted(tools)} differ (row, col)"
+        )
+    return problems
+
+
+def _check_ending(ending: dict, frames: list[dict], header: dict, state: dict, rows: int, cols: int) -> list[str]:
+    """The ending reason agrees with the replayed fire and the last frame."""
+    burning = [cell for cell, s in state.items() if s == "BURNING"]
+    reason, t = ending["reason"], frames[-1]["t"]
+    if reason == "fire_out" and burning:
+        return [f"ending fire_out, but {len(burning)} cells still burn"]
+    if reason == "escaped":
+        border = [cell for cell in burning if cell // cols in (0, rows - 1) or cell % cols in (0, cols - 1)]
+        if not border or not any(e["type"] == "escape" for e in frames[-1]["events"]):
+            return [f"ending escaped, but {len(border)} burning border cells and no escape event in the last frame"]
+    if reason == "time_limit" and header.get("max_min") is not None and t != header["max_min"]:
+        return [f"ending time_limit at t={t}, the limit is {header['max_min']} min"]
+    return []
 
 
 def _ends_at(path: object, x: float, y: float) -> bool:
@@ -162,26 +287,40 @@ def main() -> None:
     parser.add_argument(
         "--run-id", help="episode id in web/public/data/runs/index.json (default: the last one)"
     )
+    parser.add_argument("--all", action="store_true", help="check every episode in the index (CI)")
+    parser.add_argument(
+        "--true-north", action="store_true", help="also require no map rotation / mirror (the demo episodes, D171)"
+    )
     args = parser.parse_args()
 
     index = json.loads((DATA / "runs" / "index.json").read_text(encoding="utf-8"))
-    entry = next(e for e in index if e["id"] == args.run_id) if args.run_id else index[-1]
+    if args.all:
+        entries = index
+    else:
+        entries = [next(e for e in index if e["id"] == args.run_id) if args.run_id else index[-1]]
+    failed = sum(not check_one(entry, args.true_north) for entry in entries)
+    if failed:
+        print(f"{failed} of {len(entries)} episode files are wrong")
+        sys.exit(1)
+
+
+def check_one(entry: dict, true_north: bool) -> bool:
+    """Check one index entry (episode + its map file); print the problems or one summary line."""
     with gzip.open(DATA / "runs" / f"{entry['id']}.json.gz", "rt", encoding="utf-8") as fh:
         episode = json.load(fh)
     map_file = json.loads((DATA / "maps" / f"{entry['map']}.json").read_text(encoding="utf-8"))
-
     rows, cols = map_file["size"]
-    problems = check_map(map_file) + check_episode(episode, rows, cols)
+    problems = check_map(map_file) + check_episode(episode, rows, cols, true_north)
     for line in problems[:MAX_PROBLEMS]:
         print(f"::error::{entry['id']}: {line}")
     if len(problems) > MAX_PROBLEMS:
         print(f"... and {len(problems) - MAX_PROBLEMS} more")
-    if problems:
-        sys.exit(1)
-    print(
-        f"{entry['id']}: contract v{episode['contract_version']}, {len(episode['frames'])} frames, "
-        f"map {rows}x{cols} cells: matches the episode format (PROJECT.md §10.2)"
-    )
+    if not problems:
+        print(
+            f"{entry['id']}: contract v{episode['contract_version']}, {len(episode['frames'])} frames, "
+            f"map {rows}x{cols} cells, ending {episode['ending']['reason']}: matches the episode format (§10.2)"
+        )
+    return not problems
 
 
 if __name__ == "__main__":

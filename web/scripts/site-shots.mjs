@@ -22,14 +22,14 @@ const watch = (page) => {
 
 // `map`: only the 3D map, without the panels around it. The viewports are chosen so the map comes out about 1600 px wide
 // (hero) or 16:10 (figures); the whole-console shots are 1600 × 1000.
-const CHOUF = "run=chouf_01_r167c152k1_nearest_s13";
-const BENTAEL = "run=bentael_01_r116c159k2_nearest_s7";
+const CHOUF = "run=chouf_01_r167c152k0_nearest_s13";
+const BENTAEL = "run=bentael_01_r116c159k0_nearest_s7";
 const SHOTS = [
   { name: "hero-map", width: 2000, height: 1155, query: `${CHOUF}&view=overview&t=345`, map: true, sectors: true },
   { name: "viewer-live", width: 1600, height: 1000, query: `${CHOUF}&view=overview&t=200` },
   { name: "viewer-fire", width: 1720, height: 1097, query: `${BENTAEL}&view=fire&t=42`, map: true },
   { name: "viewer-terrain", width: 1720, height: 1097, query: `${CHOUF}&view=top&t=0`, map: true },
-  { name: "viewer-do-nothing", width: 1720, height: 1097, query: "run=chouf_01_r167c152k1_do_nothing_s13&view=top&t=345", map: true },
+  { name: "viewer-do-nothing", width: 1720, height: 1097, query: "run=chouf_01_r167c152k0_do_nothing_s13&view=top&t=345", map: true },
   { name: "viewer-follow-heli", width: 1600, height: 1000, query: `${CHOUF}&t=212`, followHeli: true },
 ];
 

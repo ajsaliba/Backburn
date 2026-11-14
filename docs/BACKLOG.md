@@ -6,26 +6,31 @@ flight cost). Containment rate is a report metric, not pass/fail.
 
 ## MUST, before the freeze (~Nov 14–15)
 **Batch 1 finish (A), prompt of Nov 10 night:**
-- [x] Integration branch `integration/batch1-2026-11-10` (docs-install → line_ahead → containment → G1…G5), one PR into main (branch ready 2026-11-11; Charbel pushes + opens the PR)
+- [x] Integration branch `integration/batch1-2026-11-10` (docs-install → line_ahead → containment → G1…G5), one PR into main (merged as #51, 2026-11-11; D153–D156 accepted)
 - [x] Walk-back dithering bug (keep the route; re-plan only when it becomes unsafe or blocked) — D154: bank_28 nearest 0 dithering min, 0 caught
 - [x] Strong-wind doctrine D153: no work on foot within 5 cells 🔴 of the fire in wind ≥ 9 m/s 🔴
 - [x] Step 5 road-path check (station → near the ignition), training sampler only — D155, 8 % of draws re-drawn
-- [ ] Crews caught < 2 per 60 val per policy — **not met**: nearest 6 · line_ahead 6 · do-nothing 0 (report §18)
+- [x] Crews caught < 2 per 60 val per policy — **not met** (nearest 6 · line_ahead 6 · do-nothing 0, report §18); **accepted by the team 2026-11-11 as a known limitation**, stated in the report
 - [x] Diagnostics for the report: no alarm delay · 6 helicopters (as 2× bucket: 3 slots) · containment by fire size at first arrival (report §18)
 - [x] Verify on integration: full suite, physics-acceptance, gate, 4 demo fires, speed (1 and 8 workers) (report §18)
 - [x] Mark D148–D152 accepted
 
 **Step 6 (A):**
-- [ ] Episode checker (header, unit paths, fire diffs, drops ↔ cell changes, ending)
-- [ ] Live = replay test (same seed, identical frames)
-- [ ] Demo episodes recorded true north (rotation/mirror off)
-- [ ] `obs_mode` switch full | drone (same obs shape, no behaviour change now)
-- [ ] `metrics.flame_length_max_m` in frames (v2 amendment, no version bump)
-- [ ] `hour` parameter in `POST /api/live` (viewer gap 6)
+(branch `feat/step6-7`, stacked on the merged integration branch)
+- [x] Episode checker (header, unit paths, fire diffs, drops ↔ cell changes, ending) — D173, CI step "Sample episodes" (`check_episode.py --all --true-north`)
+- [x] Live = replay test (same seed, identical frames) — `tests/test_live.py`, also for a reused server env
+- [x] Demo episodes recorded true north (rotation/mirror off) — D171, ids now `…k0`; links in site / web scripts / CI updated
+- [x] `obs_mode` switch full | drone (same obs shape, no behaviour change now) — D170, replaces `partial_observability`
+- [x] `metrics.flame_length_max_m` in frames (v2 amendment, no version bump) — D172 (written by CHRONICLE `recorder.py`, checked by `check_episode.py`)
+- [x] `hour` parameter in `POST /api/live` (viewer gap 6) — also `true_north` (default true); bad hour → 400
+- [ ] Viewer (B): show `metrics.flame_length_max_m`; the site hero video was cut from the old rotated Chouf episode (re-cut with `web/scripts/site-hero-video.mjs`)
 
 **Step 7 (A): learnability**
-- [ ] 30-min learnability run: reward curve, entropy, value loss, learner vs do-nothing / nearest / line_ahead (needs the training component first: the old smoke test was removed, D168)
-- [ ] Determinism (same seed → same file), speed
+- [x] 30-min MaskablePPO smoke run: reward curve, entropy, value loss, PPO vs do-nothing / nearest / line_ahead — **does not learn in 30 min** (50 k decisions; ends near do-nothing); by wind < 6 / ≥ 6 and training wind distribution in report §19.2
+- [x] Determinism (same seed → same file), speed — identical weights CPU + CUDA; PPO 9.5 · 28.6 decisions/s (1 · 8 workers), budget 75 not met (§19.3)
+- [ ] **Team decision:** under the current reward do-nothing has the best return of the 4 policies on val, mostly because of crews caught (×5) and flight cost (§19.2). Fewer caught crews (sim) or reward weights (team) — not changed by Claude
+- [ ] Training settings for a real run: smaller learning rate / `target_kl` (KL 0.04–0.2 now), longer run (2 M decisions ≈ 20 h at 28/s), env speed
+- [ ] Re-run the learnability check once the training component (COMMANDER, D168) exists: the Step 7 harness (`ppo_learnability.py`) needed the removed smoke-test code, so it was not carried into the cleanup merge (it is in commit `4bd89e9` / tag `backup/step6-7-2026-11-14`; results stay in report §19)
 
 **Phase 5, the rest (A):**
 - [ ] Escape penalty scaled to the fire (replace the flat −10)

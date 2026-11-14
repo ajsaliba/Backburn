@@ -1,0 +1,47 @@
+{
+ "hyperparameters": {
+  "n_steps": 256,
+  "batch_size": 512,
+  "n_epochs": 4,
+  "learning_rate": 0.0003,
+  "gamma": 0.99,
+  "gae_lambda": 0.95,
+  "ent_coef": 0.01,
+  "clip_range": 0.2
+ },
+ "workers": 8,
+ "numba": true,
+ "torch": "2.14.1+cu130",
+ "cuda": true,
+ "minutes": 30.0,
+ "device": "NVIDIA GeForce RTX 4050 Laptop GPU",
+ "decisions": 50816,
+ "train_seconds": 1800.1,
+ "decisions_per_s_incl_learning": 28.2,
+ "episodes": 1255,
+ "masked_actions_taken": 0,
+ "eval_dirs": {
+  "baselines": "experiments\\20261111-2204_eval_val_step7_baselines",
+  "ppo": "experiments\\20261111-2206_eval_val_step7_ppo"
+ },
+ "curve_first": {
+  "decisions": 2048,
+  "ep_rew_mean": -11.327139854431152,
+  "ep_len_mean": 35.2156867980957,
+  "entropy_loss": null,
+  "value_loss": null,
+  "approx_kl": null,
+  "explained_variance": null,
+  "clip_fraction": null
+ },
+ "curve_last": {
+  "decisions": 49152,
+  "ep_rew_mean": -10.376448631286621,
+  "ep_len_mean": 43.849998474121094,
+  "entropy_loss": -63.61443328857422,
+  "value_loss": 8.249682426452637,
+  "approx_kl": 0.04317668080329895,
+  "explained_variance": 0.8685928583145142,
+  "clip_fraction": 0.23095703125
+ }
+}

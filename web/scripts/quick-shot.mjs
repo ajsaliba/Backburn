@@ -2,7 +2,7 @@
 //
 //   npm run build && npm run preview -- --port 4173        (in another terminal)
 //   node scripts/quick-shot.mjs <out-dir> "<name>=<query>" ...
-//   e.g. node scripts/quick-shot.mjs ../shots "fire=run=bank_28_r169c68k1_nearest_s13&t=150&view=fire"
+//   e.g. node scripts/quick-shot.mjs ../shots "fire=run=bank_28_r169c68k0_nearest_s13&t=150&view=fire"
 //
 // Uses the installed Google Chrome (PW_CHANNEL=chrome by default here) on the high-performance GPU, waits until the
 // ?perf=1 probe reports, then 6 s for the outer world to stream in.

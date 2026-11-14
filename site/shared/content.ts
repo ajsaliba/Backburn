@@ -212,10 +212,10 @@ export const content: SiteContent = {
         "H shows every control and shortcut",
       ],
       episodes: [
-        { label: "Chouf · nearest flames", href: "/simulator/?run=chouf_01_r167c152k1_nearest_s13" },
-        { label: "Chouf · do nothing", href: "/simulator/?run=chouf_01_r167c152k1_do_nothing_s13" },
-        { label: "Akkar · nearest flames", href: "/simulator/?run=akkar_01_r65c67k0f_nearest_s8" },
-        { label: "Bentael · nearest flames", href: "/simulator/?run=bentael_01_r116c159k2_nearest_s7" },
+        { label: "Chouf · nearest flames", href: "/simulator/?run=chouf_01_r167c152k0_nearest_s13" },
+        { label: "Chouf · do nothing", href: "/simulator/?run=chouf_01_r167c152k0_do_nothing_s13" },
+        { label: "Akkar · nearest flames", href: "/simulator/?run=akkar_01_r65c67k0_nearest_s8" },
+        { label: "Bentael · nearest flames", href: "/simulator/?run=bentael_01_r116c159k0_nearest_s7" },
       ],
     },
     facts: [

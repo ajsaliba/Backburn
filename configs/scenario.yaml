@@ -126,7 +126,11 @@ real_geography:
     - {name: Bnashi lake, kind: reservoir, lat: 34.33346, lon: 35.88652, area_ha: 2.8}         # osm.org/way/25569798 🟡
     - {name: Zaarour lake, kind: lake, lat: 33.92118, lon: 35.80713, area_ha: 1.2}             # osm.org/way/556350891 🟡
 
-partial_observability: false    # v1 false (fire fully visible); v2 true (drones reveal)
+# What the commander sees of the fire (Step 6, D170). Same observation shape in both modes.
+#   full  : every cell's true state (default; what every result so far used)
+#   drone : fire known only under drone footprints and within 3 cells of a crew; elsewhere the last seen state
+#           (channel 13 = the seen mask). A POMDP switch for later; nothing uses it yet.
+obs_mode: full
 # Report-only diagnostics (batch1 report §18; switched on with --config, never in training or the result tables).
 diagnostics:
   dispatch_at_ignition: false   # true: every unit leaves its base at minute 0 (no alarm delay, no turnout)

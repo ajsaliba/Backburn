@@ -26,7 +26,7 @@ export default function LabelDeclutter() {
       last = now;
       const units = [...document.querySelectorAll<HTMLElement>(".unit-label")];
       const places = [...document.querySelectorAll<HTMLElement>(".place-label")];
-      const hud = [...document.querySelectorAll<HTMLElement>(".glass, #perf-overlay, #top-bar")]
+      const hud = [...document.querySelectorAll<HTMLElement>(".glass, [data-hud], #perf-overlay, #top-bar")]
         .map((el) => el.getBoundingClientRect())
         .filter((r) => r.width > 0);
       const placed: { rect: DOMRect; el: HTMLElement; more: number }[] = [];

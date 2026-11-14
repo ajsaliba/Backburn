@@ -1,17 +1,19 @@
-// The simulator's workspace around the 3D view (D132, D144), in the same design as the project website.
+// The HUD around the map (V1.5, D179; before: D132, D144). The map fills the window; everything else sits on its edges
+// in a fixed place, so the parts the next batches add already have their spot (docs/audit/viewer/v1.5/REPORT.md):
 //
-//   ┌ see-through top bar over the map: mark · episode · status · View · Help ─┐ sidebar, three headings; the open
-//   │ 3D / 2D view, edge to edge (map overlays: clock + wind, camera toolbar,  │ one expands, the others stay as
-//   │ legend, cursor readout, scale, 2D/3D, unit cameras)                      │ large grey titles:
-//   ├ dock: transport + timeline ──────────────────────────────────────────────│  Command  situation, roster, orders
-//   │ dock: damage · rate of spread · elevation profile · events/log           │  Incident overview, weather, fire
-//   └──────────────────────────────────────────────────────────────────────────┴  Layers   what the map shows
+//   ┌ top bar: mark · episode / live run · status ─────────────────── Display (quality) · Help ┐
+//   │ status strip (time, wind, flames)                         unit column:        │ console  │
+//   │ map tools                                                 following · sensor  │ panel    │ rail
+//   │                         M A P                             picture · telemetry │ (opens,  │ Command
+//   │ legend                                                                        │ closes)  │ Incident
+//   │ view bar: 3D 2D Truth · colour layer · Legend             north · scale       │          │ Layers
+//   │ charts drawer (opens over the map): damage · spread · profile · events / water            │ Live
+//   └ transport bar: play · time · timeline with event ticks · speed · Charts ─────────────────┘
 //
-// The sidebar runs the full height (it is the commander's console); the dock sits under the view only, so the map and
-// its timeline and charts read as one block. The dock's charts fold away (the transport bar stays) to give the view
-// more room; below the `lg` breakpoint everything stacks and the charts start folded.
+// `Console` = the rail (always there) + one panel that slides in over the map; `Dock` = the transport bar (a real row
+// under the map); `ChartsDrawer` = the charts, over the bottom of the map. Opening a panel never resizes the 3D canvas.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { CameraBus } from "../lib/camera";
 import type { MapFile, RunEntry } from "../lib/data";
 import { humanize, policyLabel, unitShortName } from "../lib/labels";
@@ -19,24 +21,41 @@ import type { Replay } from "../lib/replay";
 import { AboutCard, Chart, clock, SidePanel, TransportBar } from "./Hud";
 import { KeyEvents, ProfileChart, SpreadChart, useSpread, WaterLog } from "./Analysis";
 import type { Playhead } from "./Director";
+import { IconChevron, IconClose, IconFlame, IconLayers, IconLive, IconTarget } from "./icons";
+import LiveBar from "./LiveBar";
 import type { SceneOptions } from "./Scene";
 import { setView, viewOf, VIEWS, type ColourLayer } from "../lib/layers";
 
-export type SidebarTab = "command" | "incident" | "layers";
-const TABS: { id: SidebarTab; label: string }[] = [
-  { id: "command", label: "Command" },
-  { id: "incident", label: "Incident" },
-  { id: "layers", label: "Layers" },
+export type SidebarTab = "command" | "incident" | "layers" | "live";
+const TABS: { id: SidebarTab; label: string; hint: string; Icon: (p: { size?: number }) => JSX.Element }[] = [
+  { id: "command", label: "Command", hint: "Situation, units, the commander's orders", Icon: IconTarget },
+  { id: "incident", label: "Incident", hint: "The episode, weather and fire behaviour", Icon: IconFlame },
+  { id: "layers", label: "Layers", hint: "What the map shows", Icon: IconLayers },
+  { id: "live", label: "Live", hint: "Run the simulator and watch it", Icon: IconLive },
 ];
 
 /** Compass name of a bearing in degrees. */
 const compass = (deg: number) => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round((((deg % 360) + 360) % 360) / 45) % 8];
 
-// ---------------------------------------------------------------- sidebar
+/** `value`, but a change to false arrives `ms` later: a closing panel keeps its content while it fades out. */
+function useLingering(value: boolean, ms: number): boolean {
+  const [late, setLate] = useState(value);
+  useEffect(() => {
+    if (value) return setLate(true);
+    const id = window.setTimeout(() => setLate(false), ms);
+    return () => window.clearTimeout(id);
+  }, [value, ms]);
+  return value || late;
+}
 
-interface SidebarProps {
+// ---------------------------------------------------------------- console (rail + panel)
+
+interface ConsoleProps {
   tab: SidebarTab;
-  setTab: (t: SidebarTab) => void;
+  open: boolean;
+  /** A rail button was pressed: open that panel, or close it when it is the open one. */
+  onTab: (t: SidebarTab) => void;
+  onClose: () => void;
   replay: Replay;
   map: MapFile;
   mapName: string;
@@ -46,44 +65,78 @@ interface SidebarProps {
   followed: string | null;
   options: SceneOptions;
   setOptions: React.Dispatch<React.SetStateAction<SceneOptions>>;
+  /** Live mode: the page's query (the start form writes it) and whether a live episode is on this page. Absent = no Live panel (site copy). */
+  live?: { params: URLSearchParams; on: boolean };
 }
 
-export function Sidebar({ tab, setTab, replay, map, mapName, run, frame, bus, followed, options, setOptions }: SidebarProps) {
+export function Console({ tab, open, onTab, onClose, replay, map, mapName, run, frame, bus, followed, options, setOptions, live }: ConsoleProps) {
+  const tabs = TABS.filter((t) => t.id !== "live" || live);
+  const shown = useLingering(open, 160); // the content stays while the panel fades out
+  const title = tabs.find((t) => t.id === tab)?.label ?? "";
   return (
-    <aside className="flex w-full shrink-0 flex-col border-t border-line-soft bg-bg pt-3 lg:min-h-0 lg:w-[400px] lg:border-t-0 lg:border-l">
-      {TABS.map((t, i) => {
-        const open = tab === t.id;
-        return (
-          <section key={t.id} className={`flex flex-col px-6 ${open ? "lg:min-h-0 lg:flex-1" : "shrink-0"}`}>
-            <h2 className={i > 0 ? "border-t border-line-soft" : ""}>
-              <button
-                aria-expanded={open}
-                onClick={() => setTab(t.id)}
-                className={`w-full text-left font-medium tracking-[-0.03em] transition-colors duration-300 ${open ? "pt-3 pb-1 text-[32px] leading-tight text-fg" : "py-2 text-[26px] leading-tight text-faint hover:text-fg"}`}
-              >
-                {t.label}
+    <aside className="pointer-events-none absolute bottom-0 right-0 top-bar z-20 flex" aria-label="Console">
+      <div data-hud data-open={open} data-from="right" id="console-panel" className="hud-slide pointer-events-auto flex w-panel max-w-[calc(100vw-var(--rail-w))] flex-col border-l border-line-soft bg-bg">
+        {shown && (
+          <>
+            <header className="flex h-11 shrink-0 items-center justify-between pl-4 pr-1">
+              <h2 className="text-head font-medium tracking-[-0.02em]">{title}</h2>
+              <button className="icon-btn" aria-label="Close panel" onClick={onClose}>
+                <IconClose size={15} />
               </button>
-            </h2>
-            {open && (
-              <div className="panel-in scroll-thin -mx-6 px-6 pb-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-                {t.id === "command" && <SidePanel replay={replay} frame={frame} run={run} mapName={mapName} bus={bus} followed={followed} />}
-                {t.id === "incident" && <IncidentPanel replay={replay} map={map} mapName={mapName} run={run} frame={frame} />}
-                {t.id === "layers" && <LayersPanel options={options} setOptions={setOptions} replay={replay} frame={frame} />}
-              </div>
-            )}
-          </section>
-        );
-      })}
+            </header>
+            <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-4 pb-5">
+              {tab === "command" && <SidePanel replay={replay} frame={frame} run={run} mapName={mapName} bus={bus} followed={followed} />}
+              {tab === "incident" && <IncidentPanel replay={replay} map={map} mapName={mapName} run={run} frame={frame} />}
+              {tab === "layers" && <LayersPanel options={options} setOptions={setOptions} replay={replay} frame={frame} />}
+              {tab === "live" && live && <LivePanel live={live} replay={replay} />}
+            </div>
+          </>
+        )}
+      </div>
+      <nav data-hud className="pointer-events-auto flex w-rail shrink-0 flex-col border-l border-line-soft bg-bg" aria-label="Console panels">
+        {tabs.map(({ id, label, hint, Icon }) => {
+          const on = open && tab === id;
+          return (
+            <button
+              key={id}
+              aria-pressed={on}
+              aria-controls="console-panel"
+              title={hint}
+              onClick={() => onTab(id)}
+              className={`flex h-[52px] w-full flex-col items-center justify-center gap-1 text-micro transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60 ${on ? "bg-panel font-medium text-accent-ink" : "text-muted hover:bg-surface hover:text-fg"}`}
+            >
+              <Icon size={17} />
+              {label}
+            </button>
+          );
+        })}
+      </nav>
     </aside>
+  );
+}
+
+/** The Live panel: start a live episode (tile, commander, seed, start hour). V5 adds the map picker, the ignition click and the wind here. */
+function LivePanel({ live, replay }: { live: { params: URLSearchParams; on: boolean }; replay: Replay }) {
+  return (
+    <div className="flex flex-col gap-4 pt-1">
+      <p className="text-label leading-relaxed text-muted">
+        {live.on
+          ? replay.complete
+            ? "This live run has ended. Start another one below."
+            : "The simulator is running this episode now. A new start replaces it."
+          : "Runs the simulator on this computer and draws each minute as it is computed. It needs the live server (uv run python -m src.server.live)."}
+      </p>
+      <LiveBar params={live.params} />
+    </div>
   );
 }
 
 /** Key–value rows, like an incident summary sheet. */
 function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
   return (
-    <dl className="mt-3 divide-y divide-line-soft border-t border-line-soft text-[13.5px]">
+    <dl className="mt-2 divide-y divide-line-soft border-t border-line-soft text-body">
       {rows.map(([k, v]) => (
-        <div key={k} className="flex items-baseline justify-between gap-4 py-2.5">
+        <div key={k} className="flex items-baseline justify-between gap-4 py-2">
           <dt className="text-muted">{k}</dt>
           <dd className="text-right text-fg">{v}</dd>
         </div>
@@ -101,7 +154,7 @@ function IncidentPanel({ replay, map, mapName, run, frame }: { replay: Replay; m
   const ended = replay.complete && f.t >= replay.ending.t;
   const status = ended ? humanize(replay.ending.reason) : burning ? "Active" : f.metrics.burned_ha > 0 ? "No active fire" : "Not started";
   return (
-    <div className="flex flex-col gap-7 pt-3">
+    <div className="flex flex-col gap-6 pt-1">
       <section>
         <h3 className="section-title">Incident overview</h3>
         <Facts
@@ -119,7 +172,7 @@ function IncidentPanel({ replay, map, mapName, run, frame }: { replay: Replay; m
       </section>
       <section>
         <h3 className="section-title">Weather &amp; fire behaviour</h3>
-        <span className="text-[12px] text-faint">at {clock(replay.hourAt(frame))}, as the simulator used them</span>
+        <span className="text-label text-muted">at {clock(replay.hourAt(frame))}, as the simulator used them</span>
         <Facts
           rows={[
             ["Wind", `${f.wind.speed.toFixed(1)} m/s · ${(f.wind.speed * 3.6).toFixed(0)} km/h`],
@@ -173,17 +226,17 @@ function Switches({ rows, options, setOptions }: { rows: Toggle[]; options: Scen
       {rows.map((l) => {
         const on = Boolean(options[l.key]);
         return (
-          <button key={l.key} role="switch" aria-checked={on} onClick={() => setOptions((o) => ({ ...o, [l.key]: !o[l.key] }))} className="group flex w-full items-center gap-3.5 py-2 text-left">
-            <span className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full transition-colors ${on ? "bg-accent text-on-accent" : "border border-line group-hover:border-fg"}`}>
+          <button key={l.key} role="switch" aria-checked={on} onClick={() => setOptions((o) => ({ ...o, [l.key]: !o[l.key] }))} className="group flex w-full items-center gap-3 py-1.5 text-left">
+            <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center transition-colors ${on ? "bg-accent text-on-accent" : "border border-line group-hover:border-fg"}`}>
               {on && (
-                <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="M5 13l4.5 4.5L19 7.5" />
                 </svg>
               )}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[14.5px] text-fg">{l.label}</span>
-              <span className="block truncate text-[12px] text-muted">{l.hint}</span>
+              <span className="block text-body text-fg">{l.label}</span>
+              <span className="block truncate text-label text-muted">{l.hint}</span>
             </span>
           </button>
         );
@@ -195,7 +248,7 @@ function Switches({ rows, options, setOptions }: { rows: Toggle[]; options: Scen
 function LayersPanel({ options, setOptions, replay, frame }: { options: SceneOptions; setOptions: React.Dispatch<React.SetStateAction<SceneOptions>>; replay: Replay; frame: number }) {
   const flame = replay.frames[frame].metrics.flame_length_max_m;
   return (
-    <div className="flex flex-col gap-7 pt-3">
+    <div className="flex flex-col gap-6 pt-1">
       <section>
         <h3 className="section-title">View</h3>
         <div className="mt-2 flex flex-col gap-1.5 border-t border-line-soft pt-2.5" role="radiogroup" aria-label="3D, 2D map or truth view">
@@ -204,14 +257,14 @@ function LayersPanel({ options, setOptions, replay, frame }: { options: SceneOpt
               key={v.id}
               role="radio"
               aria-checked={viewOf(options) === v.id}
-              className={`text-left text-[14px] transition-colors ${viewOf(options) === v.id ? "font-medium text-accent-ink" : "text-muted hover:text-fg"}`}
+              className={`text-left text-body transition-colors ${viewOf(options) === v.id ? "font-medium text-accent-ink" : "text-muted hover:text-fg"}`}
               onClick={() => setOptions((o) => setView(o, v.id))}
             >
               {v.label}
             </button>
           ))}
         </div>
-        <p className="mt-2 text-[12px] leading-relaxed text-muted">
+        <p className="mt-2 text-label leading-relaxed text-muted">
           The truth view draws the episode file as it is: one square per cell, a dot per recorded unit position, no smoothing. The 3D and 2D views are checked against it.
         </p>
       </section>
@@ -228,21 +281,21 @@ function LayersPanel({ options, setOptions, replay, frame }: { options: SceneOpt
                 aria-disabled={!c.data}
                 disabled={!c.data}
                 onClick={() => c.id !== "threat" && setOptions((o) => ({ ...o, colour: c.id as ColourLayer }))}
-                className="flex w-full flex-col py-2 text-left disabled:cursor-not-allowed"
+                className="flex w-full flex-col py-1.5 text-left disabled:cursor-not-allowed"
               >
-                <span className={`text-[14.5px] ${on ? "font-medium text-accent-ink" : c.data ? "text-fg" : "text-faint"}`}>{c.label}</span>
-                <span className={`text-[12px] ${c.data ? "text-muted" : "text-faint"}`}>{c.hint}</span>
+                <span className={`text-body ${on ? "font-medium text-accent-ink" : c.data ? "text-fg" : "text-faint"}`}>{c.label}</span>
+                <span className={`text-label ${c.data ? "text-muted" : "text-faint"}`}>{c.hint}</span>
               </button>
             );
           })}
         </div>
         {options.colour === "heat" && (
-          <p className="mt-2 text-[12px] leading-relaxed text-muted">
+          <p className="mt-2 text-label leading-relaxed text-muted">
             Longest flame now: <span className="font-mono text-fg">{flame != null ? `${flame.toFixed(1)} m` : "no data"}</span>. The episode records one flame length per minute (the hottest cell), not one per cell, so
             the colours show the burning stage, not a temperature.
           </p>
         )}
-        {options.colour === "arrival" && <p className="mt-2 text-[12px] leading-relaxed text-muted">Yellow = reached early, purple = reached late (0 to 6 h). Only cells the fire has reached by now are coloured.</p>}
+        {options.colour === "arrival" && <p className="mt-2 text-label leading-relaxed text-muted">Yellow = reached early, purple = reached late (0 to 6 h). Only cells the fire has reached by now are coloured.</p>}
       </section>
       <section>
         <h3 className="section-title">Recorded data</h3>
@@ -256,63 +309,85 @@ function LayersPanel({ options, setOptions, replay, frame }: { options: SceneOpt
   );
 }
 
-// ---------------------------------------------------------------- dock
+// ---------------------------------------------------------------- dock (transport bar) and charts drawer
 
 interface DockProps {
   replay: Replay;
-  map: MapFile;
   frame: number;
   playing: boolean;
+  playhead: React.MutableRefObject<Playhead>;
+  onChange: () => void;
+  charts: boolean;
+  setCharts: (open: boolean) => void;
+}
+
+/** The transport bar: a real row under the map (play, time, timeline, speed) with the button that opens the charts. */
+export function Dock({ replay, frame, playing, playhead, onChange, charts, setCharts }: DockProps) {
+  const toggle = (
+    <button className="btn h-8 shrink-0 px-2.5" aria-expanded={charts} aria-controls="charts-drawer" onClick={() => setCharts(!charts)}>
+      Charts
+      <IconChevron size={14} className={`transition-transform duration-150 ${charts ? "" : "rotate-180"}`} />
+    </button>
+  );
+  return <TransportBar replay={replay} playhead={playhead} frame={frame} playing={playing} onChange={onChange} right={toggle} />;
+}
+
+function Card({ title, aside, className = "", children }: { title: string; aside?: React.ReactNode; className?: string; children: React.ReactNode }) {
+  return (
+    <div className={`min-w-0 flex-col ${className || "flex"}`}>
+      <div className="flex items-baseline gap-2">
+        <h3 className="whitespace-nowrap text-body font-medium text-fg">{title}</h3>
+        {aside && <span className="min-w-0 flex-1 truncate text-right text-micro text-muted">{aside}</span>}
+      </div>
+      <div className="min-h-0 flex-1 pt-1">{children}</div>
+    </div>
+  );
+}
+
+interface DrawerProps {
+  open: boolean;
+  replay: Replay;
+  map: MapFile;
+  frame: number;
   playhead: React.MutableRefObject<Playhead>;
   onChange: () => void;
   followed: string | null;
 }
 
-function Card({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col border-t border-line pt-2">
-      <div className="flex items-baseline gap-2">
-        <h3 className="whitespace-nowrap text-[14px] font-medium text-fg">{title}</h3>
-        {aside && <span className="min-w-0 flex-1 truncate text-right text-[11.5px] text-faint">{aside}</span>}
-      </div>
-      <div className="min-h-0 flex-1 pt-1.5">{children}</div>
-    </div>
-  );
-}
-
-export function Dock({ replay, map, frame, playing, playhead, onChange, followed }: DockProps) {
-  // Charts open on large screens; ?charts=0 starts folded (the direction check needs the full-height view).
-  const [open, setOpen] = useState(() => new URLSearchParams(window.location.search).get("charts") !== "0" && (window.matchMedia?.("(min-width: 1024px)").matches ?? true));
+/** Charts and logs over the bottom of the map: damage, rate of spread, the followed unit's elevation profile, events / water. */
+export function ChartsDrawer({ open, replay, map, frame, playhead, onChange, followed }: DrawerProps) {
   const [log, setLog] = useState<"events" | "water">("events");
-  const toggle = (
-    <button className="icon-btn shrink-0" aria-expanded={open} aria-label={open ? "Hide charts" : "Show charts"} data-tip={open ? "Hide charts" : "Show charts"} data-tip-pos="top" onClick={() => setOpen((o) => !o)}>
-      <span className="text-[14px] leading-none">{open ? "▾" : "▴"}</span>
-    </button>
-  );
+  const shown = useLingering(open, 160);
   return (
-    <div className="shrink-0 bg-bg">
-      <TransportBar replay={replay} playhead={playhead} frame={frame} playing={playing} onChange={onChange} right={toggle} />
-      {open && (
-        <div className="grid grid-cols-1 gap-x-8 gap-y-4 px-5 pb-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div
+      id="charts-drawer"
+      data-hud
+      data-open={open}
+      data-from="bottom"
+      className="hud-slide @container absolute bottom-0 left-0 z-10 h-drawer border-t border-line-soft bg-bg"
+      style={{ right: "var(--console-w)" }}
+    >
+      {shown && (
+        <div className="grid h-full grid-cols-3 gap-x-6 px-4 py-2.5 @5xl:grid-cols-4">
           <Card title="Damage over time" aside="burned ha · value lost">
             <Chart replay={replay} frame={frame} height={110} />
           </Card>
           <Card title="Rate of spread" aside="ha per hour">
             <SpreadChart replay={replay} frame={frame} />
           </Card>
-          <Card title="Elevation profile" aside={followed ? `${unitShortName(followed)} · ground along its route` : "follow a unit to see its route"}>
+          <Card className="hidden @5xl:flex" title="Elevation profile" aside={followed ? `${unitShortName(followed)} · ground along its route` : undefined}>
             {followed ? (
               <ProfileChart replay={replay} map={map} frame={frame} followed={followed} />
             ) : (
-              <div className="grid h-[110px] place-items-center text-[12px] text-muted">Click a unit or a roster card.</div>
+              <div className="grid h-[110px] place-items-center text-label text-muted">Follow a unit to see the ground along its route.</div>
             )}
           </Card>
           <Card
             title={log === "events" ? "Key events" : "Water log"}
             aside={
-              <span className="inline-flex gap-1">
+              <span className="inline-flex" role="group" aria-label="Events or water log">
                 {(["events", "water"] as const).map((k) => (
-                  <button key={k} className={`px-1 ${log === k ? "font-medium text-accent-ink" : "hover:text-fg"}`} onClick={() => setLog(k)}>
+                  <button key={k} aria-pressed={log === k} className="seg h-5 px-1.5 text-micro" onClick={() => setLog(k)}>
                     {k === "events" ? "Events" : "Water"}
                   </button>
                 ))}

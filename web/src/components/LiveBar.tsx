@@ -1,4 +1,4 @@
-// Live mode start form (VIEWER_PLAN V1): tile, commander, seed and the START HOUR of a live episode.
+// Live mode start form (VIEWER_PLAN V1; in the console's Live panel since V1.5): tile, commander, seed and the START HOUR.
 //
 // The values go into the page address (?live=1&tile=…&policy=…&seed=…&hour=…) and the page reloads: the same deep
 // link works for a demo and for a test, and a reload always starts a clean session (the live server runs one at a
@@ -19,10 +19,11 @@ export default function LiveBar({ params }: { params: URLSearchParams }) {
   const [policy, setPolicy] = useState(params.get("policy") ?? "nearest");
   const [seed, setSeed] = useState(params.get("seed") ?? "0");
   const [hour, setHour] = useState(params.get("hour") ?? "");
-  const field = "h-8 border border-line bg-transparent px-2 font-mono text-[12.5px] text-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60";
+  const field = "h-8 w-full border border-line bg-transparent px-2 font-mono text-body text-fg placeholder:text-faint focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60";
+  const row = "flex flex-col gap-1 text-label text-muted";
   return (
     <form
-      className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted"
+      className="flex flex-col gap-3"
       aria-label="Live episode"
       onSubmit={(e) => {
         e.preventDefault();
@@ -37,11 +38,11 @@ export default function LiveBar({ params }: { params: URLSearchParams }) {
         window.location.search = next.toString();
       }}
     >
-      <label className="flex items-center gap-1.5">
+      <label className={row}>
         Tile
-        <input className={`${field} w-28`} value={tile} placeholder="sampled" onChange={(e) => setTile(e.target.value)} />
+        <input className={field} value={tile} placeholder="sampled by the simulator" onChange={(e) => setTile(e.target.value)} />
       </label>
-      <label className="flex items-center gap-1.5">
+      <label className={row}>
         Commander
         <select className={field} value={policy} onChange={(e) => setPolicy(e.target.value)}>
           {POLICIES.map(([id, label]) => (
@@ -51,16 +52,18 @@ export default function LiveBar({ params }: { params: URLSearchParams }) {
           ))}
         </select>
       </label>
-      <label className="flex items-center gap-1.5">
-        Seed
-        <input className={`${field} w-16`} type="number" min={0} step={1} value={seed} onChange={(e) => setSeed(e.target.value)} />
-      </label>
-      <label className="flex items-center gap-1.5">
-        Start hour
-        <input className={`${field} w-20`} type="number" min={0} max={23.5} step={0.5} value={hour} placeholder="sampled" onChange={(e) => setHour(e.target.value)} />
-      </label>
-      <button className="btn-primary h-8" type="submit">
-        Start
+      <div className="grid grid-cols-2 gap-3">
+        <label className={row}>
+          Seed
+          <input className={field} type="number" min={0} step={1} value={seed} onChange={(e) => setSeed(e.target.value)} />
+        </label>
+        <label className={row}>
+          Start hour (local)
+          <input className={field} type="number" min={0} max={23.5} step={0.5} value={hour} placeholder="sampled" onChange={(e) => setHour(e.target.value)} />
+        </label>
+      </div>
+      <button className="btn-primary justify-center" type="submit">
+        Start live run
       </button>
     </form>
   );

@@ -1,0 +1,158 @@
+/*
+ * Design tokens of the viewer: the ONE place for colour, type, spacing, layout sizes and motion (V1.5, D179).
+ * index.css imports this file and holds the component classes (btn, glass, …). HUD components use these names only
+ * (bg-surface, text-muted, text-label, h-bar, w-panel, …): no raw hex, no one-off sizes.
+ *
+ * Colour (D144, the project website's palette): graphite, cool grey text, amber for fire and the main action, blue for
+ * water and information. Dark by default; light under [data-theme="light"] (Display menu, ?theme=light).
+ */
+:root {
+  color-scheme: dark;
+  --bg: #0e1116; /* console background */
+  --surface: #151a21; /* cards */
+  --panel: #1b222b; /* panels, hover */
+  --panel-strong: #232c37;
+  --fg: #e7eaee; /* text */
+  --muted: #9aa5b1;
+  --faint: #6b7784;
+  --line: #313b47;
+  --line-soft: #232b35;
+  --accent: #f0892b; /* operational amber: fire, selection */
+  --accent-ink: #ffa552;
+  --on-accent: #0e1116; /* text on a solid amber button, in both themes */
+  --olive: #9db27c;
+  --success: #46c98b;
+  --danger: #ff6159;
+  --warning: #f2b544;
+  --info: #4ea3ff;
+  --chart-1: #ff8a3d; /* burned area */
+  --chart-2: #8f8cff; /* value lost */
+  --overlay: rgb(16 20 26 / 0.86); /* floating cards over the 3D view */
+  --shadow: 0 10px 30px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.04);
+  /* Sensor camera HUD (D129): drawn over a camera picture, the same in both themes. */
+  --sensor-ink: #f4f3ee;
+  --sensor-rec: #ff4a3d;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --panel: #e9edf1;
+  --panel-strong: #dde3e9;
+  --fg: #121820;
+  --muted: #4f5b67;
+  --faint: #7a8591;
+  --line: #cfd6de;
+  --line-soft: #e2e7ec;
+  --accent: #e26a12;
+  --accent-ink: #b7520a;
+  --on-accent: #0e1116;
+  --olive: #66794c;
+  --success: #1f8a57;
+  --danger: #c93a2f;
+  --warning: #a26b07;
+  --info: #1f6fd1;
+  --chart-1: #e26a12;
+  --chart-2: #5b55c9;
+  --overlay: rgb(255 255 255 / 0.9);
+  --shadow: 0 10px 30px -14px rgb(18 24 32 / 0.35), 0 0 0 1px rgb(18 24 32 / 0.06);
+}
+
+/* The top bar sits on the map, so it keeps the dark tokens in both themes. */
+.console-dark {
+  color-scheme: dark;
+  --bg: #0e1116;
+  --surface: #151a21;
+  --panel: #1b222b;
+  --panel-strong: #232c37;
+  --fg: #eef1f4;
+  --muted: #b3bdc8;
+  --faint: #8f9ba8;
+  --line: #4a5665;
+  --line-soft: #2a333e;
+  --accent: #f0892b;
+  --accent-ink: #ffa552;
+  --overlay: rgb(16 20 26 / 0.94);
+  color: var(--fg);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-sensor-ink: var(--sensor-ink);
+  --color-sensor-rec: var(--sensor-rec);
+  --color-surface: var(--surface);
+  --color-panel: var(--panel);
+  --color-panel-strong: var(--panel-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-on-accent: var(--on-accent);
+  --color-olive: var(--olive);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-overlay: var(--overlay);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  /* One font (D132): `font-serif` maps to the sans, so old class names still render correctly. */
+  --font-serif: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  /* Square corners everywhere (D144): Tailwind's rounded-* scale is zero. Only rounded-full (dots, the wind dial) stays round. */
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  --shadow-float: var(--shadow);
+  /* Type scale (fixed sizes, ratio about 1.2): text-micro … text-display. */
+  --text-micro: 0.6875rem; /* 11px: units, hints, axis text */
+  --text-micro--line-height: 1.45;
+  --text-label: 0.75rem; /* 12px: labels, secondary rows */
+  --text-label--line-height: 1.45;
+  --text-body: 0.8125rem; /* 13px: body, controls */
+  --text-body--line-height: 1.5;
+  --text-title: 0.9375rem; /* 15px: row titles, group titles */
+  --text-title--line-height: 1.35;
+  --text-head: 1.125rem; /* 18px: panel title */
+  --text-head--line-height: 1.25;
+  --text-figure: 1.375rem; /* 22px: the numbers that matter (clock, burned area) */
+  --text-figure--line-height: 1.1;
+  --text-display: 1.75rem; /* 28px: dialog title */
+  --text-display--line-height: 1.15;
+  /* Layout sizes as spacing names: h-bar, w-rail, w-panel, p-edge, top-bar … */
+  --spacing-bar: var(--bar-h);
+  --spacing-dock: var(--dock-h);
+  --spacing-rail: var(--rail-w);
+  --spacing-panel: var(--panel-w);
+  --spacing-drawer: var(--drawer-h);
+  --spacing-edge: var(--edge);
+}
+
+/*
+ * Layout, spacing and motion (V1.5, D179). The map fills the window; the HUD sits on its edges in fixed places:
+ * top bar · status strip (top left) · map tools (left) · view bar (bottom left) · unit column (top right) ·
+ * console = rail + panel (right) · charts drawer + transport bar (bottom). Sizes are here so every part agrees.
+ */
+:root {
+  --bar-h: 48px; /* top bar */
+  --dock-h: 52px; /* transport bar (a real row under the map) */
+  --rail-w: 60px; /* console rail: the tab buttons, always visible */
+  --panel-w: 344px; /* console panel, when open */
+  --drawer-h: 172px; /* charts drawer, when open */
+  --edge: 12px; /* gap between the window edge (or a panel) and a HUD plate */
+  --console-w: var(--rail-w); /* width the console takes now (App sets it: rail, or rail + panel) */
+  --drawer: 0px; /* height the charts drawer takes now (App sets it) */
+  /* Motion: only on a state change (a panel opens, a button is pressed). Enter slower than exit. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --t-press: 120ms;
+  --t-in: 220ms;
+  --t-out: 150ms;
+}

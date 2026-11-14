@@ -1,27 +1,28 @@
 // Wildfire Commander replay viewer (PROJECT.md §9). Loads the run list, then the chosen episode
 // and its map, and plays it in 2.5D. Works from static files only — no backend needed for the demo.
 //
-// Layout: top bar (episode, display options, help) · 3D view with floating cards (incident clock +
-// wind, camera controls, legend, cursor readout, "following" chip) · side panel (situation, chart,
-// resources) · transport bar (play, step, timeline, speed).
+// Layout (V1.5, D179; the picture is in components/Shell.tsx): the map fills the window; the HUD sits on its edges in
+// fixed places: top bar · status strip and map tools (left) · view bar (bottom left) · unit column (top right) ·
+// console rail + panel (right) · charts drawer and transport bar (bottom). Panels open over the map: the 3D canvas
+// is never resized by the HUD.
 // Keyboard: Space play/pause · , / . step one minute · H help · (camera keys: see CameraRig.tsx).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Playhead } from "./components/Director";
 import { clock, IncidentCard, Legend } from "./components/Hud";
 import LabelDeclutter from "./components/LabelDeclutter";
-import LiveBar from "./components/LiveBar";
 import TruthView, { TruthLegend } from "./components/TruthView";
 import { IconClose, IconCompass, IconDroplet, IconFlame, IconHeli, IconHelp, IconLayers, IconMap, IconTarget, Logo, IconArrowRight } from "./components/icons";
+import { PIP, SELECTED } from "./lib/selection";
 import EpisodePicker from "./components/EpisodePicker";
-import { ENDING, hectares, mapLabel, mapTitle, unitShortName } from "./lib/labels";
+import { ENDING, hectares, mapLabel, mapTitle, policyLabel, unitShortName } from "./lib/labels";
 import Scene, { type SceneOptions } from "./components/Scene";
 import { RideCard, SensorPanel, ViewButtons } from "./components/RidePanels";
-import { Dock, Sidebar, type SidebarTab } from "./components/Shell";
+import { ChartsDrawer, Console, Dock, type SidebarTab } from "./components/Shell";
 import type { SensorMode } from "./lib/selection";
 import { makeCameraBus } from "./lib/camera";
 import { listRuns, loadEpisode, loadMap, openEpisode, type MapFile, type RunEntry } from "./lib/data";
-import { setView, viewOf, VIEWS } from "./lib/layers";
+import { setView, viewOf, VIEWS, type ColourLayer } from "./lib/layers";
 import { FLAGS } from "./lib/perf";
 import { installProbe } from "./lib/probe";
 import { higher, lower, QUALITY_LEVELS, type Quality } from "./lib/quality";
@@ -43,6 +44,17 @@ const ON = new Set((params.get("on") ?? "").split(","));
 const OFF = new Set((params.get("off") ?? "").split(","));
 const TRUTH_RAW = params.get("truthraw") === "1";
 const START_COLOUR = (["heat", "arrival"] as const).find((c) => c === params.get("layer")) ?? "normal";
+// V1.5 deep links: ?panel=command|incident|layers|live opens that console panel, ?panel=0 closes it · ?charts=1 opens
+// the charts drawer · ?legend=1|0 shows / hides the map key.
+const START_TAB = (["command", "incident", "layers", "live"] as const).find((t) => t === params.get("panel"));
+const COLOURS: { id: ColourLayer; label: string; hint: string }[] = [
+  { id: "normal", label: "Normal", hint: "The terrain with the fire on it" },
+  { id: "heat", label: "Heat", hint: "Flaming, smouldering, cooling ground (recorded times, not a temperature)" },
+  { id: "arrival", label: "Arrival", hint: "The minute the fire reached each cell (recorded)" },
+];
+const RAIL_PX = 60; // --rail-w and --panel-w of tokens.css, for the one thing drawn inside the canvas (the sensor picture)
+const PANEL_PX = 344;
+const EDGE_PX = 12;
 
 interface Loaded {
   run: RunEntry;
@@ -71,7 +83,11 @@ export default function App() {
   const [autoLevel, setAutoLevel] = useState<Quality>("medium");
   const [sensor, setSensor] = useState<SensorMode>((["eo", "ir", "off"] as const).find((m) => m === params.get("sensor")) ?? "eo"); // followed aircraft's camera (D129), ?sensor=ir|off
   const [, redraw] = useState(0); // camera-view buttons: show the new choice at once
-  const [tab, setTab] = useState<SidebarTab>("command"); // sidebar tab (D132)
+  const [tab, setTab] = useState<SidebarTab>(START_TAB ?? "command"); // console panel (D132, V1.5)
+  // The panel starts open when the window is wide enough to keep a large map beside it; ?panel=0 starts closed.
+  const [panel, setPanel] = useState(() => params.get("panel") !== "0" && (START_TAB != null || window.innerWidth >= 1100));
+  const [charts, setCharts] = useState(params.get("charts") === "1"); // charts drawer: closed unless asked (the map comes first)
+  const [legend, setLegend] = useState<boolean | null>(params.get("legend") === "1" ? true : params.get("legend") === "0" ? false : null); // null = open in the truth view only
   const stepped = useRef(false);
   const onAuto = useMemo(
     () => ({
@@ -258,11 +274,19 @@ export default function App() {
 
   const followed = bus.follow?.name ?? null; // re-read on every (throttled) render
 
+  const showLegend = legend ?? options.truth; // the truth view's colours need their key; the 3D / 2D key opens on request
+  PIP.right = RAIL_PX + (panel ? PANEL_PX : 0) + EDGE_PX; // the sensor picture keeps clear of the console (read by SensorView every frame)
+  const unitTypes = loaded ? (["heli", "crew", "drone"] as const).filter((t) => loaded.replay.frames[0]?.units.some((u) => u.type === t)) : undefined;
+  const ended = loaded && loaded.replay.complete && loaded.replay.frames[Math.min(frame, loaded.replay.frames.length - 1)].t >= loaded.replay.ending.t;
+  const layout = { "--console-w": panel ? "calc(var(--rail-w) + var(--panel-w))" : "var(--rail-w)", "--drawer": charts ? "var(--drawer-h)" : "0px" } as React.CSSProperties;
+  const below = "top-[calc(var(--bar-h)+8px)]"; // first row of plates under the top bar
+  const below2 = "top-[calc(var(--bar-h)+60px)]"; // second row
+  const nearConsole = "right-[calc(var(--rail-w)+var(--edge))]"; // + .hud-clear-*: shifts left when the panel opens
+
   return (
-    <div className="flex h-full flex-col bg-bg text-fg">
-      {/* Workspace (D132, D144): the map runs to the top of the window under a see-through bar; the dock is under it, the sidebar full height on the right. */}
-      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-visible">
-        <div className="relative flex min-w-0 shrink-0 flex-col lg:min-h-0 lg:flex-1 lg:shrink">
+    <div className="flex h-full flex-col bg-bg text-fg" style={layout}>
+      {/* The stage (V1.5, D179): the map fills it; every other element is a plate on one of its edges. */}
+      <main className="relative min-h-0 flex-1 overflow-hidden">
         <TopBar
           runs={runs}
           runId={runId}
@@ -270,34 +294,34 @@ export default function App() {
           options={options}
           setOptions={setOptions}
           onHelp={() => setHelp(true)}
+          level={level}
           mapName={loaded ? mapTitle(loaded.map) : undefined}
           span={loaded ? `${clock(loaded.replay.startHour)} – ${clock(loaded.replay.hourAt(loaded.replay.frames.length - 1))}` : undefined}
           live={loaded ? !loaded.replay.complete : false}
+          liveRun={LIVE && loaded ? `${loaded.replay.header.tileId ?? loaded.map.id} · ${policyLabel(loaded.run.policy)} · seed ${loaded.run.seed}` : undefined}
         />
-        <section className="relative min-h-[60vh] flex-1 overflow-hidden lg:min-h-[50vh]">
+        <section className="absolute inset-0 overflow-hidden">
           {loaded && <Scene map={loaded.map} replay={loaded.replay} playhead={playhead} options={options} bus={bus} hover={hover} onTick={onTick} level={level} onAuto={options.quality === "auto" ? onAuto : undefined} onContextLost={setGlLost} sensor={sensor} />}
           {loaded && options.truth && (
-            <div className="absolute inset-0 z-[5]" style={{ background: "#0b0d10", paddingTop: TRUTH_RAW ? 0 : 72 }}>
-              <TruthView replay={loaded.replay} map={loaded.map} hover={hover} options={{ roads: options.showRoads, sectors: options.showSectors, paths: options.showPaths, raw: TRUTH_RAW }} />
+            <div className="absolute inset-0 z-[5]" style={{ background: "#0b0d10" }}>
+              {/* The picture keeps clear of the top row, the console and the charts drawer; ?truthraw=1 fills the view. */}
+              <div className="absolute left-0 top-0" style={{ right: TRUTH_RAW ? 0 : "var(--console-w)", bottom: TRUTH_RAW ? 0 : "var(--drawer)", paddingTop: TRUTH_RAW ? 0 : 104 }}>
+                <TruthView replay={loaded.replay} map={loaded.map} hover={hover} options={{ roads: options.showRoads, sectors: options.showSectors, paths: options.showPaths, raw: TRUTH_RAW }} />
+              </div>
             </div>
           )}
           {loaded && options.truthInset && !options.truth && (
-            <div className="glass absolute bottom-[7.6rem] right-5 z-10 h-[240px] w-[240px] p-1" aria-label="Truth view, small">
+            <div className={`glass hud-clear-both absolute bottom-[4.5rem] ${nearConsole} z-10 h-[220px] w-[220px] p-1`} aria-label="Truth view, small">
               <TruthView inset replay={loaded.replay} map={loaded.map} options={{ roads: false, sectors: options.showSectors, paths: options.showPaths, raw: false }} />
             </div>
           )}
           {glLost && (
             <div className="absolute inset-0 z-30 grid place-items-center bg-bg/70 p-4 text-center backdrop-blur-xs">
               <div className="glass max-w-sm p-5">
-                <h2 className="text-xl">Graphics context lost</h2>
-                <p className="mt-1 text-[12.5px] text-muted">The GPU driver reset the 3D view. It may come back by itself; if not, reload (try View › Quality › Low).</p>
+                <h2 className="text-head">Graphics context lost</h2>
+                <p className="mt-1 text-body text-muted">The GPU driver reset the 3D view. It may come back by itself; if not, reload (try Display, Quality, Low).</p>
                 <button className="btn-primary mt-4" onClick={() => window.location.reload()}>Reload</button>
               </div>
-            </div>
-          )}
-          {FLAGS.perf && (
-            <div id="perf-overlay" className="pointer-events-none absolute left-5 top-[5.25rem] z-20 bg-black/70 px-2 py-1 font-mono text-[11px] text-white">
-              measuring…
             </div>
           )}
 
@@ -307,11 +331,11 @@ export default function App() {
                 <circle cx="12" cy="12" r="10" stroke="var(--line)" strokeWidth="2.5" />
                 <path d="M22 12a10 10 0 0 0-10-10" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" />
               </svg>
-              <div className="text-[13px] text-muted">Loading episode and terrain…</div>
+              <div className="text-body text-muted">Loading episode and terrain…</div>
             </div>
           )}
           {error && (
-            <div role="alert" className="absolute inset-x-0 top-[5.25rem] z-30 mx-auto w-fit max-w-xl bg-surface px-4 py-3 text-[13px]">
+            <div role="alert" className={`absolute inset-x-0 ${below} z-30 mx-auto w-fit max-w-xl bg-surface px-4 py-3 text-body`}>
               <div className="font-semibold text-danger">Something went wrong</div>
               <div className="mt-0.5 text-muted">{error}</div>
             </div>
@@ -319,76 +343,59 @@ export default function App() {
 
           {loaded && (
             <>
-              {/* right-16 on phones: the card stays clear of the camera toolbar */}
-              <div className="pointer-events-none absolute left-5 top-[5.25rem] right-16 z-10 *:pointer-events-auto sm:right-auto">
-                <IncidentCard replay={loaded.replay} frame={frame} bus={bus} stack={options.truth} tile={`${mapTitle(loaded.map)}${loaded.replay.header.tileId ? ` · ${loaded.replay.header.tileId}` : ""}`} />
+              {/* Top left, one row: the status strip, then the map tools. Under it, at the end, how the episode ended. */}
+              <div className={`pointer-events-none absolute left-edge ${below} z-10 flex max-w-[calc(100%-var(--console-w)-2*var(--edge))] flex-wrap items-start gap-2 *:pointer-events-auto`}>
+                <IncidentCard replay={loaded.replay} frame={frame} bus={bus} tile={`${mapTitle(loaded.map)}${loaded.replay.header.tileId ? ` · ${loaded.replay.header.tileId}` : ""}`} />
+                {!options.truth && (
+                  <div className="glass flex h-11 items-center px-1" role="group" aria-label="Map tools">
+                    <button className="icon-btn" data-tip="Overview" data-tip-pos="bottom" aria-label="Overview" onClick={() => (bus.preset = "overview")}>
+                      <IconMap />
+                    </button>
+                    <button className="icon-btn" data-tip="Go to the fire" data-tip-pos="bottom" aria-label="Go to the fire" onClick={() => (bus.preset = "fire")}>
+                      <IconFlame />
+                    </button>
+                    <button className="icon-btn" data-tip="Helibase" data-tip-pos="bottom" aria-label="Fly to the helibase" onClick={() => (bus.preset = "helibase")}>
+                      <IconHeli />
+                    </button>
+                    <button className="icon-btn" data-tip="Reservoir (dip site)" data-tip-pos="bottom" aria-label="Fly to the reservoir" onClick={() => (bus.preset = "reservoir")}>
+                      <IconDroplet />
+                    </button>
+                    <span className="mx-1 h-4 w-px bg-line" aria-hidden />
+                    <button className="icon-btn" data-tip="North up" data-tip-pos="bottom" aria-label="North up" onClick={() => (bus.preset = "north")}>
+                      <span ref={(el) => (bus.compass = el)} className="inline-flex">
+                        <IconCompass size={18} />
+                      </span>
+                    </button>
+                  </div>
+                )}
               </div>
-
-              <div className="glass absolute right-5 top-[5.25rem] z-10 flex flex-col p-0.5">
-                <button className="icon-btn" data-tip="Overview" aria-label="Overview" onClick={() => (bus.preset = "overview")}>
-                  <IconMap />
-                </button>
-                <button className="icon-btn" data-tip="Go to the fire" aria-label="Go to the fire" onClick={() => (bus.preset = "fire")}>
-                  <IconFlame />
-                </button>
-                <button className="icon-btn" data-tip="Helibase" aria-label="Fly to the helibase" onClick={() => (bus.preset = "helibase")}>
-                  <IconHeli />
-                </button>
-                <button className="icon-btn" data-tip="Reservoir (dip site)" aria-label="Fly to the reservoir" onClick={() => (bus.preset = "reservoir")}>
-                  <IconDroplet />
-                </button>
-                <div className="mx-1.5 my-0.5 h-px bg-line-soft" />
-                <button className="icon-btn" data-tip="North up" aria-label="North up" onClick={() => (bus.preset = "north")}>
-                  <span ref={(el) => (bus.compass = el)} className="inline-flex">
-                    <IconCompass size={18} />
-                  </span>
-                </button>
-                <div className="mx-1.5 my-0.5 h-px bg-line-soft" />
-                <button className="icon-btn" data-tip="Controls & shortcuts (H)" aria-label="Help" onClick={() => setHelp(true)}>
-                  <IconHelp />
-                </button>
-              </div>
-
-              {followed && (
-                <div className="glass absolute left-1/2 top-[5.25rem] z-10 flex -translate-x-1/2 items-center gap-2 py-1.5 pl-3 pr-1.5 text-[13px]">
-                  <IconTarget size={14} className="text-accent-ink" />
-                  Following <span className="font-medium">{unitShortName(followed)}</span>
-                  <ViewButtons bus={bus} onChange={() => redraw((k) => k + 1)} />
-                  <button className="icon-btn h-6 w-6" aria-label="Stop following" onClick={() => (bus.follow = null)}>
-                    <IconClose size={13} />
-                  </button>
-                </div>
-              )}
 
               {/* Episode ending banner (format v2 `ending`, D104), once the playhead reaches the end. */}
-              {loaded && loaded.replay.complete && loaded.replay.frames[Math.min(frame, loaded.replay.frames.length - 1)].t >= loaded.replay.ending.t && (
+              {ended && (
                 <div
                   role="status"
-                  className={`glass absolute left-1/2 z-10 -translate-x-1/2 px-3 py-1.5 text-[12.5px] ${followed ? "top-[8.1rem]" : "top-[5.25rem]"} ${loaded.replay.ending.reason === "escaped" ? "text-danger" : loaded.replay.ending.reason === "fire_out" ? "text-success" : "text-warning"}`}
+                  className={`glass absolute left-edge ${below2} z-10 max-w-[26rem] truncate px-3 py-1.5 text-body ${loaded.replay.ending.reason === "escaped" ? "text-danger" : loaded.replay.ending.reason === "fire_out" ? "text-success" : "text-warning"}`}
                 >
                   <span className="font-semibold">{(ENDING[loaded.replay.ending.reason] ?? { title: loaded.replay.ending.reason }).title}</span>
                   <span className="text-muted"> · {ENDING[loaded.replay.ending.reason]?.line}</span>
                 </div>
               )}
 
-              {options.showLabels && !options.truth && <LabelDeclutter />}
-              {followed && <RideCard />}
-              {/* 2D topographic map / 3D view (D130) */}
-              <div className="glass absolute bottom-[5.1rem] right-5 z-10 flex p-0.5 text-[13px]" role="group" aria-label="3D, 2D map or truth view">
-                {VIEWS.map((v) => (
-                  <button
-                    key={v.id}
-                    aria-pressed={viewOf(options) === v.id}
-                    data-tip={v.hint}
-                    data-tip-pos="top"
-                    className={`px-2.5 py-1 ${viewOf(options) === v.id ? "font-medium text-accent-ink" : "text-muted hover:text-fg"}`}
-                    onClick={() => setOptions((o) => setView(o, v.id))}
-                  >
-                    {v.short}
+              {/* Top right, beside the console: the unit column. Followed unit, its sensor picture (aircraft), its telemetry.
+                  V3 adds the unit detail and the drone point of view here. */}
+              {followed && (
+                <div className="glass absolute z-10 flex h-8 items-center gap-2 pl-2.5 pr-1 text-body" style={{ right: PIP.right, top: PIP.top - 40, width: PIP.width }}>
+                  <IconTarget size={14} className="shrink-0 text-accent-ink" />
+                  <span className="min-w-0 flex-1 truncate">
+                    Following <span className="font-medium">{unitShortName(followed)}</span>
+                  </span>
+                  <ViewButtons bus={bus} onChange={() => redraw((k) => k + 1)} />
+                  <button className="icon-btn h-6 w-6" aria-label="Stop following" onClick={() => (bus.follow = null)}>
+                    <IconClose size={13} />
                   </button>
-                ))}
-              </div>
-              {followed && loaded && (
+                </div>
+              )}
+              {followed && (
                 <SensorPanel
                   mode={sensor}
                   setMode={setSensor}
@@ -398,47 +405,83 @@ export default function App() {
                   })()}
                 />
               )}
-              {/* Scale bar at the orbit point (true-size scene, REALISM_BRIEF Part C) */}
-              {/* North arrow: turns with the camera (CameraRig); in the truth view north is always up. */}
-              <div className="glass pointer-events-none absolute bottom-5 right-[8.5rem] z-10 flex h-[42px] w-[42px] items-center justify-center" aria-label="North arrow">
-                <svg ref={(el) => (bus.north = options.truth ? null : (el as unknown as HTMLElement | null))} width="30" height="30" viewBox="-15 -15 30 30" style={options.truth ? { transform: "none" } : undefined}>
-                  <polygon points="0,-13 5,3 0,0 -5,3" fill="var(--accent)" />
-                  <text y="12.5" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--fg)">N</text>
-                </svg>
+              {followed && <RideCard top={PIP.top + (SELECTED.type === "crew" ? 0 : sensor === "off" ? 40 : PIP.height + 40)} />}
+
+              {options.showLabels && !options.truth && <LabelDeclutter />}
+
+              {/* Bottom left: the map key (on request), what is under the cursor, and the view bar. */}
+              <div className="hud-clear-bottom pointer-events-none absolute bottom-edge left-edge z-10 flex flex-col items-start gap-2 *:pointer-events-auto">
+                {showLegend && !TRUTH_RAW && (options.truth ? <TruthLegend /> : <Legend unitTypes={unitTypes ? [...unitTypes] : undefined} />)}
+                <div ref={hover} className="glass px-2.5 py-1 font-mono text-micro text-fg empty:hidden" />
+                {FLAGS.perf && (
+                  <div id="perf-overlay" className="pointer-events-none! max-w-[calc(100vw-var(--console-w)-2*var(--edge))] truncate bg-black/70 px-2 py-1 font-mono text-micro text-white">
+                    measuring…
+                  </div>
+                )}
+                <div className="glass flex items-center p-0.5" id="view-bar">
+                  <div className="flex" role="group" aria-label="3D, 2D map or truth view">
+                    {VIEWS.map((v) => (
+                      <button key={v.id} aria-pressed={viewOf(options) === v.id} data-tip={v.hint} data-tip-pos="top-start" className="seg" onClick={() => setOptions((o) => setView(o, v.id))}>
+                        {v.short}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="mx-1 h-4 w-px bg-line" aria-hidden />
+                  <div className="flex" role="group" aria-label="Colour layer">
+                    {COLOURS.map((c) => (
+                      <button key={c.id} aria-pressed={options.colour === c.id} data-tip={c.hint} data-tip-pos="top-start" className="seg" onClick={() => setOptions((o) => ({ ...o, colour: c.id }))}>
+                        {c.label}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="mx-1 h-4 w-px bg-line" aria-hidden />
+                  <button className="seg" aria-pressed={showLegend} aria-controls="legend" onClick={() => setLegend(!showLegend)}>
+                    Legend
+                  </button>
+                </div>
               </div>
-              <div ref={(el) => (bus.scaleBar = el)} className={`glass pointer-events-none absolute bottom-5 right-5 z-10 flex flex-col items-start gap-0.5 px-2.5 py-1.5 ${options.truth ? "hidden" : ""}`} aria-label="Scale bar">
-                <span className="block h-1.5 border-x-2 border-b-2 border-fg" style={{ width: 60 }} />
-                <span className="font-mono text-[10.5px] text-fg">…</span>
+
+              {/* Bottom right, beside the console: north arrow (turns with the camera; in the truth view north is up) and scale bar. */}
+              <div className={`hud-clear-both pointer-events-none absolute bottom-edge ${nearConsole} z-10 flex items-end gap-2`}>
+                <div className="glass flex h-[38px] w-[38px] items-center justify-center" aria-label="North arrow">
+                  <svg ref={(el) => (bus.north = options.truth ? null : (el as unknown as HTMLElement | null))} width="28" height="28" viewBox="-15 -15 30 30" style={options.truth ? { transform: "none" } : undefined}>
+                    <polygon points="0,-13 5,3 0,0 -5,3" fill="var(--accent)" />
+                    <text y="12.5" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--fg)">N</text>
+                  </svg>
+                </div>
+                {/* Scale bar at the orbit point (true-size scene, REALISM_BRIEF Part C) */}
+                <div ref={(el) => (bus.scaleBar = el)} className={`glass flex h-[38px] flex-col items-start justify-center gap-0.5 px-2.5 ${options.truth ? "hidden" : ""}`} aria-label="Scale bar">
+                  <span className="block h-1.5 border-x-2 border-b-2 border-fg" style={{ width: 60 }} />
+                  <span className="font-mono text-micro text-fg">…</span>
+                </div>
               </div>
-              <div className="pointer-events-none absolute bottom-5 left-5 z-10 flex flex-col items-start gap-2 *:pointer-events-auto">
-                <div ref={hover} className="glass px-2.5 py-1 font-mono text-[11px] text-fg empty:hidden" />
-                {options.truth && !TRUTH_RAW && <TruthLegend />}
-                {!options.truth && <Legend unitTypes={loaded ? (["heli", "crew", "drone"] as const).filter((t) => loaded.replay.frames[0]?.units.some((u) => u.type === t)) : undefined} />}
-              </div>
+
+              <ChartsDrawer open={charts} replay={loaded.replay} map={loaded.map} frame={frame} playhead={playhead} onChange={syncPlayhead} followed={followed} />
+              <Console
+                tab={tab}
+                open={panel}
+                onTab={(t) => {
+                  setPanel(!(panel && tab === t));
+                  setTab(t);
+                }}
+                onClose={() => setPanel(false)}
+                replay={loaded.replay}
+                map={loaded.map}
+                mapName={mapTitle(loaded.map)}
+                run={loaded.run}
+                frame={frame}
+                bus={bus}
+                followed={followed}
+                options={options}
+                setOptions={setOptions}
+                live={IN_SITE ? undefined : { params, on: LIVE }}
+              />
             </>
           )}
         </section>
-
-          {loaded && <Dock replay={loaded.replay} map={loaded.map} frame={frame} playing={playing} playhead={playhead} onChange={syncPlayhead} followed={followed} />}
-        </div>
-
-        {loaded && (
-          <Sidebar
-            tab={tab}
-            setTab={setTab}
-            replay={loaded.replay}
-            map={loaded.map}
-            mapName={mapTitle(loaded.map)}
-            run={loaded.run}
-            frame={frame}
-            bus={bus}
-            followed={followed}
-            options={options}
-            setOptions={setOptions}
-          />
-        )}
       </main>
 
+      {loaded && <Dock replay={loaded.replay} frame={frame} playing={playing} playhead={playhead} onChange={syncPlayhead} charts={charts} setCharts={setCharts} />}
       {help && <HelpDialog onClose={() => setHelp(false)} />}
     </div>
   );
@@ -456,14 +499,16 @@ interface TopBarProps {
   mapName?: string;
   span?: string; // simulated local time covered by the episode
   live?: boolean; // a live episode still running (D124)
+  liveRun?: string; // live mode: tile, commander and seed of the run on this page
+  level: Quality; // the quality in use (shown on the Display button)
 }
 
-function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName, span, live }: TopBarProps) {
+function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName, span, live, liveRun, level }: TopBarProps) {
   const run = runs.find((r) => r.id === runId);
   // Laid out like the website's header (site/client/src/components/Header.tsx, D144): see-through over the map, the mark
   // on the left, the actions on the right. Only its contents catch the mouse, so the map can still be dragged under it.
   return (
-    <header id="top-bar" className="console-dark map-top-scrim pointer-events-none absolute inset-x-0 top-0 z-30 flex h-[72px] items-center gap-4 px-5 *:pointer-events-auto">
+    <header id="top-bar" className="console-dark map-top-scrim pointer-events-none absolute inset-x-0 top-0 z-30 flex h-bar items-center gap-3 px-3 *:pointer-events-auto">
       {IN_SITE ? (
         <a href="../" aria-label="Wildfire RL, project site">
           <Logo />
@@ -473,12 +518,12 @@ function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName, s
       )}
       {!IN_SITE && <span className="hidden whitespace-nowrap text-[13px] text-muted min-[1500px]:inline">COE550</span>}
       <div className="min-w-0">
-        {LIVE ? <LiveBar params={params} /> : <EpisodePicker runs={runs} value={runId} onChange={setRunId} />}
+        {LIVE ? <span className="block truncate text-body text-fg">{liveRun ?? "Starting the live run…"}</span> : <EpisodePicker runs={runs} value={runId} onChange={setRunId} />}
       </div>
       {span && (
-        <span className="hidden items-center gap-2 whitespace-nowrap text-[13px] text-muted min-[1400px]:inline-flex">
-          <span className={`h-1.5 w-1.5 rounded-full ${live ? "animate-pulse bg-danger" : "bg-success"}`} />
-          {live ? "Live" : "Replay"} · <span className="font-mono">{span}</span>
+        <span className="hidden items-center gap-2 whitespace-nowrap text-body text-muted min-[1100px]:inline-flex">
+          <span className={`h-1.5 w-1.5 rounded-full ${live ? "bg-danger" : "bg-success"}`} />
+          {live ? "Live" : LIVE ? "Live run ended" : "Replay"} · <span className="font-mono">{span}</span>
         </span>
       )}
       {run && (
@@ -489,23 +534,18 @@ function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName, s
       {/* The full place name, when it says more than the picker's short one (Chouf → "Chouf — Barouk / Shouf …"). */}
       {mapName && run && mapName !== mapLabel(run.map) && <span className="hidden truncate text-[13px] text-faint min-[2100px]:inline">{mapName}</span>}
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        {!LIVE && !IN_SITE && (
-          <a className="btn" href="?live=1" data-tip="Watch the simulator run (needs the live server)">
-            Live
-          </a>
-        )}
         {LIVE && (
-          <a className="btn" href="?">
+          <a className="btn h-8" href="?">
             Replays
           </a>
         )}
-        <DisplayMenu options={options} setOptions={setOptions} />
-        <button className="btn" onClick={onHelp} aria-label="Help">
+        <DisplayMenu options={options} setOptions={setOptions} level={level} />
+        <button className="btn h-8" onClick={onHelp} aria-label="Help">
           <IconHelp size={15} />
           <span className="hidden sm:inline">Help</span>
         </button>
         {IN_SITE && (
-          <a href="../" className="btn-primary hidden md:inline-flex">
+          <a href="../" className="btn-primary hidden h-8 md:inline-flex">
             Project site
             <IconArrowRight size={15} />
           </a>
@@ -536,7 +576,7 @@ function applyTheme(t: Theme) {
 }
 applyTheme(savedTheme());
 
-function DisplayMenu({ options, setOptions }: { options: SceneOptions; setOptions: React.Dispatch<React.SetStateAction<SceneOptions>> }) {
+function DisplayMenu({ options, setOptions, level }: { options: SceneOptions; setOptions: React.Dispatch<React.SetStateAction<SceneOptions>>; level: Quality }) {
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>(savedTheme);
   const box = useRef<HTMLDivElement>(null);
@@ -548,12 +588,13 @@ function DisplayMenu({ options, setOptions }: { options: SceneOptions; setOption
   }, [open]);
   return (
     <div ref={box} className="relative">
-      <button className="btn" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+      <button className="btn h-8" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={`Display: theme, quality (${level}), relief`}>
         <IconLayers size={15} />
-        <span className="hidden sm:inline">View</span>
+        <span className="hidden sm:inline">Display</span>
+        <span className="hidden capitalize text-muted sm:inline">{level}</span>
       </button>
       {open && (
-        <div className="glass absolute right-0 top-11 w-64 p-2">
+        <div className="glass absolute right-0 top-10 w-64 p-2">
           <div className="px-2 py-1">
             <div className="text-[13px]">Theme</div>
             <div className="mt-1.5 grid grid-cols-2 gap-1">
@@ -571,7 +612,7 @@ function DisplayMenu({ options, setOptions }: { options: SceneOptions; setOption
               ))}
             </div>
           </div>
-          <div className="px-2 pb-1 pt-1 text-[11.5px] text-muted">Map layers are in the sidebar's Layers tab.</div>
+          <div className="px-2 pb-1 pt-1 text-micro text-muted">Map layers: the Layers panel on the right.</div>
           <div className="my-1.5 h-px bg-line-soft" />
           <div className="px-2 py-1">
             <div className="text-[13px]">Quality</div>
@@ -627,7 +668,7 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-fg/30 p-4 backdrop-blur-xs" onClick={onClose}>
       <div className="max-h-full w-full max-w-xl overflow-y-auto bg-surface" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Controls and shortcuts">
         <div className="flex items-center justify-between px-6 pt-6 pb-4">
-          <h2 className="text-[32px] leading-tight tracking-[-0.03em]">Controls & shortcuts</h2>
+          <h2 className="text-display tracking-[-0.03em]">Controls & shortcuts</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Close">
             <IconClose />
           </button>

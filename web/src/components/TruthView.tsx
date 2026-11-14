@@ -35,8 +35,8 @@ const EVENT_STYLE: Record<string, { color: string; label: string }> = {
 };
 const ROAD_RGB = ["", "#f2f2f2", "#cfcfcf", "#b89a6a", "#8f7a55"];
 const MARGIN = 18; // CSS pixels around the window: units outside it (helibase, dip site) are drawn on this band
-const KEEP_LEFT = 275; // CSS pixels kept free for the incident card and the key (full view, when the box is wide enough)
-const KEEP_RIGHT = 185; // … and for the camera toolbar, the view switch and the north arrow
+const KEEP_LEFT = 250; // CSS pixels kept free for the key, bottom left (full view, when the box is wide enough)
+const KEEP_RIGHT = 70; // … and for the north arrow, bottom right
 
 export interface TruthOptions {
   roads: boolean;
@@ -266,12 +266,15 @@ export default function TruthView({ replay, map, options, hover, inset = false }
         }
         probe.units.push({ id: unit.id, x: unit.x, y: unit.y, px: dx, py: dy, inside, color });
       }
-      ctx.fillStyle = "#ffffff";
-      for (const g of away.values()) {
-        const text = `${g.names.join(", ")} (off the picture)`;
-        const left = g.x + r + 3 * dpr + ctx.measureText(text).width > w; // no room on the right: write it on the left
-        ctx.textAlign = left ? "right" : "left";
-        ctx.fillText(text, g.x + (left ? -1 : 1) * (r + 3 * dpr), g.y);
+      // Units outside the picture (helibase, dip site): a ring on the edge in their direction, and ONE line under
+      // the picture that names them (separate labels ran into each other, V1.5 critique).
+      const names = [...away.values()].flatMap((g) => g.names);
+      if (names.length) {
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText(`Off the picture (rings on the edge): ${names.join(", ")}`, x0, y0 + side + 4 * dpr);
+        ctx.textBaseline = "middle";
       }
     };
     draw();

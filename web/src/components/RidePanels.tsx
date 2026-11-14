@@ -4,6 +4,7 @@
 import type { CameraBus } from "../lib/camera";
 import { carriesWater, modeLabel, unitShortName } from "../lib/labels";
 import { PIP, SELECTED, type CameraView, type SensorMode } from "../lib/selection";
+import { IconClose } from "./icons";
 
 const VIEWS: { id: CameraView; label: string }[] = [
   { id: "orbit", label: "Orbit" },
@@ -18,7 +19,8 @@ export function ViewButtons({ bus, onChange }: { bus: CameraBus; onChange: () =>
       {VIEWS.map((v) => (
         <button
           key={v.id}
-          className={`px-2 py-0.5 text-[11.5px] transition-colors ${bus.view === v.id ? "font-medium text-accent-ink" : "text-muted hover:text-fg"}`}
+          aria-pressed={bus.view === v.id}
+          className="seg h-6 px-2 text-label"
           onClick={() => {
             bus.view = v.id;
             onChange();
@@ -31,8 +33,8 @@ export function ViewButtons({ bus, onChange }: { bus: CameraBus; onChange: () =>
   );
 }
 
-/** Telemetry of the followed unit, bottom centre of the 3D view. */
-export function RideCard() {
+/** Telemetry of the followed unit: in the unit column (top right), under the sensor picture when there is one. */
+export function RideCard({ top }: { top: number }) {
   if (!SELECTED.id) return null;
   const aircraft = SELECTED.type !== "crew";
   const cells: [string, string, string][] = [
@@ -42,19 +44,19 @@ export function RideCard() {
     ["To target", SELECTED.targetRange >= 1000 ? (SELECTED.targetRange / 1000).toFixed(1) : SELECTED.targetRange.toFixed(0), SELECTED.targetRange >= 1000 ? "km" : "m"],
   ];
   return (
-    <div className="glass pointer-events-none absolute bottom-16 left-1/2 z-10 -translate-x-1/2 px-3.5 py-2">
-      <div className="flex items-center gap-2 text-[12.5px]">
+    <div className="glass pointer-events-none absolute z-10 px-3 py-2" style={{ right: PIP.right, top, width: PIP.width }}>
+      <div className="flex items-center gap-2 text-label">
         <span className="font-semibold">{unitShortName(SELECTED.id)}</span>
         <span className="text-muted">
           {modeLabel(SELECTED.mode)} · sector {SELECTED.sector} · {SELECTED.status}
         </span>
       </div>
-      <div className="mt-1 grid grid-cols-4 gap-4">
+      <div className="mt-1.5 grid grid-cols-4 gap-3">
         {cells.map(([k, v, u]) => (
           <div key={k}>
-            <div className="text-[10.5px] uppercase tracking-wide text-faint">{k}</div>
-            <div className="font-mono text-[15px] text-fg">
-              {v} <span className="text-[10.5px] text-muted">{u}</span>
+            <div className="text-micro text-muted">{k}</div>
+            <div className="font-mono text-title text-fg">
+              {v} <span className="text-micro text-muted">{u}</span>
             </div>
           </div>
         ))}
@@ -69,14 +71,14 @@ export function SensorPanel({ mode, setMode, clock }: { mode: SensorMode; setMod
   const box = { right: PIP.right, top: PIP.top, width: PIP.width };
   if (mode === "off") {
     return (
-      <button className="btn absolute z-10" style={{ right: PIP.right, top: PIP.top }} onClick={() => setMode("eo")}>
+      <button className="btn glass absolute z-10 h-8" style={{ right: PIP.right, top: PIP.top }} onClick={() => setMode("eo")}>
         Sensor view
       </button>
     );
   }
   const corner = "absolute h-4 w-4 border-sensor-ink";
   return (
-    <div className="absolute z-10" style={box}>
+    <div className="absolute z-10" style={box} data-hud>
       <div className="sensor-hud relative font-mono text-[10.5px] leading-tight" style={{ height: PIP.height }}>
         <span className={`${corner} left-2 top-2 border-l-2 border-t-2`} />
         <span className={`${corner} right-2 top-2 border-r-2 border-t-2`} />
@@ -109,8 +111,8 @@ export function SensorPanel({ mode, setMode, clock }: { mode: SensorMode; setMod
             {m}
           </button>
         ))}
-        <button className="px-2 py-0.5 text-muted hover:text-fg" aria-label="Close sensor view" onClick={() => setMode("off")}>
-          ×
+        <button className="inline-flex h-6 w-6 items-center justify-center text-muted hover:text-fg" aria-label="Close sensor view" onClick={() => setMode("off")}>
+          <IconClose size={12} />
         </button>
       </div>
     </div>

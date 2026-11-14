@@ -24,8 +24,9 @@ export const SELECTED = {
 };
 
 /** Where the sensor picture sits on the canvas (CSS pixels from the canvas' top-right corner). App.tsx draws its HUD
- * frame at the same place, SensorView.tsx draws the picture there. */
-export const PIP = { width: 400, height: 225, right: 76, top: 132 } as const; // below the top bar and the "Following" chip
+ * frame at the same place, SensorView.tsx draws the picture there. `right` moves with the console (App sets it when
+ * the panel opens or closes, V1.5); the rest is fixed. Above it: the "Following" chip; below it: the telemetry. */
+export const PIP: { readonly width: number; readonly height: number; right: number; readonly top: number } = { width: 400, height: 225, right: 72, top: 144 };
 
 /** Render layer of map symbols (icons, rings, routes, annotations): the main camera sees it, the sensor camera
  * does not (a camera picture has no map symbols). */

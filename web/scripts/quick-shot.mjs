@@ -18,18 +18,21 @@ const browser = await chromium.launch({
   args: ["--force_high_performance_gpu", "--disable-features=CalculateNativeWinOcclusion",
          "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding"],
 });
-const page = await browser.newPage({ viewport: { width: 1707, height: 1067 }, deviceScaleFactor: 1.5 });
+// SHOT_SIZE=1600x900 (default 1707x1067, the laptop screen at 150 %), SHOT_DPR=1 (default 1.5), SHOT_PERF=0 hides the perf line.
+const [W, H] = (process.env.SHOT_SIZE ?? "1707x1067").split("x").map(Number);
+const PERF = process.env.SHOT_PERF === "0" ? "" : "perf=1&";
+const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: Number(process.env.SHOT_DPR ?? 1.5) });
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 for (const spec of shots) {
   const [name, query] = spec.split(/=(.*)/s);
-  await page.goto(`http://localhost:4173/?perf=1&paused=1&quality=high&${query}`);
-  await page.waitForFunction(() => (window.__perf?.fps ?? 0) > 0, null, { timeout: 60000 });
+  await page.goto(`${process.env.BASE_URL ?? "http://localhost:4173"}/?${PERF}paused=1&quality=high&${query}`);
+  await page.waitForFunction(() => Boolean(window.__viewer), null, { timeout: 60000 });
   await page.waitForTimeout(Number(process.env.SHOT_WAIT_MS ?? 6000));
   await page.screenshot({ path: `${outDir}/${name}.jpg`, type: "jpeg", quality: 80 });
   const perf = await page.evaluate(() => window.__perf);
-  console.log(name, `fps ${perf.fps.toFixed(0)} calls ${perf.drawCalls} tris ${(perf.triangles / 1e6).toFixed(2)} M`);
+  console.log(name, perf ? `fps ${perf.fps.toFixed(0)} calls ${perf.drawCalls} tris ${(perf.triangles / 1e6).toFixed(2)} M` : "saved");
 }
 if (errors.length) console.log("ERRORS:", errors.join(" | "));
 await browser.close();

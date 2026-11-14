@@ -1,5 +1,6 @@
 /* Tailwind v4: the design tokens that lived in tailwind.config.js are CSS variables in @theme below. */
 @import "tailwindcss";
+@import "./tokens.css";
 
 /*
  * The simulator's look (D144, the same design as the project website, D143): graphite, cool grey text, amber for fire
@@ -7,115 +8,8 @@
  * type. The map runs edge to edge under a see-through top bar. Dark by default, with a light variant for bright rooms
  * and printouts ([data-theme="light"], chosen in View, remembered per browser). Colours are CSS variables so both themes
  * swap in one place; @theme turns them into Tailwind classes (bg-panel, text-muted, border-line, ...).
+ * The tokens themselves (colour, type, spacing, motion) are in tokens.css; this file holds the component classes.
  */
-:root {
-  color-scheme: dark;
-  --bg: #0e1116; /* console background */
-  --surface: #151a21; /* cards */
-  --panel: #1b222b; /* panels, hover */
-  --panel-strong: #232c37;
-  --fg: #e7eaee; /* text */
-  --muted: #9aa5b1;
-  --faint: #6b7784;
-  --line: #313b47;
-  --line-soft: #232b35;
-  --accent: #f0892b; /* operational amber: fire, selection */
-  --accent-ink: #ffa552;
-  --on-accent: #0e1116; /* text on a solid amber button, in both themes */
-  --olive: #9db27c;
-  --success: #46c98b;
-  --danger: #ff6159;
-  --warning: #f2b544;
-  --info: #4ea3ff;
-  --chart-1: #ff8a3d; /* burned area */
-  --chart-2: #8f8cff; /* value lost */
-  --overlay: rgb(16 20 26 / 0.86); /* floating cards over the 3D view */
-  --shadow: 0 10px 30px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.04);
-  /* Sensor camera HUD (D129): drawn over a camera picture, the same in both themes. */
-  --sensor-ink: #f4f3ee;
-  --sensor-rec: #ff4a3d;
-}
-
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg: #f3f5f7;
-  --surface: #ffffff;
-  --panel: #e9edf1;
-  --panel-strong: #dde3e9;
-  --fg: #121820;
-  --muted: #4f5b67;
-  --faint: #7a8591;
-  --line: #cfd6de;
-  --line-soft: #e2e7ec;
-  --accent: #e26a12;
-  --accent-ink: #b7520a;
-  --on-accent: #0e1116;
-  --olive: #66794c;
-  --success: #1f8a57;
-  --danger: #c93a2f;
-  --warning: #a26b07;
-  --info: #1f6fd1;
-  --chart-1: #e26a12;
-  --chart-2: #5b55c9;
-  --overlay: rgb(255 255 255 / 0.9);
-  --shadow: 0 10px 30px -14px rgb(18 24 32 / 0.35), 0 0 0 1px rgb(18 24 32 / 0.06);
-}
-
-/* The top bar sits on the map, so it keeps the dark tokens in both themes. */
-.console-dark {
-  color-scheme: dark;
-  --bg: #0e1116;
-  --surface: #151a21;
-  --panel: #1b222b;
-  --panel-strong: #232c37;
-  --fg: #eef1f4;
-  --muted: #b3bdc8;
-  --faint: #8f9ba8;
-  --line: #4a5665;
-  --line-soft: #2a333e;
-  --accent: #f0892b;
-  --accent-ink: #ffa552;
-  --overlay: rgb(16 20 26 / 0.94);
-  color: var(--fg);
-}
-
-@theme inline {
-  --color-bg: var(--bg);
-  --color-sensor-ink: var(--sensor-ink);
-  --color-sensor-rec: var(--sensor-rec);
-  --color-surface: var(--surface);
-  --color-panel: var(--panel);
-  --color-panel-strong: var(--panel-strong);
-  --color-fg: var(--fg);
-  --color-muted: var(--muted);
-  --color-faint: var(--faint);
-  --color-line: var(--line);
-  --color-line-soft: var(--line-soft);
-  --color-accent: var(--accent);
-  --color-accent-ink: var(--accent-ink);
-  --color-on-accent: var(--on-accent);
-  --color-olive: var(--olive);
-  --color-success: var(--success);
-  --color-danger: var(--danger);
-  --color-warning: var(--warning);
-  --color-info: var(--info);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-overlay: var(--overlay);
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
-  /* One font (D132): `font-serif` maps to the sans, so old class names still render correctly. */
-  --font-serif: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
-  /* Square corners everywhere (D144): Tailwind's rounded-* scale is zero. Only rounded-full (dots, the wind dial) stays round. */
-  --radius-xs: 0;
-  --radius-sm: 0;
-  --radius-md: 0;
-  --radius-lg: 0;
-  --radius-xl: 0;
-  --radius-2xl: 0;
-  --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
-  --shadow-float: var(--shadow);
-}
-
 @layer base {
   /* Tailwind v4 borders default to currentcolor; ours default to the soft line. */
   *,
@@ -147,12 +41,12 @@
 
 @utility eyebrow {
   /* Small label above a value */
-  @apply text-[12px] font-medium text-muted;
+  @apply text-label font-medium text-muted;
 }
 
 @utility section-title {
   /* A group's title inside a panel */
-  @apply text-[19px] font-medium leading-snug tracking-[-0.02em] text-fg;
+  @apply text-title font-medium tracking-[-0.01em] text-fg;
 }
 
 @utility icon-btn {
@@ -189,6 +83,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+input, select, textarea { caret-color: var(--accent); }
 ::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
 
 /* Tooltips from data-tip (pure CSS) */
@@ -201,6 +96,8 @@ body {
   padding: 4px 8px;
 }
 [data-tip-pos="top"]:hover::after { right: auto; left: 50%; top: auto; bottom: calc(100% + 8px); transform: translateX(-50%); }
+[data-tip-pos="top-start"]:hover::after { right: auto; left: 0; top: auto; bottom: calc(100% + 8px); transform: none; }
+[data-tip-pos="bottom"]:hover::after { right: auto; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); }
 
 /* Labels drawn over the 3D view (drei <Html>) */
 .unit-label {
@@ -233,22 +130,44 @@ input[type="range"] { accent-color: var(--accent); }
 .map-top-scrim::before {
   content: "";
   position: absolute;
-  inset: 0 0 -32px 0;
+  inset: 0 0 -20px 0;
   z-index: -1;
   pointer-events: none;
   background: linear-gradient(180deg, rgb(10 13 17 / 0.86) 0%, rgb(10 13 17 / 0.6) 60%, rgb(10 13 17 / 0) 100%);
 }
 
-/* A sidebar section that has just opened settles into place. */
-@media (prefers-reduced-motion: no-preference) {
-  @keyframes panel-in {
-    from {
-      opacity: 0;
-      transform: translateY(6px);
-    }
+/*
+ * HUD motion (V1.5): only state changes move. A console panel or the charts drawer slides in from its edge
+ * (transform + opacity, so the map under it is never laid out again); the plates beside them shift by the same
+ * amount through --console-w / --drawer. Leaving is faster than entering. Reduced motion: no slide, a short fade.
+ */
+.hud-slide {
+  transition: transform var(--t-out) var(--ease-out), opacity var(--t-out) var(--ease-out), visibility 0s linear var(--t-out);
+}
+.hud-slide[data-open="true"] {
+  transition: transform var(--t-in) var(--ease-out), opacity var(--t-in) var(--ease-out), visibility 0s;
+}
+.hud-slide[data-open="false"] { opacity: 0; visibility: hidden; pointer-events: none; }
+.hud-slide[data-from="right"][data-open="false"] { transform: translateX(24px); }
+.hud-slide[data-from="bottom"][data-open="false"] { transform: translateY(24px); }
+/* Plates that keep clear of the console (right) and of the charts drawer (bottom). */
+.hud-clear-right { transform: translateX(calc(var(--rail-w) - var(--console-w))); transition: transform var(--t-in) var(--ease-out); }
+.hud-clear-bottom { transform: translateY(calc(-1 * var(--drawer))); transition: transform var(--t-in) var(--ease-out); }
+.hud-clear-both { transform: translate(calc(var(--rail-w) - var(--console-w)), calc(-1 * var(--drawer))); transition: transform var(--t-in) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) {
+  .hud-slide, .hud-slide[data-open="true"] { transition: opacity 120ms linear, visibility 0s; transform: none !important; }
+  .hud-clear-right, .hud-clear-bottom, .hud-clear-both { transition: none; }
+}
+
+/* A group of options where one is chosen (view, colour layer, speed): flat text, the chosen one amber. */
+@utility seg {
+  @apply inline-flex h-7 items-center px-2.5 text-body text-muted transition-colors duration-150 hover:text-fg
+      focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60;
+  &[aria-pressed='true'], &[aria-checked='true'] {
+    @apply font-medium text-accent-ink;
   }
-  .panel-in {
-    animation: panel-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  &:disabled {
+    @apply cursor-not-allowed text-faint hover:text-faint;
   }
 }
 

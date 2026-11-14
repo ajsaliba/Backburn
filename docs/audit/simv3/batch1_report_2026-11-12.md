@@ -908,3 +908,49 @@ Budget (CLAUDE.md, W 192): full env ≥ 30, PPO ≥ 75 decisions/s. **Not met on
 is the limit (the GPU is idle most of the time). Measured on the i7-13650HX laptop, 2026-11-11 evening, AC.
 
 **STOP.** Charbel pushes `feat/step6-7`.
+
+## 20. Cleanup merge (`integration/cleanup-merge`, 2026-11-14)
+
+`origin/main` moved on with Antonios' cleanup (#52–#55: Unreal removed D157, change-resistant architecture D158–D167,
+training code removed D168, architecture lock D169). `feat/step6-7` was merged INTO it (merge commit `96a84e3`, parents
+`7949528` + `4bd89e9`; no rebase, no cherry-pick). Safety tag: `backup/step6-7-2026-11-14` = `4bd89e9`. No behaviour change.
+
+**Decision numbers.** Main already uses D157–D169, so Step 6's D157–D160 are now **D170 (`obs_mode`), D171 (true north + live
+hour), D172 (flame length in frames), D173 (episode replay checks)**, changed only on lines Step 6 added.
+
+### 20.1 Conflicts and how they were resolved
+
+| File | Conflict | Resolution |
+|---|---|---|
+| `src/env/wildfire_env.py` | imports; Step 6's `_record_frame` / `_unit_entry` / `_episode_header` vs main's move of recording to CHRONICLE (D162) | main's structure; the flame-length metric moved to `recorder._record` via a private `_flame_length_max_m(env)` (same formula as the env's `_front_peak`) |
+| `src/server/live.py` | route docstring | main's text (CHRONICLE `map_file`) + Step 6's `hour` / `true_north` |
+| `scripts/make_sample_episode.py` | imports; episode loop | main's `get_policy` registry + Step 6's `play()`; `POLICIES[...]` → `get_policy(...)` |
+| `START_HERE.md`, `docs/BACKLOG.md` | status rows | Step 6–7 rows (renumbered); backlog notes the dropped harness |
+| `docs/how-ci-works.md` | `ci.yml` row | main's rows (no Unreal compile, `architecture.yml`) + the "Sample episodes" step |
+| `docs/how-env-works.md` | frame metrics | Step 6 text with main's `unit_entry(env, unit)` |
+| `docs/knowledge/implementation-decisions.md`, `docs/log/WORKLOG.md` | both added rows | both kept (main's D157–D169, then D170–D173) |
+
+**Not textual conflicts, but the D169 architecture lock** refused 6 Step 6 public names / signatures. Fitted behind the
+existing interfaces, same behaviour: `obs_mode` check → private `WildfireEnv._drone_view`; true north → `variation.true_north`
+on a copy of the config (signatures of `sample_scenario` / `vary` unchanged; YAML untouched, so `config_hash` unchanged);
+`live.reset_options` → private `_reset_options`, the demo script builds the same options (`demo_options`), the live = replay
+test proves they agree; `EPISODE_METRIC_KEYS` → `scripts/check_episode.py` (not `src/contract.py`).
+**Dropped:** `scripts/ppo_learnability.py` (Step 7 harness): it builds on `ppo_smoke.py` and `src/agents/features.py`,
+removed on purpose by D168. Kept in `4bd89e9`; its results stay in §19.
+
+### 20.2 Nothing lost
+
+| Check | Result |
+|---|---|
+| Full suite (slow included) | 442 tests: **439 passed, 0 failed, 3 xfailed** (L/B, D68) |
+| Physics acceptance | spread 46 + 3 xfail · sanity 12 · Rothermel 10 · realism 15: unchanged |
+| Episode checker, 10 committed demo episodes (`--all --true-north`) | all pass |
+| `check_contract_sync.py` · `check_architecture.py` · `check_component_docs.py` · ruff | OK · OK (lock) · OK · OK |
+| Fire hash: do-nothing on val 00–05, nearest on the 4 demo fires (merge vs backup tag) | **10 / 10 identical**, fire states and whole frames (units, paths, events, metrics, ending) |
+| Gate, medium 30 (do-nothing · nearest · line_ahead) | contained 0 · 17 · 17 %, crews 0.00 · 0.20 · 0.13 per episode = §18.4 (`experiments/20261114-1144_eval_val_gate`) |
+| 60 val × 3 policies vs Step 7 baselines (`20261111-2204_eval_val_step7_baselines`) | **180 / 180 rows identical** (19 columns); crews caught 0 · 6 · 6 |
+| Configs vs backup tag | identical except main's removal of the unread `scenario.tiles_split` (D167) and a comment's decision number |
+| Viewer: `npm ci`, build, demo replay (headless Chrome) | build OK; replay 0 console errors |
+| Viewer live mode | production build (`vite preview`): streams, 0 console errors. Dev server: "stopped sending frames" with **both** the merge and the backup tag (same `web/src`): React StrictMode posts `/api/live` twice and the stream never opens. Existing viewer issue, not from the merge (backlog, B) |
+
+**STOP.** Charbel pushes `integration/cleanup-merge` and opens the PR.

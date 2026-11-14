@@ -30,6 +30,7 @@ flight cost). Containment rate is a report metric, not pass/fail.
 - [x] Determinism (same seed → same file), speed — identical weights CPU + CUDA; PPO 9.5 · 28.6 decisions/s (1 · 8 workers), budget 75 not met (§19.3)
 - [ ] **Team decision:** under the current reward do-nothing has the best return of the 4 policies on val, mostly because of crews caught (×5) and flight cost (§19.2). Fewer caught crews (sim) or reward weights (team) — not changed by Claude
 - [ ] Training settings for a real run: smaller learning rate / `target_kl` (KL 0.04–0.2 now), longer run (2 M decisions ≈ 20 h at 28/s), env speed
+- [ ] Viewer (B): live mode in the DEV server fails (React StrictMode posts `/api/live` twice, the event stream never opens); the production build works. Same before and after the cleanup merge (report §20)
 - [ ] Re-run the learnability check once the training component (COMMANDER, D168) exists: the Step 7 harness (`ppo_learnability.py`) needed the removed smoke-test code, so it was not carried into the cleanup merge (it is in commit `4bd89e9` / tag `backup/step6-7-2026-11-14`; results stay in report §19)
 
 **Phase 5, the rest (A):**

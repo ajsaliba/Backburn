@@ -246,5 +246,8 @@ Set 2026-11-10 before the first run; not tuned on results.
 | Recorded truck point onto the drawn road (D122) | nearest drivable OSM point ≤ 22 m | 🔴 | half the diagonal of the sim's 30 m road cell, so the road crossing that cell is always found (`ROAD_SNAP_M` in `web/src/lib/tracks.ts`); replaces the D111 truck router (road speeds, 70 km/h route limit, 40 km/h comfort speed, 300 m road access, 15 m snap, 800 m park), deleted |
 | Aircraft curve density (D122) | one curve point per 100 m of recorded path | – | look only (`CURVE_STEP_M`); the curve passes every recorded point |
 | Truck axles / convoy gap (D111) | ±3 m from the centre · 14 m between stacked trucks | 🔴 | 9 m engine (`AXLE_M`, `SPREAD_M.crew`) |
+| Aircraft at one recorded point (D177) | 22 m apart, centred on the point | 🔴 | 17 m rotor + 5 m; three side by side stay within one cell (30 m) of the record (`SPREAD_M.heli`) |
+| Heat layer cooling time (D175) | 30 min after a cell burns out | 🔴 | look only: how long burned ground stays warm-coloured (`HEAT_COOL_MIN`); not a temperature |
+| Hose jet speed (D176) | 24 m/s, raised up to 90 m/s to reach the recorded cell | 🔴 | the recorded crew stands 30–54 m from the sprayed cell, farther than a 24 m/s jet carries (`JET_SPEED`, `JET_SPEED_MAX`); `JET_REACH_M` removed |
 | Stop-and-turn rule (D111) | a turn sharper than 90° between two minutes = speed 0 there | 🔴 | `STOP_TURN_COS` |
 | Clearances (D93) | trees 1.5 m · house centre 7 m from the road edge; houses within 25 m face the street | 🔴 | look only |

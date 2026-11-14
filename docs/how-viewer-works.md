@@ -288,6 +288,49 @@ Hovering the terrain shows the cell under the cursor (row/col, elevation, land c
 smooth fly-to, follow, and keeps the camera ≥ 12 m above the ground. Requests (fly-to, follow, presets) go
 through a tiny shared "mailbox" object (`lib/camera.ts`), so clicking never re-renders React.
 
+## Truth view and layers (viewer batch V1, D174–D178)
+The viewer has three views of the same episode (switch on the map, or Layers → View):
+
+- **3D** and **2D** are drawings: smooth fire front, trees, models, units moving between the recorded minutes.
+- **Truth** (`TruthView.tsx`) is the episode as it is: north up, one flat square per simulator cell in a fixed colour
+  (unburned, burning, burned, wet, firebreak, non-fuel, put out by water), a dot at each unit's recorded position of the
+  current minute, a small white dot for a crew on foot (joined to its truck), and this minute's events on their cell.
+  No smoothing and no interpolation. A unit outside the frame (helibase, dip site) is a ring on the edge with the words
+  "(off the picture)". It can also sit as a small inset beside the 3D view (Layers → Truth inset).
+
+**Why:** the pretty views must never drift from the data. The truth view is the reference they are checked against.
+
+**The truth check** (`web/scripts/truth-check.mjs`): a Python script (`scripts/viewer_truth_reference.py`) plays three
+demo episodes again in memory and writes the state of every cell and every unit position at 20 random frames. The
+browser check then compares the viewer with it: the truth view pixel by pixel (the middle of each cell is decoded back
+to a state by its colour), the data the 3D / 2D terrain uploads to the GPU (`window.__viewer.cells()`), and where
+every unit is drawn. Pass = 100 % of cells and every unit within one cell (30 m). Result 2026-11-14: 2,211,840 cells,
+100 % in the three views.
+
+**Layers** (`lib/layers.ts`, Layers panel). Every layer is read from the episode; nothing is computed like a simulator:
+
+| Layer | What it shows | From |
+|---|---|---|
+| Heat / IR | flaming (bright), smouldering (red), ground cooling for 30 min after it burned out | the minutes each cell ignited and stopped burning (the cell diffs). **Not a temperature**: per-cell intensity is not recorded |
+| Fire arrival | the minute the fire reached each cell, yellow (early) to purple (late) | the cell diffs |
+| Threat map | greyed out: "no data" | not in the episode (`docs/audit/viewer/DATA_REQUESTS.md`) |
+| Wet cells | blue, stronger = more wet time left | WET diffs; the end of a wet span is known once the file shows the cell dry |
+| Firebreaks, roads, sectors | switches | cell diffs, the map file's roads, the 8 × 8 sectors of the action |
+| Unit paths | every unit's path so far | the recorded per-minute `path` |
+
+Worked example (wet time left): a cell is wetted at T+50 and the file shows it dry again at T+80. At T+60 the span is
+30 min long and 20 min are left, so the layer draws it at 20 / 30 = 67 % strength; the readout says "wet 10 min, dry in
+20 min". In a live episode the dry minute has not arrived yet, so the strength stays full and the readout says so.
+
+**Put-out cells** (D176): a cell with an `extinguish` event is drawn as dark wet ground without ash, not like a cell
+that burned out. **Hose:** drawn from the truck to the recorded crew position while the unit's reason is `hose_setup`
+or `hose`; the jet runs from the recorded crew to the recorded `spray` cell. **Hand crews** carry no water, so no
+litres are shown. **Flame length** (the longest flame of the minute, D172) is on the clock card.
+
+**Live mode** has a start form in the top bar (tile, commander, seed, start hour). Deep links:
+`?map=2d|truth` · `?inset=1` · `?layer=heat|arrival` · `?on=paths,sectors` · `?off=roads,wet,firebreaks` · `?hour=10`.
+
+Flagged numbers (🔴, `docs/knowledge/assumptions.md`): heat cooling 30 min, aircraft spacing 22 m, jet speed up to 90 m/s.
 ## Interface
 The interface uses the same design as the project website (D144, on the workspace layout of D132; `Shell.tsx`):
 

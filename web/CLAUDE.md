@@ -50,6 +50,11 @@ Fiber + drei, uPlot for charts. Human explanation: `docs/how-viewer-works.md`.
 | `src/components/Environment.tsx` | gradient sky dome, sun, haze, stars from the sim clock (night = grounded), sea plane |
 | `src/components/SectorGrid.tsx` | debug overlay: 8×8 sectors + each unit's ordered sector |
 | `src/components/Shell.tsx` | the workspace layout (D132): `Sidebar` (Command / Incident / Layers, expanding headings, D144) and `Dock` (transport + timeline + chart columns + events / water log) |
+| `src/lib/layers.ts` | layers and the truth view (D174, D175): `LAYERS` shared state, `cellOverlay` (the one per-cell colour function: wet time left, firebreak, put-out, heat, arrival), `TRUTH_RGB` / `truthClass`, the three views (`VIEWS`, `viewOf`, `setView`) |
+| `src/components/TruthView.tsx` | the raw truth view (2D canvas, north up, one square per cell, recorded unit dots, events on their cell); `window.__truth` for the truth check. **Never smooth or interpolate here** |
+| `src/components/UnitPaths.tsx` | "Unit paths" layer: every unit's recorded path so far (draw range, nothing routed) |
+| `src/components/LiveBar.tsx` | live mode start form in the top bar (tile, commander, seed, start hour → page address, D178) |
+| `src/lib/probe.ts` | `window.__viewer` (seek, drawn unit positions, the cell classes the terrain draws) for `scripts/truth-check.mjs` |
 | `src/components/Hud.tsx` | transport bar + timeline, incident card (clock, wind), side panel (KPIs, uPlot chart, resource roster), legend |
 
 Rules
@@ -69,5 +74,6 @@ Rules
   icon/halo of constant screen size instead, and say it in the UI.
 - Browser tests: `npx playwright test` (add `PW_CHANNEL=chrome` if Playwright's Chromium is missing);
   `tests/direction.spec.ts` = the end-to-end wind/slope direction check (`?view=top`).
+- **Truth first** (VIEWER_PLAN_2026-11-14): the viewer only draws what the episode records. Missing data → a "no data" state and a row in `docs/audit/viewer/DATA_REQUESTS.md`, never a guess. After any change to how cells or units are drawn, run the truth check: `uv run python scripts/viewer_truth_reference.py ref.json` (repo root), then `node scripts/truth-check.mjs <out> ref.json` (preview on 4173); pass = 100 % of cells, units within 1 cell. FPS table: `node scripts/fps-table.mjs <out>`; live: `node scripts/live-check.mjs <out> <name>`.
 - Screenshots of any deep link: `node scripts/quick-shot.mjs <dir> "name=query"` (preview server on 4173). Things that
   happen while playing (a drop): `SPEED=1 node scripts/burst-shot.mjs <dir> <name> "<query>" 500,1500` (`STEP=1` steps one frame paused).

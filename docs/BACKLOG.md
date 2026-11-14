@@ -47,6 +47,7 @@ flight cost). Containment rate is a report metric, not pass/fail.
 Plan: `docs/audit/viewer/VIEWER_PLAN_2026-11-14.md` (V1–V5, replaces `BATCH2_VIEWER.md`). Reports: `docs/audit/viewer/<batch>/REPORT.md`. Data the viewer needs but the episode does not record: `docs/audit/viewer/DATA_REQUESTS.md`.
 - [x] **V1 truth and layers** (`viewer/v1-truth`, D174–D178 proposed): truth view + truth check (100 % of 2.21 M cells, units within 1 cell), layers, put-out cells, hose at the recorded crew, no "0 L" for hand crews, flame length, live start hour, speed label, north arrow, tile name
 - [ ] V1 follow-ups: hose is a 1-pixel line (hard to see) → V3; threat map and per-cell heat need recorded data (requests 1, 2); team answers `DATA_REQUESTS.md` (5 rows, incl. hide or show switched-off drones); spray distance 30–54 m in the sim (crew far from the cell it sprays); site copy not rebuilt
+- [x] **V1.5 UI rework** (`viewer/v1.5-ui`, D179 proposed): map-first HUD on the edges, console rail + panel, charts drawer, one token file; truth check still PASS, fps 115–168 replay / 152 live. Follow-ups: accessibility review, type scale in the files not rebuilt, site copy, phones (`docs/audit/viewer/v1.5/REPORT.md` §5)
 - [ ] V2 Lebanese terrain and map · V3 units and motion (incl. drones) · V4 fire, smoke, water · V5 experience, demo, final visual-truth check
 - [ ] Charbel reviews D141–D145
 

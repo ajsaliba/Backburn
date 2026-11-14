@@ -1,0 +1,37 @@
+{
+ "date": "2026-11-14T13:08:27.403Z",
+ "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)",
+ "rows": [
+  {
+   "name": "Replay 3D, Medium, panel open",
+   "query": "run=chouf_01_r167c152k0_nearest_s13&t=100&view=fire&quality=medium",
+   "fps": 135.13513513512507,
+   "truthRedrawsPerS": 0,
+   "p95": 11.699999809265137,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)",
+   "calls": 221,
+   "frame": 191
+  },
+  {
+   "name": "Replay 3D, Medium, panel closed",
+   "query": "run=chouf_01_r167c152k0_nearest_s13&t=100&view=fire&quality=medium&panel=0",
+   "fps": 114.75868687275145,
+   "truthRedrawsPerS": 0,
+   "p95": 14.300000190734863,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)",
+   "calls": 931,
+   "frame": 193
+  },
+  {
+   "name": "Replay 3D, Medium, panel + charts open",
+   "query": "run=chouf_01_r167c152k0_nearest_s13&t=100&view=fire&quality=medium&charts=1",
+   "fps": 168.0395057779575,
+   "truthRedrawsPerS": 0,
+   "p95": 11,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)",
+   "calls": 204,
+   "frame": 193
+  }
+ ],
+ "consoleErrors": []
+}

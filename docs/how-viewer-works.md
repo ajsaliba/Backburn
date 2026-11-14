@@ -419,3 +419,25 @@ camera now stops at the roam edge whenever it was inside the area the frame befo
 P1 live mode via the FastAPI WebSocket (§10.1) — `lib/data.ts` already uses the same shapes as the API ·
 side-by-side RL vs baseline (two `Replay`s, one playhead) · P2 threat-map overlay (record channel 9),
 wind particles, Sentinel-2 texture as the terrain `map`.
+
+## The HUD layout (viewer batch V1.5, D179)
+
+The map fills the window. Everything else is a flat plate on one of its edges, always in the same place:
+
+| Place | What |
+|---|---|
+| Top bar | the mark, the episode (or the live run in words), replay / live status, Display (theme, quality, relief), Help |
+| Top left | status strip (time, wind, longest flame, tile) and the map tools |
+| Bottom left | the view bar: 3D / 2D / Truth, the colour layer, the legend on or off |
+| Top right, beside the console | the unit column: the followed unit, its sensor picture, its telemetry |
+| Right edge | the console: a rail of four buttons and one panel that opens over the map (Command, Incident, Layers, Live) |
+| Bottom | the charts drawer (closed at start) and the transport bar with the timeline |
+
+Why panels open *over* the map: the 3D canvas keeps its size, so opening a panel costs no re-layout of the scene and
+no jump of the camera. The plates beside the console move aside with a CSS transform; two CSS variables set by
+`App.tsx` (`--console-w`, `--drawer`) tell them how far. The one thing drawn inside the canvas, the sensor picture,
+reads its place from `PIP.right` (`lib/selection.ts`), which `App.tsx` sets from the same state.
+
+All sizes, the type scale and the motion times are in `web/src/tokens.css`. Motion happens only when a state changes
+(a panel opens, a button is pressed). Deep links: `?panel=command|incident|layers|live|0`, `?charts=1`, `?legend=1`.
+Critique, spec and checks: `docs/audit/viewer/v1.5/REPORT.md`.

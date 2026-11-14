@@ -248,6 +248,7 @@ Set 2026-11-10 before the first run; not tuned on results.
 | Truck axles / convoy gap (D111) | ±3 m from the centre · 14 m between stacked trucks | 🔴 | 9 m engine (`AXLE_M`, `SPREAD_M.crew`) |
 | Aircraft at one recorded point (D177) | 22 m apart, centred on the point | 🔴 | 17 m rotor + 5 m; three side by side stay within one cell (30 m) of the record (`SPREAD_M.heli`) |
 | Heat layer cooling time (D175) | 30 min after a cell burns out | 🔴 | look only: how long burned ground stays warm-coloured (`HEAT_COOL_MIN`); not a temperature |
+| Viewer HUD sizes and motion (D179) | top bar 48 px, transport bar 52 px, rail 60 px, console panel 344 px, charts drawer 172 px, edge gap 12 px; type scale 11 / 12 / 13 / 15 / 18 / 22 / 28 px; panel in 220 ms, out 150 ms | `web/src/tokens.css` | 🔴 chosen by eye on screenshots at 1600 × 900 and 1280 × 720 (V1.5); no user test |
 | Hose jet speed (D176) | 24 m/s, raised up to 90 m/s to reach the recorded cell | 🔴 | the recorded crew stands 30–54 m from the sprayed cell, farther than a 24 m/s jet carries (`JET_SPEED`, `JET_SPEED_MAX`); `JET_REACH_M` removed |
 | Stop-and-turn rule (D111) | a turn sharper than 90° between two minutes = speed 0 there | 🔴 | `STOP_TURN_COS` |
 | Clearances (D93) | trees 1.5 m · house centre 7 m from the road edge; houses within 25 m face the street | 🔴 | look only |

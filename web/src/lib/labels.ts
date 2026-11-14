@@ -95,5 +95,8 @@ export function unitFullName(id: string): string {
   return `${UNIT_KIND[kind] ?? humanize(kind)} ${number}`;
 }
 
+/** Does this unit carry water? A hand crew has none (D140), a drone has none: no "0 L" on the screen. */
+export const carriesWater = (id: string) => !/^(handcrew|drone)/.test(id);
+
 /** Hectares with one decimal and a thousands separator: 1485.19 → "1,485.2 ha". */
 export const hectares = (ha: number) => `${ha.toLocaleString("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} ha`;

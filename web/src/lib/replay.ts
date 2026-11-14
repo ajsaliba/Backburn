@@ -36,6 +36,10 @@ export class Replay implements FrameSource {
   readonly igniteT: Float32Array;
   /** Minute each cell first stopped BURNING after igniting (Infinity = still burning at the end). */
   readonly leaveT: Float32Array;
+  /** Minute water put the cell out (`extinguish` event, D135); Infinity = it was never put out. */
+  readonly putOutT: Float32Array;
+  /** Per cell, the recorded WET spans as [since, until, since, until, …]; until = Infinity while still wet at the end. */
+  private wetSpans = new Map<number, number[]>();
   /** Flaming minutes per cell (from its land cover). */
   readonly flameMin: Float32Array;
   /** Frame index → cells whose flaming ends at that frame (they turn smouldering), for incremental restyling. */
@@ -65,10 +69,26 @@ export class Replay implements FrameSource {
     this.flameMin = flaming
       ? Float32Array.from(flaming)
       : Float32Array.from({ length: n }, (_, i) => flamingMinutes(landcover ? landcover[i] : -1));
+    this.putOutT = new Float32Array(n).fill(Infinity);
+    const side = Math.round(Math.sqrt(n));
+    const cellM = this.header.cellM;
     let burning = 0;
     this.frames.forEach((frame, i) => {
+      for (const e of frame.events) {
+        if (e.type !== "extinguish") continue;
+        const cell = Math.floor(e.y / cellM) * side + Math.floor(e.x / cellM);
+        if (cell >= 0 && cell < n && this.putOutT[cell] === Infinity) this.putOutT[cell] = frame.t;
+      }
       for (const [idx, name] of frame.fire) {
         const code = STATE_CODE[name];
+        if (code === STATE_CODE.WET && s[idx] !== STATE_CODE.WET) {
+          const spans = this.wetSpans.get(idx) ?? [];
+          spans.push(frame.t, Infinity);
+          this.wetSpans.set(idx, spans);
+        } else if (s[idx] === STATE_CODE.WET && code !== STATE_CODE.WET) {
+          const spans = this.wetSpans.get(idx)!;
+          spans[spans.length - 1] = frame.t;
+        }
         if (code === STATE_CODE.BURNING && this.igniteT[idx] < 0) this.igniteT[idx] = frame.t;
         else if (s[idx] === STATE_CODE.BURNING && this.igniteT[idx] >= 0 && this.leaveT[idx] === Infinity) this.leaveT[idx] = frame.t;
         burning += (code === STATE_CODE.BURNING ? 1 : 0) - (s[idx] === STATE_CODE.BURNING ? 1 : 0);
@@ -131,6 +151,22 @@ export class Replay implements FrameSource {
   smouldering(cell: number): boolean {
     if (this.state[cell] !== STATE_CODE.BURNING || this.igniteT[cell] < 0) return false;
     return this.frames[this.current].t - this.igniteT[cell] >= this.flameMin[cell];
+  }
+
+  /** Was this cell put out by water (an `extinguish` event at or before the current frame) and is it BURNED now? */
+  putOut(cell: number): boolean {
+    return this.state[cell] === STATE_CODE.BURNED && this.putOutT[cell] <= this.frames[this.current].t;
+  }
+
+  /** The recorded WET span of a cell that contains minute `t`: when it was wetted and when the file shows it dry
+   * again (`until` null = not recorded: still wet at the last frame, or a live episode still running). */
+  wetSpan(cell: number, t: number): { since: number; until: number | null } | null {
+    const spans = this.wetSpans.get(cell);
+    if (!spans) return null;
+    for (let k = 0; k < spans.length; k += 2) {
+      if (t >= spans[k] && t < spans[k + 1]) return { since: spans[k], until: spans[k + 1] === Infinity ? null : spans[k + 1] };
+    }
+    return null;
   }
 
   /** Sim clock (hours, 0–24) at a fractional frame position. */

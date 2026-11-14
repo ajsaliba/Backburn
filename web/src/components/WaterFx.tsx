@@ -14,9 +14,10 @@
 //   lands on the cell the sim wetted. It starts when the playhead passes the moment the helicopter's track is over
 //   the drop point (tracks.ts). Particles ∝ litres. Effects run in real seconds (the physics of falling
 //   water), so at any playback speed the drop is seen as it would look.
-// - Spray: while the sim reports `spray` events for an engine, its crew has laid a hose from the truck to a nozzle
-//   at most JET_REACH_M from the burning cell (the hose line is drawn), and a jet at JET_SPEED leaves the nozzle at
-//   the elevation that lands it on the target (solved with the same drag formula). Continuous while spraying.
+// - Hose: drawn from the truck to the RECORDED crew position while the unit's reason is `hose_setup` or `hose`
+//   (D136) or it sprays. Spray: in a minute with a `spray` event a jet leaves that nozzle at the elevation that lands
+//   it on the recorded cell (solved with the same drag formula; faster than JET_SPEED if the cell is farther than
+//   that carries). Nothing is placed by geometry any more (VIEWER_PLAN V1).
 // All numbers 🔴 viewer assumptions (docs/knowledge/assumptions.md).
 
 import { useFrame, useThree } from "@react-three/fiber";
@@ -41,7 +42,7 @@ const SPRAY_POOL = 4; // engines spraying at once
 const HOSE_POINTS = 64; // hose drawn as a line on the ground: enough points to follow the slope over a long lay
 const SPRAY_PARTICLES = 900;
 const JET_SPEED = 24; // m/s at the nozzle (a 1½" line at ~5 bar)
-const JET_REACH_M = 22; // the crew works this close to the flames, then lays hose back to the truck
+const JET_SPEED_MAX = 90; // the drawn jet speeds up to this if the recorded cell is farther than JET_SPEED carries
 const NOZZLE_HEIGHT_M = 1.2;
 const NOMINAL_VT = { drop: 32, spray: 14 }; // the core particle used for aiming (most of the water)
 
@@ -298,55 +299,64 @@ export default function WaterFx({ replay, playhead, info, tracks }: Props) {
       mat.uniforms.uLight.value.copy(tmp.light);
     });
 
-    // Sprays: an engine with a spray event in this frame is working its hose on that cell.
+    // Hose and jet (VIEWER_GAPS_2026-11-10, gaps 2 and 3). The hose is out while the simulator says so: reason
+    // `hose_setup` or `hose` (D136), or a `spray` event. The nozzle is the RECORDED crew position (D122); the jet
+    // runs from there to the recorded `spray` cell, and only in a minute that has a `spray` event.
     const events = replay.frames[frame].events as EpisodeEvent[];
     crewIdx.forEach((ui, k) => {
       const pts = sprayPoints.current[k];
       const hose = hoses[k];
       if (!pts || !hose) return;
+      const reason = replay.frames[frame].units[ui].reason;
       const e = events.find((ev) => ev.type === "spray" && ev.unit === units[ui].id);
-      pts.visible = hose.visible = !!e;
-      if (!e) return;
       sampleTrack(tracks[ui], pos, sample);
-      // The jet comes from the crew: on foot where the simulator recorded it (D122), otherwise beside the truck.
-      const from = sampleCrew(tracks[ui], pos, crewAt).out ? crewAt : sample;
-      const dist = Math.hypot(e.x - from.x, e.y - from.y) || 1;
-      const ux = (e.x - from.x) / dist;
-      const uy = (e.y - from.y) / dist;
-      const reach = Math.min(dist, JET_REACH_M);
-      const nx = e.x - ux * reach; // nozzle, episode metres
-      const ny = e.y - uy * reach;
-      const [g0, gx, gz] = groundPlane(info, e.x, e.y);
-      const nozzleY = groundY(info, nx, ny) + NOZZLE_HEIGHT_M;
-      // Elevation that lands the typical particle on the target (bisection on the range, 2°–40°).
-      const climb = g0 - nozzleY;
-      let lo = 0.03;
-      let hi = 0.7;
-      let tLand = 1;
-      for (let it = 0; it < 30; it++) {
+      const crewOut = sampleCrew(tracks[ui], pos, crewAt).out;
+      hose.visible = crewOut && (!!e || reason === "hose_setup" || reason === "hose");
+      pts.visible = !!e;
+      if (!e && !hose.visible) return;
+      // On foot: where the simulator recorded the crew. Aboard (older files): the jet leaves from beside the truck.
+      const nx = crewOut ? crewAt.x : sample.x; // nozzle, episode metres
+      const ny = crewOut ? crewAt.y : sample.y;
+      if (e) {
+        const reach = Math.hypot(e.x - nx, e.y - ny) || 1;
+        const ux = (e.x - nx) / reach;
+        const uy = (e.y - ny) / reach;
+        const [g0, gx, gz] = groundPlane(info, e.x, e.y);
+        const nozzleY = groundY(info, nx, ny) + NOZZLE_HEIGHT_M;
+        const climb = g0 - nozzleY;
+        // Horizontal distance (and time) when the typical particle comes back down to the target's height.
+        const range = (th: number, speed: number): [number, number] => {
+          let t = 0.05;
+          while (t < 8 && flight(speed * Math.cos(th), speed * Math.sin(th), 0, NOMINAL_VT.spray, t)[1] > climb) t += 0.02;
+          return [flight(speed * Math.cos(th), speed * Math.sin(th), 0, NOMINAL_VT.spray, t)[0], t];
+        };
+        // The water must land on the recorded cell: if JET_SPEED cannot carry that far, the drawn jet is faster.
+        let speed = JET_SPEED;
+        while (speed < JET_SPEED_MAX && range(0.7, speed)[0] < reach) speed *= 1.15;
+        // Elevation that lands it on the target (bisection on the range, 2°–40°).
+        let lo = 0.03;
+        let hi = 0.7;
+        for (let it = 0; it < 24; it++) {
+          const th = (lo + hi) / 2;
+          if (range(th, speed)[0] < reach) lo = th;
+          else hi = th;
+        }
         const th = (lo + hi) / 2;
-        const v0h = JET_SPEED * Math.cos(th);
-        const v0y = JET_SPEED * Math.sin(th);
-        // Horizontal distance when the particle comes back down to the target's height.
-        let t = 0.05;
-        while (t < 6 && flight(v0h, v0y, 0, NOMINAL_VT.spray, t)[1] > climb) t += 0.02;
-        tLand = t;
-        if (flight(v0h, v0y, 0, NOMINAL_VT.spray, t)[0] < reach) lo = th;
-        else hi = th;
+        const tLand = range(th, speed)[1];
+        const u = sprays[k].uniforms;
+        u.uOrigin.value.set(toWorldX(info, nx), nozzleY, toWorldZ(info, ny));
+        u.uVel.value.set(ux * speed * Math.cos(th), speed * Math.sin(th), uy * speed * Math.cos(th));
+        u.uWind.value.copy(windVector(replay, frame, 0.6, tmp.wind)); // near the ground
+        u.uGround0.value = g0 - gx * (e.x - nx) - gz * (e.y - ny);
+        u.uGroundGrad.value.set(gx, gz);
+        u.uRelease.value = -1;
+        u.uLife.value = tLand * 1.6 + 0.8; // slow mist stays up longer than the typical particle, then the splash
+        u.uTime.value = now;
+        u.uScale.value = scale;
+        u.uLight.value.copy(tmp.light);
+        u.uSeed.value = k * 0.37;
       }
-      const th = (lo + hi) / 2;
-      const u = sprays[k].uniforms;
-      u.uOrigin.value.set(toWorldX(info, nx), nozzleY, toWorldZ(info, ny));
-      u.uVel.value.set(ux * JET_SPEED * Math.cos(th), JET_SPEED * Math.sin(th), uy * JET_SPEED * Math.cos(th));
-      u.uWind.value.copy(windVector(replay, frame, 0.6, tmp.wind)); // near the ground
-      u.uGround0.value = g0 - gx * (e.x - nx) - gz * (e.y - ny);
-      u.uGroundGrad.value.set(gx, gz);
-      u.uRelease.value = -1;
-      u.uLife.value = tLand * 1.6 + 0.8; // slow mist stays up longer than the typical particle, then the splash
-      u.uTime.value = now;
-      u.uScale.value = scale;
-      u.uLight.value.copy(tmp.light);
-      u.uSeed.value = k * 0.37;
+      if (!hose.visible) return;
       // Hose: on the ground from the back of the truck to the nozzle (a long hose lay when the crew is out).
       const p = hoseGeo[k].attributes.position as THREE.BufferAttribute;
       const bx = sample.x - Math.sin(sample.heading) * 3.5;

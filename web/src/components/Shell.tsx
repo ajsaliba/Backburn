@@ -20,6 +20,7 @@ import { AboutCard, Chart, clock, SidePanel, TransportBar } from "./Hud";
 import { KeyEvents, ProfileChart, SpreadChart, useSpread, WaterLog } from "./Analysis";
 import type { Playhead } from "./Director";
 import type { SceneOptions } from "./Scene";
+import { setView, viewOf, VIEWS, type ColourLayer } from "../lib/layers";
 
 export type SidebarTab = "command" | "incident" | "layers";
 const TABS: { id: SidebarTab; label: string }[] = [
@@ -67,7 +68,7 @@ export function Sidebar({ tab, setTab, replay, map, mapName, run, frame, bus, fo
               <div className="panel-in scroll-thin -mx-6 px-6 pb-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
                 {t.id === "command" && <SidePanel replay={replay} frame={frame} run={run} mapName={mapName} bus={bus} followed={followed} />}
                 {t.id === "incident" && <IncidentPanel replay={replay} map={map} mapName={mapName} run={run} frame={frame} />}
-                {t.id === "layers" && <LayersPanel options={options} setOptions={setOptions} />}
+                {t.id === "layers" && <LayersPanel options={options} setOptions={setOptions} replay={replay} frame={frame} />}
               </div>
             )}
           </section>
@@ -125,6 +126,7 @@ function IncidentPanel({ replay, map, mapName, run, frame }: { replay: Replay; m
             ["From", `${compass(f.wind.dir)} (${Math.round(f.wind.dir)}°)`],
             ["Fuel moisture", scenario.moisture ? humanize(scenario.moisture) : "—"],
             ["Burning cells", burning.toLocaleString()],
+            ["Flame length", f.metrics.flame_length_max_m != null ? `${f.metrics.flame_length_max_m.toFixed(1)} m at the hottest cell` : "no data in this file"],
             ["Rate of spread", `${spread.y[frame].toFixed(1)} ha/h`],
             ["Light", replay.hourAt(frame) >= 6 && replay.hourAt(frame) < 18 ? "Day · aircraft fly" : "Night · aircraft grounded"],
           ]}
@@ -135,63 +137,120 @@ function IncidentPanel({ replay, map, mapName, run, frame }: { replay: Replay; m
   );
 }
 
-const LAYERS: { key: keyof SceneOptions; label: string; hint: string }[] = [
+type Toggle = { key: keyof SceneOptions; label: string; hint: string };
+
+/** What the simulator recorded, drawn on the map (VIEWER_PLAN V1). */
+const DATA_LAYERS: Toggle[] = [
+  { key: "showWet", label: "Wet cells", hint: "stronger blue = more wet time left (recorded)" },
+  { key: "showFirebreaks", label: "Firebreaks", hint: "line cut by the crews, cell by cell" },
+  { key: "showRoads", label: "Roads", hint: "OpenStreetMap roads the engines drive on" },
+  { key: "showSectors", label: "Sectors", hint: "the commander's 8 × 8 sectors and orders" },
+  { key: "showPaths", label: "Unit paths", hint: "every unit's recorded path so far" },
+  { key: "showHistory", label: "Fire history", hint: "hourly perimeters, spread path, ignitions" },
+  { key: "showWind", label: "Wind", hint: "streamlines of the recorded wind" },
+  { key: "truthInset", label: "Truth inset", hint: "a small raw view beside the 3D / 2D view" },
+];
+
+/** How the scene is dressed: nothing here changes the data. */
+const LOOK_LAYERS: Toggle[] = [
   { key: "showVegetation", label: "Trees & houses", hint: "true-size forest, maquis and villages" },
   { key: "showLabels", label: "Labels", hint: "units, places, perimeters, peaks" },
-  { key: "showHistory", label: "Fire history", hint: "hourly perimeters, spread path, ignitions" },
   { key: "showPeaks", label: "Peaks", hint: "highest summits with elevation" },
-  { key: "showWind", label: "Wind", hint: "streamlines of the recorded wind" },
-  { key: "showSectors", label: "Sector grid", hint: "the commander's 8 × 8 sectors and orders" },
   { key: "bloom", label: "Fire glow", hint: "bloom on flames and lights (High quality)" },
 ];
 
-function LayersPanel({ options, setOptions }: { options: SceneOptions; setOptions: React.Dispatch<React.SetStateAction<SceneOptions>> }) {
+/** The colour layers: one at a time. `data: false` = the episode does not record it, so it cannot be chosen. */
+const COLOUR_LAYERS: { id: ColourLayer | "threat"; label: string; hint: string; data: boolean }[] = [
+  { id: "normal", label: "Normal", hint: "the terrain with the fire on it", data: true },
+  { id: "heat", label: "Heat / IR", hint: "flaming, smouldering, cooling ground: from the recorded times", data: true },
+  { id: "arrival", label: "Fire arrival", hint: "the minute the fire reached each cell (recorded)", data: true },
+  { id: "threat", label: "Threat map", hint: "no data: the commander's threat map is not in the episode", data: false },
+];
+
+function Switches({ rows, options, setOptions }: { rows: Toggle[]; options: SceneOptions; setOptions: React.Dispatch<React.SetStateAction<SceneOptions>> }) {
+  return (
+    <div className="mt-2 divide-y divide-line-soft border-t border-line-soft">
+      {rows.map((l) => {
+        const on = Boolean(options[l.key]);
+        return (
+          <button key={l.key} role="switch" aria-checked={on} onClick={() => setOptions((o) => ({ ...o, [l.key]: !o[l.key] }))} className="group flex w-full items-center gap-3.5 py-2 text-left">
+            <span className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full transition-colors ${on ? "bg-accent text-on-accent" : "border border-line group-hover:border-fg"}`}>
+              {on && (
+                <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M5 13l4.5 4.5L19 7.5" />
+                </svg>
+              )}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14.5px] text-fg">{l.label}</span>
+              <span className="block truncate text-[12px] text-muted">{l.hint}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function LayersPanel({ options, setOptions, replay, frame }: { options: SceneOptions; setOptions: React.Dispatch<React.SetStateAction<SceneOptions>>; replay: Replay; frame: number }) {
+  const flame = replay.frames[frame].metrics.flame_length_max_m;
   return (
     <div className="flex flex-col gap-7 pt-3">
       <section>
         <h3 className="section-title">View</h3>
-        <div className="mt-2 flex gap-5 border-t border-line-soft pt-2.5" role="radiogroup" aria-label="Map or 3D">
-          {([false, true] as const).map((flat) => (
+        <div className="mt-2 flex flex-col gap-1.5 border-t border-line-soft pt-2.5" role="radiogroup" aria-label="3D, 2D map or truth view">
+          {VIEWS.map((v) => (
             <button
-              key={String(flat)}
+              key={v.id}
               role="radio"
-              aria-checked={options.map2d === flat}
-              className={`text-[14px] transition-colors ${options.map2d === flat ? "font-medium text-accent-ink" : "text-muted hover:text-fg"}`}
-              onClick={() => setOptions((o) => ({ ...o, map2d: flat }))}
+              aria-checked={viewOf(options) === v.id}
+              className={`text-left text-[14px] transition-colors ${viewOf(options) === v.id ? "font-medium text-accent-ink" : "text-muted hover:text-fg"}`}
+              onClick={() => setOptions((o) => setView(o, v.id))}
             >
-              {flat ? "2D topographic map" : "3D terrain"}
+              {v.label}
             </button>
           ))}
         </div>
+        <p className="mt-2 text-[12px] leading-relaxed text-muted">
+          The truth view draws the episode file as it is: one square per cell, a dot per recorded unit position, no smoothing. The 3D and 2D views are checked against it.
+        </p>
       </section>
       <section>
-        <h3 className="section-title">Layers</h3>
-        <div className="mt-2 divide-y divide-line-soft border-t border-line-soft">
-          {LAYERS.map((l) => {
-            const on = Boolean(options[l.key]);
+        <h3 className="section-title">Colour layer</h3>
+        <div className="mt-2 divide-y divide-line-soft border-t border-line-soft" role="radiogroup" aria-label="Colour layer">
+          {COLOUR_LAYERS.map((c) => {
+            const on = c.data && options.colour === c.id;
             return (
               <button
-                key={l.key}
-                role="switch"
+                key={c.id}
+                role="radio"
                 aria-checked={on}
-                onClick={() => setOptions((o) => ({ ...o, [l.key]: !o[l.key] }))}
-                className="group flex w-full items-center gap-3.5 py-2.5 text-left"
+                aria-disabled={!c.data}
+                disabled={!c.data}
+                onClick={() => c.id !== "threat" && setOptions((o) => ({ ...o, colour: c.id as ColourLayer }))}
+                className="flex w-full flex-col py-2 text-left disabled:cursor-not-allowed"
               >
-                <span className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full transition-colors ${on ? "bg-accent text-on-accent" : "border border-line group-hover:border-fg"}`}>
-                  {on && (
-                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                      <path d="M5 13l4.5 4.5L19 7.5" />
-                    </svg>
-                  )}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[14.5px] text-fg">{l.label}</span>
-                  <span className="block truncate text-[12px] text-muted">{l.hint}</span>
-                </span>
+                <span className={`text-[14.5px] ${on ? "font-medium text-accent-ink" : c.data ? "text-fg" : "text-faint"}`}>{c.label}</span>
+                <span className={`text-[12px] ${c.data ? "text-muted" : "text-faint"}`}>{c.hint}</span>
               </button>
             );
           })}
         </div>
+        {options.colour === "heat" && (
+          <p className="mt-2 text-[12px] leading-relaxed text-muted">
+            Longest flame now: <span className="font-mono text-fg">{flame != null ? `${flame.toFixed(1)} m` : "no data"}</span>. The episode records one flame length per minute (the hottest cell), not one per cell, so
+            the colours show the burning stage, not a temperature.
+          </p>
+        )}
+        {options.colour === "arrival" && <p className="mt-2 text-[12px] leading-relaxed text-muted">Yellow = reached early, purple = reached late (0 to 6 h). Only cells the fire has reached by now are coloured.</p>}
+      </section>
+      <section>
+        <h3 className="section-title">Recorded data</h3>
+        <Switches rows={DATA_LAYERS} options={options} setOptions={setOptions} />
+      </section>
+      <section>
+        <h3 className="section-title">Scenery</h3>
+        <Switches rows={LOOK_LAYERS} options={options} setOptions={setOptions} />
       </section>
     </div>
   );

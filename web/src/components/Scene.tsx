@@ -28,7 +28,9 @@ import { TOPO } from "../lib/mapMode";
 import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
 import Terrain from "./Terrain";
+import UnitPaths from "./UnitPaths";
 import Units from "./Units";
+import { setLayers, type ColourLayer } from "../lib/layers";
 import WindFlow from "./WindFlow";
 import Vegetation from "./Vegetation";
 import WaterFx from "./WaterFx";
@@ -45,6 +47,14 @@ export interface SceneOptions {
   showVegetation: boolean;
   bloom: boolean;
   quality: Quality | "auto"; // Display menu; "auto" = picked by PerformanceMonitor
+  // VIEWER_PLAN V1: the truth view and the layer toggles
+  truth: boolean; // the raw truth view covers the 3D / 2D view
+  truthInset: boolean; // a small truth view in the corner of the 3D / 2D view
+  colour: ColourLayer; // normal, or the heat / arrival colour layer
+  showWet: boolean;
+  showFirebreaks: boolean;
+  showRoads: boolean;
+  showPaths: boolean; // every unit's recorded path so far
 }
 
 interface Props {
@@ -69,13 +79,14 @@ export default memo(function Scene({ map, replay, playhead, options, bus, hover,
   const info = useMemo(() => makeTerrainInfo(map, options.exaggeration), [map, options.exaggeration]);
   // Built once per episode / relief setting: every unit's smooth track (Units draws them, WaterFx aims from them).
   const tracks = useMemo(() => buildTracks(replay, info, map), [replay, info, map]);
-  const labels = options.showLabels && FLAGS.labels; // URL flags (lib/perf.ts) can only switch layers off
+  const labels = options.showLabels && FLAGS.labels && !options.truth; // the truth view covers the scene: no labels over it // URL flags (lib/perf.ts) can only switch layers off
   const flat = options.map2d;
   const glow = options.bloom && q.bloom && FLAGS.bloom && !flat;
   TOPO.uMap.value = flat ? 1 : 0;
   TOPO.uExag.value = info.exaggeration;
   TOPO.uMinElev.value = info.minElev;
   TOPO.uHalf.value = info.half;
+  setLayers({ colour: options.colour, wet: options.showWet, firebreaks: options.showFirebreaks });
   return (
     <Canvas
       shadows={FLAGS.shadows && q.shadows && (FLAGS.shadowType ?? true)}
@@ -92,7 +103,7 @@ export default memo(function Scene({ map, replay, playhead, options, bus, hover,
       <Director replay={replay} playhead={playhead} onTick={onTick} />
       <Environment replay={replay} playhead={playhead} info={info} map={map} />
       <Terrain map={map} info={info} replay={replay} bus={bus} hover={hover} playhead={playhead} />
-      <Roads map={map} info={info} />
+      {options.showRoads && <Roads map={map} info={info} />}
       {onAuto && <PerformanceMonitor bounds={() => AUTO_BOUNDS} onDecline={onAuto.decline} onIncline={onAuto.incline} />}
       {FLAGS.world && (
         <World
@@ -112,9 +123,10 @@ export default memo(function Scene({ map, replay, playhead, options, bus, hover,
       <Units map={map} replay={replay} playhead={playhead} info={info} bus={bus} showLabels={labels} tracks={tracks} />
       <WaterFx replay={replay} playhead={playhead} info={info} tracks={tracks} />
       <Effects replay={replay} playhead={playhead} info={info} />
-      {options.showHistory && FLAGS.history && <FireHistory replay={replay} info={info} playhead={playhead} />}
+      {options.showHistory && FLAGS.history && !options.truth && <FireHistory replay={replay} info={info} playhead={playhead} />}
       {options.showPeaks && labels && <Peaks info={info} />}
       {options.showWind && <WindFlow replay={replay} info={info} playhead={playhead} />}
+      {options.showPaths && <UnitPaths replay={replay} info={info} playhead={playhead} />}
       {options.showSectors && <SectorGrid info={info} replay={replay} playhead={playhead} />}
       <CameraRig info={info} replay={replay} bus={bus} map2d={flat} />
       <ToneMap flat={flat} />

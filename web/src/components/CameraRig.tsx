@@ -219,6 +219,7 @@ export default function CameraRig({ info, replay, bus, map2d = false }: Props) {
       const northCss = `rotate(${-THREE.MathUtils.radToDeg(Math.atan2(-offset.x, offset.z))}deg)`;
       if (bus.compass) bus.compass.style.transform = northCss;
       if (bus.windDial) bus.windDial.style.transform = northCss;
+      if (bus.north) bus.north.style.transform = northCss;
       return;
     }
 
@@ -279,6 +280,7 @@ export default function CameraRig({ info, replay, bus, map2d = false }: Props) {
     const northCss = `rotate(${-THREE.MathUtils.radToDeg(azimuth)}deg)`;
     if (bus.compass) bus.compass.style.transform = northCss;
     if (bus.windDial) bus.windDial.style.transform = northCss;
+      if (bus.north) bus.north.style.transform = northCss;
     const zoom = (k.has("f") || k.has("-") ? 1 : 0) - (k.has("r") || k.has("+") || k.has("=") ? 1 : 0);
     if (zoom) offset.multiplyScalar(Math.pow(KEY_ZOOM * fast, zoom * dt));
 

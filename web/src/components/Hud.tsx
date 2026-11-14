@@ -3,7 +3,7 @@
 // Reads the replay at the throttled frame index passed down from App (≈10 updates/s); the timeline
 // thumb itself moves every animation frame (it reads the playhead ref directly, no React render).
 
-import { ENDING, humanize, modeLabel, policyLabel, reasonLabel, statusLabel, unitFullName, unitShortName } from "../lib/labels";
+import { carriesWater, ENDING, humanize, modeLabel, policyLabel, reasonLabel, statusLabel, unitFullName, unitShortName } from "../lib/labels";
 import { decisionAt, type Decision } from "../lib/decisions";
 import { useEffect, useMemo, useRef, useState } from "react";
 import uPlot from "uplot";
@@ -103,7 +103,7 @@ export function TransportBar({ replay, playhead, frame, playing, onChange, right
             </button>
           ))}
         </div>
-        <span className="hidden text-[12px] text-faint xl:inline">sim-min / s</span>
+        <span className="whitespace-nowrap font-mono text-[12px] text-muted" aria-label="Playback speed in words">1 s = {p.speed} sim-min</span>
       </div>
       {right}
     </div>
@@ -209,14 +209,16 @@ function Timeline({ replay, playhead, onChange }: { replay: Replay; playhead: Re
 
 // ---------------------------------------------------------------- incident card (over the 3D view)
 
-export function IncidentCard({ replay, frame, bus }: { replay: Replay; frame: number; bus?: CameraBus }) {
+export function IncidentCard({ replay, frame, bus, tile, stack }: { replay: Replay; frame: number; bus?: CameraBus; tile?: string; stack?: boolean }) {
   const f = replay.frames[frame];
   const hour = replay.hourAt(frame);
   const night = isNight(hour);
   const scenario = (replay.config.scenario ?? {}) as { moisture?: string };
+  const flame = f.metrics.flame_length_max_m; // recorded per frame since D172; older files have none
   return (
-    <div className="glass flex items-center gap-3 px-3 py-3 sm:gap-4 sm:px-4">
+    <div className={`glass flex gap-3 px-3 py-3 sm:gap-4 sm:px-4 ${stack ? "w-[15.5rem] flex-col items-start" : "items-center"}`}>
       <div>
+        {tile && <div className="mb-1.5 max-w-[15rem] truncate text-[12.5px] font-medium text-fg">{tile}</div>}
         <div className="eyebrow flex items-center gap-1.5">
           {night ? <IconMoon size={12} /> : <IconSun size={12} />} {night ? "Night · aircraft grounded" : "Day"}
         </div>
@@ -225,8 +227,16 @@ export function IncidentCard({ replay, frame, bus }: { replay: Replay; frame: nu
           T+{elapsed(f.t)} since ignition{scenario.moisture ? ` · fuels ${humanize(scenario.moisture).toLowerCase()}` : ""}
         </div>
       </div>
-      <div className="h-12 w-px bg-line-soft" />
+      {!stack && <div className="h-12 w-px bg-line-soft" />}
       <WindCompass speed={f.wind.speed} dir={f.wind.dir} bus={bus} />
+      {!stack && <div className="hidden h-12 w-px bg-line-soft sm:block" />}
+      <div className="hidden leading-tight sm:block">
+        <div className="eyebrow">Flames</div>
+        <div className="font-sans text-[22px] font-medium leading-tight tracking-[-0.03em] tabular-nums text-fg">
+          {flame != null ? flame.toFixed(1) : "—"} <span className="text-[11px] text-muted">{flame != null ? "m" : ""}</span>
+        </div>
+        <div className="text-[11px] text-muted">{flame != null ? "longest now" : "no data in this file"}</div>
+      </div>
     </div>
   );
 }
@@ -455,11 +465,11 @@ export function SidePanel({ replay, frame, bus, followed }: SidePanelProps) {
                     </span>
                     <span className="shrink-0 font-mono tabular-nums">
                       {u.fuel != null && `${Math.round(u.fuel)} min${u.type === "drone" ? " battery" : " fuel"}`}
-                      {u.fuel != null && u.type !== "drone" && " · "}
-                      {u.type !== "drone" && `${Math.round(u.water)} L`}
+                      {u.fuel != null && carriesWater(u.id) && " · "}
+                      {carriesWater(u.id) && `${Math.round(u.water)} L`}
                     </span>
                   </span>
-                  {u.type !== "drone" && (
+                  {carriesWater(u.id) && (
                     <span className="mt-1.5 block h-0.5 overflow-hidden bg-line">
                       <span className="block h-full bg-info transition-[width] duration-300" style={{ width: `${fill * 100}%` }} />
                     </span>

@@ -32,6 +32,7 @@ const FRAG_HEAD = /* glsl */ `
   vec3 topoGround = vec3(0.0);
   float topoBurn = 0.0;  // set by the terrain's fire code (Terrain.tsx)
   float topoFlame = 0.0;
+  vec4 topoState = vec4(0.0); // the per-cell overlay (wet, firebreak, put-out, colour layers), set by Terrain.tsx
   vec3 topoColor() {
     vec3 p = vTopoPos;
     float h = p.y / uExag + uMinElev;
@@ -53,6 +54,7 @@ const FRAG_HEAD = /* glsl */ `
     col = mix(col, vec3(0.4, 0.45, 0.55), (1.0 - smoothstep(0.5, 1.5, min(gd.x, gd.y))) * 0.35);
     col = mix(col, vec3(0.95, 0.55, 0.35), topoBurn * 0.6);
     col = mix(col, vec3(0.86, 0.16, 0.08), topoFlame * 0.85);
+    col = mix(col, topoState.rgb, topoState.a);
     return col;
   }
 `;

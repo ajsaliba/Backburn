@@ -6,7 +6,7 @@
 // The frames arrive one decision (5 sim-minutes) at a time; after each batch the caller rebuilds its Replay from all
 // frames received so far, the same way a recorded episode is opened (lib/data.ts openEpisode).
 //
-// Open it with ?live=1&tile=<tile>&policy=nearest|random|do_nothing&seed=<n>[&speed=<sim-minutes per second>].
+// Open it with ?live=1&tile=<tile>&policy=nearest|random|do_nothing&seed=<n>[&speed=<sim-minutes per second>][&hour=<start hour>].
 // The dev server and `vite preview` forward /api to the live server (vite.config.ts).
 
 import type { MapFile } from "./data";
@@ -18,6 +18,7 @@ export interface LiveOptions {
   policy: string; // a baseline of src/baselines/simple.py
   seed: number;
   speed?: number; // sim-minutes streamed per second (server default 2)
+  hour?: number; // local start hour in [0, 24) (D171); none = the scenario's own sampled hour
 }
 
 /** The episode as received so far: the same raw shape as a recorded file (format v2). */

@@ -23,7 +23,8 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { CELL_STATES } from "../contract";
 import type { CameraBus } from "../lib/camera";
-import { LANDCOVER_NAMES, STATE_RGB } from "../lib/colors";
+import { LANDCOVER_NAMES } from "../lib/colors";
+import { cellOverlay, LAYERS, wetNote, type RGBA } from "../lib/layers";
 import type { MapFile } from "../lib/data";
 import type { Replay } from "../lib/replay";
 import { NEVER } from "../lib/fireTiming";
@@ -32,14 +33,13 @@ import { MESH_SUB, ROAD_STYLE, roadNet } from "../lib/roads";
 import { elevationAt, groundY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import type { Playhead } from "./Director";
 import { topoPatch } from "../lib/mapMode";
+import { SCENE_OVERLAY } from "../lib/probe";
 
 const SUB = MESH_SUB; // mesh vertices per cell (visual smoothness; lib/roads.ts drapes roads on the same grid)
 const PICK_RES = 64; // vertices per side of the invisible mouse-picking mesh
 const SKIRT_DEPTH = 120; // metres the earth walls reach below the lowest point
 const SOIL = "#4a3b2c";
 
-/** How strongly each state covers the ground texture (0 = invisible, 255 = opaque). */
-const STATE_ALPHA: Record<string, number> = { WET: 150, FIREBREAK: 235 }; // BURNING/BURNED: the fire-time shader
 
 interface Props {
   map: MapFile;
@@ -166,6 +166,7 @@ function cellTexture(n: number): THREE.DataTexture {
 export default function Terrain({ map, info, replay, bus, hover, playhead }: Props) {
   const { n } = info;
   const lastVersion = useRef(-1);
+  const lastLayers = useRef(-1);
   const material = useRef<THREE.MeshStandardMaterial>(null);
 
   const geometry = useMemo(() => heightGrid(info, n * SUB + 1), [info, n]);
@@ -228,6 +229,7 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
           }
           // ---- water and firebreaks (layer 4)
           vec4 fireState = texture2D(stateMap, vMapUv);
+          topoState = fireState; // 2D map mode draws the same overlay
           diffuseColor.rgb = mix(diffuseColor.rgb, fireState.rgb * grain, fireState.a);`)
         .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
           totalEmissiveRadiance += fireGlow;`);
@@ -236,23 +238,20 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
     [stateTex, fireTex, uniforms],
   );
 
+  // The per-cell overlay (wet, firebreak, put-out, or a colour layer): the colours come from lib/layers.ts.
+  const rgba = useMemo<RGBA>(() => [0, 0, 0, 0], []);
   const paint = () => {
     const color = stateTex.image.data as Uint8Array;
-    for (let i = 0; i < n * n; i++) {
-      const name = CELL_STATES[replay.state[i]];
-      const rgb = STATE_RGB[name];
-      color[4 * i] = rgb ? rgb[0] : 0;
-      color[4 * i + 1] = rgb ? rgb[1] : 0;
-      color[4 * i + 2] = rgb ? rgb[2] : 0;
-      color[4 * i + 3] = rgb ? (STATE_ALPHA[name] ?? 0) : 0;
-    }
+    for (let i = 0; i < n * n; i++) color.set(cellOverlay(replay, i, rgba), 4 * i);
     stateTex.needsUpdate = true;
+    SCENE_OVERLAY.data = color; // the truth check reads what was uploaded (lib/probe.ts)
   };
 
   useFrame(({ clock }) => {
-    if (replay.version !== lastVersion.current) {
+    if (replay.version !== lastVersion.current || LAYERS.version !== lastLayers.current) {
       paint();
       lastVersion.current = replay.version;
+      lastLayers.current = LAYERS.version;
     }
     const t = clock.elapsedTime;
     uniforms.uNow.value = replay.timeAt(playhead.current.position);
@@ -279,7 +278,7 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
     const facing = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(bearing / 45) % 8];
     hover.current.textContent =
       `cell (${r}, ${c}) · ${Math.round(elevationAt(info, x, y))} m · ${slope}° slope${slope >= 3 ? ` · ${facing}-facing` : ""} · ${lc} · ` +
-      `${replay.smouldering(i) ? "smouldering" : CELL_STATES[replay.state[i]].toLowerCase()} · value ${Number(map.layers.value[i].toFixed(1))}`;
+      `${replay.putOut(i) ? "put out by water" : replay.smouldering(i) ? "smouldering" : CELL_STATES[replay.state[i]].toLowerCase()}${wetNote(replay, i)} · value ${Number(map.layers.value[i].toFixed(1))}`;
   };
 
   /** Double-click: fly the camera to the clicked point and zoom in. */

@@ -10,6 +10,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Playhead } from "./components/Director";
 import { clock, IncidentCard, Legend } from "./components/Hud";
 import LabelDeclutter from "./components/LabelDeclutter";
+import LiveBar from "./components/LiveBar";
+import TruthView, { TruthLegend } from "./components/TruthView";
 import { IconClose, IconCompass, IconDroplet, IconFlame, IconHeli, IconHelp, IconLayers, IconMap, IconTarget, Logo, IconArrowRight } from "./components/icons";
 import EpisodePicker from "./components/EpisodePicker";
 import { ENDING, hectares, mapLabel, mapTitle, unitShortName } from "./lib/labels";
@@ -19,7 +21,9 @@ import { Dock, Sidebar, type SidebarTab } from "./components/Shell";
 import type { SensorMode } from "./lib/selection";
 import { makeCameraBus } from "./lib/camera";
 import { listRuns, loadEpisode, loadMap, openEpisode, type MapFile, type RunEntry } from "./lib/data";
+import { setView, viewOf, VIEWS } from "./lib/layers";
 import { FLAGS } from "./lib/perf";
+import { installProbe } from "./lib/probe";
 import { higher, lower, QUALITY_LEVELS, type Quality } from "./lib/quality";
 import { startLive, type LiveSession } from "./lib/live";
 import { Replay } from "./lib/replay";
@@ -33,6 +37,12 @@ const START_PAUSED = params.get("paused") === "1";
 const START_QUALITY = (["auto", "low", "medium", "high"] as const).find((q) => q === params.get("quality")) ?? "auto"; // ?quality=low|medium|high
 // Live mode (D124): ?live=1&tile=<tile>&policy=<baseline>&seed=<n>[&speed=<sim-min/s>] watches the running simulator.
 const LIVE = params.get("live") === "1";
+// VIEWER_PLAN V1 deep links: ?map=2d|truth · ?inset=1 (small truth view) · ?layer=heat|arrival · ?on=paths,sectors ·
+// ?off=roads,wet,firebreaks · ?truthraw=1 (truth view, cells only: the pixel check) · ?hour=<live start hour>
+const ON = new Set((params.get("on") ?? "").split(","));
+const OFF = new Set((params.get("off") ?? "").split(","));
+const TRUTH_RAW = params.get("truthraw") === "1";
+const START_COLOUR = (["heat", "arrival"] as const).find((c) => c === params.get("layer")) ?? "normal";
 
 interface Loaded {
   run: RunEntry;
@@ -55,7 +65,7 @@ export default function App() {
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [help, setHelp] = useState(false);
-  const [options, setOptions] = useState<SceneOptions>({ exaggeration: 1.5, showSectors: false, showHistory: true, showPeaks: true, map2d: params.get("map") === "2d", showWind: params.get("wind") === "1", showLabels: true, showVegetation: true, bloom: true, quality: START_QUALITY });
+  const [options, setOptions] = useState<SceneOptions>({ exaggeration: 1.5, showSectors: ON.has("sectors"), showHistory: true, showPeaks: true, map2d: params.get("map") === "2d", truth: params.get("map") === "truth" || TRUTH_RAW, truthInset: params.get("inset") === "1", colour: START_COLOUR, showWet: !OFF.has("wet"), showFirebreaks: !OFF.has("firebreaks"), showRoads: !OFF.has("roads"), showPaths: ON.has("paths"), showWind: params.get("wind") === "1", showLabels: true, showVegetation: true, bloom: true, quality: START_QUALITY });
   // Auto quality: start at Medium; PerformanceMonitor steps down below 30 FPS, up above 58 FPS — but never up
   // again after a step down, so it settles instead of oscillating (each step rebuilds the trees).
   const [autoLevel, setAutoLevel] = useState<Quality>("medium");
@@ -150,8 +160,13 @@ export default function App() {
     const policy = params.get("policy") ?? "nearest";
     const seed = Number(params.get("seed") ?? 0);
     const speed = params.get("speed") ? Number(params.get("speed")) : undefined;
+    const hour = params.get("hour") ? Number(params.get("hour")) : undefined; // local start hour (D171); none = sampled
+    // Started on the next tick: React StrictMode (dev server) mounts, unmounts and mounts again at once, and the
+    // unmount cancels this timer, so only ONE episode is started. Two starts made the server replace the first
+    // session while its stream was opening ("stopped sending frames", VIEWER_PLAN V1).
+    const timer = window.setTimeout(() => {
     startLive(
-      { tile: params.get("tile") ?? undefined, policy, seed, speed },
+      { tile: params.get("tile") ?? undefined, policy, seed, speed, hour },
       (raw, done) => {
         if (cancelled || !session) return;
         const map = session.map;
@@ -171,14 +186,22 @@ export default function App() {
         playhead.current = { ...playhead.current, position: 0, playing: !START_PAUSED };
       })
       .catch((e) => {
+        if (cancelled) return;
         setError(String(e));
         setLoading(false);
       });
+    }, 0);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
       session?.close();
     };
   }, [bus]);
+
+  // window.__viewer: what the scene draws, for the truth check (lib/probe.ts).
+  useEffect(() => {
+    if (loaded) installProbe(loaded.replay, bus.units, loaded.map.cell_m, playhead);
+  }, [loaded, bus]);
 
   const onTick = useCallback((f: number) => {
     setFrame(f);
@@ -253,6 +276,16 @@ export default function App() {
         />
         <section className="relative min-h-[60vh] flex-1 overflow-hidden lg:min-h-[50vh]">
           {loaded && <Scene map={loaded.map} replay={loaded.replay} playhead={playhead} options={options} bus={bus} hover={hover} onTick={onTick} level={level} onAuto={options.quality === "auto" ? onAuto : undefined} onContextLost={setGlLost} sensor={sensor} />}
+          {loaded && options.truth && (
+            <div className="absolute inset-0 z-[5]" style={{ background: "#0b0d10", paddingTop: TRUTH_RAW ? 0 : 72 }}>
+              <TruthView replay={loaded.replay} map={loaded.map} hover={hover} options={{ roads: options.showRoads, sectors: options.showSectors, paths: options.showPaths, raw: TRUTH_RAW }} />
+            </div>
+          )}
+          {loaded && options.truthInset && !options.truth && (
+            <div className="glass absolute bottom-[7.6rem] right-5 z-10 h-[240px] w-[240px] p-1" aria-label="Truth view, small">
+              <TruthView inset replay={loaded.replay} map={loaded.map} options={{ roads: false, sectors: options.showSectors, paths: options.showPaths, raw: false }} />
+            </div>
+          )}
           {glLost && (
             <div className="absolute inset-0 z-30 grid place-items-center bg-bg/70 p-4 text-center backdrop-blur-xs">
               <div className="glass max-w-sm p-5">
@@ -288,7 +321,7 @@ export default function App() {
             <>
               {/* right-16 on phones: the card stays clear of the camera toolbar */}
               <div className="pointer-events-none absolute left-5 top-[5.25rem] right-16 z-10 *:pointer-events-auto sm:right-auto">
-                <IncidentCard replay={loaded.replay} frame={frame} bus={bus} />
+                <IncidentCard replay={loaded.replay} frame={frame} bus={bus} stack={options.truth} tile={`${mapTitle(loaded.map)}${loaded.replay.header.tileId ? ` · ${loaded.replay.header.tileId}` : ""}`} />
               </div>
 
               <div className="glass absolute right-5 top-[5.25rem] z-10 flex flex-col p-0.5">
@@ -338,17 +371,20 @@ export default function App() {
                 </div>
               )}
 
-              {options.showLabels && <LabelDeclutter />}
+              {options.showLabels && !options.truth && <LabelDeclutter />}
               {followed && <RideCard />}
               {/* 2D topographic map / 3D view (D130) */}
-              <div className="glass absolute bottom-[5.1rem] right-5 z-10 flex p-0.5 text-[13px]" role="group" aria-label="Map or 3D view">
-                {([false, true] as const).map((flat) => (
+              <div className="glass absolute bottom-[5.1rem] right-5 z-10 flex p-0.5 text-[13px]" role="group" aria-label="3D, 2D map or truth view">
+                {VIEWS.map((v) => (
                   <button
-                    key={String(flat)}
-                    className={`px-2.5 py-1 ${options.map2d === flat ? "font-medium text-accent-ink" : "text-muted hover:text-fg"}`}
-                    onClick={() => setOptions((o) => ({ ...o, map2d: flat }))}
+                    key={v.id}
+                    aria-pressed={viewOf(options) === v.id}
+                    data-tip={v.hint}
+                    data-tip-pos="top"
+                    className={`px-2.5 py-1 ${viewOf(options) === v.id ? "font-medium text-accent-ink" : "text-muted hover:text-fg"}`}
+                    onClick={() => setOptions((o) => setView(o, v.id))}
                   >
-                    {flat ? "2D" : "3D"}
+                    {v.short}
                   </button>
                 ))}
               </div>
@@ -363,13 +399,21 @@ export default function App() {
                 />
               )}
               {/* Scale bar at the orbit point (true-size scene, REALISM_BRIEF Part C) */}
-              <div ref={(el) => (bus.scaleBar = el)} className="glass pointer-events-none absolute bottom-5 right-5 z-10 flex flex-col items-start gap-0.5 px-2.5 py-1.5" aria-label="Scale bar">
+              {/* North arrow: turns with the camera (CameraRig); in the truth view north is always up. */}
+              <div className="glass pointer-events-none absolute bottom-5 right-[8.5rem] z-10 flex h-[42px] w-[42px] items-center justify-center" aria-label="North arrow">
+                <svg ref={(el) => (bus.north = options.truth ? null : (el as unknown as HTMLElement | null))} width="30" height="30" viewBox="-15 -15 30 30" style={options.truth ? { transform: "none" } : undefined}>
+                  <polygon points="0,-13 5,3 0,0 -5,3" fill="var(--accent)" />
+                  <text y="12.5" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--fg)">N</text>
+                </svg>
+              </div>
+              <div ref={(el) => (bus.scaleBar = el)} className={`glass pointer-events-none absolute bottom-5 right-5 z-10 flex flex-col items-start gap-0.5 px-2.5 py-1.5 ${options.truth ? "hidden" : ""}`} aria-label="Scale bar">
                 <span className="block h-1.5 border-x-2 border-b-2 border-fg" style={{ width: 60 }} />
                 <span className="font-mono text-[10.5px] text-fg">…</span>
               </div>
               <div className="pointer-events-none absolute bottom-5 left-5 z-10 flex flex-col items-start gap-2 *:pointer-events-auto">
                 <div ref={hover} className="glass px-2.5 py-1 font-mono text-[11px] text-fg empty:hidden" />
-                <Legend unitTypes={loaded ? (["heli", "crew", "drone"] as const).filter((t) => loaded.replay.frames[0]?.units.some((u) => u.type === t)) : undefined} />
+                {options.truth && !TRUTH_RAW && <TruthLegend />}
+                {!options.truth && <Legend unitTypes={loaded ? (["heli", "crew", "drone"] as const).filter((t) => loaded.replay.frames[0]?.units.some((u) => u.type === t)) : undefined} />}
               </div>
             </>
           )}
@@ -429,7 +473,7 @@ function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName, s
       )}
       {!IN_SITE && <span className="hidden whitespace-nowrap text-[13px] text-muted min-[1500px]:inline">COE550</span>}
       <div className="min-w-0">
-        <EpisodePicker runs={runs} value={runId} onChange={setRunId} />
+        {LIVE ? <LiveBar params={params} /> : <EpisodePicker runs={runs} value={runId} onChange={setRunId} />}
       </div>
       {span && (
         <span className="hidden items-center gap-2 whitespace-nowrap text-[13px] text-muted min-[1400px]:inline-flex">
@@ -445,6 +489,16 @@ function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName, s
       {/* The full place name, when it says more than the picker's short one (Chouf → "Chouf — Barouk / Shouf …"). */}
       {mapName && run && mapName !== mapLabel(run.map) && <span className="hidden truncate text-[13px] text-faint min-[2100px]:inline">{mapName}</span>}
       <div className="ml-auto flex shrink-0 items-center gap-2">
+        {!LIVE && !IN_SITE && (
+          <a className="btn" href="?live=1" data-tip="Watch the simulator run (needs the live server)">
+            Live
+          </a>
+        )}
+        {LIVE && (
+          <a className="btn" href="?">
+            Replays
+          </a>
+        )}
         <DisplayMenu options={options} setOptions={setOptions} />
         <button className="btn" onClick={onHelp} aria-label="Help">
           <IconHelp size={15} />

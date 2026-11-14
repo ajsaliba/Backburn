@@ -24,7 +24,7 @@
 // own small group walking the recorded path while the truck waits on the road (D122; nothing is guessed from the
 // truck's distance to the road any more). The truck tilts with the slope it stands on.
 
-import { modeLabel, unitShortName } from "../lib/labels";
+import { carriesWater, modeLabel, unitShortName } from "../lib/labels";
 import { Html } from "@react-three/drei";
 import { type ThreeEvent, useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -49,7 +49,7 @@ const ICON_PX = { heli: 26, crew: 22, drone: 18 } as const; // icon diameter on 
 const ICON_GLYPH = { heli: "H", crew: "E", drone: "D" } as const;
 const ICON_NEAR = 800; // m camera distance: below this, only the true-size model
 const ICON_FAR = 1300; // m: above this, the icon is fully shown (the model stays, true size)
-const SPREAD_M = { heli: 45, crew: 14, drone: 12 } as const;
+const SPREAD_M = { heli: 22, crew: 14, drone: 12 } as const; // heli: 17 m rotor + 5 m; 3 side by side stay within a cell
 const SKID = { heli: 2.0, crew: 0.2, drone: 0.2 } as const; // model origin above its skids/wheels (× scale)
 const OVERLAP_M = 5; // units closer than this are treated as "same spot"
 const MAX_STEER = 0.6; // rad, a truck's front wheel lock
@@ -89,7 +89,7 @@ interface UnitProps {
   index: number;
   unit: EpisodeUnit;
   tracks: Track[];
-  siblings: number[]; // indices of earlier units of the same type (for the side-by-side offset)
+  siblings: number[]; // indices of the other units of the same type (for the side-by-side offset)
   replay: Replay;
   playhead: React.MutableRefObject<Playhead>;
   info: TerrainInfo;
@@ -152,15 +152,20 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
     sampleTrack(track, pos, sample);
 
     // Side-by-side offset when an earlier unit of the same type is at (almost) the same spot.
-    let rank = 0;
+    let rank = 0; // earlier units of this type at the same spot
+    let together = 1; // all of them, this one included
     for (const j of siblings) {
       sampleTrack(tracks[j], pos, other);
-      if (Math.hypot(other.x - sample.x, other.y - sample.y) < OVERLAP_M) rank++;
+      if (Math.hypot(other.x - sample.x, other.y - sample.y) >= OVERLAP_M) continue;
+      together++;
+      if (j < index) rank++;
     }
     // Trucks queue behind each other along their path (they stay on the road); aircraft fly side by side.
     if (type === "crew" && rank > 0) sampleTrack(track, pos, sample, rank * SPREAD_M.crew);
     const h = sample.heading;
-    const side = type === "crew" ? 0 : rank * SPREAD_M[type];
+    // Aircraft at one recorded point are spread around it, centred, so each stays within one cell (30 m) of its
+    // record (VIEWER_PLAN V1 truth check; it was rank × 45 m to one side: up to 90 m away).
+    const side = type === "crew" ? 0 : (rank - (together - 1) / 2) * SPREAD_M[type];
     const x = sample.x + Math.cos(h) * side; // perpendicular to the heading
     const y = sample.y - Math.sin(h) * side;
     const ground = groundY(info, x, y);
@@ -287,8 +292,9 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
     if (label.current) {
       // Stacked units are merged by the label declutter (components/LabelDeclutter.tsx), not offset.
       // Compact: who · order · the one number that matters (water for engines, height for aircraft).
-      const extra = type === "crew" ? `${Math.round(frame.water)} L` : landed ? "landed" : `${Math.round(sample.agl)} m`;
-      label.current.textContent = `${unitShortName(frame.id)} · ${modeLabel(frame.order[1])} S${frame.order[0]} · ${extra}`;
+      // A hand crew carries no water (D140): nothing after its order.
+      const extra = type === "crew" ? (carriesWater(frame.id) ? ` · ${Math.round(frame.water)} L` : "") : landed ? " · landed" : ` · ${Math.round(sample.agl)} m`;
+      label.current.textContent = `${unitShortName(frame.id)} · ${modeLabel(frame.order[1])} S${frame.order[0]}${extra}`;
     }
   });
 
@@ -400,7 +406,7 @@ export default function Units({ map, replay, playhead, info, bus, showLabels, tr
           index={i}
           unit={u}
           tracks={tracks}
-          siblings={units.flatMap((other, j) => (j < i && other.type === u.type ? [j] : []))}
+          siblings={units.flatMap((other, j) => (j !== i && other.type === u.type ? [j] : []))}
           replay={replay}
           playhead={playhead}
           info={info}

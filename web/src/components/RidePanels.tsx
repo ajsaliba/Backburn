@@ -2,7 +2,7 @@
 // Both read lib/selection.ts (written by the scene each frame) when App re-renders (~10 Hz while playing).
 
 import type { CameraBus } from "../lib/camera";
-import { modeLabel, unitShortName } from "../lib/labels";
+import { carriesWater, modeLabel, unitShortName } from "../lib/labels";
 import { PIP, SELECTED, type CameraView, type SensorMode } from "../lib/selection";
 
 const VIEWS: { id: CameraView; label: string }[] = [
@@ -37,7 +37,7 @@ export function RideCard() {
   const aircraft = SELECTED.type !== "crew";
   const cells: [string, string, string][] = [
     ["Speed", SELECTED.speedKmh.toFixed(0), "km/h"],
-    aircraft ? ["Height", SELECTED.agl.toFixed(0), "m AGL"] : ["Water", SELECTED.water.toFixed(0), "L"],
+    aircraft ? ["Height", SELECTED.agl.toFixed(0), "m AGL"] : carriesWater(SELECTED.id) ? ["Water", SELECTED.water.toFixed(0), "L"] : ["Water", "none", "hand tools"],
     ["Heading", SELECTED.heading.toFixed(0).padStart(3, "0"), "°"],
     ["To target", SELECTED.targetRange >= 1000 ? (SELECTED.targetRange / 1000).toFixed(1) : SELECTED.targetRange.toFixed(0), SELECTED.targetRange >= 1000 ? "km" : "m"],
   ];

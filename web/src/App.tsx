@@ -240,7 +240,7 @@ export default function App() {
       bus.follow = unit;
       const ride = params.get("ride"); // ?ride=chase|cockpit (D129)
       if (ride === "chase" || ride === "cockpit") bus.view = ride;
-      bus.goal = { target: unit.position.clone(), distance: 420 };
+      bus.goal = { target: unit.position.clone(), distance: Number(params.get("dist") ?? 420) || 420 }; // ?dist=<m> (V3 close-ups)
       bus.snap = true;
     };
     poll();
@@ -406,7 +406,7 @@ export default function App() {
                   })()}
                 />
               )}
-              {followed && <RideCard top={PIP.top + (SELECTED.type === "crew" ? 0 : sensor === "off" ? 40 : PIP.height + 40)} />}
+              {followed && <RideCard top={PIP.top + (SELECTED.type === "crew" ? 0 : sensor === "off" ? 40 : PIP.height + 40)} replay={loaded.replay} position={frame} />}
 
               {options.showLabels && !options.truth && <LabelDeclutter />}
 

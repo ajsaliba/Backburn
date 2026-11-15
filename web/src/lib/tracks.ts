@@ -80,7 +80,30 @@ export interface Track {
   crewLegs: (Float32Array | null)[];
   /** Engines: share of minute i - 1 → i before the crew is out (the truck first drives to where it gets off). */
   crewStart: Float32Array;
+  /** Engines: every recorded crew walk joined into one polyline (V3), so the firefighters can walk it in single file
+   * and the hose can lie along it. Arc length at its points; per frame i (the walk of minute i - 1 → i): the arc where
+   * that walk starts and ends, where the outing it belongs to began (the truck), and 1 if the crew boards after it. */
+  crewPath: Float32Array;
+  crewCum: Float32Array;
+  crewA: Float32Array;
+  crewB: Float32Array;
+  crewFrom: Float32Array;
+  crewLast: Uint8Array;
+  /** Helicopters: the bucket line's angle from plumb, [east, south] radians, PEND samples per minute (V3 pendulum). */
+  swing: Float32Array | null;
 }
+
+/** Bucket pendulum (V3): one sample per sim-second. Numbers 🔴 viewer assumptions (docs/knowledge/assumptions.md). */
+const PEND = 60;
+const BUCKET = {
+  lineM: 10.7, // hook swivel → bucket centre (UnitModels.tsx: swivel 1.9 m under the origin, bucket centre 10.7 m lower)
+  emptyKg: 80, // a 700–1,000 L Bambi bucket with its line
+  cdaM2: 1.5, // drag area: a ~1.4 m bell, Cd ≈ 1
+  damping: 0.12, // share of critical damping (line friction + air)
+  maxRad: 1.1,
+};
+const AIR_RHO = 1.2;
+const G = 9.81;
 
 /**
  * An engine's crew at a fractional frame position (D103, D122). During minute i → i + 1 the crew is drawn on foot if
@@ -100,6 +123,79 @@ export function sampleCrew(t: Track, position: number, out: { x: number; y: numb
   if (!leg || f < start) return out;
   out.out = true;
   [out.x, out.y] = alongPolyline(leg, start < 1 ? (f - start) / (1 - start) : 1);
+  return out;
+}
+
+/** Where an engine's crew is on its joined walk (V3), at a fractional frame position: `s` = the lead firefighter's arc
+ * (exactly the point sampleCrew gives), `from` = the arc where this outing began at the truck, `close` 0–1 = how far
+ * the file has closed up while the crew walks back to board. `out` false = aboard. */
+export interface CrewArc {
+  out: boolean;
+  s: number;
+  from: number;
+  close: number;
+}
+
+export function crewArc(t: Track, position: number, out: CrewArc): CrewArc {
+  const F = t.crewLegs.length;
+  out.out = false;
+  if (F < 2) return out;
+  const p = Math.min(Math.max(position, 0), F - 1);
+  const i = Math.min(Math.floor(p), F - 2);
+  const L = i + 1;
+  const start = t.crewStart[L];
+  const f = p - i;
+  if (!t.crewLegs[L] || f < start) return out;
+  const u = start < 1 ? (f - start) / (1 - start) : 1;
+  out.out = true;
+  out.s = t.crewA[L] + (t.crewB[L] - t.crewA[L]) * u;
+  out.from = t.crewFrom[L];
+  // Walking back to board: the firefighters behind the lead close up on it, so all of them reach the truck together.
+  const k = Math.min(Math.max((u - 0.55) / 0.45, 0), 1);
+  out.close = t.crewLast[L] && t.crewB[L] - t.crewA[L] > 1 ? k * k * (3 - 2 * k) : 0;
+  return out;
+}
+
+/** The point at arc length `s` on an engine crew's joined walk, written into `out` ([x, y]). */
+export function crewPointAt(t: Track, s: number, out: [number, number]): [number, number] {
+  const { crewPath: path, crewCum: cum } = t;
+  const n = cum.length;
+  if (n === 0) return out;
+  if (n < 2 || s <= 0) {
+    out[0] = path[0];
+    out[1] = path[1];
+    return out;
+  }
+  if (s >= cum[n - 1]) {
+    out[0] = path[2 * n - 2];
+    out[1] = path[2 * n - 1];
+    return out;
+  }
+  let lo = 0;
+  let hi = n - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (cum[mid] <= s) lo = mid;
+    else hi = mid;
+  }
+  const seg = cum[hi] - cum[lo];
+  const u = seg > 0 ? (s - cum[lo]) / seg : 0;
+  out[0] = path[2 * lo] + (path[2 * hi] - path[2 * lo]) * u;
+  out[1] = path[2 * lo + 1] + (path[2 * hi + 1] - path[2 * lo + 1]) * u;
+  return out;
+}
+
+/** The bucket line's angle from plumb at a fractional frame position ([east, south] radians, 0 when none). */
+export function sampleSwing(t: Track, position: number, out: [number, number]): [number, number] {
+  const sw = t.swing;
+  out[0] = out[1] = 0;
+  if (!sw) return out;
+  const last = sw.length / 2 - 1;
+  const p = Math.min(Math.max(position * PEND, 0), last);
+  const k = Math.min(Math.floor(p), Math.max(last - 1, 0));
+  const f = p - k;
+  out[0] = sw[2 * k] + (sw[2 * k + 2] - sw[2 * k]) * f;
+  out[1] = sw[2 * k + 1] + (sw[2 * k + 3] - sw[2 * k + 1]) * f;
   return out;
 }
 
@@ -268,6 +364,13 @@ export function buildTracks(replay: Replay, info: TerrainInfo, map: MapFile): Tr
     holds: new Map(),
     crewLegs: new Array<Float32Array | null>(F).fill(null),
     crewStart: new Float32Array(F),
+    crewPath: new Float32Array(0),
+    crewCum: new Float32Array(0),
+    crewA: new Float32Array(F),
+    crewB: new Float32Array(F),
+    crewFrom: new Float32Array(F),
+    crewLast: new Uint8Array(F),
+    swing: null,
   }));
   // Per-sample flight targets for aircraft: lower bound and desired altitude (world Y).
   const lo = units.map(() => new Float32Array(N));
@@ -386,6 +489,7 @@ export function buildTracks(replay: Replay, info: TerrainInfo, map: MapFile): Tr
       }
       t.crewStart[i] = t.s[i] - t.s[i - 1] < 0.5 ? 0 : momentOf(t, i - 1, sOff) - (i - 1);
     }
+    joinCrewWalks(t);
   });
 
   // Each drop: the helicopter hovers over the drop point for DROP_MIN, as the simulator does, and the water leaves at
@@ -470,8 +574,108 @@ export function buildTracks(replay: Replay, info: TerrainInfo, map: MapFile): Tr
     if (u.type !== "crew") smoothAltitude(t, lo[ui], want[ui], u.type, info, dropMask[ui]);
     else t.agl.fill(0);
     computeAttitude(t, u.type);
+    if (u.type === "heli") t.swing = bucketSwing(t, Float32Array.from(frames, (f) => f.units[ui].water ?? 0));
   });
   return tracks;
+}
+
+/** Engines (V3): the recorded crew walks of every minute, joined into one polyline with the arc at each minute. A new
+ * outing starts at the truck; the jump from the last outing's end is never walked (the file is clamped at `crewFrom`). */
+function joinCrewWalks(t: Track) {
+  const F = t.crewLegs.length;
+  const pts: number[] = [];
+  const cum: number[] = [];
+  const add = (x: number, y: number) => {
+    const n = pts.length;
+    if (n && Math.hypot(x - pts[n - 2], y - pts[n - 1]) < 1e-3) return;
+    cum.push(n ? cum[cum.length - 1] + Math.hypot(x - pts[n - 2], y - pts[n - 1]) : 0);
+    pts.push(x, y);
+  };
+  const arc = () => cum[cum.length - 1] ?? 0;
+  let from = 0;
+  for (let i = 1; i < F; i++) {
+    const leg = t.crewLegs[i];
+    if (!leg) continue;
+    add(leg[0], leg[1]);
+    if (!t.crewLegs[i - 1]) from = arc();
+    t.crewA[i] = arc();
+    for (let k = 2; k < leg.length; k += 2) add(leg[k], leg[k + 1]);
+    t.crewB[i] = arc();
+    t.crewFrom[i] = from;
+    t.crewLast[i] = i + 1 >= F || !t.crewLegs[i + 1] ? 1 : 0;
+  }
+  t.crewPath = Float32Array.from(pts);
+  t.crewCum = Float32Array.from(cum);
+}
+
+/**
+ * The Bambi bucket as a damped pendulum under the helicopter (V3), integrated once per episode in sim time so playing,
+ * scrubbing and rewinding show the same swing. Forces on the bucket, relative to the hook: gravity (restoring,
+ * tan θ = horizontal / g, so a steady drag gives the exact trail angle), the helicopter's own acceleration (the bucket
+ * lags when it speeds up, swings ahead when it brakes) and air drag ½ρ·CdA·v² on the bucket (empty buckets trail far
+ * behind at cruise, full ones hang almost plumb: water mass from the recorded `water`). Still air (no wind). On the
+ * ground it rests plumb. Small-angle per axis, semi-implicit Euler at 0.25 s.
+ */
+function bucketSwing(t: Track, water: Float32Array): Float32Array {
+  const N = t.x.length;
+  const F = water.length;
+  const vx = new Float32Array(N);
+  const vy = new Float32Array(N);
+  for (let k = 0; k < N; k++) {
+    const a = Math.max(0, k - 1);
+    const b = Math.min(N - 1, k + 1);
+    const span = (b - a) * DT_S || DT_S;
+    vx[k] = (t.x[b] - t.x[a]) / span;
+    vy[k] = (t.y[b] - t.y[a]) / span;
+  }
+  const ax = new Float32Array(N);
+  const ay = new Float32Array(N);
+  for (let k = 0; k < N; k++) {
+    const a = Math.max(0, k - 1);
+    const b = Math.min(N - 1, k + 1);
+    const span = (b - a) * DT_S || DT_S;
+    ax[k] = (vx[b] - vx[a]) / span;
+    ay[k] = (vy[b] - vy[a]) / span;
+  }
+  const M = (F - 1) * PEND + 1;
+  const out = new Float32Array(2 * M);
+  const L = BUCKET.lineM;
+  const w0 = Math.sqrt(G / L);
+  const c = 2 * BUCKET.damping * w0;
+  const STEPS = 4;
+  const dt = 60 / PEND / STEPS;
+  let te = 0;
+  let ts = 0;
+  let we = 0;
+  let ws = 0;
+  const at = (arr: Float32Array, q: number) => {
+    const k = Math.min(Math.floor(q), N - 2);
+    return N < 2 ? arr[0] : arr[k] + (arr[k + 1] - arr[k]) * (q - k);
+  };
+  for (let m = 0; m < M; m++) {
+    out[2 * m] = te;
+    out[2 * m + 1] = ts;
+    for (let j = 0; j < STEPS; j++) {
+      const minute = (m + j / STEPS) / PEND;
+      const q = Math.min(minute * SUB, N - 1);
+      if (at(t.agl, q) < 2) {
+        te = ts = we = ws = 0; // on the ground: the bucket rests (and is not drawn)
+        continue;
+      }
+      const ux = at(vx, q);
+      const uy = at(vy, q);
+      const v = Math.hypot(ux, uy);
+      const mass = BUCKET.emptyKg + water[Math.min(Math.floor(minute), F - 1)];
+      const drag = (0.5 * AIR_RHO * BUCKET.cdaM2 * v * v) / mass; // m/s², against the motion
+      const fe = -at(ax, q) - (v > 0.1 ? (drag * ux) / v : 0);
+      const fs = -at(ay, q) - (v > 0.1 ? (drag * uy) / v : 0);
+      we += (-G * Math.tan(te) + fe - c * L * we) * (dt / L);
+      ws += (-G * Math.tan(ts) + fs - c * L * ws) * (dt / L);
+      te = Math.max(-BUCKET.maxRad, Math.min(BUCKET.maxRad, te + we * dt));
+      ts = Math.max(-BUCKET.maxRad, Math.min(BUCKET.maxRad, ts + ws * dt));
+    }
+  }
+  return out;
 }
 
 /** Rate-limited altitude: respects the lower bound, starts climbs early, descends gradually. */

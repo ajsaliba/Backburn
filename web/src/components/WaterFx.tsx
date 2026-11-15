@@ -26,7 +26,7 @@ import * as THREE from "three";
 import type { EpisodeEvent } from "../lib/episode";
 import type { Replay } from "../lib/replay";
 import { SKY } from "../lib/sky";
-import { makeSample, sampleCrew, sampleTrack, type Track } from "../lib/tracks";
+import { crewArc, crewPointAt, makeSample, sampleCrew, sampleTrack, type CrewArc, type Track } from "../lib/tracks";
 import { groundY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import type { Playhead } from "./Director";
 import { SCENE_WATER } from "../lib/probe";
@@ -229,6 +229,8 @@ export default function WaterFx({ replay, playhead, info, tracks }: Props) {
   const sample = useMemo(makeSample, []);
   const before = useMemo(makeSample, []);
   const crewAt = useMemo(() => ({ x: 0, y: 0, out: false }), []);
+  const arc = useMemo<CrewArc>(() => ({ out: false, s: 0, from: 0, close: 0 }), []);
+  const hosePt = useMemo<[number, number]>(() => [0, 0], []);
   const tmp = useMemo(() => ({ wind: new THREE.Vector3(), size: new THREE.Vector2(), light: new THREE.Color() }), []);
 
   useEffect(
@@ -410,14 +412,18 @@ export default function WaterFx({ replay, playhead, info, tracks }: Props) {
         u.uSeed.value = k * 0.37;
       }
       if (!hose.visible) return;
-      // Hose: on the ground from the back of the truck to the nozzle (a long hose lay when the crew is out).
+      // Hose (V3): on the ground from the back of the truck, then along the walk the crew RECORDED from the truck to
+      // where it is now (lib/tracks.ts crewArc / crewPointAt), ending at the nozzle: the line is laid where they walked.
       const p = hoseGeo[k].attributes.position as THREE.BufferAttribute;
       const bx = sample.x - Math.sin(sample.heading) * 3.5;
       const by = sample.y - Math.cos(sample.heading) * 3.5;
-      for (let i = 0; i < HOSE_POINTS; i++) {
+      const walked = crewArc(tracks[ui], pos, arc).out && arc.s - arc.from > 0.5;
+      p.setXYZ(0, toWorldX(info, bx), groundY(info, bx, by) + 0.12, toWorldZ(info, by));
+      for (let i = 1; i < HOSE_POINTS; i++) {
         const f = i / (HOSE_POINTS - 1);
-        const x = bx + (nx - bx) * f + Math.sin(f * Math.PI * 3) * 0.8; // a hose never lies dead straight
-        const y = by + (ny - by) * f + Math.cos(f * Math.PI * 2) * 0.6;
+        let x = bx + (nx - bx) * f;
+        let y = by + (ny - by) * f;
+        if (walked && i < HOSE_POINTS - 1) [x, y] = crewPointAt(tracks[ui], arc.from + (arc.s - arc.from) * ((i - 1) / (HOSE_POINTS - 2)), hosePt);
         p.setXYZ(i, toWorldX(info, x), groundY(info, x, y) + 0.12, toWorldZ(info, y));
       }
       p.needsUpdate = true;

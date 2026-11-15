@@ -132,6 +132,29 @@ a unit. Precomputed once per episode (so scrubbing backwards shows the same thin
   rate-limited (7.5 / 6 m/s), and a backward pass starts climbs early enough to clear the next ridge.
 All of these heights are viewer assumptions (the physics has no altitude) — listed in `assumptions.md`.
 
+### V3: bucket, crews, lines, alarms, the unit card (D191)
+- **Bucket on its line.** A damped pendulum under the hook, integrated once per episode in sim time (so a scrub or a
+  rewind shows the same swing): gravity pulls it plumb, the helicopter's acceleration makes it lag or swing ahead, and
+  air drag on the bucket (½ρ·CdA·v²) makes an empty bucket trail far behind at cruise while a full one (mass from the
+  recorded `water`) hangs almost plumb. During the 0.5 min drop hover it settles, and the water leaves from plumb.
+- **Crews in single file.** All recorded crew walks of an engine are joined into one path. The lead firefighter is
+  exactly on the record; the others follow 2.4 / 4.5 / 6.3 m behind on the same path, so they step off the truck one
+  after another and close up on the lead when they walk back to board. Legs swing with the metres walked (no sliding
+  feet at 16× playback, still when paused). A hand crew (~20 people) is drawn as 8 and rides an olive crew carrier, not
+  a fire engine.
+- **Hose** lies along the path the crew walked, from the back of the truck to the nozzle.
+- **Fire line** (`FireLines.tsx`): a 1.2 m scraped strip in a 3 m cleared band through every cell the simulator
+  recorded as cut, joined to the crew's previous and next cuts. It grows across the cell from the first minute the
+  crew is recorded at the cell to the recorded minute, so at that frame the cell is complete (the overlay shows the
+  FIREBREAK cell at the same frame). One mesh, one uniform: nothing is rebuilt while playing.
+- **Caught**: fire shelters where the crew is, a beating red ring (steady with reduced motion), a red "CAUGHT" label.
+  **Retreat** (reason `retreat` or `to_staging`): amber ring, a chevron pointing the way it drives, "RETREAT" label.
+- **Target**: the recorded `target` is a ring with a cross on the ground, always for drones, and for the followed unit.
+- **Unit card** (click a unit): order, status, what it is doing (the recorded reason in words, "Not recorded" when the
+  file has none), speed / height or water / heading / distance to the recorded target (or "To sector"), and a strip of
+  its activity over the whole episode (work, travel, refill, retreat, caught, idle, from the reason codes) with the
+  playhead.
+
 ## The land around the window (`World.tsx`, `lib/patch.ts`)
 The physics only runs in the 3.84 km window, but the world has no edge. Around the window the land is procedural
 (`lib/landscape.ts`) and streamed in 1.92 km chunks. Chunks near the point the camera looks at (within 2–2.4 km,

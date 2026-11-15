@@ -245,15 +245,20 @@ const GEAR = {
   wood: new THREE.MeshStandardMaterial({ color: "#7a5a32", roughness: 0.9 }),
 };
 
-export function Firefighter({ x, z, phase, walking }: { x: number; z: number; phase: number; walking?: React.MutableRefObject<number> }) {
+const STRIDE_M = 1.4; // one full leg cycle (two steps) per 1.4 m walked 🔴
+
+/** `gait` (V3): metres walked along the recorded walk; the legs swing with the distance, so at any playback speed the
+ * feet do not slide and a paused replay stands still. Without it the legs follow the clock (older callers). */
+export function Firefighter({ x, z, phase, walking, gait }: { x: number; z: number; phase: number; walking?: React.MutableRefObject<number>; gait?: React.MutableRefObject<number> }) {
   const body = useRef<THREE.Group>(null);
   const legs = useRef<(THREE.Group | null)[]>([]);
   useFrame(({ clock }) => {
     const w = walking?.current ?? 0; // 0 = working, 1 = walking
     const t = clock.elapsedTime;
+    const step = gait ? (gait.current / STRIDE_M) * 2 * Math.PI : t * 7;
     // Working: bending forward and back (digging line or working the hose). Walking: upright, legs swinging.
     if (body.current) body.current.rotation.x = (1 - w) * (-0.25 - 0.25 * Math.max(0, Math.sin(t * 4 + phase))) - w * 0.08;
-    legs.current.forEach((leg, i) => leg && (leg.rotation.x = w * 0.45 * Math.sin(t * 7 + phase + i * Math.PI)));
+    legs.current.forEach((leg, i) => leg && (leg.rotation.x = w * 0.45 * Math.sin(step + phase + i * Math.PI)));
   });
   return (
     <group position={[x, 0, z]}>
@@ -356,12 +361,14 @@ function Wheel({ x, rear, spinRef }: { x: number; rear?: boolean; spinRef: (g: T
   );
 }
 
-export function FireEngine({ crew, drive }: { crew: React.RefObject<THREE.Group>; drive: React.MutableRefObject<DriveState> }) {
+/** A fire engine, or with `carrier` the hand crew's own transport (V3; D140: hand crews have no tank and no hose): the
+ * same 4×4 chassis in olive drab with passenger windows along the body instead of equipment lockers, no hose reel. */
+export function FireEngine({ crew, drive, carrier = false }: { crew: React.RefObject<THREE.Group>; drive: React.MutableRefObject<DriveState>; carrier?: boolean }) {
   const lightA = useRef<THREE.MeshStandardMaterial>(null);
   const lightB = useRef<THREE.MeshStandardMaterial>(null);
   const spinning = useRef<(THREE.Group | null)[]>([]);
   const steering = useRef<(THREE.Group | null)[]>([]);
-  const red = paint("#c0161f");
+  const red = paint(carrier ? "#56633f" : "#c0161f");
   useFrame(({ clock }) => {
     const on = Math.sin(clock.elapsedTime * 12) > 0;
     if (lightA.current) lightA.current.emissiveIntensity = on ? 4 : 0.2;
@@ -406,14 +413,22 @@ export function FireEngine({ crew, drive }: { crew: React.RefObject<THREE.Group>
       {/* rear body: compartments, stripe, hose reel, roof rails */}
       <mesh geometry={ENGINE.body} material={red} position={[0, 1.95, 1.0]} castShadow />
       <mesh geometry={ENGINE.stripeBody} material={MAT.white} position={[0, 1.08, 1.0]} />
-      {[-1.255, 1.255].flatMap((x) =>
-        [-0.85, 0.95, 2.75].map((z) => <mesh key={`${x}${z}`} geometry={ENGINE.door} material={SHUTTER_MAT} position={[x, 2.0, z]} />),
+      {carrier
+        ? [-1.255, 1.255].flatMap((x) =>
+            [-0.85, 0.95, 2.75].map((z) => <mesh key={`${x}${z}`} geometry={ENGINE.sideWindow} material={MAT.glass} position={[x, 2.45, z]} scale={[1, 1, 1.2]} />),
+          )
+        : [-1.255, 1.255].flatMap((x) =>
+            [-0.85, 0.95, 2.75].map((z) => <mesh key={`${x}${z}`} geometry={ENGINE.door} material={SHUTTER_MAT} position={[x, 2.0, z]} />),
+          )}
+      {!carrier && (
+        <>
+          <mesh geometry={ENGINE.hatch} material={MAT.darkMetal} position={[0, 3.02, 0.3]} />
+          <mesh geometry={ENGINE.reel} material={MAT.hose} position={[0, 3.45, 2.5]} />
+          {[-0.45, 0.45].map((x) => (
+            <mesh key={x} geometry={ENGINE.reelSide} material={MAT.steel} position={[x, 3.45, 2.5]} />
+          ))}
+        </>
       )}
-      <mesh geometry={ENGINE.hatch} material={MAT.darkMetal} position={[0, 3.02, 0.3]} />
-      <mesh geometry={ENGINE.reel} material={MAT.hose} position={[0, 3.45, 2.5]} />
-      {[-0.45, 0.45].map((x) => (
-        <mesh key={x} geometry={ENGINE.reelSide} material={MAT.steel} position={[x, 3.45, 2.5]} />
-      ))}
       {[-1.15, 1.15].map((x) => (
         <group key={x}>
           <mesh geometry={ENGINE.rail} material={MAT.chrome} position={[x, 3.28, 1.0]} />
@@ -442,6 +457,15 @@ export function FireEngine({ crew, drive }: { crew: React.RefObject<THREE.Group>
     </group>
   );
 }
+
+// ---------- fire shelter (V3: a crew caught by the fire)
+
+/** A deployed fire shelter: the aluminised tent a caught firefighter lies under (≈ 2.2 m long, 0.4 m high). One
+ * geometry and material for every shelter; Units.tsx places them where the caught crew is recorded. */
+export const SHELTER = {
+  geometry: new THREE.CylinderGeometry(0.45, 0.45, 2.2, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).scale(1, 0.9, 1),
+  material: new THREE.MeshStandardMaterial({ color: "#d8d9d6", metalness: 0.85, roughness: 0.3 }),
+};
 
 // ---------- drone (small quadcopter, 1.6 m with rotors)
 

@@ -36,13 +36,17 @@ import { UNIT_COLORS } from "../lib/colors";
 import type { MapFile } from "../lib/data";
 import type { Replay } from "../lib/replay";
 import { roadNet } from "../lib/roads";
+import { SCENE_CREWS } from "../lib/probe";
 import { SELECTED, SYMBOL_LAYER } from "../lib/selection";
+
+/** World X/Z → episode metres (x, y), for the check report. Only runs for crews, once a frame. */
+const fromWorldXY = (info: TerrainInfo, wx: number, wz: number): [number, number] => [wx + info.half, wz + info.half];
 import { SKY } from "../lib/sky";
 import { groundY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
-import { arcAt, makeSample, sampleCrew, sampleTrack, type Track } from "../lib/tracks";
+import { arcAt, crewArc, crewPointAt, makeSample, sampleCrew, sampleSwing, sampleTrack, type CrewArc, type Track } from "../lib/tracks";
 import type { Playhead } from "./Director";
 import { Downwash, downwashAmount, DustTrail, RouteLine } from "./UnitFx";
-import { BLOB, Drone, FireEngine, Firefighter, Helicopter, WHEEL_R, WHEELBASE_M, type DriveState } from "./UnitModels";
+import { BLOB, Drone, FireEngine, Firefighter, Helicopter, SHELTER, WHEEL_R, WHEELBASE_M, type DriveState } from "./UnitModels";
 
 const MODEL_LENGTH = { heli: 17, crew: 9, drone: 1.6 } as const; // model size in metres (drawn 1:1)
 const ICON_PX = { heli: 26, crew: 22, drone: 18 } as const; // icon diameter on screen
@@ -55,6 +59,33 @@ const OVERLAP_M = 5; // units closer than this are treated as "same spot"
 const MAX_STEER = 0.6; // rad, a truck's front wheel lock
 const SCRUB_M = 40; // a jump longer than this in one frame is a timeline scrub: the wheels do not spin through it
 const SHADOW_M = { heli: 11, crew: 0, drone: 1.4 } as const; // soft contact shadow under an aircraft (diameter)
+// V3 crews in single file on their recorded walk: the lead is exactly on the record, the others follow at these
+// distances behind it along the same walk (gaps shrink a little towards the back, so the file reads as people, not a
+// metronome). An engine crew is 4; a hand crew (~20 people, D140) is drawn as 8. 🔴 viewer assumptions.
+const FILE_M = { engine: [0, 2.4, 4.5, 6.3], hand: [0, 2.4, 4.6, 6.6, 8.4, 10.0, 11.5, 12.9] } as const;
+const AT_TRUCK_M = 5; // a recorded crew this close to the truck's centre is "at the truck" 🔴
+const SIDE_M = 5.5; // … and stands this far out from the truck's centre line: beside the body (2.5 m wide) and outside
+// the halo ring (4.5 m, drawn over everything), still inside the truck's cell 🔴
+const STATE_RGB ={ caught: "#ff3b30", retreat: "#f5a623" } as const; // map-symbol colours of the two alarm states
+const CHEVRON_PX = 30; // retreat chevron, constant screen size (a map symbol)
+/** Reduced motion asked for: the caught ring stays red and enlarged instead of beating. */
+const REDUCED_MOTION = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/** One chevron (^) of the retreat symbol, 1 unit wide, pointing +Y in its plane, its tip at `y` + 0.3. */
+function chevron(y: number): THREE.ShapeGeometry {
+  const s = new THREE.Shape();
+  s.moveTo(-0.5, y - 0.35);
+  s.lineTo(0, y + 0.05);
+  s.lineTo(0.5, y - 0.35);
+  s.lineTo(0.5, y - 0.1);
+  s.lineTo(0, y + 0.3);
+  s.lineTo(-0.5, y - 0.1);
+  s.closePath();
+  return new THREE.ShapeGeometry(s);
+}
+/** The double chevron, laid flat over a retreating unit and turned to point the way it drives. Built once. */
+const CHEVRONS = [chevron(0.2), chevron(-0.25)];
+const CHEVRON_MAT = new THREE.MeshBasicMaterial({ color: STATE_RGB.retreat, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
 
 /** Round map-symbol texture for a unit type: coloured disc, white rim, one letter. Built once per type. */
 const iconTextures = new Map<string, THREE.CanvasTexture>();
@@ -106,8 +137,8 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
   const crew = useRef<THREE.Group>(null);
   const foot = useRef<THREE.Group>(null); // the engine's crew on foot, away from the truck (D111)
   const walking = useRef(0);
+  const gait = useRef(0);
   const crewAt = useMemo(() => ({ x: 0, y: 0, out: false }), []);
-  const crewNext = useMemo(() => ({ x: 0, y: 0, out: false }), []);
   const bucket = useRef<THREE.Group>(null);
   const swing = useRef<THREE.Group>(null); // the bucket's pendulum
   const spin = useRef(0);
@@ -127,6 +158,34 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
   const type: UnitTypeName = unit.type;
   const color = UNIT_COLORS[type];
   const track = tracks[index];
+  // V3: the crew in single file, its fire shelters when caught, the alarm symbols, the recorded target.
+  const file: readonly number[] = type === "crew" ? (carriesWater(unit.id) ? FILE_M.engine : FILE_M.hand) : [];
+  const figures = useRef<(THREE.Group | null)[]>([]);
+  const crewReport = useMemo(() => ({ shown: 0, lead: null as [number, number] | null, footVisible: false }), []);
+  const shelters = useRef<(THREE.Group | null)[]>([]);
+  const ringMat = useRef<THREE.MeshBasicMaterial>(null);
+  const chevronAt = useRef<THREE.Group>(null);
+  const caughtRing = useRef<THREE.Group>(null);
+  const targetAt = useRef<THREE.Group>(null);
+  const scratch = useMemo(
+    () => ({
+      arc: { out: false, s: 0, from: 0, close: 0 } as CrewArc,
+      arcNext: { out: false, s: 0, from: 0, close: 0 } as CrewArc,
+      pt: [0, 0] as [number, number],
+      back: [0, 0] as [number, number],
+      ahead: [0, 0] as [number, number],
+      swing: [0, 0] as [number, number],
+      fileXY: new Float32Array(16),
+      fileFace: new Float32Array(8),
+      fileOn: new Uint8Array(8),
+      euler: new THREE.Euler(),
+      qWorld: new THREE.Quaternion(),
+      unitColor: new THREE.Color(color),
+      caughtColor: new THREE.Color(STATE_RGB.caught),
+      retreatColor: new THREE.Color(STATE_RGB.retreat),
+    }),
+    [color],
+  );
 
   // Register the scene object so the side panel can ask the camera to follow this unit.
   useEffect(() => {
@@ -142,10 +201,10 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
 
   // Map symbols (icon, ring, tether, scan cone) are not seen by the sensor camera (SensorView.tsx).
   useEffect(() => {
-    for (const o of [icon.current, marker.current, tether.current, scan.current]) o?.traverse((c) => c.layers.set(SYMBOL_LAYER));
+    for (const o of [icon.current, marker.current, tether.current, scan.current, chevronAt.current, targetAt.current, caughtRing.current]) o?.traverse((c) => c.layers.set(SYMBOL_LAYER));
   }, []);
 
-  useFrame(({ camera, size }, dt) => {
+  useFrame(({ camera, size, clock }, dt) => {
     const g = outer.current;
     if (!g || !model.current) return;
     const pos = playhead.current.position;
@@ -170,6 +229,10 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
     const y = sample.y - Math.sin(h) * side;
     const ground = groundY(info, x, y);
     const frame = replay.frames[Math.floor(pos)].units[index];
+    // The minute being played, i → i + 1, is what frame i + 1 records (its reason and target), as in WaterFx.
+    const next = replay.frames[Math.min(Math.floor(pos) + 1, replay.frames.length - 1)].units[index];
+    const caught = frame.status === "caught"; // at the recorded minute exactly (format v2 status, D100)
+    const retreat = type === "crew" && !caught && (next.reason === "retreat" || next.reason === "to_staging");
 
     // True size always; far away a constant-size icon fades in (world metres per pixel × icon pixels).
     g.position.set(toWorldX(info, x), ground, toWorldZ(info, y));
@@ -200,8 +263,15 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
     const wantSpin = type === "crew" || frame.status === "grounded" ? 0 : landed ? 0.3 : 1;
     spin.current += (wantSpin - spin.current) * Math.min(1, dt * 1.5);
     if (bucket.current) bucket.current.visible = !landed;
-    // The bucket hangs plumb under the hook (undo most of the bank and pitch) and sways a little.
-    if (swing.current) swing.current.rotation.set(-pitch * 0.85 + 0.03 * Math.sin(playhead.current.position * 9), 0, -bank * 0.85);
+    // The bucket hangs on its line at the pendulum's angle from plumb (lib/tracks.ts bucketSwing: lags when the
+    // helicopter speeds up, trails behind in cruise when empty, settles over the drop point). The angle is in the world
+    // frame; the swivel sits inside the tilted helicopter, so undo the helicopter's attitude.
+    if (swing.current) {
+      const [se, ss] = sampleSwing(track, pos, scratch.swing);
+      scratch.euler.set(-ss, 0, se, "XYZ");
+      scratch.qWorld.setFromEuler(scratch.euler);
+      swing.current.quaternion.copy(model.current.quaternion).invert().multiply(scratch.qWorld);
+    }
 
     if (type === "crew") {
       // Wheels turn by the distance driven along the recorded path; the front wheels steer by the turn rate
@@ -235,7 +305,30 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
     if (marker.current) {
       marker.current.position.set(0, -altitude + 1.5, 0);
       // Halo ring under the unit: real size close up (≈ the model's length), ≥ ~12 px wide far away.
-      marker.current.scale.setScalar(Math.max(MODEL_LENGTH[type] * 0.05, metresPerPixel * 1.2));
+      // Caught: the ring turns red and beats (the one alarm that keeps moving until the recorded state ends).
+      // Retreating: amber. Otherwise the unit's colour.
+      const beat = caught ? 1 + (REDUCED_MOTION ? 0.2 : 0.35 * (0.5 + 0.5 * Math.sin(clock.elapsedTime * 5))) : 1;
+      marker.current.scale.setScalar(Math.max(MODEL_LENGTH[type] * 0.05, metresPerPixel * 1.2) * beat);
+      ringMat.current?.color.copy(caught ? scratch.caughtColor : retreat ? scratch.retreatColor : scratch.unitColor);
+    }
+    if (chevronAt.current) {
+      // Retreat: a double chevron over the truck pointing the way it drives (a map symbol, constant screen size).
+      chevronAt.current.visible = retreat;
+      if (retreat) {
+        chevronAt.current.scale.setScalar(Math.max(6, metresPerPixel * CHEVRON_PX));
+        chevronAt.current.position.y = 6 + metresPerPixel * CHEVRON_PX * 0.5;
+        chevronAt.current.rotation.set(0, h + Math.PI, 0);
+      }
+    }
+    if (targetAt.current) {
+      // The recorded target (format v2 `target`): always for drones, and for the unit the camera follows.
+      const tgt = next.target;
+      const show = !!tgt && (type === "drone" || bus.follow === g);
+      targetAt.current.visible = show;
+      if (show && tgt) {
+        targetAt.current.position.set(toWorldX(info, tgt[0]), groundY(info, tgt[0], tgt[1]) + 1.5, toWorldZ(info, tgt[1]));
+        targetAt.current.scale.setScalar(Math.max(5, metresPerPixel * 14));
+      }
     }
     if (tether.current) {
       tether.current.visible = altitude > 8;
@@ -249,19 +342,101 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
       scan.current.scale.set(altitude * 0.7, altitude, altitude * 0.7);
     }
     if (type === "crew" && foot.current) {
-      // Crew on foot: along the walk the simulator recorded (`crew.path`), the truck stays on the road (lib/tracks.ts).
+      // Crew on foot (V3): in single file along the walk the simulator recorded (`crew.path`, joined in lib/tracks.ts).
+      // The lead is exactly on the record; the others follow the same walk FILE_M behind it. A firefighter whose place
+      // is still before the start of this outing has not got off yet, so they step off the truck one after another,
+      // and close up on the lead when walking back to board. The truck stays on the road.
       sampleCrew(track, pos, crewAt);
-      foot.current.visible = crewAt.out;
-      if (crewAt.out) {
-        sampleCrew(track, pos + 0.05, crewNext); // 3 sim-seconds later: which way and how fast it walks
-        const dx = crewNext.x - crewAt.x;
-        const dy = crewNext.y - crewAt.y;
-        const moving = Math.hypot(dx, dy) > 0.1; // > 2 m/min
-        // Walking: face the way it goes. Working: face away from the truck, towards the work.
-        const face = moving ? Math.atan2(dx, dy) : Math.atan2(crewAt.x - x, crewAt.y - y);
-        foot.current.position.set(toWorldX(info, crewAt.x), groundY(info, crewAt.x, crewAt.y), toWorldZ(info, crewAt.y));
-        foot.current.rotation.set(0, face + Math.PI, 0);
-        walking.current += ((moving ? 1 : 0) - walking.current) * Math.min(1, dt * 4);
+      const { arc, arcNext, pt, back, ahead, fileXY, fileFace, fileOn } = scratch;
+      crewArc(track, pos, arc);
+      crewArc(track, pos + 0.05, arcNext); // 3 sim-seconds later: is it walking?
+      const moving = arc.out && arcNext.out && Math.abs(arcNext.s - arc.s) > 0.1; // > 2 m/min
+      let face = 0;
+      for (let j = 0; j < file.length; j++) {
+        const want = arc.s - file[j] * (1 - arc.close);
+        fileOn[j] = arc.out && want >= arc.from - 0.01 ? 1 : 0;
+        if (!fileOn[j]) continue;
+        const s = Math.max(arc.from, want);
+        crewPointAt(track, s, pt);
+        // Facing: the way the walk came into this point (towards the work); at the very start, the way it goes on.
+        crewPointAt(track, Math.max(arc.from, s - 0.8), back);
+        crewPointAt(track, s + 0.8, ahead);
+        const came = Math.hypot(pt[0] - back[0], pt[1] - back[1]) > 0.05;
+        const fx = came ? pt[0] - back[0] : ahead[0] - pt[0];
+        const fy = came ? pt[1] - back[1] : ahead[1] - pt[1];
+        if (Math.hypot(fx, fy) > 0.01) face = Math.atan2(fx, fy);
+        fileXY[2 * j] = pt[0];
+        fileXY[2 * j + 1] = pt[1];
+        fileFace[j] = face;
+      }
+      // A crew recorded AT the truck (the hose worked from the road: the record is the truck's own point) would stand
+      // inside the body: it stands in a row along the truck's side that faces its target instead (≤ 4 m from the
+      // record, inside its cell), facing the target.
+      if (arc.out && file.length && Math.hypot(fileXY[0] - x, fileXY[1] - y) < AT_TRUCK_M) {
+        const px = Math.cos(h);
+        const py = -Math.sin(h); // the truck's right-hand side (perpendicular to its heading)
+        const tgt = next.target;
+        const sign = tgt && (tgt[0] - x) * px + (tgt[1] - y) * py < 0 ? -1 : 1;
+        for (let j = 0; j < file.length; j++) {
+          if (!fileOn[j] && j > 0) fileOn[j] = 1; // all of them got off
+          const along = (j - (file.length - 1) / 2) * (6 / Math.max(1, file.length - 1));
+          fileXY[2 * j] = x + sign * px * SIDE_M + Math.sin(h) * along;
+          fileXY[2 * j + 1] = y + sign * py * SIDE_M + Math.cos(h) * along;
+          fileFace[j] = tgt ? Math.atan2(tgt[0] - fileXY[2 * j], tgt[1] - fileXY[2 * j + 1]) : Math.atan2(sign * px, sign * py);
+        }
+      }
+      foot.current.visible = arc.out && !caught;
+      for (let j = 0; j < file.length; j++) {
+        const fig = figures.current[j];
+        if (!fig) continue;
+        fig.visible = !!fileOn[j];
+        if (!fileOn[j]) continue;
+        const fx = fileXY[2 * j];
+        const fy = fileXY[2 * j + 1];
+        fig.position.set(toWorldX(info, fx), groundY(info, fx, fy), toWorldZ(info, fy));
+        fig.rotation.set(0, fileFace[j] + Math.PI, 0);
+      }
+      // For the check (lib/probe.ts crews()): what is really drawn, read back from the scene objects.
+      const report = crewReport;
+      report.footVisible = foot.current.visible;
+      report.shown = 0;
+      report.lead = null;
+      for (let j = 0; j < file.length; j++) {
+        const fig = figures.current[j];
+        if (!fig?.visible || !foot.current.visible) continue;
+        report.shown++;
+        if (j === 0) report.lead = fromWorldXY(info, fig.position.x, fig.position.z);
+      }
+      SCENE_CREWS.set(unit.id, report);
+      walking.current += ((moving ? 1 : 0) - walking.current) * Math.min(1, dt * 4);
+      if (arc.out) gait.current = arc.s; // the legs swing with the metres walked (UnitModels Firefighter)
+      // Caught on foot: the beating red ring also marks the crew itself (it may be far from the truck, under canopy).
+      if (caughtRing.current) {
+        const show = caught && !!fileOn[0];
+        caughtRing.current.visible = show;
+        if (show) {
+          caughtRing.current.position.set(toWorldX(info, fileXY[0]), groundY(info, fileXY[0], fileXY[1]) + 1.5, toWorldZ(info, fileXY[1]));
+          caughtRing.current.scale.setScalar(marker.current?.scale.x ?? 1);
+        }
+      }
+      // Caught: each firefighter under a deployed fire shelter where they are (on foot), or beside the truck.
+      for (let j = 0; j < file.length; j++) {
+        const sh = shelters.current[j];
+        if (!sh) continue;
+        sh.visible = caught;
+        if (!caught) continue;
+        let sx = fileXY[2 * j];
+        let sy = fileXY[2 * j + 1];
+        let yaw = fileFace[j];
+        if (!fileOn[j]) {
+          // Aboard when caught: in a row along the truck's side, 3.5 m out.
+          const along = (j - (file.length - 1) / 2) * 1.3;
+          sx = x + Math.cos(h) * 3.5 + Math.sin(h) * along;
+          sy = y - Math.sin(h) * 3.5 + Math.cos(h) * along;
+          yaw = h + Math.PI / 2;
+        }
+        sh.position.set(toWorldX(info, sx), groundY(info, sx, sy), toWorldZ(info, sy));
+        sh.rotation.set(0, yaw, 0);
       }
     }
     if (crew.current) crew.current.visible = frame.status === "working" && !crewAt.out;
@@ -278,9 +453,14 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
       SELECTED.agl = type === "crew" ? 0 : Math.max(0, sample.agl);
       SELECTED.heading = (((180 - THREE.MathUtils.radToDeg(h)) % 360) + 360) % 360;
       SELECTED.water = frame.water;
-      SELECTED.targetX = ((frame.order[0] % 8) + 0.5) * sectorCells * info.cell;
-      SELECTED.targetY = (Math.floor(frame.order[0] / 8) + 0.5) * sectorCells * info.cell;
+      SELECTED.targetRecorded = !!next.target;
+      SELECTED.targetX = next.target ? next.target[0] : ((frame.order[0] % 8) + 0.5) * sectorCells * info.cell;
+      SELECTED.targetY = next.target ? next.target[1] : (Math.floor(frame.order[0] / 8) + 0.5) * sectorCells * info.cell;
       SELECTED.targetRange = Math.hypot(SELECTED.targetX - x, SELECTED.targetY - y);
+      SELECTED.reason = next.reason ?? "";
+      SELECTED.index = index;
+      SELECTED.caught = caught;
+      SELECTED.retreat = retreat;
     }
     if (icon.current) {
       icon.current.visible = iconAmount > 0.01;
@@ -294,7 +474,14 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
       // Compact: who · order · the one number that matters (water for engines, height for aircraft).
       // A hand crew carries no water (D140): nothing after its order.
       const extra = type === "crew" ? (carriesWater(frame.id) ? ` · ${Math.round(frame.water)} L` : "") : landed ? " · landed" : ` · ${Math.round(sample.agl)} m`;
-      label.current.textContent = `${unitShortName(frame.id)} · ${modeLabel(frame.order[1])} S${frame.order[0]}${extra}`;
+      // The two alarm states say so in words, first, in their colour (index.css .unit-label[data-state]).
+      const state = caught ? "caught" : retreat ? "retreat" : "";
+      if (label.current.dataset.state !== state) label.current.dataset.state = state;
+      label.current.textContent = caught
+        ? `${unitShortName(frame.id)} · CAUGHT`
+        : retreat
+          ? `${unitShortName(frame.id)} · RETREAT${extra}`
+          : `${unitShortName(frame.id)} · ${modeLabel(frame.order[1])} S${frame.order[0]}${extra}`;
     }
   });
 
@@ -313,7 +500,7 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
         onPointerOut={() => (document.body.style.cursor = "")}
       >
         {type === "heli" && <Helicopter color={color} spin={spin} bucket={bucket} swing={swing} />}
-        {type === "crew" && <FireEngine crew={crew} drive={drive} />}
+        {type === "crew" && <FireEngine crew={crew} drive={drive} carrier={!carriesWater(unit.id)} />}
         {type === "crew" && (
           // Soft contact shadow under the truck (ambient occlusion where it touches the road), tilted with it.
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.12, 0.3]} scale={[3.6, 10, 1]} material={shadowMat}>
@@ -338,9 +525,16 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
       <group ref={marker}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={5}>
           <ringGeometry args={[7, 10, 32]} />
-          <meshBasicMaterial color={color} transparent opacity={0.85} depthTest={false} />
+          <meshBasicMaterial ref={ringMat} color={color} transparent opacity={0.85} depthTest={false} />
         </mesh>
       </group>
+      {type === "crew" && (
+        <group ref={chevronAt} visible={false}>
+          {CHEVRONS.map((g, k) => (
+            <mesh key={k} geometry={g} material={CHEVRON_MAT} rotation={[-Math.PI / 2, 0, 0]} renderOrder={11} />
+          ))}
+        </group>
+      )}
       {type !== "crew" && (
         <mesh ref={tether}>
           <cylinderGeometry args={[0.5, 0.5, 1, 4]} />
@@ -363,23 +557,53 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
     </group>
   );
   const route = <RouteLine track={track} info={info} color={color} playhead={playhead} owner={outer} bus={bus} />;
+  // The recorded target: a ring with a cross on the ground (map symbol, constant screen size, not seen by the sensor).
+  const target = (
+    <group ref={targetAt} visible={false}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={5}>
+        <ringGeometry args={[0.8, 1, 32]} />
+        <meshBasicMaterial color={color} transparent opacity={0.9} depthTest={false} />
+      </mesh>
+      {[0, Math.PI / 2].map((a) => (
+        <mesh key={a} rotation={[-Math.PI / 2, 0, a]} renderOrder={5}>
+          <planeGeometry args={[1.5, 0.08]} />
+          <meshBasicMaterial color={color} transparent opacity={0.9} depthTest={false} />
+        </mesh>
+      ))}
+    </group>
+  );
   if (type !== "crew")
     return (
       <>
         {truck}
         {route}
+        {target}
       </>
     );
   return (
     <>
       {truck}
       {route}
+      {target}
       <DustTrail at={dust} roads={roadNet(map)} info={info} />
       <group ref={foot} visible={false}>
-        {[-3, -1, 1, 3].map((cx, i) => (
-          <Firefighter key={cx} x={cx} z={-(i % 2) * 1.2} phase={i * 1.7} walking={walking} />
+        {file.map((_, j) => (
+          <group key={j} ref={(g) => (figures.current[j] = g)}>
+            <Firefighter x={0} z={0} phase={j * 1.7} walking={walking} gait={gait} />
+          </group>
         ))}
       </group>
+      <group ref={caughtRing} visible={false}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={5}>
+          <ringGeometry args={[7, 10, 32]} />
+          <meshBasicMaterial color={STATE_RGB.caught} transparent opacity={0.85} depthTest={false} />
+        </mesh>
+      </group>
+      {file.map((_, j) => (
+        <group key={j} ref={(g) => (shelters.current[j] = g)} visible={false}>
+          <mesh geometry={SHELTER.geometry} material={SHELTER.material} castShadow />
+        </group>
+      ))}
     </>
   );
 }

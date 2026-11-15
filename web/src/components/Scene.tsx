@@ -19,6 +19,7 @@ import Director, { type Playhead } from "./Director";
 import Effects from "./Effects";
 import Environment from "./Environment";
 import Fire from "./Fire";
+import FireLines from "./FireLines";
 import { FireHistory, Peaks } from "./FireHistory";
 import Logistics from "./Logistics";
 import PerfProbe from "./PerfProbe";
@@ -114,6 +115,7 @@ export default memo(function Scene({ map, replay, playhead, options, bus, hover,
       <Environment replay={replay} playhead={playhead} info={info} map={map} />
       <Terrain map={map} info={info} replay={replay} bus={bus} hover={hover} playhead={playhead} />
       {options.showRoads && <Roads map={map} info={info} />}
+      {!flat && <FireLines replay={replay} info={info} playhead={playhead} />}
       {onAuto && <PerformanceMonitor bounds={() => AUTO_BOUNDS} onDecline={onAuto.decline} onIncline={onAuto.incline} />}
       {FLAGS.world && (
         <World

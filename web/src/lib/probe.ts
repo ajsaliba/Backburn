@@ -14,11 +14,15 @@ import * as THREE from "three";
 import { CELL_STATES } from "../contract";
 import { cellOverlay, type RGBA } from "./layers";
 import type { Replay } from "./replay";
-import { makeSample, sampleTrack, type Track } from "./tracks";
+import { crewArc, crewPointAt, makeSample, sampleTrack, type Track } from "./tracks";
 import type { RoadNet } from "./roads";
 import type { TerrainInfo } from "./terrain";
 
 const CODE = Object.fromEntries(CELL_STATES.map((s, i) => [s, i])) as Record<string, number>;
+
+/** V3: what each engine / hand crew draws on foot this frame (Units.tsx writes it): figures shown and the lead's
+ * world-to-episode position, read back from the scene objects themselves. */
+export const SCENE_CREWS = new Map<string, { shown: number; lead: [number, number] | null; footVisible: boolean }>();
 
 /** The terrain's overlay buffer (RGBA per cell), registered by Terrain.tsx each time it repaints. */
 export const SCENE_OVERLAY: { data: Uint8Array | null } = { data: null };
@@ -125,6 +129,16 @@ export interface ViewerProbe {
   /** Every helicopter drop: the hover (from … at, sim minutes), how far the drawn helicopter moves during it, and how
    * far it is from the drop point when the water leaves. */
   drops(): { id: string; from: number; at: number; hoverMoveM: number; offM: number; x: number; y: number }[];
+  /** V3: per engine / hand crew, the drawn lead firefighter and the recorded crew (end of the minute in progress). */
+  crews(position: number): {
+    id: string;
+    out: boolean;
+    lead: [number, number] | null;
+    recorded: [number, number] | null;
+    drawn: { shown: number; lead: [number, number] | null; footVisible: boolean } | null;
+  }[];
+  /** V3: every event of a type with its frame, unit and place (screenshots and checks aim at them). */
+  events(type: string): { frame: number; unit: string | null; x: number; y: number }[];
   ground(x: number, y: number): number | null;
   onRoad(x: number, y: number, tol: number): boolean;
   project(x: number, y: number): { x: number; y: number } | null;
@@ -192,7 +206,25 @@ export function installProbe(replay: Replay, units: Map<string, THREE.Object3D>,
         }),
       );
     },
+    crews: (position) => {
+      // V3: each engine / hand crew at a playhead position: the drawn lead firefighter (tracks.ts crewArc) and the
+      // crew the episode records at the end of the minute in progress.
+      const tracks = SCENE_WATER.tracks;
+      if (!tracks) return [];
+      const ids = replay.frames[0].units.map((u) => u.id);
+      const minute = Math.min(Math.floor(position) + 1, replay.frames.length - 1);
+      const arc = { out: false, s: 0, from: 0, close: 0 };
+      const pt: [number, number] = [0, 0];
+      return tracks.flatMap((t, ui) => {
+        if (t.type !== "crew") return [];
+        crewArc(t, position, arc);
+        const rec = replay.frames[minute].units[ui].crew;
+        const drawn = SCENE_CREWS.get(ids[ui]);
+        return [{ id: ids[ui], out: arc.out, lead: arc.out ? [...crewPointAt(t, arc.s, pt)] as [number, number] : null, recorded: rec ? ([rec.x, rec.y] as [number, number]) : null, drawn: drawn ? { ...drawn } : null }];
+      });
+    },
     eventFrames: (type) => replay.frames.flatMap((f, i) => (f.events.some((e) => e.type === type) ? [i] : [])),
+    events: (type) => replay.frames.flatMap((f, i) => f.events.filter((e) => e.type === type).map((e) => ({ frame: i, unit: e.unit ?? null, x: e.x, y: e.y }))),
     ground: (x, y) => {
       const { mesh, info } = SCENE_TERRAIN;
       if (!mesh || !info) return null;

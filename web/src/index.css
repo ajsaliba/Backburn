@@ -111,6 +111,9 @@ input, select, textarea { caret-color: var(--accent); }
   padding: 3px 9px; color: var(--fg);
   font: 500 11.5px/1.35 var(--font-sans);
 }
+/* V3 alarm states of a unit (Units.tsx): the words come first, the label edge and text take the state's colour. */
+.unit-label[data-state="caught"] { border-left-color: var(--danger) !important; color: var(--danger); font-weight: 600; }
+.unit-label[data-state="retreat"] { border-left-color: var(--warning) !important; color: var(--warning); }
 .unit-label[data-more]::after { content: " " attr(data-more); color: var(--accent-ink); } /* merged stacked units */
 .place-label-sub { font-weight: 400; font-size: 10px; color: var(--muted); }
 

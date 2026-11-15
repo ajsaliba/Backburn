@@ -12,7 +12,7 @@ Fiber + drei, uPlot for charts. Human explanation: `docs/how-viewer-works.md`.
 | `src/lib/frameSource.ts` | `FrameSource` seam for the Director (Replay now, LiveSource later, V9) |
 | `src/lib/terrain.ts` | world frame (1 unit = 1 m, X east, Z south, centred), `elevationAt()`/`groundY()` height **anywhere** (DEM in the window, procedural outside, levelled pads + reservoir basin) — the only height function |
 | `src/lib/landscape.ts` | land cover anywhere (real map in the window, procedural outside) |
-| `src/lib/tracks.ts` | precomputed unit tracks from the **recorded** per-minute `path` only (D98, D122): trucks on the drawn road (recorded road cells laid onto it), Catmull-Rom aircraft curves through the recorded points, the crew's recorded walk, Hermite timing, altitude rules, heading/bank/pitch. **Never route a unit here** |
+| `src/lib/tracks.ts` | precomputed unit tracks from the **recorded** per-minute `path` only (D98, D122): trucks on the drawn road (recorded road cells laid onto it), Catmull-Rom aircraft curves through the recorded points, the crew's recorded walk, Hermite timing, altitude rules, heading/bank/pitch; V3 (D191): crew walks joined (`crewArc`, `crewPointAt`), bucket pendulum (`sampleSwing`). **Never route a unit here** |
 | `src/lib/episode.ts` | the viewer's one episode shape: `normaliseEpisode` reads format v2 (`path`, `crew`, `decision`, `ending`, `statuses`, `places`, `header.map`, `fires`) and older files |
 | `src/lib/labels.ts` | ids → words for the screen (policy, map/tile, moisture, unit modes, unit names, hectares); the data files keep their ids |
 | `src/components/EpisodePicker.tsx` | top-bar episode list: grouped by real terrain / direction checks and map, policies in words, burned area, keyboard (listbox) |
@@ -23,8 +23,8 @@ Fiber + drei, uPlot for charts. Human explanation: `docs/how-viewer-works.md`.
 | `src/components/Terrain.tsx` | smooth DEM mesh, (8·n)² ground texture (n = window cells, 192), half-float fire-time texture → continuous front (flaming / smouldering / burned), n² WET/FIREBREAK overlay (onBeforeCompile), skirt, pick mesh |
 | `src/components/Vegetation.tsx` | instanced cedars/pines/oaks, shrubs, houses (Lebanese facade texture, night windows, parapets, hip roofs, rooftop tanks, solar heaters, balconies, D127); restyles only changed cells |
 | `src/components/Fire.tsx` | flame billboards on FLAMING cells only (shader), smoke particle pool, fire point light |
-| `src/components/Units.tsx` | places the models along `tracks.ts`: **true size** + constant-size icon beyond ~1 km, halo rings, overlap offset, click-to-follow, wheel roll + steering, plumb bucket, contact shadows (D127) |
-| `src/components/UnitModels.tsx` | the primitive models (D127): lathe helicopter (glazing, droop blades, nav lights, Bambi bucket), 4×4 wildland engine (turning/steering wheels, night lights), firefighters, drone; geometries shared at module level |
+| `src/components/Units.tsx` | places the models along `tracks.ts`: **true size** + constant-size icon beyond ~1 km, halo rings, overlap offset, click-to-follow, wheel roll + steering, contact shadows (D127); V3 (D191): bucket on its pendulum, crew in single file, fire shelters (caught), amber ring + chevron (retreat), recorded target marker |
+| `src/components/UnitModels.tsx` | the primitive models (D127): lathe helicopter (glazing, droop blades, nav lights, Bambi bucket), 4×4 wildland engine (turning/steering wheels, night lights; `carrier` = the hand crew's transport, D191), firefighters (legs by metres walked), fire shelter, drone; geometries shared at module level |
 | `src/components/UnitFx.tsx` | followed unit's **recorded** route (Line2, solid past / dashed ahead), rotor downwash dust, engine dust on dirt (D127) |
 | `src/lib/vehicleLook.ts` | shared vehicle materials + PMREM sky reflection on vehicles only, rebuilt when the light changes (D127) |
 | `src/components/LabelDeclutter.tsx` | 10 Hz pass: labels never overlap each other or the HUD; stacked unit labels merged as "+N" |
@@ -40,7 +40,7 @@ Fiber + drei, uPlot for charts. Human explanation: `docs/how-viewer-works.md`.
 | `src/components/PostFx.tsx` | bloom (three's EffectComposer + UnrealBloomPass, 4× MSAA target), toggle "glow" |
 | `src/components/FireHistory.tsx` | hourly perimeter isochrones (marching squares on `igniteT`), spread path + arrows, ignition markers, DEM peak labels (D128) |
 | `src/components/SensorView.tsx` | followed aircraft's EO/IR camera, picture-in-picture (render target every 4th frame, scissor blit, D129) |
-| `src/components/RidePanels.tsx` | Orbit/Chase/Cockpit buttons, telemetry card, sensor HUD frame (D129) |
+| `src/components/RidePanels.tsx` | Orbit/Chase/Cockpit buttons, unit card (order, status, recorded reason and target, telemetry, activity strip over the episode, D191), sensor HUD frame (D129) |
 | `src/lib/selection.ts` | followed unit's telemetry, PIP layout, SYMBOL_LAYER (map symbols the sensor does not see) (D129) |
 | `src/lib/mapMode.ts` | 2D topographic map: `TOPO` uniforms + `topoPatch` for every ground material (D130) |
 | `src/components/Analysis.tsx` | side-panel key events, rate of spread, elevation profile, water log (D131) |
@@ -49,6 +49,7 @@ Fiber + drei, uPlot for charts. Human explanation: `docs/how-viewer-works.md`.
 | `src/components/WaterFx.tsx` | water released on the fire as GPU particles (D96): bucket drops (core + mist, aimed, splash) and hose streams (hose line + jet), closed-form drag flight in the vertex shader |
 | `src/lib/sky.ts` | the current sun / sky colours, written by Environment each frame, read by the water |
 | `src/components/Environment.tsx` | gradient sky dome, sun, haze, stars from the sim clock (night = grounded), sea plane |
+| `src/components/FireLines.tsx` | V3 (D191): the LINE strip (scraped + cleared band) through every recorded `firebreak` cell, growing from the minute its crew is at the cell to the recorded minute; one mesh per layer, `aReveal` + one `uNow` uniform |
 | `src/components/SectorGrid.tsx` | debug overlay: 8×8 sectors + each unit's ordered sector |
 | `src/tokens.css` | **the one design-token file** (D179): colours of both themes, type scale (`text-micro` … `text-display`), layout sizes (`--bar-h`, `--rail-w`, `--panel-w`, `--drawer-h`, `--edge`), motion |
 | `src/components/Shell.tsx` | the HUD around the map (D179; the picture is at the top of the file): `Console` (rail + one panel over the map: Command / Incident / Layers / Live), `Dock` (transport bar), `ChartsDrawer` (charts + events / water log over the bottom of the map) |

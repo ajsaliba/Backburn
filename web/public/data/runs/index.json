@@ -19,25 +19,6 @@
   }
  },
  {
-  "id": "chouf_01_r167c152k0_nearest_s13",
-  "map": "chouf_01_r167c152k0",
-  "policy": "nearest",
-  "seed": 13,
-  "split": "train",
-  "start_hour": 10.0,
-  "sim_version": 1,
-  "metrics": {
-   "burned_ha": 330.12,
-   "value_lost": 1479.6,
-   "water_used_L": 65700,
-   "flight_min": 828,
-   "crews_caught": 1,
-   "fire_out": false,
-   "return": -7.31,
-   "minutes": 360
-  }
- },
- {
   "id": "akkar_01_r65c67k0_do_nothing_s8",
   "map": "akkar_01_r65c67k0",
   "policy": "do_nothing",
@@ -54,25 +35,6 @@
    "fire_out": false,
    "return": -17.5,
    "minutes": 163
-  }
- },
- {
-  "id": "akkar_01_r65c67k0_nearest_s8",
-  "map": "akkar_01_r65c67k0",
-  "policy": "nearest",
-  "seed": 8,
-  "split": "train",
-  "start_hour": 11.0,
-  "sim_version": 1,
-  "metrics": {
-   "burned_ha": 804.33,
-   "value_lost": 6427.8,
-   "water_used_L": 38100,
-   "flight_min": 333,
-   "crews_caught": 1,
-   "fire_out": false,
-   "return": -21.76,
-   "minutes": 160
   }
  },
  {
@@ -95,25 +57,6 @@
   }
  },
  {
-  "id": "bank_28_r169c68k0_nearest_s13",
-  "map": "bank_28_r169c68k0",
-  "policy": "nearest",
-  "seed": 13,
-  "split": "train",
-  "start_hour": 9.0,
-  "sim_version": 1,
-  "metrics": {
-   "burned_ha": 303.3,
-   "value_lost": 12146.3,
-   "water_used_L": 28200,
-   "flight_min": 477,
-   "crews_caught": 0,
-   "fire_out": false,
-   "return": -22.62,
-   "minutes": 223
-  }
- },
- {
   "id": "bentael_01_r116c159k0_do_nothing_s7",
   "map": "bentael_01_r116c159k0",
   "policy": "do_nothing",
@@ -129,25 +72,6 @@
    "crews_caught": 0,
    "fire_out": false,
    "return": -0.31,
-   "minutes": 360
-  }
- },
- {
-  "id": "bentael_01_r116c159k0_nearest_s7",
-  "map": "bentael_01_r116c159k0",
-  "policy": "nearest",
-  "seed": 7,
-  "split": "val",
-  "start_hour": 12.0,
-  "sim_version": 1,
-  "metrics": {
-   "burned_ha": 33.75,
-   "value_lost": 207.5,
-   "water_used_L": 84500,
-   "flight_min": 831,
-   "crews_caught": 0,
-   "fire_out": false,
-   "return": -1.04,
    "minutes": 360
   }
  },
@@ -182,6 +106,82 @@
   }
  },
  {
+  "id": "chouf_01_r167c152k0_nearest_s13",
+  "map": "chouf_01_r167c152k0",
+  "policy": "nearest",
+  "seed": 13,
+  "split": "train",
+  "start_hour": 10.0,
+  "sim_version": 1,
+  "metrics": {
+   "burned_ha": 328.95,
+   "value_lost": 1450.4,
+   "water_used_L": 67100,
+   "flight_min": 828,
+   "crews_caught": 0,
+   "fire_out": false,
+   "return": -2.28,
+   "minutes": 360
+  }
+ },
+ {
+  "id": "akkar_01_r65c67k0_nearest_s8",
+  "map": "akkar_01_r65c67k0",
+  "policy": "nearest",
+  "seed": 8,
+  "split": "train",
+  "start_hour": 11.0,
+  "sim_version": 1,
+  "metrics": {
+   "burned_ha": 818.91,
+   "value_lost": 6860.5,
+   "water_used_L": 36400,
+   "flight_min": 330,
+   "crews_caught": 1,
+   "fire_out": false,
+   "return": -22.19,
+   "minutes": 164
+  }
+ },
+ {
+  "id": "bank_28_r169c68k0_nearest_s13",
+  "map": "bank_28_r169c68k0",
+  "policy": "nearest",
+  "seed": 13,
+  "split": "train",
+  "start_hour": 9.0,
+  "sim_version": 1,
+  "metrics": {
+   "burned_ha": 295.38,
+   "value_lost": 11985.3,
+   "water_used_L": 37000,
+   "flight_min": 477,
+   "crews_caught": 0,
+   "fire_out": false,
+   "return": -22.46,
+   "minutes": 223
+  }
+ },
+ {
+  "id": "bentael_01_r116c159k0_nearest_s7",
+  "map": "bentael_01_r116c159k0",
+  "policy": "nearest",
+  "seed": 7,
+  "split": "val",
+  "start_hour": 12.0,
+  "sim_version": 1,
+  "metrics": {
+   "burned_ha": 26.1,
+   "value_lost": 169.7,
+   "water_used_L": 88900,
+   "flight_min": 834,
+   "crews_caught": 0,
+   "fire_out": false,
+   "return": -1.0,
+   "minutes": 360
+  }
+ },
+ {
   "id": "bank_42_r9c135k0_nearest_s29",
   "map": "bank_42_r9c135k0",
   "policy": "nearest",
@@ -190,13 +190,13 @@
   "start_hour": 9.0,
   "sim_version": 1,
   "metrics": {
-   "burned_ha": 69.84,
-   "value_lost": 2205.3,
-   "water_used_L": 210500,
+   "burned_ha": 24.48,
+   "value_lost": 973.5,
+   "water_used_L": 207200,
    "flight_min": 850,
    "crews_caught": 0,
    "fire_out": false,
-   "return": -3.06,
+   "return": -1.82,
    "minutes": 360
   }
  }

@@ -55,7 +55,7 @@ Fiber + drei, uPlot for charts. Human explanation: `docs/how-viewer-works.md`.
 | `src/lib/layers.ts` | layers and the truth view (D174, D175): `LAYERS` shared state, `cellOverlay` (the one per-cell colour function: wet time left, firebreak, put-out, heat, arrival), `TRUTH_RGB` / `truthClass`, the three views (`VIEWS`, `viewOf`, `setView`) |
 | `src/components/TruthView.tsx` | the raw truth view (2D canvas, north up, one square per cell, recorded unit dots, events on their cell); `window.__truth` for the truth check. **Never smooth or interpolate here** |
 | `src/components/UnitPaths.tsx` | "Unit paths" layer: every unit's recorded path so far (draw range, nothing routed) |
-| `src/components/LiveBar.tsx` | live mode start form, in the console's Live panel (tile, commander, seed, start hour → page address, D178, D179) |
+| `src/components/LiveBar.tsx` | live mode start form, in the console's Live panel (tile from a list grouped by governorate · type from `public/data/tiles.json`, D189; commander, seed, start hour → page address, D178, D179) |
 | `src/lib/probe.ts` | `window.__viewer` (seek, drawn unit positions, the cell classes the terrain draws) for `scripts/truth-check.mjs` |
 | `src/components/Hud.tsx` | transport bar + timeline, incident card (clock, wind), side panel (KPIs, uPlot chart, resource roster), legend |
 

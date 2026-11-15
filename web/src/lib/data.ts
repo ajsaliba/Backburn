@@ -58,6 +58,21 @@ async function getJson<T>(url: string): Promise<T> {
 
 export const listRuns = () => getJson<RunEntry[]>(`${BASE}/runs/index.json`);
 
+/** One tile's names and profile (scripts/tile_profiles.py, V2.5): metadata for the tile picker. Train + val tiles only. */
+export interface TileProfile {
+  tile_id: string;
+  split: string;
+  place: string; // nearest OpenStreetMap place, "" if none
+  caza: string;
+  governorate: string;
+  landcover_pct: Record<string, number>;
+  elevation_m: { min: number; p2: number; p98: number; max: number };
+  villages: number;
+  village_names: string[];
+  type: string; // "reserve / forest" | "forest + villages" | "farmland + scrub"
+}
+export const listTiles = () => getJson<{ tiles: TileProfile[] }>(`${BASE}/tiles.json`).then((f) => f.tiles);
+
 export const loadMap = (mapId: string) => getJson<MapFile>(`${BASE}/maps/${mapId}.json`);
 
 /** Episodes are gzipped JSON; the browser's DecompressionStream unzips them (no library needed). Returns the raw file:

@@ -239,6 +239,8 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 | `data/maps/<tile>/` | built named tiles (`meta.json` + `static.npz`): `chouf_01`, `akkar_01` (train), `bentael_01` (val), `damour_test`, `horsh_ehden_test` (test) **and the 60 bank tiles `bank_00`–`bank_59`** (committed since 2026-10-30, D107; rebuildable with `scripts/build_tile_bank.py --build`). 384² cells (D90; some bank tiles smaller, D91). Raw rasters (`data/raw/`) are not committed |
 | `data/roads/<tile>.json.gz` | OpenStreetMap roads, tracks and footpaths per tile (tile metres, frame-checked, D101): the simulator's road layer and the viewer's (D93). **All 65 committed** (2026-10-30, D107; refetch with `scripts/fetch_tile_roads.py`). © OpenStreetMap contributors, ODbL 1.0 |
 | `data/geo/coastline_lb.json` | OpenStreetMap coastline of Lebanon (lat/lon), for the sea dip site (D101). © OpenStreetMap contributors, ODbL 1.0 |
+| `data/geo/osm_places_lb.json`, `osm_admin_lb.json` | OpenStreetMap places and admin boundaries (governorate, caza) of Lebanon, for tile names (D189, `scripts/tile_profiles.py`). © OpenStreetMap contributors, ODbL 1.0 |
+| `data/maps/tile_profiles.json` | each tile's name, caza, governorate, land-cover %, elevation range, villages and type (D189); `web/public/data/tiles.json` is the same without the test tiles |
 | `experiments/<run_id>/` | one folder per run: `config.yaml`, `seed.txt`, `commit.txt`, `sim.txt`, results. Includes the sim-v1 validation baselines + sensitivity runs (2026-10-15), realism audit runs (2026-10-15) and the SIM-V2 Phase 1 before/after diagnostics (2026-10-18) |
 
 ### `web/`: the 2.5D replay viewer

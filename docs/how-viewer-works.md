@@ -350,7 +350,7 @@ that burned out. **Hose:** drawn from the truck to the recorded crew position wh
 or `hose`; the jet runs from the recorded crew to the recorded `spray` cell. **Hand crews** carry no water, so no
 litres are shown. **Flame length** (the longest flame of the minute, D172) is on the clock card.
 
-**Live mode** has a start form in the top bar (tile, commander, seed, start hour). Deep links:
+**Live mode** has a start form in the console's Live panel (tile, commander, seed, start hour). The tile is chosen from a list grouped by governorate and type (reserve / forest, forest + villages, farmland + scrub); each entry shows the nearest place, the caza, the forest share and the elevation range (`public/data/tiles.json`, made by `scripts/tile_profiles.py` from OpenStreetMap, D189; test tiles are never listed; "Other…" types any id). Deep links:
 `?map=2d|truth` · `?inset=1` · `?layer=heat|arrival` · `?on=paths,sectors` · `?off=roads,wet,firebreaks` · `?hour=10`.
 
 Flagged numbers (🔴, `docs/knowledge/assumptions.md`): heat cooling 30 min, aircraft spacing 22 m, jet speed up to 90 m/s.

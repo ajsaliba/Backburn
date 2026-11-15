@@ -72,6 +72,7 @@ file shown; change it there, never in code.
 | Hand crew | 3 per episode; transport on roads, walks ≤ 500 m, no water, same per-person line rate as engine crews, 8 people | 🔴 | D140, handoff 2026-11-08 |
 | Hose set-up | **3 min** per new nozzle position, walking the hose out included (`units.crew.hose_setup_min`, was `setup_min` 2 in the ETA only) | 🔴 | D136 |
 | Nozzle switch margin (D187) | **2 cells (60 m)** nearer the attack target before the crew moves its hose to a new nozzle (`units.crew.nozzle_switch_margin_cells`) | 🔴 | **Origin:** our assumption: a new nozzle costs a 3 min set-up, so a switch must gain clearly; 2 cells removes the bank_28 back-and-forth and keeps the gate at 17 % (2026-11-15) |
+| Viewer drop hover (D188) | **0.5 min** over the target before the water leaves (`web/src/lib/tracks.ts` `DROP_MIN`) | 🔴 | **Origin:** mirror of `configs/units.yaml` `heli.drop_min` (not in the episode file: `docs/audit/viewer/DATA_REQUESTS.md` #6); change both together |
 | Nozzle | the crew stands next to the sprayed cell (stream ≈ one cell), not burning, in the black or ≥ 10 min from the fire by the local estimate | 🔴 | D136 |
 | Crew refill | travel + 10 min | 🔴 | §5.8 |
 | Walk / drive speed | 3 / 15 km/h × Tobler slope factor | 🔴 | §5.8; Tobler (1993) hiking function |

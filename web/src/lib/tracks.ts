@@ -49,6 +49,9 @@ const AIR = {
 } as const;
 const DROP_WINDOW = 0.15; // minutes either side of the drop moment flown at drop height (±9 s)
 const DROP_RUN = 0.6; // minutes either side of it flown under the smoke column (approach and climb-out)
+// Mirror of configs/units.yaml `heli.drop_min` (0.5 🔴): the helicopter hovers over the target this long and the water
+// leaves at the end (V2 audit 2026-11-15). Not in the episode file yet: docs/audit/viewer/DATA_REQUESTS.md.
+export const DROP_MIN = 0.5;
 const LOOKAHEAD = 5; // samples (30 s) of terrain ahead the aircraft must already clear
 const FIRE_RADIUS_CELLS = 5; // fire within 150 m raises the aircraft above the plume
 const AXLE_M = 3; // rear and front axle this far behind / ahead of the truck's centre (9 m engine)
@@ -67,8 +70,12 @@ export interface Track {
   heading: Float32Array; // radians, unwrapped; 0 = moving south (+Z), π/2 = east
   bank: Float32Array; // radians, + = left wing down
   pitch: Float32Array; // radians, + = nose up
-  /** Helicopters: each bucket drop — the playhead position when the bucket is over the drop point, and the point. */
-  drops: { at: number; x: number; y: number; liters: number }[];
+  /** Helicopters: each bucket drop — `from` … `at`: the playhead positions of the hover over the drop point (DROP_MIN
+   * long; the water leaves at `at`), and the point. */
+  drops: { from: number; at: number; x: number; y: number; liters: number }[];
+  /** Minute i → its drop hover: the timed motion reaches arc `s` at share `a` of the minute and stays there for share
+   * `h`, then flies on (arcAt). */
+  holds: Map<number, { a: number; h: number; s: number }>;
   /** Engines: the crew's recorded walk during the minute that ends at frame i (x, y, ...), null while aboard. */
   crewLegs: (Float32Array | null)[];
   /** Engines: share of minute i - 1 → i before the crew is out (the truck first drives to where it gets off). */
@@ -170,9 +177,21 @@ export function arcAt(t: Track, position: number): number {
   const f = p - i;
   const len = t.s[i + 1] - t.s[i];
   if (len <= 0) return t.s[i];
+  const hold = t.holds.get(i);
+  if (!hold) return hermite(t.s[i], len, t.v[i], t.v[i + 1], f);
+  // A drop hover in this minute: fly to the drop point, stay there, fly on (each part eased, speed 0 at the hover).
+  const { a, h, s } = hold;
+  if (f < a) return hermite(t.s[i], s - t.s[i], Math.min(t.v[i] * a, 3 * (s - t.s[i])), 0, f / a);
+  if (f < a + h || a + h >= 1) return s;
+  const rest = 1 - a - h;
+  return hermite(s, t.s[i + 1] - s, 0, Math.min(t.v[i + 1] * rest, 3 * (t.s[i + 1] - s)), (f - a - h) / rest);
+}
+
+/** Cubic Hermite arc length over one stretch: start s0, length len, end speeds v0, v1 (metres per stretch), share f. */
+function hermite(s0: number, len: number, v0: number, v1: number, f: number): number {
   const f2 = f * f;
   const f3 = f2 * f;
-  return t.s[i] + (f3 - 2 * f2 + f) * t.v[i] + (3 * f2 - 2 * f3) * len + (f3 - f2) * t.v[i + 1];
+  return s0 + (f3 - 2 * f2 + f) * v0 + (3 * f2 - 2 * f3) * len + (f3 - f2) * v1;
 }
 
 /** Point at arc length `s` on the path (clamped to its ends). */
@@ -246,6 +265,7 @@ export function buildTracks(replay: Replay, info: TerrainInfo, map: MapFile): Tr
     bank: new Float32Array(N),
     pitch: new Float32Array(N),
     drops: [],
+    holds: new Map(),
     crewLegs: new Array<Float32Array | null>(F).fill(null),
     crewStart: new Float32Array(F),
   }));
@@ -267,6 +287,8 @@ export function buildTracks(replay: Replay, info: TerrainInfo, map: MapFile): Tr
     return pts.filter((q, k) => k === 0 || Math.hypot(q[0] - pts[k - 1][0], q[1] - pts[k - 1][1]) > 1e-3);
   };
 
+  const cellM = replay.header.cellM;
+  const centre = (q: [number, number]) => Math.abs(((q[0] / cellM) % 1) - 0.5) < 0.02 && Math.abs(((q[1] / cellM) % 1) - 0.5) < 0.02;
   // Every bucket drop (the legs pass over the drop point): a drop recorded in frame i + 1 happened during minute
   // i → i + 1 (a frame's events are what happened since the previous frame). Its moment comes from the timing below.
   const dropPoint: { ui: number; i: number; x: number; y: number; liters: number; s: number }[] = [];
@@ -303,15 +325,17 @@ export function buildTracks(replay: Replay, info: TerrainInfo, map: MapFile): Tr
       if (drop) {
         // The drop moment: where the helicopter is when it releases = its recorded point nearest the drop point (the
         // water lands a little off it: wind drift and aim error, shown by WaterFx).
-        let best = Infinity;
+        // The simulator hovers over its target cell's CENTRE (D182) and records where the water landed (aim error
+        // σ 12 m): the hover is the recorded point that is a cell centre nearest the landing point.
+        const off = (q: [number, number]) => Math.hypot(q[0] - drop.x, q[1] - drop.y) + (centre(q) ? 0 : 1e4);
+        let best = off(pts[0]);
         let s0 = start;
         let at = start;
         for (let k = 1; k < pts.length; k++) {
           s0 += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
-          const d = Math.hypot(pts[k][0] - drop.x, pts[k][1] - drop.y);
+          const d = off(pts[k]);
           if (d < best) [best, at] = [d, s0];
         }
-        if (Math.hypot(pts[0][0] - drop.x, pts[0][1] - drop.y) < best) at = start;
         drop.s = at;
       }
     });
@@ -364,10 +388,23 @@ export function buildTracks(replay: Replay, info: TerrainInfo, map: MapFile): Tr
     }
   });
 
-  // The moment of each drop: when the timed motion reaches the drop point.
+  // Each drop: the helicopter hovers over the drop point for DROP_MIN, as the simulator does, and the water leaves at
+  // the end. In a minute it also flew in, the flying shares the rest of the minute in proportion to its length (the
+  // simulator flies at one speed); the hover starts when the flight reaches the drop point.
   for (const d of dropPoint) {
     const t = tracks[d.ui];
-    t.drops.push({ at: d.s < 0 ? d.i + 0.5 : momentOf(t, d.i, d.s), x: d.x, y: d.y, liters: d.liters });
+    const len = t.s[d.i + 1] - t.s[d.i];
+    if (d.s < 0 || len < 0.5 || t.holds.has(d.i)) {
+      const at = d.s < 0 || len < 0.5 ? d.i + Math.min(1, DROP_MIN) : momentOf(t, d.i, d.s); // hovering all minute
+      t.drops.push({ from: Math.max(d.i, at - DROP_MIN), at, x: d.x, y: d.y, liters: d.liters });
+      continue;
+    }
+    const h = Math.min(DROP_MIN, 0.9);
+    const a = ((1 - h) * (d.s - t.s[d.i])) / len;
+    t.holds.set(d.i, { a, h, s: d.s });
+    if (a < 1e-3) t.v[d.i] = 0; // the hover starts at the minute: arrive at rest
+    if (a + h > 1 - 1e-3) t.v[d.i + 1] = 0;
+    t.drops.push({ from: d.i + a, at: d.i + a + h, x: d.x, y: d.y, liters: d.liters });
   }
   const dropMask = units.map(() => new Uint8Array(N)); // samples flown at drop height (exempt from look-ahead)
 
@@ -413,7 +450,7 @@ export function buildTracks(replay: Replay, info: TerrainInfo, map: MapFile): Tr
         desire = Math.max(desire, floor);
         if (u.type === "heli") {
           // Bucket drop by this helicopter in this minute: down to drop height around the moment it is over the target.
-          const drop = t.drops.find((d) => Math.abs(d.at - (i + f)) <= DROP_WINDOW);
+          const drop = t.drops.find((d) => i + f >= d.from - DROP_WINDOW && i + f <= d.at + DROP_WINDOW);
           if (drop) {
             floor = desire = Math.max(groundY(info, drop.x, drop.y), g) + air.drop;
             dropMask[ui][k] = 1;

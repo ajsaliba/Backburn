@@ -62,10 +62,14 @@ App ─► Replay (diffs → full state, keyframes) ─► <Canvas>
   The cursor readout gives the slope and which way it faces.
 - **A fire that moves continuously (V5, `Terrain.tsx` + `lib/fireTiming.ts`).** The episode has a frame every
   sim-minute, so the viewer reads, for every cell, the minute it ignited and the minute it stopped burning (no
-  file-format change). Those times go into a 128² texture that the GPU samples **bilinearly**: between two cell
-  centres the ignition time is blended, and the shader draws "burned" wherever *ignition time + a little noise <
-  now*, with `now` the continuous playback time. So the front is a smooth, ragged line that creeps between cells
-  at the simulated speed instead of popping 30 m squares. Three looks, from the cell's age:
+  file-format change). Those times go into a texture (one texel per cell). **Every on/off decision reads the pixel's
+  own cell** (`texelFetch`, no blending, V2 audit 2026-11-15): a cell is drawn burning, glowing or burned only if
+  the episode records it so at that minute, and never on a neighbour. The blended (bilinear) ignition time and some
+  noise only decide *where inside the cell* the front passes first during the one minute before the recorded
+  change, so during playback the front is a ragged line that creeps across the cell, and at every whole frame the
+  drawing equals the data exactly. Glow (flames, the yellow front, embers) only while the cell is BURNING: a cell
+  put out while flaming stops glowing at once. The wet / firebreak / put-out overlay uses one texel per cell with
+  no filtering, so a wet patch is exactly its 30 m square (before: half a cell too wide on every side). Three looks, from the cell's age:
   **flaming** (age < its flaming time — grass 2, maquis 8, forest 20, village 30 min, mirroring
   `configs/fire.yaml burn_minutes`): bright orange glow with a yellow rim at the very front;
   **smouldering** (still BURNING after that — the physics keeps an edge cell alive while a slow front, e.g. into a
@@ -157,10 +161,16 @@ at is detailed.
 - **Helicopter drop:** ~3,000 particles leave the Bambi bucket over 1.6 s. Most are the coherent core that falls
   almost freely (it hits the ground ~2.7 s later from 35 m); a third is mist that falls slowly and drifts with the
   wind; on the ground they splash and vanish (the wet ground is the WET overlay). The release point is upwind of the
-  target, like a pilot aims, so the water lands where the sim wetted. The helicopter is over the drop point at
-  that moment: a frame's drop happened during the minute before it, and the track now flies the drop run then.
+  target, like a pilot aims, so the water lands where the sim wetted (the event records the landing point: the target
+  cell centre + the simulator's aim error, σ 12 m). The helicopter **hovers over its target cell centre for
+  `drop_min` = 0.5 min** (mirror of `configs/units.yaml`, not in the file yet: DATA_REQUESTS #6) and the water leaves
+  at the end, as the simulator drops; in a minute it also flew in, the flying shares the rest of the minute
+  (`tracks.ts` holds). A frame's drop happened during the minute before it.
 - **Hose spray:** while an engine sprays, its crew has laid a hose from the truck to a nozzle near the flames, and
-  a jet arcs from the nozzle onto the burning cell.
+  a jet arcs from the **recorded nozzle** (the crew's recorded position at the end of that minute) onto the
+  **recorded cell**: the elevation (−35° … 40°) and speed are solved so the core lands there with the wind the
+  particles feel (≤ 2.1 m off in the draw check). Drawn in the minute the spray was recorded (before 2026-11-15: one
+  minute late, and uphill jets landed at the crew's feet).
 With the glow on, the scene is drawn into a 4× multisampled buffer so edges stay smooth (D125).
 Every particle's flight is one formula with air drag, evaluated on the GPU. Water effects run in real seconds, so
 at fast playback the helicopter has moved on while its water is still falling.
@@ -305,7 +315,16 @@ demo episodes again in memory and writes the state of every cell and every unit 
 browser check then compares the viewer with it: the truth view pixel by pixel (the middle of each cell is decoded back
 to a state by its colour), the data the 3D / 2D terrain uploads to the GPU (`window.__viewer.cells()`), and where
 every unit is drawn. Pass = 100 % of cells and every unit within one cell (30 m). Result 2026-11-14: 2,211,840 cells,
-100 % in the three views.
+100 % in the three views; again 2026-11-15 after the water fix and the draw rules below.
+
+**The draw check** (`web/scripts/draw-check.mjs`, V2 audit 2026-11-15) asks the GPU instead of the data: the viewer
+renders the terrain mesh alone from straight above with the real shader in check mode (`window.__viewer.drawCheck()`,
+`Terrain.tsx` `uDrawCheck`: R = burn drawn, G = glow drawn, B = overlay alpha), 6 × 6 pixels per cell, and every pixel
+must match the episode at that minute (whole frames and half-way between them): burn only on ignited cells, glow only on
+BURNING cells, the wet (with its time left) / put-out / firebreak colour exactly the cell's own. It also checks every
+helicopter drop (a `drop_min` hover, the water at its end) and up to 30 jets per episode (from the recorded nozzle,
+landing ≤ 3 m from the recorded cell). Result 2026-11-15, 5 demo episodes: 0 cells wrong (old shader: 51,000–64,000
+per check), 456 drops, 216 jets, all pass. The bloom post-effect still spreads bright glow optically on the screen.
 
 **Layers** (`lib/layers.ts`, Layers panel). Every layer is read from the episode; nothing is computed like a simulator:
 

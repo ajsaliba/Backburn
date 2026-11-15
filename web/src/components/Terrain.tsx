@@ -34,7 +34,7 @@ import { elevationAt, groundY, toWorldX, toWorldZ, type TerrainInfo } from "../l
 import type { Playhead } from "./Director";
 import { groundPatch } from "../lib/groundMaterial";
 import { topoPatch } from "../lib/mapMode";
-import { SCENE_OVERLAY, SCENE_TERRAIN } from "../lib/probe";
+import { DRAW_CHECK_LAYER, SCENE_OVERLAY, SCENE_TERRAIN } from "../lib/probe";
 
 const SUB = MESH_SUB; // mesh vertices per cell (visual smoothness; lib/roads.ts drapes roads on the same grid)
 const PICK_RES = 64; // vertices per side of the invisible mouse-picking mesh
@@ -164,8 +164,10 @@ function skirt(info: TerrainInfo, res: number): THREE.BufferGeometry {
 /** Slope (rise/run) per cell from the DEM, by central differences. Used to show bare rock on cliffs. */
 function cellTexture(n: number): THREE.DataTexture {
   const tex = new THREE.DataTexture(new Uint8Array(n * n * 4), n, n, THREE.RGBAFormat);
-  tex.magFilter = THREE.LinearFilter;
-  tex.minFilter = THREE.LinearFilter;
+  // Nearest: a wet / firebreak / put-out cell colours exactly its own 30 m square, never half a cell of its neighbours
+  // (V2 audit 2026-11-15: LinearFilter drew every wet patch one cell too wide).
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -176,8 +178,6 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
   const lastLayers = useRef(-1);
   const material = useRef<THREE.MeshStandardMaterial>(null);
   const { camera, gl } = useThree();
-  // What the terrain check measures (lib/probe.ts): the drawn mesh, not the function it was built from.
-  Object.assign(SCENE_TERRAIN, { info, camera, canvas: gl.domElement, roads: roadNet(map) });
 
   const geometry = useMemo(() => heightGrid(info, n * SUB + 1), [info, n]);
   const pickGeometry = useMemo(() => heightGrid(info, PICK_RES), [info]);
@@ -186,6 +186,8 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
   const stateTex = useMemo(() => cellTexture(n), [n]);
   const fireTex = useMemo(() => fireTimeTexture(replay, n), [replay, n]);
   const uniforms = useMemo(() => ({ uNow: { value: 0 }, uFlicker: { value: 1 } }), []);
+  // What the terrain checks measure (lib/probe.ts): the drawn mesh, not the function it was built from.
+  Object.assign(SCENE_TERRAIN, { info, camera, canvas: gl.domElement, roads: roadNet(map), gl, now: uniforms.uNow });
 
   /** Inject the state overlay into the standard material (see header, layer 3). */
   const onBeforeCompile = useMemo(
@@ -194,12 +196,18 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
       shader.uniforms.fireTime = { value: fireTex };
       shader.uniforms.uNow = uniforms.uNow;
       shader.uniforms.uFlicker = uniforms.uFlicker;
+      shader.uniforms.uCells = { value: n };
+      shader.uniforms.uDrawCheck = SCENE_TERRAIN.drawCheck;
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <common>", `#include <common>
           uniform sampler2D stateMap;
           uniform sampler2D fireTime;
           uniform float uNow;     // sim minutes since ignition, continuous
           uniform float uFlicker; // ~0.7–1.3, changes every frame
+          uniform float uCells;   // cells per side of the window (192)
+          uniform float uDrawCheck; // 1 = draw check (lib/probe.ts drawCheck): output what was decided, as flat colours
+          float dcReached = 0.0;
+          vec4 dcState = vec4(0.0);
           float fHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
           float fNoise(vec2 p) {
             vec2 i = floor(p), f = fract(p);
@@ -211,14 +219,26 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
           // Keep the ground's grain under any overlay, so ash and wet soil still look textured.
           float grain = clamp(sqrt(dot(diffuseColor.rgb, vec3(0.333)) / 0.15), 0.6, 1.4);
           // ---- continuous fire (layer 3)
-          vec4 ft = texture2D(fireTime, vMapUv);           // bilinear: ignite, leave, burns, flaming minutes
-          float wobble = (fNoise(vMapUv * 640.0) - 0.5) * 1.6 + (fNoise(vMapUv * 160.0) - 0.5) * 1.2; // minutes
-          float since = uNow - ft.r + wobble;               // minutes since the front passed this point
-          float reached = smoothstep(-0.15, 0.15, since) * smoothstep(0.35, 0.6, ft.b);
+          // Truth first (V2 audit 2026-11-15): every on/off decision reads THIS pixel's own cell (texelFetch, no
+          // blending), so nothing is drawn burning, glowing or burned outside a cell the episode records so, and never
+          // at another minute. The blend (bilinear ignite time + noise) only shapes the look INSIDE the cell, during the
+          // one minute before the recorded change: at a whole frame the drawing equals the data exactly.
+          ivec2 fireCell = ivec2(clamp(floor(vMapUv * uCells), vec2(0.0), vec2(uCells - 1.0)));
+          vec4 own = texelFetch(fireTime, fireCell, 0);      // this cell: ignite, leave, burns, flaming minutes
+          vec4 ft = texture2D(fireTime, vMapUv);             // bilinear: only the order the front crosses the cell in
+          float ownBurns = step(0.5, own.b);
+          // Where in its ignition minute the front crosses this pixel (0 = first, 1 = last): pixels next to earlier
+          // cells first, a ragged line from the noise; kept in 0.1–0.9 so the cell is all-or-nothing at a frame.
+          float order = clamp(0.5 + (ft.r - own.r) * 0.6 + (fNoise(vMapUv * 640.0) - 0.5) * 0.5, 0.1, 0.9);
+          float sweep = clamp(uNow - (own.r - 1.0), 0.0, 1.0);       // 0 at the frame before ignition, 1 at it
+          float reached = ownBurns * smoothstep(order - 0.08, order + 0.08, sweep);
+          dcReached = reached;
           if (reached > 0.0) {
-            float flaming = 1.0 - smoothstep(ft.a - 1.0, ft.a + 1.0, since);              // inside the flaming time
-            // ±3 min of noise on the burn-out time hides the cell grid between smouldering and burned-out ground.
-            float burning = 1.0 - smoothstep(ft.g - 1.5, ft.g + 1.5, uNow + wobble * 2.0); // not out yet
+            float since = uNow - (own.r - 1.0 + order);                // minutes since the front passed this pixel
+            float flaming = 1.0 - smoothstep(own.a - 1.0, own.a, uNow - own.r); // inside the cell's flaming time
+            // Out (burned out or put out) exactly at the recorded minute; the noise only staggers it inside that minute.
+            float outOrder = clamp(fNoise(vMapUv * 300.0 + 17.0), 0.1, 0.9);
+            float burning = 1.0 - smoothstep(outOrder - 0.08, outOrder + 0.08, clamp(uNow - (own.g - 1.0), 0.0, 1.0));
             topoBurn = reached; // 2D map mode (lib/mapMode.ts)
             topoFlame = reached * flaming * burning;
             // Ash: one slow fade (2 h) and large soft patches, so neighbouring cells that went out a few minutes
@@ -231,8 +251,9 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
             float patchy = fNoise(vMapUv * 900.0 + uNow * 0.05);
             float fine = fNoise(vMapUv * 2200.0 + uNow * 0.11);
             float rim = 1.0 - smoothstep(0.0, 0.8, since);                                  // the advancing front line
-            vec3 flame = vec3(1.0, 0.3, 0.04) * (0.5 + 0.7 * patchy) * flaming;
-            vec3 front = vec3(1.0, 0.72, 0.28) * 1.3 * rim * (0.4 + 0.9 * patchy);
+            // Glow only while the cell is BURNING (a cell put out while flaming stops glowing at once).
+            vec3 flame = vec3(1.0, 0.3, 0.04) * (0.5 + 0.7 * patchy) * flaming * burning;
+            vec3 front = vec3(1.0, 0.72, 0.28) * 1.3 * rim * (0.4 + 0.9 * patchy) * burning;
             // Embers: sparse small glowing specks on smouldering ground, not orange blotches.
             vec3 embers = vec3(0.85, 0.2, 0.03) * smoothstep(0.8, 0.95, fine) * (1.0 - flaming) * burning * 0.8;
             fireGlow = (flame * 0.75 + front + embers) * reached * uFlicker;
@@ -240,13 +261,18 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
           // ---- water and firebreaks (layer 4)
           vec4 fireState = texture2D(stateMap, vMapUv);
           topoState = fireState; // 2D map mode draws the same overlay
+          dcState = fireState;
           diffuseColor.rgb = mix(diffuseColor.rgb, fireState.rgb * grain, fireState.a);`)
         .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
-          totalEmissiveRadiance += fireGlow;`);
+          totalEmissiveRadiance += fireGlow;`)
+        .replace("#include <dithering_fragment>", `#include <dithering_fragment>
+          // Draw check: R = burn drawn here (reached), G = fire glow drawn here, B = the overlay's alpha (wet + time
+          // left, put-out, firebreak are told apart by it). Nothing else, so a pixel read back is the shader's decision.
+          if (uDrawCheck > 0.5) gl_FragColor = vec4(step(0.5, dcReached), step(0.002, dot(fireGlow, vec3(1.0))), dcState.a, 1.0);`);
       groundPatch(shader, ground.userData.control); // the materials' grain, under the fire (lib/groundMaterial.ts)
       topoPatch(shader); // 2D map mode (D130)
     },
-    [stateTex, fireTex, uniforms, ground],
+    [stateTex, fireTex, uniforms, ground, n],
   );
 
   // The per-cell overlay (wet, firebreak, put-out, or a colour layer): the colours come from lib/layers.ts.
@@ -302,7 +328,7 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
 
   return (
     <group>
-      <mesh geometry={geometry} receiveShadow ref={(m) => (SCENE_TERRAIN.mesh = m)}>
+      <mesh geometry={geometry} receiveShadow ref={(m) => { SCENE_TERRAIN.mesh = m; m?.layers.enable(DRAW_CHECK_LAYER); }}>
         <meshStandardMaterial
           ref={material}
           map={ground}

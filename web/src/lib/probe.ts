@@ -12,7 +12,9 @@
 
 import * as THREE from "three";
 import { CELL_STATES } from "../contract";
+import { cellOverlay, type RGBA } from "./layers";
 import type { Replay } from "./replay";
+import { makeSample, sampleTrack, type Track } from "./tracks";
 import type { RoadNet } from "./roads";
 import type { TerrainInfo } from "./terrain";
 
@@ -22,13 +24,39 @@ const CODE = Object.fromEntries(CELL_STATES.map((s, i) => [s, i])) as Record<str
 export const SCENE_OVERLAY: { data: Uint8Array | null } = { data: null };
 
 /** The drawn terrain (Terrain.tsx registers its mesh, the camera and the canvas on every render). */
-export const SCENE_TERRAIN: { mesh: THREE.Mesh | null; info: TerrainInfo | null; camera: THREE.Camera | null; canvas: HTMLCanvasElement | null; roads: RoadNet | null } = {
-  mesh: null,
-  info: null,
-  camera: null,
-  canvas: null,
-  roads: null,
-};
+export const SCENE_TERRAIN: {
+  mesh: THREE.Mesh | null;
+  info: TerrainInfo | null;
+  camera: THREE.Camera | null;
+  canvas: HTMLCanvasElement | null;
+  roads: RoadNet | null;
+  gl: THREE.WebGLRenderer | null;
+  now: { value: number } | null; // the shader's clock (uNow), sim minutes
+  drawCheck: { value: number }; // the shader's uDrawCheck uniform
+} = { mesh: null, info: null, camera: null, canvas: null, roads: null, gl: null, now: null, drawCheck: { value: 0 } };
+
+/** The water effects (WaterFx.tsx registers each jet it aims, Scene.tsx the unit tracks), for the draw check. */
+export const SCENE_WATER: {
+  sprays: Map<string, { frame: number; nozzle: [number, number]; target: [number, number]; lands: [number, number] }>;
+  tracks: Track[] | null;
+} = { sprays: new Map(), tracks: null };
+
+/** Only the terrain mesh is on this layer too: the draw check renders it alone. */
+export const DRAW_CHECK_LAYER = 5;
+const DRAW_CHECK_PX = 6; // pixels per cell side in the draw check (36 samples per cell, edges included)
+
+/** Draw check result: cells whose drawn pixels disagree with the episode at the shader's minute. */
+export interface DrawCheck {
+  t: number; // the shader's minute
+  cells: number;
+  burnWrong: number; // burn (char / front) drawn where the cell has not ignited, or missing where it has
+  glowWrong: number; // glow drawn on a cell that is not BURNING
+  overlayWrong: number; // wet / put-out / firebreak colour not exactly the cell's own (bleeding in from a neighbour)
+  burning: number; // BURNING cells (for scale)
+  wet: number;
+  putOut: number;
+  examples: { cell: number; kind: string; detail: string }[];
+}
 const ray = new THREE.Raycaster();
 const DOWN = new THREE.Vector3(0, -1, 0);
 
@@ -58,6 +86,13 @@ export interface ViewerProbe {
   length(): number;
   units(): { id: string; x: number; y: number }[];
   cells(): number[];
+  drawCheck(): DrawCheck | null;
+  eventFrames(type: string): number[];
+  /** Jets drawn at the current frame: start (nozzle), recorded crew position, recorded target, where the core lands. */
+  sprays(): { id: string; nozzle: [number, number]; crew: [number, number] | null; target: [number, number]; lands: [number, number] }[];
+  /** Every helicopter drop: the hover (from … at, sim minutes), how far the drawn helicopter moves during it, and how
+   * far it is from the drop point when the water leaves. */
+  drops(): { id: string; from: number; at: number; hoverMoveM: number; offM: number; x: number; y: number }[];
   ground(x: number, y: number): number | null;
   onRoad(x: number, y: number, tol: number): boolean;
   project(x: number, y: number): { x: number; y: number } | null;
@@ -94,6 +129,37 @@ export function installProbe(replay: Replay, units: Map<string, THREE.Object3D>,
         return -1; // plain ground: UNBURNED or NONFUEL, the terrain draws no state on it
       });
     },
+    drawCheck: () => drawCheck(replay),
+    sprays: () => {
+      const minute = Math.min(replay.frame + 1, replay.frames.length - 1); // the minute in progress (WaterFx)
+      const frame = replay.frames[minute];
+      return [...SCENE_WATER.sprays]
+        .filter(([, s]) => s.frame === minute && minute > replay.frame)
+        .map(([id, s]) => {
+          const u = frame.units.find((v) => v.id === id);
+          return { id, nozzle: s.nozzle, crew: u?.crew ? [u.crew.x, u.crew.y] : null, target: s.target, lands: s.lands };
+        });
+    },
+    drops: () => {
+      const tracks = SCENE_WATER.tracks;
+      if (!tracks) return [];
+      const a = makeSample();
+      const b = makeSample();
+      const ids = replay.frames[0].units.map((u) => u.id);
+      return tracks.flatMap((t, ui) =>
+        t.drops.map((d) => {
+          sampleTrack(t, d.from, a);
+          let move = 0;
+          for (let k = 1; k <= 10; k++) {
+            sampleTrack(t, d.from + ((d.at - d.from) * k) / 10, b);
+            move = Math.max(move, Math.hypot(b.x - a.x, b.y - a.y));
+          }
+          sampleTrack(t, d.at, b);
+          return { id: ids[ui], from: d.from, at: d.at, hoverMoveM: move, offM: Math.hypot(b.x - d.x, b.y - d.y), x: d.x, y: d.y };
+        }),
+      );
+    },
+    eventFrames: (type) => replay.frames.flatMap((f, i) => (f.events.some((e) => e.type === type) ? [i] : [])),
     ground: (x, y) => {
       const { mesh, info } = SCENE_TERRAIN;
       if (!mesh || !info) return null;
@@ -113,4 +179,83 @@ export function installProbe(replay: Replay, units: Map<string, THREE.Object3D>,
     },
   };
   (window as unknown as { __viewer?: ViewerProbe }).__viewer = probe;
+}
+
+/** Render the terrain mesh alone, straight from above, with the real shader in check mode (Terrain.tsx `uDrawCheck`),
+ * DRAW_CHECK_PX pixels per cell, and compare every pixel with the episode at the shader's minute:
+ * - burn drawn (R) only on cells ignited by then, on every pixel of them (between frames: cells igniting in that minute
+ *   may be partly drawn);
+ * - glow (G) only on cells BURNING at that minute (never on wet, unburned, put-out or burned-out cells);
+ * - overlay alpha (B) on every pixel exactly the cell's own `cellOverlay` alpha (no wet patch bigger than its cell).
+ * Debug only (truth check): allocates. */
+function drawCheck(replay: Replay): DrawCheck | null {
+  const { mesh, info, gl, now } = SCENE_TERRAIN;
+  if (!mesh || !info || !gl || !now) return null;
+  const n = info.n;
+  const K = DRAW_CHECK_PX;
+  const size = n * K;
+  const half = (n * info.cell) / 2;
+  const target = new THREE.WebGLRenderTarget(size, size);
+  const camera = new THREE.OrthographicCamera(-half, half, half, -half, 1, 2e5);
+  camera.position.set(0, 1e5, 0);
+  camera.up.set(0, 0, -1); // screen up = north (−Z)
+  camera.lookAt(0, 0, 0);
+  camera.layers.set(DRAW_CHECK_LAYER);
+  let root: THREE.Object3D = mesh;
+  while (root.parent) root = root.parent;
+  const pixels = new Uint8Array(size * size * 4);
+  SCENE_TERRAIN.drawCheck.value = 1;
+  const before = gl.getRenderTarget();
+  gl.setRenderTarget(target);
+  gl.render(root, camera);
+  gl.readRenderTargetPixels(target, 0, 0, size, size, pixels);
+  gl.setRenderTarget(before);
+  SCENE_TERRAIN.drawCheck.value = 0;
+  target.dispose();
+
+  const t = now.value;
+  const lo = Math.floor(t + 1e-6);
+  const hi = Math.ceil(t - 1e-6);
+  const rgba: RGBA = [0, 0, 0, 0];
+  const out: DrawCheck = { t, cells: n * n, burnWrong: 0, glowWrong: 0, overlayWrong: 0, burning: 0, wet: 0, putOut: 0, examples: [] };
+  const note = (cell: number, kind: string, detail: string) => out.examples.length < 12 && out.examples.push({ cell, kind, detail });
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      const i = r * n + c;
+      const ignite = replay.igniteT[i];
+      const leave = replay.leaveT[i];
+      const burnAll = ignite >= 0 && ignite <= lo; // ignited by the frame before: every pixel burned
+      const burnNone = ignite < 0 || ignite > hi; // not yet at the frame after: no pixel
+      const glowOk = ignite >= 0 && ignite <= hi && leave > lo; // BURNING at some moment of this minute
+      const alpha = cellOverlay(replay, i, rgba)[3];
+      if (replay.state[i] === CODE.BURNING) out.burning++;
+      if (replay.state[i] === CODE.WET) out.wet++;
+      if (replay.putOut(i)) out.putOut++;
+      let burned = 0;
+      let glow = 0;
+      let alphaBad = 0;
+      for (let a = 0; a < K; a++) {
+        const py = size - 1 - (r * K + a); // read-back rows go bottom (south) → top (north)
+        for (let b = 0; b < K; b++) {
+          const p = 4 * (py * size + c * K + b);
+          if (pixels[p] > 127) burned++;
+          if (pixels[p + 1] > 127) glow++;
+          if (pixels[p + 2] !== alpha) alphaBad++;
+        }
+      }
+      if ((burnAll && burned < K * K) || (burnNone && burned > 0)) {
+        out.burnWrong++;
+        note(i, "burn", `${burned}/${K * K} px drawn burned, ignite ${ignite}, t ${t}`);
+      }
+      if (glow > 0 && !glowOk) {
+        out.glowWrong++;
+        note(i, "glow", `${glow} px glow, state ${CELL_STATES[replay.state[i]]}${replay.putOut(i) ? " (put out)" : ""}, ignite ${ignite}, leave ${leave}`);
+      }
+      if (alphaBad > 0) {
+        out.overlayWrong++;
+        note(i, "overlay", `${alphaBad}/${K * K} px overlay alpha ≠ ${alpha}, state ${CELL_STATES[replay.state[i]]}`);
+      }
+    }
+  }
+  return out;
 }

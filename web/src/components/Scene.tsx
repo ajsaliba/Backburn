@@ -12,6 +12,7 @@ import { AUTO_BOUNDS, QUALITY, type Quality } from "../lib/quality";
 import type { Replay } from "../lib/replay";
 import { makeTerrainInfo } from "../lib/terrain";
 import { buildTracks } from "../lib/tracks";
+import { SCENE_WATER } from "../lib/probe";
 import CameraRig from "./CameraRig";
 import Director, { type Playhead } from "./Director";
 import Effects from "./Effects";
@@ -81,6 +82,7 @@ export default memo(function Scene({ map, replay, playhead, options, bus, hover,
   loadGroundDetail(); // the ground's material textures, once (lib/groundMaterial.ts)
   // Built once per episode / relief setting: every unit's smooth track (Units draws them, WaterFx aims from them).
   const tracks = useMemo(() => buildTracks(replay, info, map), [replay, info, map]);
+  SCENE_WATER.tracks = tracks; // the draw check reads the drop hovers (lib/probe.ts)
   const labels = options.showLabels && FLAGS.labels && !options.truth; // the truth view covers the scene: no labels over it // URL flags (lib/perf.ts) can only switch layers off
   const flat = options.map2d;
   const glow = options.bloom && q.bloom && FLAGS.bloom && !flat;

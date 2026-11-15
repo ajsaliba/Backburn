@@ -9,10 +9,10 @@
 // A particle that reaches the ground (a plane through the impact point with the local slope) splashes: it hops
 // and spreads a little and fades within ~0.8 s. Sizes are true-scale "puffs" (0.3–3 m), drawn as soft sprites.
 //
-// - Drop: ~3,000 particles leave the Bambi bucket over RELEASE_S as the helicopter passes at DROP_SPEED. The pilot
-//   aims: the release point is set upwind / short of the target by the drift of a typical particle, so the water
-//   lands on the cell the sim wetted. It starts when the playhead passes the moment the helicopter's track is over
-//   the drop point (tracks.ts). Particles ∝ litres. Effects run in real seconds (the physics of falling
+// - Drop: ~3,000 particles leave the Bambi bucket over RELEASE_S at the end of the helicopter's DROP_MIN hover over the
+//   drop point (tracks.ts, as the simulator drops), with the bucket's own motion there (≈ 0). The pilot aims: the
+//   release point is set upwind of the target by the drift of a typical particle, so the water lands on the cell the
+//   sim wetted. Particles ∝ litres. Effects run in real seconds (the physics of falling
 //   water), so at any playback speed the drop is seen as it would look.
 // - Hose: drawn from the truck to the RECORDED crew position while the unit's reason is `hose_setup` or `hose`
 //   (D136) or it sprays. Spray: in a minute with a `spray` event a jet leaves that nozzle at the elevation that lands
@@ -29,6 +29,7 @@ import { SKY } from "../lib/sky";
 import { makeSample, sampleCrew, sampleTrack, type Track } from "../lib/tracks";
 import { groundY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import type { Playhead } from "./Director";
+import { SCENE_WATER } from "../lib/probe";
 
 const G = 9.81;
 const DROP_POOL = 4; // drops in the air at once
@@ -36,7 +37,7 @@ const DROP_PARTICLES = 3000; // for a full 700 L bucket
 const BUCKET_L = 700;
 const RELEASE_S = 1.6; // the bucket empties in ~1.5–2 s
 const DROP_LIFE_S = 7;
-const DROP_SPEED = 15; // m/s, a slow drop pass
+const DROP_SPEED = 15; // m/s, at most (a slow drop pass); the hover gives ≈ 0
 const BUCKET_BELOW_HELI_M = 11.5; // Units.tsx: 10 m long line, bucket 1.8 m tall, model origin 2 m above the skids
 const SPRAY_POOL = 4; // engines spraying at once
 const HOSE_POINTS = 64; // hose drawn as a line on the ground: enough points to follow the slope over a long lay
@@ -226,6 +227,7 @@ export default function WaterFx({ replay, playhead, info, tracks }: Props) {
   const units = replay.frames[0].units;
   const crewIdx = useMemo(() => units.map((u, i) => (u.type === "crew" ? i : -1)).filter((i) => i >= 0).slice(0, SPRAY_POOL), [units]);
   const sample = useMemo(makeSample, []);
+  const before = useMemo(makeSample, []);
   const crewAt = useMemo(() => ({ x: 0, y: 0, out: false }), []);
   const tmp = useMemo(() => ({ wind: new THREE.Vector3(), size: new THREE.Vector2(), light: new THREE.Color() }), []);
 
@@ -241,17 +243,23 @@ export default function WaterFx({ replay, playhead, info, tracks }: Props) {
   );
 
   /** Start a drop: where the bucket is, how fast it moves, and the upwind offset that lands the water on target. */
-  const startDrop = (e: { at: number; x: number; y: number; liters: number }, ui: number, now: number) => {
+  const startDrop = (e: { from: number; at: number; x: number; y: number; liters: number }, ui: number, now: number) => {
     const slot = active.current.findIndex((d) => d === null || now - d.start > DROP_LIFE_S);
     const k = slot < 0 ? 0 : slot;
     const mat = drops[k];
     const u = mat.uniforms;
     const frame = Math.min(Math.floor(e.at), replay.frames.length - 1);
     sampleTrack(tracks[ui], e.at, sample); // the helicopter is over the drop point, at drop height, at this moment
-    const heading = sample.heading;
     const agl = Math.max(8, sample.alt - groundY(info, sample.x, sample.y) - BUCKET_BELOW_HELI_M);
-    const vx = Math.sin(heading) * DROP_SPEED; // heading 0 = moving south (+Z)
-    const vz = Math.cos(heading) * DROP_SPEED;
+    // The bucket's own motion at the release (tracks.ts: the helicopter hovers over the point for DROP_MIN, so ≈ 0);
+    // metres per sim-minute → m/s, capped at a slow drop pass.
+    sampleTrack(tracks[ui], e.at - 0.02, before);
+    const ex = (sample.x - before.x) / (0.02 * 60);
+    const ez = (sample.y - before.y) / (0.02 * 60);
+    const v = Math.hypot(ex, ez);
+    const k2 = v > DROP_SPEED ? DROP_SPEED / v : 1;
+    const vx = ex * k2; // episode +x = east = world +X, episode +y = south = world +Z
+    const vz = ez * k2;
     const wind = windVector(replay, frame, 1.1, tmp.wind); // ~20 m up: a little more than the 10 m wind
     // Aim: drift of the typical particle over its fall, removed from the target.
     const t = fallTime(-2, NOMINAL_VT.drop, agl);
@@ -302,12 +310,15 @@ export default function WaterFx({ replay, playhead, info, tracks }: Props) {
     // Hose and jet (VIEWER_GAPS_2026-11-10, gaps 2 and 3). The hose is out while the simulator says so: reason
     // `hose_setup` or `hose` (D136), or a `spray` event. The nozzle is the RECORDED crew position (D122); the jet
     // runs from there to the recorded `spray` cell, and only in a minute that has a `spray` event.
-    const events = replay.frames[frame].events as EpisodeEvent[];
+    // The minute in progress, i → i + 1, is what frame i + 1 records (its events and reasons happened since frame i), the
+    // same minute the crew's walk and the drops are drawn from (tracks.ts). Using frame i drew every jet a minute late.
+    const minute = Math.min(frame + 1, replay.frames.length - 1);
+    const events = (minute > frame ? replay.frames[minute].events : []) as EpisodeEvent[];
     crewIdx.forEach((ui, k) => {
       const pts = sprayPoints.current[k];
       const hose = hoses[k];
       if (!pts || !hose) return;
-      const reason = replay.frames[frame].units[ui].reason;
+      const reason = minute > frame ? replay.frames[minute].units[ui].reason : undefined;
       const e = events.find((ev) => ev.type === "spray" && ev.unit === units[ui].id);
       sampleTrack(tracks[ui], pos, sample);
       const crewOut = sampleCrew(tracks[ui], pos, crewAt).out;
@@ -315,40 +326,82 @@ export default function WaterFx({ replay, playhead, info, tracks }: Props) {
       pts.visible = !!e;
       if (!e && !hose.visible) return;
       // On foot: where the simulator recorded the crew. Aboard (older files): the jet leaves from beside the truck.
-      const nx = crewOut ? crewAt.x : sample.x; // nozzle, episode metres
-      const ny = crewOut ? crewAt.y : sample.y;
+      // The nozzle: where the simulator recorded the crew at the end of this minute (it sprays once it stands there,
+      // after any walk to it); aboard (older files): beside the truck.
+      const rec = minute > frame ? replay.frames[minute].units[ui].crew : undefined;
+      const nx = e && rec ? rec.x : crewOut ? crewAt.x : sample.x; // episode metres
+      const ny = e && rec ? rec.y : crewOut ? crewAt.y : sample.y;
       if (e) {
-        const reach = Math.hypot(e.x - nx, e.y - ny) || 1;
-        const ux = (e.x - nx) / reach;
-        const uy = (e.y - ny) / reach;
+        const wind = windVector(replay, frame, 0.6, tmp.wind); // near the ground
         const [g0, gx, gz] = groundPlane(info, e.x, e.y);
         const nozzleY = groundY(info, nx, ny) + NOZZLE_HEIGHT_M;
         const climb = g0 - nozzleY;
         // Horizontal distance (and time) when the typical particle comes back down to the target's height.
+        // Over the top of the arc first, then down to the target's height (a target uphill is above the nozzle: the
+        // old search stopped at its first step there and drew the jet landing at the crew's feet). A target above the
+        // top of the arc cannot be reached: range 0, so the caller makes the jet faster.
         const range = (th: number, speed: number): [number, number] => {
+          const vh = speed * Math.cos(th);
+          const vy = speed * Math.sin(th);
           let t = 0.05;
-          while (t < 8 && flight(speed * Math.cos(th), speed * Math.sin(th), 0, NOMINAL_VT.spray, t)[1] > climb) t += 0.02;
-          return [flight(speed * Math.cos(th), speed * Math.sin(th), 0, NOMINAL_VT.spray, t)[0], t];
+          let rising = true;
+          let top = -Infinity;
+          for (; t < 8; t += 0.02) {
+            const y = flight(vh, vy, 0, NOMINAL_VT.spray, t)[1];
+            if (rising && y < top) rising = false;
+            top = Math.max(top, y);
+            if (!rising && y <= climb) break;
+          }
+          if (top < climb) return [0, t];
+          return [flight(vh, vy, 0, NOMINAL_VT.spray, t)[0], t];
         };
-        // The water must land on the recorded cell: if JET_SPEED cannot carry that far, the drawn jet is faster.
+        // The core must land on the RECORDED cell (V2 audit 2026-11-15). Solve the elevation (−35°…40°: down onto a cell
+        // below the nozzle too) for an aim point, see where the core really lands with the wind the shader applies, move
+        // the aim point by the miss, again.
+        let ax = e.x;
+        let ay = e.y;
         let speed = JET_SPEED;
-        while (speed < JET_SPEED_MAX && range(0.7, speed)[0] < reach) speed *= 1.15;
-        // Elevation that lands it on the target (bisection on the range, 2°–40°).
-        let lo = 0.03;
-        let hi = 0.7;
-        for (let it = 0; it < 24; it++) {
-          const th = (lo + hi) / 2;
-          if (range(th, speed)[0] < reach) lo = th;
-          else hi = th;
+        let th = 0.35;
+        let tLand = 1;
+        let ux = 1;
+        let uy = 0;
+        for (let pass = 0; pass < 6; pass++) {
+          const reach = Math.hypot(ax - nx, ay - ny) || 1;
+          ux = (ax - nx) / reach;
+          uy = (ay - ny) / reach;
+          // If JET_SPEED cannot carry that far, the drawn jet is faster.
+          speed = JET_SPEED;
+          while (speed < JET_SPEED_MAX && range(0.7, speed)[0] < reach) speed *= 1.15;
+          let lo = -0.6;
+          let hi = 0.7;
+          for (let it = 0; it < 30; it++) {
+            const m = (lo + hi) / 2;
+            if (range(m, speed)[0] < reach) lo = m;
+            else hi = m;
+          }
+          th = (lo + hi) / 2;
+          tLand = range(th, speed)[1];
+          const vh = speed * Math.cos(th);
+          const lx = nx + flight(ux * vh, 0, wind.x, NOMINAL_VT.spray, tLand)[0];
+          const ly = ny + flight(uy * vh, 0, wind.z, NOMINAL_VT.spray, tLand)[0];
+          if (Math.hypot(e.x - lx, e.y - ly) < 0.3) break;
+          ax += e.x - lx;
+          ay += e.y - ly;
         }
-        const th = (lo + hi) / 2;
-        const tLand = range(th, speed)[1];
         const u = sprays[k].uniforms;
         u.uOrigin.value.set(toWorldX(info, nx), nozzleY, toWorldZ(info, ny));
         u.uVel.value.set(ux * speed * Math.cos(th), speed * Math.sin(th), uy * speed * Math.cos(th));
-        u.uWind.value.copy(windVector(replay, frame, 0.6, tmp.wind)); // near the ground
+        u.uWind.value.copy(wind);
         u.uGround0.value = g0 - gx * (e.x - nx) - gz * (e.y - ny);
         u.uGroundGrad.value.set(gx, gz);
+        // Where the core of this jet lands (the shader's formula at the landing time), for the draw check (lib/probe.ts).
+        const vh = speed * Math.cos(th);
+        SCENE_WATER.sprays.set(units[ui].id, {
+          frame: minute,
+          nozzle: [nx, ny],
+          target: [e.x, e.y],
+          lands: [nx + flight(ux * vh, 0, wind.x, NOMINAL_VT.spray, tLand)[0], ny + flight(uy * vh, 0, wind.z, NOMINAL_VT.spray, tLand)[0]],
+        });
         u.uRelease.value = -1;
         u.uLife.value = tLand * 1.6 + 0.8; // slow mist stays up longer than the typical particle, then the splash
         u.uTime.value = now;

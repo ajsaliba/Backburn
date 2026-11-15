@@ -37,8 +37,9 @@ export interface TerrainInfo {
   staging: [number, number] | null;
 }
 
-/** Visual-only roughness added on top of the 30 m DEM (± metres), so slopes are not perfectly smooth. */
-const MICRO_RELIEF_M = 2.5;
+/** Visual-only roughness added on top of the 30 m DEM (± metres), so slopes are not perfectly smooth. Was 2.5 m; 0.6 m
+ * since V2 so the drawn ground stays within 1 m of the DEM at every cell centre (the terrain check, D180). 🔴 */
+const MICRO_RELIEF_M = 0.6;
 /** Distance outside the window over which the real DEM fades into the procedural mountains. */
 const BLEND_M = 1800;
 /** Typical relief of the procedural mountains around the window (Mount Lebanon: ±400 m over a few km). */

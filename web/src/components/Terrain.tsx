@@ -18,7 +18,7 @@
 // Also here: earth "skirt" walls around the tile, and an invisible low-poly copy of the terrain that
 // receives the mouse (hover readout, double-click to fly) — ray-casting the full mesh would be too slow.
 
-import { type ThreeEvent, useFrame } from "@react-three/fiber";
+import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { CELL_STATES } from "../contract";
@@ -33,7 +33,7 @@ import { MESH_SUB, ROAD_STYLE, roadNet } from "../lib/roads";
 import { elevationAt, groundY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import type { Playhead } from "./Director";
 import { topoPatch } from "../lib/mapMode";
-import { SCENE_OVERLAY } from "../lib/probe";
+import { SCENE_OVERLAY, SCENE_TERRAIN } from "../lib/probe";
 
 const SUB = MESH_SUB; // mesh vertices per cell (visual smoothness; lib/roads.ts drapes roads on the same grid)
 const PICK_RES = 64; // vertices per side of the invisible mouse-picking mesh
@@ -168,6 +168,9 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
   const lastVersion = useRef(-1);
   const lastLayers = useRef(-1);
   const material = useRef<THREE.MeshStandardMaterial>(null);
+  const { camera, gl } = useThree();
+  // What the terrain check measures (lib/probe.ts): the drawn mesh, not the function it was built from.
+  Object.assign(SCENE_TERRAIN, { info, camera, canvas: gl.domElement, roads: roadNet(map) });
 
   const geometry = useMemo(() => heightGrid(info, n * SUB + 1), [info, n]);
   const pickGeometry = useMemo(() => heightGrid(info, PICK_RES), [info]);
@@ -291,7 +294,7 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
 
   return (
     <group>
-      <mesh geometry={geometry} receiveShadow>
+      <mesh geometry={geometry} receiveShadow ref={(m) => (SCENE_TERRAIN.mesh = m)}>
         <meshStandardMaterial
           ref={material}
           map={ground}

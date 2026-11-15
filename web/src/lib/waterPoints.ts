@@ -75,3 +75,21 @@ export function reservedAt(sites: WaterSite[], x: number, y: number, clearance: 
   for (const s of sites) if (Math.hypot(s.x - x, s.y - y) < WATER_POINT_RADIUS_M + clearance) return true;
   return false;
 }
+
+/**
+ * Where a Civil Defence station's building stands (V2): the recorded station point is on a road cell (the simulator
+ * snaps it there, src/env/logistics.py), so the building goes beside the nearest road, STATION_SETBACK_M from the
+ * road's centre line, facing it; the recorded point stays its forecourt. Visual only. Nothing else (houses, trees)
+ * is placed within STATION_CLEAR_M of the building.
+ */
+export const STATION_SETBACK_M = 16;
+export const STATION_CLEAR_M = 16;
+export function stationSpot(map: MapFile, x: number, y: number): { x: number; y: number; angle: number } {
+  const road = roadNet(map).nearest(x, y, 60);
+  if (!road) return { x, y, angle: 0 };
+  // Normal to the road, pointing from the road towards the recorded point (or either side if it is on the line).
+  let nx = -road.dy;
+  let ny = road.dx;
+  if ((x - road.x) * nx + (y - road.y) * ny < 0) [nx, ny] = [-nx, -ny];
+  return { x: road.x + nx * STATION_SETBACK_M, y: road.y + ny * STATION_SETBACK_M, angle: Math.atan2(nx, ny) }; // turned so its local +Z points away from the road (its doors face −Z, the road)
+}

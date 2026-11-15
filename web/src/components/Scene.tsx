@@ -118,7 +118,7 @@ export default memo(function Scene({ map, replay, playhead, options, bus, hover,
         />
       )}
       <Logistics map={map} info={info} replay={replay} playhead={playhead} showLabels={labels} tracks={tracks} />
-      {options.showVegetation && FLAGS.trees && !flat && <Vegetation map={map} info={info} replay={replay} maxTrees={q.maxTrees} treeShadows={q.treeShadows} />}
+      {options.showVegetation && FLAGS.trees && !flat && <Vegetation map={map} info={info} replay={replay} maxTrees={q.maxTrees} treeShadows={q.treeShadows} nearM={q.modelTreesM} />}
       {FLAGS.flames && !flat && <Fire map={map} info={info} replay={replay} playhead={playhead} />}
       <Units map={map} replay={replay} playhead={playhead} info={info} bus={bus} showLabels={labels} tracks={tracks} />
       <WaterFx replay={replay} playhead={playhead} info={info} tracks={tracks} />

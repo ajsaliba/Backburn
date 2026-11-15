@@ -45,7 +45,7 @@ const OFF = new Set((params.get("off") ?? "").split(","));
 const TRUTH_RAW = params.get("truthraw") === "1";
 const START_COLOUR = (["heat", "arrival"] as const).find((c) => c === params.get("layer")) ?? "normal";
 // V1.5 deep links: ?panel=command|incident|layers|live opens that console panel, ?panel=0 closes it · ?charts=1 opens
-// the charts drawer · ?legend=1|0 shows / hides the map key.
+// the charts drawer · ?legend=1|0 shows / hides the map key · ?relief=1 draws heights at true scale (1–3, V2).
 const START_TAB = (["command", "incident", "layers", "live"] as const).find((t) => t === params.get("panel"));
 const COLOURS: { id: ColourLayer; label: string; hint: string }[] = [
   { id: "normal", label: "Normal", hint: "The terrain with the fire on it" },
@@ -77,7 +77,7 @@ export default function App() {
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [help, setHelp] = useState(false);
-  const [options, setOptions] = useState<SceneOptions>({ exaggeration: 1.5, showSectors: ON.has("sectors"), showHistory: true, showPeaks: true, map2d: params.get("map") === "2d", truth: params.get("map") === "truth" || TRUTH_RAW, truthInset: params.get("inset") === "1", colour: START_COLOUR, showWet: !OFF.has("wet"), showFirebreaks: !OFF.has("firebreaks"), showRoads: !OFF.has("roads"), showPaths: ON.has("paths"), showWind: params.get("wind") === "1", showLabels: true, showVegetation: true, bloom: true, quality: START_QUALITY });
+  const [options, setOptions] = useState<SceneOptions>({ exaggeration: Math.min(3, Math.max(1, Number(params.get("relief") ?? 1.5) || 1.5)), showSectors: ON.has("sectors"), showHistory: true, showPeaks: true, map2d: params.get("map") === "2d", truth: params.get("map") === "truth" || TRUTH_RAW, truthInset: params.get("inset") === "1", colour: START_COLOUR, showWet: !OFF.has("wet"), showFirebreaks: !OFF.has("firebreaks"), showRoads: !OFF.has("roads"), showPaths: ON.has("paths"), showWind: params.get("wind") === "1", showLabels: true, showVegetation: true, bloom: true, quality: START_QUALITY });
   // Auto quality: start at Medium; PerformanceMonitor steps down below 30 FPS, up above 58 FPS — but never up
   // again after a step down, so it settles instead of oscillating (each step rebuilds the trees).
   const [autoLevel, setAutoLevel] = useState<Quality>("medium");
@@ -450,6 +450,13 @@ export default function App() {
                   </svg>
                 </div>
                 {/* Scale bar at the orbit point (true-size scene, REALISM_BRIEF Part C) */}
+                {/* The heights are drawn × this (Display menu): the scale bar measures ground distance, not height (V2). */}
+                {!options.truth && (
+                  <div className="glass flex h-[38px] flex-col justify-center px-2.5 leading-tight" aria-label={`Relief exaggeration ${options.exaggeration}`} data-tip="Heights drawn × this (Display menu)" data-tip-pos="top">
+                    <span className="text-micro text-muted">relief</span>
+                    <span className="font-mono text-micro text-fg">×{options.exaggeration.toFixed(2).replace(/0$/, "")}</span>
+                  </div>
+                )}
                 <div ref={(el) => (bus.scaleBar = el)} className={`glass flex h-[38px] flex-col items-start justify-center gap-0.5 px-2.5 ${options.truth ? "hidden" : ""}`} aria-label="Scale bar">
                   <span className="block h-1.5 border-x-2 border-b-2 border-fg" style={{ width: 60 }} />
                   <span className="font-mono text-micro text-fg">…</span>

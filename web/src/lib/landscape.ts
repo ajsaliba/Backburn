@@ -14,6 +14,7 @@ export const GRASS = 30;
 export const CROP = 40;
 export const BUILT = 50;
 export const BARE = 60;
+export const WATER = 80;
 
 /** Real land cover of the window cell under (x, y), with (x, y) clamped onto the window. */
 function windowCover(map: MapFile, t: TerrainInfo, x: number, y: number): number {

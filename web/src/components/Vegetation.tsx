@@ -15,10 +15,21 @@
 //
 // When a cell's state changes: BURNING → crowns turn dark red (flames come from Fire.tsx),
 // BURNED → crowns and shrubs vanish, trunks stay as charred snags, houses go black,
+// PUT OUT by water (a BURNED cell with an `extinguish` event) → crowns stay, dark and wet, trunks dark, no snag,
 // FIREBREAK → trees and shrubs are cut (hidden). Only changed cells are updated while playing.
+//
+// Two levels of detail (V2, D180): near the camera (lib/quality.ts `modelTreesM`) pines, oaks and bushes are drawn
+// with low-poly models (Polyfork, CC BY 4.0, lib/treeModels.ts) and a burned tree is a charred dead tree with its
+// branches; farther away the simple shapes below. The switch is per 30 m cell, re-done when the camera has moved
+// NEAR_STEP_M: the cells that come near hide their simple trees and the model meshes are refilled with the near cells
+// only (compact, so far trees cost nothing in the model meshes). Cedars keep their tiered shape at every distance
+// (no cedar model in the library).
+// Species by fuel model (V2): pine share per fuel model (PINE_SHARE), the rest evergreen oak; maquis bushes per cell
+// by fuel model too. Village houses per built-up cell from the built-up share of the 3 × 3 cells around it, so the
+// core of a village is denser than its edge.
 
 import { useFrame } from "@react-three/fiber";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { CELL_STATES, VALUE_WEIGHTS_V1 } from "../contract";
@@ -27,8 +38,9 @@ import { valueNoise } from "../lib/noise";
 import type { Replay } from "../lib/replay";
 import { windowPatch, type Patch } from "../lib/patch";
 import { roadNet, type RoadNet } from "../lib/roads";
-import { reservedAt, waterSites, type WaterSite } from "../lib/waterPoints";
+import { reservedAt, STATION_CLEAR_M, stationSpot, waterSites, type WaterSite } from "../lib/waterPoints";
 import { groundY, inFlat, mulberry32, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
+import { loadTreeModels, type TreeModels } from "../lib/treeModels";
 import { sunHeight } from "./Environment";
 
 // True size (REALISM_BRIEF Part C, 2026-10-16: trees and houses are never inflated). Was 1.7.
@@ -48,12 +60,21 @@ const SHRUB = 20;
 const BUILT = 50;
 
 type Species = "cedar" | "pine" | "oak";
+// Share of pines among the non-cedar trees of a forest cell, by its fuel model (🔴 visual, V2): FM10 timber with
+// understory = pine stands; FM9 hardwood / long-needle litter = oak-pine mix; FM8 closed timber litter = mostly oak.
+const PINE_SHARE: Record<string, number> = { FM10: 0.75, FM9: 0.45, FM8: 0.35 };
+const PINE_SHARE_DEFAULT = 0.6;
+// Maquis bushes per shrub cell by fuel model (🔴 visual): FM4 dense chaparral, FM6 dormant brush (sparser).
+const SHRUBS_PER_CELL: Record<string, [number, number]> = { FM4: [9, 5], FM6: [4, 4] };
+const SHRUBS_DEFAULT: [number, number] = [5, 5]; // [minimum, random extra]
+const NEAR_STEP_M = 40; // re-pick the near cells after the camera moved this far
 const SPECIES: Species[] = ["cedar", "pine", "oak"];
 
 interface Instance {
   cell: number;
   matrix: THREE.Matrix4;
   color: THREE.Color;
+  species?: Species; // trees: crowns and trunks know their species (cedars stay simple at every distance)
 }
 
 interface Props {
@@ -62,6 +83,7 @@ interface Props {
   replay: Replay;
   maxTrees: number; // quality preset (lib/quality.ts)
   treeShadows: boolean;
+  nearM: number; // model trees within this distance of the camera (0 = never)
 }
 
 // ---------- geometry (built once, shared by every instance)
@@ -289,7 +311,7 @@ export function facadeTextures(): { map: THREE.CanvasTexture; glow: THREE.Canvas
  * `seed` makes each chunk's layout different but repeatable.
  * Instance `cell` = the patch cell index (for the window: the map cell, which Vegetation restyles by fire state).
  */
-export function layout(patch: Patch, info: TerrainInfo, maxTrees: number, roads: RoadNet | null, margin = 0, seed = 42, sites: WaterSite[] = []) {
+export function layout(patch: Patch, info: TerrainInfo, maxTrees: number, roads: RoadNet | null, margin = 0, seed = 42, sites: WaterSite[] = [], keepClear: [number, number, number][] = []) {
   const rand = mulberry32(seed);
   const n = patch.n;
   const inner = (cell: number) => {
@@ -313,6 +335,26 @@ export function layout(patch: Patch, info: TerrainInfo, maxTrees: number, roads:
   const tanks: Instance[] = [];
   const solars: Instance[] = [];
   const balconies: Instance[] = [];
+  // Near level of detail (V2): the same trees and bushes with a uniform scale (the models carry their own shape) and
+  // a light tint (the models carry their own colours).
+  const models: { pine: Instance[]; oak: Instance[]; shrub: Instance[] } = { pine: [], oak: [], shrub: [] };
+  const tint = () => new THREE.Color().setScalar(0.82 + rand() * 0.3);
+  const fuelKey = (cell: number) => (patch.fuel && patch.fuelKeys ? patch.fuelKeys[patch.fuel[cell]] : undefined);
+  /** Share of built-up cells in the 3 × 3 around a cell (1 = the middle of a village). */
+  const builtShare = (cell: number) => {
+    const r = Math.floor(cell / n);
+    const c = cell % n;
+    let built = 0;
+    let all = 0;
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (r + dr < 0 || c + dc < 0 || r + dr >= n || c + dc >= n) continue;
+        all++;
+        if (patch.landcover[(r + dr) * n + c + dc] === BUILT) built++;
+      }
+    }
+    return built / all;
+  };
   const m = new THREE.Matrix4();
   const offset = new THREE.Vector3();
   const one = new THREE.Vector3(1, 1, 1);
@@ -332,6 +374,7 @@ export function layout(patch: Patch, info: TerrainInfo, maxTrees: number, roads:
     const x = patch.x0 + (c + 0.1 + rand() * 0.8) * patch.cell;
     const y = patch.y0 + (r + 0.1 + rand() * 0.8) * patch.cell;
     if (roads?.onRoad(x, y, clearance) || reservedAt(sites, x, y, clearance)) return null;
+    if (keepClear.some(([kx, ky, r]) => Math.hypot(x - kx, y - ky) < r + clearance)) return null; // e.g. the station (V2)
     return new THREE.Vector3(toWorldX(info, x), groundY(info, x, y), toWorldZ(info, y));
   };
   const push = (list: Instance[], cell: number, color: THREE.Color) => list.push({ cell, matrix: m.clone(), color });
@@ -348,22 +391,29 @@ export function layout(patch: Patch, info: TerrainInfo, maxTrees: number, roads:
       for (let k = 0; k < count; k++) {
         if (rand() >= keep) continue;
         treeCount++;
-        const species: Species = cedarZone ? "cedar" : rand() < 0.6 ? "pine" : "oak";
+        const species: Species = cedarZone ? "cedar" : rand() < (PINE_SHARE[fuelKey(cell) ?? ""] ?? PINE_SHARE_DEFAULT) ? "pine" : "oak";
         const p = place(cell, TREE_CLEARANCE_M);
         if (!p) continue;
         const s = SIZE * (0.7 + rand() * 0.6);
         q.setFromAxisAngle(up, rand() * Math.PI * 2);
         // Trunk height per species: pines have long bare trunks, oaks short ones.
         const trunkH = { cedar: 4.5, pine: 8.5, oak: 4 }[species] * s;
+        if (species !== "cedar") {
+          m.compose(p, q, scale.set(s, s, s));
+          push(models[species], cell, tint());
+        }
         m.compose(p, q, scale.set(s * 1.1, trunkH, s * 1.1));
         push(trunks, cell, new THREE.Color().setHSL(0.07, 0.3, 0.18 + rand() * 0.08));
+        trunks[trunks.length - 1].species = species;
         m.compose(p, q, scale.set(s * (0.9 + rand() * 0.2), s * (0.85 + rand() * 0.3), s * (0.9 + rand() * 0.2)));
         const hue = { cedar: 0.36, pine: 0.27, oak: 0.24 }[species] + rand() * 0.04;
         const light = { cedar: 0.15, pine: 0.2, oak: 0.22 }[species] + rand() * 0.07;
         push(crowns[species], cell, new THREE.Color().setHSL(hue, 0.42, light));
+        crowns[species][crowns[species].length - 1].species = species;
       }
     } else if (lc === SHRUB) {
-      const count = 5 + Math.floor(rand() * 5); // true-size maquis bushes: more of them
+      const [least, extra] = SHRUBS_PER_CELL[fuelKey(cell) ?? ""] ?? SHRUBS_DEFAULT;
+      const count = least + Math.floor(rand() * extra); // true-size maquis bushes, by fuel model
       for (let k = 0; k < count; k++) {
         const s = SIZE * (0.6 + rand() * 0.7);
         q.setFromAxisAngle(up, rand() * Math.PI * 2);
@@ -371,10 +421,12 @@ export function layout(patch: Patch, info: TerrainInfo, maxTrees: number, roads:
         if (!p) continue;
         m.compose(p, q, scale.set(s, s, s));
         push(shrubs, cell, new THREE.Color().setHSL(0.19 + rand() * 0.06, 0.32, 0.2 + rand() * 0.08));
+        push(models.shrub, cell, tint());
       }
     } else if (lc === BUILT) {
-      // 1–3 houses per built cell, facing the nearest real street (D93), else a random street direction.
-      const count = 1 + Math.floor(rand() * 2);
+      // 1–4 houses per built cell by the built-up share around it (V2), facing the nearest real street (D93), else a
+      // random street direction.
+      const count = 1 + Math.floor(builtShare(cell) * 2.5 + rand());
       const street = Math.floor(rand() * 4) * (Math.PI / 2) + rand() * 0.4;
       for (let k = 0; k < count; k++) {
         const p = place(cell, HOUSE_CLEARANCE_M);
@@ -425,7 +477,7 @@ export function layout(patch: Patch, info: TerrainInfo, maxTrees: number, roads:
       }
     }
   }
-  return { crowns, trunks, shrubs, houses, flatRoofs, tiledRoofs, tanks, solars, balconies };
+  return { crowns, trunks, shrubs, houses, flatRoofs, tiledRoofs, tanks, solars, balconies, models };
 }
 
 const FLIP = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI); // balcony on the other wall
@@ -463,10 +515,21 @@ const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
 const EMBER = new THREE.Color("#6e1a06");
 const CHAR = new THREE.Color("#121010");
 const SCORCHED = new THREE.Color("#2a2420");
+const WET_SCORCH = new THREE.Color("#2c3026"); // a crown the water saved: scorched, dark and wet
+// The models' own vertex colours are multiplied by the instance colour: these turn a green crown orange-red / dark.
+const MODEL_EMBER = new THREE.Color(3.2, 0.75, 0.18);
+const MODEL_WET = new THREE.Color(0.42, 0.4, 0.36);
+const MODEL_CHAR = new THREE.Color(0.12, 0.11, 0.1);
 
-/** Matrix + colour of one instance for a given cell state. */
-function styleFor(state: string, kind: Kind, inst: Instance): [THREE.Matrix4, THREE.Color] {
+/** Matrix + colour of one simple-shape instance for a given cell state (`near` = the models draw this tree). */
+function styleFor(state: string, kind: Kind, inst: Instance, putOut = false, near = false): [THREE.Matrix4, THREE.Color] {
+  // Near the camera the models draw pines, oaks and bushes; cedars keep their simple shape (no cedar model).
+  if (near && (kind === "shrub" || (inst.species != null && inst.species !== "cedar"))) return [HIDDEN, inst.color];
   if (state === "FIREBREAK" && (kind === "crown" || kind === "trunk" || kind === "shrub")) return [HIDDEN, inst.color];
+  if (state === "BURNED" && putOut) {
+    if (kind === "crown" || kind === "shrub") return [inst.matrix, WET_SCORCH];
+    return [inst.matrix, kind === "trunk" ? CHAR : SCORCHED];
+  }
   if (state === "BURNED") {
     if (kind === "crown" || kind === "shrub") return [HIDDEN, inst.color];
     return [inst.matrix, kind === "trunk" ? CHAR : SCORCHED];
@@ -475,8 +538,52 @@ function styleFor(state: string, kind: Kind, inst: Instance): [THREE.Matrix4, TH
   return [inst.matrix, inst.color];
 }
 
-export default function Vegetation({ map, info, replay, maxTrees, treeShadows }: Props) {
-  const data = useMemo(() => layout(windowPatch(map, info), info, maxTrees, roadNet(map), 0, 42, waterSites(map)), [map, info, maxTrees]);
+type ModelPart = "crown" | "trunk" | "shrub" | "snag";
+
+/** Matrix + colour of one model instance for a cell state. A burned tree shows only its charred snag. */
+function modelStyle(state: string, part: ModelPart, inst: Instance, putOut: boolean): [THREE.Matrix4, THREE.Color] {
+  if (state === "FIREBREAK") return [HIDDEN, inst.color];
+  if (state === "BURNED" && !putOut) return part === "snag" ? [inst.matrix, MODEL_CHAR] : [HIDDEN, inst.color];
+  if (part === "snag") return [HIDDEN, inst.color];
+  if (state === "BURNED") return [inst.matrix, part === "trunk" ? MODEL_CHAR : MODEL_WET]; // put out: kept, dark and wet
+  if (state === "BURNING") return [inst.matrix, part === "trunk" ? MODEL_CHAR : MODEL_EMBER];
+  return [inst.matrix, inst.color];
+}
+
+/** The model meshes (near level of detail): which instance each slot holds, refilled when the near cells change. */
+interface NearMesh {
+  ref: React.RefObject<THREE.InstancedMesh>;
+  part: ModelPart;
+  list: Instance[]; // all candidates (one per tree or bush of the window)
+  byCell: Map<number, number[]>;
+  slots: Map<number, [number, number][]>; // cell → [slot, instance index]
+}
+
+function useNearMesh(list: Instance[], part: ModelPart): NearMesh {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const byCell = useMemo(() => {
+    const map = new Map<number, number[]>();
+    list.forEach((inst, i) => {
+      const ids = map.get(inst.cell) ?? [];
+      ids.push(i);
+      map.set(inst.cell, ids);
+    });
+    return map;
+  }, [list]);
+  const slots = useMemo(() => new Map<number, [number, number][]>(), []);
+  return { ref, part, list, byCell, slots };
+}
+
+export default function Vegetation({ map, info, replay, maxTrees, treeShadows, nearM }: Props) {
+  // The Civil Defence station's building (recorded place, V2) keeps its ground clear of houses and trees.
+  const stations = replay.header.places?.stations;
+  const data = useMemo(() => {
+    const clear = (stations ?? []).map((st): [number, number, number] => {
+      const spot = stationSpot(map, st.x, st.y);
+      return [spot.x, spot.y, STATION_CLEAR_M];
+    });
+    return layout(windowPatch(map, info), info, maxTrees, roadNet(map), 0, 42, waterSites(map), clear);
+  }, [map, info, maxTrees, stations]);
   const groups: [ReturnType<typeof useInstanced>, Kind][] = [
     [useInstanced(data.crowns.cedar), "crown"],
     [useInstanced(data.crowns.pine), "crown"],
@@ -502,25 +609,108 @@ export default function Vegetation({ map, info, replay, maxTrees, treeShadows }:
   }, [data]);
   const crownMeshes = { cedar: cedars, pine: pines, oak: oaks };
 
+  // ---- near level of detail (V2): model meshes, filled with the cells near the camera
+  const [models, setModels] = useState<TreeModels | null>(null);
+  useEffect(() => {
+    if (nearM <= 0) return;
+    let alive = true;
+    loadTreeModels()
+      .then((m) => alive && setModels(m))
+      .catch((e) => console.warn("Tree models not loaded; the simple shapes are drawn everywhere.", e));
+    return () => {
+      alive = false;
+    };
+  }, [nearM]);
+  const near = [
+    useNearMesh(data.models.pine, "crown"),
+    useNearMesh(data.models.pine, "trunk"),
+    useNearMesh(data.models.oak, "crown"),
+    useNearMesh(data.models.oak, "trunk"),
+    useNearMesh(data.models.shrub, "shrub"),
+    useNearMesh(data.models.pine, "snag"),
+    useNearMesh(data.models.oak, "snag"),
+  ];
+  const nearCells = useRef(new Set<number>());
+  const nearAt = useRef(new THREE.Vector3(Infinity, 0, 0));
+  const nearOn = models != null && nearM > 0;
+
+  const stateOf = (cell: number) => (replay.smouldering(cell) ? "BURNED" : CELL_STATES[replay.state[cell]]);
+
   /** Restyle all instances of one cell according to its state. */
   const styleCell = (cell: number) => {
     // A smouldering cell (past its flaming time, V5) looks burned: crowns gone, trunks charred.
-    const state = replay.smouldering(cell) ? "BURNED" : CELL_STATES[replay.state[cell]];
+    const state = stateOf(cell);
+    const putOut = replay.putOut(cell);
+    const isNear = nearOn && nearCells.current.has(cell);
     for (const [group, kind] of groups) {
       const mesh = group.ref.current;
       const ids = group.byCell.get(cell);
       if (!mesh || !ids) continue;
       for (const i of ids) {
-        const [matrix, color] = styleFor(state, kind, group.instances[i]);
+        const [matrix, color] = styleFor(state, kind, group.instances[i], putOut, isNear);
         mesh.setMatrixAt(i, matrix);
         mesh.setColorAt(i, color);
       }
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
+    if (!isNear) return;
+    for (const nm of near) {
+      const mesh = nm.ref.current;
+      const slots = nm.slots.get(cell);
+      if (!mesh || !slots) continue;
+      for (const [slot, i] of slots) {
+        const [matrix, color] = modelStyle(state, nm.part, nm.list[i], putOut);
+        mesh.setMatrixAt(slot, matrix);
+        mesh.setColorAt(slot, color);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
   };
 
-  useFrame(({ clock }) => {
+  /** Pick the cells within nearM of the camera; swap the trees of the cells that changed; refill the model meshes. */
+  const pickNear = (camera: THREE.Camera) => {
+    const next = new Set<number>();
+    const cx = camera.position.x + info.half;
+    const cz = camera.position.z + info.half;
+    const span = Math.ceil(nearM / info.cell);
+    const c0 = Math.floor(cx / info.cell);
+    const r0 = Math.floor(cz / info.cell);
+    for (let r = Math.max(0, r0 - span); r <= Math.min(info.n - 1, r0 + span); r++) {
+      for (let c = Math.max(0, c0 - span); c <= Math.min(info.n - 1, c0 + span); c++) {
+        const cell = r * info.n + c;
+        const dx = (c + 0.5) * info.cell - cx;
+        const dz = (r + 0.5) * info.cell - cz;
+        const dy = (info.heights[cell] - info.minElev) * info.exaggeration - camera.position.y;
+        if (dx * dx + dy * dy + dz * dz < nearM * nearM) next.add(cell);
+      }
+    }
+    const before = nearCells.current;
+    nearCells.current = next;
+    for (const cell of before) if (!next.has(cell)) styleCell(cell);
+    for (const nm of near) {
+      const mesh = nm.ref.current;
+      if (!mesh) continue;
+      nm.slots.clear();
+      let slot = 0;
+      for (const cell of next) {
+        const ids = nm.byCell.get(cell);
+        if (!ids) continue;
+        const list: [number, number][] = [];
+        for (const i of ids) list.push([slot++, i]);
+        nm.slots.set(cell, list);
+      }
+      mesh.count = slot;
+    }
+    for (const cell of next) styleCell(cell); // hides their simple trees, styles their model slots
+  };
+
+  useFrame(({ clock, camera }) => {
+    if (nearOn && camera.position.distanceTo(nearAt.current) > NEAR_STEP_M) {
+      nearAt.current.copy(camera.position);
+      pickNear(camera);
+    }
     // Windows glow from dusk to dawn (with a slight flicker of TVs and lamps).
     if (houseMaterial.current) {
       const night = THREE.MathUtils.clamp(-sunHeight(replay.hourAt(replay.frame)) * 4 + 0.3, 0, 1);
@@ -533,6 +723,19 @@ export default function Vegetation({ map, info, replay, maxTrees, treeShadows }:
     else for (let cell = 0; cell < info.n * info.n; cell++) styleCell(cell);
     rebuilt.current = false;
   });
+  // Models arrived, the budget changed or the radius changed: pick the near cells again on the next frame.
+  useEffect(() => {
+    nearAt.current.set(Infinity, 0, 0);
+    if (!nearOn) {
+      const was = nearCells.current;
+      nearCells.current = new Set();
+      was.forEach(styleCell); // give the simple shapes back
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nearOn, data, nearM]);
+  const nearGeometry: Record<string, THREE.BufferGeometry | undefined> = models
+    ? { "0": models.pineCrown, "1": models.pineTrunk, "2": models.oakCrown, "3": models.oakTrunk, "4": models.shrub, "5": models.snag, "6": models.snag }
+    : {};
 
   return (
     <group>
@@ -565,6 +768,13 @@ export default function Vegetation({ map, info, replay, maxTrees, treeShadows }:
       <instancedMesh ref={balconies.ref} args={[geoms.balcony, undefined, data.balconies.length]} castShadow receiveShadow>
         <meshStandardMaterial roughness={0.9} />
       </instancedMesh>
+      {nearOn &&
+        near.map((nm, k) => (
+          // key: a new mesh when the candidate list changes size (instanced meshes cannot grow)
+          <instancedMesh key={`${k}-${nm.list.length}`} ref={nm.ref} args={[nearGeometry[k], undefined, Math.max(1, nm.list.length)]} count={0} castShadow={treeShadows && nm.part !== "shrub"} receiveShadow frustumCulled={false}>
+            <meshStandardMaterial vertexColors roughness={0.9} />
+          </instancedMesh>
+        ))}
     </group>
   );
 }

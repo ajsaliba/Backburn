@@ -21,7 +21,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { MapFile } from "../lib/data";
-import { WATER_POINT_RADIUS_M, waterSites, type WaterSite } from "../lib/waterPoints";
+import { WATER_POINT_RADIUS_M, waterSites, type WaterSite, stationSpot } from "../lib/waterPoints";
 import { fbm } from "../lib/noise";
 import type { Replay } from "../lib/replay";
 import { SKY } from "../lib/sky";
@@ -175,6 +175,40 @@ function Staging({ info, x, y, showLabels }: { info: TerrainInfo; x: number; y: 
         <meshStandardMaterial color="#ff6a1a" side={THREE.DoubleSide} />
       </mesh>
       {showLabels && <PlaceLabel text="Staging · ICP" sub="engines · drone battery swap" y={26} />}
+    </group>
+  );
+}
+
+/**
+ * Civil Defence station (V2): where the episode records it (`places.stations`, format v2) — engines, hand crews and
+ * drones start here. A two-storey white station with its garage doors and the orange band of the Lebanese Civil
+ * Defence (🔴 look from photos; true size, about 18 × 12 m).
+ */
+function Station({ map, info, x, y, showLabels }: { map: MapFile; info: TerrainInfo; x: number; y: number; showLabels: boolean }) {
+  const spot = stationSpot(map, x, y);
+  const g = groundY(info, spot.x, spot.y);
+  return (
+    <group position={[toWorldX(info, spot.x), g - 0.8, toWorldZ(info, spot.y)]} rotation={[0, spot.angle, 0]}>
+      <mesh position={[0, 3.9, 0]} castShadow receiveShadow>
+        <boxGeometry args={[18, 7.8, 12]} />
+        <meshStandardMaterial color="#ecebe4" roughness={0.85} />
+      </mesh>
+      <mesh position={[0, 6.6, 0]}>
+        <boxGeometry args={[18.08, 0.7, 12.08]} />
+        <meshStandardMaterial color="#e8641e" roughness={0.7} />
+      </mesh>
+      {/* garage doors on the side facing the road (local −Z after the turn) */}
+      {[-5, 0, 5].map((dx) => (
+        <mesh key={dx} position={[dx, 2.2, -6.02]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[3.6, 3.8]} />
+          <meshStandardMaterial color="#c43a1c" roughness={0.6} />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.9, -10]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[18, 10]} />
+        <meshStandardMaterial color="#5d5a55" roughness={0.95} />
+      </mesh>
+      {showLabels && <PlaceLabel text="Civil Defence station" sub="engines · hand crews · drones start here" y={24} />}
     </group>
   );
 }
@@ -469,6 +503,7 @@ function WaterPoints({ info, sites }: { info: TerrainInfo; sites: WaterSite[] })
 }
 
 export default function Logistics({ map, info, replay, playhead, showLabels, tracks }: Props) {
+  const stations = replay.header.places?.stations ?? []; // recorded (format v2); older files have none
   const { heli_base, staging, places } = map.meta;
   // The named place at a lake's position (the map's dip_sites are rounded to 0.1 m, places are not).
   const placeAt = (lake: Flat) => places?.dip_sites?.find((p) => Math.hypot(p.x - lake.x, p.y - lake.y) < 1);
@@ -480,6 +515,15 @@ export default function Logistics({ map, info, replay, playhead, showLabels, tra
       {heli_base && <Helibase info={info} x={heli_base[0]} y={heli_base[1]} name={places?.helibase?.name} showLabels={showLabels} />}
       {staging && <Staging info={info} x={staging[0]} y={staging[1]} showLabels={showLabels} />}
       <WaterPoints info={info} sites={waterSites(map)} />
+      {showLabels &&
+        waterSites(map).map((site, i) => (
+          <group key={i} position={[toWorldX(info, site.x), groundY(info, site.x, site.y), toWorldZ(info, site.y)]}>
+            <PlaceLabel text="Water point" sub="engines refill" y={14} />
+          </group>
+        ))}
+      {stations.map((st, i) => (
+        <Station key={i} map={map} info={info} x={st.x} y={st.y} showLabels={showLabels} />
+      ))}
     </group>
   );
 }

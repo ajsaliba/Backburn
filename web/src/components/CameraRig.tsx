@@ -182,6 +182,16 @@ export default function CameraRig({ info, replay, bus, map2d = false }: Props) {
     return { target: new THREE.Vector3(toWorldX(info, x), groundY(info, x, y), toWorldZ(info, y)), distance: 650 };
   };
 
+  // Deep link ?look=x,y,distance (episode metres, V2): look at that ground point from that distance (screenshots of a
+  // place: a village, a forest, a cedar stand). Read once per map.
+  useEffect(() => {
+    const look = new URLSearchParams(window.location.search).get("look")?.split(",").map(Number);
+    if (!look || look.length < 3 || look.some((v) => !Number.isFinite(v))) return;
+    const [x, y, distance] = look;
+    bus.goal = { target: new THREE.Vector3(toWorldX(info, x), groundY(info, x, y), toWorldZ(info, y)), distance };
+    bus.snap = true;
+  }, [info, bus]);
+
   useFrame((_, delta) => {
     const c = controls.current;
     if (!c) return;

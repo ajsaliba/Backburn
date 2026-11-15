@@ -23,14 +23,16 @@ export interface QualitySettings {
   // nearest point is within worldDetailM of the point looked at, with up to worldDetailTrees individual trees each.
   worldDetailM: number;
   worldDetailTrees: number;
+  // Model trees (V2, D180): cells closer to the camera than this are drawn with the Polyfork models (0 = never).
+  modelTreesM: number;
 }
 
 export const QUALITY: Record<Quality, QualitySettings> = {
   // Tree budgets raised 2026-10-16 with true-size trees (3× more per forest cell); the draw-call target was dropped
   // (REALISM_BRIEF Part C) — the RTX had 2.5× FPS headroom. Re-measured in docs/log/WORKLOG.md.
-  high: { maxTrees: 110000, treeShadows: true, shadows: true, dpr: [1, 1.5], bloom: true, worldTrees: true, worldDetailM: 2400, worldDetailTrees: 20000 },
-  medium: { maxTrees: 50000, treeShadows: false, shadows: true, dpr: [1, 1.25], bloom: false, worldTrees: true, worldDetailM: 2000, worldDetailTrees: 10000 },
-  low: { maxTrees: 16000, treeShadows: false, shadows: false, dpr: [1, 1], bloom: false, worldTrees: false, worldDetailM: 2000, worldDetailTrees: 3000 },
+  high: { maxTrees: 110000, treeShadows: true, shadows: true, dpr: [1, 1.5], bloom: true, worldTrees: true, worldDetailM: 2400, worldDetailTrees: 20000, modelTreesM: 600 },
+  medium: { maxTrees: 50000, treeShadows: false, shadows: true, dpr: [1, 1.25], bloom: false, worldTrees: true, worldDetailM: 2000, worldDetailTrees: 10000, modelTreesM: 380 },
+  low: { maxTrees: 16000, treeShadows: false, shadows: false, dpr: [1, 1], bloom: false, worldTrees: false, worldDetailM: 2000, worldDetailTrees: 3000, modelTreesM: 0 },
 };
 
 /** One step down / up the ladder (clamped). */

@@ -1,0 +1,1 @@
+fire.wet.full_wet_L=0.001

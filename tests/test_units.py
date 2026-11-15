@@ -73,6 +73,46 @@ def test_helicopter_refill_cycle_time(units_cfg):
     assert heli.airborne_min > 50  # flew the whole time (a cost in the reward)
 
 
+def test_helicopter_flies_to_a_target_changed_on_arrival_before_dropping(units_cfg):
+    """D182 (water audit 2026-11-15): the target re-checked on arrival can be another cell. The helicopter must fly there
+    and drop on it, not drop from where it stands (seen once in 970 drops: 152 m off). The fake target rule gives cell A
+    until the helicopter has reached A, then cell B 4 cells away (as in val_bentael_01_06, minute 250)."""
+    grid, _ = make_fire(size=128)
+    grid.ignite(np.array([60]), np.array([60]))
+    a, b = (40, 40), (44, 41)
+    ctx = make_ctx(grid, dip=(cell_center(*a)[0], cell_center(*a)[1] - 6000.0))
+    heli = Helicopter(0, 1, units_cfg["helicopter"], 0.0, cell_center(40, 30))
+    heli.set_order(sector_of_cell(*a, 128), HeliMode.DROP)
+    switched = {"b": False}
+
+    def fake_target(ctx):
+        if (heli.x, heli.y) == cell_center(*a):  # the on-arrival re-check at A: from now on the rule picks B
+            switched["b"] = True
+        return b if switched["b"] else a
+
+    heli.choose_target = fake_target
+    drops = []
+    original_drop = heli._drop
+
+    def recorded_drop(ctx):
+        drops.append(((heli.x, heli.y), tuple(heli.target_cell)))
+        original_drop(ctx)
+
+    heli._drop = recorded_drop
+    for _ in range(5):
+        n_before = len(ctx.events)
+        run_minutes([heli], ctx, 1)
+        if any(e["type"] == "drop" for e in ctx.events[n_before:]):
+            break
+    assert drops, "the helicopter never dropped"
+    (hx, hy), target = drops[0]
+    assert target == b and (hx, hy) == cell_center(*b), f"dropped from {hx, hy} on {target}, not over {b}"
+    event = next(e for e in ctx.events if e["type"] == "drop")
+    sigma = units_cfg["helicopter"]["aim_error_sigma_m"]
+    miss = float(np.hypot(event["x"] - cell_center(*b)[0], event["y"] - cell_center(*b)[1]))
+    assert miss <= 4 * sigma * np.sqrt(2), f"water landed {miss:.0f} m from the target cell centre"
+
+
 def test_helicopter_is_grounded_at_night(units_cfg):
     grid, _ = make_fire(size=128)
     grid.ignite(np.array([64]), np.array([64]))

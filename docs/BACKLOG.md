@@ -5,6 +5,12 @@ Goal (team, Nov 10): with a Lebanese-sized fleet, **catch fires early, otherwise
 flight cost). Containment rate is a report metric, not pass/fail.
 
 ## MUST, before the freeze (~Nov 14–15)
+**Water audit + water/smoulder fix (2026-11-15, `fix/water-smoulder`):**
+- [x] Water audit A1–A5 (`docs/audit/simv3/AUDIT_WATER_2026-11-15.md`)
+- [x] D182 helicopter re-check ✅ · D183 smoulder allowance by fuel ✅ · D185 threat map counts the wet fade ✅ · D184 wet time by litres ❌ and D186 wet-line top-up ❌ reverted (`bc4b4d8`, `ca3df84`); gate medium containment 17 % (`WATER_SMOULDER_2026-11-15.md` round 3)
+- [x] bank_28 crew test passes again: nozzle hysteresis D187 (0 dither, 0 caught), gate 17 % (`WATER_SMOULDER_2026-11-15.md` round 4)
+- [ ] Team: with D187 the gate's all-60 crews caught for nearest went 4 → 6 (val_bentael_01_23: 0 → 2, 100 ha less burned): look at why
+- [ ] Team: put-out cells not in `value_lost` (audit A3) · re-record the demo episodes for the viewer (Part 2)
 **Batch 1 finish (A), prompt of Nov 10 night:**
 - [x] Integration branch `integration/batch1-2026-11-10` (docs-install → line_ahead → containment → G1…G5), one PR into main (merged as #51, 2026-11-11; D153–D156 accepted)
 - [x] Walk-back dithering bug (keep the route; re-plan only when it becomes unsafe or blocked) — D154: bank_28 nearest 0 dithering min, 0 caught

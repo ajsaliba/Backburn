@@ -21,7 +21,7 @@ spotting; crown proxy; wet cells, firebreaks, extinguishing; fireline intensity 
 ## Interfaces
 | Call | Inputs → outputs | Caller |
 |---|---|---|
-| `FireGrid(...)` | static layers of the window, `RosTable`, config | ARENA `_setup_world` |
+| `FireGrid(...)` | static layers of the window, `RosTable`, config; per cell `extinguish_L`, `edge_burn_cap` and (D183) `smoulder_min`, the minutes a cell may smoulder for a WET neighbour by fuel | ARENA `_setup_world` |
 | `set_conditions(ros, ...)` | new `ros[16,H,W]` after wind walk / moisture change | ARENA `_update_conditions` |
 | `step(dt_min=1.0) -> StepResult` | sub-steps (Courant ≤ 1, ≤ 4); returns newly burning / burned cells | ARENA `_physics_minute` |
 | `apply_water(r, c, litres/minutes)` · `make_firebreak(r, c)` | unit effects | VANGUARD via `WorldContext.fire` |
@@ -68,7 +68,7 @@ Per episode: one `FireGrid` (arrays of W × W, ×16 for directional progress). P
 
 ## Configuration
 `configs/fire.yaml`: fuel models, moisture classes + day cycle, `spread.*` (neighbours 16, caps, noise σ 0.15,
-`max_front_wait_min`), `spotting.*`, `crown.*` (🔴 thresholds), `wet.*` (duration, `extinguish_L`), `fireline.*`.
+`max_front_wait_min`), `spotting.*`, `crown.*` (🔴 thresholds), `wet.*` (duration, fade, `smoulder_allowance_min` by fuel D183, `extinguish_L`), `fireline.*`.
 
 ## Tests
 `tests/test_rothermel.py`, `test_spread_physics.py`, `test_fire_sanity.py`, `test_smoulder_rule.py`,

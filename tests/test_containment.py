@@ -82,11 +82,10 @@ def expected_wet_band_hold_min(
     return full + through + CELL_SIZE_M / ros_m_per_min
 
 
-def test_wet_band_ahead_of_a_head_fire_holds_as_the_fade_predicts():
-    """A 3-cell wet band across a grass head fire, dropped when the front is 2 cells away: the head crosses it after
-    the time `expected_wet_band_hold_min` gives for the measured head speed (± 3 min: whole-minute steps, the head
-    speed measured over 10 cells). Replaces the plan's "≥ wet minutes − 10 %", which predates the D135 fade."""
-    grid, cfg = make_fire(size=60, fuel_key="FM1", moisture_class=1, wind_mps=5.0, wind_from_deg=270.0,
+def _wet_band_run(fuel_key: str):
+    """A 3-cell wet band (full water) across a head fire, dropped when the front is 2 cells away (columns 30–32).
+    Returns (held minutes or None if the head never crossed, head speed m/min, wet config, fire out on the near side)."""
+    grid, cfg = make_fire(size=60, fuel_key=fuel_key, moisture_class=1, wind_mps=5.0, wind_from_deg=270.0,
                           overrides=QUIET)  # fmt: skip
     wet = cfg["fire"]["wet"]
     grid.ignite(np.arange(5, 55), np.full(50, 3))
@@ -111,12 +110,68 @@ def test_wet_band_ahead_of_a_head_fire_holds_as_the_fade_predicts():
         if np.isin(grid.state[:, 33:], LIT).any():
             crossed = t
             break
-    assert crossed is not None, "the band held for good: the test needs the head to cross it"
-    held = crossed - dropped
+    return (None if crossed is None else crossed - dropped), ros, wet, grid.is_out()
+
+
+@pytest.mark.parametrize("fuel_key", ["FM1", "FM4"])
+def test_wet_band_holds_a_grass_or_shrub_head_fire(fuel_key):
+    """D183: grass (10 min) and shrub (30 min) cannot smoulder past their flaming time long enough to outlast a full
+    90 min wetting, so the sources next to the band burn out and the band HOLDS: nothing beyond it burns in 3 × the wet
+    time, and the fire is out."""
+    held, ros, wet, out = _wet_band_run(fuel_key)
+    print(f"\n[wet band] {fuel_key}: head {ros:.1f} m/min, wet {wet['duration_min']} min: "
+          f"{'held for good' if held is None else f'crossed after {held} min'}, fire out {out}")  # fmt: skip
+    assert held is None, f"{fuel_key}: the head crossed the wet band after {held} min"
+    assert out, f"{fuel_key}: the fire is still burning next to the band"
+
+
+def test_wet_band_only_delays_a_forest_head_fire_as_the_fade_predicts():
+    """D183: forest may smoulder 60 min past its flaming time, enough to wait for the band's fade, so the band only
+    DELAYS a forest head fire. The forest head (≈ 2 m/min here) is too slow to cross the band during the fade, so the
+    exact formula (`expected_wet_band_hold_min`, valid only when the band burns through during the fade) does not apply;
+    the delay is bounded instead: at least the fully wet time + one cell at the head speed (nothing enters a fully wet
+    cell), at most the whole wet time + the band and the next cell at the full head speed (dry cells, ± 3 min steps)."""
+    held, ros, wet, _ = _wet_band_run("FM10")
+    assert held is not None, "forest: the band held for good, it should only delay a forest fire"
+    k, f, d = wet["duration_min"], wet["fade_fraction"], CELL_SIZE_M
+    low, high = k * (1.0 - f) + d / ros, k + 4 * d / ros + 3.0
+    print(f"\n[wet band] FM10: wet {k} min, fade {f:.3f}, head {ros:.1f} m/min: held {held} min, "
+          f"bounds {low:.0f}–{high:.0f} min")  # fmt: skip
+    assert low <= held <= high, f"held {held} min, expected {low:.0f}–{high:.0f} min"
+
+
+def test_wet_band_formula_holds_when_the_band_burns_through_during_the_fade():
+    """The fade formula itself (D135), where it applies: a grass head fire with the smoulder rule of the D135 test (flat
+    120 min, `smoulder_min` not given), so the sources wait for the band and the head crosses it during the fade."""
+    grid, cfg = make_fire(size=60, fuel_key="FM1", moisture_class=1, wind_mps=5.0, wind_from_deg=270.0,
+                          overrides=QUIET, wet_smoulder_by_fuel=False)  # fmt: skip
+    wet = cfg["fire"]["wet"]
+    grid.ignite(np.arange(5, 55), np.full(50, 3))
+    t, dropped, reached = 0, None, {}
+    while dropped is None and t < 600:
+        grid.step(1.0)
+        t += 1
+        for col in (13, 23):
+            if col not in reached and np.isin(grid.state[:, col], LIT).any():
+                reached[col] = t
+        if np.isin(grid.state[:, 28], LIT).any():
+            for r in range(60):
+                for c in (30, 31, 32):
+                    grid.apply_water(r, c)
+            dropped = t
+    ros = 10 * CELL_SIZE_M / (reached[23] - reached[13])
+    crossed = None
+    while t < dropped + 3 * wet["duration_min"]:
+        grid.step(1.0)
+        t += 1
+        if np.isin(grid.state[:, 33:], LIT).any():
+            crossed = t
+            break
+    assert crossed is not None
     expected = expected_wet_band_hold_min(wet["duration_min"], wet["fade_fraction"], 3, ros)
-    print(f"\n[wet band] wet {wet['duration_min']} min, fade {wet['fade_fraction']:.3f}, head {ros:.1f} m/min: "
-          f"held {held} min, formula {expected:.1f} min")  # fmt: skip
-    assert abs(held - expected) <= 3.0, f"held {held} min, the fade formula gives {expected:.1f} min"
+    assert abs((crossed - dropped) - expected) <= 3.0, (
+        f"held {crossed - dropped} min, formula {expected:.1f} min"
+    )
 
 
 # ------------------------------------------------------------------ 4. line holds

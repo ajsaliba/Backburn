@@ -7,7 +7,9 @@ solved with Dijkstra's algorithm from all burning cells at once (scipy.sparse.cs
 
     threat = clip(1 − arrival_minutes / horizon, 0, 1)      (1 = burning now, 0 = not within horizon)
 
-Firebreaks, burned and non-fuel cells block the paths; WET cells add their remaining wet time. A knight
+Firebreaks, burned and non-fuel cells block the paths; WET cells add the delay passed in `wet_left` (the env passes
+the fade-corrected delay, `WildfireEnv._wet_delay_min`: fully wet part + the progress lost during the fade, not the
+whole wet time, 2026-11-15). A knight
 edge also needs fuel in the two cells it passes between (UNBURNED or BURNING), exactly as in the engine.
 
 On the pooled grid (`scenario.threat.pool` = 2, D88, 2026-10-24): the agent only sees the threat at 60 m (the

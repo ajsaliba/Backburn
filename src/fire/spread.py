@@ -55,8 +55,11 @@ Each physics minute (split into sub-steps, see 3):
    cell on the edge of the fire must keep burning until its slow (backing, village, grass→forest) fronts
    arrive — otherwise those fronts stall. A cell in the interior (all neighbours burning, burned, wet,
    cut or non-fuel) has nothing left to light and goes out after its flaming time, so fires can end.
-   A WET neighbour DOES keep a cell burning (smouldering, team D1 2026-10-15): water delays a fire by about
-   (wet time left + d/ROS), it does not stop it. Only FIREBREAK cells (crews' LINE) stop it for good.
+   A WET neighbour can keep a cell burning (smouldering, team D1 2026-10-15): water delays a fire by about
+   (wet time left + d/ROS). Since D183 only for as long as the source's fuel can smoulder: it keeps burning for the wet
+   cell only if it can still reach it (wet time left + d/ROS) within its flaming time + `wet.smoulder_allowance_min`
+   of its fuel (grass 10, shrub 30, forest 60, village 60 min 🔴); otherwise it burns out and the water holds. So a
+   wet band holds a grass or shrub fire and only delays a forest fire. FIREBREAK cells (crews' LINE) stop it for good.
    Per-fuel cap (SIM-V2 decision S10, 2026-10-18): grass may smoulder on far less long than forest or a
    village, so a grass fire that reaches a slow village goes out instead of "burning" around it for hours.
 5. WET cells count down and return to UNBURNED.
@@ -127,10 +130,13 @@ class FireGrid:
         extinguish_L: np.ndarray | None = None,
         *,
         edge_burn_cap: np.ndarray,
+        smoulder_min: np.ndarray | None = None,
     ):
         """`extinguish_L`: effective litres that put out a burning cell (D4); None = any water does.
         `edge_burn_cap`: per cell, minutes it may keep burning past its flaming time to feed a slow front (S10,
-        `RosTable.max_edge_burn[fuel]`)."""
+        `RosTable.max_edge_burn[fuel]`).
+        `smoulder_min`: per cell, minutes past its flaming time it may smoulder for a WET neighbour (D183, the env builds it
+        from `wet.smoulder_allowance_min` by fuel category); None = the flat `spread.max_front_wait_min` (before D183)."""
         self.h, self.w = burnable.shape
         self.cfg = fire_cfg
         self.rng = rng
@@ -144,6 +150,7 @@ class FireGrid:
             "max_front_wait_min"
         )  # None = off (every front waits, sim-v1 / Phase 1)
         self.max_front_wait_min = None if wait is None else float(wait)
+        self._wet_smoulder_min = None if smoulder_min is None else np.asarray(smoulder_min, dtype=np.float32)
         self.state = np.where(burnable, UNBURNED, NONFUEL).astype(np.uint8)
         self.burn_minutes = burn_minutes.astype(np.float32)  # flaming time per cell
         self.spot_source = spot_source.astype(bool)  # fuel categories that can throw embers
@@ -518,13 +525,18 @@ class FireGrid:
             keep = wet_rate > 0
             if self.max_front_wait_min is not None:
                 # D1 revised (D135, Charbel 2026-11-08): the source smoulders for the wet cell only if it could still
-                # reach it — wet time left + travel d/ROS — within its smoulder limit (flaming time + max_front_wait_min),
-                # the target-fuel rule fronts already use. Otherwise it burns out and the wetted cell is safe.
+                # reach it — wet time left + travel d/ROS — within its smoulder limit. Otherwise it burns out and the
+                # wetted cell is safe. The limit is flaming time + the SOURCE fuel's smoulder allowance (D183: grass
+                # smoulders minutes, forest an hour); without the per-cell allowance, the flat max_front_wait_min.
                 src_age = _padded(age)[src_i, src_j]
                 src_flaming = _padded(self.burn_minutes[r0:r1, c0:c1])[src_i, src_j]
                 wet_left = self.wet_left[r0 + wi, c0 + wj][None, :]
                 travel = self.dist_m[:8, None] / np.maximum(wet_rate, 1e-9)
-                keep &= src_age + wet_left + travel - src_flaming <= self.max_front_wait_min
+                if self._wet_smoulder_min is None:
+                    allowance = self.max_front_wait_min
+                else:
+                    allowance = _padded(self._wet_smoulder_min[r0:r1, c0:c1])[src_i, src_j]
+                keep &= src_age + wet_left + travel - src_flaming <= allowance
             wet_src[src_i[keep], src_j[keep]] = True
         next_to_wet = wet_src[PAD:-PAD, PAD:-PAD]
         keeps_burning = still_spreading | next_to_wet

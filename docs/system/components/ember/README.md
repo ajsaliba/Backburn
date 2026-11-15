@@ -34,7 +34,7 @@ against the reference tables of Anderson (1982): grass, shrubs and timber spread
 ## A day in its life
 At 14:00 a westerly wind of 6 m/s blows over dry shrubs on a 20° slope facing east. EMBER computes that the head of
 the fire moves about 30 m every minute uphill, the flanks much slower, and the back barely creeps. A helicopter drops
-700 litres on the head; those squares are wet for about 90 minutes and the head stalls there.
+700 litres just ahead of the head; that square is wet for about 90 minutes. The burning shrub next to it cannot smoulder that long, so it burns out and the water holds; in a forest the fire would smoulder on and cross once the water dries.
 
 ## Words you may hear
 | Word | Meaning |

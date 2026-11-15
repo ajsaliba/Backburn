@@ -178,9 +178,12 @@ def test_wet_ring_delays_the_fire_by_wet_time_plus_travel_time(fade_fraction):
     (spread into the drying cell rises 0 → 1 over the last F = fade_fraction·k minutes) the front gets ∫ = F/2 minutes
     of full-rate progress early, so it ignites ≈ k + d/ROS − F/2 (d/ROS > F/2 here).
     The wet time is pinned to 30 min: with the default 90 min a slow forest source next to water is past the
-    target-fuel smoulder limit (max_front_wait_min) when the water dries and burns out — measured, by design."""
+    target-fuel smoulder limit (max_front_wait_min) when the water dries and burns out — measured, by design.
+    D183: this checks the delay MECHANISM with the flat 120 min allowance (`wet_smoulder_by_fuel=False`). With forest's
+    own 60 min this windless source (d/ROS ≈ 84 min) cannot wait for the water and burns out, as the next tests check."""
     quiet = {**QUIET, "wet": {"duration_min": 30, "fade_fraction": fade_fraction}}
-    grid, cfg = make_fire(size=9, fuel_key="FM10", moisture_class=2, wind_mps=0.0, overrides={"fire": quiet})
+    grid, cfg = make_fire(size=9, fuel_key="FM10", moisture_class=2, wind_mps=0.0, overrides={"fire": quiet},
+                          wet_smoulder_by_fuel=False)  # fmt: skip
     grid.ignite(np.array([4]), np.array([4]))
     for r, c in RING:
         grid.apply_water(r, c)
@@ -225,7 +228,8 @@ def test_smouldering_next_to_water_is_capped():
 
 def test_source_next_to_long_wet_strip_burns_out_d1_revised():
     """D1 revised (D135, 2026-11-08): a burning cell next to WET cells smoulders only while it could still reach them
-    (wet time left + travel) within flaming + max_front_wait_min. With the default 90 min wet ring a forest source cannot,
+    (wet time left + travel) within flaming + its fuel's smoulder allowance (D183: forest 60 min; was the flat
+    max_front_wait_min 120). With the default 90 min wet ring a forest source cannot,
     so it burns out at its flaming time and the wetted cells never ignite (the water holds)."""
     grid, cfg = make_fire(size=9, fuel_key="FM10", moisture_class=2, wind_mps=0.0, overrides={"fire": QUIET})
     grid.ignite(np.array([4]), np.array([4]))

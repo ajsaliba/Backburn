@@ -117,12 +117,24 @@ A source also keeps burning until its knight fronts arrive, so the burning band 
   (its fuel counts as used up), is marked in `FireGrid.extinguished`, never ignites again, and the env writes an
   `extinguish` event (cell + unit). Before D135 it went WET and came back as fresh fuel 30 min later, so 89–100 % of
   put-out cells burned again.
-- **Pre-wetting an UNBURNED cell** is temporary: it is WET for `wet.duration_min` (90 min 🔴, was 30). No spread enters
-  while it is fully wet; over the last `wet.fade_fraction` (1/3 🔴) of that time the spread rate into it fades in
-  linearly from 0 to full (`FireGrid.wet_fade`, same maths in the Numba kernel), then it is UNBURNED again. A burning
-  cell next to a WET one still smoulders (D1), but only while it could still reach that cell — wet time left + d/ROS —
-  within its flaming time + `max_front_wait_min` (D1 revised, 2026-11-08); otherwise it burns out and the wetted cell
-  holds (`_burn_out`).
+- **Pre-wetting an UNBURNED cell** is temporary: any amount of water wets it for `wet.duration_min` = 90 min 🔴 (a
+  helicopter drop and a 200 L hose minute alike). Wet time by litres (D184) was tried on 2026-11-15 and rejected: it cut
+  the gate's medium containment from 17 % to 10 % (`docs/audit/simv3/WATER_SMOULDER_2026-11-15.md`).
+  The fade is counted on the time left, as before: once less than the last `wet.fade_fraction` × 90 = 30 min is left
+  (1/3 🔴), the spread rate into it fades in linearly from 0 to full (`FireGrid.wet_fade`, same maths in the Numba
+  kernel); before that nothing enters (fully wet for the first 60 min). Then it is UNBURNED again.
+- **A burning cell next to a WET one** still smoulders (D1), but only while it could still reach that cell — wet time
+  left + d/ROS — within its flaming time + **its fuel's smoulder allowance** (`wet.smoulder_allowance_min`, D183,
+  2026-11-15): grass 10 · shrub/maquis 30 · forest 60 · village 60 min 🔴 (was the flat `max_front_wait_min` 120 for
+  every fuel). Otherwise it burns out and the wetted cell holds (`_burn_out`). *Why by fuel:* light fuel (grass) has a
+  flaming residence time under a minute and nothing left to smoulder on, heavy litter and duff smoulder for an hour
+  (Anderson 1969 residence time order of magnitude; the numbers are ours). Worked example: a grass cell lit 2 min ago
+  (flaming 2 min) next to a cell wetted for 90 min, 30 m at 10 m/min: 2 + 90 + 3 − 2 = 93 > 10 → it burns out, the
+  water holds. A forest cell, flaming 20 min, next to a cell with 30 min of water left, 30 m at 2 m/min: 20 + 30 + 15 −
+  20 = 45 ≤ 60 → it smoulders and lights the cell once the water fades. So a full wet band **holds** a grass or shrub
+  head fire and only **delays** a forest one (`tests/test_containment.py`). The slow-front rule (Phase 1b, D67) keeps
+  the flat 120 min. The per-cell allowance reaches the grid as `FireGrid(…, smoulder_min=)`, built by the env from the
+  fuel category (architecture change D183).
 - Embers only light UNBURNED cells (`ignite`), never BURNED or WET ones.
 Measured on the 4 demo fires with the nearest baseline (`docs/audit/simv3/batch1_report_2026-11-12.md`): put-out cells
 that reignite 89–100 % → 0 %; pre-wetted cells that burn later 62–94 % → 8–80 % (Chouf 84 → 20 % with D1 revised).

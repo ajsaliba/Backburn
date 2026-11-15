@@ -20,8 +20,10 @@ def make_fire(
     upslope_deg: float = 0.0,
     seed: int = 0,
     overrides: dict | None = None,
+    wet_smoulder_by_fuel: bool = True,
 ) -> tuple[FireGrid, dict]:
-    """A FireGrid with one fuel model everywhere; returns (grid, cfg)."""
+    """A FireGrid with one fuel model everywhere; returns (grid, cfg). `wet_smoulder_by_fuel=False`: the flat
+    `max_front_wait_min` next to WET cells (the rule before D183), as a FireGrid built without `smoulder_min`."""
     cfg = load_config(overrides)
     fire_cfg = cfg["fire"]
     table = RosTable(fire_cfg)
@@ -36,10 +38,13 @@ def make_fire(
         table, fuel, np.ones((size, size)), moisture_class, wind_mps, wind_from_deg, tan_slope, upslope
     )
     burn_minutes = table.burn_minutes[fuel]
-    spot_source = np.isin(np.array(table.categories)[fuel], fire_cfg["spotting"]["source_categories"])
+    category = np.array(table.categories)[fuel]
+    spot_source = np.isin(category, fire_cfg["spotting"]["source_categories"])
+    # D183: the smoulder allowance next to WET cells by fuel, built as the env builds it
+    smoulder = np.vectorize(fire_cfg["wet"]["smoulder_allowance_min"].get)(category).astype(np.float32)
     grid = FireGrid(
         fuel >= 0, burn_minutes, spot_source, fire_cfg, np.random.default_rng(seed),
-        edge_burn_cap=table.max_edge_burn[fuel],
+        edge_burn_cap=table.max_edge_burn[fuel], smoulder_min=smoulder if wet_smoulder_by_fuel else None,
     )  # fmt: skip
     grid.set_conditions(ros, wind_mps, wind_from_deg)
     return grid, cfg

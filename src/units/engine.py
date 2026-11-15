@@ -1059,7 +1059,11 @@ class Engine(Crew):
         if ctx.arrival_min is None:
             return []
         wet = ctx.fire.cfg["wet"]
-        full_wet = float(wet["duration_min"]) * (1.0 - float(wet.get("fade_fraction", 0.0)))
+        # D184: one hose minute wets a cell for duration × min(1, L_eff / full_wet_L); fully wet until the fade starts
+        wet_min = float(wet["duration_min"]) * min(
+            1.0, self.cfg["water_per_cell_L"] * self.cfg["delivery_efficiency"] / float(wet["full_wet_L"])
+        )
+        full_wet = max(wet_min - float(wet["duration_min"]) * float(wet.get("fade_fraction", 0.0)), 0.0)
         earliest = float(self.cfg["retreat_arrival_min"]) + float(self.cfg["hose_setup_min"])
         reach = self._hose_reach_cells()
         r0, c0 = max(truck[0] - reach, 0), max(truck[1] - reach, 0)

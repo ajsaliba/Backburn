@@ -190,6 +190,10 @@ class WildfireEnv(gym.Env):
         for category, litres in fire_cfg["wet"]["extinguish_L"].items():
             extinguish[self.fuel_category == category] = litres
         edge_cap = np.where(window.fuel >= 0, self.table.max_edge_burn[np.maximum(window.fuel, 0)], 0.0)
+        # D183: minutes past its flaming time a cell may smoulder for a WET neighbour, by fuel (wet.smoulder_allowance_min).
+        smoulder = np.zeros(window.fuel.shape, dtype=np.float32)
+        for category, minutes in fire_cfg["wet"]["smoulder_allowance_min"].items():
+            smoulder[self.fuel_category == category] = minutes
         self.fire = FireGrid(
             window.burnable,
             burn_minutes,
@@ -198,6 +202,7 @@ class WildfireEnv(gym.Env):
             rng,
             extinguish_L=extinguish,
             edge_burn_cap=edge_cap,
+            smoulder_min=smoulder,
         )
         self.moisture_class = -1
         self._update_conditions(force=True)

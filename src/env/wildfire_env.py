@@ -477,8 +477,25 @@ class WildfireEnv(gym.Env):
     def _threat(self, state: np.ndarray) -> np.ndarray:
         """Threat map (obs channel 9, helicopter targets) on the grid set by scenario.threat.pool (D88)."""
         return threat_map(
-            state, self.fire.ros, self.fire.wet_left, pool=int(self.cfg["scenario"]["threat"]["pool"])
+            state, self.fire.ros, self._wet_delay_min(), pool=int(self.cfg["scenario"]["threat"]["pool"])
         )
+
+    def _wet_delay_min(self) -> np.ndarray:
+        """How long each WET cell holds the fire back, for the arrival / threat map (water fix 1, 2026-11-15).
+
+        Not the whole wet time: once less than the fade time F (= duration × fade_fraction) is left, the fire already
+        creeps in at a rising rate (D135). Fully wet part + the progress a front loses during the fade:
+            delay = max(wet_left − F, 0) + min(wet_left, F)² / (2 F)
+        (the lost progress is ∫ (1 − fade) dt = f² / 2F over the last f minutes of fade). Exact for a front that crosses
+        the cell after the fade ends; a fast front that crosses during the fade is held a few minutes less. Before this,
+        the map added the whole wet_left: a 51 min hose wetting promised 51 min while the fire could enter after 21."""
+        wet = self.cfg["fire"]["wet"]
+        fade = float(wet["duration_min"]) * float(wet.get("fade_fraction", 0.0))
+        left = self.fire.wet_left.astype(np.float64)
+        if fade <= 0.0:
+            return left
+        part = np.minimum(left, fade)
+        return np.maximum(left - fade, 0.0) + part * part / (2.0 * fade)
 
     def _context(self) -> WorldContext:
         return WorldContext(

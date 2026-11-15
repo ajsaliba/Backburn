@@ -191,6 +191,7 @@ def run(job: dict) -> dict:
         per_event.setdefault((w["t"], w["by"]), []).append(w)
     return dict(
         id=job["id"], minutes=env.t, burned_ha=info["burned_ha"], value_lost=info["value_lost"], water_used_L=info["water_used_L"],
+        crews_caught=int(info["crews_caught"]), escaped=bool(info["escaped"]), fire_out=bool(info["fire_out"]),
         extinguish_L=dict(zip(*np.unique(cat, return_index=False), strict=False)) if False else None,
         water=LOG["water"], rewet=LOG["rewet_ignitions"], putout_reburn=LOG["putout_reburn"], drops=LOG["drops"],
         cells_per_event=[dict(t=k[0], by=k[1], n=len(v), n_wet=sum(1 for x in v if x["after"] == WET)) for k, v in per_event.items()],

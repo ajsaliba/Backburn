@@ -5,6 +5,10 @@ Goal (team, Nov 10): with a Lebanese-sized fleet, **catch fires early, otherwise
 flight cost). Containment rate is a report metric, not pass/fail.
 
 ## MUST, before the freeze (~Nov 14–15)
+**Water audit + water/smoulder fix (2026-11-15, `fix/water-smoulder`):**
+- [x] Water audit A1–A5 (`docs/audit/simv3/AUDIT_WATER_2026-11-15.md`)
+- [x] D182 helicopter flies to a re-checked target · D183 smoulder allowance next to water by fuel (architecture change, lock D183) · D184 wet time by litres — waiting for Charbel's review (`docs/audit/simv3/WATER_SMOULDER_2026-11-15.md`)
+- [ ] Team: engine wet lines are weaker with D184 (one hose minute ≈ 21 min fully wet); top up a cell twice? · put-out cells not in `value_lost` (audit A3) · re-record the demo episodes for the viewer (Part 2)
 **Batch 1 finish (A), prompt of Nov 10 night:**
 - [x] Integration branch `integration/batch1-2026-11-10` (docs-install → line_ahead → containment → G1…G5), one PR into main (merged as #51, 2026-11-11; D153–D156 accepted)
 - [x] Walk-back dithering bug (keep the route; re-plan only when it becomes unsafe or blocked) — D154: bank_28 nearest 0 dithering min, 0 caught

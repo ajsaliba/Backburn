@@ -7,9 +7,9 @@ flight cost). Containment rate is a report metric, not pass/fail.
 ## MUST, before the freeze (~Nov 14–15)
 **Water audit + water/smoulder fix (2026-11-15, `fix/water-smoulder`):**
 - [x] Water audit A1–A5 (`docs/audit/simv3/AUDIT_WATER_2026-11-15.md`)
-- [x] D182 helicopter flies to a re-checked target · D183 smoulder allowance next to water by fuel (architecture change, lock D183) · D184 wet time by litres — waiting for Charbel's review (`docs/audit/simv3/WATER_SMOULDER_2026-11-15.md`)
-- [ ] **Failing slow test** `test_bank_28_crews_do_not_dither_and_are_not_caught` since D184: after fix 1 (D185, threat fade) and fix 2 (D186, wet-line top-up) 0 dither minutes but 1 engine crew caught (engine_3); medium containment 10 % (17 % without D184). **Team decision: drop D184?** (`WATER_SMOULDER_2026-11-15.md` round 2)
-- [ ] Team: engine wet lines are weaker with D184 (one hose minute ≈ 21 min fully wet); top up a cell twice? · put-out cells not in `value_lost` (audit A3) · re-record the demo episodes for the viewer (Part 2)
+- [x] D182 helicopter re-check ✅ · D183 smoulder allowance by fuel ✅ · D185 threat map counts the wet fade ✅ · D184 wet time by litres ❌ and D186 wet-line top-up ❌ reverted (`bc4b4d8`, `ca3df84`); gate medium containment 17 % (`WATER_SMOULDER_2026-11-15.md` round 3)
+- [ ] **Failing slow test** `test_bank_28_crews_do_not_dither_and_are_not_caught`: 1 dither minute (engine_4, minute 87, hose set-up, from D183), 0 crews caught. **Team decision:** fix the nozzle choice or accept it
+- [ ] Team: put-out cells not in `value_lost` (audit A3) · re-record the demo episodes for the viewer (Part 2)
 **Batch 1 finish (A), prompt of Nov 10 night:**
 - [x] Integration branch `integration/batch1-2026-11-10` (docs-install → line_ahead → containment → G1…G5), one PR into main (merged as #51, 2026-11-11; D153–D156 accepted)
 - [x] Walk-back dithering bug (keep the route; re-plan only when it becomes unsafe or blocked) — D154: bank_28 nearest 0 dithering min, 0 caught

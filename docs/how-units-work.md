@@ -19,7 +19,7 @@ order REFILL ─► fill, then wait landed at the sector (no flight cost)
 **Target choice (on arrival):** most-threatened asset = unburned cell with max value × threat → the burning
 cell of the sector nearest to it → aim one cell *ahead of the front* toward the asset (if unburned), else at
 the burning cell. **Drift:** water drifts downwind 3 m per m/s of wind; the script aims upwind by the same
-amount, so only the random error (σ = 12 m) remains. 700 L at 1 L/m² ≈ one 900 m² cell (350 L effective: wet for 90 min, D184). **Re-check on arrival (D182):** if the target changed, the helicopter flies to the new cell first and drops on it (before, it dropped from where it stood: once in 970 drops, 152 m off). Engine wet line (G3): the crew sprays each wet-line cell until it holds a full wetting (2 hose minutes, D186). The drop takes `drop_min` (0.5 min) over the target; the water lands at the end of it, and the helicopter flies on with the rest of the minute.
+amount, so only the random error (σ = 12 m) remains. 700 L at 1 L/m² ≈ one 900 m² cell. **Re-check on arrival (D182):** if the target changed, the helicopter flies to the new cell first and drops on it (before, it dropped from where it stood: once in 970 drops, 152 m off). The drop takes `drop_min` (0.5 min) over the target; the water lands at the end of it, and the helicopter flies on with the rest of the minute.
 **Costs:** every airborne minute counts in `flight_min` (reward −0.001/min) and burns fuel.
 
 **Known bug (realism audit A4.2, 2026-10-16):** refuelling at the helibase reports the same `refilling` status as

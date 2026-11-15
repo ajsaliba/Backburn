@@ -227,3 +227,37 @@ where D182 + D183 caught none.
 - The new top-up test passes: same cell twice, then the next cell.
 - The fire, units and control tests that were run pass.
 - I did not rerun the full suite after round 2, because the stop condition was met first.
+
+## Round 3: D184 and D186 dropped (2026-11-15)
+
+Charbel: drop D184 and D186, keep D182, D183, D185. Reverted with forward commits, no history rewrite:
+`ca3df84` (git revert of the D186 commit `3f203a4`) and `bc4b4d8` (the D184 part of `8814a5c` by hand, since that
+commit also holds D182 and D183). Any water wets a cell for 90 min again. §16: D184, D186 ❌ rejected; D182, D183, D185
+✅ team.
+
+### Gate at `bc4b4d8` (`experiments/20261115-1555_eval_val_gate`)
+
+| | before | D182 + D183 (D184 off by override) | **D182 + D183 + D185 (now)** |
+|---|---|---|---|
+| nearest, medium contained | 17 % | 17 % | **17 % (5/30)** |
+| nearest, medium burned ha | 140.1 | 138.8 | 138.5 |
+| nearest, all 60: contained / out / escaped | 14 / 8 / 23 | 15 / 10 / 23 | 15 / 10 / 23 |
+| nearest, all 60: crews caught | 6 | 6 | 4 |
+| line_ahead, medium contained | 17 % | 17 % | **17 % (5/30)** |
+| line_ahead, medium burned ha | 144.8 | 144.7 | 143.0 |
+| line_ahead, all 60: contained / out / escaped | 14 / 8 / 22 | 14 / 11 / 23 | 14 / 11 / 23 |
+| line_ahead, all 60: crews caught | 6 | 9 | 8 |
+
+Do-nothing unchanged (0 %, 168.6 ha). The gate verdict itself is unchanged: line_ahead holds 17 % < 40 % of the medium
+fires (too hard), as before the water fix.
+
+### Full suite at `bc4b4d8`: 442 passed, **1 failed**, 3 xfailed (271 s, slow tests included)
+
+- Physics-acceptance (`test_spread_physics.py`, `test_fire_sanity.py`, `test_rothermel.py`, `test_realism.py`) and the
+  control tests (`test_containment.py`: wet band holds in grass and shrub, only delays forest) pass.
+- **`test_bank_28_crews_do_not_dither_and_are_not_caught` FAILS on its dither assertion:** 1 dithering minute
+  (engine_4, minute 87, walking its hose out between two nozzles). **0 crews caught** (replayed without the assert),
+  run to minute 290. This is the minute round 1 attributed to **D183** (row "D182 + D183": engine_4, minute 88, 0
+  caught). D184 caused the caught crews; with it gone they are gone. The test was not changed.
+- **STOP:** the team decides how to treat the D183 dither minute (fix the hose-nozzle choice in `Engine`, or accept
+  one reversal pair as a decision). Part 2 (viewer) not started.

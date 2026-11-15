@@ -117,13 +117,12 @@ A source also keeps burning until its knight fronts arrive, so the burning band 
   (its fuel counts as used up), is marked in `FireGrid.extinguished`, never ignites again, and the env writes an
   `extinguish` event (cell + unit). Before D135 it went WET and came back as fresh fuel 30 min later, so 89–100 % of
   put-out cells burned again.
-- **Pre-wetting an UNBURNED cell** is temporary. How long depends on the water (D184, 2026-11-15):
-  `wet.duration_min` × min(1, effective litres / `wet.full_wet_L`) = 90 × min(1, L / 350) min 🔴. One helicopter drop
-  (700 L × 0.5 efficiency = 350 L) wets a cell for 90 min; one 200 L hose minute for 90 × 200/350 ≈ 51 min; more water
-  on a wet cell adds its minutes, up to 90 (two hose minutes = 90). Before D184 any amount wetted for 90 min.
+- **Pre-wetting an UNBURNED cell** is temporary: any amount of water wets it for `wet.duration_min` = 90 min 🔴 (a
+  helicopter drop and a 200 L hose minute alike). Wet time by litres (D184) was tried on 2026-11-15 and rejected: it cut
+  the gate's medium containment from 17 % to 10 % (`docs/audit/simv3/WATER_SMOULDER_2026-11-15.md`).
   The fade is counted on the time left, as before: once less than the last `wet.fade_fraction` × 90 = 30 min is left
   (1/3 🔴), the spread rate into it fades in linearly from 0 to full (`FireGrid.wet_fade`, same maths in the Numba
-  kernel); before that nothing enters (so a 51 min hose minute is fully wet ≈ 21 min). Then it is UNBURNED again.
+  kernel); before that nothing enters (fully wet for the first 60 min). Then it is UNBURNED again.
 - **A burning cell next to a WET one** still smoulders (D1), but only while it could still reach that cell — wet time
   left + d/ROS — within its flaming time + **its fuel's smoulder allowance** (`wet.smoulder_allowance_min`, D183,
   2026-11-15): grass 10 · shrub/maquis 30 · forest 60 · village 60 min 🔴 (was the flat `max_front_wait_min` 120 for

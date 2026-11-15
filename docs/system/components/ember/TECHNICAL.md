@@ -68,7 +68,7 @@ Per episode: one `FireGrid` (arrays of W × W, ×16 for directional progress). P
 
 ## Configuration
 `configs/fire.yaml`: fuel models, moisture classes + day cycle, `spread.*` (neighbours 16, caps, noise σ 0.15,
-`max_front_wait_min`), `spotting.*`, `crown.*` (🔴 thresholds), `wet.*` (duration, fade, `full_wet_L` = litres for the full wet time D184, `smoulder_allowance_min` by fuel D183, `extinguish_L`), `fireline.*`.
+`max_front_wait_min`), `spotting.*`, `crown.*` (🔴 thresholds), `wet.*` (duration, fade, `smoulder_allowance_min` by fuel D183, `extinguish_L`), `fireline.*`.
 
 ## Tests
 `tests/test_rothermel.py`, `test_spread_physics.py`, `test_fire_sanity.py`, `test_smoulder_rule.py`,

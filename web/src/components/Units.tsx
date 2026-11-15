@@ -1,5 +1,5 @@
-// Helicopters, fire engines with their crews, and drones — built from primitives (no model files). The models are in
-// UnitModels.tsx, the route / dust effects in UnitFx.tsx (D127); this file places them and drives their moving parts
+// Helicopters, fire engines and hand-crew trucks with their crews, and drones. The models are in UnitModels.tsx (the
+// helicopter, firefighters and crew truck from vetted model files, D192; engine and drone from primitives), the route / dust effects in UnitFx.tsx (D127); this file places them and drives their moving parts
 // (rotor speed, bucket swing, wheel roll and steering from the recorded path).
 //
 // Motion comes from precomputed tracks (lib/tracks.ts): smooth curves between the sim's 1-minute
@@ -46,7 +46,9 @@ import { groundY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import { arcAt, crewArc, crewPointAt, makeSample, sampleCrew, sampleSwing, sampleTrack, type CrewArc, type Track } from "../lib/tracks";
 import type { Playhead } from "./Director";
 import { Downwash, downwashAmount, DustTrail, RouteLine } from "./UnitFx";
-import { BLOB, Drone, FireEngine, Firefighter, Helicopter, SHELTER, WHEEL_R, WHEELBASE_M, type DriveState } from "./UnitModels";
+import { BLOB, CrewTruck, Drone, ENGINE_TAIL_M, Figure, FireEngine, Helicopter, makeCrewPose, SHELTER, useUnitAssets, WHEEL_R, WHEELBASE_M, type CrewPose, type DriveState } from "./UnitModels";
+import { baseToEpisode, DECK_H_M, helibaseLayout, PAD_COUNT, padX, type HelibaseLayout } from "../lib/helibase";
+import type { UnitAssets } from "../lib/unitAssets";
 
 const MODEL_LENGTH = { heli: 17, crew: 9, drone: 1.6 } as const; // model size in metres (drawn 1:1)
 const ICON_PX = { heli: 26, crew: 22, drone: 18 } as const; // icon diameter on screen
@@ -66,7 +68,17 @@ const FILE_M = { engine: [0, 2.4, 4.5, 6.3], hand: [0, 2.4, 4.6, 6.6, 8.4, 10.0,
 const AT_TRUCK_M = 5; // a recorded crew this close to the truck's centre is "at the truck" 🔴
 const SIDE_M = 5.5; // … and stands this far out from the truck's centre line: beside the body (2.5 m wide) and outside
 // the halo ring (4.5 m, drawn over everything), still inside the truck's cell 🔴
-const STATE_RGB ={ caught: "#ff3b30", retreat: "#f5a623" } as const; // map-symbol colours of the two alarm states
+const STATE_RGB = { caught: "#ff3b30", retreat: "#f5a623" } as const; // map-symbol colours of the two alarm states
+// V3b (D192): helicopters at the helibase stand on their own pad (lib/helibase.ts), facing into the wind. Within
+// PARK_NEAR_M of the recorded base point the pad offset applies fully; it fades out by PARK_FAR_M on the way out, and
+// the turn into the wind happens in the last PARK_TURN_AGL_M of the descent (a pedal turn), undone on the climb. 🔴
+const PARK_NEAR_M = 80;
+const PARK_FAR_M = 600;
+const PARK_TURN_AGL_M = 30;
+// V3b: the crew gets off and on at the back of its truck. A figure the record puts within TAIL_BLEND_M of the truck's
+// centre is drawn on the line from the tailgate to its recorded point (at the centre: at the tailgate). 🔴
+const TAIL_BLEND_M = 7;
+const HOSE_HANDS = 2; // on the hose: the nozzle operator and the one behind; the others wait (🔴 crew of 4–6)
 const CHEVRON_PX = 30; // retreat chevron, constant screen size (a map symbol)
 /** Reduced motion asked for: the caught ring stays red and enlarged instead of beating. */
 const REDUCED_MOTION = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -126,9 +138,11 @@ interface UnitProps {
   info: TerrainInfo;
   bus: CameraBus;
   showLabels: boolean;
+  assets: UnitAssets | null;
+  base: HelibaseLayout | null;
 }
 
-function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus, showLabels }: UnitProps) {
+function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus, showLabels, assets, base }: UnitProps) {
   const outer = useRef<THREE.Group>(null); // world position (followed by the camera)
   const model = useRef<THREE.Group>(null); // attitude + screen-size scale
   const marker = useRef<THREE.Group>(null); // ring on the ground
@@ -136,8 +150,6 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
   const scan = useRef<THREE.Mesh>(null); // drone camera footprint
   const crew = useRef<THREE.Group>(null);
   const foot = useRef<THREE.Group>(null); // the engine's crew on foot, away from the truck (D111)
-  const walking = useRef(0);
-  const gait = useRef(0);
   const crewAt = useMemo(() => ({ x: 0, y: 0, out: false }), []);
   const bucket = useRef<THREE.Group>(null);
   const swing = useRef<THREE.Group>(null); // the bucket's pendulum
@@ -159,7 +171,12 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
   const color = UNIT_COLORS[type];
   const track = tracks[index];
   // V3: the crew in single file, its fire shelters when caught, the alarm symbols, the recorded target.
-  const file: readonly number[] = type === "crew" ? (carriesWater(unit.id) ? FILE_M.engine : FILE_M.hand) : [];
+  const engine = type === "crew" && carriesWater(unit.id); // a fire engine; otherwise a hand crew (D140)
+  const file: readonly number[] = type === "crew" ? (engine ? FILE_M.engine : FILE_M.hand) : [];
+  const pose = useRef<CrewPose>(makeCrewPose(file.length)); // the crew on foot (UnitModels Figure)
+  const frontPose = useRef<CrewPose>(makeCrewPose(4)); // the engine's crew in front of it, working from the road
+  const heliSlot = type === "heli" ? siblings.filter((j) => j < index).length % PAD_COUNT : 0; // its pad at the base
+  const tailM = engine ? ENGINE_TAIL_M : (assets?.truck.tailgateZ ?? 3.5);
   const figures = useRef<(THREE.Group | null)[]>([]);
   const crewReport = useMemo(() => ({ shown: 0, lead: null as [number, number] | null, footVisible: false }), []);
   const shelters = useRef<(THREE.Group | null)[]>([]);
@@ -221,12 +238,25 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
     }
     // Trucks queue behind each other along their path (they stay on the road); aircraft fly side by side.
     if (type === "crew" && rank > 0) sampleTrack(track, pos, sample, rank * SPREAD_M.crew);
-    const h = sample.heading;
+    let h = sample.heading;
     // Aircraft at one recorded point are spread around it, centred, so each stays within one cell (30 m) of its
     // record (VIEWER_PLAN V1 truth check; it was rank × 45 m to one side: up to 90 m away).
     const side = type === "crew" ? 0 : (rank - (together - 1) / 2) * SPREAD_M[type];
-    const x = sample.x + Math.cos(h) * side; // perpendicular to the heading
-    const y = sample.y - Math.sin(h) * side;
+    let x = sample.x + Math.cos(h) * side; // perpendicular to the heading
+    let y = sample.y - Math.sin(h) * side;
+    let padLift = 0;
+    if (type === "heli" && base) {
+      // At the helibase: on its own pad (≤ 22 m from the record), facing into the wind (lib/helibase.ts).
+      const near = 1 - THREE.MathUtils.smoothstep(Math.hypot(sample.x - base.x, sample.y - base.y), PARK_NEAR_M, PARK_FAR_M);
+      if (near > 0) {
+        const [px, py] = baseToEpisode(base, padX(heliSlot), 0);
+        x += (px - base.x - (x - sample.x)) * near;
+        y += (py - base.y - (y - sample.y)) * near;
+        const low = near * (1 - THREE.MathUtils.smoothstep(sample.agl, 3, PARK_TURN_AGL_M));
+        h += Math.atan2(Math.sin(base.heading - h), Math.cos(base.heading - h)) * low;
+        padLift = DECK_H_M * near * (1 - THREE.MathUtils.smoothstep(sample.agl, 0, 4)); // standing on the deck
+      }
+    }
     const ground = groundY(info, x, y);
     const frame = replay.frames[Math.floor(pos)].units[index];
     // The minute being played, i → i + 1, is what frame i + 1 records (its reason and target), as in WaterFx.
@@ -254,8 +284,8 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
       bank = Math.atan2(groundY(info, x - fy * d, y + fx * d) - groundY(info, x + fy * d, y - fx * d), 2 * d);
     }
     model.current.rotation.set(pitch, h + Math.PI, bank, "YXZ");
-    const base = type === "crew" ? ground : Math.max(sample.alt, ground);
-    g.position.y = base + SKID[type] * scale;
+    const baseY = type === "crew" ? ground : Math.max(sample.alt, ground);
+    g.position.y = baseY + SKID[type] * scale + padLift;
     const altitude = g.position.y - ground;
     const landed = type !== "crew" && sample.agl < 2;
 
@@ -357,6 +387,7 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
         fileOn[j] = arc.out && want >= arc.from - 0.01 ? 1 : 0;
         if (!fileOn[j]) continue;
         const s = Math.max(arc.from, want);
+        pose.current.gaits[j] = s; // the Walk clip runs on the metres walked
         crewPointAt(track, s, pt);
         // Facing: the way the walk came into this point (towards the work); at the very start, the way it goes on.
         crewPointAt(track, Math.max(arc.from, s - 0.8), back);
@@ -384,7 +415,31 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
           fileXY[2 * j + 1] = y + sign * py * SIDE_M + Math.cos(h) * along;
           fileFace[j] = tgt ? Math.atan2(tgt[0] - fileXY[2 * j], tgt[1] - fileXY[2 * j + 1]) : Math.atan2(sign * px, sign * py);
         }
+      } else if (arc.out) {
+        // Getting off and on at the back (V3b): near the truck, each figure is drawn on the line from the tailgate to
+        // its recorded point, so the file comes out of the load bed / off the rear step instead of through the body.
+        const rx = x - Math.sin(h) * tailM;
+        const ry = y - Math.cos(h) * tailM;
+        for (let j = 0; j < file.length; j++) {
+          if (!fileOn[j]) continue;
+          const fx = fileXY[2 * j];
+          const fy = fileXY[2 * j + 1];
+          const u = THREE.MathUtils.clamp((Math.hypot(fx - x, fy - y) - 1) / (TAIL_BLEND_M - 1), 0, 1);
+          if (u >= 1) continue;
+          fileXY[2 * j] = rx + (fx - rx) * u;
+          fileXY[2 * j + 1] = ry + (fy - ry) * u;
+          if (u < 0.15) fileFace[j] = h + Math.PI; // stepping down, back to the truck
+        }
       }
+      // What the crew is doing (the minute in progress, frame i + 1's recorded reason): walking, digging line, on the
+      // hose, or waiting. The work rhythm runs on playback time (still when paused).
+      const p = pose.current;
+      if (playhead.current.playing) p.clock += dt;
+      p.work = moving ? 0 : next.reason === "cut_line" ? 1 : next.reason === "spray" || next.reason === "hose" ? 2 : 0;
+      p.workers = p.work === 2 ? HOSE_HANDS : file.length;
+      frontPose.current.clock = p.clock;
+      frontPose.current.work = 2;
+      frontPose.current.workers = HOSE_HANDS;
       foot.current.visible = arc.out && !caught;
       for (let j = 0; j < file.length; j++) {
         const fig = figures.current[j];
@@ -408,8 +463,7 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
         if (j === 0) report.lead = fromWorldXY(info, fig.position.x, fig.position.z);
       }
       SCENE_CREWS.set(unit.id, report);
-      walking.current += ((moving ? 1 : 0) - walking.current) * Math.min(1, dt * 4);
-      if (arc.out) gait.current = arc.s; // the legs swing with the metres walked (UnitModels Firefighter)
+      p.walk += ((moving ? 1 : 0) - p.walk) * Math.min(1, dt * 4);
       // Caught on foot: the beating red ring also marks the crew itself (it may be far from the truck, under canopy).
       if (caughtRing.current) {
         const show = caught && !!fileOn[0];
@@ -499,8 +553,9 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
         onPointerOver={() => (document.body.style.cursor = "pointer")}
         onPointerOut={() => (document.body.style.cursor = "")}
       >
-        {type === "heli" && <Helicopter color={color} spin={spin} bucket={bucket} swing={swing} />}
-        {type === "crew" && <FireEngine crew={crew} drive={drive} carrier={!carriesWater(unit.id)} />}
+        {type === "heli" && <Helicopter assets={assets} spin={spin} bucket={bucket} swing={swing} />}
+        {engine && <FireEngine crew={crew} drive={drive} figure={assets?.figure.cd ?? null} pose={frontPose} />}
+        {type === "crew" && !engine && <CrewTruck assets={assets} drive={drive} />}
         {type === "crew" && (
           // Soft contact shadow under the truck (ambient occlusion where it touches the road), tilted with it.
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.12, 0.3]} scale={[3.6, 10, 1]} material={shadowMat}>
@@ -589,7 +644,7 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
       <group ref={foot} visible={false}>
         {file.map((_, j) => (
           <group key={j} ref={(g) => (figures.current[j] = g)}>
-            <Firefighter x={0} z={0} phase={j * 1.7} walking={walking} gait={gait} />
+            {assets && <Figure asset={engine ? assets.figure.cd : assets.figure.army} pose={pose} index={j} />}
           </group>
         ))}
       </group>
@@ -620,6 +675,8 @@ interface Props {
 
 export default function Units({ map, replay, playhead, info, bus, showLabels, tracks }: Props) {
   const units = useMemo(() => replay.frames[0].units, [replay]);
+  const assets = useUnitAssets(); // the vetted models (lib/unitAssets.ts), loaded once
+  const base = useMemo(() => helibaseLayout(map, replay), [map, replay]);
 
   return (
     <group>
@@ -636,6 +693,8 @@ export default function Units({ map, replay, playhead, info, bus, showLabels, tr
           info={info}
           bus={bus}
           showLabels={showLabels}
+          assets={assets}
+          base={base}
         />
       ))}
     </group>

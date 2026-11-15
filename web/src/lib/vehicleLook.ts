@@ -53,6 +53,9 @@ export const MAT = {
   navGreen: new THREE.MeshStandardMaterial({ color: "#2aff5a", emissive: "#2aff5a", emissiveIntensity: 2 }),
   head: new THREE.MeshStandardMaterial({ color: "#fff6dd", emissive: "#fff2cc", emissiveIntensity: 0.3 }),
   tail: new THREE.MeshStandardMaterial({ color: "#7a0a0a", emissive: "#ff1a1a", emissiveIntensity: 0.2 }),
+  // Model files (lib/unitAssets.ts, D192): their own vertex colours; painted metal (vehicles) or matte (site models).
+  modelPaint: reflective(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.2 }), 0.7),
+  modelMatte: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.1 }),
 };
 
 /** Night amount 0 (day) … 1 (night) from the shared sky: headlights and navigation lights follow it. */

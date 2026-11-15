@@ -24,7 +24,10 @@ Fiber + drei, uPlot for charts. Human explanation: `docs/how-viewer-works.md`.
 | `src/components/Vegetation.tsx` | instanced cedars/pines/oaks, shrubs, houses (Lebanese facade texture, night windows, parapets, hip roofs, rooftop tanks, solar heaters, balconies, D127); restyles only changed cells |
 | `src/components/Fire.tsx` | flame billboards on FLAMING cells only (shader), smoke particle pool, fire point light |
 | `src/components/Units.tsx` | places the models along `tracks.ts`: **true size** + constant-size icon beyond ~1 km, halo rings, overlap offset, click-to-follow, wheel roll + steering, contact shadows (D127); V3 (D191): bucket on its pendulum, crew in single file, fire shelters (caught), amber ring + chevron (retreat), recorded target marker |
-| `src/components/UnitModels.tsx` | the primitive models (D127): lathe helicopter (glazing, droop blades, nav lights, Bambi bucket), 4×4 wildland engine (turning/steering wheels, night lights; `carrier` = the hand crew's transport, D191), firefighters (legs by metres walked), fire shelter, drone; geometries shared at module level |
+| `src/components/UnitModels.tsx` | the unit models: from vetted model files (D192, `lib/unitAssets.ts`) the helicopter (Bell 212 size, Lebanese Air Force two-tone, rotors turning, nav lights, our Bambi bucket), the firefighter (`Figure`: Walk clip by metres walked, Idle, work poses added in code: digging, hose; `CrewPose`), the hand crew's army truck (`CrewTruck`); from primitives (D127) the 4×4 wildland engine, fire shelter, drone |
+| `src/lib/unitAssets.ts` | loads and prepares the vetted unit and helibase models once (D192): axes, true-size scale, paint (vertex colours), moving parts on their pivots, the firefighter's skinned parts merged |
+| `src/lib/helibase.ts` | the helibase layout (D192): turned to the first frame's wind, three pads in a row across it (22 m apart, ≤ 22 m from the record); shared by Logistics (draws) and Units (parks each helicopter on its pad, into the wind) |
+| `src/lib/debug.ts` | `DEBUG_TOOLS`: dev server or `VITE_VIEWER_DEBUG=1` builds only (D192) |
 | `src/components/UnitFx.tsx` | followed unit's **recorded** route (Line2, solid past / dashed ahead), rotor downwash dust, engine dust on dirt (D127) |
 | `src/lib/vehicleLook.ts` | shared vehicle materials + PMREM sky reflection on vehicles only, rebuilt when the light changes (D127) |
 | `src/components/LabelDeclutter.tsx` | 10 Hz pass: labels never overlap each other or the HUD; stacked unit labels merged as "+N" |
@@ -34,7 +37,7 @@ Fiber + drei, uPlot for charts. Human explanation: `docs/how-viewer-works.md`.
 | `src/lib/waterPoints.ts` | where each water-point tank is drawn (roadside of its cell, D95), its footprint kept free of trees/houses; lake points are kept once and not drawn (`drawnWaterSites`, D181) |
 | `src/lib/groundMaterial.ts` | the ground's material detail (D180): five Poly Haven ground textures as two texture arrays + `groundPatch`, the shader patch every detailed ground material takes (three tile sizes, height blend, normal maps, triplanar rock). Colour = macro colour × texture ÷ its average |
 | `src/lib/patch.ts` | a square of cells anywhere (window or chunk) + the shared ground-texture recipe, so outside the window looks like inside |
-| `src/components/Logistics.tsx` | dip site (smooth shore + water shader + interactive patch), helibase, staging/ICP, water points — true size |
+| `src/components/Logistics.tsx` | dip site (smooth shore + water shader + interactive patch), helibase (D192: hardstand, three landing decks with edge lights, hangar, fuel bowser, water tank, windsock on the recorded wind, floodlights, access road), staging/ICP, water points — true size |
 | `src/lib/waterSim.ts` | dip-site wave simulation (D125): GPU heightfield in SI units, rotor downwash (momentum theory) + bucket displacement (Archimedes) |
 | `src/components/icons.tsx` | inline SVG icons (no icon library) |
 | `src/components/PostFx.tsx` | bloom (three's EffectComposer + UnrealBloomPass, 4× MSAA target), toggle "glow" |
@@ -65,7 +68,8 @@ Rules
 - Per-frame data in refs + `useFrame`; React state only for the throttled frame index (≈10 Hz).
 - Never allocate in `useFrame` (reuse pools, matrices, colours); update textures/instances only when
   `replay.version` changes.
-- No model files for units: they are built from primitives. Exceptions, all listed with their licence in `web/ASSETS.md`: the tree models in `public/models/` (V2) and the ground textures in `public/textures/ground/` (V2c). A new third-party file gets its row there in the same commit.
+- Model files (D192): vetted third-party GLB models are allowed in `public/models/` (units, sites, trees). Vetted = a free licence that lets the file sit in this repository (CC0, or CC BY 4.0 with the credit line), checked on the model page, at true size, low-poly (≲ 5k triangles for a unit), and a row in `web/ASSETS.md` in the same commit: file, credit line ("<title>" by <author>, <page URL>, CC BY 4.0), what it is used for, and every change made in code (scale, paint, merged parts, axes). Load them once per page (`lib/unitAssets.ts` for units and the helibase, `lib/treeModels.ts` for trees and sites), share the geometries, keep moving parts on their own pivots, merge the rest into one mesh. The fire engine and the drone are still built from primitives. Ground textures: `public/textures/ground/` (V2c), same rule.
+- Debug tools (D192, `lib/debug.ts`): helpers made for screenshots and checks (`?dist=`, `window.__viewer.crews()`, `.events()`, `.heliSpeeds()`) exist only in the dev server or a build made with `VITE_VIEWER_DEBUG=1`; the published build does not carry them. The truth / draw / scene checks use only the probe calls every build has.
 - Checks: `npm --prefix web run typecheck` and `npm --prefix web run build`.
 - The project website publishes this viewer at `/simulator/` (D97): `vite build --mode site` (in `vite.config.ts`:
   no Google Fonts, neutral page text; `IN_SITE` in `App.tsx`: no course name, "← Project site" link). Keep both modes

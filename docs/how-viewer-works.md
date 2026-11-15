@@ -140,8 +140,8 @@ All of these heights are viewer assumptions (the physics has no altitude) — li
 - **Crews in single file.** All recorded crew walks of an engine are joined into one path. The lead firefighter is
   exactly on the record; the others follow 2.4 / 4.5 / 6.3 m behind on the same path, so they step off the truck one
   after another and close up on the lead when they walk back to board. Legs swing with the metres walked (no sliding
-  feet at 16× playback, still when paused). A hand crew (~20 people) is drawn as 8 and rides an olive crew carrier, not
-  a fire engine.
+  feet at 16× playback, still when paused). A hand crew (~20 people) is drawn as 8 and rides its own truck, not a fire
+  engine (since V3b an army cargo truck, below).
 - **Hose** lies along the path the crew walked, from the back of the truck to the nozzle.
 - **Fire line** (`FireLines.tsx`): a 1.2 m scraped strip in a 3 m cleared band through every cell the simulator
   recorded as cut, joined to the crew's previous and next cuts. It grows across the cell from the first minute the
@@ -154,6 +154,35 @@ All of these heights are viewer assumptions (the physics has no altitude) — li
   file has none), speed / height or water / heading / distance to the recorded target (or "To sector"), and a strip of
   its activity over the whole episode (work, travel, refill, retreat, caught, idle, from the reason codes) with the
   playhead.
+
+### V3b: real models, the helibase (D192)
+- **Model files.** The helicopter, the firefighter, the hand crew's army truck and the helibase's decks, hangar,
+  windsock, fuel bowser and floodlights are free Polyfork models (CC BY 4.0, credits and every change in
+  `web/ASSETS.md`), loaded once by `lib/unitAssets.ts`. Each one is turned to face −Z like every model, scaled to the
+  real thing it stands for, and repainted with vertex colours. The parts that move (rotors, wheels, the windsock)
+  keep their own pivot; the rest is one mesh. The fire engine and the drone are still ours.
+- **Helicopter.** The airframe ×1.13 is a Bell 212 / Huey II (12.9 m long, 4.4 m tall), the type `configs/units.yaml`
+  names. The file's rotor belongs to a lighter helicopter, so the rotor alone is scaled to the real 14.6 m. Paint:
+  the Lebanese Air Force's olive and sand. The bucket and its pendulum are unchanged.
+- **Firefighter.** One rigged person (31 bones) with the file's Idle and Walk clips. The Walk clip is not played on
+  the clock: its time is set from the metres the figure has walked along the recorded walk (1.4 m per cycle), so the
+  feet never slide at 16× and a paused replay stands still. The file has no work clip, so work is a pose added on top
+  in code: digging (body bent, the tool lifted slowly and chopped down, each figure out of step) when the minute's
+  recorded reason is `cut_line`, holding the hose (two figures; the others wait) on `spray` / `hose`, idle otherwise.
+  Engine crews keep the tan coat (Civil Defence); hand crews ride the army truck and wear olive.
+- **Getting on and off.** Near its truck (7 m) each figure is drawn on the line from the tailgate (the engine's rear
+  step) to its recorded point, so the crew climbs out over the back instead of walking out of the body.
+- **Helibase** (`lib/helibase.ts`, `Logistics.tsx`). The simulator records every helicopter at the base point. The base
+  is laid out for the wind of the episode's first minute: three 15 m decks in a row across the wind, 22 m apart (the
+  rotor 14.6 m + 7.4 m), the middle one on the base point. Each helicopter has its own deck: within 80 m of the base it
+  is drawn on it (≤ 22 m from its record, inside one cell), the offset fades out by 600 m, and in the last 30 m of the
+  descent it turns into the wind (a pedal turn), so it lands and takes off facing the wind. Behind the row, downwind
+  and out of the take-off path: the hangar, the fuel bowser and the water tank; beside it the windsock (it follows the
+  recorded wind) and the weather mast; floodlights at the back corners and green edge lights around each deck glow at
+  night. The access road leaves the back of the hardstand; the episode's roads stop at the window, 8–30 km away, so it
+  is not joined to them (`docs/audit/viewer/DATA_REQUESTS.md` #7).
+- **Debug helpers** (`?dist=`, `window.__viewer.crews()`, `.events()`, `.heliSpeeds()`) exist only in the dev server or
+  a `VITE_VIEWER_DEBUG=1` build (`lib/debug.ts`).
 
 ## The land around the window (`World.tsx`, `lib/patch.ts`)
 The physics only runs in the 3.84 km window, but the world has no edge. Around the window the land is procedural

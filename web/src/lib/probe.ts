@@ -14,7 +14,8 @@ import * as THREE from "three";
 import { CELL_STATES } from "../contract";
 import { cellOverlay, type RGBA } from "./layers";
 import type { Replay } from "./replay";
-import { crewArc, crewPointAt, makeSample, sampleTrack, type Track } from "./tracks";
+import { DEBUG_TOOLS } from "./debug";
+import { crewArc, crewPointAt, makeSample, sampleTrack, SUB, type Track } from "./tracks";
 import type { RoadNet } from "./roads";
 import type { TerrainInfo } from "./terrain";
 
@@ -129,16 +130,18 @@ export interface ViewerProbe {
   /** Every helicopter drop: the hover (from … at, sim minutes), how far the drawn helicopter moves during it, and how
    * far it is from the drop point when the water leaves. */
   drops(): { id: string; from: number; at: number; hoverMoveM: number; offM: number; x: number; y: number }[];
-  /** V3: per engine / hand crew, the drawn lead firefighter and the recorded crew (end of the minute in progress). */
-  crews(position: number): {
+  /** V3 (debug builds only, lib/debug.ts): per engine / hand crew, the drawn lead firefighter and the recorded crew. */
+  crews?(position: number): {
     id: string;
     out: boolean;
     lead: [number, number] | null;
     recorded: [number, number] | null;
     drawn: { shown: number; lead: [number, number] | null; footVisible: boolean } | null;
   }[];
-  /** V3: every event of a type with its frame, unit and place (screenshots and checks aim at them). */
-  events(type: string): { frame: number; unit: string | null; x: number; y: number }[];
+  /** V3 (debug builds only): every event of a type with its frame, unit and place (screenshots aim at them). */
+  events?(type: string): { frame: number; unit: string | null; x: number; y: number }[];
+  /** V3b (debug builds only): the drawn helicopter speeds by flight phase, read from the tracks (speed check). */
+  heliSpeeds?(): HeliSpeeds[];
   ground(x: number, y: number): number | null;
   onRoad(x: number, y: number, tol: number): boolean;
   project(x: number, y: number): { x: number; y: number } | null;
@@ -206,25 +209,7 @@ export function installProbe(replay: Replay, units: Map<string, THREE.Object3D>,
         }),
       );
     },
-    crews: (position) => {
-      // V3: each engine / hand crew at a playhead position: the drawn lead firefighter (tracks.ts crewArc) and the
-      // crew the episode records at the end of the minute in progress.
-      const tracks = SCENE_WATER.tracks;
-      if (!tracks) return [];
-      const ids = replay.frames[0].units.map((u) => u.id);
-      const minute = Math.min(Math.floor(position) + 1, replay.frames.length - 1);
-      const arc = { out: false, s: 0, from: 0, close: 0 };
-      const pt: [number, number] = [0, 0];
-      return tracks.flatMap((t, ui) => {
-        if (t.type !== "crew") return [];
-        crewArc(t, position, arc);
-        const rec = replay.frames[minute].units[ui].crew;
-        const drawn = SCENE_CREWS.get(ids[ui]);
-        return [{ id: ids[ui], out: arc.out, lead: arc.out ? [...crewPointAt(t, arc.s, pt)] as [number, number] : null, recorded: rec ? ([rec.x, rec.y] as [number, number]) : null, drawn: drawn ? { ...drawn } : null }];
-      });
-    },
     eventFrames: (type) => replay.frames.flatMap((f, i) => (f.events.some((e) => e.type === type) ? [i] : [])),
-    events: (type) => replay.frames.flatMap((f, i) => f.events.filter((e) => e.type === type).map((e) => ({ frame: i, unit: e.unit ?? null, x: e.x, y: e.y }))),
     ground: (x, y) => {
       const { mesh, info } = SCENE_TERRAIN;
       if (!mesh || !info) return null;
@@ -243,8 +228,99 @@ export function installProbe(replay: Replay, units: Map<string, THREE.Object3D>,
       return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
     },
   };
+  if (DEBUG_TOOLS) Object.assign(probe, debugProbe(replay));
   (window as unknown as { __viewer?: ViewerProbe }).__viewer = probe;
 }
+
+/** One helicopter's drawn speeds per phase (km/h; climb also m/s up), recorded travel speed, refill and drop times. */
+export interface HeliSpeeds {
+  id: string;
+  phases: Record<string, { samples: number; medianKmh: number; p90Kmh: number; maxKmh: number; medianClimbMs?: number }>;
+  recordedTravelKmh: { minutes: number; median: number; p90: number };
+  refillMinutes: number[]; // each run of recorded "refilling" minutes
+  dropHoverMinutes: number[]; // each drop's hover (tracks.ts drops: from … at)
+}
+
+const stats = (v: number[]) => {
+  const s = [...v].sort((a, b) => a - b);
+  const q = (f: number) => (s.length ? s[Math.min(s.length - 1, Math.floor(f * s.length))] : 0);
+  return { samples: s.length, medianKmh: q(0.5), p90Kmh: q(0.9), maxKmh: s.length ? s[s.length - 1] : 0 };
+};
+
+/** The debug-only probe calls (lib/debug.ts). */
+function debugProbe(replay: Replay): Pick<ViewerProbe, "crews" | "events" | "heliSpeeds"> {
+  return {
+    crews: (position) => {
+      // V3: each engine / hand crew at a playhead position: the drawn lead firefighter (tracks.ts crewArc) and the
+      // crew the episode records at the end of the minute in progress.
+      const tracks = SCENE_WATER.tracks;
+      if (!tracks) return [];
+      const ids = replay.frames[0].units.map((u) => u.id);
+      const minute = Math.min(Math.floor(position) + 1, replay.frames.length - 1);
+      const arc = { out: false, s: 0, from: 0, close: 0 };
+      const pt: [number, number] = [0, 0];
+      return tracks.flatMap((t, ui) => {
+        if (t.type !== "crew") return [];
+        crewArc(t, position, arc);
+        const rec = replay.frames[minute].units[ui].crew;
+        const drawn = SCENE_CREWS.get(ids[ui]);
+        return [{ id: ids[ui], out: arc.out, lead: arc.out ? [...crewPointAt(t, arc.s, pt)] as [number, number] : null, recorded: rec ? ([rec.x, rec.y] as [number, number]) : null, drawn: drawn ? { ...drawn } : null }];
+      });
+    },
+    events: (type) => replay.frames.flatMap((f, i) => f.events.filter((e) => e.type === type).map((e) => ({ frame: i, unit: e.unit ?? null, x: e.x, y: e.y }))),
+    heliSpeeds: () => {
+      // Every 6 sim-seconds along each helicopter's drawn track: horizontal speed over the next 6 s and the climb rate;
+      // the phase from the drawn height and the recorded status of the minute in progress. Read-only.
+      const tracks = SCENE_WATER.tracks;
+      if (!tracks) return [];
+      const ids = replay.frames[0].units.map((u) => u.id);
+      const a = makeSample();
+      const b = makeSample();
+      const dt = 60 / SUB;
+      return tracks.flatMap((t, ui) => {
+        if (t.type !== "heli") return [];
+        const by: Record<string, number[]> = {};
+        const climb: number[] = [];
+        const add = (k: string, v: number) => (by[k] ??= []).push(v);
+        const last = replay.frames.length - 1;
+        for (let p = 0; p + 1 / SUB <= last; p += 1 / SUB) {
+          sampleTrack(t, p, a);
+          sampleTrack(t, p + 1 / SUB, b);
+          const kmh = (Math.hypot(b.x - a.x, b.y - a.y) / dt) * 3.6;
+          const vz = (b.alt - a.alt) / dt;
+          const u = replay.frames[Math.min(Math.floor(p) + 1, last)].units[ui];
+          if (t.drops.some((d) => p >= d.from && p < d.at)) add("drop hover", kmh);
+          else if (u.status === "refilling" && a.agl < 40) add("dip hover", kmh);
+          else if (a.agl < 2) continue; // on the ground
+          else if (vz > 1.5) {
+            add("climb", kmh);
+            climb.push(vz);
+          } else if (vz < -1.5) add("descent", kmh);
+          else if (a.agl > 80) add("cruise", kmh);
+          else add("low level", kmh);
+        }
+        const phases: HeliSpeeds["phases"] = {};
+        for (const [k, v] of Object.entries(by)) phases[k] = stats(v);
+        if (phases.climb) phases.climb.medianClimbMs = stats(climb).medianKmh;
+        const travel: number[] = [];
+        const refills: number[] = [];
+        let run = 0;
+        for (let i = 1; i <= last; i++) {
+          const u = replay.frames[i].units[ui];
+          if (u.status === "traveling") travel.push(t.v[i] * 0.06);
+          if (u.status === "refilling") run++;
+          else if (run) {
+            refills.push(run);
+            run = 0;
+          }
+        }
+        const ts = stats(travel);
+        return [{ id: ids[ui], phases, recordedTravelKmh: { minutes: ts.samples, median: ts.medianKmh, p90: ts.p90Kmh }, refillMinutes: refills, dropHoverMinutes: t.drops.map((d) => d.at - d.from) }];
+      });
+    },
+  };
+}
+
 
 /** Render the terrain mesh alone, straight from above, with the real shader in check mode (Terrain.tsx `uDrawCheck`),
  * DRAW_CHECK_PX pixels per cell, and compare every pixel with the episode at the shader's minute:

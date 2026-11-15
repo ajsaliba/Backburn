@@ -7,6 +7,7 @@
 // is never resized by the HUD.
 // Keyboard: Space play/pause · , / . step one minute · H help · (camera keys: see CameraRig.tsx).
 
+import { DEBUG_TOOLS } from "./lib/debug";
 import { SUN_OVERRIDE } from "./components/Environment";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Playhead } from "./components/Director";
@@ -240,7 +241,7 @@ export default function App() {
       bus.follow = unit;
       const ride = params.get("ride"); // ?ride=chase|cockpit (D129)
       if (ride === "chase" || ride === "cockpit") bus.view = ride;
-      bus.goal = { target: unit.position.clone(), distance: Number(params.get("dist") ?? 420) || 420 }; // ?dist=<m> (V3 close-ups)
+      bus.goal = { target: unit.position.clone(), distance: (DEBUG_TOOLS && Number(params.get("dist"))) || 420 }; // ?dist=<m>: debug builds only (lib/debug.ts)
       bus.snap = true;
     };
     poll();

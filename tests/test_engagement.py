@@ -231,14 +231,10 @@ def _barred_engine():
 
 
 def test_barred_engine_wets_a_line_beside_the_road():
-    """The fire reaches the cell beside the truck in 18 min: within the window the crew can wet it for (set-up +
-    retreat margin 13 min … fully wet ≈ 21 min, since one 200 L hose minute wets for 90 × 200 / 350 ≈ 51 min and the
-    last 30 fade, D184), so the crew wets it from the truck. A cell due in 30 min would be dry-ish by then: not picked."""
+    """The fire reaches the cell beside the truck in 30 min (< 60 min fully wet): the crew wets it from the truck."""
     engine, ctx = _barred_engine()
     truck, beside = (ROAD_ROW, COL), (ROAD_ROW + 1, COL)
     ctx.arrival_min[beside] = 30.0
-    assert engine._hose_pick(ctx, (ROAD_ROW + 4, COL)) == (None, None)  # D184: 30 min > ≈ 21 min fully wet
-    ctx.arrival_min[beside] = 18.0
     assert engine._hose_pick(ctx, (ROAD_ROW + 4, COL)) == (beside, truck)
     engine.cfg = dict(engine.cfg, indirect_work={"enabled": False, "margin_min": 20})
     assert engine._hose_pick(ctx, (ROAD_ROW + 4, COL)) == (None, None)  # before G3: nothing to do, it waits

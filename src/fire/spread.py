@@ -62,9 +62,7 @@ Each physics minute (split into sub-steps, see 3):
    wet band holds a grass or shrub fire and only delays a forest fire. FIREBREAK cells (crews' LINE) stop it for good.
    Per-fuel cap (SIM-V2 decision S10, 2026-10-18): grass may smoulder on far less long than forest or a
    village, so a grass fire that reaches a slow village goes out instead of "burning" around it for hours.
-5. WET cells count down and return to UNBURNED. How long a cell stays wet depends on the water (D184):
-   `wet.duration_min` × min(1, effective litres / `wet.full_wet_L`), so a 350 L effective drop wets for 90 min and a
-   200 L spray minute for about 51; more water on a wet cell adds to the time left, up to `duration_min`.
+5. WET cells count down and return to UNBURNED.
 6. Spotting: under strong wind, burning shrub/forest/village cells can throw embers 2–5 cells
    downwind (this can jump firebreaks); crown-fire cells throw them `crown.spot_multiplier` × as often.
 Only the bounding box around the fire is computed, which keeps the step fast. The accumulator part of a sub-step
@@ -292,13 +290,13 @@ class FireGrid:
     ) -> bool:
         """Put water on one cell. Returns True if the water changed the cell (wetted it or put it out).
 
-        UNBURNED / WET → WET for `_wet_minutes(litres)` more minutes, at most `wet.duration_min` in all (D184; `minutes`
-        given = at least that long, the old rule, for fire-only tests). BURNING → water adds to
+        UNBURNED / WET → WET (any amount pre-wets fuel; it dries after `wet.duration_min`). BURNING → water adds to
         `water_applied` (effective litres, D4); once that reaches the cell's `extinguish_L` the cell is PUT OUT: it
         becomes BURNED for good (its fuel counts as used up, it can never ignite again, Batch 1 / D135) and is logged
         in `extinguished` / `extinguish_log` (with the unit id `by`). `litres=None` means "enough" (fire-only tests).
         """
         state = self.state[row, col]
+        wet_min = self.cfg["wet"]["duration_min"] if minutes is None else minutes
         if state == BURNING:
             if not self.cfg["wet"]["extinguish_burning"]:
                 return False
@@ -312,22 +310,10 @@ class FireGrid:
             return True
         if state in (UNBURNED, WET):
             self.state[row, col] = WET
-            if minutes is not None:
-                self.wet_left[row, col] = max(self.wet_left[row, col], minutes)
-            else:  # D184: the water adds wet time; repeated sprays add up to the full duration
-                full = float(self.cfg["wet"]["duration_min"])
-                self.wet_left[row, col] = min(full, self.wet_left[row, col] + self._wet_minutes(litres))
+            self.wet_left[row, col] = max(self.wet_left[row, col], wet_min)
             self._reset_progress(row, col)  # the front has to start over once the cell dries
             return True
         return False
-
-    def _wet_minutes(self, litres: float | None) -> float:
-        """Minutes of wet time these effective litres give an unburned cell (D184): `duration_min` ×
-        min(1, litres / `full_wet_L`). None ("enough", fire-only tests) = the full duration."""
-        wet = self.cfg["wet"]
-        if litres is None:
-            return float(wet["duration_min"])
-        return float(wet["duration_min"]) * min(1.0, float(litres) / float(wet["full_wet_L"]))
 
     def take_extinguished(self) -> list[tuple[int, int, str | None]]:
         """The cells put out since the last call, as (row, col, unit id); clears the log (the env reads it each minute)."""

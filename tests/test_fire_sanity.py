@@ -1,7 +1,6 @@
 """Simulator sanity tests for the fire engine (PROJECT.md §15). Each docstring quotes its §15 bullet."""
 
 import numpy as np
-import pytest
 
 from src.contract import CellState
 from src.fire.moisture import class_at, class_index
@@ -81,27 +80,6 @@ def test_wet_cells_do_not_ignite_while_fully_wet_then_can():
         assert grid.state[4, 5] == CellState.WET
     run(grid, 15)
     assert grid.state[4, 5] in (CellState.BURNING, CellState.BURNED)
-
-
-def test_wet_time_follows_the_litres_and_adds_up_to_the_full_time():
-    """D184: wet minutes = duration × min(1, effective L / full_wet_L). With 90 min and 350 L: a 350 L drop wets for
-    90 min, a 200 L hose minute for 90 × 200/350 ≈ 51.4 min, 100 L for ≈ 25.7 min; water on a wet cell adds its minutes,
-    capped at 90 (two hose minutes = 90, not 103)."""
-    grid, cfg = make_fire(size=9, overrides=NO_SPOT)
-    wet = cfg["fire"]["wet"]
-    k, full = wet["duration_min"], wet["full_wet_L"]
-    for litres, row in ((350.0, 1), (200.0, 3), (100.0, 5), (1000.0, 7)):
-        assert grid.apply_water(row, 1, litres=litres)
-        expected = k * min(1.0, litres / full)
-        assert grid.state[row, 1] == CellState.WET
-        assert grid.wet_left[row, 1] == pytest.approx(expected, abs=1e-3), (
-            f"{litres} L: {grid.wet_left[row, 1]} min"
-        )
-    grid.apply_water(3, 1, litres=200.0)  # a second hose minute on the same cell
-    assert grid.wet_left[3, 1] == pytest.approx(k)
-    for _ in range(26):  # the 100 L cell dries after ≈ 25.7 min
-        grid.step(1.0)
-    assert grid.state[5, 1] == CellState.UNBURNED and grid.state[1, 1] == CellState.WET
 
 
 def test_water_on_burning_cell_puts_it_out_for_good():

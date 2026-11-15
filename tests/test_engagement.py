@@ -231,18 +231,30 @@ def _barred_engine():
 
 
 def test_barred_engine_wets_a_line_beside_the_road():
-    """The fire reaches the cell beside the truck in 18 min: within the window the crew can wet it for (set-up +
-    retreat margin 13 min … fully wet ≈ 21 min, since one 200 L hose minute wets for 90 × 200 / 350 ≈ 51 min and the
-    last 30 fade, D184), so the crew wets it from the truck. A cell due in 30 min would be dry-ish by then: not picked."""
+    """The fire reaches the cell beside the truck in 30 min (< 60 min fully wet): the crew wets it from the truck."""
     engine, ctx = _barred_engine()
     truck, beside = (ROAD_ROW, COL), (ROAD_ROW + 1, COL)
     ctx.arrival_min[beside] = 30.0
-    assert engine._hose_pick(ctx, (ROAD_ROW + 4, COL)) == (None, None)  # D184: 30 min > ≈ 21 min fully wet
-    ctx.arrival_min[beside] = 18.0
     assert engine._hose_pick(ctx, (ROAD_ROW + 4, COL)) == (beside, truck)
     engine.cfg = dict(engine.cfg, indirect_work={"enabled": False, "margin_min": 20})
     assert engine._hose_pick(ctx, (ROAD_ROW + 4, COL)) == (None, None)  # before G3: nothing to do, it waits
 
+
+def test_barred_engine_tops_a_wet_line_cell_up_to_a_full_wetting():
+    """Water fix 2 (2026-11-15): one 200 L hose minute wets for ≈ 51 of 90 min (D184), so the crew sprays the same
+    wet-line cell again until it holds a full wetting (2 hose minutes = 90 min), then moves on to the next cell."""
+    engine, ctx = _barred_engine()
+    truck, beside, next_cell = (ROAD_ROW, COL), (ROAD_ROW + 1, COL), (ROAD_ROW + 1, COL + 1)
+    ctx.arrival_min[beside], ctx.arrival_min[next_cell] = 30.0, 31.0
+    full = ctx.fire.cfg["wet"]["duration_min"]
+    picks = []
+    for _ in range(3):
+        cell, _ = engine._hose_pick(ctx, (ROAD_ROW + 4, COL))
+        picks.append(cell)
+        engine._spray(ctx, cell)
+        ctx.fire.wet_left[ctx.fire.state == 3] -= 1.0  # one minute of drying, as the fire step does
+    assert picks == [beside, beside, next_cell], picks
+    assert ctx.fire.wet_left[beside] == pytest.approx(full - 2.0)  # 51.4 + 51.4 capped at 90, then 2 min of drying
 
 def test_barred_engine_cuts_line_beside_the_road_when_no_cell_needs_water():
     """No cell in reach is due within the wet time: cut the cell beside the truck the fire reaches soonest, but only

@@ -41,6 +41,28 @@ export const SCENE_WATER: {
   tracks: Track[] | null;
 } = { sprays: new Map(), tracks: null };
 
+/** Site models and water-point tanks (Logistics.tsx registers each as drawn), for the spacing check: each footprint
+ * as its 4 ground corners in episode metres (x east, y south), from the model's own bounding box and its world matrix. */
+export const SCENE_SITES = new Map<string, { kind: string; corners: [number, number][] }>();
+
+/** Register a drawn site mesh's footprint (no-op until the mesh has a geometry). */
+export function registerSite(key: string, kind: string, mesh: THREE.Mesh | null) {
+  const info = SCENE_TERRAIN.info;
+  if (!mesh || !info) {
+    SCENE_SITES.delete(key);
+    return;
+  }
+  mesh.geometry.computeBoundingBox();
+  const b = mesh.geometry.boundingBox!;
+  mesh.updateWorldMatrix(true, false);
+  const v = new THREE.Vector3();
+  const corners = ([[b.min.x, b.min.z], [b.max.x, b.min.z], [b.max.x, b.max.z], [b.min.x, b.max.z]] as const).map(([x, z]) => {
+    v.set(x, 0, z).applyMatrix4(mesh.matrixWorld);
+    return [v.x + info.half, v.z + info.half] as [number, number];
+  });
+  SCENE_SITES.set(key, { kind, corners });
+}
+
 /** Only the terrain mesh is on this layer too: the draw check renders it alone. */
 export const DRAW_CHECK_LAYER = 5;
 const DRAW_CHECK_PX = 10; // pixels per cell side in the draw check
@@ -79,6 +101,10 @@ export interface BurnedTrees {
   trunksNotCharred: number; // trunks drawn there in another colour than char (must be 0)
   roofsStillDrawn: number; // roofs / tanks still drawn on burned houses (must be 0)
   charredTrunks: number;
+  putOutRoofsStillDrawn: number; // roofs / tanks still drawn on put-out house cells (must be 0)
+  wallsNotBlackened: number; // house walls not black on a BURNING / BURNED cell (must be 0)
+  wallsBlackenedEarly: number; // house walls black on a cell that has not burned (must be 0)
+  houseCellsChecked: number;
 }
 export const SCENE_VEGETATION: { footprints: { x: number; y: number; w: number; d: number; angle: number; cell: number }[]; burnedTrees: (() => BurnedTrees) | null } = { footprints: [], burnedTrees: null };
 
@@ -92,6 +118,8 @@ export interface ViewerProbe {
   cells(): number[];
   drawCheck(): DrawCheck | null;
   eventFrames(type: string): number[];
+  /** Footprints of the drawn site models and water-point tanks (spacing check). */
+  sites(): { key: string; kind: string; corners: [number, number][] }[];
   /** Jets drawn at the current frame: start (nozzle), recorded crew position, recorded target, where the core lands. */
   sprays(): { id: string; nozzle: [number, number]; crew: [number, number] | null; target: [number, number]; lands: [number, number] }[];
   /** Every helicopter drop: the hover (from … at, sim minutes), how far the drawn helicopter moves during it, and how
@@ -134,6 +162,7 @@ export function installProbe(replay: Replay, units: Map<string, THREE.Object3D>,
       });
     },
     drawCheck: () => drawCheck(replay),
+    sites: () => [...SCENE_SITES].map(([key, s]) => ({ key, ...s })),
     sprays: () => {
       const minute = Math.min(replay.frame + 1, replay.frames.length - 1); // the minute in progress (WaterFx)
       const frame = replay.frames[minute];

@@ -716,6 +716,9 @@ function styleFor(state: string, kind: Kind, inst: Instance, putOut = false, nea
   if (state === "FIREBREAK" && (kind === "crown" || kind === "trunk" || kind === "shrub" || kind === "shade")) return [HIDDEN, inst.color];
   if (kind === "shade") return [inst.matrix, inst.color];
   if (state === "BURNED" && putOut) {
+    // Put out by water: the trees were saved (scorched, wet); a house was burning, so it is a roofless, blackened shell
+    // like a burned one (V2 2026-11-15).
+    if (kind === "roof") return [HIDDEN, inst.color];
     if (kind === "crown" || kind === "shrub") return [inst.matrix, WET_SCORCH];
     return [inst.matrix, kind === "trunk" ? CHAR : SCORCHED];
   }
@@ -870,9 +873,32 @@ export default function Vegetation({ map, info, replay, maxTrees, treeShadows, n
   // any crown or bush is still drawn and whether every trunk is charred, read back from the instanced meshes.
   SCENE_VEGETATION.footprints = data.footprints;
   SCENE_VEGETATION.burnedTrees = () => {
-    const out = { burnedCells: 0, cellsWithTrees: 0, leavesStillDrawn: 0, trunksNotCharred: 0, roofsStillDrawn: 0, charredTrunks: 0 };
+    const out = { burnedCells: 0, cellsWithTrees: 0, leavesStillDrawn: 0, trunksNotCharred: 0, roofsStillDrawn: 0, charredTrunks: 0, putOutRoofsStillDrawn: 0, wallsNotBlackened: 0, wallsBlackenedEarly: 0, houseCellsChecked: 0 };
     const mat = new THREE.Matrix4();
     const col = new THREE.Color();
+    const dark = (c: THREE.Color) => [CHAR, SCORCHED].some((d) => Math.abs(c.r - d.r) + Math.abs(c.g - d.g) + Math.abs(c.b - d.b) < 1e-4);
+    // Houses (V2 2026-11-15): walls blackened exactly while the cell is BURNING / BURNED (put out too), never before;
+    // a put-out house has no roof either.
+    for (let cell = 0; cell < info.n * info.n; cell++) {
+      const state = stateOf(cell);
+      const hit = state === "BURNING" || state === "BURNED";
+      for (const [group, kind] of groups) {
+        if (kind !== "house" && kind !== "roof") continue;
+        const mesh = group.ref.current;
+        const ids = group.byCell.get(cell);
+        if (!mesh || !ids) continue;
+        if (kind === "house") out.houseCellsChecked++;
+        for (const i of ids) {
+          mesh.getMatrixAt(i, mat);
+          const drawn = mat.elements[0] !== 0 || mat.elements[5] !== 0 || mat.elements[10] !== 0;
+          if (kind === "roof" && drawn && state === "BURNED" && replay.putOut(cell)) out.putOutRoofsStillDrawn++;
+          if (kind !== "house" || !drawn) continue;
+          mesh.getColorAt(i, col);
+          if (hit && !dark(col)) out.wallsNotBlackened++;
+          if (!hit && dark(col)) out.wallsBlackenedEarly++;
+        }
+      }
+    }
     for (let cell = 0; cell < info.n * info.n; cell++) {
       if (stateOf(cell) !== "BURNED" || replay.putOut(cell)) continue;
       out.burnedCells++;

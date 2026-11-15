@@ -106,6 +106,7 @@ export function reservedAt(sites: WaterSite[], x: number, y: number, clearance: 
  */
 export const STATION_SETBACK_M = 16;
 export const STATION_CLEAR_M = 16;
+const STATION_SITE_CLEAR_M = 22; // station centre → tank centre: building half-diagonal 11 + tower 6 + tank 1.8 + gap 🔴
 export function stationSpot(map: MapFile, x: number, y: number): { x: number; y: number; angle: number } {
   const road = roadNet(map).nearest(x, y, 60);
   if (!road) return { x, y, angle: 0 };
@@ -113,5 +114,17 @@ export function stationSpot(map: MapFile, x: number, y: number): { x: number; y:
   let nx = -road.dy;
   let ny = road.dx;
   if ((x - road.x) * nx + (y - road.y) * ny < 0) [nx, ny] = [-nx, -ny];
-  return { x: road.x + nx * STATION_SETBACK_M, y: road.y + ny * STATION_SETBACK_M, angle: Math.atan2(nx, ny) }; // turned so its local +Z points away from the road (its doors face −Z, the road)
+  // The building and its water tower keep STATION_SITE_CLEAR_M from every drawn water-point tank (V2 2026-11-15: a tank
+  // stood inside the station on Chouf and Akkar): the preferred side first, then the other, then slid along the road.
+  const tanks = drawnWaterSites(map);
+  for (const along of [0, 10, -10, 20, -20, 30, -30, 40, -40]) {
+    for (const side of [1, -1]) {
+      const px = road.x + road.dx * along + nx * side * STATION_SETBACK_M;
+      const py = road.y + road.dy * along + ny * side * STATION_SETBACK_M;
+      if (tanks.every((t) => Math.hypot(t.x - px, t.y - py) >= STATION_SITE_CLEAR_M)) {
+        return { x: px, y: py, angle: Math.atan2(nx * side, ny * side) }; // local +Z away from the road (doors face it)
+      }
+    }
+  }
+  return { x: road.x + nx * STATION_SETBACK_M, y: road.y + ny * STATION_SETBACK_M, angle: Math.atan2(nx, ny) };
 }

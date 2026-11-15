@@ -30,6 +30,8 @@ import { makeSample, sampleTrack, type Track } from "../lib/tracks";
 import { bucketDepth, MAX_HELIS, ROTOR, rotorWash, WaterSim, WAVES, type Wash } from "../lib/waterSim";
 import { type Flat, groundY, LAKE_FREEBOARD_M, lakeSurfaceY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import type { Playhead } from "./Director";
+import { registerSite, SCENE_SITES } from "../lib/probe";
+const TANK_R_M = 1.8; // water-point tank radius
 
 const WATER_POINT_SCALE = 1; // true size (REALISM_BRIEF Part C; was 2.2): a 3.6 m tank; the blue ring marks it from afar
 
@@ -131,8 +133,8 @@ function Helibase({ info, x, y, name, showLabels, models }: { info: TerrainInfo;
       ))}
       {/* Site models (V2c): a weather mast by the windsock and a spare landing deck at the apron's edge (decoration:
           the helicopters use the recorded pads). */}
-      {models && <SiteModel geometry={models.mast} position={[88, 0, 62]} metal={0.4} />}
-      {models && <SiteModel geometry={models.deck} position={[-70, 0, 60]} />}
+      {models && <SiteModel geometry={models.mast} position={[88, 0, 62]} metal={0.4} site={MAST} />}
+      {models && <SiteModel geometry={models.deck} position={[-70, 0, 60]} site={DECK} />}
       {/* windsock */}
       <group position={[95, 0, 55]}>
         <mesh position={[0, 4, 0]}>
@@ -190,9 +192,15 @@ function Staging({ info, x, y, showLabels }: { info: TerrainInfo; x: number; y: 
  * Defence (🔴 look from photos; true size, about 18 × 12 m).
  */
 /** One site model (lib/treeModels.ts): its own vertex colours, a matte painted finish (`metal` for bare steel). */
-function SiteModel({ geometry, position, turn = 0, metal = 0.1 }: { geometry: THREE.BufferGeometry; position: [number, number, number]; turn?: number; metal?: number }) {
+function SiteModel({ geometry, position, turn = 0, metal = 0.1, site }: { geometry: THREE.BufferGeometry; position: [number, number, number]; turn?: number; metal?: number; site: [string, string] }) {
+  // The scene check (lib/probe.ts) measures where each model really stands: [unique key, kind].
+  const ref = useRef<THREE.Mesh>(null);
+  useEffect(() => {
+    registerSite(site[0], site[1], ref.current);
+    return () => registerSite(site[0], site[1], null);
+  }, [site]);
   return (
-    <mesh geometry={geometry} position={position} rotation={[0, turn, 0]} castShadow receiveShadow>
+    <mesh ref={ref} geometry={geometry} position={position} rotation={[0, turn, 0]} castShadow receiveShadow>
       <meshStandardMaterial vertexColors roughness={0.72} metalness={metal} />
     </mesh>
   );
@@ -204,8 +212,8 @@ function Station({ map, info, x, y, showLabels, models }: { map: MapFile; info: 
   return (
     <group position={[toWorldX(info, spot.x), g - 0.8, toWorldZ(info, spot.y)]} rotation={[0, spot.angle, 0]}>
       {/* Site models (V2c): the station building and a water tower beside it; the plain box is drawn until they load. */}
-      {models && <SiteModel geometry={models.tower} position={[14, 0.8, 3]} metal={0.35} />}
-      {models && <SiteModel geometry={models.station} position={[0, 0.8, 0]} />}
+      {models && <SiteModel geometry={models.tower} position={[14, 0.8, 3]} metal={0.35} site={siteKeys(x, y).tower} />}
+      {models && <SiteModel geometry={models.station} position={[0, 0.8, 0]} site={siteKeys(x, y).station} />}
       {!models && (
         <>
       <mesh position={[0, 3.9, 0]} castShadow receiveShadow>
@@ -508,7 +516,7 @@ function WaterPoints({ info, sites }: { info: TerrainInfo; sites: WaterSite[] })
   return (
     <group>
       <instancedMesh ref={tank} args={[undefined, undefined, sites.length]} castShadow>
-        <cylinderGeometry args={[1.8, 1.8, 3, 16]} />
+        <cylinderGeometry args={[TANK_R_M, TANK_R_M, 3, 16]} />
         <meshStandardMaterial color="#2f7fd0" roughness={0.45} metalness={0.2} />
       </instancedMesh>
       <instancedMesh ref={post} args={[undefined, undefined, sites.length]}>
@@ -521,6 +529,32 @@ function WaterPoints({ info, sites }: { info: TerrainInfo; sites: WaterSite[] })
       </instancedMesh>
     </group>
   );
+}
+
+const MAST: [string, string] = ["helibase-mast", "mast"];
+const DECK: [string, string] = ["helibase-deck", "deck"];
+const keyCache = new Map<string, { tower: [string, string]; station: [string, string] }>();
+/** Stable [key, kind] pairs for a station's two models (so their registration effect runs once). */
+function siteKeys(x: number, y: number) {
+  const k = `${x},${y}`;
+  if (!keyCache.has(k)) keyCache.set(k, { tower: [`station-tower@${k}`, "tower"], station: [`station@${k}`, "station"] });
+  return keyCache.get(k)!;
+}
+const hydrantKeys: [string, string][] = [];
+const hydrantKey = (i: number) => (hydrantKeys[i] ??= [`hydrant-${i}`, "hydrant"]);
+
+/** The water-point tanks' footprints (cylinder radius TANK_R_M, drawn by WaterPoints) for the scene check. */
+function TankSites({ info, sites }: { info: TerrainInfo; sites: { x: number; y: number }[] }) {
+  useEffect(() => {
+    sites.forEach((s, i) => {
+      const r = TANK_R_M * WATER_POINT_SCALE; // as drawn (WaterPoints scales the tank)
+      // the tank is round: a 16-sided outline (a square would claim its corners)
+      const corners = Array.from({ length: 16 }, (_, k) => [s.x + r * Math.cos((k * Math.PI) / 8), s.y + r * Math.sin((k * Math.PI) / 8)] as [number, number]);
+      SCENE_SITES.set(`tank-${i}`, { kind: "tank", corners });
+    });
+    return () => sites.forEach((_, i) => SCENE_SITES.delete(`tank-${i}`));
+  }, [info, sites]);
+  return null;
 }
 
 export default function Logistics({ map, info, replay, playhead, showLabels, tracks }: Props) {
@@ -546,13 +580,22 @@ export default function Logistics({ map, info, replay, playhead, showLabels, tra
       {heli_base && <Helibase info={info} x={heli_base[0]} y={heli_base[1]} name={places?.helibase?.name} showLabels={showLabels} models={models} />}
       {staging && <Staging info={info} x={staging[0]} y={staging[1]} showLabels={showLabels} />}
       <WaterPoints info={info} sites={drawnWaterSites(map)} />
+      <TankSites info={info} sites={drawnWaterSites(map)} />
       {/* A hydrant at every water point, between the tank and the road where the engine stands (V2c). */}
       {models &&
         drawnWaterSites(map).map((site, i) => {
-          const d = Math.hypot(site.parkX - site.x, site.parkY - site.y) || 1;
-          const hx = site.x + ((site.parkX - site.x) / d) * 3.4;
-          const hy = site.y + ((site.parkY - site.y) / d) * 3.4;
-          return <SiteModel key={`h${i}`} geometry={models.hydrant} position={[toWorldX(info, hx), groundY(info, hx, hy) - 0.05, toWorldZ(info, hy)]} metal={0.3} />;
+          // Towards the road where the engine stands; no road beside it: east of the tank (was: on the tank's centre).
+          // Its distance from the tank comes from the hydrant model's own size (V2 2026-11-15 spacing check).
+          const d = Math.hypot(site.parkX - site.x, site.parkY - site.y);
+          const [ux, uy] = d > 0.5 ? [(site.parkX - site.x) / d, (site.parkY - site.y) / d] : [1, 0];
+          models.hydrant.computeBoundingBox();
+          const hb = models.hydrant.boundingBox!;
+          // the model's origin need not be its centre: its farthest footprint corner from the origin
+          const reach = Math.max(...[hb.min.x, hb.max.x].flatMap((x) => [hb.min.z, hb.max.z].map((z) => Math.hypot(x, z))));
+          const off = TANK_R_M * WATER_POINT_SCALE + reach + 0.5;
+          const hx = site.x + ux * off;
+          const hy = site.y + uy * off;
+          return <SiteModel key={`h${i}`} geometry={models.hydrant} position={[toWorldX(info, hx), groundY(info, hx, hy) - 0.05, toWorldZ(info, hy)]} metal={0.3} site={hydrantKey(i)} />;
         })}
       {showLabels &&
         drawnWaterSites(map).map((site, i) => (

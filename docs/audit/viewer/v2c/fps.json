@@ -1,0 +1,87 @@
+{
+ "date": "2026-11-15T10:42:43.348Z",
+ "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)",
+ "rows": [
+  {
+   "name": "Replay 3D, Medium (default)",
+   "query": "run=chouf_01_r167c152k0_nearest_s13&t=100&view=fire&quality=medium",
+   "fps": 106.98716154062309,
+   "truthRedrawsPerS": 0,
+   "p95": 13.100000381469727,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)",
+   "calls": 223,
+   "frame": 190
+  },
+  {
+   "name": "Replay 3D, Low",
+   "query": "run=chouf_01_r167c152k0_nearest_s13&t=100&view=fire&quality=low",
+   "fps": 120.12792324605236,
+   "truthRedrawsPerS": 0,
+   "p95": 12.100000381469727,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)",
+   "calls": 152,
+   "frame": 190
+  },
+  {
+   "name": "Replay 3D, High",
+   "query": "run=chouf_01_r167c152k0_nearest_s13&t=100&view=fire&quality=high",
+   "fps": 60.741687979553205,
+   "truthRedrawsPerS": 0,
+   "p95": 23.700000762939453,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)",
+   "calls": 840,
+   "frame": 189
+  },
+  {
+   "name": "Replay 2D map, Medium",
+   "query": "run=chouf_01_r167c152k0_nearest_s13&t=100&view=fire&quality=medium&map=2d",
+   "fps": 93.46728644974259,
+   "truthRedrawsPerS": 0,
+   "p95": 15.5,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)",
+   "calls": 771,
+   "frame": 191
+  },
+  {
+   "name": "Replay truth view, Medium",
+   "query": "run=chouf_01_r167c152k0_nearest_s13&t=100&view=fire&quality=medium&map=truth",
+   "fps": 107.54835681687219,
+   "truthRedrawsPerS": 4.992959926502887,
+   "p95": 18.299999237060547,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)",
+   "calls": 207,
+   "frame": 192
+  },
+  {
+   "name": "Replay 3D + truth inset, Medium",
+   "query": "run=chouf_01_r167c152k0_nearest_s13&t=100&view=fire&quality=medium&inset=1",
+   "fps": 141.84609848256605,
+   "truthRedrawsPerS": 4.998100721725372,
+   "p95": 9.300000190734863,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)",
+   "calls": 214,
+   "frame": 193
+  },
+  {
+   "name": "Replay 3D heat layer, Medium",
+   "query": "run=chouf_01_r167c152k0_nearest_s13&t=100&view=fire&quality=medium&layer=heat",
+   "fps": 100.73552926125028,
+   "truthRedrawsPerS": 0,
+   "p95": 12.399999618530273,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)",
+   "calls": 214,
+   "frame": 193
+  },
+  {
+   "name": "Replay 3D paths + sectors, Medium",
+   "query": "run=chouf_01_r167c152k0_nearest_s13&t=100&view=fire&quality=medium&on=paths,sectors",
+   "fps": 101.35742987945818,
+   "truthRedrawsPerS": 0,
+   "p95": 17.399999618530273,
+   "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)",
+   "calls": 226,
+   "frame": 192
+  }
+ ],
+ "consoleErrors": []
+}

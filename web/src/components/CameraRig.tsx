@@ -32,6 +32,18 @@ const CHASE_RATE = 4; // 1/s smoothing of the chase camera
 const MIN_DISTANCE = 30; // m — close enough to see a single tree or firefighter
 const MAX_DISTANCE = 11000;
 const MIN_CLEARANCE = 12; // camera never goes lower than this above the ground (m)
+// The ground is looked up under the camera AND on a ring around it (V2c): on a slope the ground a few metres to the
+// side is higher than the ground under the camera, and the picture cut into it. 🔴
+const CLEARANCE_RING_M = 24;
+const CLEARANCE_RING = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [Math.cos((k * Math.PI) / 4) * CLEARANCE_RING_M, Math.sin((k * Math.PI) / 4) * CLEARANCE_RING_M]);
+export const LABEL_ZOOM_M = 1200; // labels are shown closer than this to the point looked at; farther, on hover only 🔴
+
+/** World Y the camera must stay above at world (x, z): the highest ground under it and on the ring, plus `clearance`. */
+function cameraFloor(info: TerrainInfo, x: number, z: number, clearance: number): number {
+  let top = groundY(info, x + info.half, z + info.half);
+  for (const [dx, dz] of CLEARANCE_RING) top = Math.max(top, groundY(info, x + dx + info.half, z + dz + info.half));
+  return top + clearance;
+}
 const FLY_RATE = 3.5; // 1/s — how quickly fly-to and follow converge (exponential smoothing)
 const KEY_PAN = 0.9; // × camera distance per second
 const KEY_ROTATE = 1.4; // rad/s
@@ -182,15 +194,24 @@ export default function CameraRig({ info, replay, bus, map2d = false }: Props) {
     return { target: new THREE.Vector3(toWorldX(info, x), groundY(info, x, y), toWorldZ(info, y)), distance: 650 };
   };
 
-  // Deep link ?look=x,y,distance (episode metres, V2): look at that ground point from that distance (screenshots of a
-  // place: a village, a forest, a cedar stand). Read once per map.
+  // Deep link ?look=x,y,distance[,pitch[,heading]] (episode metres, V2): look at that ground point from that distance
+  // (screenshots of a place: a village, a forest, a cedar stand). V2c: pitch = degrees the view looks down from the
+  // horizon (45 = the fixed prototype view), heading = compass degrees the camera looks towards (0 = north). Read
+  // once per map.
   useEffect(() => {
     const look = new URLSearchParams(window.location.search).get("look")?.split(",").map(Number);
     if (!look || look.length < 3 || look.some((v) => !Number.isFinite(v))) return;
-    const [x, y, distance] = look;
+    const [x, y, distance, pitch, heading = 0] = look;
     bus.goal = { target: new THREE.Vector3(toWorldX(info, x), groundY(info, x, y), toWorldZ(info, y)), distance };
     bus.snap = true;
-  }, [info, bus]);
+    if (Number.isFinite(pitch) && controls.current) {
+      const p = THREE.MathUtils.degToRad(THREE.MathUtils.clamp(pitch, 5, 89));
+      const h = THREE.MathUtils.degToRad(heading);
+      // The camera sits behind the point: looking north (h = 0) it is to the south (+Z) of it.
+      controls.current.target.copy(bus.goal.target);
+      camera.position.set(-Math.sin(h) * Math.cos(p), Math.sin(p), Math.cos(h) * Math.cos(p)).multiplyScalar(distance).add(bus.goal.target);
+    }
+  }, [info, bus, camera]);
 
   useFrame((_, delta) => {
     const c = controls.current;
@@ -225,6 +246,7 @@ export default function CameraRig({ info, replay, bus, map2d = false }: Props) {
       const floor = groundY(info, camera.position.x + info.half, camera.position.z + info.half) + 1.5;
       if (camera.position.y < floor) camera.position.y = floor;
       camera.lookAt(c.target);
+      document.documentElement.dataset.labels = "all";
       offset.subVectors(camera.position, c.target);
       const northCss = `rotate(${-THREE.MathUtils.radToDeg(Math.atan2(-offset.x, offset.z))}deg)`;
       if (bus.compass) bus.compass.style.transform = northCss;
@@ -324,8 +346,13 @@ export default function CameraRig({ info, replay, bus, map2d = false }: Props) {
     // Keep the camera above the ground (the orbit point itself may go anywhere: the world is endless).
     offset.setLength(THREE.MathUtils.clamp(offset.length(), MIN_DISTANCE, MAX_DISTANCE));
     camera.position.copy(c.target).add(offset);
-    const floor = groundY(info, camera.position.x + info.half, camera.position.z + info.half) + MIN_CLEARANCE;
-    if (camera.position.y < floor) camera.position.y = floor;
+    const floor = cameraFloor(info, camera.position.x, camera.position.z, MIN_CLEARANCE);
+    if (camera.position.y < floor) {
+      camera.position.y = floor;
+      camera.lookAt(c.target); // keep looking at the orbit point from the raised position
+    }
+    // Labels (LabelDeclutter.tsx): all of them when zoomed in or following a unit, otherwise only the one pointed at.
+    document.documentElement.dataset.labels = bus.follow || offset.length() < LABEL_ZOOM_M ? "all" : "hover";
     if (bus.scaleBar) updateScaleBar(bus.scaleBar, camera.position.distanceTo(c.target), (camera as THREE.PerspectiveCamera).fov, size.height);
   });
 

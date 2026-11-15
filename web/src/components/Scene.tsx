@@ -4,6 +4,7 @@ import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import { memo, useMemo } from "react";
 import * as THREE from "three";
+import { loadGroundDetail } from "../lib/groundMaterial";
 import type { CameraBus } from "../lib/camera";
 import type { MapFile } from "../lib/data";
 import { FLAGS, reactCommits } from "../lib/perf";
@@ -77,6 +78,7 @@ export default memo(function Scene({ map, replay, playhead, options, bus, hover,
   const q = QUALITY[level];
   if (FLAGS.perf) reactCommits.scene += 1; // ?perf=1: how often the 3D tree re-renders (dev StrictMode counts twice)
   const info = useMemo(() => makeTerrainInfo(map, options.exaggeration), [map, options.exaggeration]);
+  loadGroundDetail(); // the ground's material textures, once (lib/groundMaterial.ts)
   // Built once per episode / relief setting: every unit's smooth track (Units draws them, WaterFx aims from them).
   const tracks = useMemo(() => buildTracks(replay, info, map), [replay, info, map]);
   const labels = options.showLabels && FLAGS.labels && !options.truth; // the truth view covers the scene: no labels over it // URL flags (lib/perf.ts) can only switch layers off

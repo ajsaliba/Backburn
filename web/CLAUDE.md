@@ -32,6 +32,7 @@ Fiber + drei, uPlot for charts. Human explanation: `docs/how-viewer-works.md`.
 | `src/components/Roads.tsx` | road / street / track / footpath ribbons at true width on the terrain mesh, one mesh per class, surface textures along the road (markings, ruts) + gravel shoulders (D127) |
 | `src/components/World.tsx` | endless terrain: chunks streamed around the camera (time budget per frame); near the point looked at DETAIL chunks drawn exactly like the window (D94), then forest clumps, then coarse |
 | `src/lib/waterPoints.ts` | where each water-point tank is drawn (roadside of its cell, D95), its footprint kept free of trees/houses |
+| `src/lib/groundMaterial.ts` | the ground's material detail (D180): five Poly Haven ground textures as two texture arrays + `groundPatch`, the shader patch every detailed ground material takes (three tile sizes, height blend, normal maps, triplanar rock). Colour = macro colour × texture ÷ its average |
 | `src/lib/patch.ts` | a square of cells anywhere (window or chunk) + the shared ground-texture recipe, so outside the window looks like inside |
 | `src/components/Logistics.tsx` | dip site (smooth shore + water shader + interactive patch), helibase, staging/ICP, water points — true size |
 | `src/lib/waterSim.ts` | dip-site wave simulation (D125): GPU heightfield in SI units, rotor downwash (momentum theory) + bucket displacement (Archimedes) |
@@ -63,7 +64,7 @@ Rules
 - Per-frame data in refs + `useFrame`; React state only for the throttled frame index (≈10 Hz).
 - Never allocate in `useFrame` (reuse pools, matrices, colours); update textures/instances only when
   `replay.version` changes.
-- No model files: units are built from primitives.
+- No model files for units: they are built from primitives. Exceptions, all listed with their licence in `web/ASSETS.md`: the tree models in `public/models/` (V2) and the ground textures in `public/textures/ground/` (V2c). A new third-party file gets its row there in the same commit.
 - Checks: `npm --prefix web run typecheck` and `npm --prefix web run build`.
 - The project website publishes this viewer at `/simulator/` (D97): `vite build --mode site` (in `vite.config.ts`:
   no Google Fonts, neutral page text; `IN_SITE` in `App.tsx`: no course name, "← Project site" link). Keep both modes

@@ -21,17 +21,17 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { MapControls as MapControlsImpl } from "three-stdlib";
-import { LANDCOVER_RGB } from "../lib/colors";
 import type { MapFile } from "../lib/data";
 import { BUILT, coverAt, SHRUB, TREE } from "../lib/landscape";
 import { fbm, hash2 } from "../lib/noise";
-import { groundTexture, runAll, TEXELS_PER_CELL, worldPatch } from "../lib/patch";
+import { GROUND_TONE, groundTexture, runAll, TEXELS_PER_CELL, worldPatch } from "../lib/patch";
 import type { Replay } from "../lib/replay";
 import { MESH_SUB } from "../lib/roads";
 import { waterSites } from "../lib/waterPoints";
 import { elevationAt, groundY, inFlat, mapSize, mulberry32, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import { sunHeight } from "./Environment";
 import { facadeTextures, layout, makeGeometries, roofTileTexture } from "./Vegetation";
+import { groundPatch } from "../lib/groundMaterial";
 import { topoPatch } from "../lib/mapMode";
 
 const CHUNK = 1920; // m: 64 cells, a third of the 192-cell window (half of the old 128-cell one)
@@ -44,7 +44,7 @@ const FAR_RADIUS = 15000; // m: beyond this, haze
 const BUILD_BUDGET_MS = 6; // chunk building per frame (keeps the frame rate smooth)
 const SKIRT_M = 60;
 const TREE_SPACING = 24; // m between forest clumps (each clump stands for a group of trees)
-const ROCK_RGB: [number, number, number] = [138, 128, 116];
+const ROCK_RGB = GROUND_TONE[60]; // limestone, as in the window
 
 interface Chunk {
   ground: THREE.Mesh;
@@ -88,7 +88,7 @@ const coverColor = (() => {
   return (code: number) => {
     let c = cache.get(code);
     if (!c) {
-      const rgb = LANDCOVER_RGB[code] ?? [150, 140, 120];
+      const rgb = GROUND_TONE[code] ?? [150, 140, 120];
       c = new THREE.Color().setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
       cache.set(code, c);
     }
@@ -171,9 +171,8 @@ function* chunkGeometry(map: MapFile, info: TerrainInfo, ci: number, cj: number,
       const elev = hc / ex + info.minElev;
       const code = coverAt(map, info, x, y, elev, slope);
       // Same tone recipe as the window's ground texture (Terrain.tsx): patches, darker forest floor.
-      let shade = 0.82 + 0.36 * fbm(x / 90, y / 90, 3);
-      if (code === TREE) shade *= 0.78;
-      color.copy(coverColor(code)).multiplyScalar(shade * 1.08);
+      const shade = 0.86 + 0.28 * fbm(x / 90, y / 90, 3);
+      color.copy(coverColor(code)).multiplyScalar(shade);
       const rock = Math.min(1, Math.max(0, (slope - 0.45) / 0.5));
       color.lerp(ROCK, rock);
       col.set([color.r, color.g, color.b], 3 * i);
@@ -201,7 +200,7 @@ function* chunkGeometry(map: MapFile, info: TerrainInfo, ci: number, cj: number,
     for (const v of edge) {
       pos.set([pos[3 * v], pos[3 * v + 1] - SKIRT_M, pos[3 * v + 2]], 3 * next);
       nor.set([nor[3 * v], nor[3 * v + 1], nor[3 * v + 2]], 3 * next);
-      col.set([col[3 * v] * 0.7, col[3 * v + 1] * 0.7, col[3 * v + 2] * 0.7], 3 * next);
+      col.set([col[3 * v], col[3 * v + 1], col[3 * v + 2]], 3 * next); // drawn like the ground above it: no dark wall (V2c)
       uv.set([uv[2 * v], uv[2 * v + 1]], 2 * next);
       next++;
     }
@@ -254,9 +253,12 @@ function* buildDetail(map: MapFile, info: TerrainInfo, ci: number, cj: number, k
   yield;
   const geometry = yield* chunkGeometry(map, info, ci, cj, DETAIL_RES, false);
   const texture = yield* groundTexture(patch, x0, y0, CHUNK, CELLS * TEXELS_PER_CELL, info);
-  const groundMat = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.97, metalness: 0 });
-  groundMat.onBeforeCompile = topoPatch; // 2D map mode (D130)
-  groundMat.customProgramCacheKey = () => "detail-ground-topo";
+  const groundMat = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.97, metalness: 0, side: THREE.DoubleSide });
+  groundMat.onBeforeCompile = (shader) => {
+    groundPatch(shader, texture.userData.control); // the same materials as the window (lib/groundMaterial.ts)
+    topoPatch(shader); // 2D map mode (D130)
+  };
+  groundMat.customProgramCacheKey = () => "detail-ground-topo-materials";
   const ground = new THREE.Mesh(geometry, groundMat);
   ground.receiveShadow = true;
   ground.matrixAutoUpdate = false;
@@ -366,6 +368,7 @@ export default function World({ map, info, replay, trees = true, vegetation = tr
     group.current?.remove(c.ground);
     c.ground.geometry.dispose();
     if (c.texture) {
+      (c.texture.userData.control as THREE.Texture | undefined)?.dispose();
       c.texture.dispose();
       (c.ground.material as THREE.Material).dispose();
     }

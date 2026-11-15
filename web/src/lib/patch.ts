@@ -9,7 +9,6 @@
 
 import * as THREE from "three";
 import { VALUE_WEIGHTS_V1 } from "../contract";
-import { LANDCOVER_RGB } from "./colors";
 import type { MapFile } from "./data";
 import { BARE, BUILT, CROP, coverAt, GRASS, SHRUB, TREE, WATER } from "./landscape";
 import { fbm, hash2 } from "./noise";
@@ -83,22 +82,59 @@ export function worldPatch(map: MapFile, info: TerrainInfo, x0: number, y0: numb
   return { x0, y0, n, cell, landcover, canopy, value, heights, slopes };
 }
 
-const ROCK_RGB = [176, 164, 148]; // pale limestone
+// The land's colours seen from far (viewer batch V2c, visual only, 🔴 chosen by eye against summer photos of the
+// Chouf): one palette for the whole ground, so the window, the chunks around it and the far land agree. sRGB 0–255.
+export const GROUND_TONE: Record<number, [number, number, number]> = {
+  [TREE]: [112, 100, 68], // forest floor: pine litter
+  [SHRUB]: [150, 140, 108], // maquis: stony ground between the bushes
+  [GRASS]: [180, 166, 126], // dry summer grass (straw)
+  [CROP]: [146, 112, 84], // terra rossa, the red soil of the terraces
+  [BUILT]: [172, 162, 146], // village ground: gravel, concrete dust
+  [BARE]: [180, 173, 158], // limestone
+  [WATER]: [30, 74, 120],
+};
+const OTHER_TONE: [number, number, number] = [150, 140, 120];
+const ROCK_RGB = GROUND_TONE[BARE];
+
+// How much of each ground material a cover is made of (lib/groundMaterial.ts): [grass, litter, soil, rock]; what is
+// left to 1 is stony ground. 🔴 visual.
+const COVER_MATERIAL: Record<number, [number, number, number, number]> = {
+  [TREE]: [0, 1, 0, 0],
+  [SHRUB]: [0.2, 0, 0, 0],
+  [GRASS]: [0.9, 0, 0, 0],
+  [CROP]: [0.1, 0, 0.9, 0],
+  [BUILT]: [0, 0, 0.15, 0.15],
+  [BARE]: [0, 0, 0, 1],
+  [WATER]: [0, 0, 0, 0],
+};
+const NO_MATERIAL: [number, number, number, number] = [0, 0, 0, 0];
 
 // Lebanese ground details (viewer batch V2, visual only, 🔴 numbers chosen by eye against photos):
 const TERRACE_RISE_M = 3; // farmland on a slope is terraced: one dry-stone wall every 3 m of height
 const TERRACE_MIN_SLOPE = 0.08; // below this slope farmland is open fields
 const PARCEL_M: [number, number] = [55, 32]; // open fields: parcels about 55 × 32 m, each its own crop
 const FIELD_TONES: [number, number, number][] = [
-  [196, 160, 112], // ploughed red-brown soil (terra rossa)
-  [214, 190, 128], // wheat stubble
-  [150, 146, 92], // olive / fruit orchard (grassy floor)
-  [184, 150, 104], // fallow
+  [146, 106, 78], // ploughed red-brown soil (terra rossa)
+  [200, 178, 122], // wheat stubble
+  [140, 132, 84], // olive / fruit orchard (grassy floor)
+  [168, 128, 92], // fallow
 ];
+const FIELD_GRASS = [0.05, 0.85, 0.6, 0.3]; // how grassy each field tone is (the rest is soil)
 const SAND_RGB = [214, 198, 160]; // beach and shore
 const SHALLOW_RGB = [72, 150, 160]; // water near the shore
 const DEEP_RGB = [30, 74, 120]; // open water
 const SHORE_M = 18; // land within this distance of water is sand; water within 3× this is shallow
+// Soft, irregular borders between covers (V2c): the cover is looked up at a point shifted by two noises (a broad one
+// and a fine one), and blended between the four nearest cell centres, then sharpened. So a border is a wavy line a
+// few metres wide, never the side of a 30 m square. 🔴 visual.
+const BORDER_WARP_M: [number, number, number, number] = [70, 38, 13, 9]; // [wavelength, shift] broad, then fine
+const BORDER_SHARPEN = 3; // weights are raised to this power: higher = narrower blend
+// Limestone outcrops on sloping open ground (the karst shows through): noise patches, more of them on steeper ground.
+const SCRUB_RGB = [136, 134, 98]; // low thorny scrub among the dry grass
+const STONY_SHARE = 0.75; // at most this much of a grass texel turns to stony ground
+const OUTCROP_M = 38;
+const OUTCROP_SLOPE: [number, number] = [0.1, 0.42];
+const STEEP_ROCK: [number, number] = [0.45, 0.95]; // slope where the ground turns to bare rock (start, full)
 
 // Relief shading baked into the ground (D128): gullies darker, crests lighter, like ambient occlusion. The sun light
 // already shades slopes by their direction; this adds what it misses, that a hollow sees less of the sky.
@@ -110,9 +146,6 @@ const AO_RADII: [number, number][] = [
 ];
 const AO_STRENGTH = 1.7;
 const AO_RANGE: [number, number] = [0.62, 1.12];
-// Scattered dark bushes on open ground (D128): one candidate every DOT_M metres, kept with this probability per cover.
-const DOT_M = 6;
-const DOT_SHARE: Record<number, number> = { [SHRUB]: 0.5, [GRASS]: 0.12, [CROP]: 0.04, [BARE]: 0.06 };
 
 /** Relief light at (x, y): 1 on even ground, < 1 in a hollow, > 1 on a crest (see AO_RADII). Real metres (no exaggeration). */
 export function reliefLight(info: TerrainInfo, x: number, y: number): number {
@@ -127,18 +160,22 @@ export function reliefLight(info: TerrainInfo, x: number, y: number): number {
 export const TEXELS_PER_CELL = 8; // 3.75 m per texel, in the window and around it
 
 /**
- * The ground texture of the square (ax0, ay0)–(ax0 + size, ay0 + size), `detail` texels per side, from a patch that
- * covers it (with ≥ 20 m to spare, or it is clamped at the patch edge like the window). A generator: it yields
- * every few rows so a caller can spread the work over frames; `runAll` does it in one go.
+ * The ground of the square (ax0, ay0)–(ax0 + size, ay0 + size), `detail` texels per side, from a patch that covers it
+ * (with ≥ 50 m to spare, or it is clamped at the patch edge like the window). A generator: it yields every few rows
+ * so a caller can spread the work over frames; `runAll` does it in one go.
  *
- * Recipe (unchanged from the window's original): cover looked up at a noise-shifted point, so borders are irregular
- * instead of 30 m squares; large patches (±18 %) + fine grain (±8 %) of brightness; dappled forest floor; bare
- * limestone on steep slopes (Mount Lebanon is mostly karst). V2: terraces on sloping farmland, crop parcels on flat
- * farmland, karst cracks on bare rock, sand along the shore, shallow and deep water.
+ * It returns the macro colour map; its `userData.control` is the control map of the same size (which ground material
+ * is where). Both are read by the shader in lib/groundMaterial.ts, which adds the materials' grain.
+ *
+ * Recipe (V2c): soft irregular cover borders (BORDER_*); per cover a tone from GROUND_TONE and a material mix;
+ * terraces on sloping farmland, crop parcels on flat farmland; limestone outcrops on sloping open ground and bare
+ * rock on steep slopes (Mount Lebanon is mostly karst); sand along the shore, shallow and deep water; large patches
+ * of brightness and warmth; relief light. No per-texel random grain: the grain is the material textures'.
  */
 export function* groundTexture(patch: Patch, ax0: number, ay0: number, size: number, detail: number, info?: TerrainInfo): Generator<void, THREE.DataTexture> {
   const { n, cell } = patch;
   const data = new Uint8Array(detail * detail * 4);
+  const control = new Uint8Array(detail * detail * 4);
   // Relief light at every cell centre of the patch (13 height lookups each), sampled bilinearly per texel below.
   const light = new Float32Array(n * n).fill(1);
   if (info) {
@@ -147,28 +184,24 @@ export function* groundTexture(patch: Patch, ax0: number, ay0: number, size: num
       if (r % 16 === 15) yield;
     }
   }
-  const lightAt = (x: number, y: number) => {
+  // The four cell centres around a point and their bilinear weights (clamped at the patch edge).
+  const corner = { i: 0, u: 0, v: 0 };
+  const around = (x: number, y: number) => {
     const fx = Math.min(Math.max((x - patch.x0) / cell - 0.5, 0), n - 1.001);
     const fy = Math.min(Math.max((y - patch.y0) / cell - 0.5, 0), n - 1.001);
     const c = Math.floor(fx);
     const r = Math.floor(fy);
-    const u = fx - c;
-    const v = fy - r;
-    const i = r * n + c;
-    const top = light[i] + (light[i + 1] - light[i]) * u;
-    const bottom = light[i + n] + (light[i + n + 1] - light[i + n]) * u;
-    return top + (bottom - top) * v;
+    corner.i = r * n + c;
+    corner.u = fx - c;
+    corner.v = fy - r;
   };
-  /** Patch height (m) at (x, y): bilinear between cell centres (the terraces follow it). */
-  const heightAt = (x: number, y: number) => {
-    const fx = Math.min(Math.max((x - patch.x0) / cell - 0.5, 0), n - 1.001);
-    const fy = Math.min(Math.max((y - patch.y0) / cell - 0.5, 0), n - 1.001);
-    const c = Math.floor(fx);
-    const r = Math.floor(fy);
-    const i = r * n + c;
-    const top = patch.heights[i] + (patch.heights[i + 1] - patch.heights[i]) * (fx - c);
-    const bottom = patch.heights[i + n] + (patch.heights[i + n + 1] - patch.heights[i + n]) * (fx - c);
-    return top + (bottom - top) * (fy - r);
+  /** A per-cell layer at (x, y), bilinear between cell centres. */
+  const smooth = (layer: ArrayLike<number>, x: number, y: number) => {
+    around(x, y);
+    const { i, u, v } = corner;
+    const top = layer[i] + (layer[i + 1] - layer[i]) * u;
+    const bottom = layer[i + n] + (layer[i + n + 1] - layer[i + n]) * u;
+    return top + (bottom - top) * v;
   };
   const coverAtPoint = (x: number, y: number) => {
     const c = Math.min(n - 1, Math.max(0, Math.floor((x - patch.x0) / cell)));
@@ -179,81 +212,136 @@ export function* groundTexture(patch: Patch, ax0: number, ay0: number, size: num
   const waterNear = (x: number, y: number, d: number) =>
     coverAtPoint(x + d, y) === WATER || coverAtPoint(x - d, y) === WATER || coverAtPoint(x, y + d) === WATER || coverAtPoint(x, y - d) === WATER;
   const texel = size / detail;
-  const gx0 = Math.round(ax0 / texel); // global texel index, so the grain never repeats between chunks
-  const gy0 = Math.round(ay0 / texel);
+  const codes = [0, 0, 0, 0];
+  const weights = [0, 0, 0, 0];
+  const tone = [0, 0, 0];
+  const mat = [0, 0, 0, 0];
+  const [warpA, shiftA, warpB, shiftB] = BORDER_WARP_M;
   for (let ty = 0; ty < detail; ty++) {
     for (let tx = 0; tx < detail; tx++) {
       const x = ax0 + (tx + 0.5) * texel;
       const y = ay0 + (ty + 0.5) * texel;
-      const jx = x + (fbm(x / 45, y / 45, 2) - 0.5) * 40;
-      const jy = y + (fbm(x / 45 + 50, y / 45 + 50, 2) - 0.5) * 40;
-      const c = Math.min(n - 1, Math.max(0, Math.floor((jx - patch.x0) / cell)));
-      const r = Math.min(n - 1, Math.max(0, Math.floor((jy - patch.y0) / cell)));
-      const cellIdx = r * n + c;
-      const lc = patch.landcover[cellIdx];
-      let base: readonly number[] = LANDCOVER_RGB[lc] ?? [150, 140, 120];
-      const patches = 0.82 + 0.36 * fbm(x / 90, y / 90, 3);
-      const grain = 0.92 + 0.16 * hash2(gx0 + tx, gy0 + ty);
-      let shade = patches * grain;
-      if (lc === TREE) shade *= 0.78 + 0.2 * fbm(x / 8, y / 8, 2);
-      if (lc === CROP) {
-        if (patch.slopes[cellIdx] >= TERRACE_MIN_SLOPE) {
-          // Terraces: a flat bench, then a pale dry-stone wall with its shadow below it, every TERRACE_RISE_M of height.
-          const band = (((heightAt(x, y) + (fbm(x / 60, y / 60, 2) - 0.5) * 0.8) / TERRACE_RISE_M) % 1 + 1) % 1;
-          if (band < 0.1) {
-            base = ROCK_RGB;
-            shade *= 1.05;
-          } else if (band < 0.22) shade *= 0.72;
-          else shade *= 0.95 + 0.08 * Math.sin(band * 40); // rows along the bench
-        } else {
-          // Open fields: parcels of different crops, furrows across each.
-          const px = Math.floor(x / PARCEL_M[0] + fbm(y / 200, x / 200, 2) * 0.6);
-          const py = Math.floor(y / PARCEL_M[1]);
-          base = FIELD_TONES[Math.floor(hash2(px * 3 + 1, py * 7 + 2) * FIELD_TONES.length)];
-          const across = hash2(px - 9, py + 4) < 0.5 ? x : y;
-          shade *= 0.92 + 0.08 * Math.sin(across * 2.1);
-          const edgeX = (x / PARCEL_M[0]) % 1;
-          const edgeY = (y / PARCEL_M[1]) % 1;
-          if (edgeX < 0.03 || edgeY < 0.05) shade *= 0.8; // a dirt path or hedge between parcels
+      // ---- which covers are here, and how much of each (soft, warped borders)
+      const jx = x + (fbm(x / warpA, y / warpA, 3) - 0.5) * 2 * shiftA + (fbm(x / warpB + 9, y / warpB, 2) - 0.5) * 2 * shiftB;
+      const jy = y + (fbm(x / warpA + 50, y / warpA + 50, 3) - 0.5) * 2 * shiftA + (fbm(x / warpB, y / warpB + 9, 2) - 0.5) * 2 * shiftB;
+      around(jx, jy);
+      const { i: ci, u, v } = corner;
+      let kinds = 0;
+      const add = (code: number, w: number) => {
+        for (let k = 0; k < kinds; k++) {
+          if (codes[k] === code) {
+            weights[k] += w;
+            return;
+          }
         }
-      } else if (lc === BARE) {
-        // Limestone karst: pale clints cut by dark grikes (cracks), lichen-grey patches.
-        const crack = Math.abs(fbm(x / 7, y / 7, 3) - 0.5);
-        base = ROCK_RGB;
-        shade *= crack < 0.025 ? 0.55 : 0.95 + 0.1 * fbm(x / 25 + 7, y / 25, 2);
-      } else if (lc === WATER) {
-        base = waterNear(x, y, SHORE_M * 3) && !(coverAtPoint(x + SHORE_M * 3, y) === WATER && coverAtPoint(x - SHORE_M * 3, y) === WATER && coverAtPoint(x, y + SHORE_M * 3) === WATER && coverAtPoint(x, y - SHORE_M * 3) === WATER) ? SHALLOW_RGB : DEEP_RGB;
-        shade = 0.94 + 0.06 * fbm(x / 30, y / 30, 2);
-      }
-      if (lc !== WATER && lc !== BUILT && waterNear(x, y, SHORE_M)) base = SAND_RGB; // beach / shore
-      // A bush every few metres on open ground: a dark disc of 1–2.4 m with a soft edge.
-      const share = DOT_SHARE[lc] ?? 0;
-      if (share > 0) {
-        const bx = Math.floor(x / DOT_M);
-        const by = Math.floor(y / DOT_M);
-        if (hash2(bx * 7 + 3, by * 13 + 1) < share) {
-          const cx = (bx + 0.2 + 0.6 * hash2(bx + 91, by - 17)) * DOT_M;
-          const cy = (by + 0.2 + 0.6 * hash2(bx - 33, by + 57)) * DOT_M;
-          const rad = 1 + 1.4 * hash2(bx + 5, by + 5);
-          const d = Math.hypot(x - cx, y - cy) / rad;
-          if (d < 1) shade *= 0.45 + 0.35 * d * d;
+        codes[kinds] = code;
+        weights[kinds++] = w;
+      };
+      add(patch.landcover[ci], (1 - u) * (1 - v));
+      add(patch.landcover[ci + 1], u * (1 - v));
+      add(patch.landcover[ci + n], (1 - u) * v);
+      add(patch.landcover[ci + n + 1], u * v);
+      let total = 0;
+      for (let k = 0; k < kinds; k++) total += weights[k] = weights[k] ** BORDER_SHARPEN;
+      const slope = smooth(patch.slopes, x, y);
+      const patches = 0.86 + 0.28 * fbm(x / 90, y / 90, 3); // brightness over ~100 m
+      const warm = (fbm(x / 520 + 3, y / 520 - 8, 3) - 0.5) * 0.16; // warmth over ~500 m (macro variation)
+      // Open ground is not one material: stretches of it are stony (thin soil over the limestone), over ~170 m.
+      const stony = Math.min(1, Math.max(0, (fbm(x / 170 + 31, y / 170 - 6, 3) - 0.44) / 0.18)) * STONY_SHARE;
+      tone[0] = tone[1] = tone[2] = 0;
+      mat[0] = mat[1] = mat[2] = mat[3] = 0;
+      let land = 0; // share that is not water
+      for (let k = 0; k < kinds; k++) {
+        const lc = codes[k];
+        const w = weights[k] / total;
+        let base: readonly number[] = GROUND_TONE[lc] ?? OTHER_TONE;
+        let m: readonly number[] = COVER_MATERIAL[lc] ?? NO_MATERIAL;
+        let shade = patches;
+        let wall = 0; // dry-stone wall (rock) share of this texel
+        let grassy = -1; // fields: the grass share instead of the cover's
+        let thin = 0; // share of the cover's grass replaced by stony ground
+        if (lc === TREE) shade *= 0.9 + 0.14 * fbm(x / 11, y / 11, 2); // dappled forest floor
+        else if (lc === GRASS) {
+          thin = stony;
+          // Low thorny scrub among the straw: grey-olive patches over ~60 m.
+          const scrub = Math.min(1, Math.max(0, (fbm(x / 60 - 17, y / 60 + 23, 3) - 0.5) / 0.2)) * 0.45;
+          base = [base[0] + (SCRUB_RGB[0] - base[0]) * scrub, base[1] + (SCRUB_RGB[1] - base[1]) * scrub, base[2] + (SCRUB_RGB[2] - base[2]) * scrub];
         }
+        else if (lc === CROP) {
+          if (slope >= TERRACE_MIN_SLOPE) {
+            // Terraces: a flat bench, then a pale dry-stone wall with its shadow below it, every TERRACE_RISE_M of height.
+            const band = (((smooth(patch.heights, x, y) + (fbm(x / 60, y / 60, 2) - 0.5) * 0.8) / TERRACE_RISE_M) % 1 + 1) % 1;
+            if (band < 0.14) {
+              wall = 1;
+              shade *= 1.04;
+            } else if (band < 0.26) shade *= 0.74;
+            else {
+              shade *= 0.95 + 0.07 * Math.sin(band * 40); // rows along the bench
+              grassy = 0.15 + 0.5 * fbm(x / 26 + 4, y / 26, 2); // weeds on the bench
+            }
+          } else {
+            // Open fields: parcels of different crops, furrows across each.
+            const px = Math.floor(x / PARCEL_M[0] + fbm(y / 200, x / 200, 2) * 0.6);
+            const py = Math.floor(y / PARCEL_M[1]);
+            const kind = Math.floor(hash2(px * 3 + 1, py * 7 + 2) * FIELD_TONES.length);
+            base = FIELD_TONES[kind];
+            grassy = FIELD_GRASS[kind];
+            const across = hash2(px - 9, py + 4) < 0.5 ? x : y;
+            shade *= 0.94 + 0.06 * Math.sin(across * 2.1);
+            const edgeX = (x / PARCEL_M[0]) % 1;
+            const edgeY = (y / PARCEL_M[1]) % 1;
+            if (edgeX < 0.03 || edgeY < 0.05) shade *= 0.82; // a dirt path or hedge between parcels
+          }
+        } else if (lc === BARE) {
+          // Limestone karst: pale clints cut by dark grikes (cracks), lichen-grey patches.
+          const crack = Math.abs(fbm(x / 7, y / 7, 3) - 0.5);
+          shade *= crack < 0.025 ? 0.62 : 0.95 + 0.1 * fbm(x / 25 + 7, y / 25, 2);
+        } else if (lc === WATER) {
+          const open = coverAtPoint(x + SHORE_M * 3, y) === WATER && coverAtPoint(x - SHORE_M * 3, y) === WATER && coverAtPoint(x, y + SHORE_M * 3) === WATER && coverAtPoint(x, y - SHORE_M * 3) === WATER;
+          base = open ? DEEP_RGB : SHALLOW_RGB;
+          shade = 0.94 + 0.06 * fbm(x / 30, y / 30, 2);
+        }
+        if (lc !== WATER) land += w;
+        if (lc !== WATER && lc !== BUILT && waterNear(x, y, SHORE_M)) base = SAND_RGB; // beach / shore
+        // Limestone showing through open ground: outcrops on slopes, bare rock where it is steep.
+        let rock = wall;
+        if (lc !== WATER && lc !== BARE && !wall) {
+          const steep = Math.min(1, Math.max(0, (slope - STEEP_ROCK[0]) / (STEEP_ROCK[1] - STEEP_ROCK[0])));
+          const prone = Math.min(1, Math.max(0, (slope - OUTCROP_SLOPE[0]) / (OUTCROP_SLOPE[1] - OUTCROP_SLOPE[0]))) * (lc === CROP || lc === BUILT ? 0.25 : lc === TREE ? 0.5 : 1);
+          const o = fbm(x / OUTCROP_M + 13, y / OUTCROP_M - 4, 4);
+          const outcrop = Math.min(1, Math.max(0, (o - (0.72 - 0.2 * prone)) / 0.07));
+          rock = Math.max(steep * (0.6 + 0.4 * fbm(x / 20, y / 20, 2)), outcrop * prone);
+        }
+        for (let c = 0; c < 3; c++) tone[c] += w * ((base[c] + (GROUND_TONE[SHRUB][c] - base[c]) * thin) * shade * (1 - rock) + ROCK_RGB[c] * patches * rock);
+        const grass = (grassy >= 0 ? grassy : m[0]) * (1 - thin);
+        const soil = grassy >= 0 ? 1 - grassy : m[2];
+        mat[0] += w * grass * (1 - rock);
+        mat[1] += w * m[1] * (1 - rock);
+        mat[2] += w * soil * (1 - rock);
+        mat[3] += w * (m[3] * (1 - rock) + (lc === WATER ? 0 : rock));
       }
-      shade *= lightAt(x, y);
-      const rock = lc === WATER ? 0 : Math.min(1, Math.max(0, (patch.slopes[cellIdx] - 0.45) / 0.5)) * (0.6 + 0.4 * fbm(x / 20, y / 20, 2));
+      const lit = smooth(light, x, y);
       const i = 4 * (ty * detail + tx);
-      for (let k = 0; k < 3; k++) data[i + k] = Math.min(255, base[k] * shade * (1 - rock) + ROCK_RGB[k] * grain * rock);
-      data[i + 3] = 255;
+      data[i] = Math.min(255, tone[0] * lit * (1 + warm));
+      data[i + 1] = Math.min(255, tone[1] * lit);
+      data[i + 2] = Math.min(255, tone[2] * lit * (1 - warm));
+      data[i + 3] = land > 0.5 ? 255 : 0; // 0 = water: no ground detail
+      for (let c = 0; c < 4; c++) control[i + c] = Math.round(255 * Math.min(1, mat[c]));
     }
     if (ty % 16 === 15) yield;
   }
-  const tex = new THREE.DataTexture(data, detail, detail, THREE.RGBAFormat);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.magFilter = THREE.LinearFilter;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.generateMipmaps = true;
-  tex.anisotropy = 8;
-  tex.needsUpdate = true;
+  const finish = (pixels: Uint8Array, srgb: boolean) => {
+    const tex = new THREE.DataTexture(pixels, detail, detail, THREE.RGBAFormat);
+    if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.magFilter = THREE.LinearFilter;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.generateMipmaps = true;
+    tex.anisotropy = 8;
+    tex.needsUpdate = true;
+    return tex;
+  };
+  const tex = finish(data, true);
+  tex.userData.control = finish(control, false);
   return tex;
 }
 

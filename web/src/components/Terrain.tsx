@@ -32,13 +32,13 @@ import { groundTexture, runAll, TEXELS_PER_CELL, windowPatch } from "../lib/patc
 import { MESH_SUB, ROAD_STYLE, roadNet } from "../lib/roads";
 import { elevationAt, groundY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import type { Playhead } from "./Director";
+import { groundPatch } from "../lib/groundMaterial";
 import { topoPatch } from "../lib/mapMode";
 import { SCENE_OVERLAY, SCENE_TERRAIN } from "../lib/probe";
 
 const SUB = MESH_SUB; // mesh vertices per cell (visual smoothness; lib/roads.ts drapes roads on the same grid)
 const PICK_RES = 64; // vertices per side of the invisible mouse-picking mesh
-const SKIRT_DEPTH = 120; // metres the earth walls reach below the lowest point
-const SOIL = "#4a3b2c";
+const SKIRT_DEPTH = 120; // metres the edge walls reach below the lowest point
 
 
 interface Props {
@@ -121,11 +121,15 @@ function heightGrid(info: TerrainInfo, res: number): THREE.BufferGeometry {
   return g;
 }
 
-/** Vertical earth walls along the four map edges, from the terrain surface down to the base. */
+/** Vertical walls along the four map edges, from the terrain surface down to the base. They only close the gap that
+ * shows when the chunk next to the window is still at a coarser level; they carry the edge's own texture point and an
+ * upward normal, so they are drawn like the ground beside them and never as a dark slab (V2c). */
 function skirt(info: TerrainInfo, res: number): THREE.BufferGeometry {
   const size = info.n * info.cell;
   const bottom = -SKIRT_DEPTH;
   const positions: number[] = [];
+  const uvs: number[] = [];
+  const normals: number[] = [];
   const index: number[] = [];
   // Each edge: walk along it, emit a top vertex (on the ground) and a bottom vertex per step.
   const edges: [number, number, number, number][] = [
@@ -141,6 +145,8 @@ function skirt(info: TerrainInfo, res: number): THREE.BufferGeometry {
       const y = y0 + (dy * s * size) / (res - 1);
       positions.push(toWorldX(info, x), groundY(info, x, y), toWorldZ(info, y));
       positions.push(toWorldX(info, x), bottom, toWorldZ(info, y));
+      uvs.push(x / size, y / size, x / size, y / size);
+      normals.push(0, 1, 0, 0, 1, 0);
     }
     for (let s = 0; s < res - 1; s++) {
       const a = start + 2 * s;
@@ -149,8 +155,9 @@ function skirt(info: TerrainInfo, res: number): THREE.BufferGeometry {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
   g.setIndex(index);
-  g.computeVertexNormals();
   return g;
 }
 
@@ -236,9 +243,10 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
           diffuseColor.rgb = mix(diffuseColor.rgb, fireState.rgb * grain, fireState.a);`)
         .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
           totalEmissiveRadiance += fireGlow;`);
+      groundPatch(shader, ground.userData.control); // the materials' grain, under the fire (lib/groundMaterial.ts)
       topoPatch(shader); // 2D map mode (D130)
     },
-    [stateTex, fireTex, uniforms],
+    [stateTex, fireTex, uniforms, ground],
   );
 
   // The per-cell overlay (wet, firebreak, put-out, or a colour layer): the colours come from lib/layers.ts.
@@ -301,13 +309,12 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
           emissive="#000000"
           roughness={0.97}
           metalness={0}
+          side={THREE.DoubleSide}
           onBeforeCompile={onBeforeCompile}
-          customProgramCacheKey={() => "terrain-with-fire-time"}
+          customProgramCacheKey={() => "terrain-with-fire-time-ground"}
         />
       </mesh>
-      <mesh geometry={skirtGeometry}>
-        <meshStandardMaterial color={SOIL} roughness={1} side={THREE.DoubleSide} />
-      </mesh>
+      <mesh geometry={skirtGeometry} ref={(m) => m && material.current && (m.material = material.current)} />
       <mesh
         geometry={pickGeometry}
         onPointerMove={onMove}

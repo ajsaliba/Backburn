@@ -27,7 +27,7 @@ page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 for (const spec of shots) {
   const [name, query] = spec.split(/=(.*)/s);
-  await page.goto(`${process.env.BASE_URL ?? "http://localhost:4173"}/?${PERF}paused=1&quality=high&${query}`);
+  await page.goto(`${process.env.BASE_URL ?? "http://localhost:4173"}/?${PERF}paused=1&quality=${process.env.SHOT_QUALITY ?? "high"}&${query}`);
   await page.waitForFunction(() => Boolean(window.__viewer), null, { timeout: 60000 });
   await page.waitForTimeout(Number(process.env.SHOT_WAIT_MS ?? 6000));
   await page.screenshot({ path: `${outDir}/${name}.jpg`, type: "jpeg", quality: 80 });

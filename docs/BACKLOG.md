@@ -48,6 +48,7 @@ Plan: `docs/audit/viewer/VIEWER_PLAN_2026-11-14.md` (V1–V5, replaces `BATCH2_V
 - [x] **V1 truth and layers** (`viewer/v1-truth`, D174–D178 proposed): truth view + truth check (100 % of 2.21 M cells, units within 1 cell), layers, put-out cells, hose at the recorded crew, no "0 L" for hand crews, flame length, live start hour, speed label, north arrow, tile name
 - [ ] V1 follow-ups: hose is a 1-pixel line (hard to see) → V3; threat map and per-cell heat need recorded data (requests 1, 2); team answers `DATA_REQUESTS.md` (5 rows, incl. hide or show switched-off drones); spray distance 30–54 m in the sim (crew far from the cell it sprays); site copy not rebuilt
 - [x] **V1.5 UI rework** (`viewer/v1.5-ui`, D179 proposed): map-first HUD on the edges, console rail + panel, charts drawer, one token file; truth check still PASS, fps 115–168 replay / 152 live. Follow-ups: accessibility review, type scale in the files not rebuilt, site copy, phones (`docs/audit/viewer/v1.5/REPORT.md` §5)
+- [ ] **V2c terrain prototype** (`viewer/v2c-terrain`, D180 proposed; satellite drape rejected, unmerged on `viewer/v2b-realism`): step 1 ground materials DONE, waiting for Charbel's OK (`docs/audit/viewer/v2c/REPORT.md`); then step 2 trees with ground contact, step 3 houses + sites, then roll out to all tiles. Open: Polyfork author credits in `web/ASSETS.md`, HDRI light + AO, a game reference picture
 - [ ] V2 Lebanese terrain and map · V3 units and motion (incl. drones) · V4 fire, smoke, water · V5 experience, demo, final visual-truth check
 - [ ] Charbel reviews D141–D145
 

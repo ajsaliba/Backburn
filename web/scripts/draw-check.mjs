@@ -5,12 +5,14 @@
 //
 // The truth check (truth-check.mjs) compares the class the terrain is GIVEN per cell. This one asks the GPU: the
 // viewer renders the terrain mesh alone from straight above with the real shader in check mode (lib/probe.ts
-// `drawCheck`, Terrain.tsx `uDrawCheck`), 6 × 6 pixels per cell, and compares every pixel with the episode:
-//   burn    — char / front drawn on every pixel of each cell ignited by that minute, on none of a cell not yet ignited
-//   glow    — fire glow (flames, front, embers) only on cells BURNING in that minute: never on wet, unburned,
+// `drawCheck`, Terrain.tsx `uDrawCheck`), 10 × 10 pixels per cell, and compares each cell's inner 6 × 6 (the outer
+// band may blend with the neighbour, 0.2 cell) with the episode:
+//   burn    — never on a cell that never burns (a wet patch that held, an unburned island); everywhere on a cell
+//             ignited > 3 min ago; nowhere on one igniting > 3 min later (the smooth front may lead or lag 3 min)
+//   glow    — fire glow (flames, front, embers) only on cells BURNING within 3 min: never on wet, unburned,
 //             put-out or burned-out cells
-//   overlay — the wet (with its time left), put-out and firebreak colour on every pixel exactly the cell's own: no
-//             patch bigger than its cell
+//   overlay — the wet (with its time left), put-out and firebreak colour exactly the cell's own: no patch bigger
+//             than its cell + the blend band
 // at whole frames (the frame's minute exactly) and half-way between frames (playback). Pass = 0 cells wrong.
 // Units: every helicopter drop hovers DROP_MIN over its point and releases there; every sampled jet leaves the
 // recorded crew position and lands on the recorded cell, in the minute the spray was recorded.

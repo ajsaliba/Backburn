@@ -20,6 +20,12 @@ import type { Replay } from "../lib/replay";
 import { type TerrainInfo } from "../lib/terrain";
 import type { Playhead } from "./Director";
 
+// Haze (visual only, 🔴 by eye): from this many half-windows, or from just beyond the point looked at, to FOG_FAR_M or
+// FOG_DEPTH_M further, whichever is later.
+const FOG_NEAR_HALVES = 2.2;
+const FOG_FAR_M = 14000;
+const FOG_DEPTH_M = 3000;
+
 const DAY_HAZE = new THREE.Color("#c3d3e0");
 const DUSK_HAZE = new THREE.Color("#d9a07a");
 const NIGHT_HAZE = new THREE.Color("#0a0f1e");
@@ -112,7 +118,15 @@ export default function Environment({ replay, playhead, info, map }: { replay: R
 
     haze.copy(NIGHT_HAZE).lerp(DAY_HAZE, day).lerp(DUSK_HAZE, dusk * 0.6);
     scene.background = haze;
-    if (scene.fog) (scene.fog as THREE.Fog).color.copy(haze);
+    if (scene.fog) {
+      const fog = scene.fog as THREE.Fog;
+      fog.color.copy(haze);
+      // The haze starts beyond the map looked at, however far the camera is (V2 2026-11-15: zoomed out, the camera stood
+      // 5–11 km from the window and the fixed 6.3–14 km haze washed the whole map, trees first, into a milky blur).
+      const look = focus ? camera.position.distanceTo(focus) : 0;
+      fog.near = Math.max(FOG_NEAR_HALVES * info.half, look + info.half * 0.9);
+      fog.far = Math.max(FOG_FAR_M, fog.near + FOG_DEPTH_M);
+    }
     zenith.copy(NIGHT_ZENITH).lerp(DAY_ZENITH, day).lerp(DUSK_ZENITH, dusk * 0.5);
     skyMaterial.uniforms.uHorizon.value.copy(haze);
     skyMaterial.uniforms.uZenith.value.copy(zenith);
@@ -137,7 +151,7 @@ export default function Environment({ replay, playhead, info, map }: { replay: R
 
   return (
     <>
-      <fog attach="fog" args={["#c3d3e0", info.half * 2.2, 14000]} />
+      <fog attach="fog" args={["#c3d3e0", FOG_NEAR_HALVES * info.half, FOG_FAR_M]} />
       <mesh ref={sky} material={skyMaterial} renderOrder={-1}>
         <sphereGeometry args={[30000, 32, 16]} />
       </mesh>

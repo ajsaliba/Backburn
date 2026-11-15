@@ -62,14 +62,16 @@ App ─► Replay (diffs → full state, keyframes) ─► <Canvas>
   The cursor readout gives the slope and which way it faces.
 - **A fire that moves continuously (V5, `Terrain.tsx` + `lib/fireTiming.ts`).** The episode has a frame every
   sim-minute, so the viewer reads, for every cell, the minute it ignited and the minute it stopped burning (no
-  file-format change). Those times go into a texture (one texel per cell). **Every on/off decision reads the pixel's
-  own cell** (`texelFetch`, no blending, V2 audit 2026-11-15): a cell is drawn burning, glowing or burned only if
-  the episode records it so at that minute, and never on a neighbour. The blended (bilinear) ignition time and some
-  noise only decide *where inside the cell* the front passes first during the one minute before the recorded
-  change, so during playback the front is a ragged line that creeps across the cell, and at every whole frame the
-  drawing equals the data exactly. Glow (flames, the yellow front, embers) only while the cell is BURNING: a cell
-  put out while flaming stops glowing at once. The wet / firebreak / put-out overlay uses one texel per cell with
-  no filtering, so a wet patch is exactly its 30 m square (before: half a cell too wide on every side). Three looks, from the cell's age:
+  file-format change). Those times go into a texture that the GPU samples **bilinearly**: between two cell centres
+  the ignition time is blended, and the shader draws "burned" wherever *ignition time + a little noise < now*, with
+  `now` the continuous playback time. So the front is a smooth, ragged line that creeps between cells at the simulated
+  speed instead of popping 30 m squares. Since the V2 audit (2026-11-15) the blended times stay within
+  `FRONT_SLACK` = 1.5 min 🔴 of the cell's own recorded minutes, so the smooth front never shows a burning cell as
+  unburned for long; a cell that never burns (a wet patch that held, an unburned island) never glows; glow (flames,
+  front, embers) only while the cell burns, gone ≤ 3 min after it is put out or burns out. The wet / firebreak /
+  put-out overlay blends with its neighbour only in a band of 0.2 cell each side of an edge (`OVERLAY_BAND` 🔴;
+  before: from centre to centre, a wet patch half a cell too wide). Per-cell squares were tried and rejected (they
+  read as squares, Charbel 2026-11-15). Three looks, from the cell's age:
   **flaming** (age < its flaming time — grass 2, maquis 8, forest 20, village 30 min, mirroring
   `configs/fire.yaml burn_minutes`): bright orange glow with a yellow rim at the very front;
   **smouldering** (still BURNING after that — the physics keeps an edge cell alive while a slow front, e.g. into a
@@ -320,11 +322,13 @@ every unit is drawn. Pass = 100 % of cells and every unit within one cell (30 m)
 **The draw check** (`web/scripts/draw-check.mjs`, V2 audit 2026-11-15) asks the GPU instead of the data: the viewer
 renders the terrain mesh alone from straight above with the real shader in check mode (`window.__viewer.drawCheck()`,
 `Terrain.tsx` `uDrawCheck`: R = burn drawn, G = glow drawn, B = overlay alpha), 6 × 6 pixels per cell, and every pixel
-must match the episode at that minute (whole frames and half-way between them): burn only on ignited cells, glow only on
-BURNING cells, the wet (with its time left) / put-out / firebreak colour exactly the cell's own. It also checks every
+must match the episode at that minute (whole frames and half-way between them), judged on each cell's core (its 0.2-cell
+edge band may blend) with the smooth front's ±3 min: no burn and no glow on a cell that never burns, burn everywhere on a
+cell ignited > 3 min ago, glow only on cells BURNING within 3 min, the wet (with its time left) / put-out / firebreak
+colour exactly the cell's own. It also checks every
 helicopter drop (a `drop_min` hover, the water at its end) and up to 30 jets per episode (from the recorded nozzle,
-landing ≤ 3 m from the recorded cell). Result 2026-11-15, 5 demo episodes: 0 cells wrong (old shader: 51,000–64,000
-per check), 456 drops, 216 jets, all pass. The bloom post-effect still spreads bright glow optically on the screen.
+landing ≤ 3 m from the recorded cell). Result 2026-11-15, 5 demo episodes: 0 cells wrong (before the audit, same rules but exact: 51,000–64,000
+per fire), 456 drops, 216 jets, all pass. The bloom post-effect still spreads bright glow optically on the screen.
 
 **Layers** (`lib/layers.ts`, Layers panel). Every layer is read from the episode; nothing is computed like a simulator:
 

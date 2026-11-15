@@ -49,7 +49,8 @@ import { SCENE_VEGETATION } from "../lib/probe";
 const SIZE = 1.0;
 // Trees per cell at canopy 1 = canopy cover × 900 m² / mean crown area (≈ 38 m² at true size). At the old 1.7× each
 // crown covered 2.9× more ground, so 8 trees per cell gave the same cover that 24 true-size trees give now.
-const TREES_PER_FULL_CELL = 24;
+// V2 2026-11-15 (Charbel): forests +25 % 🔴 (24 → 30): the forest read thin against the summer photos at mid distance.
+const TREES_PER_FULL_CELL = 30;
 const CEDAR_ABOVE_M = 1500; // cedars grow ~1400–1900 m in the Chouf
 // Nothing stands on a road (D93): distance from the road edge to a tree trunk / a house's centre point.
 // A house's centre needs half its 8–13 m depth (≤ 6.5 m); it then fronts the street like a village house.

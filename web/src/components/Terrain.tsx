@@ -164,10 +164,10 @@ function skirt(info: TerrainInfo, res: number): THREE.BufferGeometry {
 /** Slope (rise/run) per cell from the DEM, by central differences. Used to show bare rock on cliffs. */
 function cellTexture(n: number): THREE.DataTexture {
   const tex = new THREE.DataTexture(new Uint8Array(n * n * 4), n, n, THREE.RGBAFormat);
-  // Nearest: a wet / firebreak / put-out cell colours exactly its own 30 m square, never half a cell of its neighbours
-  // (V2 audit 2026-11-15: LinearFilter drew every wet patch one cell too wide).
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
+  // Linear, but the shader samples it so the blend is only a narrow band at the cell edge (OVERLAY_BAND): a wet patch
+  // blends into the ground like before and is no longer half a cell too wide (V2 audit 2026-11-15).
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearFilter;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -205,6 +205,8 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
           uniform float uNow;     // sim minutes since ignition, continuous
           uniform float uFlicker; // ~0.7–1.3, changes every frame
           uniform float uCells;   // cells per side of the window (192)
+          const float FRONT_SLACK = 1.5; // minutes 🔴
+          const float OVERLAY_BAND = 0.2; // share of a cell, each side of its edge, where overlay colours blend 🔴
           uniform float uDrawCheck; // 1 = draw check (lib/probe.ts drawCheck): output what was decided, as flat colours
           float dcReached = 0.0;
           vec4 dcState = vec4(0.0);
@@ -219,26 +221,24 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
           // Keep the ground's grain under any overlay, so ash and wet soil still look textured.
           float grain = clamp(sqrt(dot(diffuseColor.rgb, vec3(0.333)) / 0.15), 0.6, 1.4);
           // ---- continuous fire (layer 3)
-          // Truth first (V2 audit 2026-11-15): every on/off decision reads THIS pixel's own cell (texelFetch, no
-          // blending), so nothing is drawn burning, glowing or burned outside a cell the episode records so, and never
-          // at another minute. The blend (bilinear ignite time + noise) only shapes the look INSIDE the cell, during the
-          // one minute before the recorded change: at a whole frame the drawing equals the data exactly.
-          ivec2 fireCell = ivec2(clamp(floor(vMapUv * uCells), vec2(0.0), vec2(uCells - 1.0)));
-          vec4 own = texelFetch(fireTime, fireCell, 0);      // this cell: ignite, leave, burns, flaming minutes
-          vec4 ft = texture2D(fireTime, vMapUv);             // bilinear: only the order the front crosses the cell in
-          float ownBurns = step(0.5, own.b);
-          // Where in its ignition minute the front crosses this pixel (0 = first, 1 = last): pixels next to earlier
-          // cells first, a ragged line from the noise; kept in 0.1–0.9 so the cell is all-or-nothing at a frame.
-          float order = clamp(0.5 + (ft.r - own.r) * 0.6 + (fNoise(vMapUv * 640.0) - 0.5) * 0.5, 0.1, 0.9);
-          float sweep = clamp(uNow - (own.r - 1.0), 0.0, 1.0);       // 0 at the frame before ignition, 1 at it
-          float reached = ownBurns * smoothstep(order - 0.08, order + 0.08, sweep);
+          // ---- the front: smooth and ragged (bilinear ignition time + noise), so it creeps between cells instead of
+          // popping 30 m squares (V5; per-cell squares were tried 2026-11-15 and rejected by Charbel: they looked wrong).
+          vec4 ft = texture2D(fireTime, vMapUv);           // bilinear: ignite, leave, burns, flaming minutes
+          // The blend may move a point's times at most FRONT_SLACK minutes from its own cell's recorded minutes, so the
+          // front stays smooth but never shows a burning cell unburned (or the reverse) for long (V2 audit 2026-11-15).
+          vec4 own = texelFetch(fireTime, ivec2(clamp(floor(vMapUv * uCells), vec2(0.0), vec2(uCells - 1.0))), 0);
+          if (own.b > 0.5) {
+            ft.r = clamp(ft.r, own.r - FRONT_SLACK, own.r + FRONT_SLACK);
+            ft.g = clamp(ft.g, own.g - FRONT_SLACK, own.g + FRONT_SLACK);
+          }
+          float wobble = (fNoise(vMapUv * 640.0) - 0.5) * 1.6 + (fNoise(vMapUv * 160.0) - 0.5) * 1.2; // minutes
+          float since = uNow - ft.r + wobble;               // minutes since the front passed this point
+          float reached = smoothstep(-0.15, 0.15, since) * smoothstep(0.35, 0.6, ft.b);
           dcReached = reached;
           if (reached > 0.0) {
-            float since = uNow - (own.r - 1.0 + order);                // minutes since the front passed this pixel
-            float flaming = 1.0 - smoothstep(own.a - 1.0, own.a, uNow - own.r); // inside the cell's flaming time
-            // Out (burned out or put out) exactly at the recorded minute; the noise only staggers it inside that minute.
-            float outOrder = clamp(fNoise(vMapUv * 300.0 + 17.0), 0.1, 0.9);
-            float burning = 1.0 - smoothstep(outOrder - 0.08, outOrder + 0.08, clamp(uNow - (own.g - 1.0), 0.0, 1.0));
+            float flaming = 1.0 - smoothstep(ft.a - 1.0, ft.a + 1.0, since);              // inside the flaming time
+            // ±3 min of noise on the burn-out time hides the cell grid between smouldering and burned-out ground.
+            float burning = 1.0 - smoothstep(ft.g - 1.0, ft.g + 0.5, uNow + wobble * 0.5); // not out yet (noise hides the grid)
             topoBurn = reached; // 2D map mode (lib/mapMode.ts)
             topoFlame = reached * flaming * burning;
             // Ash: one slow fade (2 h) and large soft patches, so neighbouring cells that went out a few minutes
@@ -256,10 +256,18 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
             vec3 front = vec3(1.0, 0.72, 0.28) * 1.3 * rim * (0.4 + 0.9 * patchy) * burning;
             // Embers: sparse small glowing specks on smouldering ground, not orange blotches.
             vec3 embers = vec3(0.85, 0.2, 0.03) * smoothstep(0.8, 0.95, fine) * (1.0 - flaming) * burning * 0.8;
-            fireGlow = (flame * 0.75 + front + embers) * reached * uFlicker;
+            // No glow at all on a cell that never burns (a wet patch that held, an unburned island): its char edge may blend.
+            fireGlow = (flame * 0.75 + front + embers) * reached * uFlicker * step(0.5, own.b);
           }
           // ---- water and firebreaks (layer 4)
-          vec4 fireState = texture2D(stateMap, vMapUv);
+          // Overlay blended only within OVERLAY_BAND of a cell edge: move the sample towards the cell centre so the bilinear
+          // blend between two cells happens over a narrow band instead of from centre to centre.
+          vec2 cellPos = vMapUv * uCells;
+          vec2 cellMid = floor(cellPos) + 0.5;
+          vec2 cellOff = cellPos - cellMid;                                   // −0.5 … 0.5 inside the cell
+          vec2 bandOff = sign(cellOff) * max(abs(cellOff) - (0.5 - OVERLAY_BAND), 0.0) * (0.5 / OVERLAY_BAND);
+          vec2 bandUv = (cellMid + bandOff) / uCells;
+          vec4 fireState = texture2D(stateMap, bandUv);
           topoState = fireState; // 2D map mode draws the same overlay
           dcState = fireState;
           diffuseColor.rgb = mix(diffuseColor.rgb, fireState.rgb * grain, fireState.a);`)

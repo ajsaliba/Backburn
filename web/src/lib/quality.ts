@@ -27,14 +27,15 @@ export interface QualitySettings {
   modelTreesM: number;
 }
 
+// V2 (2026-11-15, Charbel): every tree budget +25 % with the forest density (Vegetation.tsx TREES_PER_FULL_CELL 24 → 30).
 // V2c (2026-11-15): tree budgets raised about 2.5× so a forest reads as a forest at mid distance; the far shapes are
 // cheap (about 110 triangles a tree). 🔴 measured on the RTX 4050, see docs/audit/viewer/v2c/REPORT.md.
 export const QUALITY: Record<Quality, QualitySettings> = {
   // Tree budgets raised 2026-10-16 with true-size trees (3× more per forest cell); the draw-call target was dropped
   // (REALISM_BRIEF Part C) — the RTX had 2.5× FPS headroom. Re-measured in docs/log/WORKLOG.md.
-  high: { maxTrees: 200000, treeShadows: true, shadows: true, dpr: [1, 1.5], bloom: true, worldTrees: true, worldDetailM: 2400, worldDetailTrees: 36000, modelTreesM: 600 },
-  medium: { maxTrees: 130000, treeShadows: false, shadows: true, dpr: [1, 1.25], bloom: false, worldTrees: true, worldDetailM: 2000, worldDetailTrees: 22000, modelTreesM: 380 },
-  low: { maxTrees: 40000, treeShadows: false, shadows: false, dpr: [1, 1], bloom: false, worldTrees: false, worldDetailM: 2000, worldDetailTrees: 3000, modelTreesM: 0 },
+  high: { maxTrees: 250000, treeShadows: true, shadows: true, dpr: [1, 1.5], bloom: true, worldTrees: true, worldDetailM: 2400, worldDetailTrees: 45000, modelTreesM: 900 },
+  medium: { maxTrees: 162500, treeShadows: false, shadows: true, dpr: [1, 1.25], bloom: false, worldTrees: true, worldDetailM: 2000, worldDetailTrees: 27500, modelTreesM: 600 },
+  low: { maxTrees: 50000, treeShadows: false, shadows: false, dpr: [1, 1], bloom: false, worldTrees: false, worldDetailM: 2000, worldDetailTrees: 3750, modelTreesM: 0 },
 };
 
 /** One step down / up the ladder (clamped). */

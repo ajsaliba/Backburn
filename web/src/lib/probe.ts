@@ -43,7 +43,11 @@ export const SCENE_WATER: {
 
 /** Only the terrain mesh is on this layer too: the draw check renders it alone. */
 export const DRAW_CHECK_LAYER = 5;
-const DRAW_CHECK_PX = 6; // pixels per cell side in the draw check (36 samples per cell, edges included)
+const DRAW_CHECK_PX = 10; // pixels per cell side in the draw check
+const DRAW_CHECK_EDGE_PX = 2; // edge band left out: the overlay blends 0.2 cell each side of an edge (Terrain OVERLAY_BAND)
+// The smooth front (bilinear ignition time + noise, Charbel 2026-11-15) runs up to this many minutes ahead of / behind
+// the recorded minute inside a cell; glow and embers fade over the same time after a cell goes out.
+const DRAW_CHECK_TOL_MIN = 3;
 
 /** Draw check result: cells whose drawn pixels disagree with the episode at the shader's minute. */
 export interface DrawCheck {
@@ -183,10 +187,11 @@ export function installProbe(replay: Replay, units: Map<string, THREE.Object3D>,
 
 /** Render the terrain mesh alone, straight from above, with the real shader in check mode (Terrain.tsx `uDrawCheck`),
  * DRAW_CHECK_PX pixels per cell, and compare every pixel with the episode at the shader's minute:
- * - burn drawn (R) only on cells ignited by then, on every pixel of them (between frames: cells igniting in that minute
- *   may be partly drawn);
- * - glow (G) only on cells BURNING at that minute (never on wet, unburned, put-out or burned-out cells);
- * - overlay alpha (B) on every pixel exactly the cell's own `cellOverlay` alpha (no wet patch bigger than its cell).
+ * judged on each cell's core (its edge band may blend with the neighbour):
+ * - a cell that never burns (wet patch that held, unburned island): no burn (R) at all; a cell ignited more than
+ *   DRAW_CHECK_TOL_MIN minutes ago: burned everywhere; one igniting later than that: not burned (the smooth front);
+ * - glow (G) only on cells BURNING within DRAW_CHECK_TOL_MIN of that minute (never on wet, unburned, put-out cells);
+ * - overlay alpha (B) exactly the cell's own `cellOverlay` alpha (no wet patch bigger than its cell + the band).
  * Debug only (truth check): allocates. */
 function drawCheck(replay: Replay): DrawCheck | null {
   const { mesh, info, gl, now } = SCENE_TERRAIN;
@@ -214,8 +219,8 @@ function drawCheck(replay: Replay): DrawCheck | null {
   target.dispose();
 
   const t = now.value;
-  const lo = Math.floor(t + 1e-6);
-  const hi = Math.ceil(t - 1e-6);
+  const TOL = DRAW_CHECK_TOL_MIN;
+  const E = DRAW_CHECK_EDGE_PX;
   const rgba: RGBA = [0, 0, 0, 0];
   const out: DrawCheck = { t, cells: n * n, burnWrong: 0, glowWrong: 0, overlayWrong: 0, burning: 0, wet: 0, putOut: 0, examples: [] };
   const note = (cell: number, kind: string, detail: string) => out.examples.length < 12 && out.examples.push({ cell, kind, detail });
@@ -224,9 +229,9 @@ function drawCheck(replay: Replay): DrawCheck | null {
       const i = r * n + c;
       const ignite = replay.igniteT[i];
       const leave = replay.leaveT[i];
-      const burnAll = ignite >= 0 && ignite <= lo; // ignited by the frame before: every pixel burned
-      const burnNone = ignite < 0 || ignite > hi; // not yet at the frame after: no pixel
-      const glowOk = ignite >= 0 && ignite <= hi && leave > lo; // BURNING at some moment of this minute
+      const burnAll = ignite >= 0 && ignite <= t - TOL;
+      const burnNone = ignite < 0 || ignite > t + TOL;
+      const glowOk = ignite >= 0 && ignite <= t + TOL && leave > t - TOL;
       const alpha = cellOverlay(replay, i, rgba)[3];
       if (replay.state[i] === CODE.BURNING) out.burning++;
       if (replay.state[i] === CODE.WET) out.wet++;
@@ -234,18 +239,18 @@ function drawCheck(replay: Replay): DrawCheck | null {
       let burned = 0;
       let glow = 0;
       let alphaBad = 0;
-      for (let a = 0; a < K; a++) {
+      for (let a = E; a < K - E; a++) {
         const py = size - 1 - (r * K + a); // read-back rows go bottom (south) → top (north)
-        for (let b = 0; b < K; b++) {
+        for (let b = E; b < K - E; b++) {
           const p = 4 * (py * size + c * K + b);
           if (pixels[p] > 127) burned++;
           if (pixels[p + 1] > 127) glow++;
           if (pixels[p + 2] !== alpha) alphaBad++;
         }
       }
-      if ((burnAll && burned < K * K) || (burnNone && burned > 0)) {
+      if ((burnAll && burned < (K - 2 * E) ** 2) || (burnNone && burned > 0)) {
         out.burnWrong++;
-        note(i, "burn", `${burned}/${K * K} px drawn burned, ignite ${ignite}, t ${t}`);
+        note(i, "burn", `${burned}/${(K - 2 * E) ** 2} px drawn burned, ignite ${ignite}, t ${t}`);
       }
       if (glow > 0 && !glowOk) {
         out.glowWrong++;
@@ -253,7 +258,7 @@ function drawCheck(replay: Replay): DrawCheck | null {
       }
       if (alphaBad > 0) {
         out.overlayWrong++;
-        note(i, "overlay", `${alphaBad}/${K * K} px overlay alpha ≠ ${alpha}, state ${CELL_STATES[replay.state[i]]}`);
+        note(i, "overlay", `${alphaBad}/${(K - 2 * E) ** 2} px overlay alpha ≠ ${alpha}, state ${CELL_STATES[replay.state[i]]}`);
       }
     }
   }

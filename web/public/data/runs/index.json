@@ -180,5 +180,24 @@
    "lean_60m_deg": 45.3,
    "expected_deg": 45.0
   }
+ },
+ {
+  "id": "bank_42_r9c135k0_nearest_s29",
+  "map": "bank_42_r9c135k0",
+  "policy": "nearest",
+  "seed": 29,
+  "split": "train",
+  "start_hour": 9.0,
+  "sim_version": 1,
+  "metrics": {
+   "burned_ha": 69.84,
+   "value_lost": 2205.3,
+   "water_used_L": 210500,
+   "flight_min": 850,
+   "crews_caught": 0,
+   "fire_out": false,
+   "return": -3.06,
+   "minutes": 360
+  }
  }
 ]

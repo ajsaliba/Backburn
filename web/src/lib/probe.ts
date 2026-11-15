@@ -39,7 +39,20 @@ const OVERLAY_CLASS: [number, number, number, number][] = [
   [26, 44, 62, 6], // PUT_OUT
 ];
 
+/** What Vegetation.tsx draws, for the scene check (V2c): the houses' footprints and the burned-tree count. */
+export interface BurnedTrees {
+  burnedCells: number; // BURNED cells that were not put out by water
+  cellsWithTrees: number; // … of which have trees
+  leavesStillDrawn: number; // crowns / bushes still drawn there (must be 0)
+  trunksNotCharred: number; // trunks drawn there in another colour than char (must be 0)
+  roofsStillDrawn: number; // roofs / tanks still drawn on burned houses (must be 0)
+  charredTrunks: number;
+}
+export const SCENE_VEGETATION: { footprints: { x: number; y: number; w: number; d: number; angle: number; cell: number }[]; burnedTrees: (() => BurnedTrees) | null } = { footprints: [], burnedTrees: null };
+
 export interface ViewerProbe {
+  houses(): { x: number; y: number; w: number; d: number; angle: number; cell: number }[];
+  burnedTrees(): BurnedTrees | null;
   seek(frame: number): void;
   frame(): number;
   length(): number;
@@ -59,6 +72,8 @@ export function installProbe(replay: Replay, units: Map<string, THREE.Object3D>,
       playhead.current.playing = false;
     },
     frame: () => replay.frame,
+    houses: () => SCENE_VEGETATION.footprints,
+    burnedTrees: () => SCENE_VEGETATION.burnedTrees?.() ?? null,
     length: () => replay.frames.length,
     units: () =>
       [...units].map(([id, object]) => {

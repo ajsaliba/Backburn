@@ -18,10 +18,11 @@
 
 import { Html } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { loadSiteModels, type SiteModels } from "../lib/treeModels";
 import * as THREE from "three";
 import type { MapFile } from "../lib/data";
-import { WATER_POINT_RADIUS_M, waterSites, type WaterSite, stationSpot } from "../lib/waterPoints";
+import { WATER_POINT_RADIUS_M, drawnWaterSites, type WaterSite, stationSpot } from "../lib/waterPoints";
 import { fbm } from "../lib/noise";
 import type { Replay } from "../lib/replay";
 import { SKY } from "../lib/sky";
@@ -80,7 +81,7 @@ function helipadTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function Helibase({ info, x, y, name, showLabels }: { info: TerrainInfo; x: number; y: number; name?: string; showLabels: boolean }) {
+function Helibase({ info, x, y, name, showLabels, models }: { info: TerrainInfo; x: number; y: number; name?: string; showLabels: boolean; models: SiteModels | null }) {
   const pad = useMemo(helipadTexture, []);
   const sock = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
@@ -128,6 +129,10 @@ function Helibase({ info, x, y, name, showLabels }: { info: TerrainInfo; x: numb
           </mesh>
         </group>
       ))}
+      {/* Site models (V2c): a weather mast by the windsock and a spare landing deck at the apron's edge (decoration:
+          the helicopters use the recorded pads). */}
+      {models && <SiteModel geometry={models.mast} position={[88, 0, 62]} metal={0.4} />}
+      {models && <SiteModel geometry={models.deck} position={[-70, 0, 60]} />}
       {/* windsock */}
       <group position={[95, 0, 55]}>
         <mesh position={[0, 4, 0]}>
@@ -184,11 +189,25 @@ function Staging({ info, x, y, showLabels }: { info: TerrainInfo; x: number; y: 
  * drones start here. A two-storey white station with its garage doors and the orange band of the Lebanese Civil
  * Defence (🔴 look from photos; true size, about 18 × 12 m).
  */
-function Station({ map, info, x, y, showLabels }: { map: MapFile; info: TerrainInfo; x: number; y: number; showLabels: boolean }) {
+/** One site model (lib/treeModels.ts): its own vertex colours, a matte painted finish (`metal` for bare steel). */
+function SiteModel({ geometry, position, turn = 0, metal = 0.1 }: { geometry: THREE.BufferGeometry; position: [number, number, number]; turn?: number; metal?: number }) {
+  return (
+    <mesh geometry={geometry} position={position} rotation={[0, turn, 0]} castShadow receiveShadow>
+      <meshStandardMaterial vertexColors roughness={0.72} metalness={metal} />
+    </mesh>
+  );
+}
+
+function Station({ map, info, x, y, showLabels, models }: { map: MapFile; info: TerrainInfo; x: number; y: number; showLabels: boolean; models: SiteModels | null }) {
   const spot = stationSpot(map, x, y);
   const g = groundY(info, spot.x, spot.y);
   return (
     <group position={[toWorldX(info, spot.x), g - 0.8, toWorldZ(info, spot.y)]} rotation={[0, spot.angle, 0]}>
+      {/* Site models (V2c): the station building and a water tower beside it; the plain box is drawn until they load. */}
+      {models && <SiteModel geometry={models.tower} position={[14, 0.8, 3]} metal={0.35} />}
+      {models && <SiteModel geometry={models.station} position={[0, 0.8, 0]} />}
+      {!models && (
+        <>
       <mesh position={[0, 3.9, 0]} castShadow receiveShadow>
         <boxGeometry args={[18, 7.8, 12]} />
         <meshStandardMaterial color="#ecebe4" roughness={0.85} />
@@ -204,6 +223,8 @@ function Station({ map, info, x, y, showLabels }: { map: MapFile; info: TerrainI
           <meshStandardMaterial color="#c43a1c" roughness={0.6} />
         </mesh>
       ))}
+        </>
+      )}
       <mesh position={[0, 0.9, -10]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[18, 10]} />
         <meshStandardMaterial color="#5d5a55" roughness={0.95} />
@@ -503,6 +524,16 @@ function WaterPoints({ info, sites }: { info: TerrainInfo; sites: WaterSite[] })
 }
 
 export default function Logistics({ map, info, replay, playhead, showLabels, tracks }: Props) {
+  const [models, setModels] = useState<SiteModels | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadSiteModels()
+      .then((m) => alive && setModels(m))
+      .catch((e) => console.warn("Site models not loaded; the simple shapes are drawn.", e));
+    return () => {
+      alive = false;
+    };
+  }, []);
   const stations = replay.header.places?.stations ?? []; // recorded (format v2); older files have none
   const { heli_base, staging, places } = map.meta;
   // The named place at a lake's position (the map's dip_sites are rounded to 0.1 m, places are not).
@@ -512,17 +543,25 @@ export default function Logistics({ map, info, replay, playhead, showLabels, tra
       {info.lakes.map((lake, i) => (
         <Reservoir key={i} info={info} lake={lake} place={placeAt(lake)} replay={replay} playhead={playhead} showLabels={showLabels} tracks={tracks} />
       ))}
-      {heli_base && <Helibase info={info} x={heli_base[0]} y={heli_base[1]} name={places?.helibase?.name} showLabels={showLabels} />}
+      {heli_base && <Helibase info={info} x={heli_base[0]} y={heli_base[1]} name={places?.helibase?.name} showLabels={showLabels} models={models} />}
       {staging && <Staging info={info} x={staging[0]} y={staging[1]} showLabels={showLabels} />}
-      <WaterPoints info={info} sites={waterSites(map)} />
+      <WaterPoints info={info} sites={drawnWaterSites(map)} />
+      {/* A hydrant at every water point, between the tank and the road where the engine stands (V2c). */}
+      {models &&
+        drawnWaterSites(map).map((site, i) => {
+          const d = Math.hypot(site.parkX - site.x, site.parkY - site.y) || 1;
+          const hx = site.x + ((site.parkX - site.x) / d) * 3.4;
+          const hy = site.y + ((site.parkY - site.y) / d) * 3.4;
+          return <SiteModel key={`h${i}`} geometry={models.hydrant} position={[toWorldX(info, hx), groundY(info, hx, hy) - 0.05, toWorldZ(info, hy)]} metal={0.3} />;
+        })}
       {showLabels &&
-        waterSites(map).map((site, i) => (
+        drawnWaterSites(map).map((site, i) => (
           <group key={i} position={[toWorldX(info, site.x), groundY(info, site.x, site.y), toWorldZ(info, site.y)]}>
             <PlaceLabel text="Water point" sub="engines refill" y={14} />
           </group>
         ))}
       {stations.map((st, i) => (
-        <Station key={i} map={map} info={info} x={st.x} y={st.y} showLabels={showLabels} />
+        <Station key={i} map={map} info={info} x={st.x} y={st.y} showLabels={showLabels} models={models} />
       ))}
     </group>
   );

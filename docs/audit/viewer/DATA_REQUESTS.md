@@ -20,3 +20,15 @@ to the episode file is a format decision (`/contract-change`, a `PROJECT.md` §1
   stand next to the cell it sprays, that is a simulator change.
 - **Units at one point.** Parked helicopters share one recorded position (the helibase). The viewer draws them 22 m apart,
   centred on that point, so each stays within one cell of its record. Separate parking spots would need recorded positions.
+- **Dams and rivers (V2c, 2026-11-15).** The map file has land cover (water cells) and roads, but no dam or river
+  lines. The viewer draws the Qaraoun reservoir from its water cells and draws no dam wall and no river: guessing the
+  dam's place from the terrain would be a guess. Wanted: OSM `waterway=dam` / `river` / `stream` lines in the map file,
+  like the roads.
+- **Water points on a lake (V2c, 2026-11-15).** On `bank_42` the map's `meta.water_points` has 8,946 records: one per
+  lake cell, snapped to the nearest ground a truck reaches, so the same shore points repeat many times. The viewer now
+  keeps each distinct point once and draws nothing for points in or next to water. Wanted: one record per distinct
+  reachable shore point, or a flag that says "this is the lake".
+- **A truck recorded off the road (V2, 2026-11-15).** Chouf, seed 13: `engine_4` is recorded 22.6 m from the nearest
+  road for 18 minutes ("traveling / refill"). The viewer draws it there, so "engines on a drawn road" is 98.61 % on
+  that episode. If the truck should stay on the road while the crew walks, that is a simulator change.
+

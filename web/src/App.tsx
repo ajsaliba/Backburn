@@ -7,6 +7,7 @@
 // is never resized by the HUD.
 // Keyboard: Space play/pause · , / . step one minute · H help · (camera keys: see CameraRig.tsx).
 
+import { SUN_OVERRIDE } from "./components/Environment";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Playhead } from "./components/Director";
 import { clock, IncidentCard, Legend } from "./components/Hud";
@@ -451,6 +452,12 @@ export default function App() {
                 </div>
                 {/* Scale bar at the orbit point (true-size scene, REALISM_BRIEF Part C) */}
                 {/* The heights are drawn × this (Display menu): the scale bar measures ground distance, not height (V2). */}
+                {SUN_OVERRIDE != null && !options.truth && (
+                    <div className="glass flex h-[38px] flex-col justify-center px-2.5 leading-tight" aria-label="Light fixed for a screenshot">
+                      <span className="text-micro text-muted">light as at</span>
+                      <span className="font-mono text-micro text-fg">{String(SUN_OVERRIDE).padStart(2, "0")}:00</span>
+                    </div>
+                  )}
                 {!options.truth && (
                   <div className="glass flex h-[38px] flex-col justify-center px-2.5 leading-tight" aria-label={`Relief exaggeration ${options.exaggeration}`} data-tip="Heights drawn × this (Display menu)" data-tip-pos="top">
                     <span className="text-micro text-muted">relief</span>

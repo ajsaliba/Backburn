@@ -297,8 +297,8 @@ export function* groundTexture(patch: Patch, ax0: number, ay0: number, size: num
           const crack = Math.abs(fbm(x / 7, y / 7, 3) - 0.5);
           shade *= crack < 0.025 ? 0.62 : 0.95 + 0.1 * fbm(x / 25 + 7, y / 25, 2);
         } else if (lc === WATER) {
-          const open = coverAtPoint(x + SHORE_M * 3, y) === WATER && coverAtPoint(x - SHORE_M * 3, y) === WATER && coverAtPoint(x, y + SHORE_M * 3) === WATER && coverAtPoint(x, y - SHORE_M * 3) === WATER;
-          base = open ? DEEP_RGB : SHALLOW_RGB;
+          // Shallow near the shore: where this point is only partly water (the soft border), not by whole cells.
+          base = w < 0.93 ? SHALLOW_RGB : DEEP_RGB;
           shade = 0.94 + 0.06 * fbm(x / 30, y / 30, 2);
         }
         if (lc !== WATER) land += w;

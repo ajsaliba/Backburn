@@ -3,9 +3,8 @@
 Date: 2026-11-15 · Branch: `viewer/v2c-terrain` (from the V2 commit `1fc8fc2`) · Viewer only: no `src/`, `configs/`
 or contract change.
 
-**Status: step 1 of 3 (ground materials) is ready for review. Steps 2 (trees with ground contact) and 3 (houses and
-sites) are NOT started; they wait for the OK on this screenshot.** Nothing is rolled out as "final": if the look is not
-convincing, `viewer/v2-terrain` is untouched and we keep the V2 look.
+**Status (2026-11-15, later the same day): step 1 (ground) was accepted (D180 ✅). Steps 2 + 3 (trees, houses, sites)
+are done on Chouf and Qaraoun and wait for review: see §9. Sections 1–8 are the step 1 report as it was written.**
 
 ## 1. What was asked and what was done
 
@@ -135,3 +134,71 @@ satellite drape rejected, kept unmerged on `viewer/v2b-realism`): 5 Poly Haven C
 cover with soft borders, 3 texture sizes, normal maps, triplanar rock; camera clearance, edge walls and label clutter
 fixed; relief ×1 by default. Truth check PASS, DEM within 0.57 m, 107 fps Medium, 0 console errors. Waiting for the OK
 before trees (step 2). D180 proposed.
+
+## 9. Steps 2 + 3: trees, houses, sites (2026-11-15)
+
+Screenshots (Medium, light as at 09:00): `forest-mid.jpg` (Chouf forest, mid distance), `village-close.jpg`,
+`burned-area.jpg`, `qaraoun.jpg`.
+
+### What was done
+
+| Asked | Done |
+|---|---|
+| Species by land cover | Stone pine, Aleppo pine, kermes oak, cedar (cedar reserves and above 1,500 m), maquis bushes. The split of pines and oaks comes from the cell's fuel model; stone pine is 30 % of the pines 🔴. Not from a species map: there is none. |
+| Density from canopy cover, forest reads as forest | 24 trees per full-canopy cell; budgets raised to 40,000 / 130,000 / 200,000 trees (Low / Medium / High). |
+| Size and tilt ≤ 5° | Size 0.7–1.3, a lean of up to 5° in a random direction. |
+| Base sunk in, contact shadow / AO | Trunk base 0.35 m under the ground; a soft dark disc on the slope under every tree; crowns, bushes and trunks are darker towards their base. |
+| Impostors far away, nothing vanishes | **Different from what was asked:** far trees are low-poly 3D shapes (about 110 triangles), drawn over the whole window at every distance, not camera-facing picture cards. Nothing vanishes. Polyfork models replace them within 380 m (Medium) / 600 m (High). |
+| Burned state in code; every BURNED cell shows it | The trunk mesh has three bare branches inside the living crown. Burned = crown hidden, trunk and branches charred (the same trunk). The check reads it back from the meshes (below). |
+| Houses: 4–6 variants, 1–3 floors, balconies, tanks, red tiles | Five kinds: old farmhouse and stone house with red-tile hip roofs; 2- and 3-storey concrete houses with flat roofs, tanks, solar heaters, balconies; a one-storey house with columns left for the next floor. |
+| Plinth down to the terrain | The floor is level with the highest ground under the house; a stone plinth goes down to the lowest. |
+| Along roads / contours | Along the nearest street within 25 m; elsewhere along the contour of the slope. |
+| No overlaps | Each house stays inside its own 30 m cell and keeps 1.5 m from the cell's other houses. |
+| Garden walls, olive trees | A walled garden with 1–3 olive trees on 60 % of the houses that stand alone in their cell (where the wall fits and crosses no road). |
+| Burned = blackened and roofless | Roof, tanks and heaters are removed; walls, plinth, balconies turn black. |
+| Stations, helipad, hydrants, water tanks, weather mast | Polyfork models: station building, water tower beside it, a hydrant at each drawn water point (next to the existing tank), weather mast and a spare landing deck at the helibase. Materials set in code. |
+| Water bodies, Qaraoun dam | The Qaraoun reservoir is drawn from the map's water cells, with a soft shore. **The dam wall and rivers are NOT drawn:** the map file has no dam or river lines (request added to `DATA_REQUESTS.md`). |
+| ASSETS.md author names | Done: all nine models are credited to Polyfork with their page link, CC BY 4.0 (checked on the pages). |
+
+### A bug found and fixed on the way
+
+The new Qaraoun tile froze the page (nothing clickable, no refresh). Cause: its map file records 8,946 water points,
+one per lake cell, mostly the same shore points repeated; the viewer built a label and a hydrant for each. Now each
+distinct point is kept once, and a point in or next to water draws nothing (the lake is the water point).
+
+### Checks (production build, Chrome, RTX 4050 Laptop GPU, 2026-11-15)
+
+| Check | Result |
+|---|---|
+| Truth check (3 episodes × 20 frames) | PASS, 0 console errors (`truth-check.md`) |
+| Scene check, houses (`scene-check.md`) | Chouf 1,482 houses, Qaraoun 338: **0 overlapping pairs** |
+| Scene check, burned cells, 6 frames each | Chouf 8,332 burned cells (1,618 with trees), Qaraoun 1,797 (81): **0 leaves drawn, 0 trunks not charred, 0 roofs drawn**; 9,813 + 1,185 charred trunks |
+| fps 3D | Medium 88 (target ≥ 45), Low 169, **High 33** (`fps.md`) |
+| Console errors | 0 |
+
+The burned-tree check is a new script (`web/scripts/scene-check.mjs`), run beside the truth check; it is not inside
+`truth-check.mjs`. Not run: the Playwright test suite, the DEM / road check, the other two maps.
+
+### Honest limits and open issues
+
+1. **High preset is 33 fps** (200,000 trees with shadows): below the 45 target, which was asked for Medium. Needs a
+   lower budget or cheaper shadows.
+2. **No dam wall, no rivers** (no data). The lake water is a flat blue plane: no waves, no reflection.
+3. **09:00:** the Chouf demo episode starts at 10:00, so the screenshots use `?sun=9`, which changes only the light and
+   shows a "light as at 09:00" note. The clock still shows the recorded time. Changing the demo episodes to start at
+   09:00 means regenerating them and the truth reference: a team decision.
+4. The station model is a generic fire station, not a Lebanese Civil Defence building. The landing deck is a rooftop
+   deck squashed flat. Both need a Blender pass (`web/ASSETS.md`).
+5. Garden walls are rare (only houses alone in their cell) and follow one level, so on a slope one side is buried.
+6. Houses and trees are placed by rule from 30 m cells: plausible villages, not the real buildings.
+7. Where far shapes meet near models (380 m on Medium) the crowns change shape and a little in colour.
+8. Outside the window the land and its villages are procedural; they use the same rules.
+9. No HDRI light and no screen-space AO yet (as in step 1).
+
+### Tracker line
+
+2026-11-15 · Charbel + Claude · Work · Viewer V2c steps 2 + 3 on `viewer/v2c-terrain`: trees by species and canopy
+(130,000 on Medium), burned = charred trunks; five house kinds, no overlaps, plinths, gardens; Polyfork site models
+with credits; Qaraoun episode; fix for the lake's 8,946 water points freezing the page. Scene check and truth check
+PASS, 88 fps Medium, 33 fps High, 0 console errors. Not done: dam wall, rivers. D180 ✅, D181 proposed.
+

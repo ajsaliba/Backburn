@@ -77,6 +77,28 @@ function splitByColour(g: THREE.BufferGeometry): { crown: THREE.BufferGeometry; 
   return { crown: build(out.crown), trunk: build(out.trunk) };
 }
 
+/** The site models (V2c, Polyfork, CC BY 4.0, see web/ASSETS.md): one merged, vertex-coloured mesh each, base at
+ * y = 0. [file, height m, width m] 🔴 sizes: real ones for a hydrant (0.9 m), a 10 m weather mast, an 11 m water
+ * tower, a two-bay station 14 m wide; the helipad deck is flattened to a 0.5 m slab. */
+const SITE_FILES = {
+  station: ["fire-station-e2b756.glb", 9, 14],
+  hydrant: ["fire-hydrant-b68b17.glb", 0.9, 0.55],
+  tower: ["water-tower-on-a-dbc730.glb", 11, 3],
+  mast: ["weather-mast-7d088f.glb", 10, 2.4],
+  deck: ["rooftop-helipad-deck-24e53c.glb", 0.5, 18],
+} as const;
+export type SiteModels = Record<keyof typeof SITE_FILES, THREE.BufferGeometry>;
+let pendingSites: Promise<SiteModels> | null = null;
+
+/** Load the five site models once per page. */
+export function loadSiteModels(): Promise<SiteModels> {
+  if (pendingSites) return pendingSites;
+  const loader = new GLTFLoader();
+  const names = Object.keys(SITE_FILES) as (keyof typeof SITE_FILES)[];
+  pendingSites = Promise.all(names.map((n) => meshOf(loader, SITE_FILES[n][0], SITE_FILES[n][1], SITE_FILES[n][2]))).then((list) => Object.fromEntries(names.map((n, i) => [n, list[i]])) as SiteModels);
+  return pendingSites;
+}
+
 let pending: Promise<TreeModels> | null = null;
 
 /** Load the four models once per page (later calls share the same promise). */

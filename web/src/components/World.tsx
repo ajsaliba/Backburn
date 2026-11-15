@@ -27,10 +27,10 @@ import { fbm, hash2 } from "../lib/noise";
 import { GROUND_TONE, groundTexture, runAll, TEXELS_PER_CELL, worldPatch } from "../lib/patch";
 import type { Replay } from "../lib/replay";
 import { MESH_SUB } from "../lib/roads";
-import { waterSites } from "../lib/waterPoints";
+import { drawnWaterSites } from "../lib/waterPoints";
 import { elevationAt, groundY, inFlat, mapSize, mulberry32, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import { sunHeight } from "./Environment";
-import { facadeTextures, layout, makeGeometries, roofTileTexture } from "./Vegetation";
+import { facadeTextures, layout, makeGeometries, roofTileTexture, shadeMaterial } from "./Vegetation";
 import { groundPatch } from "../lib/groundMaterial";
 import { topoPatch } from "../lib/mapMode";
 
@@ -60,6 +60,7 @@ interface Kit {
   crown: THREE.Material;
   trunk: THREE.Material;
   shrub: THREE.Material;
+  shade: THREE.Material; // the soft shadow under each tree
   house: THREE.MeshStandardMaterial;
   flatRoof: THREE.Material;
   tiledRoof: THREE.MeshStandardMaterial;
@@ -71,9 +72,10 @@ function makeKit(): Kit {
   const facade = facadeTextures();
   return {
     geoms: makeGeometries(),
-    crown: new THREE.MeshStandardMaterial({ roughness: 0.9 }),
-    trunk: new THREE.MeshStandardMaterial({ roughness: 1 }),
-    shrub: new THREE.MeshStandardMaterial({ roughness: 0.95 }),
+    crown: new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: true }),
+    trunk: new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: true, side: THREE.DoubleSide }),
+    shrub: new THREE.MeshStandardMaterial({ roughness: 0.95, vertexColors: true }),
+    shade: shadeMaterial(),
     house: new THREE.MeshStandardMaterial({ map: facade.map, emissiveMap: facade.glow, emissive: "#ffffff", emissiveIntensity: 0, roughness: 0.85 }),
     flatRoof: new THREE.MeshStandardMaterial({ roughness: 0.95 }),
     tiledRoof: new THREE.MeshStandardMaterial({ roughness: 0.8, map: roofTileTexture() }),
@@ -263,13 +265,18 @@ function* buildDetail(map: MapFile, info: TerrainInfo, ci: number, cj: number, k
   ground.receiveShadow = true;
   ground.matrixAutoUpdate = false;
   yield;
-  const data = layout(patch, info, maxTrees, null, 1, Math.imul(ci + 7919, 31) ^ (cj + 104729), waterSites(map));
+  const data = layout(patch, info, maxTrees, null, 1, Math.imul(ci + 7919, 31) ^ (cj + 104729), drawnWaterSites(map));
   yield;
   const { geoms } = kit;
   const objects = [
     instanced(data.crowns.cedar, geoms.cedar, kit.crown, treeShadows),
     instanced(data.crowns.pine, geoms.pine, kit.crown, treeShadows),
+    instanced(data.crowns.aleppo, geoms.aleppo, kit.crown, treeShadows),
     instanced(data.crowns.oak, geoms.oak, kit.crown, treeShadows),
+    instanced(data.shades, geoms.shade, kit.shade, false),
+    instanced(data.plinths, geoms.house, kit.flatRoof, true),
+    instanced(data.walls, geoms.wall, kit.flatRoof, true),
+    instanced(data.stubs, geoms.stubs, kit.flatRoof, true),
     instanced(data.trunks, geoms.trunk, kit.trunk, treeShadows),
     instanced(data.shrubs, geoms.shrub, kit.shrub, false),
     instanced(data.houses, geoms.house, kit.house, true),

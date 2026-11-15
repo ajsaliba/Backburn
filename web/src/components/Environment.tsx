@@ -56,6 +56,13 @@ const SKY_FRAG = /* glsl */ `
 /** Sun elevation factor: 1 at noon, 0 at 06:00/18:00, negative at night (matches 18:00–06:00 grounding). */
 export const sunHeight = (hour: number) => Math.sin((Math.PI * (hour - 6)) / 12);
 
+// Screenshot aid (V2c): ?sun=9 lights the scene as at that hour, whatever the episode clock says (a low sun reads the
+// relief). The clock and the data are not changed; App.tsx shows a note while it is on.
+export const SUN_OVERRIDE = (() => {
+  const v = Number(new URLSearchParams(window.location.search).get("sun"));
+  return Number.isFinite(v) && v > 0 && v < 24 ? v : null;
+})();
+
 export default function Environment({ replay, playhead, info, map }: { replay: Replay; playhead: React.MutableRefObject<Playhead>; info: TerrainInfo; map: MapFile }) {
   const sun = useRef<THREE.DirectionalLight>(null);
   const sky = useRef<THREE.Mesh>(null);
@@ -95,7 +102,7 @@ export default function Environment({ replay, playhead, info, map }: { replay: R
     const focus = (controls as unknown as { target?: THREE.Vector3 } | null)?.target;
     if (focus) sunTarget.position.copy(focus);
     sunTarget.updateMatrixWorld();
-    const hour = replay.hourAt(playhead.current.position);
+    const hour = SUN_OVERRIDE ?? replay.hourAt(playhead.current.position);
     const h = sunHeight(hour);
     const day = THREE.MathUtils.clamp(h * 2.5, 0, 1);
     const dusk = THREE.MathUtils.clamp(1 - Math.abs(h) * 4, 0, 1);

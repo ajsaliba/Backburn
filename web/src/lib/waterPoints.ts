@@ -26,6 +26,7 @@ export interface WaterSite {
   parkY: number;
   simX: number; // the simulator's water point
   simY: number;
+  lake: boolean; // the sim point is in a water cell: the water body itself is the water point (nothing is drawn for it)
 }
 
 const cache = new WeakMap<MapFile, WaterSite[]>();
@@ -43,9 +44,22 @@ export function waterSites(map: MapFile): WaterSite[] {
     return r >= 0 && c >= 0 && r < n && c < n && map.layers.landcover[r * n + c] === WATER;
   };
   const sites: WaterSite[] = [];
-  const clash = (x: number, y: number) => sites.some((s) => Math.hypot(s.x - x, s.y - y) < 2 * WATER_POINT_RADIUS_M);
+  const clash = (x: number, y: number) => sites.some((s) => !s.lake && Math.hypot(s.x - x, s.y - y) < 2 * WATER_POINT_RADIUS_M);
+  // A lake or the sea: every one of its cells is recorded as a water point, snapped to the nearest ground a truck
+  // can reach, so the same shore point comes thousands of times (Qaraoun: 8,946 records). Each distinct point is kept
+  // once. A point in the water or within a cell of it is the water body itself: the water drawn there IS the water
+  // point, so no tank, hydrant or label is drawn for it (one per record froze the page, V2c).
+  const seen = new Set<string>();
+  const byWater = (x: number, y: number) => [-1, 0, 1].some((dr) => [-1, 0, 1].some((dc) => inWater(x + dc * cell, y + dr * cell)));
   for (const [sx, sy] of map.meta.water_points ?? []) {
-    let site: WaterSite = { x: sx, y: sy, parkX: sx, parkY: sy, simX: sx, simY: sy };
+    const key = `${Math.round(sx)},${Math.round(sy)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    let site: WaterSite = { x: sx, y: sy, parkX: sx, parkY: sy, simX: sx, simY: sy, lake: byWater(sx, sy) };
+    if (site.lake) {
+      sites.push(site);
+      continue;
+    }
     const road = roads.nearest(sx, sy, SEARCH_M, true);
     if (road) {
       // Both sides of the road at the same distance; the side nearer the sim point first.
@@ -68,6 +82,14 @@ export function waterSites(map: MapFile): WaterSite[] {
   }
   cache.set(map, sites);
   return sites;
+}
+
+const drawnCache = new WeakMap<MapFile, WaterSite[]>();
+/** The water points that are drawn (tank, hydrant, label) and keep their ground clear: all but the lake cells. */
+export function drawnWaterSites(map: MapFile): WaterSite[] {
+  let list = drawnCache.get(map);
+  if (!list) drawnCache.set(map, (list = waterSites(map).filter((s) => !s.lake)));
+  return list;
 }
 
 /** Is (x, y) inside a tank's footprint, widened by `clearance` m (the object's own half size)? */

@@ -1,0 +1,11 @@
+{
+ "file": "chouf_01_r167c152k0.jpg",
+ "x0": -5760.0,
+ "y0": -5760.0,
+ "size_m": 17280.0,
+ "pixels": 1728,
+ "pixel_m": 10,
+ "source": "Sentinel-2 cloudless 2024 by EOX IT Services GmbH (https://s2maps.eu), contains modified Copernicus Sentinel data 2024",
+ "licence": "CC BY-NC-SA 4.0",
+ "note": "least-cloudy pixels of the whole year, not a summer-only composite"
+}

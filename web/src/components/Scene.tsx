@@ -2,7 +2,8 @@
 
 import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
-import { memo, useMemo } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
+import { IMAGERY, loadImagery, type Imagery } from "../lib/imagery";
 import * as THREE from "three";
 import type { CameraBus } from "../lib/camera";
 import type { MapFile } from "../lib/data";
@@ -26,7 +27,6 @@ import SensorView from "./SensorView";
 import type { SensorMode } from "../lib/selection";
 import { TOPO } from "../lib/mapMode";
 import { useThree } from "@react-three/fiber";
-import { useEffect } from "react";
 import Terrain from "./Terrain";
 import UnitPaths from "./UnitPaths";
 import Units from "./Units";
@@ -77,6 +77,19 @@ export default memo(function Scene({ map, replay, playhead, options, bus, hover,
   const q = QUALITY[level];
   if (FLAGS.perf) reactCommits.scene += 1; // ?perf=1: how often the 3D tree re-renders (dev StrictMode counts twice)
   const info = useMemo(() => makeTerrainInfo(map, options.exaggeration), [map, options.exaggeration]);
+  // The map's satellite picture (V2b): loaded first, so the ground is built once, with its colours. `undefined` =
+  // still loading (the land is not drawn yet), null = this map has none (procedural colours).
+  const [picture, setPicture] = useState<{ map: string; imagery: Imagery | null } | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    loadImagery(map.id).then((imagery) => alive && setPicture({ map: map.id, imagery }));
+    return () => {
+      alive = false;
+    };
+  }, [map.id]);
+  const ready = picture?.map === map.id;
+  IMAGERY.current = ready ? picture.imagery : null;
+  const land = `${map.id}-${ready && picture.imagery ? "picture" : "drawn"}`; // remount the land when the picture arrives
   // Built once per episode / relief setting: every unit's smooth track (Units draws them, WaterFx aims from them).
   const tracks = useMemo(() => buildTracks(replay, info, map), [replay, info, map]);
   const labels = options.showLabels && FLAGS.labels && !options.truth; // the truth view covers the scene: no labels over it // URL flags (lib/perf.ts) can only switch layers off
@@ -102,11 +115,12 @@ export default memo(function Scene({ map, replay, playhead, options, bus, hover,
     >
       <Director replay={replay} playhead={playhead} onTick={onTick} />
       <Environment replay={replay} playhead={playhead} info={info} map={map} />
-      <Terrain map={map} info={info} replay={replay} bus={bus} hover={hover} playhead={playhead} />
+      {ready && <Terrain key={land} map={map} info={info} replay={replay} bus={bus} hover={hover} playhead={playhead} />}
       {options.showRoads && <Roads map={map} info={info} />}
       {onAuto && <PerformanceMonitor bounds={() => AUTO_BOUNDS} onDecline={onAuto.decline} onIncline={onAuto.incline} />}
-      {FLAGS.world && (
+      {FLAGS.world && ready && (
         <World
+          key={land}
           map={map}
           info={info}
           replay={replay}

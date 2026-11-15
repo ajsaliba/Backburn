@@ -26,6 +26,7 @@ import type { MapFile } from "../lib/data";
 import { BUILT, coverAt, SHRUB, TREE } from "../lib/landscape";
 import { fbm, hash2 } from "../lib/noise";
 import { groundTexture, runAll, TEXELS_PER_CELL, worldPatch } from "../lib/patch";
+import { IMAGERY, IMAGERY_GAIN, imageryWeight, sampleImagery } from "../lib/imagery";
 import type { Replay } from "../lib/replay";
 import { MESH_SUB } from "../lib/roads";
 import { waterSites } from "../lib/waterPoints";
@@ -149,6 +150,8 @@ function* chunkGeometry(map: MapFile, info: TerrainInfo, ci: number, cj: number,
   const uv = new Float32Array(nVerts * 2);
   const normal = new THREE.Vector3();
   const color = new THREE.Color();
+  const seen = new THREE.Color();
+  const seenRgb = [0, 0, 0];
   const ex = info.exaggeration;
   for (let r = 0; r < res; r++) {
     for (let c = 0; c < res; c++) {
@@ -176,6 +179,13 @@ function* chunkGeometry(map: MapFile, info: TerrainInfo, ci: number, cj: number,
       color.copy(coverColor(code)).multiplyScalar(shade * 1.08);
       const rock = Math.min(1, Math.max(0, (slope - 0.45) / 0.5));
       color.lerp(ROCK, rock);
+      // Inside the satellite picture (V2b) the far land has the picture's colour, like the window.
+      const w = IMAGERY.current ? imageryWeight(IMAGERY.current, x, y) : 0;
+      if (w > 0) {
+        sampleImagery(IMAGERY.current!, x, y, seenRgb);
+        seen.setRGB((seenRgb[0] / 255) * IMAGERY_GAIN, (seenRgb[1] / 255) * IMAGERY_GAIN, (seenRgb[2] / 255) * IMAGERY_GAIN, THREE.SRGBColorSpace);
+        color.lerp(seen, w);
+      }
       col.set([color.r, color.g, color.b], 3 * i);
     }
     if (r % 32 === 31) yield;

@@ -13,6 +13,7 @@ import { LANDCOVER_RGB } from "./colors";
 import type { MapFile } from "./data";
 import { BARE, BUILT, CROP, coverAt, GRASS, SHRUB, TREE, WATER } from "./landscape";
 import { fbm, hash2 } from "./noise";
+import { IMAGERY, IMAGERY_GAIN, imageryWeight, sampleImagery } from "./imagery";
 import { elevationAt, type TerrainInfo } from "./terrain";
 
 export interface Patch {
@@ -179,6 +180,8 @@ export function* groundTexture(patch: Patch, ax0: number, ay0: number, size: num
   const waterNear = (x: number, y: number, d: number) =>
     coverAtPoint(x + d, y) === WATER || coverAtPoint(x - d, y) === WATER || coverAtPoint(x, y + d) === WATER || coverAtPoint(x, y - d) === WATER;
   const texel = size / detail;
+  const picture = IMAGERY.current; // the satellite picture of this map, if it has one (V2b)
+  const seen = [0, 0, 0];
   const gx0 = Math.round(ax0 / texel); // global texel index, so the grain never repeats between chunks
   const gy0 = Math.round(ay0 / texel);
   for (let ty = 0; ty < detail; ty++) {
@@ -242,7 +245,15 @@ export function* groundTexture(patch: Patch, ax0: number, ay0: number, size: num
       shade *= lightAt(x, y);
       const rock = lc === WATER ? 0 : Math.min(1, Math.max(0, (patch.slopes[cellIdx] - 0.45) / 0.5)) * (0.6 + 0.4 * fbm(x / 20, y / 20, 2));
       const i = 4 * (ty * detail + tx);
-      for (let k = 0; k < 3; k++) data[i + k] = Math.min(255, base[k] * shade * (1 - rock) + ROCK_RGB[k] * grain * rock);
+      // With a satellite picture (V2b): its colour IS the ground (real fields, forest edges, rock), with only the fine
+      // grain on top, so no 30 m land-cover square shows. The procedural recipe above stays for maps without one
+      // and fades in at the picture's edge.
+      const w = picture ? imageryWeight(picture, x, y) : 0;
+      if (w > 0) sampleImagery(picture!, x, y, seen);
+      for (let k = 0; k < 3; k++) {
+        const drawn = base[k] * shade * (1 - rock) + ROCK_RGB[k] * grain * rock;
+        data[i + k] = Math.min(255, w > 0 ? seen[k] * IMAGERY_GAIN * grain * w + drawn * (1 - w) : drawn);
+      }
       data[i + 3] = 255;
     }
     if (ty % 16 === 15) yield;

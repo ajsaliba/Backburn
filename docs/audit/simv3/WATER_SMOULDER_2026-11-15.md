@@ -146,3 +146,84 @@ wets for 90 min, and the engine plans with 60 min fully wet as before), so only 
 - **Put-out cells are not counted in `value_lost`** (audit A3). Unchanged; the team should decide.
 - **The demo episodes in `web/public/data` are not re-recorded.** That belongs to Part 2 (viewer), after your OK.
 - **The slow-front rule** (`max_front_wait_min` 120) is unchanged, as you chose.
+
+## Round 2: the two causes of the D184 losses fixed, one at a time (2026-11-15)
+
+Charbel: keep D182, D183 and D184, and fix both causes.
+
+- **Fix 1 (D185), the arrival / threat map:** a wet cell's delay is the fully wet part plus the progress lost during
+  the fade, `max(wet_left - F, 0) + min(wet_left, F)^2 / 2F` with F = 30 min. Before, the map counted the whole wet
+  time. Commit `9307f00`; `WildfireEnv._wet_delay_min`, passed to `threat_map`, signatures unchanged.
+- **Fix 2 (D186), the engine wet line:** the crew keeps spraying the wet-line cell it started until it holds a full
+  wetting (2 hose minutes = 90 min), then moves to the next cell. The wet-line window is back to 13–60 min. Commit
+  `3f203a4`; `Engine._wet_line_top_up`.
+
+**Verdict: STOP. Both stop conditions are met.**
+
+- **The bank_28 crew test still fails after both fixes:** 0 dithering minutes now, but 1 engine crew is caught
+  (`AssertionError: ['engine_3']`).
+- **Medium containment stays at 10 %**, below the 17 % of D182 + D183 alone.
+- **Next step:** the team decides whether to drop D184.
+
+### Gate: 60 val scenarios, 30 medium (picked with do-nothing, the same 30 in every run)
+
+| nearest | before | D182 + D183 | + D184 | + fix 1 | + fix 2 |
+|---|---|---|---|---|---|
+| medium contained | 17 % (5/30) | 17 % (5/30) | 10 % (3/30) | 10 % (3/30) | 10 % (3/30) |
+| medium burned ha | 140.1 | 138.8 | 146.5 | 148.0 | 145.6 |
+| all 60: contained / out / escaped | 14 / 8 / 23 | 15 / 10 / 23 | 14 / 11 / 23 | 14 / 10 / 23 | 13 / 9 / 23 |
+| all 60: burned ha | 129.9 | 131.1 | 133.6 | 134.3 | 138.7 |
+| all 60: crews caught | 6 | 6 | 6 | 5 | 7 |
+
+| line_ahead | before | D182 + D183 | + D184 | + fix 1 | + fix 2 |
+|---|---|---|---|---|---|
+| medium contained | 17 % | 17 % | 10 % | 10 % | 10 % |
+| medium burned ha | 144.8 | 144.7 | 151.8 | 155.7 | 147.0 |
+| all 60: contained / out / escaped | 14 / 8 / 22 | 14 / 11 / 23 | 13 / 10 / 23 | 13 / 10 / 23 | 12 / 9 / 24 |
+| all 60: burned ha | 129.7 | 130.5 | 138.2 | 140.2 | 135.7 |
+| all 60: crews caught | 6 | 9 | 7 | 8 | 7 |
+
+- **Do-nothing** is the same in all five runs: 0 % contained, 168.6 ha on the medium fires.
+- **Runs:** `experiments/20261115-1420` (before), `-1439_..._full_wet_L0001` (D182 + D183: D184 off by override at
+  `8814a5c`), `-1436` (+ D184, `8814a5c`), `-1539` (+ fix 1, `9307f00`) and `-1542` (+ fix 2, `3f203a4`), all
+  `_eval_val_gate`.
+
+### The 5 screenshot fires (nearest; burned ha · how it ends · crews caught · wetted cells that burned later)
+
+| Fire | before | D182 + D183 | + D184 | + fix 1 | + fix 2 |
+|---|---|---|---|---|---|
+| Chouf | 330.1 · 6 h · 1 · 74 % | 333.6 · 6 h · 0 · 55 % | 336.8 · 6 h · 0 · 57 % | 337.9 · 6 h · 0 · 59 % | 334.0 · 6 h · 0 · 59 % |
+| Akkar | 804.3 · escaped 160 min · 1 · 27 % | 845.5 · escaped 163 · 1 · 18 % | 889.7 · escaped 162 · 1 · 24 % | 889.7 · escaped 162 · 1 · 24 % | 824.3 · escaped 161 · 0 · 12 % |
+| Bank 28 | 303.3 · escaped 223 · 0 · 60 % | 300.4 · escaped 223 · 0 · 44 % | 302.3 · escaped 223 · 0 · 73 % | 302.3 · escaped 223 · 0 · 71 % | 300.2 · escaped 223 · **1** · 55 % |
+| Bentael | 33.8 · 6 h · 0 · 58 % | 27.8 · 6 h · 0 · 45 % | 37.1 · 6 h · 0 · 56 % | 36.5 · 6 h · 0 · 48 % | 29.4 · 6 h · 0 · 38 % |
+| Qaraoun | 69.8 · 6 h · 0 · 71 % | **12.4 · out at 263 min** · 0 · 5 % | 49.4 · 6 h · 0 · 37 % | 46.4 · 6 h · 0 · 41 % | 46.0 · 6 h · 0 · 41 % |
+
+These use the demo fleet. The bank_28 test uses the bigger 3·4·3·3 fleet: there, + fix 2 catches 1 crew (engine_3)
+where D182 + D183 caught none.
+
+### What the fixes did and did not do
+
+- **Fix 1 is a real safety correction** but changed almost nothing measurable.
+  - On bank_28 (3·4·3·3) the whole episode was identical to + D184: the same 2 crews caught, the same escape at
+    minute 233.
+  - The two crews were caught walking on foot for 14 minutes (one to refill, one retreating) 1–2 cells from burning
+    cells, while the escaping fire ran over them. No wet cell was involved.
+  - So the arrival map's wet error was not the cause of those catches. The cause is crew routing under a fire that
+    D184 made different. I did not change crew routing.
+- **Fix 2 removed the dithering and one catch on bank_28 (2 → 1), and helped the demo fires.**
+  - Akkar −65 ha and 0 caught; Bentael −7 ha; fewer wetted cells burn later.
+  - It did not bring medium containment back. Gate: nearest contained 14 → 13 of 60, line_ahead 13 → 12.
+- **D184's main effect stays.** With D182 + D183 alone, Qaraoun goes out at 263 min with 12.4 ha. With D184 it burns
+  6 h and 46–49 ha.
+  - A Qaraoun helicopter drop still wets for 90 min, so D184 acts there through the engines' hose water.
+  - The pre-wet ahead of the target (`_hose_pick`, the target itself) still gets one hose minute (51 min). Fix 2 tops
+    up only wet-line cells, as you asked.
+
+### Tests at `3f203a4`
+
+- `test_crew_dither.py::test_bank_28_crews_do_not_dither_and_are_not_caught` fails (engine_3 caught). The test was
+  not changed.
+- The wet-line test is back to its original form: fix 2 restores the 60 min window.
+- The new top-up test passes: same cell twice, then the next cell.
+- The fire, units and control tests that were run pass.
+- I did not rerun the full suite after round 2, because the stop condition was met first.

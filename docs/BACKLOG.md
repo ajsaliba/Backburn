@@ -8,7 +8,7 @@ flight cost). Containment rate is a report metric, not pass/fail.
 **Water audit + water/smoulder fix (2026-11-15, `fix/water-smoulder`):**
 - [x] Water audit A1–A5 (`docs/audit/simv3/AUDIT_WATER_2026-11-15.md`)
 - [x] D182 helicopter flies to a re-checked target · D183 smoulder allowance next to water by fuel (architecture change, lock D183) · D184 wet time by litres — waiting for Charbel's review (`docs/audit/simv3/WATER_SMOULDER_2026-11-15.md`)
-- [ ] **Failing slow test** `test_bank_28_crews_do_not_dither_and_are_not_caught` since D184 (2 engine crews caught, 1 dither minute; likely the arrival map counts the whole `wet_left` as delay, fade ignored, `src/env/threat.py`) — fix after Charbel's decision
+- [ ] **Failing slow test** `test_bank_28_crews_do_not_dither_and_are_not_caught` since D184: after fix 1 (D185, threat fade) and fix 2 (D186, wet-line top-up) 0 dither minutes but 1 engine crew caught (engine_3); medium containment 10 % (17 % without D184). **Team decision: drop D184?** (`WATER_SMOULDER_2026-11-15.md` round 2)
 - [ ] Team: engine wet lines are weaker with D184 (one hose minute ≈ 21 min fully wet); top up a cell twice? · put-out cells not in `value_lost` (audit A3) · re-record the demo episodes for the viewer (Part 2)
 **Batch 1 finish (A), prompt of Nov 10 night:**
 - [x] Integration branch `integration/batch1-2026-11-10` (docs-install → line_ahead → containment → G1…G5), one PR into main (merged as #51, 2026-11-11; D153–D156 accepted)

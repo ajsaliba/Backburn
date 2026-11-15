@@ -115,6 +115,7 @@ class Engine(Crew):
         self.refill_xy: tuple[float, float] | None = None  # the water point of the current refill trip
         self.nozzle: tuple[int, int] | None = None  # ATTACK: the cell the crew sprays from (D136)
         self.setup_left = 0.0  # minutes of hose set-up left at the current nozzle
+        self._hose_cell: tuple[int, int] | None = None  # the cell sprayed from `nozzle` (D187 hysteresis)
         self.setting_up = False  # this minute went into the hose set-up (reason hose_setup)
         self.boarded_this_minute = False  # a crew that boarded gets off again next minute at the earliest
         self.no_way_out = False  # the last escape search found no road cell clear of the fire (D139)
@@ -998,6 +999,38 @@ class Engine(Crew):
     def _hose_pick(
         self, ctx: WorldContext, target: tuple[int, int]
     ) -> tuple[tuple[int, int] | None, tuple[int, int] | None]:
+        """(cell to spray, nozzle), `_hose_choice` with hysteresis (D187): a choice that needs a NEW nozzle replaces
+        the current cell + nozzle only if the current one no longer qualifies (`_hose_keep`) or the new cell is at
+        least `nozzle_switch_margin_cells` nearer the attack target. Same nozzle = no new set-up: taken freely."""
+        cell, nozzle = self._hose_choice(ctx, target)
+        if nozzle == self.nozzle or not self._hose_keep(ctx):
+            return cell, nozzle
+        current = self._hose_cell
+        margin_m = float(self.cfg["nozzle_switch_margin_cells"]) * CELL_SIZE_M
+        if cell is not None and _metres(cell, target) + margin_m <= _metres(current, target):
+            return cell, nozzle
+        return current, self.nozzle
+
+    def _hose_keep(self, ctx: WorldContext) -> bool:
+        """The current cell + nozzle still qualify: the crew is on foot with a nozzle, the cell is still worth spraying
+        (BURNING with flames short enough for direct attack, or UNBURNED to pre-wet), within hose reach of the truck,
+        and `_nozzle_for` still gives the same nozzle (safe, passable, not claimed by another engine)."""
+        cell, truck = self._hose_cell, self._truck_cell(ctx)
+        if not self.crew_on_foot or self.nozzle is None or cell is None or truck is None:
+            return False
+        state = int(ctx.fire.state[cell])
+        if state == BURNING:
+            if ctx.flame_length_m()[cell] >= self.cfg["direct_attack_max_flame_m"]:
+                return False
+        elif state != UNBURNED:
+            return False
+        if _metres(cell, truck) > self.cfg["hose_reach_m"] + 1e-6:
+            return False
+        return self._nozzle_for(ctx, truck, cell) == self.nozzle
+
+    def _hose_choice(
+        self, ctx: WorldContext, target: tuple[int, int]
+    ) -> tuple[tuple[int, int] | None, tuple[int, int] | None]:
         """(cell to spray, nozzle) from where the truck stands, or (None, None). Direct attack first: a burning cell
         of the sector whose centre is within `hose_reach_m` of the truck's road cell (a circle: 90 m straight or
         2 + 2 cells diagonal, not 3 + 1 or 3 + 3), those the current nozzle covers first (no new set-up), then the one
@@ -1152,6 +1185,7 @@ class Engine(Crew):
         by a safe way is part of it), then the crew sprays `cell` from there."""
         if nozzle != self.nozzle:
             self.nozzle, self.setup_left, self.walk_goal = nozzle, float(self.cfg["hose_setup_min"]), None
+        self._hose_cell = cell
         self._claim(ctx, "nozzle", nozzle)
         self.status = UnitStatus.WORKING
         self.setting_up = True

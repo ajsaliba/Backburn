@@ -221,6 +221,24 @@ def test_direction_table_gives_the_best_matching_direction():
     assert table[reach + 5, reach + 11] == best
 
 
+def test_crew_keeps_its_nozzle_unless_a_new_cell_is_clearly_better():
+    """D187 hysteresis: the crew is laying hose to pre-wet the target T. A burning cell B appears in reach, 4 cells from
+    T (direct attack first would move the hose to a new nozzle by B). The crew keeps T and its nozzle while T is still
+    unburned and the nozzle safe; once T is wet (sprayed) it moves on to B."""
+    target, burning = (ROAD_ROW + 2, COL + 2), (ROAD_ROW + 3, COL - 2)
+    engine, ctx = _parked_engine([burning])
+    truck = (ROAD_ROW, COL)
+    nozzle = engine._nozzle_for(ctx, truck, target)
+    assert nozzle is not None
+    fresh_cell, fresh_nozzle = engine._hose_choice(ctx, target)
+    assert fresh_cell == burning and fresh_nozzle != nozzle  # without hysteresis: a new nozzle for B
+    engine.crew_on_foot, engine.nozzle, engine._hose_cell = True, nozzle, target
+    assert engine._hose_keep(ctx)
+    assert engine._hose_pick(ctx, target) == (target, nozzle)  # B is not 2 cells nearer T than T itself
+    ctx.fire.apply_water(*target)  # T sprayed: WET, no longer worth pre-wetting
+    assert engine._hose_pick(ctx, target) == (fresh_cell, fresh_nozzle)
+
+
 # ------------------------------------------------------------------ G3 (D150): indirect work when direct is barred
 def _barred_engine():
     """Parked engine, strong wind (roadside only), a burning cell 4 rows away (no direct attack from the truck)."""

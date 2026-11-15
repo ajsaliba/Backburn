@@ -8,7 +8,8 @@ flight cost). Containment rate is a report metric, not pass/fail.
 **Water audit + water/smoulder fix (2026-11-15, `fix/water-smoulder`):**
 - [x] Water audit A1–A5 (`docs/audit/simv3/AUDIT_WATER_2026-11-15.md`)
 - [x] D182 helicopter re-check ✅ · D183 smoulder allowance by fuel ✅ · D185 threat map counts the wet fade ✅ · D184 wet time by litres ❌ and D186 wet-line top-up ❌ reverted (`bc4b4d8`, `ca3df84`); gate medium containment 17 % (`WATER_SMOULDER_2026-11-15.md` round 3)
-- [ ] **Failing slow test** `test_bank_28_crews_do_not_dither_and_are_not_caught`: 1 dither minute (engine_4, minute 87, hose set-up, from D183), 0 crews caught. **Team decision:** fix the nozzle choice or accept it
+- [x] bank_28 crew test passes again: nozzle hysteresis D187 (0 dither, 0 caught), gate 17 % (`WATER_SMOULDER_2026-11-15.md` round 4)
+- [ ] Team: with D187 the gate's all-60 crews caught for nearest went 4 → 6 (val_bentael_01_23: 0 → 2, 100 ha less burned): look at why
 - [ ] Team: put-out cells not in `value_lost` (audit A3) · re-record the demo episodes for the viewer (Part 2)
 **Batch 1 finish (A), prompt of Nov 10 night:**
 - [x] Integration branch `integration/batch1-2026-11-10` (docs-install → line_ahead → containment → G1…G5), one PR into main (merged as #51, 2026-11-11; D153–D156 accepted)

@@ -54,6 +54,9 @@ crew:   # = the ENGINE (v1 name kept as the config key)
   # Batch 1 Step 2 final (D136): with roads the hose runs from the parked truck; the crew stands at the nozzle.
   hose_reach_m: 120             # truck cell centre → sprayed cell centre, straight line, progressive hose lay (D139; was 90) 🔴
   hose_setup_min: 3             # lay the hose out to a NEW nozzle position before the first spray (walk included) 🔴
+  # D187 (2026-11-15): nozzle hysteresis. The crew keeps its current cell + nozzle while the cell is still worth spraying
+  # and the nozzle still safe; it moves the hose to a NEW nozzle only for a cell this many cells nearer the attack target.
+  nozzle_switch_margin_cells: 2 # 60 m: worth a new hose set-up (no back-and-forth between two nozzles)               🔴
   local_arrival_margin_cells: 40 # local fire-arrival estimate computed in the fire's box + this margin (cost bound, 1.2 km)
   fill_hookup_min: 3            # D100 §3: refill = hook-up + tank / pump rate (= 9 min for 3,000 L)  🔴
   fill_rate_L_per_min: 500      # weak village supply assumed                          🔴

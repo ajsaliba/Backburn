@@ -261,3 +261,36 @@ fires (too hard), as before the water fix.
   caught). D184 caused the caught crews; with it gone they are gone. The test was not changed.
 - **STOP:** the team decides how to treat the D183 dither minute (fix the hose-nozzle choice in `Engine`, or accept
   one reversal pair as a decision). Part 2 (viewer) not started.
+
+## Round 4: engine nozzle hysteresis (D187) for the bank_28 dither minute (2026-11-15)
+
+Charbel: fix the hose-nozzle choice with hysteresis (time box 30 min); the bank_28 test must pass unchanged and the gate
+stay at 17 %.
+
+- **Cause (traced minute by minute):** engine_4 was laying hose to pre-wet the attack target (69, 96) from nozzle
+  (68, 95) (minutes 85–86, set-up 1 min left). At minute 87 a burning cell (66, 98) came within hose reach and
+  "direct attack first" moved the hose to a new nozzle (66, 97); at minute 88 that cell was no longer a candidate and
+  the crew walked back. The old nozzle was safe the whole time.
+- **Fix (D187, `Engine._hose_pick` / `_hose_keep`, private):** keep the current cell + nozzle while the cell is still
+  worth spraying (burning with flames < 2.4 m, or unburned to pre-wet), in hose reach and the nozzle still safe
+  (`_nozzle_for` gives it again). A new nozzle only for a cell ≥ 2 cells (60 m) 🔴 nearer the attack target
+  (`units.crew.nozzle_switch_margin_cells`). A new cell sprayed from the same nozzle is taken freely.
+- **Tests:** full suite 443 passed, 0 failed, 3 xfailed; `test_bank_28_crews_do_not_dither_and_are_not_caught`
+  **passes, unchanged** (replay: 0 dither minutes, 0 caught, run to minute 301). New
+  `test_crew_keeps_its_nozzle_unless_a_new_cell_is_clearly_better` passes.
+
+| Gate (30 medium / all 60) | round 3 (`-1555`) | + D187 (`-1609`, `+dirty` = this commit's diff) |
+|---|---|---|
+| nearest, medium contained | 17 % | **17 %** |
+| nearest, medium burned ha | 138.5 | 134.0 |
+| nearest, all 60: contained / out / escaped | 15 / 10 / 23 | 15 / 11 / 23 |
+| nearest, all 60: crews caught | 4 | **6** |
+| line_ahead, medium contained | 17 % | **17 %** |
+| line_ahead, medium burned ha | 143.0 | 141.5 |
+| line_ahead, all 60: crews caught | 8 | 8 |
+
+- **Changed episodes:** 5 of 120.
+  - **nearest:** bentael_01_03 caught 1 → 0; _12 caught 0 → 1; _23 caught 0 → 2 with 426 → 323 ha.
+  - **line_ahead:** _04 caught 1 → 0; _38 caught 0 → 1.
+- **Not investigated (time box):** why val_bentael_01_23 now loses 2 crews. Backlog item for the team.
+- bank_28 itself burns 617 ha instead of 577 (both escape).

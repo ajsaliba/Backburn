@@ -16,7 +16,7 @@
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import type { MapFile } from "../lib/data";
-import { MAJOR, MINOR, PATH, ROAD_STYLE, TRACK, meshGroundY, type RoadPiece } from "../lib/roads";
+import { MAJOR, MINOR, PATH, ROAD_STYLE, TRACK, drawnRoads, meshGroundY, type RoadPiece } from "../lib/roads";
 import { mulberry32, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 
 const STEP_M = 5; // resampling distance along a road (terrain mesh vertices are 10 m apart)
@@ -144,7 +144,7 @@ function surfaceTexture(cls: number | "gravel"): THREE.CanvasTexture {
 
 export default function Roads({ map, info }: { map: MapFile; info: TerrainInfo }) {
   const layers = useMemo(() => {
-    const roads = map.roads ?? [];
+    const roads = drawnRoads(map); // OpenStreetMap + the simulator's gap joins (lib/roads.ts)
     const out: { key: string; geometry: THREE.BufferGeometry; texture: THREE.CanvasTexture; offset: number; rough: number }[] = [];
     // Shoulders first (under everything), then the classes from the smallest to the biggest road.
     for (const c of [MINOR, MAJOR]) {

@@ -108,7 +108,10 @@ export const STATION_SETBACK_M = 16;
 export const STATION_CLEAR_M = 16;
 const STATION_SITE_CLEAR_M = 22; // station centre → tank centre: building half-diagonal 11 + tower 6 + tank 1.8 + gap 🔴
 export function stationSpot(map: MapFile, x: number, y: number): { x: number; y: number; angle: number } {
-  const road = roadNet(map).nearest(x, y, 60);
+  // A drivable road only (V2 2026-11-15, Charbel: "the station needs a road in front of it"): a footpath is drawn 1.2 m
+  // wide and does not read as the station's road.
+  const net = roadNet(map);
+  const road = net.nearest(x, y, 60, true) ?? net.nearest(x, y, 60);
   if (!road) return { x, y, angle: 0 };
   // Normal to the road, pointing from the road towards the recorded point (or either side if it is on the line).
   let nx = -road.dy;
@@ -118,6 +121,9 @@ export function stationSpot(map: MapFile, x: number, y: number): { x: number; y:
   // stood inside the station on Chouf and Akkar): the preferred side first, then the other, then slid along the road.
   const tanks = drawnWaterSites(map);
   for (const along of [0, 10, -10, 20, -20, 30, -30, 40, -40]) {
+    // Slid along the road's direction, the spot in front of the doors must still be ON a drivable road (a road that
+    // bends or ends would otherwise leave the station facing bare ground).
+    if (along !== 0 && !net.nearest(road.x + road.dx * along, road.y + road.dy * along, road.half + 1, true)) continue;
     for (const side of [1, -1]) {
       const px = road.x + road.dx * along + nx * side * STATION_SETBACK_M;
       const py = road.y + road.dy * along + ny * side * STATION_SETBACK_M;

@@ -12,6 +12,7 @@ import { AUTO_BOUNDS, QUALITY, type Quality } from "../lib/quality";
 import type { Replay } from "../lib/replay";
 import { makeTerrainInfo } from "../lib/terrain";
 import { buildTracks } from "../lib/tracks";
+import { stationSpot } from "../lib/waterPoints";
 import { SCENE_WATER } from "../lib/probe";
 import CameraRig from "./CameraRig";
 import Director, { type Playhead } from "./Director";
@@ -78,7 +79,12 @@ interface Props {
 export default memo(function Scene({ map, replay, playhead, options, bus, hover, onTick, level, onAuto, onContextLost, sensor }: Props) {
   const q = QUALITY[level];
   if (FLAGS.perf) reactCommits.scene += 1; // ?perf=1: how often the 3D tree re-renders (dev StrictMode counts twice)
-  const info = useMemo(() => makeTerrainInfo(map, options.exaggeration), [map, options.exaggeration]);
+  // Each Civil Defence station stands on a levelled pad (V2 2026-11-15: on a slope the building floated on one side).
+  const stations = replay.header.places?.stations;
+  const info = useMemo(
+    () => makeTerrainInfo(map, options.exaggeration, (stations ?? []).map((st) => stationSpot(map, st.x, st.y))),
+    [map, options.exaggeration, stations],
+  );
   loadGroundDetail(); // the ground's material textures, once (lib/groundMaterial.ts)
   // Built once per episode / relief setting: every unit's smooth track (Units draws them, WaterFx aims from them).
   const tracks = useMemo(() => buildTracks(replay, info, map), [replay, info, map]);

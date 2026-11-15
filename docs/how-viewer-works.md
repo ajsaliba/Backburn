@@ -201,6 +201,8 @@ at fast playback the helicopter has moved on while its water is still falling.
   the window, 60× faster than the real wind so the flow is readable, following the ground.
 
 ## Roads, tracks and footpaths (`Roads.tsx`, `lib/roads.ts`)
+
+**Short gaps joined (D190).** OpenStreetMap ways often stop a few metres short of the road they meet. A drivable road end less than 20 m from another drivable road is drawn joined to it by a straight piece of its own class (`drawnRoads`), because the simulator's 30 m road raster is continuous there and its trucks drive through. Longer gaps are real dead ends and stay. The Civil Defence station faces a drivable road and stands on a levelled pad, like the helibase.
 Real maps carry the OpenStreetMap road network of their window (`roads` in the map file, written by
 `scripts/add_viewer_roads.py` from the cache in `data/roads/`, already rotated/flipped like the map). Drawn as
 flat ribbons at true width: asphalt main roads (7 m) and village streets (4.5 m), dirt tracks (3.2 m) and

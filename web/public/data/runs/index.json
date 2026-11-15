@@ -1,81 +1,5 @@
 [
  {
-  "id": "chouf_01_r167c152k0_do_nothing_s13",
-  "map": "chouf_01_r167c152k0",
-  "policy": "do_nothing",
-  "seed": 13,
-  "split": "train",
-  "start_hour": 10.0,
-  "sim_version": 1,
-  "metrics": {
-   "burned_ha": 351.99,
-   "value_lost": 1731.0,
-   "water_used_L": 0,
-   "flight_min": 0,
-   "crews_caught": 0,
-   "fire_out": false,
-   "return": -1.73,
-   "minutes": 360
-  }
- },
- {
-  "id": "akkar_01_r65c67k0_do_nothing_s8",
-  "map": "akkar_01_r65c67k0",
-  "policy": "do_nothing",
-  "seed": 8,
-  "split": "train",
-  "start_hour": 11.0,
-  "sim_version": 1,
-  "metrics": {
-   "burned_ha": 927.27,
-   "value_lost": 7495.3,
-   "water_used_L": 0,
-   "flight_min": 0,
-   "crews_caught": 0,
-   "fire_out": false,
-   "return": -17.5,
-   "minutes": 163
-  }
- },
- {
-  "id": "bank_28_r169c68k0_do_nothing_s13",
-  "map": "bank_28_r169c68k0",
-  "policy": "do_nothing",
-  "seed": 13,
-  "split": "train",
-  "start_hour": 9.0,
-  "sim_version": 1,
-  "metrics": {
-   "burned_ha": 311.31,
-   "value_lost": 13132.5,
-   "water_used_L": 0,
-   "flight_min": 0,
-   "crews_caught": 0,
-   "fire_out": false,
-   "return": -23.13,
-   "minutes": 221
-  }
- },
- {
-  "id": "bentael_01_r116c159k0_do_nothing_s7",
-  "map": "bentael_01_r116c159k0",
-  "policy": "do_nothing",
-  "seed": 7,
-  "split": "val",
-  "start_hour": 12.0,
-  "sim_version": 1,
-  "metrics": {
-   "burned_ha": 50.4,
-   "value_lost": 308.8,
-   "water_used_L": 0,
-   "flight_min": 0,
-   "crews_caught": 0,
-   "fire_out": false,
-   "return": -0.31,
-   "minutes": 360
-  }
- },
- {
   "id": "synthetic_wind_from_w_do_nothing_s0",
   "map": "synthetic_wind_from_w",
   "policy": "do_nothing",
@@ -198,6 +122,82 @@
    "fire_out": false,
    "return": -1.82,
    "minutes": 360
+  }
+ },
+ {
+  "id": "chouf_01_r167c152k0_do_nothing_s13",
+  "map": "chouf_01_r167c152k0",
+  "policy": "do_nothing",
+  "seed": 13,
+  "split": "train",
+  "start_hour": 10.0,
+  "sim_version": 1,
+  "metrics": {
+   "burned_ha": 351.99,
+   "value_lost": 1731.0,
+   "water_used_L": 0,
+   "flight_min": 0,
+   "crews_caught": 0,
+   "fire_out": false,
+   "return": -1.73,
+   "minutes": 360
+  }
+ },
+ {
+  "id": "akkar_01_r65c67k0_do_nothing_s8",
+  "map": "akkar_01_r65c67k0",
+  "policy": "do_nothing",
+  "seed": 8,
+  "split": "train",
+  "start_hour": 11.0,
+  "sim_version": 1,
+  "metrics": {
+   "burned_ha": 927.27,
+   "value_lost": 7495.3,
+   "water_used_L": 0,
+   "flight_min": 0,
+   "crews_caught": 0,
+   "fire_out": false,
+   "return": -17.5,
+   "minutes": 163
+  }
+ },
+ {
+  "id": "bentael_01_r116c159k0_do_nothing_s7",
+  "map": "bentael_01_r116c159k0",
+  "policy": "do_nothing",
+  "seed": 7,
+  "split": "val",
+  "start_hour": 12.0,
+  "sim_version": 1,
+  "metrics": {
+   "burned_ha": 50.4,
+   "value_lost": 308.8,
+   "water_used_L": 0,
+   "flight_min": 0,
+   "crews_caught": 0,
+   "fire_out": false,
+   "return": -0.31,
+   "minutes": 360
+  }
+ },
+ {
+  "id": "bank_28_r169c68k0_do_nothing_s13",
+  "map": "bank_28_r169c68k0",
+  "policy": "do_nothing",
+  "seed": 13,
+  "split": "train",
+  "start_hour": 9.0,
+  "sim_version": 1,
+  "metrics": {
+   "burned_ha": 311.31,
+   "value_lost": 13132.5,
+   "water_used_L": 0,
+   "flight_min": 0,
+   "crews_caught": 0,
+   "fire_out": false,
+   "return": -23.13,
+   "minutes": 221
   }
  }
 ]

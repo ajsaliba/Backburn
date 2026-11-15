@@ -114,9 +114,6 @@ class Engine(Crew):
         self._wait_for: tuple[int, int] | None = None  # target this truck waits for (no road in reach)
         self.refill_xy: tuple[float, float] | None = None  # the water point of the current refill trip
         self.nozzle: tuple[int, int] | None = None  # ATTACK: the cell the crew sprays from (D136)
-        self._wet_line_cell: tuple[int, int] | None = (
-            None  # G3 wet line: the cell being topped up to a full wetting
-        )
         self.setup_left = 0.0  # minutes of hose set-up left at the current nozzle
         self.setting_up = False  # this minute went into the hose set-up (reason hose_setup)
         self.boarded_this_minute = False  # a crew that boarded gets off again next minute at the earliest
@@ -1034,34 +1031,11 @@ class Engine(Crew):
             if nozzle is not None:
                 return target, nozzle
         if self._indirect_on() and self._direct_blocked(ctx, truck):  # G3: wet line instead of waiting
-            top = self._wet_line_top_up(ctx, truck)
-            if top is not None:
-                return top
             for cell in self._wet_line_cells(ctx, truck):
                 nozzle = self._nozzle_for(ctx, truck, cell)
                 if nozzle is not None:
-                    self._wet_line_cell = cell  # water fix 2: keep spraying it until it is fully wetted
                     return cell, nozzle
         return None, None
-
-    def _wet_line_top_up(
-        self, ctx: WorldContext, truck: tuple[int, int]
-    ) -> tuple[tuple[int, int], tuple[int, int]] | None:
-        """Water fix 2 (2026-11-15): one hose minute wets a cell for only ≈ 51 of the 90 min (D184), so the crew keeps
-        spraying the wet-line cell it started until it holds a full wetting (≈ 2 hose minutes), then moves on. "Full" =
-        at most one minute of drying short of `wet.duration_min` (the cell dried 1 min since the last spray). None when
-        there is no such cell (done, burned, out of reach): the next cell of the line is picked."""
-        cell = self._wet_line_cell
-        if cell is None:
-            return None
-        full = float(ctx.fire.cfg["wet"]["duration_min"])
-        in_reach = _metres(cell, truck) <= self.cfg["hose_reach_m"] + 1e-6
-        if ctx.fire.state[cell] == WET and in_reach and float(ctx.fire.wet_left[cell]) + 1.0 < full - 1e-3:
-            nozzle = self._nozzle_for(ctx, truck, cell)
-            if nozzle is not None:
-                return cell, nozzle
-        self._wet_line_cell = None
-        return None
 
     # ------------------------------------------------------------ G3 (D150): indirect work when direct attack is barred
     def _indirect_on(self) -> bool:
@@ -1085,9 +1059,11 @@ class Engine(Crew):
         if ctx.arrival_min is None:
             return []
         wet = ctx.fire.cfg["wet"]
-        # The crew tops each wet-line cell up to a full wetting (water fix 2, `_wet_line_top_up`), so a cell is fully wet
-        # for duration × (1 − fade) minutes, as before D184.
-        full_wet = float(wet["duration_min"]) * (1.0 - float(wet.get("fade_fraction", 0.0)))
+        # D184: one hose minute wets a cell for duration × min(1, L_eff / full_wet_L); fully wet until the fade starts
+        wet_min = float(wet["duration_min"]) * min(
+            1.0, self.cfg["water_per_cell_L"] * self.cfg["delivery_efficiency"] / float(wet["full_wet_L"])
+        )
+        full_wet = max(wet_min - float(wet["duration_min"]) * float(wet.get("fade_fraction", 0.0)), 0.0)
         earliest = float(self.cfg["retreat_arrival_min"]) + float(self.cfg["hose_setup_min"])
         reach = self._hose_reach_cells()
         r0, c0 = max(truck[0] - reach, 0), max(truck[1] - reach, 0)

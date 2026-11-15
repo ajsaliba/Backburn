@@ -4,8 +4,11 @@
 
 The truth check asks: does the viewer draw exactly what the simulator did? The viewer reads the committed demo
 episodes in web/public/data/runs/. This script plays the SAME episodes again in memory (same tile, seed, start hour
-and policy as scripts/make_sample_episode.py, true north) and writes, for 20 random frames of each, what the simulator
-recorded: the state of every cell and every unit's position. The check then compares the viewer's picture with it.
+and policy as scripts/make_sample_episode.py, true north; the synthetic direction checks as scripts/realism_audit.py)
+and writes, for 20 random frames of each, what the simulator recorded: the state of every cell and every unit's
+position. The check then compares the viewer's picture with it. Every run listed in web/public/data/runs/index.json is
+checked (2026-11-16: it was three hand-picked "nearest" runs, so the do-nothing and synthetic files were never checked);
+`--runs` picks some. CI runs it (.github/workflows/integration.yml, job viewer-truth).
 
 So one comparison proves two things at once: the committed file equals a fresh run of the simulator, and the viewer
 draws that file correctly. Nothing here changes the simulator; it only records.
@@ -18,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -34,12 +38,17 @@ from src.env.wildfire_env import WildfireEnv  # noqa: E402
 from src.mapprep.catalog import MAPS_DIR, tile_split  # noqa: E402
 from src.mapprep.tilemap import TileMap  # noqa: E402
 
-# run id in web/public/data/runs/index.json → (policy, seed, tile, start hour): three of the demo fires of DEMO_TILES.
-RUNS = {
-    "chouf_01_r167c152k0_nearest_s13": ("nearest", 13, "chouf_01", 10.0),
-    "akkar_01_r65c67k0_nearest_s8": ("nearest", 8, "akkar_01", 11.0),
-    "bentael_01_r116c159k0_nearest_s7": ("nearest", 7, "bentael_01", 12.0),
-}
+INDEX = ROOT / "web" / "public" / "data" / "runs" / "index.json"
+
+
+def all_runs() -> dict[str, tuple[str, int, str, float | None]]:
+    """Every recorded run of the viewer's index → (policy, seed, tile, start hour); the tile is the map id without its
+    window suffix (`chouf_01_r167c152k0` → `chouf_01`). Synthetic maps keep their id as the tile."""
+    out = {}
+    for e in json.loads(INDEX.read_text(encoding="utf-8")):
+        tile = re.sub(r"_r\d+c\d+k\d+f?$", "", e["map"])
+        out[e["id"]] = (e["policy"], int(e["seed"]), tile, e.get("start_hour"))
+    return out
 STATES = ["UNBURNED", "BURNING", "BURNED", "WET", "FIREBREAK", "NONFUEL"]
 PUT_OUT = 6
 PICK_SEED = 20261114  # the frames checked are drawn with this seed, so the check is repeatable
@@ -47,12 +56,17 @@ PICK_SEED = 20261114  # the frames checked are drawn with this seed, so the chec
 
 def reference(run_id: str, n_frames: int, pick: np.random.Generator) -> dict:
     """Play one demo episode and return the recorded classes and unit positions at `n_frames` random frames."""
-    policy, seed, tile, hour = RUNS[run_id]
-    split = tile_split(
-        TileMap.load(MAPS_DIR / tile), load_config()
-    )  # as scripts/make_sample_episode.py `record`
-    env = WildfireEnv(record=True, policy_name=policy, split=split)
-    play(env, policy, seed, demo_options(tile, hour))
+    policy, seed, tile, hour = all_runs()[run_id]
+    if tile.startswith("synthetic"):
+        from scripts.realism_audit import run_direction_case  # the synthetic direction checks (A1)
+
+        env, _, _ = run_direction_case(tile)
+    else:
+        split = tile_split(
+            TileMap.load(MAPS_DIR / tile), load_config()
+        )  # as scripts/make_sample_episode.py `record`
+        env = WildfireEnv(record=True, policy_name=policy, split=split)
+        play(env, policy, seed, demo_options(tile, hour))
     frames = env.recorder.to_dict()["frames"]
     fuel = np.asarray(map_file(env)["layers"]["fuel"])
     n = int(round(fuel.size**0.5))
@@ -91,9 +105,11 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("out")
     parser.add_argument("--frames", type=int, default=20)
+    parser.add_argument("--runs", nargs="*", help="run ids (default: every run in web/public/data/runs/index.json)")
     args = parser.parse_args()
     pick = np.random.default_rng(PICK_SEED)
-    data = {"pick_seed": PICK_SEED, "runs": {run_id: reference(run_id, args.frames, pick) for run_id in RUNS}}
+    runs = args.runs or list(all_runs())
+    data = {"pick_seed": PICK_SEED, "runs": {run_id: reference(run_id, args.frames, pick) for run_id in runs}}
     Path(args.out).write_text(json.dumps(data), encoding="utf-8")
     for run_id, ref in data["runs"].items():
         print(run_id, "frames", ref["n_frames"], "checked", sorted(int(f) for f in ref["frames"]))

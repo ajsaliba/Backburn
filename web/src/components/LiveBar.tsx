@@ -9,6 +9,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { listTiles, type TileProfile } from "../lib/data";
+import { adminShort } from "../lib/labels";
 
 const POLICIES: [string, string][] = [
   ["nearest", "Nearest flames"],
@@ -30,13 +31,13 @@ export default function LiveBar({ params }: { params: URLSearchParams }) {
   const groups = useMemo(() => {
     const out = new Map<string, TileProfile[]>();
     for (const t of tiles ?? []) {
-      const key = `${t.governorate || "Other region"} · ${t.type}`;
+      const key = `${adminShort(t.governorate) || "Other region"} · ${t.type}`;
       out.set(key, [...(out.get(key) ?? []), t]);
     }
-    return [...out].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, v.sort((a, b) => (a.place || a.tile_id).localeCompare(b.place || b.tile_id))] as const);
+    return [...out].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, v.sort((a, b) => (a.place || a.caza).localeCompare(b.place || b.caza))] as const);
   }, [tiles]);
   const known = (tiles ?? []).some((t) => t.tile_id === tile);
-  const label = (t: TileProfile) => [t.place || t.tile_id, t.caza, `${Math.round(t.landcover_pct.tree ?? 0)} % forest`, `${t.elevation_m.p2}–${t.elevation_m.p98} m`].filter(Boolean).join(" · ");
+  const label = (t: TileProfile) => [t.place || "No named place", adminShort(t.caza), `${Math.round(t.landcover_pct.tree ?? 0)} % forest`, `${t.elevation_m.p2}–${t.elevation_m.p98} m`].filter(Boolean).join(" · ");
   const [policy, setPolicy] = useState(params.get("policy") ?? "nearest");
   const [seed, setSeed] = useState(params.get("seed") ?? "0");
   const [hour, setHour] = useState(params.get("hour") ?? "");

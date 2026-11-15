@@ -17,13 +17,13 @@ import TruthView, { TruthLegend } from "./components/TruthView";
 import { IconClose, IconCompass, IconDroplet, IconFlame, IconHeli, IconHelp, IconLayers, IconMap, IconTarget, Logo, IconArrowRight } from "./components/icons";
 import { PIP, SELECTED } from "./lib/selection";
 import EpisodePicker from "./components/EpisodePicker";
-import { ENDING, hectares, mapLabel, mapTitle, policyLabel, unitShortName } from "./lib/labels";
+import { ENDING, hectares, mapLabel, mapTitle, policyLabel, registerTiles, tileName, tileOf, unitShortName } from "./lib/labels";
 import Scene, { type SceneOptions } from "./components/Scene";
 import { RideCard, SensorPanel, ViewButtons } from "./components/RidePanels";
 import { ChartsDrawer, Console, Dock, type SidebarTab } from "./components/Shell";
 import type { SensorMode } from "./lib/selection";
 import { makeCameraBus } from "./lib/camera";
-import { listRuns, loadEpisode, loadMap, openEpisode, type MapFile, type RunEntry } from "./lib/data";
+import { listRuns, listTiles, loadEpisode, loadMap, openEpisode, type MapFile, type RunEntry } from "./lib/data";
 import { setView, viewOf, VIEWS, type ColourLayer } from "./lib/layers";
 import { FLAGS } from "./lib/perf";
 import { installProbe } from "./lib/probe";
@@ -121,6 +121,15 @@ export default function App() {
     return () => window.clearInterval(id);
   }, [bus]);
   const hover = useRef<HTMLDivElement>(null); // "what's under the cursor" readout
+  // Tile names (place, caza) from the tile catalogue for every label that names a map (lib/labels.ts tileName).
+  useEffect(() => {
+    listTiles()
+      .then((tiles) => {
+        registerTiles(tiles);
+        redraw((k) => k + 1);
+      })
+      .catch(() => undefined); // no catalogue: the built-in names (never a raw id)
+  }, []);
 
   useEffect(() => {
     listRuns()
@@ -300,7 +309,7 @@ export default function App() {
           mapName={loaded ? mapTitle(loaded.map) : undefined}
           span={loaded ? `${clock(loaded.replay.startHour)} – ${clock(loaded.replay.hourAt(loaded.replay.frames.length - 1))}` : undefined}
           live={loaded ? !loaded.replay.complete : false}
-          liveRun={LIVE && loaded ? `${loaded.replay.header.tileId ?? loaded.map.id} · ${policyLabel(loaded.run.policy)} · seed ${loaded.run.seed}` : undefined}
+          liveRun={LIVE && loaded ? `${tileName(loaded.replay.header.tileId ?? tileOf(loaded.map.id))} · ${policyLabel(loaded.run.policy)} · seed ${loaded.run.seed}` : undefined}
         />
         <section className="absolute inset-0 overflow-hidden">
           {loaded && <Scene map={loaded.map} replay={loaded.replay} playhead={playhead} options={options} bus={bus} hover={hover} onTick={onTick} level={level} onAuto={options.quality === "auto" ? onAuto : undefined} onContextLost={setGlLost} sensor={sensor} />}
@@ -347,7 +356,7 @@ export default function App() {
             <>
               {/* Top left, one row: the status strip, then the map tools. Under it, at the end, how the episode ended. */}
               <div className={`pointer-events-none absolute left-edge ${below} z-10 flex max-w-[calc(100%-var(--console-w)-2*var(--edge))] flex-wrap items-start gap-2 *:pointer-events-auto`}>
-                <IncidentCard replay={loaded.replay} frame={frame} bus={bus} tile={`${mapTitle(loaded.map)}${loaded.replay.header.tileId ? ` · ${loaded.replay.header.tileId}` : ""}`} />
+                <IncidentCard replay={loaded.replay} frame={frame} bus={bus} tile={mapTitle(loaded.map)} />
                 {!options.truth && (
                   <div className="glass flex h-11 items-center px-1" role="group" aria-label="Map tools">
                     <button className="icon-btn" data-tip="Overview" data-tip-pos="bottom" aria-label="Overview" onClick={() => (bus.preset = "overview")}>

@@ -16,7 +16,7 @@
 import { useEffect, useState } from "react";
 import type { CameraBus } from "../lib/camera";
 import type { MapFile, RunEntry } from "../lib/data";
-import { humanize, policyLabel, unitShortName } from "../lib/labels";
+import { humanize, policyLabel, tileArea, tileOf, unitShortName } from "../lib/labels";
 import type { Replay } from "../lib/replay";
 import { AboutCard, Chart, clock, SidePanel, TransportBar } from "./Hud";
 import { KeyEvents, ProfileChart, SpreadChart, useSpread, WaterLog } from "./Analysis";
@@ -160,7 +160,7 @@ function IncidentPanel({ replay, map, mapName, run, frame }: { replay: Replay; m
         <Facts
           rows={[
             ["Incident", mapName],
-            ["Map / tile", <span className="font-mono">{replay.header.tileId ?? map.id}</span>],
+            ["Governorate", tileArea(replay.header.tileId ?? tileOf(map.id)) || "Not in the tile catalogue"],
             ["Commander", `${policyLabel(run.policy)} · seed ${run.seed}`],
             ["Start", `${clock(replay.startHour)} local`],
             ["Recorded", `${Math.round(last.t / 60)} h ${last.t % 60} min`],

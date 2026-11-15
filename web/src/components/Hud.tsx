@@ -501,7 +501,6 @@ export function AboutCard({ replay, run, mapName }: { replay: Replay; run: RunEn
         map icon (H helicopter, E engine or hand crew) so they stay visible.
         <div className="mt-1.5 font-mono text-[10.5px] text-faint">
           {[
-            replay.header.tileId && `tile ${replay.header.tileId}`,
             replay.header.windowOriginRc && `window r${replay.header.windowOriginRc[0]} c${replay.header.windowOriginRc[1]}`,
             replay.header.configHash && `config ${replay.header.configHash}`,
             replay.header.simVersion && `sim ${replay.header.simVersion}`,

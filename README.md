@@ -10,7 +10,7 @@ dispatch rules and an optimization baseline on maps, fires and winds it never tr
 - System design (18 named components, how they talk, measured costs): [`docs/system/`](docs/system/README.md) · start to finish: [`END_TO_END.md`](docs/system/END_TO_END.md)
 - Versions and release notes: [`docs/releases/`](docs/releases/README.md) and the repository's GitHub Releases
 
-![Viewer overview: nearest-flames baseline on Lebanon tile bank_28, T+2:30](docs/figures/screens/viewer-overview.jpg)
+![Viewer overview: nearest-flames baseline at Talya, Baalbek, T+2:30](docs/figures/screens/viewer-overview.jpg)
 
 > **New here? Read [`START_HERE.md`](START_HERE.md) first** (state of the project, reading order, where to continue).
 
@@ -96,7 +96,7 @@ Viewer v2 on `main` (2026-10-31, RTX 3050 laptop GPU, quality High):
 | | |
 |---|---|
 | ![Fire close-up](docs/figures/screens/viewer-fire.jpg) | ![Top-down view of Chouf](docs/figures/screens/viewer-top.jpg) |
-| Fire close-up, bank_28 at T+2:30: burned ground and smouldering cells around village houses | Top view (north up), Chouf at T+3:20: the fire runs north under a south wind |
+| Fire close-up, Talya (Baalbek) at T+2:30: burned ground and smouldering cells around village houses | Top view (north up), Chouf at T+3:20: the fire runs north under a south wind |
 | ![Helibase](docs/figures/screens/viewer-helibase.jpg) | ![Following a helicopter](docs/figures/screens/viewer-follow-heli.jpg) |
 | Helibase: pads, hangar and fuel tanks at true size | Following helicopter 1 on a DROP order (height above ground in its label) |
 

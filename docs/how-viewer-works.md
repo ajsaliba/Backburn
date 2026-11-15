@@ -91,7 +91,8 @@ App ─► Replay (diffs → full state, keyframes) ─► <Canvas>
   draws a teardrop with upward-scrolling noise and a red→orange→yellow→white ramp. Additive blending makes
   them glow. Flame height depends on fuel, near real size (forest 14 m, maquis 7 m, grass 2.5 m). Smoke = a fixed pool
   of 420 soft puffs born over burning cells (flaming and smouldering) that rise, drift with the wind, grow and fade (lit orange from below at
-  night). An orange point light at the fire centre lights the surroundings.
+  night). An orange point light at the fire centre lights the surroundings: at night at full strength, by day at 12 %
+  and within 900 m (D193; at full strength by day it tinted slopes far from the fire like scorched ground).
 - **Sky.** A gradient sky dome + sun glow (`Environment.tsx`), day → dusk → night with the sim clock, stars at
   night, fog the same colour as the horizon. (drei's physical `<Sky>` was too bright for the bloom pass.)
 - **Bloom** (`PostFx.tsx`, toggle "glow"): pixels brighter than 1.0 (flames, embers, sirens, lit windows)

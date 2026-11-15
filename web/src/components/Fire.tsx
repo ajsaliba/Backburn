@@ -21,6 +21,7 @@ import type { Replay } from "../lib/replay";
 import { groundY, mulberry32, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import type { Playhead } from "./Director";
 import { sunHeight } from "./Environment";
+import { nightAmount } from "../lib/vehicleLook";
 
 const FLAMES_PER_CELL = 4;
 const MAX_FLAMES = 6000;
@@ -30,7 +31,12 @@ const SMOKE_PARTICLES = 420;
 const FLAME_HEIGHT_M: Record<number, number> = { 10: 14, 20: 7, 30: 2.5, 40: 2.5, 50: 7 };
 const SMOKE_RISE = 16; // m/s at birth, slowing with age
 const SMOKE_DRIFT = 2.5; // visual multiplier on the wind speed (m/s), so drift is visible at playback speed
-const FIRE_LIGHT = 2600; // point-light intensity at full fire
+const FIRE_LIGHT = 2600; // point-light intensity at full fire, at night
+// By day a fire does not visibly light ground hundreds of metres away: the light keeps FIRE_LIGHT_DAY of its strength
+// in full sun and reaches FIRE_LIGHT_M (it was 2.6 km at full strength day and night, which tinted whole slopes orange
+// several hundred metres from the fire and read as a burned strip, 2026-11-16). 🔴 visual
+const FIRE_LIGHT_DAY = 0.12;
+const FIRE_LIGHT_M = 900;
 
 // ---------- shaders (GLSL). Kept short; every line is explained in docs/how-viewer-works.md.
 
@@ -317,7 +323,7 @@ export default function Fire({ map, info, replay, playhead }: Props) {
     if (light.current) {
       const t = clock.elapsedTime;
       const flicker = 0.85 + 0.1 * Math.sin(t * 13) + 0.05 * Math.sin(t * 31);
-      light.current.intensity = FIRE_LIGHT * Math.min(1, n / 30) * flicker;
+      light.current.intensity = FIRE_LIGHT * Math.min(1, n / 30) * flicker * (FIRE_LIGHT_DAY + (1 - FIRE_LIGHT_DAY) * nightAmount());
       light.current.position.set(centre.current.x, centre.current.y + 90, centre.current.z);
     }
   });
@@ -326,7 +332,7 @@ export default function Fire({ map, info, replay, playhead }: Props) {
     <group>
       <instancedMesh ref={flames} args={[flameGeometry, flameMaterial, MAX_FLAMES]} frustumCulled={false} renderOrder={2} />
       <instancedMesh ref={smoke} args={[smokeGeometry, smokeMaterial, SMOKE_PARTICLES]} frustumCulled={false} renderOrder={3} />
-      <pointLight ref={light} color="#ff7a2a" intensity={0} distance={2600} decay={1.2} />
+      <pointLight ref={light} color="#ff7a2a" intensity={0} distance={FIRE_LIGHT_M} decay={1.2} />
     </group>
   );
 }

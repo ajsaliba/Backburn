@@ -72,6 +72,8 @@ const STATE_RGB = { caught: "#ff3b30", retreat: "#f5a623" } as const; // map-sym
 // V3b (D192): helicopters at the helibase stand on their own pad (lib/helibase.ts), facing into the wind. Within
 // PARK_NEAR_M of the recorded base point the pad offset applies fully; it fades out by PARK_FAR_M on the way out, and
 // the turn into the wind happens in the last PARK_TURN_AGL_M of the descent (a pedal turn), undone on the climb. 🔴
+const PARK_ROW_M = 10; // stacked trucks: row depth (a 9 m engine + 1 m) 🔴
+const PARK_LANE_M = [0, 4, -4] as const; // … and the three lanes, 4 m apart (a 2.5 m truck + 1.5 m) 🔴
 const PARK_NEAR_M = 80;
 const PARK_FAR_M = 600;
 const PARK_TURN_AGL_M = 30;
@@ -237,11 +239,13 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
       if (j < index) rank++;
     }
     // Trucks queue behind each other along their path (they stay on the road); aircraft fly side by side.
-    if (type === "crew" && rank > 0) sampleTrack(track, pos, sample, rank * SPREAD_M.crew);
+    // Trucks at one recorded point (waiting at the station) park three abreast, rows 10 m deep, so all seven stay within
+    // one cell of their record (D193; the old single queue, rank × 14 m back along the road, put the 7th 84 m away).
+    if (type === "crew" && rank > 0) sampleTrack(track, pos, sample, Math.floor(rank / 3) * PARK_ROW_M);
     let h = sample.heading;
     // Aircraft at one recorded point are spread around it, centred, so each stays within one cell (30 m) of its
     // record (VIEWER_PLAN V1 truth check; it was rank × 45 m to one side: up to 90 m away).
-    const side = type === "crew" ? 0 : (rank - (together - 1) / 2) * SPREAD_M[type];
+    const side = type === "crew" ? PARK_LANE_M[rank % 3] : (rank - (together - 1) / 2) * SPREAD_M[type];
     let x = sample.x + Math.cos(h) * side; // perpendicular to the heading
     let y = sample.y - Math.sin(h) * side;
     let padLift = 0;
@@ -306,7 +310,7 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
     if (type === "crew") {
       // Wheels turn by the distance driven along the recorded path; the front wheels steer by the turn rate
       // (bicycle model: steer = atan(wheelbase × heading change / distance)). Scrubs are not driven through.
-      const s = arcAt(track, pos) - rank * SPREAD_M.crew;
+      const s = arcAt(track, pos) - Math.floor(rank / 3) * PARK_ROW_M;
       const ds = Number.isNaN(last.current.s) ? 0 : s - last.current.s;
       const dh = Math.atan2(Math.sin(h - last.current.h), Math.cos(h - last.current.h));
       if (Math.abs(ds) < SCRUB_M) {

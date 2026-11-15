@@ -4,7 +4,7 @@
 //   npm run build && npm run preview -- --port 4173                 (in another terminal, in web/)
 //   node scripts/truth-check.mjs <out-dir> <ref.json>
 //
-// The reference holds, for 20 random frames of three demo episodes, what the simulator recorded in a fresh run: the
+// The reference holds, for 20 random frames of every recorded episode (web/public/data/runs/index.json), what the simulator recorded in a fresh run: the
 // class of every cell and every unit's position. The viewer shows the committed episode FILES of the same runs. This
 // script asks the running viewer what it drew and compares, frame by frame:
 //   1. truth view, cells  — the pixel at the centre of every cell of the truth view (?truthraw=1) is read back from
@@ -29,24 +29,32 @@ const BASE = process.env.BASE_URL ?? "http://localhost:4173";
 const PUT_OUT = 6;
 mkdirSync(outDir, { recursive: true });
 
-const browser = await chromium.launch({
-  headless: false,
-  channel: process.env.PW_CHANNEL ?? "chrome",
-  args: ["--force_high_performance_gpu", "--disable-features=CalculateNativeWinOcclusion", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding"],
-});
+// TRUTH_CI=1 (GitHub Actions, .github/workflows/integration.yml job viewer-truth): Playwright's own headless Chromium
+// with software WebGL. The check reads cell classes and unit positions from the probe and the truth canvas, not GPU
+// colours, so software rendering gives the same answer (only slower). Otherwise: the installed Chrome on the GPU.
+const CI_MODE = process.env.TRUTH_CI === "1";
+const browser = await chromium.launch(
+  CI_MODE
+    ? { headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }
+    : {
+        headless: false,
+        channel: process.env.PW_CHANNEL ?? "chrome",
+        args: ["--force_high_performance_gpu", "--disable-features=CalculateNativeWinOcclusion", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding"],
+      },
+);
 const errors = [];
 async function open(query) {
   const page = await browser.newPage({ viewport: { width: 1707, height: 1067 }, deviceScaleFactor: 1 });
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.goto(`${BASE}/?paused=1&charts=0&quality=low&${query}`);
-  await page.waitForFunction(() => window.__viewer && window.__viewer.frame() >= 0, null, { timeout: 90000 });
+  await page.waitForFunction(() => window.__viewer && window.__viewer.frame() >= 0, null, { timeout: CI_MODE ? 300000 : 90000 });
   return page;
 }
 /** Move the viewer to frame `f` and wait until it has drawn it (two more animation frames for the scene objects). */
 async function seek(page, f, truth) {
   await page.evaluate((frame) => window.__viewer.seek(frame), f);
-  await page.waitForFunction(([frame, t]) => window.__viewer.frame() === frame && (!t || window.__truth?.frame === frame), [f, truth], { timeout: 30000 });
+  await page.waitForFunction(([frame, t]) => window.__viewer.frame() === frame && (!t || window.__truth?.frame === frame), [f, truth], { timeout: CI_MODE ? 120000 : 30000 });
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))));
 }
 

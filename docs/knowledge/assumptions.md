@@ -272,3 +272,9 @@ Set 2026-11-10 before the first run; not tuned on results.
 | Hose jet speed (D176) | 24 m/s, raised up to 90 m/s to reach the recorded cell | 🔴 | the recorded crew stands 30–54 m from the sprayed cell, farther than a 24 m/s jet carries (`JET_SPEED`, `JET_SPEED_MAX`); `JET_REACH_M` removed |
 | Stop-and-turn rule (D111) | a turn sharper than 90° between two minutes = speed 0 there | 🔴 | `STOP_TURN_COS` |
 | Clearances (D93) | trees 1.5 m · house centre 7 m from the road edge; houses within 25 m face the street | 🔴 | look only |
+| Viewer tree chunk size | 32 cells (960 m) | `web/src/lib/treeChunks.ts` `CHUNK_CELLS` | 🔴 perf: culling granularity vs draw calls (D199) |
+| Viewer far-tree distance | 1,400 m | `web/src/lib/treeChunks.ts` `FAR_TREE_M` | 🔴 visual: a crown is a few pixels there (D199) |
+| Viewer sun step for shadows | 0.05 h (3 sim-min) | `web/src/lib/shadowCache.ts` `SUN_STEP_H` | 🔴 visual (D199) |
+| Viewer shadow box snap | 50 m | `web/src/lib/shadowCache.ts` `SHADOW_SNAP_M` | 🔴 (D199) |
+| Viewer idle before render-on-demand | 2.5 s | `web/src/components/RenderPump.tsx` `IDLE_MS` | 🔴 (D199) |
+| Viewer flame-wall segments | ≤ 6,000 | `web/src/components/Fire.tsx` `MAX_WALL` | 🔴 visual (D199) |

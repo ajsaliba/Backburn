@@ -133,6 +133,10 @@ NVIDIA driver that supports CUDA ≥ 13.0. To check:
 To use an older version, check out its tag, for example `git checkout python-sim-v1.0.0` for the frozen sim-v1.
 
 ## Run
+**One click (Windows, D201):** `scripts/launch/Replay.bat` · `Live.bat` · `Dev.bat` (or `python scripts/launch/launch.py
+replay|live|dev`): tools checked, dependencies updated (`npm ci` only when the lock changed), viewer built only when its
+sources changed, servers started in order, browser opened; Ctrl+C or closing the window stops every process and frees
+the ports.
 ```
 uv run pytest                                                       # unit + §15 sanity + acceptance tests
 uv run python scripts/benchmark.py                                  # fire ≥1,000 steps/s · env (≥30 at W 192) · process-pool env ceiling
@@ -225,6 +229,7 @@ Nested `CLAUDE.md` files in `src/fire/`, `src/units/`, `src/env/` hold the rules
 | `build_tile_bank.py` · `make_scenario_set.py` · `make_sample_episode.py` | build the tile bank (`--check-holdout`) · write the frozen sets · record viewer episodes |
 | `fetch_tile_roads.py` · `phase4b_geography.py` | OSM road caches + coastline (D101) · per-tile helibase / dip / road-reach table |
 | `fetch_tile_sources.py` · `check_tile_centres.py` · `diag_train_val.py` · `figure_tiles384.py` | map source files once (D90) · realism check: central 256² of rebuilt tiles = old tiles · train vs val escape inputs next to outcomes · training start positions figure |
+| `launch/launch.py` · `launch/*.bat` | one-click Replay / Live / Dev launchers (D201) |
 | `check_contract_sync.py` · `ci_pr_checks.py` · `inspect_artifact.py` | Python ↔ TypeScript contract check · PR team-rule checks (CI) · safe summary of rasters/`.npz`/episodes |
 
 ### `tests/`: pytest suite (379 tests: 374 pass, 2 skipped without torch / stable-baselines3, 3 strict xfail; 2026-11-11)

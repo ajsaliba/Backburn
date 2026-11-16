@@ -419,6 +419,32 @@ The episode records fire per 30 m cell. The viewer never draws those cells as sq
 - **Water on fire.** Steam rises where a drop or a hose stream lands, where wet ground touches burning ground, and over cells just put out; under water the glow dies.
 - **Unit timing** inside a minute is a trapezoid (speed ramps over the first and last quarter, steady in between), so a helicopter that stops at a drop never shoots to twice its speed in between.
 
+## V6: separate episodes, fast trees, the fire wall, the forest HUD (D198–D201)
+
+**Episodes never mix (D198).** Switching episodes remounts the whole 3D scene (keyed on the run id), so every texture,
+particle buffer and memo is rebuilt and the old WebGL context is released; `lib/episodeReset.ts` clears what lives
+outside the scene (the camera mailbox, the probe registries, the crown positions). The bug it fixes: three.js compiles
+the terrain material once and keeps the uniform objects of that compile, so a new episode's fire-time texture was
+never seen by the shader. Per-episode textures now sit in stable "boxes" whose value is swapped.
+
+**Live sessions (D198).** One session per Start; closed on the server when the page goes (reload, another map, tab
+closed); a dropped stream reconnects and asks only for the frames it does not have; if the simulator is not running the
+page says so with the command to start it; the setup view shows no sampled fire.
+
+**Lossless speed (D199).** The trees were 95 % of the work and were never culled. They are now cut into 960 m chunks
+(culled per camera and per shadow pass) and drawn with simpler 3D crowns beyond 1.4 km, where a crown is a few pixels.
+The sun's shadow map (same resolution) is redrawn only when the sun moves a 3-minute step, the view moves 50 m, or trees
+change; units cast their shadow through their own small per-frame pass. A paused, untouched replay stops rendering.
+
+**The fire (D199).** Flames are 3D: three crossed planes per tuft, and a flame wall standing on every edge where a
+flaming cell meets fuel the fire has not reached, so the front reads as one continuous ragged wall. Embers rise and
+drift with the recorded wind; up to 7 smoke columns lean with it and thin out near the camera.
+
+**The HUD (D200).** Forest palette (Forest Pine, Sage Leaf, Sandstone, Morning Mist); orange and red are kept for fire
+and danger. The console is a retractable nav on the left (Command, Incident, Layers, Live, Charts); the status cards
+show the clock, the wind, burned area and value lost (with a 10-minute trend chip and a sparkline) and the units out.
+The thinking orb breathes while loading and turns while the simulator computes.
+
 ## Live mode V5 (D197)
 
 Live → pick a map, commander, seed and start hour → **Open the map**. The page shows the real window the simulator will use, with nothing simulated yet; move around freely and click where the fire should start (a cell that cannot burn is refused). Set the wind (km/h and the direction it comes FROM) and press **Start the fire**: the page reopens as a live run (`?ign=row,col&wind=m/s,deg`), so the same link replays the same start. During the run the Live panel has **Shift the wind now**: the simulator applies it from the next minute and records it like any wind shift. When playback catches up with the simulator, the top bar says "computing the next minutes…". Start the server with `uv run python -m src.server.live`.

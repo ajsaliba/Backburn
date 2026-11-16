@@ -18,6 +18,8 @@ frames (complete ones only) as SSE; pacing; pause / resume / speed.
 | `GET /api/live/<id>/events` | SSE: `header` once → `frames` (one decision = 5 frames, paced) → `ending` once |
 | `POST /api/live/<id>/cmd {"cmd": "pause"\|"resume"\|"speed", "value"}` | `{"ok": true}`; speed clipped to [0.1, MAX_SPEED] |
 | `POST /api/live/<id>/cmd {"cmd": "wind", "speed", "dir"}` | a wind shift next sim-minute via `Scenario.wind_shift` (recorded `wind_shift` event, D197) |
+| `POST /api/live/<id>/close` | the viewer left (reload, another map, tab closed): the session stops at once; an old id never stops a newer session (D198) |
+| `GET /api/live/<id>/events?from=<n>` | reconnect: only frames after the `n` the viewer holds; a newer stream of the session takes over from an older one (D198) |
 
 ## Interfaces
 Frames are episode-format-v2 frames (CHRONICLE). A frame is sent once complete: the decision minute's frame gets its

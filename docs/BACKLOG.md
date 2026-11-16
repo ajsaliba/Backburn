@@ -64,7 +64,8 @@ Plan: `docs/audit/viewer/VIEWER_PLAN_2026-11-14.md` (V1–V5, replaces `BATCH2_V
 - [x] **V4 fire look** (`viewer/v4-v5`, D195 proposed): no cell squares (B-spline + warp + AA), heat band, flames by fuel + crown flames, GPU embers, plumes, steam where water meets fire; helicopter speed spikes smoothed (trapezoid timing)
 - [x] **V5 HUD pass** (`viewer/v4-v5`, D196 proposed): map-first status strip (clock + speed, wind, burned, value lost, units), typed event timeline, panel closed below 1500 px
 - [x] **V5 live mode** (`viewer/v4-v5`, D197 proposed): setup view on the real window, click to ignite, wind + hour + commander, wind shift mid-run, speed sent to the simulator, computing indicator
-- [x] **V6** (`viewer/v6-ui`, D198–D201 proposed): episodes never mix, live sessions robust, lossless performance + flame wall, forest HUD, one-click launchers
+- [x] **V6** (`viewer/v6-ui`, D198–D201 accepted): episodes never mix, live sessions robust, lossless performance + flame wall, forest HUD, one-click launchers
+- [x] **V6b** (`viewer/v6b-ui`, D202 proposed): console Rail · Panel · Large (never hidden, `[` `]`), gliding nav indicator, glass-lite surfaces, one 8 px grid, spread path anchored on the isochrones + spread check
 - [ ] V4 fire, smoke, water · V5 experience, demo, final visual-truth check
 - [ ] Charbel reviews D141–D145
 

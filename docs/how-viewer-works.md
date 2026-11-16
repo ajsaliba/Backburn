@@ -446,6 +446,16 @@ and danger. The console is a retractable nav on the left (Command, Incident, Lay
 show the clock, the wind, burned area and value lost (with a 10-minute trend chip and a sparkline) and the units out.
 The thinking orb breathes while loading and turns while the simulator computes.
 
+## V6b: the console in three sizes, one grid (D202)
+
+**Three sizes, never hidden.** The console on the left is a Rail (72 px: icons and small labels), a Panel (360 px) or a Large detail view (600 px). Large shows more at once: Command puts the four numbers in a row, adds the damage chart and lists the units as a table (unit, status, order, reason now, fuel, water); Incident puts the two fact sheets side by side with the damage and spread charts; Layers uses two columns. The chevron at the bottom of the rail opens or folds the panel; `[` and `]` step one size narrower or wider; the browser remembers the size and section. A link can ask for one: `?console=rail|panel|large`.
+
+**Where you are.** The open section sits on a soft sage pill with a thin accent bar on the rail's edge; when you pick another section the pill glides there on a spring. Sections cross-fade and each keeps its scroll position.
+
+**One grid.** Every surface (rail, panel, status cards, charts drawer) stands 8 px from the window and from its neighbour, and the rail, the panel and the cards share one top edge, so the panel never covers a card: the cards move aside. Surfaces are a forest gradient with a fine grain; only the small status cards blur the map behind them.
+
+**The orange spread path (Fire history).** One arrow per hour, from where the fire edge stood an hour earlier to the head of the fire (the burned cell farthest from the ignition, read from the recorded cells: a spot fire or a cell on the window's edge counts). Each arrow starts on the previous perimeter, not on the previous head, because the farthest point can jump to another part of the fire; a head-to-head line once crossed 3.9 km of burned ground the fire never ran over. An hour whose head did not move a cell further out draws no arrow. `web/scripts/spread-check.mjs` compares the drawn heads with the simulator's own cells.
+
 ## Live mode V5 (D197)
 
 Live → pick a map, commander, seed and start hour → **Open the map**. The page shows the real window the simulator will use, with nothing simulated yet; move around freely and click where the fire should start (a cell that cannot burn is refused). Set the wind (km/h and the direction it comes FROM) and press **Start the fire**: the page reopens as a live run (`?ign=row,col&wind=m/s,deg`), so the same link replays the same start. During the run the Live panel has **Shift the wind now**: the simulator applies it from the next minute and records it like any wind shift. When playback catches up with the simulator, the top bar says "computing the next minutes…". Start the server with `uv run python -m src.server.live`.

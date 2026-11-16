@@ -50,6 +50,19 @@ export const SCENE_WATER: {
 /** Site models and water-point tanks (Logistics.tsx registers each as drawn), for the spacing check: each footprint
  * as its 4 ground corners in episode metres (x east, y south), from the model's own bounding box and its world matrix. */
 export const SCENE_SITES = new Map<string, { kind: string; corners: [number, number][] }>();
+/** The Fire history layer's spread path as drawn (V6b): per hour, the head of the isochrone and where its arrow starts,
+ * in episode metres (x east, y south from the window's corner). FireHistory writes it. */
+export const SCENE_HISTORY: { path: SpreadStep[] } = { path: [] };
+/** One hour of the drawn spread path: the head at `minute`, and where its arrow starts (on the previous isochrone). */
+export interface SpreadStep {
+  x: number;
+  y: number;
+  minute: number;
+  fromX: number;
+  fromY: number;
+  /** The head did not move a cell further from the ignition this hour: no arrow is drawn. */
+  stalled: boolean;
+}
 
 /** Register a drawn site mesh's footprint (no-op until the mesh has a geometry). */
 export function registerSite(key: string, kind: string, mesh: THREE.Mesh | null) {
@@ -126,6 +139,8 @@ export interface ViewerProbe {
   eventFrames(type: string): number[];
   /** Footprints of the drawn site models and water-point tanks (spacing check). */
   sites(): { key: string; kind: string; corners: [number, number][] }[];
+  /** The drawn spread path (Fire history): ignition, then the head of the fire at each hourly isochrone (V6b). */
+  spreadPath(): SpreadStep[];
   /** Jets drawn at the current frame: start (nozzle), recorded crew position, recorded target, where the core lands. */
   sprays(): { id: string; nozzle: [number, number]; crew: [number, number] | null; target: [number, number]; lands: [number, number] }[];
   /** Every helicopter drop: the hover (from … at, sim minutes), how far the drawn helicopter moves during it, and how
@@ -182,6 +197,7 @@ export function installProbe(replay: Replay, units: Map<string, THREE.Object3D>,
     },
     drawCheck: () => drawCheck(replay),
     sites: () => [...SCENE_SITES].map(([key, s]) => ({ key, ...s })),
+    spreadPath: () => SCENE_HISTORY.path,
     sprays: () => {
       const minute = Math.min(replay.frame + 1, replay.frames.length - 1); // the minute in progress (WaterFx)
       const frame = replay.frames[minute];

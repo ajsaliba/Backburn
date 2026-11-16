@@ -72,6 +72,7 @@ def reference(run_id: str, n_frames: int, pick: np.random.Generator) -> dict:
     n = int(round(fuel.size**0.5))
     state = np.where(fuel < 0, STATES.index("NONFUEL"), STATES.index("UNBURNED")).astype(np.int8)
     put_out = np.zeros(fuel.size, dtype=bool)
+    ignite = np.full(fuel.size, np.inf)  # first minute each cell burned (for the spread path, V6b)
     wanted = set(
         pick.choice(np.arange(1, len(frames)), size=min(n_frames, len(frames) - 1), replace=False).tolist()
     )
@@ -79,6 +80,8 @@ def reference(run_id: str, n_frames: int, pick: np.random.Generator) -> dict:
     for f, frame in enumerate(frames):
         for index, name in frame["fire"]:
             state[index] = STATES.index(name)
+            if name in ("BURNING", "BURNED") and not np.isfinite(ignite[index]):
+                ignite[index] = frame["t"]
         for event in frame["events"]:
             if event["type"] == "extinguish":
                 put_out[event["cell"]] = True
@@ -98,7 +101,27 @@ def reference(run_id: str, n_frames: int, pick: np.random.Generator) -> dict:
                     for u in frame["units"]
                 ],
             }
-    return {"n": n, "cell_m": CELL_SIZE_M, "n_frames": len(frames), "frames": out}
+    return {"n": n, "cell_m": CELL_SIZE_M, "n_frames": len(frames), "frames": out, "spread": _spread(ignite, n)}
+
+
+def _spread(ignite: np.ndarray, n: int) -> dict | None:
+    """The head of the fire each hour, from the recorded cells only (web/scripts/spread-check.mjs, V6b): the ignition
+    (first cell to burn; the lowest index on a tie, as the viewer) and, every 60 minutes after it, the burned cell
+    farthest from the ignition among the cells lit by then. Cell centres in episode metres (x east, y south)."""
+    lit = np.isfinite(ignite)
+    if not lit.any():
+        return None
+    start = float(ignite[lit].min())
+    first = int(np.flatnonzero(ignite == start)[0])
+    xs = (np.arange(n * n) % n + 0.5) * CELL_SIZE_M
+    ys = (np.arange(n * n) // n + 0.5) * CELL_SIZE_M
+    dist = np.hypot(xs - xs[first], ys - ys[first])
+    heads = []
+    for k in range(1, int((ignite[lit].max() - start) // 60) + 1):
+        minute = start + 60 * k
+        i = int(np.argmax(np.where(ignite <= minute, dist, -1.0)))
+        heads.append({"minute": minute, "x": float(xs[i]), "y": float(ys[i]), "dist_m": float(dist[i])})
+    return {"origin": {"x": float(xs[first]), "y": float(ys[first]), "minute": start}, "heads": heads}
 
 
 def main() -> None:

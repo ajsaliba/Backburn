@@ -12,6 +12,7 @@ import { SUN_OVERRIDE } from "./components/Environment";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Playhead } from "./components/Director";
 import { clock, IncidentCard, Legend } from "./components/Hud";
+import { rememberConsole, rememberedConsole, startConsole, stepConsole, type ConsoleSize } from "./lib/consoleSize";
 import LabelDeclutter from "./components/LabelDeclutter";
 import TruthView, { TruthLegend } from "./components/TruthView";
 import { IconClose, IconCompass, IconDroplet, IconFlame, IconHeli, IconHelp, IconLayers, IconMap, IconTarget, Logo, IconArrowRight } from "./components/icons";
@@ -63,7 +64,7 @@ const COLOURS: { id: ColourLayer; label: string; hint: string }[] = [
   { id: "heat", label: "Heat", hint: "Flaming, smouldering, cooling ground (recorded times, not a temperature)" },
   { id: "arrival", label: "Arrival", hint: "The minute the fire reached each cell (recorded)" },
 ];
-const EDGE_PX = 12; // --edge of tokens.css, for the one thing drawn inside the canvas (the sensor picture)
+const EDGE_PX = 8; // --edge of tokens.css, for the one thing drawn inside the canvas (the sensor picture)
 
 interface Loaded {
   run: RunEntry;
@@ -92,11 +93,13 @@ export default function App() {
   const [autoLevel, setAutoLevel] = useState<Quality>("medium");
   const [sensor, setSensor] = useState<SensorMode>((["eo", "ir", "off"] as const).find((m) => m === params.get("sensor")) ?? "eo"); // followed aircraft's camera (D129), ?sensor=ir|off
   const [, redraw] = useState(0); // camera-view buttons: show the new choice at once
-  const [tab, setTab] = useState<SidebarTab>(START_TAB ?? (SETUP ? "live" : "command")); // console panel (D132, V1.5)
-  // The panel starts open when the window is wide enough to keep a large map beside it; ?panel=0 starts closed.
-  const [panel, setPanel] = useState(() => params.get("panel") !== "0" && (START_TAB != null || SETUP || window.innerWidth >= 1500)); // V5 (D196): map first below 1500 px
+  const [tab, setTab] = useState<SidebarTab>(START_TAB ?? (SETUP ? "live" : (rememberedConsole()?.tab ?? "command"))); // console section (D132, V1.5)
+  // V6b: the console has three sizes and is never hidden: Rail · Panel · Large. A deep link wins, then the size this
+  // browser remembers, then: the panel when the window is wide enough to keep a large map beside it (V5, D196).
+  const [size, setSize] = useState<ConsoleSize>(() => startConsole(params, START_TAB != null || SETUP || window.innerWidth >= 1500 ? "panel" : "rail"));
+  const lastOpen = useRef<ConsoleSize>(size === "large" ? "large" : "panel"); // the chevron reopens at this size
+  const panel = size !== "rail";
   const [charts, setCharts] = useState(params.get("charts") === "1"); // charts drawer: closed unless asked (the map comes first)
-  const [retracted, setRetracted] = useState(params.get("nav") === "0"); // V6: the left nav hidden behind a handle (?nav=0)
   const [legend, setLegend] = useState<boolean | null>(params.get("legend") === "1" ? true : params.get("legend") === "0" ? false : null); // null = open in the truth view only
   const stepped = useRef(false);
   const onAuto = useMemo(
@@ -111,6 +114,10 @@ export default function App() {
     }),
     [],
   );
+  useEffect(() => {
+    if (size !== "rail") lastOpen.current = size;
+    rememberConsole(size, tab); // V6b: per browser, a convenience only
+  }, [size, tab]);
   const level: Quality = options.quality === "auto" ? autoLevel : options.quality;
   const [glLost, setGlLost] = useState(false);
   const playhead = useRef<Playhead>({ position: 0, playing: true, speed: 5 });
@@ -327,6 +334,10 @@ export default function App() {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (typing() || !loaded) return;
+      if ((e.key === "[" || e.key === "]") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        setSize((s) => stepConsole(s, e.key === "]" ? 1 : -1)); // V6b: one console size narrower / wider
+        return;
+      }
       const p = playhead.current;
       const last = loaded.replay.length - 1;
       if (e.key === " ") {
@@ -356,11 +367,11 @@ export default function App() {
   const unitTypes = loaded ? (["heli", "crew", "drone"] as const).filter((t) => loaded.replay.frames[0]?.units.some((u) => u.type === t)) : undefined;
   const ended = loaded && loaded.replay.complete && loaded.replay.frames[Math.min(frame, loaded.replay.frames.length - 1)].t >= loaded.replay.ending.t;
   const layout = {
-    ...(retracted ? { "--rail-w": "0px" } : {}),
-    "--console-w": panel && !retracted ? "calc(var(--rail-w) + var(--panel-w))" : "var(--rail-w)",
-    "--drawer": charts ? "var(--drawer-h)" : "0px",
+    // Right edge of the console (V6b, 8 px grid): edge + rail, + edge + panel (360 or 600) when a panel is open.
+    "--console-w": size === "rail" ? "calc(var(--edge) + var(--rail-w))" : `calc(2 * var(--edge) + var(--rail-w) + var(${size === "large" ? "--panel-lg-w" : "--panel-w"}))`,
+    "--drawer": charts ? "calc(var(--drawer-h) + var(--edge))" : "0px",
   } as React.CSSProperties;
-  const below = "top-[calc(var(--bar-h)+8px)]"; // first row of plates under the top bar
+  const below = "top-[calc(var(--bar-h)+var(--edge))]"; // first row of plates under the top bar: the rail's top edge too (V6b)
   const nearConsole = "right-edge"; // V6: the console is on the left; right-side plates only keep clear of the drawer
 
   return (
@@ -426,7 +437,7 @@ export default function App() {
               <div className={`hud-clear-left pointer-events-none absolute left-edge ${below} z-10 flex max-w-[calc(100%-var(--console-w)-2*var(--edge)-var(--pip-w,0px))] flex-wrap items-start gap-2 *:pointer-events-auto`}>
                 <IncidentCard replay={loaded.replay} frame={frame} bus={bus} tile={mapTitle(loaded.map)} playhead={playhead} />
                 {!options.truth && (
-                  <div className="glass flex h-[72px] flex-col justify-center rounded-[20px] px-1.5" role="group" aria-label="Map tools"><div className="flex items-center">
+                  <div className="card flex h-[72px] flex-col justify-center px-2" data-static data-hud role="group" aria-label="Map tools"><div className="flex items-center">
                     <button className="icon-btn" data-tip="Overview" data-tip-pos="bottom" aria-label="Overview" onClick={() => (bus.preset = "overview")}>
                       <IconMap />
                     </button>
@@ -453,7 +464,7 @@ export default function App() {
               {ended && (
                 <div
                   role="status"
-                  className={`glass hud-clear-left absolute left-edge top-[calc(var(--bar-h)+96px)] z-10 max-w-[26rem] truncate px-3 py-1.5 text-body ${loaded.replay.ending.reason === "escaped" ? "text-danger" : loaded.replay.ending.reason === "fire_out" ? "text-success" : "text-warning"}`}
+                  className={`glass hud-clear-left absolute left-edge top-[calc(var(--bar-h)+2*var(--edge)+72px)] z-10 max-w-[26rem] truncate px-3 py-1.5 text-body ${loaded.replay.ending.reason === "escaped" ? "text-danger" : loaded.replay.ending.reason === "fire_out" ? "text-success" : "text-warning"}`}
                 >
                   <span className="font-semibold">{(ENDING[loaded.replay.ending.reason] ?? { title: loaded.replay.ending.reason }).title}</span>
                   <span className="text-muted"> · {ENDING[loaded.replay.ending.reason]?.line}</span>
@@ -551,16 +562,15 @@ export default function App() {
               <ChartsDrawer open={charts} replay={loaded.replay} map={loaded.map} frame={frame} playhead={playhead} onChange={syncPlayhead} followed={followed} />
               <Console
                 tab={tab}
-                open={panel}
+                size={size}
                 onTab={(t) => {
-                  setPanel(!(panel && tab === t));
+                  setSize(panel && tab === t ? "rail" : panel ? size : lastOpen.current);
                   setTab(t);
                 }}
-                onClose={() => setPanel(false)}
+                onSize={setSize}
+                onToggle={() => setSize(panel ? "rail" : lastOpen.current)}
                 charts={charts}
                 onCharts={() => setCharts(!charts)}
-                retracted={retracted}
-                onRetract={setRetracted}
                 replay={loaded.replay}
                 map={loaded.map}
                 mapName={mapTitle(loaded.map)}
@@ -606,13 +616,13 @@ function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName, s
   // Laid out like the website's header (site/client/src/components/Header.tsx, D144): see-through over the map, the mark
   // on the left, the actions on the right. Only its contents catch the mouse, so the map can still be dragged under it.
   return (
-    <header id="top-bar" className="console-dark map-top-scrim pointer-events-none absolute inset-x-0 top-0 z-30 flex h-bar items-center gap-3 px-3 *:pointer-events-auto">
+    <header id="top-bar" className="console-dark map-top-scrim pointer-events-none absolute inset-x-0 top-0 z-30 flex h-bar items-center gap-3 pr-4 *:pointer-events-auto">
       {IN_SITE ? (
         <a href="../" aria-label="Wildfire RL, project site">
-          <Logo />
+          <Logo rail />
         </a>
       ) : (
-        <Logo />
+        <Logo rail />
       )}
       {!IN_SITE && <span className="hidden whitespace-nowrap text-[13px] text-muted min-[1500px]:inline">COE550</span>}
       <div className="min-w-0">
@@ -716,7 +726,7 @@ function DisplayMenu({ options, setOptions, level }: { options: SceneOptions; se
               ))}
             </div>
           </div>
-          <div className="px-2 pb-1 pt-1 text-micro text-muted">Map layers: the Layers panel on the right.</div>
+          <div className="px-2 pb-1 pt-1 text-micro text-muted">Map layers: the Layers panel on the left.</div>
           <div className="my-1.5 h-px bg-line-soft" />
           <div className="px-2 py-1">
             <div className="text-[13px]">Quality</div>
@@ -766,11 +776,12 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
     ["Stop following", ["Esc"]],
     ["Play / pause", ["Space"]],
     ["Step one sim-minute", [",", "."]],
+    ["Console narrower / wider (rail · panel · large)", ["[", "]"]],
     ["This help", ["H"]],
   ];
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" onClick={onClose}>
-      <div className="max-h-full w-full max-w-xl overflow-y-auto rounded-[20px] border border-line-soft bg-surface shadow-float" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Controls and shortcuts">
+      <div className="surface max-h-full w-full max-w-xl overflow-y-auto rounded-card" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Controls and shortcuts">
         <div className="flex items-center justify-between px-6 pt-6 pb-4">
           <h2 className="text-display tracking-[-0.03em]">Controls & shortcuts</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Close">

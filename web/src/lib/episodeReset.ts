@@ -7,7 +7,7 @@
 
 import type { CameraBus } from "./camera";
 import { setCrowns } from "./crowns";
-import { SCENE_CREWS, SCENE_OVERLAY, SCENE_SITES, SCENE_VEGETATION, SCENE_WATER } from "./probe";
+import { SCENE_CREWS, SCENE_HISTORY, SCENE_OVERLAY, SCENE_SITES, SCENE_VEGETATION, SCENE_WATER } from "./probe";
 
 export function resetEpisodeState(bus: CameraBus) {
   bus.follow = null;
@@ -19,6 +19,7 @@ export function resetEpisodeState(bus: CameraBus) {
   bus.view = "orbit";
   SCENE_CREWS.clear();
   SCENE_SITES.clear();
+  SCENE_HISTORY.path = [];
   SCENE_WATER.sprays.clear();
   SCENE_WATER.tracks = null;
   SCENE_OVERLAY.data = null;

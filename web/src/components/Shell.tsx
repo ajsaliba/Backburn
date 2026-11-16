@@ -1,21 +1,24 @@
 // The HUD around the map (V1.5, D179; before: D132, D144). The map fills the window; everything else sits on its edges
 // in a fixed place, so the parts the next batches add already have their spot (docs/audit/viewer/v1.5/REPORT.md):
 //
-// V6 (forest redesign): the console moved to the LEFT as a retractable vertical nav with a gooey indicator.
+// V6 (forest redesign): the console moved to the LEFT. V6b: three sizes, never hidden: Rail (72 px, icons + labels) ↔
+// Panel (360 px) ↔ Large detail (600 px: wider tables, charts, more unit columns); one 8 px grid, every surface a
+// floating "glass-lite" card that shares its top edge with the status cards.
 //   ┌ top bar: mark · episode / live run · status ─────────────────── Display (quality) · Help ┐
-//   │ nav │ panel   │ status cards (clock, wind, burned, value lost, units)   unit column:      │
-//   │ Cmd │ (opens, │ map tools                                               following · sensor│
-//   │ Inc │ closes) │                    M A P                                picture           │
-//   │ Lay │         │ legend                                                                    │
-//   │ Liv │         │ view bar: 3D 2D Truth · colour layer · Legend           north · scale     │
-//   │ Cha │         │ charts drawer (opens over the map)                                        │
-//   │  «  │         │                                                                           │
+//   │ ┌───┐ ┌─────────┐ ┌status cards (clock, wind, burned, value lost, units)┐  unit column:   │
+//   │ │Cmd│ │ panel   │  map tools                                               following ·    │
+//   │ │Inc│ │ (360 or │                    M A P                                 sensor picture │
+//   │ │Lay│ │  600)   │  legend                                                                 │
+//   │ │Liv│ │         │  view bar: 3D 2D Truth · colour layer · Legend         north · scale    │
+//   │ │Cha│ │         │ ┌charts drawer (opens over the map)──────────────────────────────────┐ │
+//   │ │ › │ └─────────┘ └────────────────────────────────────────────────────────────────────┘ │
 //   └ transport bar: play · time · timeline with event ticks · speed ──────────────────────────┘
 //
 // `Console` = the rail (always there) + one panel that slides in over the map; `Dock` = the transport bar (a real row
 // under the map); `ChartsDrawer` = the charts, over the bottom of the map. Opening a panel never resizes the 3D canvas.
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { CameraBus } from "../lib/camera";
 import type { MapFile, RunEntry } from "../lib/data";
 import { humanize, policyLabel, tileArea, tileOf, unitShortName } from "../lib/labels";
@@ -23,12 +26,13 @@ import type { Replay } from "../lib/replay";
 import { AboutCard, Chart, clock, SidePanel, TransportBar } from "./Hud";
 import { KeyEvents, ProfileChart, SpreadChart, useSpread, WaterLog } from "./Analysis";
 import type { Playhead } from "./Director";
-import { IconChart, IconChevron, IconClose, IconFlame, IconLayers, IconLive, IconTarget } from "./icons";
+import { IconChart, IconChevron, IconClose, IconFlame, IconLayers, IconLive, IconNarrow, IconTarget, IconWiden } from "./icons";
 import LiveBar, { LiveSetup, WindShift } from "./LiveBar";
 import type { SceneOptions } from "./Scene";
 import { setView, viewOf, VIEWS, type ColourLayer } from "../lib/layers";
+import type { ConsoleSize, ConsoleTab } from "../lib/consoleSize";
 
-export type SidebarTab = "command" | "incident" | "layers" | "live";
+export type SidebarTab = ConsoleTab;
 /** Live mode props of the console (D197): the setup's clicked point, and the wind shift of a running live episode. */
 export interface LiveProps {
   params: URLSearchParams;
@@ -61,10 +65,13 @@ function useLingering(value: boolean, ms: number): boolean {
 
 interface ConsoleProps {
   tab: SidebarTab;
-  open: boolean;
-  /** A rail button was pressed: open that panel, or close it when it is the open one. */
+  /** V6b: Rail (icons + labels, never hidden) · Panel · Large detail. */
+  size: ConsoleSize;
+  /** A rail button was pressed: open that section, or fold back to the rail when it is the open one. */
   onTab: (t: SidebarTab) => void;
-  onClose: () => void;
+  onSize: (s: ConsoleSize) => void;
+  /** The chevron at the bottom of the rail: open again at the last open size, or fold to the rail. */
+  onToggle: () => void;
   replay: Replay;
   map: MapFile;
   mapName: string;
@@ -76,95 +83,185 @@ interface ConsoleProps {
   setOptions: React.Dispatch<React.SetStateAction<SceneOptions>>;
   /** Live mode: the page's query (the start form writes it) and whether a live episode is on this page. Absent = no Live panel (site copy). */
   live?: LiveProps;
-  /** V6: the Charts item of the nav toggles the charts drawer. */
+  /** The Charts item of the nav toggles the charts drawer. */
   charts: boolean;
   onCharts: () => void;
-  /** V6: the nav can be retracted to a small handle on the left edge. */
-  retracted: boolean;
-  onRetract: (r: boolean) => void;
 }
 
-const ITEM_H = 60; // nav item pitch (px): 56 px item + 4 px gap
+/** A length token of tokens.css in px / ms, read from the element (so the motion uses the same numbers as the layout). */
+const token = (el: Element, name: string) => parseFloat(getComputedStyle(el).getPropertyValue(name)) || 0;
 
-export function Console({ tab, open, onTab, onClose, replay, map, mapName, run, frame, bus, followed, options, setOptions, live, charts, onCharts, retracted, onRetract }: ConsoleProps) {
+/**
+ * Panel ↔ Large without a layout jump: the panel's width changes once, and a clip-path reveals (wider) or hides
+ * (narrower) the difference, so nothing inside re-lays out frame by frame (composite only). Narrowing keeps the wide
+ * layout until the clip has closed, then switches.
+ */
+function usePanelWidth(wide: boolean, open: boolean, ref: React.RefObject<HTMLDivElement>): boolean {
+  const [drawnWide, setDrawnWide] = useState(wide);
+  const running = useRef<Animation | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    running.current?.cancel();
+    running.current = null;
+    if (wide === drawnWide) return;
+    if (!el || !open || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setDrawnWide(wide);
+    const d = token(el, "--panel-lg-w") - token(el, "--panel-w");
+    const r = token(el, "--radius-card");
+    const shut = `inset(0 ${d}px 0 0 round ${r}px)`;
+    const full = `inset(0 0 0 0 round ${r}px)`;
+    const easing = getComputedStyle(el).getPropertyValue("--ease-out").trim() || "ease-out";
+    if (wide) {
+      setDrawnWide(true);
+      running.current = el.animate([{ clipPath: shut }, { clipPath: full }], { duration: token(el, "--t-in"), easing });
+    } else {
+      // --t-in both ways: the status cards beside the console move over --t-in too, so the edge and the cards stay together.
+      const a = el.animate([{ clipPath: full }, { clipPath: shut }], { duration: token(el, "--t-in"), easing, fill: "forwards" });
+      a.onfinish = () => {
+        flushSync(() => setDrawnWide(false)); // the narrow layout is on screen before the clip is lifted
+        a.cancel();
+      };
+      running.current = a;
+    }
+  }, [wide, open]); // eslint-disable-line react-hooks/exhaustive-deps
+  return drawnWide;
+}
+
+/** One console section in its own scroller: it keeps its scroll position, fades in, and fades out when left. */
+function Section({ id, leaving, scrolls, children }: { id: SidebarTab; leaving?: boolean; scrolls: React.MutableRefObject<Partial<Record<SidebarTab, number>>>; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (ref.current) ref.current.scrollTop = scrolls.current[id] ?? 0;
+  }, [id, scrolls]);
+  return (
+    <div
+      ref={ref}
+      data-leaving={leaving ? "" : undefined}
+      aria-hidden={leaving || undefined}
+      className="console-section scroll-thin absolute inset-0 overflow-y-auto px-4 pb-5"
+      onScroll={leaving ? undefined : (e) => (scrolls.current[id] = e.currentTarget.scrollTop)}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function Console({ tab, size, onTab, onSize, onToggle, replay, map, mapName, run, frame, bus, followed, options, setOptions, live, charts, onCharts }: ConsoleProps) {
   const tabs = TABS.filter((t) => t.id !== "live" || live);
+  const open = size !== "rail";
+  const wide = size === "large";
   const shown = useLingering(open, 160); // the content stays while the panel fades out
   const title = tabs.find((t) => t.id === tab)?.label ?? "";
-  const index = Math.max(0, tabs.findIndex((t) => t.id === tab));
-  if (retracted)
-    return (
-      <button
-        data-hud
-        className="glass absolute left-0 top-[calc(var(--bar-h)+50%-24px)] z-20 flex h-12 w-6 items-center justify-center rounded-l-none text-muted hover:text-fg"
-        aria-label="Show the console"
-        data-tip="Show the console"
-        data-tip-pos="right"
-        onClick={() => onRetract(false)}
-      >
-        <IconChevron size={14} className="-rotate-90" />
-      </button>
-    );
+  const panelRef = useRef<HTMLDivElement>(null);
+  const drawnWide = usePanelWidth(wide, open, panelRef);
+
+  // The active indicator: one pill for the whole rail, moved to the active item (measured, so labels may wrap).
+  const items = useRef<Partial<Record<SidebarTab, HTMLButtonElement | null>>>({});
+  const [ind, setInd] = useState<{ y: number; instant: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const el = items.current[tab];
+    if (el) setInd((prev) => ({ y: el.offsetTop, instant: prev == null }));
+  }, [tab, tabs.length]);
+
+  // Sections cross-fade: the one being left stays mounted for one fade, under the new one.
+  const scrolls = useRef<Partial<Record<SidebarTab, number>>>({});
+  const [leaving, setLeaving] = useState<SidebarTab | null>(null);
+  const lastTab = useRef(tab);
+  useEffect(() => {
+    if (lastTab.current === tab) return;
+    setLeaving(lastTab.current);
+    lastTab.current = tab;
+    const id = window.setTimeout(() => setLeaving(null), 200);
+    return () => window.clearTimeout(id);
+  }, [tab]);
+
+  const body = (t: SidebarTab) => (
+    <>
+      {t === "command" && <SidePanel replay={replay} frame={frame} run={run} mapName={mapName} bus={bus} followed={followed} wide={drawnWide} />}
+      {t === "incident" && <IncidentPanel replay={replay} map={map} mapName={mapName} run={run} frame={frame} wide={drawnWide} />}
+      {t === "layers" && <LayersPanel options={options} setOptions={setOptions} replay={replay} frame={frame} wide={drawnWide} />}
+      {t === "live" && live && <LivePanel live={live} replay={replay} map={map} />}
+    </>
+  );
+
   return (
-    <aside className="pointer-events-none absolute bottom-0 left-0 top-bar z-20 flex" aria-label="Console">
-      {/* The nav (V6): the panels, Charts, and a retract button. The active panel sits on a gooey blob. */}
-      <nav data-hud className="pointer-events-auto relative flex w-rail shrink-0 flex-col items-stretch gap-1 border-r border-line-soft bg-bg px-1.5 pt-2" aria-label="Console panels">
-        <svg width="0" height="0" className="absolute" aria-hidden>
-          <filter id="nav-goo">
-            <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="blur" />
-            <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" result="goo" />
-            <feComposite in="SourceGraphic" in2="goo" operator="atop" />
-          </filter>
-        </svg>
-        <div className="pointer-events-none absolute inset-x-1.5 top-2" style={{ filter: "url(#nav-goo)", height: tabs.length * ITEM_H }} aria-hidden>
-          <span className="nav-blob" data-off={open ? undefined : ""} style={{ transform: `translateY(${index * ITEM_H}px)` }} />
-          <span className="nav-blob" data-trail="" data-off={open ? undefined : ""} style={{ transform: `translateY(${index * ITEM_H}px)` }} />
-        </div>
+    <aside className="pointer-events-none absolute bottom-edge left-edge top-[calc(var(--bar-h)+var(--edge))] z-20 flex gap-edge" aria-label="Console">
+      {/* The rail (V6b): always there. One indicator glides to the active section; Charts is a toggle; the chevron at the
+          bottom opens or folds the panel ([ and ] step through Rail · Panel · Large). */}
+      <nav data-hud className="surface pointer-events-auto relative flex w-rail shrink-0 flex-col gap-1 rounded-card px-1.5 py-2" aria-label="Console sections">
+        <span className="nav-ind" aria-hidden data-off={open && ind ? undefined : ""} data-instant={ind?.instant ? "" : undefined} style={{ transform: `translateY(${ind?.y ?? 8}px)` }} />
         {tabs.map(({ id, label, hint, Icon }) => {
           const on = open && tab === id;
           return (
             <button
               key={id}
+              ref={(el) => (items.current[id] = el)}
               aria-pressed={on}
               aria-controls="console-panel"
+              data-on={on ? "" : undefined}
               data-tip={hint}
               data-tip-pos="right"
               onClick={() => onTab(id)}
-              className={`relative flex h-14 w-full flex-col items-center justify-center gap-1 rounded-[18px] text-micro transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60 ${on ? "font-medium text-accent-ink" : "text-muted hover:text-fg"}`}
+              className="nav-item"
             >
               <Icon size={18} />
               {label}
             </button>
           );
         })}
-        <span className="mx-3 my-1 h-px bg-line-soft" aria-hidden />
-        <button
-          aria-pressed={charts}
-          data-tip="Charts: damage, spread, profile, events"
-          data-tip-pos="right"
-          onClick={onCharts}
-          className={`relative flex h-14 w-full flex-col items-center justify-center gap-1 rounded-[18px] text-micro transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60 ${charts ? "bg-panel font-medium text-accent-ink" : "text-muted hover:text-fg"}`}
-        >
+        <span className="mx-2.5 my-1 h-px shrink-0 bg-line-soft" aria-hidden />
+        <button aria-pressed={charts} aria-controls="charts-drawer" data-pill={charts ? "" : undefined} data-tip="Charts: damage, spread, profile, events" data-tip-pos="right" onClick={onCharts} className="nav-item">
           <IconChart size={18} />
           Charts
         </button>
-        <button className="icon-btn mx-auto mb-3 mt-auto" aria-label="Hide the console" data-tip="Hide the console" data-tip-pos="right" onClick={() => onRetract(true)}>
-          <IconChevron size={15} className="rotate-90" />
+        <button
+          className="nav-item mt-auto h-11 shrink-0"
+          aria-label={open ? "Fold the console to the rail" : "Open the console panel"}
+          aria-expanded={open}
+          aria-controls="console-panel"
+          data-tip={open ? "Fold to the rail  [" : "Open the panel  ]"}
+          data-tip-pos="right"
+          onClick={onToggle}
+        >
+          <IconChevron size={18} className={`transition-transform duration-200 ease-[var(--ease-out)] motion-reduce:transition-none ${open ? "rotate-90" : "-rotate-90"}`} />
         </button>
       </nav>
-      <div data-hud data-open={open} data-from="left" id="console-panel" className="hud-slide pointer-events-auto flex w-panel max-w-[calc(100vw-var(--rail-w))] flex-col border-r border-line-soft bg-bg">
+      <div
+        ref={panelRef}
+        data-hud
+        data-open={open}
+        data-from="left"
+        id="console-panel"
+        className="surface hud-slide pointer-events-auto flex flex-col overflow-hidden rounded-card"
+        style={{ width: drawnWide ? "var(--panel-lg-w)" : "var(--panel-w)", maxWidth: "calc(100vw - var(--rail-w) - 3 * var(--edge))" }}
+      >
         {shown && (
           <>
-            <header className="flex h-11 shrink-0 items-center justify-between pl-4 pr-1">
-              <h2 className="text-head font-medium tracking-[-0.02em]">{title}</h2>
-              <button className="icon-btn" aria-label="Close panel" onClick={onClose}>
-                <IconClose size={15} />
-              </button>
+            <header className="flex h-12 shrink-0 items-center justify-between gap-1 pl-4 pr-2">
+              <h2 className="truncate text-head font-medium tracking-[-0.02em]">{title}</h2>
+              <span className="flex items-center">
+                <button
+                  className="icon-btn"
+                  aria-label={wide ? "Narrower panel" : "Wider panel, more columns"}
+                  data-tip={wide ? "Narrower  [" : "Wider: more columns  ]"}
+                  data-tip-pos="bottom"
+                  onClick={() => onSize(wide ? "panel" : "large")}
+                >
+                  {wide ? <IconNarrow size={17} /> : <IconWiden size={17} />}
+                </button>
+                <button className="icon-btn" aria-label="Fold the console to the rail" data-tip="Fold to the rail" data-tip-pos="bottom" onClick={() => onSize("rail")}>
+                  <IconClose size={15} />
+                </button>
+              </span>
             </header>
-            <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-4 pb-5">
-              {tab === "command" && <SidePanel replay={replay} frame={frame} run={run} mapName={mapName} bus={bus} followed={followed} />}
-              {tab === "incident" && <IncidentPanel replay={replay} map={map} mapName={mapName} run={run} frame={frame} />}
-              {tab === "layers" && <LayersPanel options={options} setOptions={setOptions} replay={replay} frame={frame} />}
-              {tab === "live" && live && <LivePanel live={live} replay={replay} map={map} />}
+            <div className="relative min-h-0 flex-1">
+              {leaving && leaving !== tab && (
+                <Section key={leaving} id={leaving} leaving scrolls={scrolls}>
+                  {body(leaving)}
+                </Section>
+              )}
+              <Section key={tab} id={tab} scrolls={scrolls}>
+                {body(tab)}
+              </Section>
             </div>
           </>
         )}
@@ -205,7 +302,7 @@ function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
   );
 }
 
-function IncidentPanel({ replay, map, mapName, run, frame }: { replay: Replay; map: MapFile; mapName: string; run: RunEntry; frame: number }) {
+function IncidentPanel({ replay, map, mapName, run, frame, wide }: { replay: Replay; map: MapFile; mapName: string; run: RunEntry; frame: number; wide?: boolean }) {
   const f = replay.frames[frame];
   const last = replay.frames[replay.frames.length - 1];
   const spread = useSpread(replay);
@@ -213,8 +310,9 @@ function IncidentPanel({ replay, map, mapName, run, frame }: { replay: Replay; m
   const burning = replay.burningAt[frame];
   const ended = replay.complete && f.t >= replay.ending.t;
   const status = ended ? humanize(replay.ending.reason) : burning ? "Active" : f.metrics.burned_ha > 0 ? "No active fire" : "Not started";
+  // Large detail (V6b): the two fact sheets side by side, then the damage and spread charts.
   return (
-    <div className="flex flex-col gap-6 pt-1">
+    <div className={wide ? "grid grid-cols-2 gap-x-8 gap-y-6 pt-1" : "flex flex-col gap-6 pt-1"}>
       <section>
         <h3 className="section-title">Incident overview</h3>
         <Facts
@@ -245,7 +343,27 @@ function IncidentPanel({ replay, map, mapName, run, frame }: { replay: Replay; m
           ]}
         />
       </section>
-      <AboutCard replay={replay} run={run} mapName={mapName} />
+      {wide && (
+        <section className="col-span-2 grid grid-cols-2 gap-x-8">
+          <div className="min-w-0">
+            <h3 className="section-title">Damage over time</h3>
+            <span className="text-label text-muted">burned ha · value lost, recorded each minute</span>
+            <div className="mt-2 border-t border-line-soft pt-2">
+              <Chart replay={replay} frame={frame} height={150} />
+            </div>
+          </div>
+          <div className="min-w-0">
+            <h3 className="section-title">Rate of spread</h3>
+            <span className="text-label text-muted">ha per hour</span>
+            <div className="mt-2 border-t border-line-soft pt-2">
+              <SpreadChart replay={replay} frame={frame} />
+            </div>
+          </div>
+        </section>
+      )}
+      <div className={wide ? "col-span-2" : ""}>
+        <AboutCard replay={replay} run={run} mapName={mapName} />
+      </div>
     </div>
   );
 }
@@ -305,10 +423,11 @@ function Switches({ rows, options, setOptions }: { rows: Toggle[]; options: Scen
   );
 }
 
-function LayersPanel({ options, setOptions, replay, frame }: { options: SceneOptions; setOptions: React.Dispatch<React.SetStateAction<SceneOptions>>; replay: Replay; frame: number }) {
+function LayersPanel({ options, setOptions, replay, frame, wide }: { options: SceneOptions; setOptions: React.Dispatch<React.SetStateAction<SceneOptions>>; replay: Replay; frame: number; wide?: boolean }) {
   const flame = replay.frames[frame].metrics.flame_length_max_m;
+  // Large detail (V6b): two columns (view + colour layer | recorded data + scenery).
   return (
-    <div className="flex flex-col gap-6 pt-1">
+    <div className={wide ? "grid grid-cols-2 gap-x-8 gap-y-6 pt-1" : "flex flex-col gap-6 pt-1"}>
       <section>
         <h3 className="section-title">View</h3>
         <div className="mt-2 flex flex-col gap-1.5 border-t border-line-soft pt-2.5" role="radiogroup" aria-label="3D, 2D map or truth view">
@@ -424,11 +543,11 @@ export function ChartsDrawer({ open, replay, map, frame, playhead, onChange, fol
       data-hud
       data-open={open}
       data-from="bottom"
-      className="hud-slide @container absolute bottom-0 left-0 z-10 h-drawer border-t border-line-soft bg-bg"
-      style={{ left: "var(--console-w)" }}
+      className="surface hud-slide @container absolute bottom-edge right-edge z-10 h-drawer overflow-hidden rounded-card"
+      style={{ left: "calc(var(--console-w) + var(--edge))" }}
     >
       {shown && (
-        <div className="grid h-full grid-cols-3 gap-x-6 px-4 py-2.5 @5xl:grid-cols-4">
+        <div className="grid h-full grid-cols-3 gap-x-6 px-4 py-3 @5xl:grid-cols-4">
           <Card title="Damage over time" aside="burned ha · value lost">
             <Chart replay={replay} frame={frame} height={110} />
           </Card>

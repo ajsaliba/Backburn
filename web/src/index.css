@@ -34,25 +34,37 @@
   }
 }
 
-@utility glass {
-  /* Readout over the 3D view (LabelDeclutter keeps labels off every .glass element). V6: a soft card, thin border,
-     soft shadow, NO backdrop blur (the canvas under it is never blurred). */
-  background: var(--overlay);
+@utility surface {
+  /* V6b "glass-lite": the console's rail and panel, the charts drawer, the transport bar and every plate over the map.
+     Forest Pine → a darker pine (Morning Mist in light), a 1 px inner highlight on the top edge, a subtle grain and a
+     soft shadow. No backdrop blur: large areas never blur the map under them. */
+  background-color: var(--surf-bot);
+  background-image: var(--grain), radial-gradient(120% 50% at 0% 0%, var(--surf-glint), transparent 70%), linear-gradient(180deg, var(--surf-top), var(--surf-bot));
+  background-size: 128px 128px, auto, auto;
   border: 1px solid var(--line-soft);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow);
+  box-shadow: inset 0 1px 0 var(--surf-hl), var(--shadow);
+}
+
+@utility glass {
+  /* A plate over the 3D view (LabelDeclutter keeps labels off every .glass element): the surface, 16 px corners. */
+  @apply surface;
+  border-radius: var(--radius-xl);
 }
 
 @utility card {
-  /* A status card (V6): 20 px corners, a lift and a soft glow under the pointer. */
-  background: var(--overlay);
+  /* A status card (V6, V6b): the forest a little see-through with a light sheen from the top-left, a SMALL backdrop
+     blur (the cards are small: blur is allowed here and nowhere else over the map), 20 px corners, a 2 px lift and a
+     brighter border under the pointer. data-static = a card-shaped toolbar that does not lift. */
+  background-image: linear-gradient(135deg, var(--sheen) 0%, transparent 42%), linear-gradient(180deg, var(--card-top), var(--card-bot));
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow);
+  box-shadow: inset 0 1px 0 var(--surf-hl), var(--shadow);
+  backdrop-filter: blur(12px) saturate(1.15);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
   transition: transform var(--t-in) var(--ease-out), box-shadow var(--t-in) var(--ease-out), border-color var(--t-in) var(--ease-out);
-  &:hover {
+  &:not([data-static]):hover {
     transform: translateY(-2px);
-    box-shadow: var(--glow);
+    box-shadow: inset 0 1px 0 var(--surf-hl), var(--glow);
     border-color: var(--line);
   }
 }
@@ -184,8 +196,8 @@ input[type="range"] { accent-color: var(--accent); }
 }
 .hud-slide[data-open="false"] { opacity: 0; visibility: hidden; pointer-events: none; }
 .hud-slide[data-from="right"][data-open="false"] { transform: translateX(24px); }
-.hud-slide[data-from="left"][data-open="false"] { transform: translateX(-24px); }
-.hud-slide[data-from="bottom"][data-open="false"] { transform: translateY(24px); }
+.hud-slide[data-from="left"][data-open="false"] { transform: translateX(-16px); }
+.hud-slide[data-from="bottom"][data-open="false"] { transform: translateY(16px); }
 /* Plates that keep clear of the console (V6: on the LEFT: nav + panel) and of the charts drawer (bottom). They stand
    at left: var(--edge) and move by transform only. */
 .hud-clear-left { transform: translateX(var(--console-w)); transition: transform var(--t-in) var(--ease-out); }
@@ -217,18 +229,47 @@ input[type="range"] { accent-color: var(--accent); }
 /* Text over the sensor picture: light with a dark halo, readable on any terrain (D129). */
 .sensor-hud { color: var(--sensor-ink); text-shadow: 0 0 3px rgb(0 0 0 / 0.9); }
 
-/* ---------------------------------------------------------------- V6: the left nav's gooey indicator
-   Two soft blobs behind the active item, the second one a little late; an SVG "goo" filter (blur + alpha threshold,
-   #nav-goo in Shell.tsx) melts them together, so moving between items stretches the indicator like a drop and it
-   settles with a small overshoot. Transform only. */
-.nav-blob {
-  position: absolute; left: 0; right: 0; top: 0; height: 56px; border-radius: 18px;
-  background: var(--panel-strong);
-  transition: transform 420ms var(--ease-goo), opacity var(--t-in) var(--ease-out);
+/* ---------------------------------------------------------------- V6b: the console nav
+   The active item sits on one indicator: a full-width soft sage pill with a 3 px accent bar on its left. There is ONE
+   indicator for the whole rail; it glides to the new item on a spring (a shared-layout move, transform only), so the
+   eye follows where "you are" went. Hover = a faint tint; keyboard focus = a 2 px ring outside the item. */
+.nav-item {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  height: 56px; width: 100%; border-radius: var(--radius-xl);
+  font-size: 10.5px; line-height: 1.2; letter-spacing: -0.01em; white-space: nowrap; color: var(--muted);
+  transition: color var(--t-out) ease, background-color var(--t-out) ease, scale var(--t-press) var(--ease-out);
 }
-.nav-blob[data-trail] { transition: transform 620ms var(--ease-goo) 40ms, opacity var(--t-in) var(--ease-out); scale: 0.9; }
-.nav-blob[data-off] { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .nav-blob, .nav-blob[data-trail] { transition: opacity 120ms linear; } }
+.nav-item:hover { color: var(--fg); background-color: var(--tint-hover); }
+.nav-item:active { scale: 0.97; }
+.nav-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nav-item[data-on] { color: var(--accent-ink); font-weight: 500; }
+.nav-item[data-on]:hover { background-color: transparent; } /* the pill under it already says "here" */
+.nav-item[data-pill] { background-color: var(--tint-active); color: var(--accent-ink); font-weight: 500; } /* Charts: a toggle, no glide */
+.nav-ind {
+  position: absolute; left: 6px; right: 6px; top: 0; height: 56px; z-index: 0; pointer-events: none;
+  border-radius: var(--radius-xl); background: var(--tint-active);
+  transition: transform var(--t-spring) var(--ease-spring), opacity var(--t-in) var(--ease-out);
+}
+.nav-ind::before {
+  /* the accent bar sits on the rail's inner edge, clear of the label */
+  content: ""; position: absolute; left: -6px; top: 16px; bottom: 16px; width: 3px; border-radius: 0 3px 3px 0;
+  background: var(--accent);
+}
+.nav-ind[data-off] { opacity: 0; }
+.nav-ind[data-instant] { transition: none; }
+@media (prefers-reduced-motion: reduce) { .nav-ind { transition: opacity 120ms linear; } }
+
+/* Console sections cross-fade (V6b): the new one fades in over the old one while the old one fades out, both in place
+   (no slide: the panel itself already moved). Each section keeps its own scroll position. */
+@keyframes section-in { from { opacity: 0; } }
+@keyframes section-out { to { opacity: 0; } }
+.console-section { animation: section-in var(--t-fade) var(--ease-out); }
+.console-section[data-leaving] { animation: section-out calc(var(--t-fade) - 40ms) var(--ease-out) forwards; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .console-section, .console-section[data-leaving] { animation-duration: 1ms; } }
+
+/* Sparklines glow softly in their own colour (V6b): one drop-shadow on a small svg. */
+.spark-line { filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor calc(var(--spark-glow) * 100%), transparent)); }
 
 /* ---------------------------------------------------------------- V6: the thinking orb (recreated locally)
    A small glassy sphere in the forest palette. "breathing": slow swell and glow while something loads. "working": the

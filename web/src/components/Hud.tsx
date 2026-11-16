@@ -49,7 +49,7 @@ export function TransportBar({ replay, playhead, frame, playing, onChange, right
     onChange();
   };
   return (
-    <div className="flex h-dock shrink-0 items-center gap-x-3 border-t border-line-soft bg-bg px-3" data-hud>
+    <div className="surface flex h-dock shrink-0 items-center gap-x-3 rounded-none border-x-0 border-b-0 px-4" data-hud>
       <div className="flex items-center">
         <button className="icon-btn" onClick={() => step(-p.position)} data-tip="Restart" data-tip-pos="top" aria-label="Restart">
           <IconRestart />
@@ -317,7 +317,7 @@ function Sparkline({ series, upto, colour, w = 76, h = 34 }: { series: number[];
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden className="shrink-0 overflow-visible">
       <line x1="0" y1={h - 1} x2={w} y2={h - 1} stroke="var(--line-soft)" />
       <path d={`M0,${h - 2} L${pts.join(" L")} L${lastX},${h - 2} Z`} fill={colour} opacity="0.16" />
-      <polyline points={pts.join(" ")} fill="none" stroke={colour} strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
+      <polyline className="spark-line" style={{ color: colour }} points={pts.join(" ")} fill="none" stroke={colour} strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
       <circle cx={lastX} cy={pts[pts.length - 1].split(",")[1]} r="2.4" fill={colour} />
     </svg>
   );
@@ -510,9 +510,14 @@ interface SidePanelProps {
   mapName: string;
   bus: CameraBus;
   followed: string | null;
+  /** V6b: the console's Large size: 4 KPIs in a row, the damage chart, and the resources as a table with more columns. */
+  wide?: boolean;
 }
 
-export function SidePanel({ replay, frame, bus, followed }: SidePanelProps) {
+/** The Large console's resource table: unit · status · order · reason · fuel · water (V6b). */
+const ROSTER_COLS = "grid w-full grid-cols-[minmax(7.5rem,1.4fr)_4.75rem_minmax(0,1fr)_minmax(0,1.2fr)_3.75rem_4.75rem] gap-x-2.5 px-1";
+
+export function SidePanel({ replay, frame, bus, followed, wide }: SidePanelProps) {
   const f = replay.frames[frame];
   const m = f.metrics;
   const before = replay.frames[Math.max(0, frame - 10)].metrics;
@@ -533,12 +538,17 @@ export function SidePanel({ replay, frame, bus, followed }: SidePanelProps) {
             {burning ? `Active · ${burning} burning cell${burning === 1 ? "" : "s"}` : "No active fire"}
           </span>
         </div>
-        <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3">
+        <div className={`mt-2 grid gap-x-4 gap-y-3 ${wide ? "grid-cols-4" : "grid-cols-2"}`}>
           <Kpi label="Burned" value={m.burned_ha.toFixed(1)} unit="ha" trend={spread > 0.05 ? `+${spread.toFixed(1)} ha / 10 min` : "stable"} tone="bad" />
           <Kpi label="Value lost" value={Math.round(m.value_lost).toLocaleString()} unit="pts" trend={`+${Math.round(m.value_lost - before.value_lost).toLocaleString()} / 10 min`} tone="bad" />
           <Kpi label="Water used" value={((m.water_used_L ?? 0) / 1000).toFixed(1)} unit="m³" trend={`${Math.round((m.water_used_L ?? 0) - (before.water_used_L ?? 0)).toLocaleString()} L / 10 min`} tone="info" />
           <Kpi label="Flight time" value={Math.round(m.flight_min ?? 0).toString()} unit="min" tone="info" />
         </div>
+        {wide && (
+          <div className="mt-4 border-t border-line-soft pt-2">
+            <Chart replay={replay} frame={frame} height={130} />
+          </div>
+        )}
       </section>
 
 
@@ -549,53 +559,108 @@ export function SidePanel({ replay, frame, bus, followed }: SidePanelProps) {
           <h3 className="section-title">Resources</h3>
           <span className="text-[12px] text-faint">click to follow</span>
         </div>
-        <div className="mt-2 flex flex-col divide-y divide-line-soft border-t border-line-soft">
-          {f.units.map((u, i) => {
-            const Icon = TYPE_ICON[u.type];
-            const active = followed === u.id;
-            const fill = Math.min(1, u.water / capacity[i]);
-            return (
-              <button
-                key={u.id}
-                onClick={() => {
-                  const target = bus.units.get(u.id) ?? null;
-                  bus.follow = active ? null : target;
-                  bus.goal = null;
-                }}
-                className={`group flex items-center gap-2.5 py-2 text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60 ${active ? "bg-accent/[0.07]" : "hover:bg-panel"}`}
-              >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center" style={{ color: UNIT_COLORS[u.type] }}>
-                  <Icon size={18} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="truncate text-body font-medium text-fg">
-                      {unitFullName(u.id)}
+        {wide ? (
+          <div className="mt-2 border-t border-line-soft text-body" aria-label="Resources">
+            <div className={`${ROSTER_COLS} py-1.5 text-micro text-faint`} aria-hidden>
+              <span>Unit</span>
+              <span>Status</span>
+              <span>Order</span>
+              <span>Reason now</span>
+              <span className="text-right">Fuel</span>
+              <span className="text-right">Water</span>
+            </div>
+            <div className="flex flex-col divide-y divide-line-soft border-t border-line-soft">
+              {f.units.map((u, i) => {
+                const Icon = TYPE_ICON[u.type];
+                const active = followed === u.id;
+                const fill = Math.min(1, u.water / capacity[i]);
+                return (
+                  <button
+                    key={u.id}
+                    onClick={() => {
+                      bus.follow = active ? null : (bus.units.get(u.id) ?? null);
+                      bus.goal = null;
+                    }}
+                    aria-pressed={active}
+                    className={`${ROSTER_COLS} items-center py-2 text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60 ${active ? "bg-accent/[0.07]" : "hover:bg-panel"}`}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="shrink-0" style={{ color: UNIT_COLORS[u.type] }}>
+                        <Icon size={16} />
+                      </span>
+                      <span className="truncate font-medium text-fg">{unitFullName(u.id)}</span>
+                      {active && <IconTarget size={13} className="shrink-0 text-accent-ink" />}
                     </span>
-                    <span className={`text-[12px] font-medium ${STATUS_STYLE[u.status] ?? STATUS_STYLE.idle}`}>{statusLabel(u.status)}</span>
+                    <span className={`truncate text-label font-medium ${STATUS_STYLE[u.status] ?? STATUS_STYLE.idle}`}>{statusLabel(u.status)}</span>
+                    <span className="truncate text-label text-fg" title={`${modeLabel(u.order[1])} · sector ${u.order[0]}`}>
+                      {modeLabel(u.order[1])} · S{u.order[0]}
+                    </span>
+                    <span className="truncate text-label text-muted" title={u.reason ? reasonLabel(u.reason) : undefined}>
+                      {u.reason ? reasonLabel(u.reason) : "—"}
+                    </span>
+                    <span className="text-right font-mono text-label tabular-nums text-muted">{u.fuel != null ? `${Math.round(u.fuel)} min` : "—"}</span>
+                    <span className="flex flex-col items-end gap-1">
+                      <span className="font-mono text-label tabular-nums text-muted">{carriesWater(u.id) ? `${Math.round(u.water)} L` : "—"}</span>
+                      {carriesWater(u.id) && (
+                        <span className="block h-0.5 w-full overflow-hidden bg-line">
+                          <span className="block h-full bg-info transition-[width] duration-300" style={{ width: `${fill * 100}%` }} />
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <div className="mt-2 flex flex-col divide-y divide-line-soft border-t border-line-soft">
+            {f.units.map((u, i) => {
+              const Icon = TYPE_ICON[u.type];
+              const active = followed === u.id;
+              const fill = Math.min(1, u.water / capacity[i]);
+              return (
+                <button
+                  key={u.id}
+                  onClick={() => {
+                    const target = bus.units.get(u.id) ?? null;
+                    bus.follow = active ? null : target;
+                    bus.goal = null;
+                  }}
+                  className={`group flex items-center gap-2.5 py-2 text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60 ${active ? "bg-accent/[0.07]" : "hover:bg-panel"}`}
+                >
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center" style={{ color: UNIT_COLORS[u.type] }}>
+                    <Icon size={18} />
                   </span>
-                  <span className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-muted">
-                    <span className="truncate font-mono">
-                      {modeLabel(u.order[1])} · sector {u.order[0]}
-                      {u.reason ? ` · ${reasonLabel(u.reason)}` : ""}
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="truncate text-body font-medium text-fg">
+                        {unitFullName(u.id)}
+                      </span>
+                      <span className={`text-[12px] font-medium ${STATUS_STYLE[u.status] ?? STATUS_STYLE.idle}`}>{statusLabel(u.status)}</span>
                     </span>
-                    <span className="shrink-0 font-mono tabular-nums">
-                      {u.fuel != null && `${Math.round(u.fuel)} min${u.type === "drone" ? " battery" : " fuel"}`}
-                      {u.fuel != null && carriesWater(u.id) && " · "}
-                      {carriesWater(u.id) && `${Math.round(u.water)} L`}
+                    <span className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-muted">
+                      <span className="truncate font-mono">
+                        {modeLabel(u.order[1])} · sector {u.order[0]}
+                        {u.reason ? ` · ${reasonLabel(u.reason)}` : ""}
+                      </span>
+                      <span className="shrink-0 font-mono tabular-nums">
+                        {u.fuel != null && `${Math.round(u.fuel)} min${u.type === "drone" ? " battery" : " fuel"}`}
+                        {u.fuel != null && carriesWater(u.id) && " · "}
+                        {carriesWater(u.id) && `${Math.round(u.water)} L`}
+                      </span>
                     </span>
+                    {carriesWater(u.id) && (
+                      <span className="mt-1.5 block h-0.5 overflow-hidden bg-line">
+                        <span className="block h-full bg-info transition-[width] duration-300" style={{ width: `${fill * 100}%` }} />
+                      </span>
+                    )}
                   </span>
-                  {carriesWater(u.id) && (
-                    <span className="mt-1.5 block h-0.5 overflow-hidden bg-line">
-                      <span className="block h-full bg-info transition-[width] duration-300" style={{ width: `${fill * 100}%` }} />
-                    </span>
-                  )}
-                </span>
-                {active && <IconTarget size={14} className="shrink-0 text-accent-ink" />}
-              </button>
-            );
-          })}
-        </div>
+                  {active && <IconTarget size={14} className="shrink-0 text-accent-ink" />}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {decision && <DecisionLog decision={decision} />}

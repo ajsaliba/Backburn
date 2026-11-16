@@ -51,6 +51,18 @@
   --overlay: rgb(18 34 27 / 0.9); /* cards over the 3D view: no blur, a little see-through */
   --shadow: 0 12px 32px -14px rgb(0 0 0 / 0.65), 0 2px 6px -2px rgb(0 0 0 / 0.35);
   --glow: 0 0 0 1px rgb(196 178 138 / 0.35), 0 10px 28px -12px rgb(196 178 138 / 0.35);
+  /* V6b glass-lite surfaces (rail, panel, drawer, plates): Forest Pine → a darker pine, a 1 px top highlight, a subtle
+     grain and a soft shadow. Status cards: the same forest, a little see-through, a light sheen and a small blur. */
+  --surf-top: #22412f; /* Forest Pine, a touch lifted at the top … */
+  --surf-bot: #0f2018; /* … to a deep pine at the bottom */
+  --surf-glint: rgb(220 216 207 / 0.05); /* soft light from the top-left corner */
+  --surf-hl: rgb(220 216 207 / 0.1);
+  --card-top: rgb(34 65 47 / 0.72);
+  --card-bot: rgb(15 32 24 / 0.82);
+  --sheen: rgb(255 255 255 / 0.06);
+  --tint-hover: rgb(138 146 114 / 0.08); /* nav hover: a faint sage */
+  --tint-active: rgb(138 146 114 / 0.16); /* the active nav pill: sage ≈ 14–16 % */
+  --spark-glow: 0.55;
   /* Sensor camera HUD (D129): drawn over a camera picture, the same in both themes. */
   --sensor-ink: #f4f3ee;
   --sensor-rec: #ff4a3d;
@@ -81,6 +93,16 @@
   --overlay: rgb(247 245 240 / 0.93);
   --shadow: 0 12px 30px -14px rgb(30 59 47 / 0.35), 0 2px 6px -2px rgb(30 59 47 / 0.12);
   --glow: 0 0 0 1px rgb(30 59 47 / 0.25), 0 10px 26px -12px rgb(30 59 47 / 0.3);
+  --surf-top: #f8f6f1; /* Morning Mist, lifted */
+  --surf-bot: #e2dfd4;
+  --surf-glint: rgb(255 255 255 / 0.6);
+  --surf-hl: rgb(255 255 255 / 0.85);
+  --card-top: rgb(250 249 245 / 0.78);
+  --card-bot: rgb(226 223 213 / 0.8);
+  --sheen: rgb(255 255 255 / 0.55);
+  --tint-hover: rgb(102 112 79 / 0.08);
+  --tint-active: rgb(102 112 79 / 0.17); /* Sage, deeper on the light ground */
+  --spark-glow: 0.3;
 }
 
 /* The top bar sits on the map, so it keeps the dark tokens in both themes. */
@@ -99,6 +121,12 @@
   --accent-ink: #d9c9a2;
   --on-accent: #13241c;
   --overlay: rgb(15 29 23 / 0.94);
+  --surf-top: #22412f;
+  --surf-bot: #0f2018;
+  --surf-glint: rgb(220 216 207 / 0.05);
+  --surf-hl: rgb(220 216 207 / 0.1);
+  --tint-hover: rgb(138 146 114 / 0.08);
+  --tint-active: rgb(138 146 114 / 0.16);
   color: var(--fg);
 }
 
@@ -133,7 +161,8 @@
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
   /* One font (D132): `font-serif` maps to the sans, so old class names still render correctly. */
   --font-serif: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
-  /* V6: soft corners. Cards 20 px (rounded-card), controls 10–12 px, chips full. */
+  /* Corners (V6b): surfaces 20 px (rail, panel, drawer, status cards: rounded-card), plates and the nav pill 16 px
+     (rounded-xl), controls 10–12 px, chips full. */
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -165,6 +194,7 @@
   --spacing-dock: var(--dock-h);
   --spacing-rail: var(--rail-w);
   --spacing-panel: var(--panel-w);
+  --spacing-panel-lg: var(--panel-lg-w);
   --spacing-drawer: var(--drawer-h);
   --spacing-edge: var(--edge);
 }
@@ -175,18 +205,26 @@
  * console = rail + panel (right) · charts drawer + transport bar (bottom). Sizes are here so every part agrees.
  */
 :root {
+  /* One 8 px grid (V6b): every surface stands --edge from the window and from its neighbour; rail, panel and the
+     status cards share one top edge (bar + edge). */
   --bar-h: 48px; /* top bar */
-  --dock-h: 52px; /* transport bar (a real row under the map) */
-  --rail-w: 68px; /* the left nav (V6), always visible unless retracted (App sets it to 0 then) */
-  --panel-w: 344px; /* console panel, when open */
-  --drawer-h: 172px; /* charts drawer, when open */
-  --edge: 12px; /* gap between the window edge (or a panel) and a HUD plate */
-  --console-w: var(--rail-w); /* width the console takes now (App sets it: rail, or rail + panel) */
-  --drawer: 0px; /* height the charts drawer takes now (App sets it) */
+  --dock-h: 56px; /* transport bar (a real row under the map) */
+  --rail-w: 72px; /* the left nav: icons + small labels, never hidden (V6b) */
+  --panel-w: 360px; /* console panel */
+  --panel-lg-w: 600px; /* console, large detail (wider tables, charts, more unit columns) */
+  --drawer-h: 176px; /* charts drawer, when open */
+  --edge: 8px; /* gap between the window edge (or a surface) and the next surface */
+  --console-w: calc(var(--edge) + var(--rail-w)); /* right edge of the console now (App sets it for the 3 sizes) */
+  --drawer: 0px; /* height the charts drawer takes now, gap included (App sets it) */
   /* Motion: only on a state change (a panel opens, a button is pressed). Enter slower than exit. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --t-press: 120ms;
   --t-in: 220ms;
   --t-out: 150ms;
-  --ease-goo: cubic-bezier(0.34, 1.36, 0.64, 1); /* the nav blob: a small overshoot */
+  /* The nav indicator's glide (V6b): a damped spring (ζ 0.72, settles in ≈ 460 ms, 4 % overshoot) as CSS linear(). */
+  --ease-spring: linear(0, 0.066, 0.216, 0.395, 0.568, 0.718, 0.836, 0.922, 0.979, 1.014, 1.032, 1.038, 1.037, 1.032, 1.025, 1.018, 1.012, 1.007, 1.004, 1.001, 1, 0.999, 0.999, 0.999, 1);
+  --t-spring: 460ms;
+  --t-fade: 180ms; /* cross-fade between console sections */
+  /* Grain for the glass-lite surfaces: a 128 px tile of fine grey noise at 5 % alpha (a fine speckle, never blotches) (rasterised once, tiled). */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 0.05'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)'/%3E%3C/svg%3E");
 }

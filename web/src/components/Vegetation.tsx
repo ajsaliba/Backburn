@@ -43,6 +43,7 @@ import { elevationAt, groundY, inFlat, mulberry32, toWorldX, toWorldZ, type Terr
 import { loadTreeModels, type TreeModels } from "../lib/treeModels";
 import { sunHeight } from "./Environment";
 import { SCENE_VEGETATION } from "../lib/probe";
+import { setCrowns } from "../lib/crowns";
 
 // True size (REALISM_BRIEF Part C, 2026-10-16: trees and houses are never inflated). Was 1.7.
 // Real references: umbrella pine 10–20 m tall, crown 6–12 m · evergreen oak 3–8 m · maquis 1–3 m · houses 10–15 m.
@@ -776,7 +777,20 @@ export default function Vegetation({ map, info, replay, maxTrees, treeShadows, n
       const spot = stationSpot(map, st.x, st.y);
       return [spot.x, spot.y, STATION_CLEAR_M];
     });
-    return layout(windowPatch(map, info), info, maxTrees, roadNet(map), 0, 42, drawnWaterSites(map), clear);
+    const built = layout(windowPatch(map, info), info, maxTrees, roadNet(map), 0, 42, drawnWaterSites(map), clear);
+    // V4 (D195): where each tree stands and how tall its trunk is, for Fire.tsx's crown flames.
+    const byCell = new Map<number, number[]>();
+    const e = new THREE.Vector3();
+    const sc = new THREE.Vector3();
+    const qq = new THREE.Quaternion();
+    for (const t of built.trunks) {
+      t.matrix.decompose(e, qq, sc);
+      let list = byCell.get(t.cell);
+      if (!list) byCell.set(t.cell, (list = []));
+      list.push(e.x, e.y + TREE_SUNK_M, e.z, sc.y);
+    }
+    setCrowns(byCell);
+    return built;
   }, [map, info, maxTrees, stations]);
   const groups: [ReturnType<typeof useInstanced>, Kind][] = [
     [useInstanced(data.crowns.cedar), "crown"],

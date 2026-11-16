@@ -119,7 +119,8 @@ const FIELD_TONES: [number, number, number][] = [
   [140, 132, 84], // olive / fruit orchard (grassy floor)
   [168, 128, 92], // fallow
 ];
-const FIELD_GRASS = [0.05, 0.85, 0.6, 0.3]; // how grassy each field tone is (the rest is soil)
+const FIELD_GRASS = [0.05, 0.85, 0.6, 0.3];
+const FIELD_CONTRAST = 0.45; // how far a parcel's tone departs from the farmland tone (1 = the full FIELD_TONES) 🔴 visual // how grassy each field tone is (the rest is soil)
 const SAND_RGB = [214, 198, 160]; // beach and shore
 const SHALLOW_RGB = [72, 150, 160]; // water near the shore
 const DEEP_RGB = [30, 74, 120]; // open water
@@ -284,7 +285,10 @@ export function* groundTexture(patch: Patch, ax0: number, ay0: number, size: num
             const px = Math.floor(x / PARCEL_M[0] + fbm(y / 200, x / 200, 2) * 0.6);
             const py = Math.floor(y / PARCEL_M[1]);
             const kind = Math.floor(hash2(px * 3 + 1, py * 7 + 2) * FIELD_TONES.length);
-            base = FIELD_TONES[kind];
+            // V4 (D195): parcels only a little apart from the farmland tone (they read as a checkerboard at full strength).
+            const ft = FIELD_TONES[kind];
+            const own = GROUND_TONE[CROP] ?? OTHER_TONE;
+            base = [own[0] + (ft[0] - own[0]) * FIELD_CONTRAST, own[1] + (ft[1] - own[1]) * FIELD_CONTRAST, own[2] + (ft[2] - own[2]) * FIELD_CONTRAST];
             grassy = FIELD_GRASS[kind];
             const across = hash2(px - 9, py + 4) < 0.5 ? x : y;
             shade *= 0.94 + 0.06 * Math.sin(across * 2.1);

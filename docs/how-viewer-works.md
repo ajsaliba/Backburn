@@ -409,6 +409,16 @@ litres are shown. **Flame length** (the longest flame of the minute, D172) is on
 `?map=2d|truth` · `?inset=1` · `?layer=heat|arrival` · `?on=paths,sectors` · `?off=roads,wet,firebreaks` · `?hour=10`.
 
 Flagged numbers (🔴, `docs/knowledge/assumptions.md`): heat cooling 30 min, aircraft spacing 22 m, jet speed up to 90 m/s.
+## V4 fire look (D195)
+
+The episode records fire per 30 m cell. The viewer never draws those cells as squares, and never draws anything the cells do not say:
+
+- **Shapes.** Each yes/no per cell (burned, burning now, wet / put out / scraped) becomes a smooth field: the quadratic B-spline of the 3x3 cells around a point, looked up at a point pushed sideways by noise (about a 60 m wavelength). Cutting that field at 0.5 with an anti-aliased edge gives wavy, natural outlines: a lone cell becomes a round blob, a staircase a curve. In the middle of each cell (within 0.2 of a cell of its centre) the cell's own recorded answer is used, which is what the truth and draw checks look at.
+- **The front and the heat band.** The front creeps between cells with the ignition time. Behind it the ground glows yellow-orange, then orange-red, deep red, and goes black; it cools faster in grass (flames ~2 min) than in forest (~20 min). Later the char greys to ash, white where shrubs and trees burned. The glow moves in real time even when paused, and appears only on cells still burning.
+- **Flames** depend on the fuel: a low dense line in grass, medium flames in shrub, crown flames on the drawn trees in forest. **Embers** are GPU sparks: each one's whole life is computed from the time on the graphics card, rising, carried by the recorded wind, cooling from yellow to red. **Smoke** comes from a few plumes, born above the front so it never hides it, and thins when the camera is close.
+- **Water on fire.** Steam rises where a drop or a hose stream lands, where wet ground touches burning ground, and over cells just put out; under water the glow dies.
+- **Unit timing** inside a minute is a trapezoid (speed ramps over the first and last quarter, steady in between), so a helicopter that stops at a drop never shoots to twice its speed in between.
+
 ## Interface
 The interface uses the same design as the project website (D144, on the workspace layout of D132; `Shell.tsx`):
 

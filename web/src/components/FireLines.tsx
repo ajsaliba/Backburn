@@ -149,7 +149,7 @@ export default function FireLines({ replay, info, playhead }: { replay: Replay; 
   const now = useMemo(() => ({ value: 0 }), []);
   const built = useMemo(() => buildLines(collectCuts(replay), info), [replay, info]);
   // Dug earth: the cleared band a darker trampled brown, the scraped strip pale limestone soil (Mount Lebanon).
-  const mats = useMemo(() => ({ cleared: lineMaterial("#5b4a36", -3, now), scraped: lineMaterial("#b8a58a", -4, now) }), [now]);
+  const mats = useMemo(() => ({ cleared: lineMaterial("#3f342a", -3, now), scraped: lineMaterial("#7a6650", -4, now) }), [now]);
   useEffect(
     () => () => {
       built?.cleared.dispose();

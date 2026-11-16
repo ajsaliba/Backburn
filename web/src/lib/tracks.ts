@@ -10,7 +10,7 @@
 // - Fire engines: the simulator drives them ON the OpenStreetMap road line (D123, src/units/roadgraph.py): their
 //   recorded points are the road's own vertices and the trucks' anchors on it, the same polylines this viewer draws
 //   as roads (the map file's `roads`). So a truck follows the drawn road bend by bend.
-// - Speed (D111): inside a minute the distance along the path follows a cubic Hermite curve whose end speeds are
+// - Speed (D111, D195): inside a minute the distance along the path follows a trapezoid speed profile (was a cubic Hermite) whose end speeds are
 //   shared with the neighbouring minutes. So speed changes smoothly across minutes, a unit eases into a stop and out
 //   of it (speed 0 next to a still minute or a turn-back), and still passes every recorded minute position exactly.
 //   End speeds are capped at 3 × the minute's distance, so it never runs backwards. Only the timing inside a minute
@@ -283,11 +283,22 @@ export function arcAt(t: Track, position: number): number {
   return hermite(s, t.s[i + 1] - s, 0, Math.min(t.v[i + 1] * rest, 3 * (t.s[i + 1] - s)), (f - a - h) / rest);
 }
 
-/** Cubic Hermite arc length over one stretch: start s0, length len, end speeds v0, v1 (metres per stretch), share f. */
+/** Share of a stretch spent changing speed at each end (V4, D195) 🔴 visual. */
+const RAMP = 0.25;
+
+/** Arc length over one stretch with a trapezoid speed profile: start s0, length len, end speeds v0, v1 (metres per
+ * stretch), share f. The speed ramps linearly from v0 to a steady vm over the first RAMP of the stretch, holds vm, and
+ * ramps to v1 over the last RAMP; vm is chosen so the stretch covers exactly `len`. It replaces the cubic Hermite (D111),
+ * whose speed peaked at 1.5 × the stretch's mean between two stops: drawn helicopters flew up to ~320 km/h for a
+ * moment where the simulator flies 120 km/h (V3b speed report). The trapezoid peaks at 1.33 × the mean at most. */
 function hermite(s0: number, len: number, v0: number, v1: number, f: number): number {
-  const f2 = f * f;
-  const f3 = f2 * f;
-  return s0 + (f3 - 2 * f2 + f) * v0 + (3 * f2 - 2 * f3) * len + (f3 - f2) * v1;
+  const r = RAMP;
+  const vm = Math.max(0, (len - (r * (v0 + v1)) / 2) / (1 - r));
+  if (f < r) return s0 + v0 * f + ((vm - v0) * f * f) / (2 * r);
+  const d0 = (r * (v0 + vm)) / 2;
+  if (f <= 1 - r) return s0 + d0 + vm * (f - r);
+  const g = f - (1 - r);
+  return s0 + d0 + vm * (1 - 2 * r) + vm * g + ((v1 - vm) * g * g) / (2 * r);
 }
 
 /** Point at arc length `s` on the path (clamped to its ends). */

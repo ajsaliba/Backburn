@@ -22,7 +22,8 @@ Fiber + drei, uPlot for charts. Human explanation: `docs/how-viewer-works.md`.
 | `src/components/Director.tsx` | advances the playhead in `useFrame` (priority −1), throttled `onTick` to React |
 | `src/components/Terrain.tsx` | smooth DEM mesh, (8·n)² ground texture (n = window cells, 192), half-float fire-time texture → continuous front (flaming / smouldering / burned), n² WET/FIREBREAK overlay (onBeforeCompile), skirt, pick mesh |
 | `src/components/Vegetation.tsx` | instanced cedars/pines/oaks, shrubs, houses (Lebanese facade texture, night windows, parapets, hip roofs, rooftop tanks, solar heaters, balconies, D127); restyles only changed cells |
-| `src/components/Fire.tsx` | flame billboards on FLAMING cells only (shader), smoke particle pool, fire point light |
+| `src/components/Fire.tsx` | flames by fuel on FLAMING cells (grass line, shrub, crown flames on the drawn trees via `lib/crowns.ts`), GPU embers, smoke plumes, steam where water meets fire, fire point light (D195) |
+| `src/lib/crowns.ts` | where the drawn trees stand per cell (Vegetation writes, Fire reads) for crown flames (D195) |
 | `src/components/Units.tsx` | places the models along `tracks.ts`: **true size** + constant-size icon beyond ~1 km, halo rings, overlap offset, click-to-follow, wheel roll + steering, contact shadows (D127); V3 (D191): bucket on its pendulum, crew in single file, fire shelters (caught), amber ring + chevron (retreat), recorded target marker |
 | `src/components/UnitModels.tsx` | the unit models: from vetted model files (D192, `lib/unitAssets.ts`) the helicopter (Bell 212 size, Lebanese Air Force two-tone, rotors turning, nav lights, our Bambi bucket), the firefighter (`Figure`: Walk clip by metres walked, Idle, work poses added in code: digging, hose; `CrewPose`), the hand crew's army truck (`CrewTruck`); from primitives (D127) the 4×4 wildland engine, fire shelter, drone |
 | `src/lib/unitAssets.ts` | loads and prepares the vetted unit and helibase models once (D192): axes, true-size scale, paint (vertex colours), moving parts on their pivots, the firefighter's skinned parts merged |
@@ -77,6 +78,7 @@ Rules
   Screenshots of the site copy: `node scripts/site-shots.mjs <dir>` with the site server running; the hero clip: `node scripts/site-hero-video.mjs <dir>`. Run both after a change to the map's size or position: the clip must end on `hero-map.jpg`.
 - Demo data: `uv run python scripts/make_sample_episode.py` (never hand-edit `public/data/`). Roads only:
   `uv run --no-sync python scripts/add_viewer_roads.py` (uses the `data/roads/` cache; `--refresh` downloads again).
+- **No cell squares** (D195): the terrain draws every per-cell state as a smooth, warped, anti-aliased shape (`smoothCover` in `Terrain.tsx`); only a cell's core must show its exact state. Never add a per-cell colour that shows the grid (the truth view is the one exception).
 - **True size** (REALISM_BRIEF Part C): never scale trees, houses or unit models up to make them visible; use an
   icon/halo of constant screen size instead, and say it in the UI.
 - Browser tests: `npx playwright test` (add `PW_CHANNEL=chrome` if Playwright's Chromium is missing);

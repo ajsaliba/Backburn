@@ -71,7 +71,7 @@ export function registerSite(key: string, kind: string, mesh: THREE.Mesh | null)
 /** Only the terrain mesh is on this layer too: the draw check renders it alone. */
 export const DRAW_CHECK_LAYER = 5;
 const DRAW_CHECK_PX = 10; // pixels per cell side in the draw check
-const DRAW_CHECK_EDGE_PX = 2; // edge band left out: the overlay blends 0.2 cell each side of an edge (Terrain OVERLAY_BAND)
+const DRAW_CHECK_EDGE_PX = 3; // edge band left out: overlay patches have organic, noise-warped outlines (Terrain layer 4, D195)
 // The smooth front (bilinear ignition time + noise, Charbel 2026-11-15) runs up to this many minutes ahead of / behind
 // the recorded minute inside a cell; glow and embers fade over the same time after a cell goes out.
 const DRAW_CHECK_TOL_MIN = 3;
@@ -239,6 +239,7 @@ export interface HeliSpeeds {
   recordedTravelKmh: { minutes: number; median: number; p90: number };
   refillMinutes: number[]; // each run of recorded "refilling" minutes
   dropHoverMinutes: number[]; // each drop's hover (tracks.ts drops: from … at)
+  fastest: { at: number; kmh: number; minuteM: number; hold: boolean; status: string }[]; // the 5 fastest drawn samples
 }
 
 const stats = (v: number[]) => {
@@ -282,6 +283,7 @@ function debugProbe(replay: Replay): Pick<ViewerProbe, "crews" | "events" | "hel
         const by: Record<string, number[]> = {};
         const climb: number[] = [];
         const add = (k: string, v: number) => (by[k] ??= []).push(v);
+        const fast: HeliSpeeds["fastest"] = [];
         const last = replay.frames.length - 1;
         for (let p = 0; p + 1 / SUB <= last; p += 1 / SUB) {
           sampleTrack(t, p, a);
@@ -289,6 +291,7 @@ function debugProbe(replay: Replay): Pick<ViewerProbe, "crews" | "events" | "hel
           const kmh = (Math.hypot(b.x - a.x, b.y - a.y) / dt) * 3.6;
           const vz = (b.alt - a.alt) / dt;
           const u = replay.frames[Math.min(Math.floor(p) + 1, last)].units[ui];
+          if (a.agl >= 2 && kmh > 140) fast.push({ at: Math.round(p * 10) / 10, kmh: Math.round(kmh), minuteM: Math.round(t.s[Math.floor(p) + 1] - t.s[Math.floor(p)]), hold: t.holds.has(Math.floor(p)), status: u.status });
           if (t.drops.some((d) => p >= d.from && p < d.at)) add("drop hover", kmh);
           else if (u.status === "refilling" && a.agl < 40) add("dip hover", kmh);
           else if (a.agl < 2) continue; // on the ground
@@ -315,7 +318,7 @@ function debugProbe(replay: Replay): Pick<ViewerProbe, "crews" | "events" | "hel
           }
         }
         const ts = stats(travel);
-        return [{ id: ids[ui], phases, recordedTravelKmh: { minutes: ts.samples, median: ts.medianKmh, p90: ts.p90Kmh }, refillMinutes: refills, dropHoverMinutes: t.drops.map((d) => d.at - d.from) }];
+        return [{ id: ids[ui], phases, recordedTravelKmh: { minutes: ts.samples, median: ts.medianKmh, p90: ts.p90Kmh }, refillMinutes: refills, dropHoverMinutes: t.drops.map((d) => d.at - d.from), fastest: fast.sort((x, y) => y.kmh - x.kmh).slice(0, 5) }];
       });
     },
   };

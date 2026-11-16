@@ -3,32 +3,54 @@
  * index.css imports this file and holds the component classes (btn, glass, …). HUD components use these names only
  * (bg-surface, text-muted, text-label, h-bar, w-panel, …): no raw hex, no one-off sizes.
  *
- * Colour (D144, the project website's palette): graphite, cool grey text, amber for fire and the main action, blue for
- * water and information. Dark by default; light under [data-theme="light"] (Display menu, ?theme=light).
+ * Colour (V6, the forest palette): Forest Pine #1E3B2F, Sage Leaf #8A9272, Sandstone #C4B28A, Morning Mist #DCD8CF, each
+ * with 75 / 50 / 25 % steps (--pine-75 …). The interface lives in these four; orange and red appear ONLY for fire and
+ * danger (--fire, --danger, the burned-area chart), so on a map full of flames the eye goes to the fire, not to a
+ * button. Blue stays for water. Dark by default; light under [data-theme="light"] (Display menu, ?theme=light).
  */
 :root {
   color-scheme: dark;
-  --bg: #0e1116; /* console background */
-  --surface: #151a21; /* cards */
-  --panel: #1b222b; /* panels, hover */
-  --panel-strong: #232c37;
-  --fg: #e7eaee; /* text */
-  --muted: #9aa5b1;
-  --faint: #6b7784;
-  --line: #313b47;
-  --line-soft: #232b35;
-  --accent: #f0892b; /* operational amber: fire, selection */
-  --accent-ink: #ffa552;
-  --on-accent: #0e1116; /* text on a solid amber button, in both themes */
-  --olive: #9db27c;
-  --success: #46c98b;
-  --danger: #ff6159;
-  --warning: #f2b544;
-  --info: #4ea3ff;
-  --chart-1: #ff8a3d; /* burned area */
-  --chart-2: #8f8cff; /* value lost */
-  --overlay: rgb(16 20 26 / 0.86); /* floating cards over the 3D view */
-  --shadow: 0 10px 30px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.04);
+  /* The palette and its steps (mixed towards transparent: they sit over either theme's background). */
+  --pine: #1e3b2f;
+  --pine-75: rgb(30 59 47 / 0.75);
+  --pine-50: rgb(30 59 47 / 0.5);
+  --pine-25: rgb(30 59 47 / 0.25);
+  --sage: #8a9272;
+  --sage-75: rgb(138 146 114 / 0.75);
+  --sage-50: rgb(138 146 114 / 0.5);
+  --sage-25: rgb(138 146 114 / 0.25);
+  --sand: #c4b28a;
+  --sand-75: rgb(196 178 138 / 0.75);
+  --sand-50: rgb(196 178 138 / 0.5);
+  --sand-25: rgb(196 178 138 / 0.25);
+  --mist: #dcd8cf;
+  --mist-75: rgb(220 216 207 / 0.75);
+  --mist-50: rgb(220 216 207 / 0.5);
+  --mist-25: rgb(220 216 207 / 0.25);
+
+  --bg: #0f1d17; /* console background: deep pine */
+  --surface: #14261e; /* cards */
+  --panel: #1e3b2f; /* panels, hover: Forest Pine */
+  --panel-strong: #284b3c;
+  --fg: #e9e6de; /* text: Morning Mist, a touch lighter for contrast */
+  --muted: #b2b79f; /* Sage Leaf, lifted to 7:1 on --bg */
+  --faint: #7f876a;
+  --line: rgb(220 216 207 / 0.16);
+  --line-soft: rgb(220 216 207 / 0.09);
+  --accent: #c4b28a; /* Sandstone: selection, the main action */
+  --accent-ink: #d9c9a2;
+  --on-accent: #13241c; /* text on a solid accent button */
+  --olive: #8a9272;
+  --success: #8fbf8a;
+  --fire: #f0892b; /* fire only: flames, burned area growing */
+  --danger: #ff6159; /* danger only: escape, crew caught, errors */
+  --warning: #e0b65a;
+  --info: #7fb4e0; /* water */
+  --chart-1: #f0892b; /* burned area (fire) */
+  --chart-2: #c4b28a; /* value lost */
+  --overlay: rgb(18 34 27 / 0.9); /* cards over the 3D view: no blur, a little see-through */
+  --shadow: 0 12px 32px -14px rgb(0 0 0 / 0.65), 0 2px 6px -2px rgb(0 0 0 / 0.35);
+  --glow: 0 0 0 1px rgb(196 178 138 / 0.35), 0 10px 28px -12px rgb(196 178 138 / 0.35);
   /* Sensor camera HUD (D129): drawn over a camera picture, the same in both themes. */
   --sensor-ink: #f4f3ee;
   --sensor-rec: #ff4a3d;
@@ -36,44 +58,47 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f3f5f7;
-  --surface: #ffffff;
-  --panel: #e9edf1;
-  --panel-strong: #dde3e9;
-  --fg: #121820;
-  --muted: #4f5b67;
-  --faint: #7a8591;
-  --line: #cfd6de;
-  --line-soft: #e2e7ec;
-  --accent: #e26a12;
-  --accent-ink: #b7520a;
-  --on-accent: #0e1116;
-  --olive: #66794c;
-  --success: #1f8a57;
+  --bg: #ece9e2; /* Morning Mist, lighter */
+  --surface: #f7f5f0;
+  --panel: #dcd8cf; /* Morning Mist */
+  --panel-strong: #cfcabd;
+  --fg: #1e3b2f; /* Forest Pine */
+  --muted: #4d5a49;
+  --faint: #7c8170;
+  --line: rgb(30 59 47 / 0.18);
+  --line-soft: rgb(30 59 47 / 0.1);
+  --accent: #1e3b2f; /* the main action: Forest Pine */
+  --accent-ink: #4f5a3c; /* selected text: Sage Leaf, darkened for contrast */
+  --on-accent: #ece9e2;
+  --olive: #66704f;
+  --success: #2f7a4a;
+  --fire: #d9650f;
   --danger: #c93a2f;
-  --warning: #a26b07;
-  --info: #1f6fd1;
-  --chart-1: #e26a12;
-  --chart-2: #5b55c9;
-  --overlay: rgb(255 255 255 / 0.9);
-  --shadow: 0 10px 30px -14px rgb(18 24 32 / 0.35), 0 0 0 1px rgb(18 24 32 / 0.06);
+  --warning: #9a6a07;
+  --info: #2a6fa8;
+  --chart-1: #d9650f;
+  --chart-2: #8a7a50;
+  --overlay: rgb(247 245 240 / 0.93);
+  --shadow: 0 12px 30px -14px rgb(30 59 47 / 0.35), 0 2px 6px -2px rgb(30 59 47 / 0.12);
+  --glow: 0 0 0 1px rgb(30 59 47 / 0.25), 0 10px 26px -12px rgb(30 59 47 / 0.3);
 }
 
 /* The top bar sits on the map, so it keeps the dark tokens in both themes. */
 .console-dark {
   color-scheme: dark;
-  --bg: #0e1116;
-  --surface: #151a21;
-  --panel: #1b222b;
-  --panel-strong: #232c37;
-  --fg: #eef1f4;
-  --muted: #b3bdc8;
-  --faint: #8f9ba8;
-  --line: #4a5665;
-  --line-soft: #2a333e;
-  --accent: #f0892b;
-  --accent-ink: #ffa552;
-  --overlay: rgb(16 20 26 / 0.94);
+  --bg: #0f1d17;
+  --surface: #14261e;
+  --panel: #1e3b2f;
+  --panel-strong: #284b3c;
+  --fg: #f0ede6;
+  --muted: #c3c7b2;
+  --faint: #9aa085;
+  --line: rgb(220 216 207 / 0.24);
+  --line-soft: rgb(220 216 207 / 0.12);
+  --accent: #c4b28a;
+  --accent-ink: #d9c9a2;
+  --on-accent: #13241c;
+  --overlay: rgb(15 29 23 / 0.94);
   color: var(--fg);
 }
 
@@ -95,6 +120,11 @@
   --color-olive: var(--olive);
   --color-success: var(--success);
   --color-danger: var(--danger);
+  --color-fire: var(--fire);
+  --color-pine: var(--pine);
+  --color-sage: var(--sage);
+  --color-sand: var(--sand);
+  --color-mist: var(--mist);
   --color-warning: var(--warning);
   --color-info: var(--info);
   --color-chart-1: var(--chart-1);
@@ -103,13 +133,14 @@
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
   /* One font (D132): `font-serif` maps to the sans, so old class names still render correctly. */
   --font-serif: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
-  /* Square corners everywhere (D144): Tailwind's rounded-* scale is zero. Only rounded-full (dots, the wind dial) stays round. */
-  --radius-xs: 0;
-  --radius-sm: 0;
-  --radius-md: 0;
-  --radius-lg: 0;
-  --radius-xl: 0;
-  --radius-2xl: 0;
+  /* V6: soft corners. Cards 20 px (rounded-card), controls 10–12 px, chips full. */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-card: 20px;
   --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
   --shadow-float: var(--shadow);
   /* Type scale (fixed sizes, ratio about 1.2): text-micro … text-display. */
@@ -125,6 +156,8 @@
   --text-head--line-height: 1.25;
   --text-figure: 1.375rem; /* 22px: the numbers that matter (clock, burned area) */
   --text-figure--line-height: 1.1;
+  --text-kpi: 1.625rem; /* 26px: the status cards' big numbers (V6) */
+  --text-kpi--line-height: 1;
   --text-display: 1.75rem; /* 28px: dialog title */
   --text-display--line-height: 1.15;
   /* Layout sizes as spacing names: h-bar, w-rail, w-panel, p-edge, top-bar … */
@@ -144,7 +177,7 @@
 :root {
   --bar-h: 48px; /* top bar */
   --dock-h: 52px; /* transport bar (a real row under the map) */
-  --rail-w: 60px; /* console rail: the tab buttons, always visible */
+  --rail-w: 68px; /* the left nav (V6), always visible unless retracted (App sets it to 0 then) */
   --panel-w: 344px; /* console panel, when open */
   --drawer-h: 172px; /* charts drawer, when open */
   --edge: 12px; /* gap between the window edge (or a panel) and a HUD plate */
@@ -155,4 +188,5 @@
   --t-press: 120ms;
   --t-in: 220ms;
   --t-out: 150ms;
+  --ease-goo: cubic-bezier(0.34, 1.36, 0.64, 1); /* the nav blob: a small overshoot */
 }

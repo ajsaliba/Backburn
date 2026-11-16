@@ -31,6 +31,7 @@ import { higher, lower, QUALITY_LEVELS, type Quality } from "./lib/quality";
 import { prepareLive, startLive, type LiveSession } from "./lib/live";
 import { Replay } from "./lib/replay";
 import { resetEpisodeState } from "./lib/episodeReset";
+import ThinkingOrb from "./components/ThinkingOrb";
 
 // Deep links for demos/screenshots: ?run=<id>&t=<minute>&paused=1&view=fire|helibase|reservoir&follow=heli_1&quality=low|medium|high
 const params = new URLSearchParams(window.location.search);
@@ -62,9 +63,7 @@ const COLOURS: { id: ColourLayer; label: string; hint: string }[] = [
   { id: "heat", label: "Heat", hint: "Flaming, smouldering, cooling ground (recorded times, not a temperature)" },
   { id: "arrival", label: "Arrival", hint: "The minute the fire reached each cell (recorded)" },
 ];
-const RAIL_PX = 60; // --rail-w and --panel-w of tokens.css, for the one thing drawn inside the canvas (the sensor picture)
-const PANEL_PX = 344;
-const EDGE_PX = 12;
+const EDGE_PX = 12; // --edge of tokens.css, for the one thing drawn inside the canvas (the sensor picture)
 
 interface Loaded {
   run: RunEntry;
@@ -97,6 +96,7 @@ export default function App() {
   // The panel starts open when the window is wide enough to keep a large map beside it; ?panel=0 starts closed.
   const [panel, setPanel] = useState(() => params.get("panel") !== "0" && (START_TAB != null || SETUP || window.innerWidth >= 1500)); // V5 (D196): map first below 1500 px
   const [charts, setCharts] = useState(params.get("charts") === "1"); // charts drawer: closed unless asked (the map comes first)
+  const [retracted, setRetracted] = useState(params.get("nav") === "0"); // V6: the left nav hidden behind a handle (?nav=0)
   const [legend, setLegend] = useState<boolean | null>(params.get("legend") === "1" ? true : params.get("legend") === "0" ? false : null); // null = open in the truth view only
   const stepped = useRef(false);
   const onAuto = useMemo(
@@ -347,13 +347,16 @@ export default function App() {
   const followed = bus.follow?.name ?? null; // re-read on every (throttled) render
 
   const showLegend = legend ?? options.truth; // the truth view's colours need their key; the 3D / 2D key opens on request
-  PIP.right = RAIL_PX + (panel ? PANEL_PX : 0) + EDGE_PX; // the sensor picture keeps clear of the console (read by SensorView every frame)
+  PIP.right = EDGE_PX; // V6: the console is on the left; the sensor picture keeps to the right edge (read by SensorView every frame)
   const unitTypes = loaded ? (["heli", "crew", "drone"] as const).filter((t) => loaded.replay.frames[0]?.units.some((u) => u.type === t)) : undefined;
   const ended = loaded && loaded.replay.complete && loaded.replay.frames[Math.min(frame, loaded.replay.frames.length - 1)].t >= loaded.replay.ending.t;
-  const layout = { "--console-w": panel ? "calc(var(--rail-w) + var(--panel-w))" : "var(--rail-w)", "--drawer": charts ? "var(--drawer-h)" : "0px" } as React.CSSProperties;
+  const layout = {
+    ...(retracted ? { "--rail-w": "0px" } : {}),
+    "--console-w": panel && !retracted ? "calc(var(--rail-w) + var(--panel-w))" : "var(--rail-w)",
+    "--drawer": charts ? "var(--drawer-h)" : "0px",
+  } as React.CSSProperties;
   const below = "top-[calc(var(--bar-h)+8px)]"; // first row of plates under the top bar
-  const below2 = "top-[calc(var(--bar-h)+60px)]"; // second row
-  const nearConsole = "right-[calc(var(--rail-w)+var(--edge))]"; // + .hud-clear-*: shifts left when the panel opens
+  const nearConsole = "right-edge"; // V6: the console is on the left; right-side plates only keep clear of the drawer
 
   return (
     <div className="flex h-full flex-col bg-bg text-fg" style={layout}>
@@ -379,7 +382,7 @@ export default function App() {
           {loaded && options.truth && (
             <div className="absolute inset-0 z-[5]" style={{ background: "#0b0d10" }}>
               {/* The picture keeps clear of the top row, the console and the charts drawer; ?truthraw=1 fills the view. */}
-              <div className="absolute left-0 top-0" style={{ right: TRUTH_RAW ? 0 : "var(--console-w)", bottom: TRUTH_RAW ? 0 : "var(--drawer)", paddingTop: TRUTH_RAW ? 0 : 104 }}>
+              <div className="absolute right-0 top-0" style={{ left: TRUTH_RAW ? 0 : "var(--console-w)", bottom: TRUTH_RAW ? 0 : "var(--drawer)", paddingTop: TRUTH_RAW ? 0 : 128 }}>
                 <TruthView replay={loaded.replay} map={loaded.map} hover={hover} options={{ roads: options.showRoads, sectors: options.showSectors, paths: options.showPaths, raw: TRUTH_RAW }} />
               </div>
             </div>
@@ -390,7 +393,7 @@ export default function App() {
             </div>
           )}
           {glLost && (
-            <div className="absolute inset-0 z-30 grid place-items-center bg-bg/70 p-4 text-center backdrop-blur-xs">
+            <div className="absolute inset-0 z-30 grid place-items-center bg-bg/85 p-4 text-center">
               <div className="glass max-w-sm p-5">
                 <h2 className="text-head">Graphics context lost</h2>
                 <p className="mt-1 text-body text-muted">The GPU driver reset the 3D view. It may come back by itself; if not, reload (try Display, Quality, Low).</p>
@@ -400,16 +403,13 @@ export default function App() {
           )}
 
           {loading && (
-            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-bg/80 backdrop-blur-xs">
-              <svg className="spinner" width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden>
-                <circle cx="12" cy="12" r="10" stroke="var(--line)" strokeWidth="2.5" />
-                <path d="M22 12a10 10 0 0 0-10-10" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" />
-              </svg>
-              <div className="text-body text-muted">Loading episode and terrain…</div>
+            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-bg/90" role="status">
+              <ThinkingOrb state="breathing" size={44} />
+              <div className="text-body text-muted">{LIVE ? "Preparing the simulator and the terrain…" : "Loading episode and terrain…"}</div>
             </div>
           )}
           {error && (
-            <div role="alert" className={`absolute inset-x-0 ${below} z-30 mx-auto w-fit max-w-xl bg-surface px-4 py-3 text-body`}>
+            <div role="alert" className={`glass absolute inset-x-0 ${below} z-30 mx-auto w-fit max-w-xl px-4 py-3 text-body`}>
               <div className="font-semibold text-danger">Something went wrong</div>
               <div className="mt-0.5 text-muted">{error}</div>
             </div>
@@ -418,10 +418,10 @@ export default function App() {
           {loaded && (
             <>
               {/* Top left, one row: the status strip, then the map tools. Under it, at the end, how the episode ended. */}
-              <div className={`pointer-events-none absolute left-edge ${below} z-10 flex max-w-[calc(100%-var(--console-w)-2*var(--edge))] flex-wrap items-start gap-2 *:pointer-events-auto`}>
+              <div className={`hud-clear-left pointer-events-none absolute left-edge ${below} z-10 flex max-w-[calc(100%-var(--console-w)-2*var(--edge)-var(--pip-w,0px))] flex-wrap items-start gap-2 *:pointer-events-auto`}>
                 <IncidentCard replay={loaded.replay} frame={frame} bus={bus} tile={mapTitle(loaded.map)} playhead={playhead} />
                 {!options.truth && (
-                  <div className="glass flex h-11 items-center px-1" role="group" aria-label="Map tools">
+                  <div className="glass flex h-[72px] flex-col justify-center rounded-[20px] px-1.5" role="group" aria-label="Map tools"><div className="flex items-center">
                     <button className="icon-btn" data-tip="Overview" data-tip-pos="bottom" aria-label="Overview" onClick={() => (bus.preset = "overview")}>
                       <IconMap />
                     </button>
@@ -440,7 +440,7 @@ export default function App() {
                         <IconCompass size={18} />
                       </span>
                     </button>
-                  </div>
+                  </div></div>
                 )}
               </div>
 
@@ -448,7 +448,7 @@ export default function App() {
               {ended && (
                 <div
                   role="status"
-                  className={`glass absolute left-edge ${below2} z-10 max-w-[26rem] truncate px-3 py-1.5 text-body ${loaded.replay.ending.reason === "escaped" ? "text-danger" : loaded.replay.ending.reason === "fire_out" ? "text-success" : "text-warning"}`}
+                  className={`glass hud-clear-left absolute left-edge top-[calc(var(--bar-h)+96px)] z-10 max-w-[26rem] truncate px-3 py-1.5 text-body ${loaded.replay.ending.reason === "escaped" ? "text-danger" : loaded.replay.ending.reason === "fire_out" ? "text-success" : "text-warning"}`}
                 >
                   <span className="font-semibold">{(ENDING[loaded.replay.ending.reason] ?? { title: loaded.replay.ending.reason }).title}</span>
                   <span className="text-muted"> · {ENDING[loaded.replay.ending.reason]?.line}</span>
@@ -484,7 +484,7 @@ export default function App() {
               {options.showLabels && !options.truth && <LabelDeclutter />}
 
               {/* Bottom left: the map key (on request), what is under the cursor, and the view bar. */}
-              <div className="hud-clear-bottom pointer-events-none absolute bottom-edge left-edge z-10 flex flex-col items-start gap-2 *:pointer-events-auto">
+              <div className="hud-clear-left-bottom pointer-events-none absolute bottom-edge left-edge z-10 flex flex-col items-start gap-2 *:pointer-events-auto">
                 {showLegend && !TRUTH_RAW && (options.truth ? <TruthLegend /> : <Legend unitTypes={unitTypes ? [...unitTypes] : undefined} />)}
                 <div ref={hover} className="glass px-2.5 py-1 font-mono text-micro text-fg empty:hidden" />
                 {FLAGS.perf && (
@@ -552,6 +552,10 @@ export default function App() {
                   setTab(t);
                 }}
                 onClose={() => setPanel(false)}
+                charts={charts}
+                onCharts={() => setCharts(!charts)}
+                retracted={retracted}
+                onRetract={setRetracted}
                 replay={loaded.replay}
                 map={loaded.map}
                 mapName={mapTitle(loaded.map)}
@@ -615,7 +619,7 @@ function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName, s
           {setup ? "Live setup" : live ? "Live" : LIVE ? "Live run ended" : "Replay"} · <span className="font-mono">{span}</span>
           {computing && (
             <span className="ml-1 inline-flex items-center gap-1.5 text-accent-ink" role="status">
-              <span className="h-3 w-3 animate-spin rounded-full border border-accent-ink border-t-transparent" aria-hidden />
+              <ThinkingOrb state="working" size={14} />
               computing the next minutes…
             </span>
           )}
@@ -689,7 +693,7 @@ function DisplayMenu({ options, setOptions, level }: { options: SceneOptions; se
         <span className="hidden capitalize text-muted sm:inline">{level}</span>
       </button>
       {open && (
-        <div className="glass absolute right-0 top-10 w-64 p-2">
+        <div className="glass absolute right-0 top-10 w-64 rounded-[16px] p-2">
           <div className="px-2 py-1">
             <div className="text-[13px]">Theme</div>
             <div className="mt-1.5 grid grid-cols-2 gap-1">
@@ -760,8 +764,8 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
     ["This help", ["H"]],
   ];
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-fg/30 p-4 backdrop-blur-xs" onClick={onClose}>
-      <div className="max-h-full w-full max-w-xl overflow-y-auto bg-surface" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Controls and shortcuts">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" onClick={onClose}>
+      <div className="max-h-full w-full max-w-xl overflow-y-auto rounded-[20px] border border-line-soft bg-surface shadow-float" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Controls and shortcuts">
         <div className="flex items-center justify-between px-6 pt-6 pb-4">
           <h2 className="text-display tracking-[-0.03em]">Controls & shortcuts</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Close">

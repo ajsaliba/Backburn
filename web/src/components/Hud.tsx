@@ -234,6 +234,8 @@ function Timeline({ replay, playhead, onChange }: { replay: Replay; playhead: Re
  * with the play state and speed, the wind (km/h first, arrow), burned area and value lost with their 10-minute trend,
  * and the units (how many of each type are out working). Flame length and the place name only on wide screens. */
 export function IncidentCard({ replay, frame, bus, tile, playhead }: { replay: Replay; frame: number; bus?: CameraBus; tile?: string; playhead?: React.MutableRefObject<Playhead> }) {
+  // V6 (forest redesign): the status strip is a row of cards, each one fact with a big tabular number; burned area and
+  // value lost carry a trend chip (change over the last 10 sim-minutes) and a sparkline of the whole episode so far.
   const f = replay.frames[frame];
   const hour = replay.hourAt(frame);
   const night = isNight(hour);
@@ -243,52 +245,81 @@ export function IncidentCard({ replay, frame, bus, tile, playhead }: { replay: R
   const spread = f.metrics.burned_ha - before.burned_ha;
   const lost = f.metrics.value_lost - before.value_lost;
   const p = playhead?.current;
-  const rule = <span className="h-6 w-px shrink-0 bg-line-soft" aria-hidden />;
+  const series = useMemo(
+    () => ({ burned: replay.frames.map((fr) => fr.metrics.burned_ha), lost: replay.frames.map((fr) => fr.metrics.value_lost) }),
+    [replay],
+  );
   return (
-    <div className="glass flex h-11 max-w-full items-center gap-3 overflow-hidden whitespace-nowrap px-3" data-hud>
-      <span className="text-muted">{night ? <IconMoon size={14} /> : <IconSun size={14} />}</span>
-      <span className="text-figure font-medium tracking-[-0.03em] tabular-nums text-fg">{clock(hour)}</span>
-      <span className="text-micro leading-tight text-muted">
-        <span className="block">
-          {night ? "Night, aircraft grounded" : "Day"} · T+{elapsed(f.t)}
+    <div className="flex max-w-full flex-wrap items-stretch gap-2" data-hud aria-label="Status">
+      <div className="card flex h-[72px] items-center gap-3 px-4" data-hud>
+        <span className="text-muted">{night ? <IconMoon size={16} /> : <IconSun size={16} />}</span>
+        <span className="leading-tight">
+          <span className="block text-kpi font-medium tracking-[-0.03em] tabular-nums text-fg">{clock(hour)}</span>
+          <span className="mt-1 block text-micro text-muted">
+            T+{elapsed(f.t)} · {p ? (p.playing ? <span className="text-accent-ink">▶ {p.speed}×</span> : "paused") : night ? "night" : "day"}
+            {scenario.moisture ? ` · fuels ${humanize(scenario.moisture).toLowerCase()}` : ""}
+          </span>
         </span>
-        <span className="block">
-          {p ? (p.playing ? <span className="text-accent-ink">▶ {p.speed}× </span> : <span>paused </span>) : null}
-          {scenario.moisture ? `· fuels ${humanize(scenario.moisture).toLowerCase()}` : ""}
-        </span>
-      </span>
-      {rule}
-      <WindCompass speed={f.wind.speed} dir={f.wind.dir} bus={bus} />
-      {rule}
-      <Figure value={f.metrics.burned_ha.toFixed(1)} unit="ha" label={spread > 0.05 ? `burned · +${spread.toFixed(1)} / 10 min` : "burned · stable"} hot={spread > 0.05} />
-      <Figure value={Math.round(f.metrics.value_lost).toLocaleString()} unit="pts" label={lost >= 1 ? `value lost · +${Math.round(lost)}` : "value lost"} hot={lost >= 1} />
-      {rule}
-      <UnitSummary replay={replay} frame={frame} />
+      </div>
+      <div className="card flex h-[72px] items-center px-3.5" data-hud>
+        <WindCompass speed={f.wind.speed} dir={f.wind.dir} bus={bus} />
+      </div>
+      <KpiCard label="Burned" value={f.metrics.burned_ha.toFixed(1)} unit="ha" change={spread > 0.05 ? `+${spread.toFixed(1)} / 10 min` : "stable"} hot={spread > 0.05} series={series.burned} frame={frame} colour="var(--chart-1)" />
+      <KpiCard label="Value lost" value={Math.round(f.metrics.value_lost).toLocaleString()} unit="pts" change={lost >= 1 ? `+${Math.round(lost)} / 10 min` : "stable"} hot={lost >= 1} series={series.lost} frame={frame} colour="var(--chart-2)" />
+      <div className="card flex h-[72px] flex-col justify-center gap-1 px-4" data-hud>
+        <span className="text-micro text-muted">Units out</span>
+        <UnitSummary replay={replay} frame={frame} />
+      </div>
       {flame != null && (
-        <span className="hidden items-center gap-3 min-[1600px]:flex">
-          {rule}
-          <Figure value={flame.toFixed(1)} unit="m" label="longest flame" />
-        </span>
+        <div className="card hidden h-[72px] flex-col justify-center px-4 min-[1600px]:flex" data-hud>
+          <span className="text-micro text-muted">Longest flame</span>
+          <span className="text-figure font-medium tabular-nums text-fg">
+            {flame.toFixed(1)} <span className="text-micro font-normal text-muted">m</span>
+          </span>
+        </div>
       )}
-      {tile && (
-        <span className="hidden items-center gap-3 min-[1850px]:flex">
-          {rule}
-          <span className="max-w-[15rem] truncate text-label text-muted">{tile}</span>
-        </span>
-      )}
+      {tile && <span className="sr-only">{tile}</span>}
     </div>
   );
 }
 
-/** A number with its unit over a small label; `hot` = still growing (accent). */
-function Figure({ value, unit, label, hot }: { value: string; unit: string; label: string; hot?: boolean }) {
+/** A status card: label, a big number with its unit, a trend chip and a sparkline of the episode so far (V6). */
+function KpiCard({ label, value, unit, change, hot, series, frame, colour }: { label: string; value: string; unit: string; change: string; hot: boolean; series: number[]; frame: number; colour: string }) {
   return (
-    <span className="leading-tight">
-      <span className="block text-title font-medium tabular-nums text-fg">
-        {value} <span className="text-micro font-normal text-muted">{unit}</span>
+    <div className="card flex h-[72px] items-center gap-3 pl-4 pr-3" data-hud>
+      <span className="leading-tight">
+        <span className="flex items-center gap-2 text-micro text-muted">
+          {label}
+          <span className="chip" data-tone={hot ? "fire" : undefined}>
+            {change}
+          </span>
+        </span>
+        <span className="mt-1 block text-kpi font-medium tracking-[-0.03em] tabular-nums text-fg">
+          {value} <span className="text-label font-normal text-muted">{unit}</span>
+        </span>
       </span>
-      <span className={`block text-micro tabular-nums ${hot ? "text-accent-ink" : "text-muted"}`}>{label}</span>
-    </span>
+      <Sparkline series={series} upto={frame} colour={colour} />
+    </div>
+  );
+}
+
+/** The episode so far as a small line + area, on the whole episode's time axis (so it grows as the replay plays). */
+function Sparkline({ series, upto, colour, w = 76, h = 34 }: { series: number[]; upto: number; colour: string; w?: number; h?: number }) {
+  const n = series.length;
+  const max = Math.max(1e-6, ...series);
+  const step = Math.max(1, Math.floor(n / 60)); // ≤ 60 points
+  const pts: string[] = [];
+  for (let i = 0; i <= Math.min(upto, n - 1); i += step) pts.push(`${((i / Math.max(1, n - 1)) * w).toFixed(1)},${(h - 2 - (series[i] / max) * (h - 4)).toFixed(1)}`);
+  const last = Math.min(upto, n - 1);
+  pts.push(`${((last / Math.max(1, n - 1)) * w).toFixed(1)},${(h - 2 - (series[last] / max) * (h - 4)).toFixed(1)}`);
+  const lastX = pts[pts.length - 1].split(",")[0];
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden className="shrink-0 overflow-visible">
+      <line x1="0" y1={h - 1} x2={w} y2={h - 1} stroke="var(--line-soft)" />
+      <path d={`M0,${h - 2} L${pts.join(" L")} L${lastX},${h - 2} Z`} fill={colour} opacity="0.16" />
+      <polyline points={pts.join(" ")} fill="none" stroke={colour} strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={lastX} cy={pts[pts.length - 1].split(",")[1]} r="2.4" fill={colour} />
+    </svg>
   );
 }
 
@@ -316,10 +347,10 @@ function UnitSummary({ replay, frame }: { replay: Replay; frame: number }) {
   return (
     <span className="flex items-center gap-3" aria-label="Units">
       {groups.map((g) => (
-        <span key={g.type} className={`flex items-center gap-1 ${g.caught ? "text-danger" : "text-muted"}`} data-tip={g.tip} data-tip-pos="bottom" aria-label={g.tip}>
-          <g.Icon size={15} />
-          <span className="text-label tabular-nums">
-            <span className="font-medium text-fg">{g.out}</span>/{g.n}
+        <span key={g.type} className={`flex items-center gap-1.5 ${g.caught ? "text-danger" : "text-muted"}`} data-tip={g.tip} data-tip-pos="bottom" aria-label={g.tip}>
+          <g.Icon size={16} />
+          <span className="text-body tabular-nums">
+            <span className="text-title font-medium text-fg">{g.out}</span>/{g.n}
           </span>
         </span>
       ))}
@@ -346,8 +377,9 @@ function WindCompass({ speed, dir, bus }: { speed: number; dir: number; bus?: Ca
         </g>
       </svg>
       <span className="leading-tight">
-        <span className="block text-title font-medium tabular-nums text-fg">
-          {Math.round(speed * 3.6)} <span className="text-micro font-normal text-muted">km/h wind</span>
+        <span className="block text-micro text-muted">Wind</span>
+        <span className="block text-figure font-medium tabular-nums text-fg">
+          {Math.round(speed * 3.6)} <span className="text-label font-normal text-muted">km/h</span>
         </span>
         <span className="block text-micro text-muted">
           from {cardinal(dir)} ({Math.round(dir)}°)

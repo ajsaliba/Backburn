@@ -1,14 +1,16 @@
 // The HUD around the map (V1.5, D179; before: D132, D144). The map fills the window; everything else sits on its edges
 // in a fixed place, so the parts the next batches add already have their spot (docs/audit/viewer/v1.5/REPORT.md):
 //
+// V6 (forest redesign): the console moved to the LEFT as a retractable vertical nav with a gooey indicator.
 //   ┌ top bar: mark · episode / live run · status ─────────────────── Display (quality) · Help ┐
-//   │ status strip (time, wind, flames)                         unit column:        │ console  │
-//   │ map tools                                                 following · sensor  │ panel    │ rail
-//   │                         M A P                             picture · telemetry │ (opens,  │ Command
-//   │ legend                                                                        │ closes)  │ Incident
-//   │ view bar: 3D 2D Truth · colour layer · Legend             north · scale       │          │ Layers
-//   │ charts drawer (opens over the map): damage · spread · profile · events / water            │ Live
-//   └ transport bar: play · time · timeline with event ticks · speed · Charts ─────────────────┘
+//   │ nav │ panel   │ status cards (clock, wind, burned, value lost, units)   unit column:      │
+//   │ Cmd │ (opens, │ map tools                                               following · sensor│
+//   │ Inc │ closes) │                    M A P                                picture           │
+//   │ Lay │         │ legend                                                                    │
+//   │ Liv │         │ view bar: 3D 2D Truth · colour layer · Legend           north · scale     │
+//   │ Cha │         │ charts drawer (opens over the map)                                        │
+//   │  «  │         │                                                                           │
+//   └ transport bar: play · time · timeline with event ticks · speed ──────────────────────────┘
 //
 // `Console` = the rail (always there) + one panel that slides in over the map; `Dock` = the transport bar (a real row
 // under the map); `ChartsDrawer` = the charts, over the bottom of the map. Opening a panel never resizes the 3D canvas.
@@ -21,7 +23,7 @@ import type { Replay } from "../lib/replay";
 import { AboutCard, Chart, clock, SidePanel, TransportBar } from "./Hud";
 import { KeyEvents, ProfileChart, SpreadChart, useSpread, WaterLog } from "./Analysis";
 import type { Playhead } from "./Director";
-import { IconChevron, IconClose, IconFlame, IconLayers, IconLive, IconTarget } from "./icons";
+import { IconChart, IconChevron, IconClose, IconFlame, IconLayers, IconLive, IconTarget } from "./icons";
 import LiveBar, { LiveSetup, WindShift } from "./LiveBar";
 import type { SceneOptions } from "./Scene";
 import { setView, viewOf, VIEWS, type ColourLayer } from "../lib/layers";
@@ -74,15 +76,82 @@ interface ConsoleProps {
   setOptions: React.Dispatch<React.SetStateAction<SceneOptions>>;
   /** Live mode: the page's query (the start form writes it) and whether a live episode is on this page. Absent = no Live panel (site copy). */
   live?: LiveProps;
+  /** V6: the Charts item of the nav toggles the charts drawer. */
+  charts: boolean;
+  onCharts: () => void;
+  /** V6: the nav can be retracted to a small handle on the left edge. */
+  retracted: boolean;
+  onRetract: (r: boolean) => void;
 }
 
-export function Console({ tab, open, onTab, onClose, replay, map, mapName, run, frame, bus, followed, options, setOptions, live }: ConsoleProps) {
+const ITEM_H = 60; // nav item pitch (px): 56 px item + 4 px gap
+
+export function Console({ tab, open, onTab, onClose, replay, map, mapName, run, frame, bus, followed, options, setOptions, live, charts, onCharts, retracted, onRetract }: ConsoleProps) {
   const tabs = TABS.filter((t) => t.id !== "live" || live);
   const shown = useLingering(open, 160); // the content stays while the panel fades out
   const title = tabs.find((t) => t.id === tab)?.label ?? "";
+  const index = Math.max(0, tabs.findIndex((t) => t.id === tab));
+  if (retracted)
+    return (
+      <button
+        data-hud
+        className="glass absolute left-0 top-[calc(var(--bar-h)+50%-24px)] z-20 flex h-12 w-6 items-center justify-center rounded-l-none text-muted hover:text-fg"
+        aria-label="Show the console"
+        data-tip="Show the console"
+        data-tip-pos="right"
+        onClick={() => onRetract(false)}
+      >
+        <IconChevron size={14} className="-rotate-90" />
+      </button>
+    );
   return (
-    <aside className="pointer-events-none absolute bottom-0 right-0 top-bar z-20 flex" aria-label="Console">
-      <div data-hud data-open={open} data-from="right" id="console-panel" className="hud-slide pointer-events-auto flex w-panel max-w-[calc(100vw-var(--rail-w))] flex-col border-l border-line-soft bg-bg">
+    <aside className="pointer-events-none absolute bottom-0 left-0 top-bar z-20 flex" aria-label="Console">
+      {/* The nav (V6): the panels, Charts, and a retract button. The active panel sits on a gooey blob. */}
+      <nav data-hud className="pointer-events-auto relative flex w-rail shrink-0 flex-col items-stretch gap-1 border-r border-line-soft bg-bg px-1.5 pt-2" aria-label="Console panels">
+        <svg width="0" height="0" className="absolute" aria-hidden>
+          <filter id="nav-goo">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="blur" />
+            <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" result="goo" />
+            <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+          </filter>
+        </svg>
+        <div className="pointer-events-none absolute inset-x-1.5 top-2" style={{ filter: "url(#nav-goo)", height: tabs.length * ITEM_H }} aria-hidden>
+          <span className="nav-blob" data-off={open ? undefined : ""} style={{ transform: `translateY(${index * ITEM_H}px)` }} />
+          <span className="nav-blob" data-trail="" data-off={open ? undefined : ""} style={{ transform: `translateY(${index * ITEM_H}px)` }} />
+        </div>
+        {tabs.map(({ id, label, hint, Icon }) => {
+          const on = open && tab === id;
+          return (
+            <button
+              key={id}
+              aria-pressed={on}
+              aria-controls="console-panel"
+              data-tip={hint}
+              data-tip-pos="right"
+              onClick={() => onTab(id)}
+              className={`relative flex h-14 w-full flex-col items-center justify-center gap-1 rounded-[18px] text-micro transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60 ${on ? "font-medium text-accent-ink" : "text-muted hover:text-fg"}`}
+            >
+              <Icon size={18} />
+              {label}
+            </button>
+          );
+        })}
+        <span className="mx-3 my-1 h-px bg-line-soft" aria-hidden />
+        <button
+          aria-pressed={charts}
+          data-tip="Charts: damage, spread, profile, events"
+          data-tip-pos="right"
+          onClick={onCharts}
+          className={`relative flex h-14 w-full flex-col items-center justify-center gap-1 rounded-[18px] text-micro transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60 ${charts ? "bg-panel font-medium text-accent-ink" : "text-muted hover:text-fg"}`}
+        >
+          <IconChart size={18} />
+          Charts
+        </button>
+        <button className="icon-btn mx-auto mb-3 mt-auto" aria-label="Hide the console" data-tip="Hide the console" data-tip-pos="right" onClick={() => onRetract(true)}>
+          <IconChevron size={15} className="rotate-90" />
+        </button>
+      </nav>
+      <div data-hud data-open={open} data-from="left" id="console-panel" className="hud-slide pointer-events-auto flex w-panel max-w-[calc(100vw-var(--rail-w))] flex-col border-r border-line-soft bg-bg">
         {shown && (
           <>
             <header className="flex h-11 shrink-0 items-center justify-between pl-4 pr-1">
@@ -100,24 +169,6 @@ export function Console({ tab, open, onTab, onClose, replay, map, mapName, run, 
           </>
         )}
       </div>
-      <nav data-hud className="pointer-events-auto flex w-rail shrink-0 flex-col border-l border-line-soft bg-bg" aria-label="Console panels">
-        {tabs.map(({ id, label, hint, Icon }) => {
-          const on = open && tab === id;
-          return (
-            <button
-              key={id}
-              aria-pressed={on}
-              aria-controls="console-panel"
-              title={hint}
-              onClick={() => onTab(id)}
-              className={`flex h-[52px] w-full flex-col items-center justify-center gap-1 text-micro transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60 ${on ? "bg-panel font-medium text-accent-ink" : "text-muted hover:bg-surface hover:text-fg"}`}
-            >
-              <Icon size={17} />
-              {label}
-            </button>
-          );
-        })}
-      </nav>
     </aside>
   );
 }
@@ -374,7 +425,7 @@ export function ChartsDrawer({ open, replay, map, frame, playhead, onChange, fol
       data-open={open}
       data-from="bottom"
       className="hud-slide @container absolute bottom-0 left-0 z-10 h-drawer border-t border-line-soft bg-bg"
-      style={{ right: "var(--console-w)" }}
+      style={{ left: "var(--console-w)" }}
     >
       {shown && (
         <div className="grid h-full grid-cols-3 gap-x-6 px-4 py-2.5 @5xl:grid-cols-4">

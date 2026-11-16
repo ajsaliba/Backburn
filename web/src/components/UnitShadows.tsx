@@ -8,11 +8,12 @@ import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import type { CameraBus } from "../lib/camera";
 import { SKY } from "../lib/sky";
-import { UNIT_SHADOW, UNIT_SHADOW_LAYER } from "../lib/shadowCache";
+import { MAX_SPOTS, UNIT_SHADOW, UNIT_SHADOW_LAYER } from "../lib/shadowCache";
 
 const SIZE = 2048; // texels per side
 const HALF_M = 1100; // half the side of the area covered (m): 1.1 m per texel 🔴 visual
 const SCAN_FRAMES = 30; // look for new unit meshes (a bucket hooked on) this often
+const SPOT_M = 30; // a unit's shadow lies within this distance of its own point in the sun's view (rotor, truck, bucket) 🔴
 
 export default function UnitShadows({ bus, enabled }: { bus: CameraBus; enabled: boolean }) {
   const { gl, scene, controls } = useThree();
@@ -29,6 +30,7 @@ export default function UnitShadows({ bus, enabled }: { bus: CameraBus; enabled:
   }, []);
   const depth = useMemo(() => new THREE.MeshDepthMaterial(), []);
   const focus = useMemo(() => new THREE.Vector3(), []);
+  const at = useMemo(() => new THREE.Vector3(), []);
   useEffect(
     () => () => {
       target.dispose();
@@ -64,6 +66,18 @@ export default function UnitShadows({ bus, enabled }: { bus: CameraBus; enabled:
     cam.updateMatrixWorld();
     UNIT_SHADOW.matrix.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     UNIT_SHADOW.strength.value = 0.5 * THREE.MathUtils.clamp(SKY.day * 1.5, 0, 1);
+    // Each unit's spot: the sun's view looks along the sun, so a unit and its shadow share one point of the picture.
+    let n = 0;
+    bus.units.forEach((unit) => {
+      if (n >= MAX_SPOTS || !unit.visible) return;
+      unit.getWorldPosition(at).applyMatrix4(UNIT_SHADOW.matrix.value);
+      const u = at.x * 0.5 + 0.5;
+      const v = at.y * 0.5 + 0.5;
+      if (u < 0 || v < 0 || u > 1 || v > 1) return;
+      UNIT_SHADOW.spots.value[n++].set(u, v, SPOT_M / (2 * HALF_M));
+    });
+    UNIT_SHADOW.count.value = n;
+    if (n === 0) return; // no unit in the area: nothing to draw
     const before = gl.getRenderTarget();
     const override = scene.overrideMaterial;
     const fog = scene.fog;

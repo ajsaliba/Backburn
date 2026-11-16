@@ -25,7 +25,12 @@ export const UNIT_SHADOW = {
   map: { value: null as THREE.Texture | null },
   matrix: { value: new THREE.Matrix4() }, // world → the units' shadow camera's clip space
   strength: { value: 0 }, // 0 = off (night, 2D map, no units), up to ~0.5 in full sun
+  // Where a unit's shadow can be, in the shadow picture's uv (x, y, radius; up to MAX_SPOTS): the terrain reads the
+  // shadow picture only inside these spots, so the 99.9 % of the ground no unit shades costs nothing (V6 perf).
+  spots: { value: Array.from({ length: 16 }, () => new THREE.Vector3(-1, -1, 0)) },
+  count: { value: 0 },
 };
+export const MAX_SPOTS = 16;
 export const UNIT_SHADOW_LAYER = 6; // the units' shadow-casting meshes, for their own pass
 
 /** GLSL for a ground shader that has a world position: how much of the sun a unit hides here (0 … 1), 5-tap PCF. */
@@ -33,11 +38,20 @@ export const UNIT_SHADOW_GLSL = /* glsl */ `
   uniform sampler2D uUnitShadowMap;
   uniform mat4 uUnitShadowMatrix;
   uniform float uUnitShadowK;
+  uniform vec3 uUnitSpots[16];
+  uniform int uUnitSpotCount;
   float unitShadow(vec3 world) {
-    if (uUnitShadowK <= 0.0) return 0.0;
+    if (uUnitShadowK <= 0.0 || uUnitSpotCount == 0) return 0.0;
     vec4 p = uUnitShadowMatrix * vec4(world, 1.0);
     vec3 s = p.xyz / p.w * 0.5 + 0.5;
     if (s.x <= 0.0 || s.y <= 0.0 || s.x >= 1.0 || s.y >= 1.0 || s.z >= 1.0) return 0.0;
+    bool near = false;
+    for (int k = 0; k < 16; k++) {
+      if (k >= uUnitSpotCount) break;
+      vec2 dd = s.xy - uUnitSpots[k].xy;
+      if (dot(dd, dd) < uUnitSpots[k].z * uUnitSpots[k].z) near = true;
+    }
+    if (!near) return 0.0;
     float d = 1.5 / 2048.0;
     // 5 taps, written out (a texture read inside a loop draws a driver warning)
     float hit = step(texture2D(uUnitShadowMap, s.xy).r + 0.0008, s.z)

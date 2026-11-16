@@ -181,7 +181,7 @@ export default function App() {
           bus.snap = true;
         }
       })
-      .catch((e) => setError(String(e)))
+      .catch((e) => setError(e instanceof Error ? e.message : String(e)))
       .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
@@ -218,7 +218,7 @@ export default function App() {
           playhead.current = { ...playhead.current, position: 0, playing: false };
           bus.pick = (x, y) => setPick({ x, y });
         })
-        .catch((e) => !cancelled && (setError(String(e)), setLoading(false)));
+        .catch((e) => !cancelled && (setError(e instanceof Error ? e.message : String(e)), setLoading(false)));
       // V6: the prepared (paused) session is closed when the page goes: Start, reload, another map, tab closed.
       const leave = () => closeSetup();
       window.addEventListener("pagehide", leave);
@@ -256,7 +256,7 @@ export default function App() {
       })
       .catch((e) => {
         if (cancelled) return;
-        setError(String(e));
+        setError(e instanceof Error ? e.message : String(e));
         setLoading(false);
       });
     }, 0);

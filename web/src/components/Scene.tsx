@@ -140,7 +140,7 @@ export default memo(function Scene({ map, replay, playhead, options, bus, hover,
       {options.showVegetation && FLAGS.trees && !flat && <Vegetation map={map} info={info} replay={replay} maxTrees={q.maxTrees} treeShadows={q.treeShadows} nearM={q.modelTreesM} />}
       {FLAGS.flames && !flat && <Fire map={map} info={info} replay={replay} playhead={playhead} />}
       <IgnitionMarker bus={bus} />
-      {FLAGS.shadows && q.shadows && <UnitShadows bus={bus} enabled={!flat} />}
+      {FLAGS.shadows && q.shadows && FLAGS.unitShadows && <UnitShadows bus={bus} enabled={!flat} />}
       <Units map={map} replay={replay} playhead={playhead} info={info} bus={bus} showLabels={labels} tracks={tracks} />
       <WaterFx replay={replay} playhead={playhead} info={info} tracks={tracks} />
       <Effects replay={replay} playhead={playhead} info={info} />

@@ -223,6 +223,8 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
       shader.uniforms.uUnitShadowMap = UNIT_SHADOW.map;
       shader.uniforms.uUnitShadowMatrix = UNIT_SHADOW.matrix;
       shader.uniforms.uUnitShadowK = UNIT_SHADOW.strength;
+      shader.uniforms.uUnitSpots = UNIT_SHADOW.spots;
+      shader.uniforms.uUnitSpotCount = UNIT_SHADOW.count;
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <common>", `#include <common>
           ${UNIT_SHADOW_GLSL}

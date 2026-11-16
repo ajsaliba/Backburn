@@ -12,6 +12,7 @@
 import { Stars } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
+import { FLAGS } from "../lib/perf";
 import { SHADOW_SNAP_M, SHADOWS, SUN_STEP_H } from "../lib/shadowCache";
 import * as THREE from "three";
 import { SKY } from "../lib/sky";
@@ -85,7 +86,7 @@ export default function Environment({ replay, playhead, info, map }: { replay: R
   const lightDir = useMemo(() => new THREE.Vector3(), []);
   const shadowKey = useRef("");
   useEffect(() => {
-    gl.shadowMap.autoUpdate = false;
+    gl.shadowMap.autoUpdate = !FLAGS.shadowCache;
     SHADOWS.dirty = true;
     return () => {
       gl.shadowMap.autoUpdate = true;

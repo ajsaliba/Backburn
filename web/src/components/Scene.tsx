@@ -2,7 +2,7 @@
 
 import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
-import { memo, useMemo } from "react";
+import { memo, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { loadGroundDetail } from "../lib/groundMaterial";
 import type { CameraBus } from "../lib/camera";
@@ -82,6 +82,9 @@ interface Props {
 // (Phase 7 target: 0 React commits inside the canvas during playback — per-frame work happens in useFrame).
 export default memo(function Scene({ map, replay, playhead, options, bus, hover, onTick, level, onAuto, onContextLost, sensor }: Props) {
   const q = QUALITY[level];
+  // V6: a canvas being unmounted (episode switch) loses its context on purpose (R3F forceContextLoss): not a GPU reset.
+  const unmounting = useRef(false);
+  useEffect(() => () => void (unmounting.current = true), []);
   if (FLAGS.perf) reactCommits.scene += 1; // ?perf=1: how often the 3D tree re-renders (dev StrictMode counts twice)
   // Each Civil Defence station stands on a levelled pad (V2 2026-11-15: on a slope the building floated on one side).
   const stations = replay.header.places?.stations;
@@ -110,7 +113,7 @@ export default memo(function Scene({ map, replay, playhead, options, bus, hover,
       onCreated={({ gl }) => {
         // If the GPU driver resets, the browser drops the WebGL context: say so instead of showing a frozen image.
         // three.js calls preventDefault() on "lost", so the browser may restore the context; we then hide the note.
-        gl.domElement.addEventListener("webglcontextlost", () => onContextLost(true));
+        gl.domElement.addEventListener("webglcontextlost", () => !unmounting.current && onContextLost(true));
         gl.domElement.addEventListener("webglcontextrestored", () => onContextLost(false));
       }}
     >

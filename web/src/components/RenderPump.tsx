@@ -13,9 +13,11 @@ import type { Playhead } from "./Director";
 const IDLE_MS = 2500; // paused and untouched this long → stop rendering 🔴
 const POLL_MS = 150;
 
-let wake: () => void = () => undefined;
+// One waker per mounted canvas. A set, not one variable: on an episode switch the old canvas's tree is torn down after
+// the new one has mounted, and its cleanup must not remove the new canvas's waker (V6).
+const wakers = new Set<() => void>();
 /** Render again now (a seek from a script, a data update while paused). */
-export const wakeRender = () => wake();
+export const wakeRender = () => wakers.forEach((w) => w());
 
 export default function RenderPump({ playhead, bus }: { playhead: React.MutableRefObject<Playhead>; bus: CameraBus }) {
   const setFrameloop = useThree((s) => s.setFrameloop);
@@ -33,7 +35,7 @@ export default function RenderPump({ playhead, bus }: { playhead: React.MutableR
       last = performance.now();
       go("always");
     };
-    wake = poke;
+    wakers.add(poke);
     const events = ["pointerdown", "pointermove", "wheel", "keydown", "resize", "visibilitychange"] as const;
     events.forEach((e) => window.addEventListener(e, poke, { passive: true }));
     const id = window.setInterval(() => {
@@ -43,7 +45,7 @@ export default function RenderPump({ playhead, bus }: { playhead: React.MutableR
     return () => {
       window.clearInterval(id);
       events.forEach((e) => window.removeEventListener(e, poke));
-      wake = () => undefined;
+      wakers.delete(poke);
       setFrameloop("always");
     };
   }, [setFrameloop, invalidate, playhead, bus]);

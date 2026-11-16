@@ -46,11 +46,24 @@ const errors = [];
 const rows = [];
 const examples = [];
 let failed = false;
+
+// V6 (D198): SWITCH_FROM=<run>,<run> opens another episode first (playing), then switches to the one checked inside the
+// page, as the episode picker does, so the check covers "right after switching episodes".
+const SWITCH_FROM = (process.env.SWITCH_FROM ?? "").split(",").filter(Boolean);
+async function arrive(page, url, target) {
+  const from = SWITCH_FROM.find((r) => r !== target);
+  if (!from) return page.goto(url);
+  await page.goto(url.replace(`run=${target}`, `run=${from}`).replace("paused=1", "t=26"));
+  await page.waitForFunction(() => window.__viewer && window.__viewer.frame() >= 0, null, { timeout: 90000 });
+  await page.waitForTimeout(2500); // the first episode plays: its fire, units and textures are on the GPU
+  await page.evaluate((id) => window.__switchRun(id), target);
+  await page.waitForFunction((id) => window.__viewerRun === id, target, { timeout: 90000 });
+}
 for (const id of RUNS) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   page.on("pageerror", (e) => errors.push(`${id}: ${e.message}`));
   page.on("console", (m) => m.type() === "error" && errors.push(`${id}: ${m.text()}`));
-  await page.goto(`${BASE}/?run=${id}&paused=1&charts=0&quality=low`);
+  await arrive(page, `${BASE}/?run=${id}&paused=1&charts=0&quality=low`, id);
   await page.waitForFunction(() => window.__viewer && window.__viewer.frame() >= 0, null, { timeout: 90000 });
   const length = await page.evaluate(() => window.__viewer.length());
   const putOutFrames = await page.evaluate(() => window.__viewer.eventFrames("extinguish"));

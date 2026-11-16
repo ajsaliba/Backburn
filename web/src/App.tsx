@@ -171,6 +171,7 @@ export default function App() {
         const start = Math.max(0, Math.min(episode.frames.length - 1, episode.frames.findIndex((f) => f.t >= START_T)));
         playhead.current = { ...playhead.current, position: start, playing: !START_PAUSED };
         resetEpisodeState(bus); // V6: nothing of the previous episode survives (the scene itself remounts, keyed on the run id)
+        setGlLost(false); // the old canvas's deliberate context loss is not a GPU reset
         setFrame(start);
         setPlaying(!START_PAUSED);
         setLoaded({ run, map, replay: new Replay(episode, nonfuel, map.layers.landcover, map.layers.flaming_min) });
@@ -289,6 +290,10 @@ export default function App() {
   // window.__viewer: what the scene draws, for the truth check (lib/probe.ts).
   useEffect(() => {
     if (loaded) installProbe(loaded.replay, bus.units, loaded.map.cell_m, playhead);
+    // V6 (D198): the checks switch episodes the way the picker does, then check the new one without a reload.
+    const w = window as unknown as { __viewerRun?: string; __switchRun?: (id: string) => void };
+    w.__viewerRun = loaded?.run.id;
+    w.__switchRun = (id: string) => setRunId(id);
   }, [loaded, bus]);
 
   const onTick = useCallback((f: number) => {

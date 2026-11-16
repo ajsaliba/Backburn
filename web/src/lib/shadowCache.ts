@@ -38,12 +38,13 @@ export const UNIT_SHADOW_GLSL = /* glsl */ `
     vec4 p = uUnitShadowMatrix * vec4(world, 1.0);
     vec3 s = p.xyz / p.w * 0.5 + 0.5;
     if (s.x <= 0.0 || s.y <= 0.0 || s.x >= 1.0 || s.y >= 1.0 || s.z >= 1.0) return 0.0;
-    float texel = 1.0 / 2048.0;
-    float hit = 0.0;
-    for (int k = 0; k < 5; k++) {
-      vec2 o = k == 0 ? vec2(0.0) : vec2(k == 1 ? 1.0 : k == 2 ? -1.0 : 0.0, k == 3 ? 1.0 : k == 4 ? -1.0 : 0.0) * 1.5 * texel;
-      hit += step(texture2D(uUnitShadowMap, s.xy + o).r + 0.0008, s.z);
-    }
+    float d = 1.5 / 2048.0;
+    // 5 taps, written out (a texture read inside a loop draws a driver warning)
+    float hit = step(texture2D(uUnitShadowMap, s.xy).r + 0.0008, s.z)
+      + step(texture2D(uUnitShadowMap, s.xy + vec2(d, 0.0)).r + 0.0008, s.z)
+      + step(texture2D(uUnitShadowMap, s.xy - vec2(d, 0.0)).r + 0.0008, s.z)
+      + step(texture2D(uUnitShadowMap, s.xy + vec2(0.0, d)).r + 0.0008, s.z)
+      + step(texture2D(uUnitShadowMap, s.xy - vec2(0.0, d)).r + 0.0008, s.z);
     return hit / 5.0 * uUnitShadowK;
   }
 `;

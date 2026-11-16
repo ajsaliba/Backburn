@@ -30,6 +30,7 @@ import { installProbe } from "./lib/probe";
 import { higher, lower, QUALITY_LEVELS, type Quality } from "./lib/quality";
 import { prepareLive, startLive, type LiveSession } from "./lib/live";
 import { Replay } from "./lib/replay";
+import { resetEpisodeState } from "./lib/episodeReset";
 
 // Deep links for demos/screenshots: ?run=<id>&t=<minute>&paused=1&view=fire|helibase|reservoir&follow=heli_1&quality=low|medium|high
 const params = new URLSearchParams(window.location.search);
@@ -169,7 +170,7 @@ export default function App() {
         const nonfuel = Uint8Array.from(map.layers.fuel, (f) => (f < 0 ? 1 : 0));
         const start = Math.max(0, Math.min(episode.frames.length - 1, episode.frames.findIndex((f) => f.t >= START_T)));
         playhead.current = { ...playhead.current, position: start, playing: !START_PAUSED };
-        bus.follow = null;
+        resetEpisodeState(bus); // V6: nothing of the previous episode survives (the scene itself remounts, keyed on the run id)
         setFrame(start);
         setPlaying(!START_PAUSED);
         setLoaded({ run, map, replay: new Replay(episode, nonfuel, map.layers.landcover, map.layers.flaming_min) });
@@ -203,9 +204,11 @@ export default function App() {
     const ign = pair("ign");
     const wind = pair("wind");
     if (SETUP) {
+      let closeSetup: () => void = () => undefined;
       prepareLive({ tile: params.get("tile") ?? undefined, policy, seed, hour })
-        .then(({ map, episode: raw, runId }) => {
-          if (cancelled) return;
+        .then(({ map, episode: raw, runId, close }) => {
+          if (cancelled) return close();
+          closeSetup = close;
           const episode = openEpisode(raw as unknown as Record<string, unknown>, map);
           const nonfuel = Uint8Array.from(map.layers.fuel, (f) => (f < 0 ? 1 : 0));
           const replay = new Replay(episode, nonfuel, map.layers.landcover, map.layers.flaming_min, true);
@@ -215,8 +218,13 @@ export default function App() {
           bus.pick = (x, y) => setPick({ x, y });
         })
         .catch((e) => !cancelled && (setError(String(e)), setLoading(false)));
+      // V6: the prepared (paused) session is closed when the page goes: Start, reload, another map, tab closed.
+      const leave = () => closeSetup();
+      window.addEventListener("pagehide", leave);
       return () => {
         cancelled = true;
+        window.removeEventListener("pagehide", leave);
+        closeSetup();
         bus.pick = null;
         bus.mark = null;
       };
@@ -232,13 +240,15 @@ export default function App() {
         const replay = new Replay(episode, nonfuel, map.layers.landcover, map.layers.flaming_min, !done);
         const run: RunEntry = { id: session.runId, map: map.id, policy, seed, split: "live", metrics: {} };
         setLoaded({ run, map, replay });
+        setError(""); // frames arrive again: a "reconnecting" note is over
         setLoading(false);
       },
       (message) => !cancelled && setError(message),
     )
       .then((s) => {
-        if (cancelled) s.close();
+        if (cancelled) return s.close();
         session = s;
+        resetEpisodeState(bus);
         liveSession.current = s;
         bus.follow = null;
         playhead.current = { ...playhead.current, position: 0, playing: !START_PAUSED };
@@ -249,9 +259,13 @@ export default function App() {
         setLoading(false);
       });
     }, 0);
+    // V6: the session is closed on the server when the page goes (reload, Replays, another map, tab closed).
+    const leave = () => session?.close();
+    window.addEventListener("pagehide", leave);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
+      window.removeEventListener("pagehide", leave);
       session?.close();
     };
   }, [bus]);
@@ -361,7 +375,7 @@ export default function App() {
           liveRun={LIVE && loaded ? `${tileName(loaded.replay.header.tileId ?? tileOf(loaded.map.id))} · ${policyLabel(loaded.run.policy)} · seed ${loaded.run.seed}` : undefined}
         />
         <section className="absolute inset-0 overflow-hidden">
-          {loaded && <Scene map={loaded.map} replay={loaded.replay} playhead={playhead} options={options} bus={bus} hover={hover} onTick={onTick} level={level} onAuto={options.quality === "auto" ? onAuto : undefined} onContextLost={setGlLost} sensor={sensor} />}
+          {loaded && <Scene key={loaded.run.id} map={loaded.map} replay={loaded.replay} playhead={playhead} options={options} bus={bus} hover={hover} onTick={onTick} level={level} onAuto={options.quality === "auto" ? onAuto : undefined} onContextLost={setGlLost} sensor={sensor} />}
           {loaded && options.truth && (
             <div className="absolute inset-0 z-[5]" style={{ background: "#0b0d10" }}>
               {/* The picture keeps clear of the top row, the console and the charts drawer; ?truthraw=1 fills the view. */}

@@ -12,6 +12,31 @@
 import type { MapFile } from "./data";
 
 const API = "/api";
+/** What to do when the Python side is not there (V6): the exact command, in the message the page shows. */
+export const START_COMMAND = "uv run python -m src.server.live";
+const RECONNECT_MS = [1000, 2000, 4000, 8000, 8000]; // a dropped stream is reopened after these waits, then given up
+
+/** Is the live simulator answering? A short health request, so a missing server gets a clear message, not a stack. */
+async function requireServer(): Promise<void> {
+  const ctrl = new AbortController();
+  const timer = window.setTimeout(() => ctrl.abort(), 4000);
+  try {
+    const res = await fetch(`${API}/health`, { signal: ctrl.signal });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean };
+    if (res.ok && data.ok) return;
+  } catch {
+    /* refused, timed out or no proxy: the message below */
+  } finally {
+    window.clearTimeout(timer);
+  }
+  throw new Error(`The live simulator is not running. Start it in a terminal at the repository root with "${START_COMMAND}" (or double-click scripts/launch/Live.bat), then reload this page.`);
+}
+
+/** Tell the server this page is done with a session (map change, reload, tab closed). sendBeacon survives page unload. */
+function closeOnServer(id: string) {
+  const url = `${API}/live/${id}/close`;
+  if (!(navigator.sendBeacon?.(url, "") ?? false)) fetch(url, { method: "POST", keepalive: true }).catch(() => undefined);
+}
 
 export interface LiveOptions {
   tile?: string; // a training or validation tile (never test); none = a sampled training tile
@@ -56,6 +81,7 @@ async function post<T>(url: string, body: unknown): Promise<T> {
  * once the simulator has sent the ending); `onError` if the stream breaks.
  */
 export async function startLive(opts: LiveOptions, onUpdate: (episode: LiveEpisode, done: boolean) => void, onError: (message: string) => void): Promise<LiveSession> {
+  await requireServer();
   let started: { session_id: string; run_id: string; map_id: string };
   try {
     started = await post(`${API}/live`, opts);
@@ -68,29 +94,45 @@ export async function startLive(opts: LiveOptions, onUpdate: (episode: LiveEpiso
   const map = (await res.json()) as MapFile;
 
   const episode: LiveEpisode = { format_version: 2, contract_version: 2, header: {}, frames: [], ending: null };
-  const source = new EventSource(`${API}/live/${id}/events`);
   let done = false;
-  source.addEventListener("header", (e) => {
-    const data = JSON.parse((e as MessageEvent).data);
-    episode.format_version = data.format_version;
-    episode.contract_version = data.contract_version;
-    episode.header = data.header;
-  });
-  source.addEventListener("frames", (e) => {
-    episode.frames.push(...JSON.parse((e as MessageEvent).data));
-    onUpdate(episode, false);
-  });
-  source.addEventListener("ending", (e) => {
-    episode.ending = JSON.parse((e as MessageEvent).data);
-    done = true;
-    source.close();
-    onUpdate(episode, true);
-  });
-  source.onerror = () => {
-    if (done) return;
-    source.close();
-    onError("The live simulator stopped sending frames (server closed or restarted).");
+  let closed = false;
+  let attempt = 0;
+  let source: EventSource | null = null;
+  let retry = 0;
+  // V6: one stream at a time; if it drops, reopen it asking only for the frames after the ones already here (the
+  // server keeps the episode and continues it), a few times with growing waits, then say so.
+  const open = () => {
+    const es = new EventSource(`${API}/live/${id}/events?from=${episode.frames.length}`);
+    source = es;
+    es.addEventListener("header", (e) => {
+      const data = JSON.parse((e as MessageEvent).data);
+      episode.format_version = data.format_version;
+      episode.contract_version = data.contract_version;
+      episode.header = data.header;
+    });
+    es.addEventListener("frames", (e) => {
+      attempt = 0;
+      episode.frames.push(...JSON.parse((e as MessageEvent).data));
+      onUpdate(episode, false);
+    });
+    es.addEventListener("ending", (e) => {
+      episode.ending = JSON.parse((e as MessageEvent).data);
+      done = true;
+      es.close();
+      onUpdate(episode, true);
+    });
+    es.onerror = () => {
+      if (done || closed) return;
+      es.close();
+      if (attempt >= RECONNECT_MS.length) {
+        onError(`Lost the live simulator after ${RECONNECT_MS.length} tries. If it was closed, start it again with "${START_COMMAND}" and start a new run.`);
+        return;
+      }
+      onError("Connection to the live simulator dropped; reconnecting…");
+      retry = window.setTimeout(open, RECONNECT_MS[attempt++]);
+    };
   };
+  open();
   return {
     id,
     runId: started.run_id,
@@ -101,7 +143,13 @@ export async function startLive(opts: LiveOptions, onUpdate: (episode: LiveEpiso
     windShift: async (speed, dir) => {
       await post(`${API}/live/${id}/cmd`, { cmd: "wind", speed, dir });
     },
-    close: () => source.close(),
+    close: () => {
+      if (closed) return;
+      closed = true;
+      window.clearTimeout(retry);
+      source?.close();
+      if (!done) closeOnServer(id);
+    },
   };
 }
 
@@ -110,7 +158,8 @@ export async function startLive(opts: LiveOptions, onUpdate: (episode: LiveEpiso
  * the viewer gets the map and frame 0 exactly as `env.reset` recorded them, so the user can explore the real window
  * and click where the fire starts. The run itself is a new start with the same tile, seed and hour (same window).
  */
-export async function prepareLive(opts: LiveOptions): Promise<{ map: MapFile; episode: LiveEpisode; runId: string }> {
+export async function prepareLive(opts: LiveOptions): Promise<{ map: MapFile; episode: LiveEpisode; runId: string; close: () => void }> {
+  await requireServer();
   let started: { session_id: string; run_id: string };
   try {
     started = await post(`${API}/live`, { ...opts, paused: true });
@@ -122,5 +171,10 @@ export async function prepareLive(opts: LiveOptions): Promise<{ map: MapFile; ep
   const map = (await mapRes.json()) as MapFile;
   const first = (await firstRes.json()) as { format_version: number; contract_version: number; header: Record<string, unknown>; frame: Record<string, unknown> };
   const episode: LiveEpisode = { format_version: first.format_version, contract_version: first.contract_version, header: first.header, frames: [first.frame], ending: null };
-  return { map, episode, runId: started.run_id };
+  // The setup view shows the map before anything burns (V6): the scenario's own sampled ignition is not drawn, the
+  // chosen one replaces it when the run starts (the server resets the episode with it before frame 0 is recorded).
+  const f0 = first.frame as { fire?: [number, string][]; events?: { type?: string }[] };
+  if (Array.isArray(f0.fire)) f0.fire = f0.fire.filter(([, st]) => st !== "BURNING");
+  if (Array.isArray(f0.events)) f0.events = f0.events.filter((ev) => ev.type !== "ignite" && ev.type !== "ignition");
+  return { map, episode, runId: started.run_id, close: () => closeOnServer(started.session_id) };
 }

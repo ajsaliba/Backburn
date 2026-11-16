@@ -19,7 +19,7 @@
 // receives the mouse (hover readout, double-click to fly) — ray-casting the full mesh would be too slow.
 
 import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { CELL_STATES } from "../contract";
 import type { CameraBus } from "../lib/camera";
@@ -185,19 +185,36 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
   const ground = useMemo(() => runAll(groundTexture(windowPatch(map, info), 0, 0, n * info.cell, n * TEXELS_PER_CELL, info)), [map, info, n]);
   const stateTex = useMemo(() => cellTexture(n), [n]);
   const fireTex = useMemo(() => fireTimeTexture(replay, n), [replay, n]);
-  const uniforms = useMemo(() => ({ uNow: { value: 0 }, uFlicker: { value: 1 }, uTime: { value: 0 } }), []);
+  // V6 (episode mix fix): three.js compiles this material once and keeps the uniform OBJECTS it saw then (onBeforeCompile
+  // is not called again for the same program key). So every per-episode texture lives in a stable box whose value is
+  // swapped here: a new episode, a new live batch or a new map is always what is drawn, never the first one's fire.
+  const uniforms = useMemo(
+    () => ({ uNow: { value: 0 }, uFlicker: { value: 1 }, uTime: { value: 0 }, stateMap: { value: null as THREE.Texture | null }, fireTime: { value: null as THREE.Texture | null }, uCells: { value: 0 }, groundControl: { value: null as THREE.Texture | null } }),
+    [],
+  );
+  uniforms.stateMap.value = stateTex;
+  uniforms.fireTime.value = fireTex;
+  uniforms.uCells.value = n;
+  uniforms.groundControl.value = ground.userData.control as THREE.Texture;
+  // The replaced textures are freed on the GPU (a live run rebuilds the fire time every batch).
+  useEffect(() => () => fireTex.dispose(), [fireTex]);
+  useEffect(() => () => stateTex.dispose(), [stateTex]);
+  useEffect(() => () => ground.dispose(), [ground]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  useEffect(() => () => pickGeometry.dispose(), [pickGeometry]);
+  useEffect(() => () => skirtGeometry.dispose(), [skirtGeometry]);
   // What the terrain checks measure (lib/probe.ts): the drawn mesh, not the function it was built from.
   Object.assign(SCENE_TERRAIN, { info, camera, canvas: gl.domElement, roads: roadNet(map), gl, now: uniforms.uNow });
 
   /** Inject the state overlay into the standard material (see header, layer 3). */
   const onBeforeCompile = useMemo(
     () => (shader: THREE.WebGLProgramParametersWithUniforms) => {
-      shader.uniforms.stateMap = { value: stateTex };
-      shader.uniforms.fireTime = { value: fireTex };
+      shader.uniforms.stateMap = uniforms.stateMap;
+      shader.uniforms.fireTime = uniforms.fireTime;
       shader.uniforms.uNow = uniforms.uNow;
       shader.uniforms.uFlicker = uniforms.uFlicker;
       shader.uniforms.uTime = uniforms.uTime;
-      shader.uniforms.uCells = { value: n };
+      shader.uniforms.uCells = uniforms.uCells;
       shader.uniforms.uDrawCheck = SCENE_TERRAIN.drawCheck;
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <common>", `#include <common>
@@ -394,9 +411,10 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
           // left, put-out, firebreak are told apart by it). Nothing else, so a pixel read back is the shader's decision.
           if (uDrawCheck > 0.5) gl_FragColor = vec4(step(0.5, dcReached), step(0.002, dot(fireGlow, vec3(1.0))), dcState.a, 1.0);`);
       groundPatch(shader, ground.userData.control); // the materials' grain, under the fire (lib/groundMaterial.ts)
+      shader.uniforms.groundControl = uniforms.groundControl; // the box above, so a new map's control map is used
       topoPatch(shader); // 2D map mode (D130)
     },
-    [stateTex, fireTex, uniforms, ground, n],
+    [uniforms],
   );
 
   // The per-cell overlay (wet, firebreak, put-out, or a colour layer): the colours come from lib/layers.ts.

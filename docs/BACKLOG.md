@@ -63,6 +63,7 @@ Plan: `docs/audit/viewer/VIEWER_PLAN_2026-11-14.md` (V1–V5, replaces `BATCH2_V
 - [x] **Regression check + names** (`viewer/v3-motion`, D193 + D194 proposed): truth check on every committed episode (was 3) and in CI (`viewer-truth`); fire light weak by day (it tinted far slopes like burned ground); tile catalogue names (place, caza) in the episode list, HUD and live panel, no raw tile ids
 - [x] **V4 fire look** (`viewer/v4-v5`, D195 proposed): no cell squares (B-spline + warp + AA), heat band, flames by fuel + crown flames, GPU embers, plumes, steam where water meets fire; helicopter speed spikes smoothed (trapezoid timing)
 - [x] **V5 HUD pass** (`viewer/v4-v5`, D196 proposed): map-first status strip (clock + speed, wind, burned, value lost, units), typed event timeline, panel closed below 1500 px
+- [x] **V5 live mode** (`viewer/v4-v5`, D197 proposed): setup view on the real window, click to ignite, wind + hour + commander, wind shift mid-run, speed sent to the simulator, computing indicator
 - [ ] V4 fire, smoke, water · V5 experience, demo, final visual-truth check
 - [ ] Charbel reviews D141–D145
 

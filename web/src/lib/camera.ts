@@ -27,6 +27,10 @@ export interface CameraBus {
   scaleBar: HTMLElement | null;
   /** How the camera follows a unit (D129): orbit around it, chase behind it, or sit in its cockpit / cab. */
   view: CameraView;
+  /** Live setup (V5, D197): a click on the map (not a drag) is passed here, in episode metres (x east, y south). */
+  pick?: ((x: number, y: number) => void) | null;
+  /** Live setup: where the chosen ignition is drawn (world point), or null. */
+  mark?: THREE.Vector3 | null;
 }
 
 export const makeCameraBus = (): CameraBus => ({ follow: null, goal: null, preset: null, units: new Map(), snap: false, compass: null, windDial: null, north: null, scaleBar: null, view: "orbit" });

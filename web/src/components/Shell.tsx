@@ -22,11 +22,18 @@ import { AboutCard, Chart, clock, SidePanel, TransportBar } from "./Hud";
 import { KeyEvents, ProfileChart, SpreadChart, useSpread, WaterLog } from "./Analysis";
 import type { Playhead } from "./Director";
 import { IconChevron, IconClose, IconFlame, IconLayers, IconLive, IconTarget } from "./icons";
-import LiveBar from "./LiveBar";
+import LiveBar, { LiveSetup, WindShift } from "./LiveBar";
 import type { SceneOptions } from "./Scene";
 import { setView, viewOf, VIEWS, type ColourLayer } from "../lib/layers";
 
 export type SidebarTab = "command" | "incident" | "layers" | "live";
+/** Live mode props of the console (D197): the setup's clicked point, and the wind shift of a running live episode. */
+export interface LiveProps {
+  params: URLSearchParams;
+  on: boolean;
+  setup?: { pick: { x: number; y: number } | null };
+  windShift?: (speed: number, dir: number) => Promise<void>;
+}
 const TABS: { id: SidebarTab; label: string; hint: string; Icon: (p: { size?: number }) => JSX.Element }[] = [
   { id: "command", label: "Command", hint: "Situation, units, the commander's orders", Icon: IconTarget },
   { id: "incident", label: "Incident", hint: "The episode, weather and fire behaviour", Icon: IconFlame },
@@ -66,7 +73,7 @@ interface ConsoleProps {
   options: SceneOptions;
   setOptions: React.Dispatch<React.SetStateAction<SceneOptions>>;
   /** Live mode: the page's query (the start form writes it) and whether a live episode is on this page. Absent = no Live panel (site copy). */
-  live?: { params: URLSearchParams; on: boolean };
+  live?: LiveProps;
 }
 
 export function Console({ tab, open, onTab, onClose, replay, map, mapName, run, frame, bus, followed, options, setOptions, live }: ConsoleProps) {
@@ -88,7 +95,7 @@ export function Console({ tab, open, onTab, onClose, replay, map, mapName, run, 
               {tab === "command" && <SidePanel replay={replay} frame={frame} run={run} mapName={mapName} bus={bus} followed={followed} />}
               {tab === "incident" && <IncidentPanel replay={replay} map={map} mapName={mapName} run={run} frame={frame} />}
               {tab === "layers" && <LayersPanel options={options} setOptions={setOptions} replay={replay} frame={frame} />}
-              {tab === "live" && live && <LivePanel live={live} replay={replay} />}
+              {tab === "live" && live && <LivePanel live={live} replay={replay} map={map} />}
             </div>
           </>
         )}
@@ -116,9 +123,11 @@ export function Console({ tab, open, onTab, onClose, replay, map, mapName, run, 
 }
 
 /** The Live panel: start a live episode (tile, commander, seed, start hour). V5 adds the map picker, the ignition click and the wind here. */
-function LivePanel({ live, replay }: { live: { params: URLSearchParams; on: boolean }; replay: Replay }) {
+function LivePanel({ live, replay, map }: { live: LiveProps; replay: Replay; map: MapFile }) {
+  if (live.setup) return <LiveSetup params={live.params} replay={replay} map={map} pick={live.setup.pick} />;
   return (
     <div className="flex flex-col gap-4 pt-1">
+      {live.windShift && !replay.complete && <WindShift windShift={live.windShift} replay={replay} />}
       <p className="text-label leading-relaxed text-muted">
         {live.on
           ? replay.complete

@@ -12,10 +12,12 @@ frames (complete ones only) as SSE; pacing; pause / resume / speed.
 | Route | Contract |
 |---|---|
 | `GET /api/health` | `{"ok": true}` |
-| `POST /api/live {tile, policy, seed, fleet, speed}` | → `{session_id, run_id, map_id}`; replaces the previous session |
+| `POST /api/live {tile, policy, seed, fleet, speed, hour, ignition, wind, paused}` | → `{session_id, run_id, map_id}`; replaces the previous session. `ignition` [row, col] + `wind` {speed m/s, dir} rebuild the sampled scenario (D197); `paused` = setup view |
+| `GET /api/live/<id>/first` | frame 0 as `env.reset` recorded it, with the header (the setup view, D197) |
 | `GET /api/live/<id>/map` | the window's map file (CHRONICLE `map_file(env)`) |
 | `GET /api/live/<id>/events` | SSE: `header` once → `frames` (one decision = 5 frames, paced) → `ending` once |
 | `POST /api/live/<id>/cmd {"cmd": "pause"\|"resume"\|"speed", "value"}` | `{"ok": true}`; speed clipped to [0.1, MAX_SPEED] |
+| `POST /api/live/<id>/cmd {"cmd": "wind", "speed", "dir"}` | a wind shift next sim-minute via `Scenario.wind_shift` (recorded `wind_shift` event, D197) |
 
 ## Interfaces
 Frames are episode-format-v2 frames (CHRONICLE). A frame is sent once complete: the decision minute's frame gets its

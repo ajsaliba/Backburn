@@ -419,6 +419,10 @@ The episode records fire per 30 m cell. The viewer never draws those cells as sq
 - **Water on fire.** Steam rises where a drop or a hose stream lands, where wet ground touches burning ground, and over cells just put out; under water the glow dies.
 - **Unit timing** inside a minute is a trapezoid (speed ramps over the first and last quarter, steady in between), so a helicopter that stops at a drop never shoots to twice its speed in between.
 
+## Live mode V5 (D197)
+
+Live → pick a map, commander, seed and start hour → **Open the map**. The page shows the real window the simulator will use, with nothing simulated yet; move around freely and click where the fire should start (a cell that cannot burn is refused). Set the wind (km/h and the direction it comes FROM) and press **Start the fire**: the page reopens as a live run (`?ign=row,col&wind=m/s,deg`), so the same link replays the same start. During the run the Live panel has **Shift the wind now**: the simulator applies it from the next minute and records it like any wind shift. When playback catches up with the simulator, the top bar says "computing the next minutes…". Start the server with `uv run python -m src.server.live`.
+
 ## Interface
 
 V5 (D196): the status strip at the top left of the map is the HUD's summary, readable with every panel closed: clock (with ▶ speed or paused), wind, burned area and value lost with their change over the last 10 minutes, and the units by type ("3/3" = three out of three out working, travelling or refilling; the tooltip lists the statuses). The timeline under the map marks one event per minute, the most important one: crew caught or escape (red), spot fire (amber), put out (green), drop (blue). The console panel starts closed on screens narrower than 1500 px.

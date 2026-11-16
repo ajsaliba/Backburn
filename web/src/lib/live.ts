@@ -19,6 +19,9 @@ export interface LiveOptions {
   seed: number;
   speed?: number; // sim-minutes streamed per second (server default 2)
   hour?: number; // local start hour in [0, 24) (D171); none = the scenario's own sampled hour
+  ignition?: [number, number]; // window cell [row, col] to ignite instead of the sampled one (V5, D197)
+  wind?: { speed: number; dir: number }; // m/s and degrees FROM, instead of the sampled wind (V5, D197)
+  paused?: boolean; // the setup view: the server prepares the episode and runs nothing
 }
 
 /** The episode as received so far: the same raw shape as a recorded file (format v2). */
@@ -36,6 +39,8 @@ export interface LiveSession {
   map: MapFile;
   /** Send a command to the simulator (pause, resume, speed in sim-minutes per second). */
   command(cmd: "pause" | "resume" | "speed", value?: number): Promise<void>;
+  /** A wind shift in the next sim-minute (m/s, degrees FROM), through the simulator's own scheduled shift (D197). */
+  windShift(speed: number, dir: number): Promise<void>;
   close(): void;
 }
 
@@ -93,6 +98,29 @@ export async function startLive(opts: LiveOptions, onUpdate: (episode: LiveEpiso
     command: async (cmd, value) => {
       await post(`${API}/live/${id}/cmd`, { cmd, value });
     },
+    windShift: async (speed, dir) => {
+      await post(`${API}/live/${id}/cmd`, { cmd: "wind", speed, dir });
+    },
     close: () => source.close(),
   };
+}
+
+/**
+ * The setup view (V5, D197): the simulator prepares the episode on the chosen tile, seed and hour and runs nothing;
+ * the viewer gets the map and frame 0 exactly as `env.reset` recorded them, so the user can explore the real window
+ * and click where the fire starts. The run itself is a new start with the same tile, seed and hour (same window).
+ */
+export async function prepareLive(opts: LiveOptions): Promise<{ map: MapFile; episode: LiveEpisode; runId: string }> {
+  let started: { session_id: string; run_id: string };
+  try {
+    started = await post(`${API}/live`, { ...opts, paused: true });
+  } catch (e) {
+    throw new Error(`Could not prepare a live episode (is the simulator running? uv run python -m src.server.live). ${e}`);
+  }
+  const [mapRes, firstRes] = await Promise.all([fetch(`${API}/live/${started.session_id}/map`), fetch(`${API}/live/${started.session_id}/first`)]);
+  if (!mapRes.ok || !firstRes.ok) throw new Error(`live setup: HTTP ${mapRes.status} / ${firstRes.status}`);
+  const map = (await mapRes.json()) as MapFile;
+  const first = (await firstRes.json()) as { format_version: number; contract_version: number; header: Record<string, unknown>; frame: Record<string, unknown> };
+  const episode: LiveEpisode = { format_version: first.format_version, contract_version: first.contract_version, header: first.header, frames: [first.frame], ending: null };
+  return { map, episode, runId: started.run_id };
 }

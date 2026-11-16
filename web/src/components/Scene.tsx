@@ -15,6 +15,7 @@ import { buildTracks } from "../lib/tracks";
 import { stationSpot } from "../lib/waterPoints";
 import { SCENE_WATER } from "../lib/probe";
 import CameraRig from "./CameraRig";
+import IgnitionMarker from "./IgnitionMarker";
 import Director, { type Playhead } from "./Director";
 import Effects from "./Effects";
 import Environment from "./Environment";
@@ -132,6 +133,7 @@ export default memo(function Scene({ map, replay, playhead, options, bus, hover,
       <Logistics map={map} info={info} replay={replay} playhead={playhead} showLabels={labels} tracks={tracks} />
       {options.showVegetation && FLAGS.trees && !flat && <Vegetation map={map} info={info} replay={replay} maxTrees={q.maxTrees} treeShadows={q.treeShadows} nearM={q.modelTreesM} />}
       {FLAGS.flames && !flat && <Fire map={map} info={info} replay={replay} playhead={playhead} />}
+      <IgnitionMarker bus={bus} />
       <Units map={map} replay={replay} playhead={playhead} info={info} bus={bus} showLabels={labels} tracks={tracks} />
       <WaterFx replay={replay} playhead={playhead} info={info} tracks={tracks} />
       <Effects replay={replay} playhead={playhead} info={info} />

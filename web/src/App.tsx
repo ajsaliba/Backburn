@@ -28,7 +28,7 @@ import { setView, viewOf, VIEWS, type ColourLayer } from "./lib/layers";
 import { FLAGS } from "./lib/perf";
 import { installProbe } from "./lib/probe";
 import { higher, lower, QUALITY_LEVELS, type Quality } from "./lib/quality";
-import { startLive, type LiveSession } from "./lib/live";
+import { prepareLive, startLive, type LiveSession } from "./lib/live";
 import { Replay } from "./lib/replay";
 
 // Deep links for demos/screenshots: ?run=<id>&t=<minute>&paused=1&view=fire|helibase|reservoir&follow=heli_1&quality=low|medium|high
@@ -40,6 +40,13 @@ const START_PAUSED = params.get("paused") === "1";
 const START_QUALITY = (["auto", "low", "medium", "high"] as const).find((q) => q === params.get("quality")) ?? "auto"; // ?quality=low|medium|high
 // Live mode (D124): ?live=1&tile=<tile>&policy=<baseline>&seed=<n>[&speed=<sim-min/s>] watches the running simulator.
 const LIVE = params.get("live") === "1";
+// Live setup (V5, D197): ?live=1&setup=1&tile=…&seed=… shows the map the run will use (frame 0, nothing simulated);
+// a click places the ignition, the Live panel sets the wind, and Start reopens the page with ?ign=r,c&wind=speed,dir.
+const SETUP = LIVE && params.get("setup") === "1";
+const pair = (key: string): [number, number] | undefined => {
+  const v = params.get(key)?.split(",").map(Number);
+  return v && v.length === 2 && v.every(Number.isFinite) ? [v[0], v[1]] : undefined;
+};
 // VIEWER_PLAN V1 deep links: ?map=2d|truth · ?inset=1 (small truth view) · ?layer=heat|arrival · ?on=paths,sectors ·
 // ?off=roads,wet,firebreaks · ?truthraw=1 (truth view, cells only: the pixel check) · ?hour=<live start hour>
 const ON = new Set((params.get("on") ?? "").split(","));
@@ -79,15 +86,15 @@ export default function App() {
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [help, setHelp] = useState(false);
-  const [options, setOptions] = useState<SceneOptions>({ exaggeration: Math.min(1.5, Math.max(1, Number(params.get("relief") ?? 1) || 1)), showSectors: ON.has("sectors"), showHistory: true, showPeaks: true, map2d: params.get("map") === "2d", truth: params.get("map") === "truth" || TRUTH_RAW, truthInset: params.get("inset") === "1", colour: START_COLOUR, showWet: !OFF.has("wet"), showFirebreaks: !OFF.has("firebreaks"), showRoads: !OFF.has("roads"), showPaths: ON.has("paths"), showWind: params.get("wind") === "1", showLabels: true, showVegetation: true, bloom: true, quality: START_QUALITY });
+  const [options, setOptions] = useState<SceneOptions>({ exaggeration: Math.min(1.5, Math.max(1, Number(params.get("relief") ?? 1) || 1)), showSectors: ON.has("sectors"), showHistory: !SETUP, showPeaks: true, map2d: params.get("map") === "2d", truth: params.get("map") === "truth" || TRUTH_RAW, truthInset: params.get("inset") === "1", colour: START_COLOUR, showWet: !OFF.has("wet"), showFirebreaks: !OFF.has("firebreaks"), showRoads: !OFF.has("roads"), showPaths: ON.has("paths"), showWind: params.get("wind") === "1", showLabels: true, showVegetation: true, bloom: true, quality: START_QUALITY });
   // Auto quality: start at Medium; PerformanceMonitor steps down below 30 FPS, up above 58 FPS — but never up
   // again after a step down, so it settles instead of oscillating (each step rebuilds the trees).
   const [autoLevel, setAutoLevel] = useState<Quality>("medium");
   const [sensor, setSensor] = useState<SensorMode>((["eo", "ir", "off"] as const).find((m) => m === params.get("sensor")) ?? "eo"); // followed aircraft's camera (D129), ?sensor=ir|off
   const [, redraw] = useState(0); // camera-view buttons: show the new choice at once
-  const [tab, setTab] = useState<SidebarTab>(START_TAB ?? "command"); // console panel (D132, V1.5)
+  const [tab, setTab] = useState<SidebarTab>(START_TAB ?? (SETUP ? "live" : "command")); // console panel (D132, V1.5)
   // The panel starts open when the window is wide enough to keep a large map beside it; ?panel=0 starts closed.
-  const [panel, setPanel] = useState(() => params.get("panel") !== "0" && (START_TAB != null || window.innerWidth >= 1500)); // V5 (D196): map first below 1500 px
+  const [panel, setPanel] = useState(() => params.get("panel") !== "0" && (START_TAB != null || SETUP || window.innerWidth >= 1500)); // V5 (D196): map first below 1500 px
   const [charts, setCharts] = useState(params.get("charts") === "1"); // charts drawer: closed unless asked (the map comes first)
   const [legend, setLegend] = useState<boolean | null>(params.get("legend") === "1" ? true : params.get("legend") === "0" ? false : null); // null = open in the truth view only
   const stepped = useRef(false);
@@ -106,6 +113,8 @@ export default function App() {
   const level: Quality = options.quality === "auto" ? autoLevel : options.quality;
   const [glLost, setGlLost] = useState(false);
   const playhead = useRef<Playhead>({ position: 0, playing: true, speed: 5 });
+  const liveSession = useRef<LiveSession | null>(null); // live run: commands (speed, wind shift)
+  const [pick, setPick] = useState<{ x: number; y: number } | null>(null); // live setup: the clicked ignition point (episode m)
   const bus = useRef(makeCameraBus()).current; // camera requests from buttons / clicks
   // The followed unit is set inside the 3D scene (a click) or by a deep link; while paused nothing else re-renders App,
   // so check 4 times a second and redraw when it changes (the chip, ride card and sensor panel then appear).
@@ -191,9 +200,30 @@ export default function App() {
     // Started on the next tick: React StrictMode (dev server) mounts, unmounts and mounts again at once, and the
     // unmount cancels this timer, so only ONE episode is started. Two starts made the server replace the first
     // session while its stream was opening ("stopped sending frames", VIEWER_PLAN V1).
+    const ign = pair("ign");
+    const wind = pair("wind");
+    if (SETUP) {
+      prepareLive({ tile: params.get("tile") ?? undefined, policy, seed, hour })
+        .then(({ map, episode: raw, runId }) => {
+          if (cancelled) return;
+          const episode = openEpisode(raw as unknown as Record<string, unknown>, map);
+          const nonfuel = Uint8Array.from(map.layers.fuel, (f) => (f < 0 ? 1 : 0));
+          const replay = new Replay(episode, nonfuel, map.layers.landcover, map.layers.flaming_min, true);
+          setLoaded({ run: { id: runId, map: map.id, policy, seed, split: "live", metrics: {} }, map, replay });
+          setLoading(false);
+          playhead.current = { ...playhead.current, position: 0, playing: false };
+          bus.pick = (x, y) => setPick({ x, y });
+        })
+        .catch((e) => !cancelled && (setError(String(e)), setLoading(false)));
+      return () => {
+        cancelled = true;
+        bus.pick = null;
+        bus.mark = null;
+      };
+    }
     const timer = window.setTimeout(() => {
     startLive(
-      { tile: params.get("tile") ?? undefined, policy, seed, speed, hour },
+      { tile: params.get("tile") ?? undefined, policy, seed, speed, hour, ignition: ign, wind: wind ? { speed: wind[0], dir: wind[1] } : undefined },
       (raw, done) => {
         if (cancelled || !session) return;
         const map = session.map;
@@ -209,6 +239,7 @@ export default function App() {
       .then((s) => {
         if (cancelled) s.close();
         session = s;
+        liveSession.current = s;
         bus.follow = null;
         playhead.current = { ...playhead.current, position: 0, playing: !START_PAUSED };
       })
@@ -224,6 +255,22 @@ export default function App() {
       session?.close();
     };
   }, [bus]);
+
+  // Live (V5, D197): the simulator streams at least as fast as the playback speed, so a faster replay never waits on a
+  // slower stream; checked twice a second (the speed buttons write the playhead, not React state).
+  useEffect(() => {
+    if (!LIVE || SETUP) return;
+    let sent = 0;
+    const id = window.setInterval(() => {
+      const s = liveSession.current;
+      const want = playhead.current.speed;
+      if (s && want !== sent) {
+        sent = want;
+        s.command("speed", Math.max(2, want)).catch(() => undefined);
+      }
+    }, 500);
+    return () => window.clearInterval(id);
+  }, []);
 
   // window.__viewer: what the scene draws, for the truth check (lib/probe.ts).
   useEffect(() => {
@@ -308,7 +355,9 @@ export default function App() {
           level={level}
           mapName={loaded ? mapTitle(loaded.map) : undefined}
           span={loaded ? `${clock(loaded.replay.startHour)} – ${clock(loaded.replay.hourAt(loaded.replay.frames.length - 1))}` : undefined}
-          live={loaded ? !loaded.replay.complete : false}
+          live={loaded ? !loaded.replay.complete && !SETUP : false}
+          computing={!!loaded && LIVE && !SETUP && !loaded.replay.complete && playing && frame >= loaded.replay.length - 2}
+          setup={SETUP}
           liveRun={LIVE && loaded ? `${tileName(loaded.replay.header.tileId ?? tileOf(loaded.map.id))} · ${policyLabel(loaded.run.policy)} · seed ${loaded.run.seed}` : undefined}
         />
         <section className="absolute inset-0 overflow-hidden">
@@ -498,7 +547,7 @@ export default function App() {
                 followed={followed}
                 options={options}
                 setOptions={setOptions}
-                live={IN_SITE ? undefined : { params, on: LIVE }}
+                live={IN_SITE ? undefined : { params, on: LIVE, setup: SETUP ? { pick } : undefined, windShift: LIVE && !SETUP ? (sp, dir) => liveSession.current?.windShift(sp, dir) ?? Promise.reject(new Error("no live run")) : undefined }}
               />
             </>
           )}
@@ -524,10 +573,12 @@ interface TopBarProps {
   span?: string; // simulated local time covered by the episode
   live?: boolean; // a live episode still running (D124)
   liveRun?: string; // live mode: tile, commander and seed of the run on this page
+  computing?: boolean; // live: playback has caught up with the simulator, the next minutes are being computed
+  setup?: boolean; // live setup: choosing the ignition and wind, nothing runs yet
   level: Quality; // the quality in use (shown on the Display button)
 }
 
-function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName, span, live, liveRun, level }: TopBarProps) {
+function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName, span, live, liveRun, level, computing, setup }: TopBarProps) {
   const run = runs.find((r) => r.id === runId);
   // Laid out like the website's header (site/client/src/components/Header.tsx, D144): see-through over the map, the mark
   // on the left, the actions on the right. Only its contents catch the mouse, so the map can still be dragged under it.
@@ -547,7 +598,13 @@ function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName, s
       {span && (
         <span className="hidden items-center gap-2 whitespace-nowrap text-body text-muted min-[1100px]:inline-flex">
           <span className={`h-1.5 w-1.5 rounded-full ${live ? "bg-danger" : "bg-success"}`} />
-          {live ? "Live" : LIVE ? "Live run ended" : "Replay"} · <span className="font-mono">{span}</span>
+          {setup ? "Live setup" : live ? "Live" : LIVE ? "Live run ended" : "Replay"} · <span className="font-mono">{span}</span>
+          {computing && (
+            <span className="ml-1 inline-flex items-center gap-1.5 text-accent-ink" role="status">
+              <span className="h-3 w-3 animate-spin rounded-full border border-accent-ink border-t-transparent" aria-hidden />
+              computing the next minutes…
+            </span>
+          )}
         </span>
       )}
       {run && (

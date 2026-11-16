@@ -349,3 +349,4 @@ Format: `YYYY-MM-DD HH:MM · who · type (Work/Decision/Roadblock/Fix/Learned) �
 
 - 2026-11-16 · Work · V4 fire look (D195): smooth warped cell shapes, heat band, flames by fuel, crown flames, GPU embers, plumes, steam on water; trapezoid unit timing (heli p90 120-129 km/h). Truth + draw checks PASS on all 11 episodes (0 wrong, 0 console errors), RTX 4050 laptop.
 - 2026-11-16 · Work · V5 HUD pass (D196): map-first status strip, typed event timeline, panel closed below 1500 px. Looked at 1280×720, 1600×900, light theme.
+- 2026-11-16 · Work · V5 live mode (D197): setup view, click to ignite, wind/hour/commander, wind shift mid-run (server: ignition/wind overrides, `first` route, `wind` cmd; no physics change). Browser smoke test: setup → start → 90 frames → shift applied (11 km/h from N), 0 console errors; tests/test_live_overrides.py 2 passed.

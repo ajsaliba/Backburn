@@ -10,15 +10,25 @@ POST requests. That covers what §10.1 planned with a WebSocket.
 
 Routes (JSON unless said otherwise):
     GET  /api/health                         → {"ok": true}
-    POST /api/live   {tile, policy, seed, fleet, speed, hour, true_north}   → {"session_id", "run_id", "map_id"}
+    POST /api/live   {tile, policy, seed, fleet, speed, hour, true_north, ignition, wind, paused}
+                                             → {"session_id", "run_id", "map_id"}
              hour: local start hour in [0, 24) (D126 / Step 6; default: the scenario's own sampled hour)
              true_north: no map rotation / mirror (D171; default true, like the demo episodes)
+             ignition: [row, col] window cell to ignite instead of the sampled one (V5 demo, D197); must burn
+             wind: {"speed": m/s, "dir": degrees FROM} instead of the sampled wind (V5, D197)
+             The tile and seed pick the window exactly as without them, so the map a viewer explored before
+             choosing (the same tile, seed and hour) is the map the run uses.
+    GET  /api/live/<id>/first                → {format_version, contract_version, header, frame}: frame 0 as recorded
+             by `env.reset` (the setup view before a run: the map with the sampled ignition, nothing simulated)
     GET  /api/live/<id>/map                  → the window's map file (CHRONICLE `map_file(env)`: layers, roads, places)
     GET  /api/live/<id>/events               → text/event-stream, in order:
              event `header`  {format_version, contract_version, header}       once
              event `frames`  [frame, ...]   the frames of one decision (5 sim-minutes), paced at `speed`
              event `ending`  {t, reason, ...}                                  once, then the stream closes
     POST /api/live/<id>/cmd  {"cmd": "pause" | "resume" | "speed", "value": sim-minutes per second}  → {"ok": true}
+                             {"cmd": "wind", "speed": m/s, "dir": degrees FROM}: a wind shift in the next sim-minute,
+                             through the simulator's own scheduled shift (Scenario.wind_shift: recorded as a
+                             `wind_shift` event, the fire follows the new wind; V5, D197)
 
 A frame is sent once it is complete: the frame of a decision minute gets its `decision` when the next step starts and
 its reasons after that step's first minute, so the last frame of each step waits for the next step.
@@ -37,7 +47,7 @@ import json
 import re
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import numpy as np
@@ -65,9 +75,15 @@ class Session:
     paused: threading.Event = field(default_factory=threading.Event)  # set = paused
     stopped: threading.Event = field(default_factory=threading.Event)  # set = replaced by a new session
 
+    _pending_wind: dict | None = None  # a wind shift asked by the viewer, applied before the next decision
+
     def step(self) -> bool:
         """One decision of the policy (5 physics minutes). Returns True when the episode is over."""
         env = self.env
+        if self._pending_wind is not None:
+            # The simulator's own scheduled shift (the same path as a sampled one): next minute, new mean wind.
+            env.scenario = replace(env.scenario, wind_shift={"t_min": env.t + 1, **self._pending_wind})
+            self._pending_wind = None
         action = get_policy(self.policy)(self.obs, env.action_masks(), env.fleet, self.rng)
         self.obs, _, terminated, truncated, _ = env.step(action)
         return bool(terminated or truncated)
@@ -84,6 +100,39 @@ def _reset_options(body: dict, tile: str | None) -> dict:
     if body.get("hour") is not None:
         options["start_hour"] = float(body["hour"])  # out of [0, 24) → ValueError → 400
     return options
+
+
+def _wind(body: dict) -> dict | None:
+    """The `wind` of a request as {"new_speed_mps", "new_from_deg"} (validated), or None."""
+    w = body.get("wind")
+    if w is None:
+        return None
+    speed, direction = float(w["speed"]), float(w["dir"])
+    if not 0.0 <= speed <= 40.0:
+        raise ValueError(f"wind speed {speed} m/s is outside 0-40")
+    return {"new_speed_mps": speed, "new_from_deg": direction % 360.0}
+
+
+def _override(env: WildfireEnv, body: dict, seed: int) -> dict:
+    """Apply the viewer's ignition / wind to the episode just reset (V5 demo, D197): the same window, a scenario that
+    differs only in those fields, reset again. Returns the observation of the new reset."""
+    changes: dict = {}
+    if body.get("ignition") is not None:
+        r, c = (int(v) for v in body["ignition"])
+        n = env.window.fuel.shape[0]
+        if not (0 <= r < n and 0 <= c < n):
+            raise ValueError(f"ignition ({r}, {c}) is outside the {n}x{n} window")
+        if env.window.fuel[r, c] < 0:
+            raise ValueError("that cell cannot burn (water, rock, road or bare ground): pick another one")
+        changes["ignitions"] = [(r, c)]
+        changes["ignition_times"] = [0]
+    wind = _wind(body)
+    if wind is not None:
+        changes["wind_speed_mps"] = wind["new_speed_mps"]
+        changes["wind_from_deg"] = wind["new_from_deg"]
+    scenario = replace(env.scenario, **changes)
+    obs, _ = env.reset(seed=seed, options={"scenario": scenario, "window": env.window})
+    return obs
 
 
 class LiveServer:
@@ -123,6 +172,8 @@ class LiveServer:
             env = self.envs[key]
             env.policy_name = policy
             obs, _ = env.reset(seed=seed, options=_reset_options(body, tile))
+            if body.get("ignition") is not None or body.get("wind") is not None:
+                obs = _override(env, body, seed)
             self.count += 1
             run_id = f"live_{env.window.tile_id}_{policy}_s{seed}"
             env.recorder.header["run_id"] = run_id
@@ -130,6 +181,8 @@ class LiveServer:
             self.session = Session(
                 f"s{self.count}", run_id, env, policy, np.random.default_rng(seed), obs, speed
             )
+            if body.get("paused"):  # the setup view: nothing runs until the viewer resumes
+                self.session.paused.set()
             return self.session
 
     def get(self, session_id: str) -> Session:
@@ -182,7 +235,7 @@ class Handler(BaseHTTPRequestHandler):
         live: LiveServer = self.server.live  # type: ignore[attr-defined]
         if self.path == "/api/health":
             return self._json(200, {"ok": True})
-        m = re.fullmatch(r"/api/live/(\w+)/(map|events)", self.path)
+        m = re.fullmatch(r"/api/live/(\w+)/(map|events|first)", self.path)
         if not m:
             return self._json(404, {"error": f"no route {self.path}"})
         try:
@@ -191,6 +244,17 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(404, {"error": f"no live session {m.group(1)}"})
         if m.group(2) == "map":
             return self._json(200, map_file(session.env))
+        if m.group(2) == "first":
+            recorder = session.env.recorder
+            return self._json(
+                200,
+                {
+                    "format_version": EPISODE_FORMAT_VERSION,
+                    "contract_version": CONTRACT_VERSION,
+                    "header": recorder.header,
+                    "frame": recorder.frames[0],
+                },
+            )
         self._stream(session)
 
     def do_POST(self) -> None:
@@ -216,6 +280,8 @@ class Handler(BaseHTTPRequestHandler):
                 session.paused.set()
             elif cmd == "resume":
                 session.paused.clear()
+            elif cmd == "wind":
+                session._pending_wind = _wind({"wind": body})
             elif cmd == "speed":
                 session.speed = float(np.clip(float(body.get("value") or DEFAULT_SPEED), 0.1, MAX_SPEED))
             else:

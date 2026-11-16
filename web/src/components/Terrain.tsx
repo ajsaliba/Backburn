@@ -471,6 +471,13 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
         onPointerMove={onMove}
         onPointerOut={() => hover.current && (hover.current.textContent = "")}
         onDoubleClick={onDoubleClick}
+        onClick={(e) => {
+          // Live setup (D197): a click (not a drag) places the ignition.
+          if (!bus.pick || e.delta > 4) return;
+          e.stopPropagation();
+          bus.pick(e.point.x + info.half, e.point.z + info.half);
+          bus.mark = e.point.clone();
+        }}
       >
         <meshBasicMaterial visible={false} />
       </mesh>

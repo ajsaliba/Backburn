@@ -8,8 +8,9 @@
 // "Other…" keeps typing an id possible.
 
 import { useEffect, useMemo, useState } from "react";
-import { listTiles, type TileProfile } from "../lib/data";
-import { adminShort } from "../lib/labels";
+import { listTiles, type MapFile, type TileProfile } from "../lib/data";
+import { adminShort, tileOf } from "../lib/labels";
+import type { Replay } from "../lib/replay";
 
 const POLICIES: [string, string][] = [
   ["nearest", "Nearest flames"],
@@ -51,6 +52,9 @@ export default function LiveBar({ params }: { params: URLSearchParams }) {
         e.preventDefault();
         const next = new URLSearchParams(params);
         next.set("live", "1");
+        next.set("setup", "1"); // V5 (D197): explore the map and place the ignition first
+        next.delete("ign");
+        next.delete("wind");
         next.set("policy", policy);
         next.set("seed", seed || "0");
         tile ? next.set("tile", tile.trim()) : next.delete("tile");
@@ -105,8 +109,156 @@ export default function LiveBar({ params }: { params: URLSearchParams }) {
         </label>
       </div>
       <button className="btn-primary justify-center" type="submit">
-        Start live run
+        Open the map
       </button>
     </form>
+  );
+}
+
+// ---------------------------------------------------------------- V5 live setup + wind shift (D197)
+
+const LANDCOVER: Record<number, string> = { 10: "forest", 20: "shrubland", 30: "grassland", 40: "farmland", 50: "built-up", 60: "bare ground", 80: "water" };
+const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+const field = "h-8 w-full border border-line bg-transparent px-2 font-mono text-body text-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60";
+const row = "flex flex-col gap-1 text-label text-muted";
+
+/** A small dial: the arrow points where the wind blows TO (from `dir`), like the HUD's wind dial. */
+function WindArrow({ dir }: { dir: number }) {
+  return (
+    <svg width="34" height="34" viewBox="-23 -23 46 46" aria-hidden>
+      <circle r="20" fill="none" stroke="var(--line)" />
+      <text y="-9" textAnchor="middle" fontSize="9" fontWeight="600" fill="var(--muted)">
+        N
+      </text>
+      <g transform={`rotate(${dir + 180})`}>
+        <line y1="11" y2="-10" stroke="var(--info)" strokeWidth="2.6" strokeLinecap="round" />
+        <polygon points="0,-15 -5,-7 5,-7" fill="var(--info)" />
+      </g>
+    </svg>
+  );
+}
+
+/** Wind speed (km/h) + direction FROM (degrees, with compass buttons). Shared by the setup and the wind shift. */
+function WindFields({ kmh, setKmh, dir, setDir }: { kmh: string; setKmh: (v: string) => void; dir: number; setDir: (v: number) => void }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-3">
+        <label className={row}>
+          Wind (km/h)
+          <input className={field} type="number" min={0} max={140} step={1} value={kmh} onChange={(e) => setKmh(e.target.value)} />
+        </label>
+        <label className={row}>
+          From (°)
+          <input className={field} type="number" min={0} max={359} step={5} value={Math.round(dir)} onChange={(e) => setDir(((Number(e.target.value) % 360) + 360) % 360)} />
+        </label>
+        <WindArrow dir={dir} />
+      </div>
+      <div className="flex flex-wrap gap-1" role="group" aria-label="Wind from">
+        {COMPASS.map((c, i) => (
+          <button key={c} type="button" className={`btn h-7 min-w-9 justify-center px-2 ${Math.round(dir) === i * 45 ? "text-accent-ink" : ""}`} onClick={() => setDir(i * 45)}>
+            {c}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The setup view's form (V5, D197): the map on screen is the window the run will use (frame 0 from the simulator).
+ * A click on the map places the ignition (only on a cell that can burn); wind, start hour and commander, then Start:
+ * the page reopens as a live run with ?ign=row,col&wind=m/s,deg (same tile and seed = same window).
+ */
+export function LiveSetup({ params, replay, map, pick }: { params: URLSearchParams; replay: Replay; map: MapFile; pick: { x: number; y: number } | null }) {
+  const n = Math.round(Math.sqrt(map.layers.fuel.length));
+  const cellM = map.cell_m;
+  const cell = pick ? { r: Math.floor(pick.y / cellM), c: Math.floor(pick.x / cellM) } : null;
+  const inside = cell && cell.r >= 0 && cell.c >= 0 && cell.r < n && cell.c < n;
+  const i = inside ? cell!.r * n + cell!.c : -1;
+  const burns = i >= 0 && map.layers.fuel[i] >= 0;
+  const w0 = replay.frames[0].wind;
+  const [kmh, setKmh] = useState(String(Math.round(w0.speed * 3.6)));
+  const [dir, setDir] = useState(Math.round(w0.dir));
+  const [hour, setHour] = useState(params.get("hour") ?? String(Math.round(replay.startHour * 2) / 2));
+  const [policy, setPolicy] = useState(params.get("policy") ?? "nearest");
+  const start = () => {
+    if (!burns || !cell) return;
+    const next = new URLSearchParams(params);
+    next.delete("setup");
+    next.set("tile", String(replay.header.tileId ?? tileOf(map.id)));
+    next.set("policy", policy);
+    next.set("hour", hour);
+    next.set("ign", `${cell.r},${cell.c}`);
+    next.set("wind", `${(Number(kmh) / 3.6).toFixed(2)},${Math.round(dir)}`);
+    window.location.search = next.toString();
+  };
+  return (
+    <div className="flex flex-col gap-4 pt-1">
+      <p className="text-label leading-relaxed text-muted">
+        This is the map the simulator will run. Explore it freely, then click where the fire starts. Nothing is simulated yet.
+      </p>
+      <div className="border-t border-line-soft pt-3">
+        <div className="text-label text-muted">Ignition</div>
+        <div className={`text-body ${!pick ? "text-muted" : burns ? "text-fg" : "text-danger"}`} role="status">
+          {!pick
+            ? "Click the map to place it"
+            : !inside
+              ? "Outside the simulated area: click inside the map window"
+              : burns
+                ? `Cell ${cell!.r}, ${cell!.c} · ${LANDCOVER[map.layers.landcover[i]] ?? "vegetation"} · ${Math.round(map.layers.elevation?.[i] ?? 0)} m`
+                : "That cell cannot burn (water, rock, road or bare ground): pick another"}
+        </div>
+      </div>
+      <WindFields kmh={kmh} setKmh={setKmh} dir={dir} setDir={setDir} />
+      <div className="grid grid-cols-2 gap-3">
+        <label className={row}>
+          Start hour (local)
+          <input className={field} type="number" min={0} max={23.5} step={0.5} value={hour} onChange={(e) => setHour(e.target.value)} />
+        </label>
+        <label className={row}>
+          Commander
+          <select className={field} value={policy} onChange={(e) => setPolicy(e.target.value)}>
+            {POLICIES.map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <button className="btn-primary justify-center disabled:opacity-40" type="button" disabled={!burns} onClick={start}>
+        Start the fire
+      </button>
+    </div>
+  );
+}
+
+/** During a live run: change the wind now (the simulator applies it in the next sim-minute and records the shift). */
+export function WindShift({ windShift, replay }: { windShift: (speed: number, dir: number) => Promise<void>; replay: Replay }) {
+  const w = replay.frames[replay.frames.length - 1].wind;
+  const [kmh, setKmh] = useState(String(Math.round(w.speed * 3.6)));
+  const [dir, setDir] = useState(Math.round((w.dir + 90) % 360));
+  const [note, setNote] = useState("");
+  return (
+    <div className="flex flex-col gap-3 border-b border-line-soft pb-4">
+      <div className="text-body font-medium text-fg">Wind shift</div>
+      <WindFields kmh={kmh} setKmh={setKmh} dir={dir} setDir={setDir} />
+      <button
+        className="btn justify-center"
+        type="button"
+        onClick={() =>
+          windShift(Number(kmh) / 3.6, dir)
+            .then(() => setNote(`Sent: ${kmh} km/h from ${COMPASS[Math.round(dir / 45) % 8]} from the next minute.`))
+            .catch((e) => setNote(String(e)))
+        }
+      >
+        Shift the wind now
+      </button>
+      {note && (
+        <p className="text-micro text-muted" role="status">
+          {note}
+        </p>
+      )}
+    </div>
   );
 }

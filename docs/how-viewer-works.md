@@ -429,7 +429,8 @@ never seen by the shader. Per-episode textures now sit in stable "boxes" whose v
 
 **Live sessions (D198).** One session per Start; closed on the server when the page goes (reload, another map, tab
 closed); a dropped stream reconnects and asks only for the frames it does not have; if the simulator is not running the
-page says so with the command to start it; the setup view shows no sampled fire.
+page says so with the command to start it; the setup view shows no sampled fire. The truth and draw checks also run right
+after a switch inside the page (`SWITCH_FROM=<run>,<run> node scripts/draw-check.mjs …`).
 
 **Lossless speed (D199).** The trees were 95 % of the work and were never culled. They are now cut into 960 m chunks
 (culled per camera and per shadow pass) and drawn with simpler 3D crowns beyond 1.4 km, where a crown is a few pixels.

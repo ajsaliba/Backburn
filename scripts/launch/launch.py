@@ -8,8 +8,9 @@ The .bat files next to this script (Replay.bat, Live.bat, Dev.bat) call it, so a
 
 What it does, in order:
 1. Checks the tools: uv, Python 3.11, Node and npm. A missing one stops it with what to install.
-2. Installs / updates the dependencies: `uv sync --extra gis --extra rl --extra speed` (fast when nothing changed) and
-   `npm ci` in web/ only when web/package-lock.json changed since the last run (its hash is kept in web/node_modules).
+2. Installs / updates the dependencies: `uv sync --extra gis --extra rl --extra speed` (fast when nothing changed) and,
+   only when web/package-lock.json changed since the last run (its hash is kept in web/node_modules), `npm ci` for a
+   first install or `npm install` (same lockfile versions, never deletes node_modules) afterwards.
    `--no-install` skips this step.
 3. Starts the servers one after the other and waits until each one answers on its port, then opens the browser.
 4. On Ctrl+C, or when the console window is closed, stops every process it started, children included, and the ports
@@ -119,8 +120,11 @@ def say(msg: str) -> None:
 def fail(msg: str) -> None:
     say(f"STOP: {msg}")
     stop_all()
-    if WINDOWS and sys.stdin.isatty():
-        input("Press Enter to close this window.")
+    if WINDOWS and sys.stdin and sys.stdin.isatty():
+        try:
+            input("Press Enter to close this window.")
+        except EOFError:
+            pass
     sys.exit(1)
 
 
@@ -252,9 +256,14 @@ def install(tools: dict[str, str], python: bool) -> None:
     if stamp.exists() and stamp.read_text().strip() == want:
         say("web dependencies: up to date (package-lock.json unchanged)")
         return
-    say("web dependencies: npm ci (package-lock.json changed or first run)")
-    if subprocess.run([tools["npm"], "ci"], cwd=WEB).returncode != 0:
-        fail("npm ci failed (see above).")
+    # npm ci deletes node_modules first: on Windows an editor or a running dev server holding a native file makes it
+    # fail half-way and leaves node_modules broken (seen 2026-11-16). So npm ci only for a first install; afterwards
+    # npm install, which follows package-lock.json exactly and replaces only what changed.
+    first = not (WEB / "node_modules").exists()
+    cmd = [tools["npm"], "ci"] if first else [tools["npm"], "install", "--no-audit", "--no-fund"]
+    say(f"web dependencies: {' '.join(Path(c).stem if i == 0 else c for i, c in enumerate(cmd))} (package-lock.json changed or first run)")
+    if subprocess.run(cmd, cwd=WEB).returncode != 0:
+        fail("installing the web dependencies failed (see above). Close other windows running the viewer (dev server, editor) and try again.")
     stamp.write_text(want)
 
 

@@ -134,7 +134,7 @@ To use an older version, check out its tag, for example `git checkout python-sim
 
 ## Run
 **One click (Windows, D201):** `scripts/launch/Replay.bat` · `Live.bat` · `Dev.bat` (or `python scripts/launch/launch.py
-replay|live|dev`): tools checked, dependencies updated (`npm ci` only when the lock changed), viewer built only when its
+replay|live|dev`): tools checked, dependencies updated (web dependencies only when the lock changed: `npm ci` first time, then `npm install`), viewer built only when its
 sources changed, servers started in order, browser opened; Ctrl+C or closing the window stops every process and frees
 the ports.
 ```

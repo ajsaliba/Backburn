@@ -420,6 +420,8 @@ The episode records fire per 30 m cell. The viewer never draws those cells as sq
 - **Unit timing** inside a minute is a trapezoid (speed ramps over the first and last quarter, steady in between), so a helicopter that stops at a drop never shoots to twice its speed in between.
 
 ## Interface
+
+V5 (D196): the status strip at the top left of the map is the HUD's summary, readable with every panel closed: clock (with ▶ speed or paused), wind, burned area and value lost with their change over the last 10 minutes, and the units by type ("3/3" = three out of three out working, travelling or refilling; the tooltip lists the statuses). The timeline under the map marks one event per minute, the most important one: crew caught or escape (red), spot fire (amber), put out (green), drop (blue). The console panel starts closed on screens narrower than 1500 px.
 The interface uses the same design as the project website (D144, on the workspace layout of D132; `Shell.tsx`):
 
 - **Top bar:** see-through, over the map (its contents take clicks; the map can be dragged between them). The mark and

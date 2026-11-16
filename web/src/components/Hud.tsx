@@ -14,7 +14,7 @@ import { UNIT_COLORS } from "../lib/colors";
 import type { RunEntry } from "../lib/data";
 import type { Replay } from "../lib/replay";
 import type { Playhead } from "./Director";
-import { IconDrone, IconHeli, IconMoon, IconPause, IconPlay, IconRestart, IconStepBack, IconStepForward, IconSun, IconTarget, IconTruck } from "./icons";
+import { IconCrew, IconDrone, IconHeli, IconMoon, IconPause, IconPlay, IconRestart, IconStepBack, IconStepForward, IconSun, IconTarget, IconTruck } from "./icons";
 
 const SPEEDS = [1, 2, 5, 10, 20, 40];
 const isNight = (hour: number) => hour >= 18 || hour < 6;
@@ -110,7 +110,29 @@ export function TransportBar({ replay, playhead, frame, playing, onChange, right
   );
 }
 
-/** Scrubbable timeline: night shading, water drops (blue) and crews caught (red) as ticks. */
+type MarkKind = "danger" | "spot" | "putout" | "drop" | "line" | "spray";
+const MARK_ORDER: MarkKind[] = ["danger", "spot", "putout", "drop"]; // lines and sprays are steady work, not moments: no marks
+const MARK_TYPES: Record<MarkKind, string[]> = { danger: ["caught", "escape"], spot: ["spot"], putout: ["extinguish"], drop: ["drop"], line: ["firebreak"], spray: ["spray"] };
+const MARK_STYLE: Record<MarkKind, string> = {
+  danger: "top-0.5 h-3 bg-danger",
+  spot: "top-1 h-2.5 bg-warning",
+  putout: "top-1.5 h-2 bg-success",
+  drop: "top-1.5 h-1.5 bg-info",
+  line: "top-1.5 h-1.5 bg-olive",
+  spray: "top-2 h-1 bg-info/50",
+};
+const MARK_WORDS: Record<string, [string, string]> = { caught: ["crew caught", "crews caught"], escape: ["fire escaped", "fire escaped"], spot: ["spot fire", "spot fires"], extinguish: ["cell put out", "cells put out"], drop: ["drop", "drops"], firebreak: ["line cell", "line cells"], spray: ["spray", "sprays"] };
+
+/** What happened within ±2 minutes of a frame, in words (" · 2 drops · 1 cell put out"), for the timeline hover. */
+function eventsNear(replay: Replay, frame: number): string {
+  const n: Record<string, number> = {};
+  for (let i = Math.max(0, frame - 2); i <= Math.min(replay.length - 1, frame + 2); i++) {
+    for (const e of replay.frames[i].events as EpisodeEvent[]) if (MARK_WORDS[e.type]) n[e.type] = (n[e.type] ?? 0) + 1;
+  }
+  return Object.keys(MARK_WORDS).filter((k) => n[k]).map((k) => ` · ${n[k]} ${MARK_WORDS[k][n[k] > 1 ? 1 : 0]}`).join("");
+}
+
+/** Scrubbable timeline: night shading and the episode's events as typed marks (MARK_STYLE), a hover readout. */
 function Timeline({ replay, playhead, onChange }: { replay: Replay; playhead: React.MutableRefObject<Playhead>; onChange: () => void }) {
   const rail = useRef<HTMLDivElement>(null);
   const fill = useRef<HTMLDivElement>(null);
@@ -129,11 +151,13 @@ function Timeline({ replay, playhead, onChange }: { replay: Replay; playhead: Re
         start = -1;
       }
     });
-    const ticks: { at: number; kind: "drop" | "caught" }[] = [];
+    // One mark per minute, the most important thing that happened in it (V5, D196): crew caught or fire escaped (red),
+    // spot fire (amber), fire put out by water (green), bucket drop (blue).
+    const ticks: { at: number; kind: MarkKind }[] = [];
     replay.frames.forEach((f, i) => {
-      const ev = f.events as EpisodeEvent[];
-      if (ev.some((e) => e.type === "caught")) ticks.push({ at: i / last, kind: "caught" });
-      else if (ev.some((e) => e.type === "drop")) ticks.push({ at: i / last, kind: "drop" });
+      const types = new Set((f.events as EpisodeEvent[]).map((e) => e.type as string));
+      const kind = MARK_ORDER.find((k) => MARK_TYPES[k].some((t) => types.has(t)));
+      if (kind) ticks.push({ at: i / last, kind });
     });
     return { nights, ticks };
   }, [replay, last]);
@@ -188,11 +212,7 @@ function Timeline({ replay, playhead, onChange }: { replay: Replay; playhead: Re
         <div ref={fill} className="absolute inset-y-0 left-0 bg-accent" />
       </div>
       {marks.ticks.map((t, i) => (
-        <div
-          key={i}
-          className={`pointer-events-none absolute top-1.5 h-1.5 w-px ${t.kind === "caught" ? "bg-danger" : "bg-info/70"}`}
-          style={{ left: `${t.at * 100}%` }}
-        />
+        <div key={i} className={`pointer-events-none absolute w-px ${MARK_STYLE[t.kind]}`} style={{ left: `${t.at * 100}%` }} />
       ))}
       <div
         ref={thumb}
@@ -201,6 +221,7 @@ function Timeline({ replay, playhead, onChange }: { replay: Replay; playhead: Re
       {hover && (
         <div className="pointer-events-none absolute -top-8 -translate-x-1/2 bg-fg px-2 py-0.5 font-mono text-[11px] text-bg" style={{ left: hover.x }}>
           T+{elapsed(replay.frames[hover.frame].t)} · {clock(replay.hourAt(hover.frame))}
+          {eventsNear(replay, hover.frame)}
         </div>
       )}
     </div>
@@ -209,40 +230,100 @@ function Timeline({ replay, playhead, onChange }: { replay: Replay; playhead: Re
 
 // ---------------------------------------------------------------- incident card (over the 3D view)
 
-/** The status strip, top left of the map (V1.5): local time, wind and flame length on one line. */
-export function IncidentCard({ replay, frame, bus, tile }: { replay: Replay; frame: number; bus?: CameraBus; tile?: string }) {
+/** The status strip, top left of the map (V5, D196): everything needed with every panel closed, map first: the clock
+ * with the play state and speed, the wind (km/h first, arrow), burned area and value lost with their 10-minute trend,
+ * and the units (how many of each type are out working). Flame length and the place name only on wide screens. */
+export function IncidentCard({ replay, frame, bus, tile, playhead }: { replay: Replay; frame: number; bus?: CameraBus; tile?: string; playhead?: React.MutableRefObject<Playhead> }) {
   const f = replay.frames[frame];
   const hour = replay.hourAt(frame);
   const night = isNight(hour);
   const scenario = (replay.config.scenario ?? {}) as { moisture?: string };
   const flame = f.metrics.flame_length_max_m; // recorded per frame since D172; older files have none
+  const before = replay.frames[Math.max(0, frame - 10)].metrics;
+  const spread = f.metrics.burned_ha - before.burned_ha;
+  const lost = f.metrics.value_lost - before.value_lost;
+  const p = playhead?.current;
   const rule = <span className="h-6 w-px shrink-0 bg-line-soft" aria-hidden />;
   return (
-    <div className="glass flex h-11 max-w-full items-center gap-3 overflow-hidden whitespace-nowrap px-3">
+    <div className="glass flex h-11 max-w-full items-center gap-3 overflow-hidden whitespace-nowrap px-3" data-hud>
       <span className="text-muted">{night ? <IconMoon size={14} /> : <IconSun size={14} />}</span>
       <span className="text-figure font-medium tracking-[-0.03em] tabular-nums text-fg">{clock(hour)}</span>
       <span className="text-micro leading-tight text-muted">
-        <span className="block">{night ? "Night, aircraft grounded" : "Day"}</span>
         <span className="block">
-          T+{elapsed(f.t)} since ignition{scenario.moisture ? ` · fuels ${humanize(scenario.moisture).toLowerCase()}` : ""}
+          {night ? "Night, aircraft grounded" : "Day"} · T+{elapsed(f.t)}
+        </span>
+        <span className="block">
+          {p ? (p.playing ? <span className="text-accent-ink">▶ {p.speed}× </span> : <span>paused </span>) : null}
+          {scenario.moisture ? `· fuels ${humanize(scenario.moisture).toLowerCase()}` : ""}
         </span>
       </span>
       {rule}
       <WindCompass speed={f.wind.speed} dir={f.wind.dir} bus={bus} />
       {rule}
-      <span className="leading-tight">
-        <span className="block text-title font-medium tabular-nums text-fg">
-          {flame != null ? flame.toFixed(1) : "no data"} <span className="text-micro font-normal text-muted">{flame != null ? "m" : ""}</span>
+      <Figure value={f.metrics.burned_ha.toFixed(1)} unit="ha" label={spread > 0.05 ? `burned · +${spread.toFixed(1)} / 10 min` : "burned · stable"} hot={spread > 0.05} />
+      <Figure value={Math.round(f.metrics.value_lost).toLocaleString()} unit="pts" label={lost >= 1 ? `value lost · +${Math.round(lost)}` : "value lost"} hot={lost >= 1} />
+      {rule}
+      <UnitSummary replay={replay} frame={frame} />
+      {flame != null && (
+        <span className="hidden items-center gap-3 min-[1600px]:flex">
+          {rule}
+          <Figure value={flame.toFixed(1)} unit="m" label="longest flame" />
         </span>
-        <span className="block text-micro text-muted">{flame != null ? "longest flame now" : "flame length"}</span>
-      </span>
+      )}
       {tile && (
-        <span className="hidden items-center gap-3 min-[1500px]:flex">
+        <span className="hidden items-center gap-3 min-[1850px]:flex">
           {rule}
           <span className="max-w-[15rem] truncate text-label text-muted">{tile}</span>
         </span>
       )}
     </div>
+  );
+}
+
+/** A number with its unit over a small label; `hot` = still growing (accent). */
+function Figure({ value, unit, label, hot }: { value: string; unit: string; label: string; hot?: boolean }) {
+  return (
+    <span className="leading-tight">
+      <span className="block text-title font-medium tabular-nums text-fg">
+        {value} <span className="text-micro font-normal text-muted">{unit}</span>
+      </span>
+      <span className={`block text-micro tabular-nums ${hot ? "text-accent-ink" : "text-muted"}`}>{label}</span>
+    </span>
+  );
+}
+
+const UNIT_GROUPS: { type: string; name: string; Icon: (p: { size?: number }) => JSX.Element }[] = [
+  { type: "heli", name: "Helicopters", Icon: IconHeli },
+  { type: "crew", name: "Engines", Icon: IconTruck },
+  { type: "handcrew", name: "Hand crews", Icon: IconCrew },
+  { type: "drone", name: "Drones", Icon: IconDrone },
+];
+
+/** Hand crews share the type "crew" with engines in the file; their ids say which (handcrew_1). */
+const kindOf = (u: { id: string; type: string }) => (u.type === "crew" && u.id.startsWith("handcrew") ? "handcrew" : u.type);
+
+/** Units by type: how many are out (working, travelling or refilling) of how many; the tooltip lists the statuses. */
+function UnitSummary({ replay, frame }: { replay: Replay; frame: number }) {
+  const units = replay.frames[frame].units;
+  const groups = UNIT_GROUPS.map((g) => {
+    const mine = units.filter((u) => kindOf(u) === g.type);
+    const by: Record<string, number> = {};
+    for (const u of mine) by[u.status] = (by[u.status] ?? 0) + 1;
+    const out = mine.filter((u) => u.status === "working" || u.status === "traveling" || u.status === "refilling").length;
+    const tip = `${g.name}: ${Object.entries(by).map(([k, n]) => `${n} ${k}`).join(", ")}`;
+    return { ...g, n: mine.length, out, tip, caught: (by.caught ?? 0) > 0 };
+  }).filter((g) => g.n > 0);
+  return (
+    <span className="flex items-center gap-3" aria-label="Units">
+      {groups.map((g) => (
+        <span key={g.type} className={`flex items-center gap-1 ${g.caught ? "text-danger" : "text-muted"}`} data-tip={g.tip} data-tip-pos="bottom" aria-label={g.tip}>
+          <g.Icon size={15} />
+          <span className="text-label tabular-nums">
+            <span className="font-medium text-fg">{g.out}</span>/{g.n}
+          </span>
+        </span>
+      ))}
+    </span>
   );
 }
 

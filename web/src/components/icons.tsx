@@ -102,6 +102,13 @@ export const IconTruck = (p: IconProps) => (
     <circle cx="16.5" cy="17.5" r="1.8" />
   </Svg>
 );
+export const IconCrew = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="8" cy="6" r="2.2" />
+    <circle cx="16" cy="6" r="2.2" />
+    <path d="M4.5 20v-6a3.5 3.5 0 0 1 7 0v6M12.5 20v-6a3.5 3.5 0 0 1 7 0v6" />
+  </Svg>
+);
 export const IconDrone = (p: IconProps) => (
   <Svg {...p}>
     <rect x="9.5" y="10" width="5" height="4" rx="1" />

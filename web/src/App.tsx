@@ -87,7 +87,7 @@ export default function App() {
   const [, redraw] = useState(0); // camera-view buttons: show the new choice at once
   const [tab, setTab] = useState<SidebarTab>(START_TAB ?? "command"); // console panel (D132, V1.5)
   // The panel starts open when the window is wide enough to keep a large map beside it; ?panel=0 starts closed.
-  const [panel, setPanel] = useState(() => params.get("panel") !== "0" && (START_TAB != null || window.innerWidth >= 1100));
+  const [panel, setPanel] = useState(() => params.get("panel") !== "0" && (START_TAB != null || window.innerWidth >= 1500)); // V5 (D196): map first below 1500 px
   const [charts, setCharts] = useState(params.get("charts") === "1"); // charts drawer: closed unless asked (the map comes first)
   const [legend, setLegend] = useState<boolean | null>(params.get("legend") === "1" ? true : params.get("legend") === "0" ? false : null); // null = open in the truth view only
   const stepped = useRef(false);
@@ -356,7 +356,7 @@ export default function App() {
             <>
               {/* Top left, one row: the status strip, then the map tools. Under it, at the end, how the episode ended. */}
               <div className={`pointer-events-none absolute left-edge ${below} z-10 flex max-w-[calc(100%-var(--console-w)-2*var(--edge))] flex-wrap items-start gap-2 *:pointer-events-auto`}>
-                <IncidentCard replay={loaded.replay} frame={frame} bus={bus} tile={mapTitle(loaded.map)} />
+                <IncidentCard replay={loaded.replay} frame={frame} bus={bus} tile={mapTitle(loaded.map)} playhead={playhead} />
                 {!options.truth && (
                   <div className="glass flex h-11 items-center px-1" role="group" aria-label="Map tools">
                     <button className="icon-btn" data-tip="Overview" data-tip-pos="bottom" aria-label="Overview" onClick={() => (bus.preset = "overview")}>

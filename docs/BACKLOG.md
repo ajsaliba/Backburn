@@ -62,6 +62,7 @@ Plan: `docs/audit/viewer/VIEWER_PLAN_2026-11-14.md` (V1–V5, replaces `BATCH2_V
 - [x] **V3b real models + helibase** (`viewer/v3-motion`, D192 proposed): Polyfork helicopter (Bell 212 size, Lebanese Air Force paint), rigged firefighters (walk by metres walked, dig / hose poses), army truck for hand crews (tailgate), helibase with 3 decks into the wind; debug tools dev-only. Open: access road not joined (DATA_REQUESTS #7), drawn heli speed spikes, `/review-animations`. Report `docs/audit/viewer/v3b/REPORT.md`
 - [x] **Regression check + names** (`viewer/v3-motion`, D193 + D194 proposed): truth check on every committed episode (was 3) and in CI (`viewer-truth`); fire light weak by day (it tinted far slopes like burned ground); tile catalogue names (place, caza) in the episode list, HUD and live panel, no raw tile ids
 - [x] **V4 fire look** (`viewer/v4-v5`, D195 proposed): no cell squares (B-spline + warp + AA), heat band, flames by fuel + crown flames, GPU embers, plumes, steam where water meets fire; helicopter speed spikes smoothed (trapezoid timing)
+- [x] **V5 HUD pass** (`viewer/v4-v5`, D196 proposed): map-first status strip (clock + speed, wind, burned, value lost, units), typed event timeline, panel closed below 1500 px
 - [ ] V4 fire, smoke, water · V5 experience, demo, final visual-truth check
 - [ ] Charbel reviews D141–D145
 

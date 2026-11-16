@@ -18,7 +18,8 @@
 //   out by water, for STEAM_MIN sim-minutes after the recorded `extinguish`.
 
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import * as THREE from "three";
 import { STATE_CODE } from "../lib/replay";
 import type { MapFile } from "../lib/data";
@@ -29,15 +30,18 @@ import type { Playhead } from "./Director";
 import { sunHeight } from "./Environment";
 import { nightAmount } from "../lib/vehicleLook";
 import { CROWNS } from "../lib/crowns";
+import { fireNoiseTexture } from "../lib/fireNoise";
 
 const FLAMES_PER_CELL = 4;
 const MAX_FLAMES = 7000;
-const SMOKE_PARTICLES = 320;
+const MAX_WALL = 6000; // flame-wall segments (cell edges on the front) 🔴 visual
+const WALL_SINK_M = 0.4; // the wall's foot is this far in the ground, so no gap shows on a slope
+const SMOKE_PARTICLES = 420; // V6: 320 → 420 for the extra plumes
 /** Flames per cell and width (x height), by land cover (V4, D195) 🔴 visual. */
 const FLAME_STYLE: Record<number, { per: number; width: number }> = { 30: { per: 7, width: 1.5 }, 40: { per: 7, width: 1.5 }, 20: { per: 4, width: 0.7 } };
 const CROWN_FLAMES = 4; // crown flames per forest cell (on its first trees)
 const CROWN_FLAME_X = 1.9; // crown flame height x the trunk height (a torching tree: flames ~2 x its height) 🔴
-const PLUMES = 5; // smoke plumes at most 🔴 visual
+const PLUMES = 7; // smoke plumes at most 🔴 visual (V6: 5 → 7, a long front shows more than one column)
 const PLUME_BIN_CELLS = 24; // burning cells are binned into squares of this many cells per side (720 m)
 const PLUME_BASE_M = 28; // puffs are born this high, so they never hide the flames at the front 🔴 visual
 const SMOKE_NEAR_M = 1500; // closer than this, smoke thins (to 25 % at the camera) 🔴 visual
@@ -67,52 +71,70 @@ const NOISE_GLSL = /* glsl */ `
   }
 `;
 
+// V6: flames are real 3D shapes, not camera-facing cards. A TUFT is three crossed vertical planes (60° apart), a WALL
+// segment is one plane standing on a cell edge where the burning cell meets unburned fuel; collinear wall segments
+// share one along-the-edge coordinate, so a front reads as one continuous, ragged flame wall. Planes seen edge-on fade
+// out (no thin lines). Turbulence comes from the baked noise texture (lib/fireNoise.ts): one read, not 16 hashes.
 const FLAME_VERT = /* glsl */ `
   attribute float aSeed;
   uniform float uTime;
   uniform vec2 uWind; // horizontal lean of the flame tip, per metre of flame height
   varying vec2 vUv;
   varying float vSeed;
+  varying float vAlong;  // metres along the plane, in world units (walls: continuous along an edge)
+  varying float vFacing; // 0 = plane seen edge-on … 1 = face on
   void main() {
     vUv = uv;
     vSeed = aSeed;
-    vec3 base = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-    float width = length(instanceMatrix[0].xyz);
+    mat4 im = modelMatrix * instanceMatrix;
     float height = length(instanceMatrix[1].xyz);
-    // Face the camera by turning around the vertical axis only.
-    vec3 toCam = cameraPosition - base;
-    vec3 side = vec3(toCam.z, 0.0, -toCam.x);
-    vec3 right = length(side) > 0.001 ? normalize(side) : vec3(1.0, 0.0, 0.0);
-    float sway = sin(uTime * 3.0 + aSeed * 40.0) * 0.12 * uv.y;
-    vec3 p = base + right * (position.x + sway) * width + vec3(0.0, position.y * height, 0.0);
+    vec3 p = (im * vec4(position, 1.0)).xyz;
+    vec3 axis = normalize(im[0].xyz);
+    float sway = sin(uTime * 2.6 + aSeed * 40.0 + p.x * 0.05) * 0.06 * uv.y * uv.y * height;
+    p += axis * sway;
     p.xz += uWind * uv.y * uv.y * height; // the tip leans downwind more than the base
+    vAlong = dot(p.xz, normalize(axis.xz + vec2(1e-5)));
+    vec3 nrm = normalize(mat3(im) * normal); // each plane of a tuft has its own facing
+    vFacing = abs(dot(nrm, normalize(cameraPosition - p)));
     gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
   }
 `;
 
 const FLAME_FRAG = /* glsl */ `
   uniform float uTime;
+  uniform sampler2D uNoise;
   varying vec2 vUv;
   varying float vSeed;
-  ${NOISE_GLSL}
-  float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + 17.1; a *= 0.5; } return v; }
+  varying float vAlong;
+  varying float vFacing;
   void main() {
-    // Rising turbulence (four octaves), faster higher up, and a sideways lick that grows towards the tip.
-    float t = uTime * (2.2 + vSeed);
-    vec2 q = vec2(vUv.x * 2.6 + vSeed * 7.0, vUv.y * 2.2 - t - vSeed * 13.0);
-    float n = fbm(q);
-    float lick = (fbm(vec2(vUv.y * 3.0 - t * 0.8, vSeed * 5.0)) - 0.5) * 0.55 * vUv.y;
-    float x = vUv.x - 0.5 + lick;
-    // Teardrop: wide at the base, narrowing to a ragged tip that the noise tears into separate tongues.
-    float halfWidth = 0.48 * pow(max(1.0 - vUv.y, 0.0), 0.7) + 0.02;
-    float body = 1.0 - abs(x) / halfWidth;
-    float heat = clamp(body * 1.5, 0.0, 1.0) * smoothstep(1.0, 0.05, vUv.y + (n - 0.5) * 0.95) * smoothstep(0.0, 0.05, vUv.y);
-    heat *= 0.6 + 0.8 * n;
+    float t = uTime * (0.9 + 0.3 * vSeed);
+    #ifdef WALL
+      // A wall: tongues ~3 m wide, the wall's height wanders along the edge and in time, torn at the top.
+      float along = vAlong / 3.0;
+      float turb = texture2D(uNoise, vec2(along * 0.21, vUv.y * 0.55 - t * 0.55)).r;
+      float tongue = texture2D(uNoise, vec2(along * 0.37 + 0.5, vUv.y * 0.3 - t * 0.4)).b;
+      float top = 0.42 + 0.58 * texture2D(uNoise, vec2(along * 0.045 + vSeed, t * 0.03)).g;
+      float y = vUv.y / top;
+      float heat = (1.0 - smoothstep(0.25, 1.0, y + (turb - 0.5) * 0.75 - (tongue - 0.5) * 0.6)) * smoothstep(0.0, 0.05, vUv.y);
+      heat *= 0.55 + 0.75 * turb;
+      float base = 1.0 - smoothstep(0.0, 0.35, y);
+    #else
+      // A tuft: a teardrop, wide at the base, torn into tongues towards the tip.
+      float n = texture2D(uNoise, vec2(vUv.x * 0.35 + vSeed * 3.1, vUv.y * 0.42 - t * 0.5)).r;
+      float lick = (texture2D(uNoise, vec2(vUv.y * 0.3 - t * 0.25, vSeed * 2.3)).a - 0.5) * 0.6 * vUv.y;
+      float x = vUv.x - 0.5 + lick;
+      float halfWidth = 0.48 * pow(max(1.0 - vUv.y, 0.0), 0.7) + 0.02;
+      float body = 1.0 - abs(x) / halfWidth;
+      float heat = clamp(body * 1.5, 0.0, 1.0) * smoothstep(1.0, 0.05, vUv.y + (n - 0.5) * 1.0) * smoothstep(0.0, 0.05, vUv.y);
+      heat *= 0.55 + 0.9 * n;
+      float base = 1.0 - vUv.y;
+    #endif
     // Blackbody-like ramp: deep red edges -> orange -> yellow -> white-hot core near the base. Values > 1 feed the bloom.
     vec3 col = mix(vec3(0.45, 0.03, 0.0), vec3(1.0, 0.3, 0.02), smoothstep(0.08, 0.4, heat));
     col = mix(col, vec3(1.0, 0.68, 0.18), smoothstep(0.4, 0.75, heat));
-    col = mix(col, vec3(1.0, 0.95, 0.78), smoothstep(0.75, 1.0, heat) * (1.0 - vUv.y));
-    float alpha = smoothstep(0.04, 0.28, heat);
+    col = mix(col, vec3(1.0, 0.95, 0.78), smoothstep(0.75, 1.0, heat) * base);
+    float alpha = smoothstep(0.04, 0.28, heat) * smoothstep(0.05, 0.35, vFacing);
     gl_FragColor = vec4(col * 1.8, alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -218,6 +240,9 @@ const SMOKE_FRAG = /* glsl */ `
   }
 `;
 
+const UP = new THREE.Vector3(0, 1, 0);
+const EDGES: [number, number][] = [[-1, 0], [1, 0], [0, -1], [0, 1]]; // N, S, W, E neighbours (row, col)
+
 interface Props {
   map: MapFile;
   info: TerrainInfo;
@@ -245,24 +270,42 @@ export default function Fire({ map, info, replay, playhead }: Props) {
   const spawnDebt = useRef(0);
   const rng = useMemo(() => mulberry32(99), []); // seeded, like every random number in the project
 
+  // A tuft: three crossed planes, 60° apart, base at y = 0 (V6).
   const flameGeometry = useMemo(() => {
-    const g = new THREE.PlaneGeometry(1, 1);
-    g.translate(0, 0.5, 0); // base at y = 0
+    const planes = [0, 1, 2].map((k) => new THREE.PlaneGeometry(1, 1, 1, 4).translate(0, 0.5, 0).rotateY((k * Math.PI) / 3));
+    const g = mergeGeometries(planes)!;
     g.setAttribute("aSeed", new THREE.InstancedBufferAttribute(new Float32Array(MAX_FLAMES), 1));
     return g;
   }, []);
-  const flameMaterial = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        vertexShader: FLAME_VERT,
-        fragmentShader: FLAME_FRAG,
-        uniforms: { uTime: { value: 0 }, uWind: { value: new THREE.Vector2() } },
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
-      }),
-    [],
+  // A wall segment: one plane, unit wide and high, base at y = 0; the instance matrix lays it along a cell edge.
+  const wallGeometry = useMemo(() => {
+    const g = new THREE.PlaneGeometry(1, 1, 6, 4).translate(0, 0.5, 0);
+    g.setAttribute("aSeed", new THREE.InstancedBufferAttribute(new Float32Array(MAX_WALL), 1));
+    return g;
+  }, []);
+  const noise = useMemo(fireNoiseTexture, []);
+  const flameUniforms = useMemo(() => ({ uTime: { value: 0 }, uWind: { value: new THREE.Vector2() }, uNoise: { value: noise } }), [noise]);
+  const makeFlameMaterial = (wall: boolean) =>
+    new THREE.ShaderMaterial({
+      vertexShader: FLAME_VERT,
+      fragmentShader: FLAME_FRAG,
+      uniforms: flameUniforms,
+      defines: wall ? { WALL: 1 } : {},
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const flameMaterial = useMemo(() => makeFlameMaterial(false), [flameUniforms]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const wallMaterial = useMemo(() => makeFlameMaterial(true), [flameUniforms]);
+  const wall = useRef<THREE.InstancedMesh>(null);
+  useEffect(
+    () => () => {
+      for (const o of [flameGeometry, wallGeometry, flameMaterial, wallMaterial]) o.dispose();
+    },
+    [flameGeometry, wallGeometry, flameMaterial, wallMaterial],
   );
 
   // Smoke particle state lives in typed arrays (no objects created per frame).
@@ -319,6 +362,11 @@ export default function Fire({ map, info, replay, playhead }: Props) {
     [],
   );
   const m = useMemo(() => new THREE.Matrix4(), []);
+  const a0 = useMemo(() => new THREE.Vector3(), []);
+  const a1 = useMemo(() => new THREE.Vector3(), []);
+  const xa = useMemo(() => new THREE.Vector3(), []);
+  const ya = useMemo(() => new THREE.Vector3(), []);
+  const za = useMemo(() => new THREE.Vector3(), []);
   const q = useMemo(() => new THREE.Quaternion(), []);
   const v = useMemo(() => new THREE.Vector3(), []);
   const s = useMemo(() => new THREE.Vector3(), []);
@@ -328,6 +376,9 @@ export default function Fire({ map, info, replay, playhead }: Props) {
     const mesh = flames.current;
     if (!mesh) return;
     const seeds = flameGeometry.getAttribute("aSeed") as THREE.InstancedBufferAttribute;
+    const wallMesh = wall.current;
+    const wallSeeds = wallGeometry.getAttribute("aSeed") as THREE.InstancedBufferAttribute;
+    let walls = 0;
     const list: number[] = [];
     let count = 0;
     centre.current.set(0, 0, 0);
@@ -339,6 +390,7 @@ export default function Fire({ map, info, replay, playhead }: Props) {
     let k0 = 0;
     const place = (x: number, y: number, h: number, width: number, seed: number) => {
       v.set(toWorldX(info, x), groundY(info, x, y) - 0.5, toWorldZ(info, y));
+      q.setFromAxisAngle(UP, seed * Math.PI); // each tuft turned its own way (crossed planes, V6)
       m.compose(v, q, s.set(h * width, h, h * width));
       mesh.setMatrixAt(count, m);
       seeds.setX(count, seed);
@@ -369,6 +421,29 @@ export default function Fire({ map, info, replay, playhead }: Props) {
       if (replay.smouldering(cell)) continue;
       const lc = map.layers.landcover[cell];
       const baseH = FLAME_HEIGHT_M[lc] ?? 6;
+      // The flame wall (V6): one segment on each edge where this flaming cell meets fuel the fire has not reached yet.
+      const wallH = lc === 10 ? 3 : baseH * 0.9;
+      for (const [dr, dc] of EDGES) {
+        const rr = r + dr;
+        const c2 = c + dc;
+        if (rr < 0 || c2 < 0 || rr >= info.n || c2 >= info.n || walls >= MAX_WALL) continue;
+        const nb = rr * info.n + c2;
+        if (map.layers.fuel[nb] < 0 || (replay.igniteT[nb] >= 0 && replay.igniteT[nb] <= t)) continue;
+        // Edge end points (episode m): the shared side of the two cells.
+        const ex = (c + (dc === 1 ? 1 : 0)) * info.cell;
+        const ey = (r + (dr === 1 ? 1 : 0)) * info.cell;
+        const fx = ex + (dr !== 0 ? info.cell : 0);
+        const fy = ey + (dc !== 0 ? info.cell : 0);
+        a0.set(toWorldX(info, ex), groundY(info, ex, ey) - WALL_SINK_M, toWorldZ(info, ey));
+        a1.set(toWorldX(info, fx), groundY(info, fx, fy) - WALL_SINK_M, toWorldZ(info, fy));
+        const h = wallH * (0.8 + 0.4 * hash2(cell, dr * 3 + dc + 40));
+        xa.subVectors(a1, a0);
+        za.crossVectors(xa, UP).normalize();
+        m.makeBasis(xa, ya.set(0, h, 0), za).setPosition(v.addVectors(a0, a1).multiplyScalar(0.5));
+        wallMesh?.setMatrixAt(walls, m);
+        wallSeeds?.setX(walls, hash2(cell, dr * 5 + dc + 70));
+        walls++;
+      }
       const crowns = lc === 10 ? CROWNS.byCell.get(cell) : undefined;
       if (crowns && crowns.length) {
         // Crown fire: flames on the drawn trees, from mid-trunk up to ~2 x the trunk height, and a low ground fire.
@@ -376,6 +451,7 @@ export default function Fire({ map, info, replay, playhead }: Props) {
           const trunk = crowns[4 * k + 3];
           const h = trunk * CROWN_FLAME_X * (0.75 + 0.5 * hash2(cell + 7, k + 3));
           v.set(crowns[4 * k], crowns[4 * k + 1] + trunk * 0.45, crowns[4 * k + 2]);
+          q.setFromAxisAngle(UP, hash2(cell, k + 11) * Math.PI);
           m.compose(v, q, s.set(h * 0.55, h, h * 0.55));
           mesh.setMatrixAt(count, m);
           seeds.setX(count, hash2(cell, k + 11));
@@ -431,6 +507,11 @@ export default function Fire({ map, info, replay, playhead }: Props) {
     mesh.count = count;
     mesh.instanceMatrix.needsUpdate = true;
     seeds.needsUpdate = true;
+    if (wallMesh) {
+      wallMesh.count = walls;
+      wallMesh.instanceMatrix.needsUpdate = true;
+      wallSeeds.needsUpdate = true;
+    }
     if (count) centre.current.divideScalar(count);
     burning.current = list;
   };
@@ -479,13 +560,13 @@ export default function Fire({ map, info, replay, playhead }: Props) {
       rebuildFlames();
       lastVersion.current = replay.version;
     }
-    flameMaterial.uniforms.uTime.value = clock.elapsedTime;
+    flameUniforms.uTime.value = clock.elapsedTime;
     emberMaterial.uniforms.uTime.value = clock.elapsedTime;
     smokeMaterial.uniforms.uTime.value = clock.elapsedTime;
     (emberMaterial.uniforms.uWind.value as THREE.Vector2).set(wx * 0.35, wz * 0.35);
     const persp = camera as THREE.PerspectiveCamera;
     if (persp.isPerspectiveCamera) emberMaterial.uniforms.uPixel.value = window.innerHeight / (2 * Math.tan((persp.fov * Math.PI) / 360));
-    (flameMaterial.uniforms.uWind.value as THREE.Vector2).set(wx * 0.06, wz * 0.06);
+    flameUniforms.uWind.value.set(wx * 0.06, wz * 0.06);
     const day = THREE.MathUtils.clamp(sunHeight(replay.hourAt(playhead.current.position)) * 2.5, 0, 1);
     smokeMaterial.uniforms.uDaylight.value = day;
 
@@ -552,6 +633,7 @@ export default function Fire({ map, info, replay, playhead }: Props) {
   return (
     <group>
       <instancedMesh ref={flames} args={[flameGeometry, flameMaterial, MAX_FLAMES]} frustumCulled={false} renderOrder={2} />
+      <instancedMesh ref={wall} args={[wallGeometry, wallMaterial, MAX_WALL]} count={0} frustumCulled={false} renderOrder={2} />
       <points ref={embers} args={[emberGeometry, emberMaterial]} frustumCulled={false} renderOrder={2} />
       <instancedMesh ref={smoke} args={[smokeGeometry, smokeMaterial, SMOKE_PARTICLES]} frustumCulled={false} renderOrder={3} />
       <pointLight ref={light} color="#ff7a2a" intensity={0} distance={FIRE_LIGHT_M} decay={1.2} />

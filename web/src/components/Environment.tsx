@@ -11,7 +11,8 @@
 
 import { Stars } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { SHADOW_SNAP_M, SHADOWS, SUN_STEP_H } from "../lib/shadowCache";
 import * as THREE from "three";
 import { SKY } from "../lib/sky";
 import { updateVehicleSky } from "../lib/vehicleLook";
@@ -80,6 +81,16 @@ export default function Environment({ replay, playhead, info, map }: { replay: R
   const { scene, gl } = useThree();
   const haze = useMemo(() => new THREE.Color(), []);
   const sunDir = useMemo(() => new THREE.Vector3(), []);
+  // V6 (lib/shadowCache.ts): the shadow map is redrawn only when what it shows changed.
+  const lightDir = useMemo(() => new THREE.Vector3(), []);
+  const shadowKey = useRef("");
+  useEffect(() => {
+    gl.shadowMap.autoUpdate = false;
+    SHADOWS.dirty = true;
+    return () => {
+      gl.shadowMap.autoUpdate = true;
+    };
+  }, [gl]);
   const skyMaterial = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -106,7 +117,8 @@ export default function Environment({ replay, playhead, info, map }: { replay: R
     sky.current?.position.copy(camera.position);
     stars.current?.position.copy(camera.position);
     const focus = (controls as unknown as { target?: THREE.Vector3 } | null)?.target;
-    if (focus) sunTarget.position.copy(focus);
+    // The shadow box follows the point looked at in SHADOW_SNAP_M steps (a cached map stays valid in between).
+    if (focus) sunTarget.position.set(Math.round(focus.x / SHADOW_SNAP_M) * SHADOW_SNAP_M, Math.round(focus.y / SHADOW_SNAP_M) * SHADOW_SNAP_M, Math.round(focus.z / SHADOW_SNAP_M) * SHADOW_SNAP_M);
     sunTarget.updateMatrixWorld();
     const hour = SUN_OVERRIDE ?? replay.hourAt(playhead.current.position);
     const h = sunHeight(hour);
@@ -115,6 +127,17 @@ export default function Environment({ replay, playhead, info, map }: { replay: R
     // Sun moves east → south → west through the day (X = east, Z = south).
     const az = (Math.PI * (hour - 6)) / 12;
     sunDir.set(-Math.cos(az), h, 0.4).normalize();
+    // The light (and so the shadows) moves in SUN_STEP_H steps; the sky colours keep the continuous sun.
+    const hq = Math.round(hour / SUN_STEP_H) * SUN_STEP_H;
+    const azq = (Math.PI * (hq - 6)) / 12;
+    const hhq = sunHeight(hq);
+    lightDir.set(-Math.cos(azq), hhq, 0.4).normalize();
+    const key = `${hq.toFixed(3)}|${sunTarget.position.x}|${sunTarget.position.y}|${sunTarget.position.z}`;
+    if (SHADOWS.dirty || key !== shadowKey.current) {
+      shadowKey.current = key;
+      SHADOWS.dirty = false;
+      gl.shadowMap.needsUpdate = true;
+    }
 
     haze.copy(NIGHT_HAZE).lerp(DAY_HAZE, day).lerp(DUSK_HAZE, dusk * 0.6);
     scene.background = haze;
@@ -134,7 +157,7 @@ export default function Environment({ replay, playhead, info, map }: { replay: R
     skyMaterial.uniforms.uSunGlow.value = THREE.MathUtils.clamp(h * 4 + 0.3, 0, 1);
     if (stars.current) stars.current.visible = h < 0.05;
     if (sun.current) {
-      sun.current.position.copy(sunDir).multiplyScalar(3000).setY(Math.max(h, 0.05) * 3000).add(sunTarget.position);
+      sun.current.position.copy(lightDir).multiplyScalar(3000).setY(Math.max(hhq, 0.05) * 3000).add(sunTarget.position);
       sun.current.intensity = 0.1 + 2.6 * day;
       sun.current.color.set(dusk > 0.3 ? "#ffbf85" : "#fff4e2");
     }

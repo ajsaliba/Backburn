@@ -35,6 +35,7 @@ import type { Playhead } from "./Director";
 import { groundPatch } from "../lib/groundMaterial";
 import { topoPatch } from "../lib/mapMode";
 import { DRAW_CHECK_LAYER, SCENE_OVERLAY, SCENE_TERRAIN } from "../lib/probe";
+import { markShadowsDirty, UNIT_SHADOW, UNIT_SHADOW_GLSL } from "../lib/shadowCache";
 
 const SUB = MESH_SUB; // mesh vertices per cell (visual smoothness; lib/roads.ts drapes roads on the same grid)
 const PICK_RES = 64; // vertices per side of the invisible mouse-picking mesh
@@ -200,7 +201,10 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
   useEffect(() => () => fireTex.dispose(), [fireTex]);
   useEffect(() => () => stateTex.dispose(), [stateTex]);
   useEffect(() => () => ground.dispose(), [ground]);
-  useEffect(() => () => geometry.dispose(), [geometry]);
+  useEffect(() => {
+    markShadowsDirty(); // a new relief casts new shadows (lib/shadowCache.ts)
+    return () => geometry.dispose();
+  }, [geometry]);
   useEffect(() => () => pickGeometry.dispose(), [pickGeometry]);
   useEffect(() => () => skirtGeometry.dispose(), [skirtGeometry]);
   // What the terrain checks measure (lib/probe.ts): the drawn mesh, not the function it was built from.
@@ -216,8 +220,12 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
       shader.uniforms.uTime = uniforms.uTime;
       shader.uniforms.uCells = uniforms.uCells;
       shader.uniforms.uDrawCheck = SCENE_TERRAIN.drawCheck;
+      shader.uniforms.uUnitShadowMap = UNIT_SHADOW.map;
+      shader.uniforms.uUnitShadowMatrix = UNIT_SHADOW.matrix;
+      shader.uniforms.uUnitShadowK = UNIT_SHADOW.strength;
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <common>", `#include <common>
+          ${UNIT_SHADOW_GLSL}
           uniform sampler2D stateMap;
           uniform sampler2D fireTime;
           uniform float uNow;     // sim minutes since ignition, continuous
@@ -403,7 +411,9 @@ export default function Terrain({ map, info, replay, bus, hover, playhead }: Pro
           float overlayA = fireState.a * mix(1.0, 0.38, isBreak) * mix(1.0, 1.15, isWet);
           diffuseColor.rgb = mix(diffuseColor.rgb, overlayCol, clamp(overlayA, 0.0, 1.0));
           // Quenched (V4): water kills the glow where a wet patch meets hot ground, and leaves a cold, dark wet edge.
-          fireGlow *= 1.0 - mask * isWet;`)
+          fireGlow *= 1.0 - mask * isWet;
+          // V6: the units' own shadow (lib/shadowCache.ts), drawn every frame while the sun's map is cached.
+          diffuseColor.rgb *= 1.0 - unitShadow(vGroundPos);`)
         .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
           totalEmissiveRadiance += fireGlow;`)
         .replace("#include <dithering_fragment>", `#include <dithering_fragment>

@@ -44,6 +44,8 @@ import { loadTreeModels, type TreeModels } from "../lib/treeModels";
 import { sunHeight } from "./Environment";
 import { SCENE_VEGETATION } from "../lib/probe";
 import { setCrowns } from "../lib/crowns";
+import { markShadowsDirty } from "../lib/shadowCache";
+import { applyTreeLod, ChunkedInstances, type InstanceSink } from "../lib/treeChunks";
 
 // True size (REALISM_BRIEF Part C, 2026-10-16: trees and houses are never inflated). Was 1.7.
 // Real references: umbrella pine 10–20 m tall, crown 6–12 m · evergreen oak 3–8 m · maquis 1–3 m · houses 10–15 m.
@@ -118,7 +120,6 @@ const PINE_SHARE_DEFAULT = 0.6;
 const SHRUBS_PER_CELL: Record<string, [number, number]> = { FM4: [9, 5], FM6: [4, 4] };
 const SHRUBS_DEFAULT: [number, number] = [5, 5]; // [minimum, random extra]
 const NEAR_STEP_M = 40; // re-pick the near cells after the camera moved this far
-const SPECIES: Species[] = ["cedar", "pine", "aleppo", "oak"];
 
 interface Instance {
   cell: number;
@@ -140,8 +141,8 @@ interface Props {
 
 /** A lumpy blob: an icosphere whose vertices are pushed in/out by noise, so crowns look organic. */
 /** detail 1 = 80 triangles (detail 2 = 320 made the trees 22 of the 24 M triangles per frame). */
-function blob(radius: number, lumpiness: number, seed: number): THREE.BufferGeometry {
-  let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(radius, 1);
+function blob(radius: number, lumpiness: number, seed: number, detail = 1): THREE.BufferGeometry {
+  let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(radius, detail);
   g.deleteAttribute("normal");
   g.deleteAttribute("uv");
   g = mergeVertices(g); // share vertices, so displacement doesn't tear the surface apart
@@ -254,6 +255,36 @@ export function makeGeometries() {
   shadeByHeight(shrub, 0.6);
   shadeByHeight(trunk, 0.7);
   return { cedar, pine, aleppo, oak, trunk, shrub, shade, house, wall, stubs, flatRoof, tiledRoof: hipRoof(), tank, solar, balcony };
+}
+
+/** The far level of detail (V6, lib/treeChunks.ts): the same shapes, sizes and shading with fewer triangles: 20-triangle
+ * crowns (icosahedron detail 0, less lumpy so 12 vertices stay round), a trunk without its branches (hidden in the
+ * crown of a living tree; a burned stand far away is a dark stroke either way), a 6-sided shade disc. Still 3D. */
+export function makeFarGeometries() {
+  const tiers = [0, 1, 2].map((k) => {
+    const tier = blob(3.4 - k * 0.95, 0.1, k * 3.1, 0);
+    tier.scale(1, 0.34, 1);
+    tier.translate(0, 3.6 + k * 2.4, 0);
+    return tier;
+  });
+  const cedar = mergeGeometries(tiers)!;
+  const pine = blob(3.2, 0.12, 7.7, 0);
+  pine.scale(1, 0.48, 1);
+  pine.translate(0, 8.2, 0);
+  const oak = blob(2.9, 0.15, 4.2, 0);
+  oak.scale(1, 0.85, 1);
+  oak.translate(0, 5.0, 0);
+  const aleppo = blob(3.0, 0.15, 1.9, 0);
+  aleppo.translate(0, 6.4, 0);
+  const trunk = new THREE.CylinderGeometry(0.2, 0.42, 1, 4, 1, true).translate(0, 0.5, 0);
+  const shrub = blob(1.3, 0.15, 2.2, 0);
+  shrub.scale(1.3, 0.75, 1.3);
+  shrub.translate(0, 0.8, 0);
+  const shade = new THREE.CircleGeometry(1, 6).rotateX(-Math.PI / 2);
+  for (const crown of [cedar, pine, aleppo, oak]) shadeByHeight(crown, 0.5);
+  shadeByHeight(shrub, 0.6);
+  shadeByHeight(trunk, 0.7);
+  return { cedar, pine, aleppo, oak, trunk, shrub, shade };
 }
 
 /**
@@ -676,8 +707,9 @@ const NO_TURN = new THREE.Quaternion();
 // "roof" = what a fire takes off a house (roof, tanks, heaters); "wall" = what is left standing, blackened.
 type Kind = "crown" | "trunk" | "shrub" | "shade" | "house" | "wall" | "roof";
 
-function useInstanced(instances: Instance[]) {
-  const ref = useRef<THREE.InstancedMesh>(null);
+function useInstanced(instances: Instance[], chunked?: ChunkedInstances) {
+  const ref = useRef<InstanceSink | null>(null);
+  if (chunked) ref.current = chunked;
   const byCell = useMemo(() => {
     const map = new Map<number, number[]>();
     instances.forEach((inst, i) => {
@@ -696,7 +728,8 @@ function useInstanced(instances: Instance[]) {
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [instances]);
+    chunked?.bound(); // every tree at its place: the chunks' culling spheres
+  }, [instances, chunked]);
   return { ref, byCell, instances };
 }
 
@@ -792,36 +825,63 @@ export default function Vegetation({ map, info, replay, maxTrees, treeShadows, n
     setCrowns(byCell);
     return built;
   }, [map, info, maxTrees, stations]);
+  // V6: the tree-heavy groups (crowns, trunks, bushes, shade discs) in spatial chunks with a far shape (lib/treeChunks.ts).
+  const geoms = useMemo(makeGeometries, []);
+  const far = useMemo(makeFarGeometries, []);
+  const shadeMat = useMemo(shadeMaterial, []);
+  const treeMats = useMemo(
+    () => ({
+      crown: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }),
+      trunk: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }),
+      shrub: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }),
+    }),
+    [],
+  );
+  const chunks = useMemo(() => {
+    const cellsOf = (list: Instance[]) => list.map((t) => t.cell);
+    const make = (list: Instance[], near: THREE.BufferGeometry, farG: THREE.BufferGeometry, mat: THREE.Material, castShadow: boolean, receiveShadow: boolean, renderOrder?: number) =>
+      new ChunkedInstances(cellsOf(list), info.n, { near, far: farG }, mat, { castShadow, receiveShadow, renderOrder });
+    return {
+      cedar: make(data.crowns.cedar, geoms.cedar, far.cedar, treeMats.crown, treeShadows, true),
+      pine: make(data.crowns.pine, geoms.pine, far.pine, treeMats.crown, treeShadows, true),
+      aleppo: make(data.crowns.aleppo, geoms.aleppo, far.aleppo, treeMats.crown, treeShadows, true),
+      oak: make(data.crowns.oak, geoms.oak, far.oak, treeMats.crown, treeShadows, true),
+      trunk: make(data.trunks, geoms.trunk, far.trunk, treeMats.trunk, treeShadows, false),
+      shrub: make(data.shrubs, geoms.shrub, far.shrub, treeMats.shrub, false, true),
+      shade: make(data.shades, geoms.shade, far.shade, shadeMat, false, false, 1),
+    };
+  }, [data, info, geoms, far, treeMats, shadeMat, treeShadows]);
+  useEffect(() => () => Object.values(chunks).forEach((c) => c.dispose()), [chunks]);
+  const chunkMeshes = useMemo(() => Object.values(chunks).flatMap((c) => c.meshes), [chunks]);
   const groups: [ReturnType<typeof useInstanced>, Kind][] = [
-    [useInstanced(data.crowns.cedar), "crown"],
-    [useInstanced(data.crowns.pine), "crown"],
-    [useInstanced(data.crowns.aleppo), "crown"],
-    [useInstanced(data.crowns.oak), "crown"],
-    [useInstanced(data.trunks), "trunk"],
-    [useInstanced(data.shrubs), "shrub"],
+    [useInstanced(data.crowns.cedar, chunks.cedar), "crown"],
+    [useInstanced(data.crowns.pine, chunks.pine), "crown"],
+    [useInstanced(data.crowns.aleppo, chunks.aleppo), "crown"],
+    [useInstanced(data.crowns.oak, chunks.oak), "crown"],
+    [useInstanced(data.trunks, chunks.trunk), "trunk"],
+    [useInstanced(data.shrubs, chunks.shrub), "shrub"],
     [useInstanced(data.houses), "house"],
     [useInstanced(data.flatRoofs), "roof"],
     [useInstanced(data.tiledRoofs), "roof"],
     [useInstanced(data.tanks), "roof"],
     [useInstanced(data.solars), "roof"],
     [useInstanced(data.balconies), "wall"],
-    [useInstanced(data.shades), "shade"],
+    [useInstanced(data.shades, chunks.shade), "shade"],
     [useInstanced(data.plinths), "wall"],
     [useInstanced(data.walls), "wall"],
     [useInstanced(data.stubs), "wall"],
   ];
-  const [cedars, pines, aleppos, oaks, trunks, shrubs, houses, flatRoofs, tiledRoofs, tanks, solars, balconies, shades, plinths, walls, stubs] = groups.map(([g]) => g);
-  const shadeMat = useMemo(shadeMaterial, []);
-  const geoms = useMemo(makeGeometries, []);
+  const [, , , , , , houses, flatRoofs, tiledRoofs, tanks, solars, balconies, , plinths, walls, stubs] = groups.map(([g]) => g);
+  // The non-chunked groups (houses, roofs …) are plain instanced meshes in the JSX below.
+  const meshRef = (g: ReturnType<typeof useInstanced>) => g.ref as unknown as React.RefObject<THREE.InstancedMesh>;
   const facade = useMemo(facadeTextures, []);
   const tiles = useMemo(roofTileTexture, []);
   const houseMaterial = useRef<THREE.MeshStandardMaterial>(null);
   const lastVersion = useRef(-1);
   const rebuilt = useRef(true);
   useLayoutEffect(() => {
-    rebuilt.current = true; // instances were (re)built from `data`
-  }, [data]);
-  const crownMeshes = { cedar: cedars, pine: pines, aleppo: aleppos, oak: oaks };
+    rebuilt.current = true; // instances were (re)built from `data` (or re-chunked: shadows changed)
+  }, [data, chunks]);
 
   // ---- near level of detail (V2): model meshes, filled with the cells near the camera
   const [models, setModels] = useState<TreeModels | null>(null);
@@ -985,9 +1045,11 @@ export default function Vegetation({ map, info, replay, maxTrees, treeShadows, n
       mesh.count = slot;
     }
     for (const cell of next) styleCell(cell); // hides their simple trees, styles their model slots
+    if (treeShadows) markShadowsDirty();
   };
 
   useFrame(({ clock, camera }) => {
+    applyTreeLod(chunkMeshes, camera); // far chunks: the simple 3D shapes (V6)
     if (nearOn && camera.position.distanceTo(nearAt.current) > NEAR_STEP_M) {
       nearAt.current.copy(camera.position);
       pickNear(camera);
@@ -1003,6 +1065,7 @@ export default function Vegetation({ map, info, replay, maxTrees, treeShadows, n
     if (replay.changed && !rebuilt.current) replay.changed.forEach(styleCell);
     else for (let cell = 0; cell < info.n * info.n; cell++) styleCell(cell);
     rebuilt.current = false;
+    if (treeShadows || houses.byCell.size) markShadowsDirty(); // burned crowns, roofless houses: the cached sun map is redrawn (lib/shadowCache.ts)
   });
   // Models arrived, the budget changed or the radius changed: pick the near cells again on the next frame.
   useEffect(() => {
@@ -1020,43 +1083,34 @@ export default function Vegetation({ map, info, replay, maxTrees, treeShadows, n
 
   return (
     <group>
-      {SPECIES.map((s) => (
-        <instancedMesh key={s} ref={crownMeshes[s].ref} args={[geoms[s], undefined, data.crowns[s].length]} castShadow={treeShadows} receiveShadow>
-          <meshStandardMaterial vertexColors roughness={0.9} />
-        </instancedMesh>
+      {Object.entries(chunks).map(([k, c]) => (
+        <primitive key={k} object={c.group} />
       ))}
-      <instancedMesh ref={trunks.ref} args={[geoms.trunk, undefined, data.trunks.length]} castShadow={treeShadows}>
-        <meshStandardMaterial vertexColors roughness={1} side={THREE.DoubleSide} />
-      </instancedMesh>
-      <instancedMesh ref={shrubs.ref} args={[geoms.shrub, undefined, data.shrubs.length]} receiveShadow>
-        <meshStandardMaterial vertexColors roughness={0.95} />
-      </instancedMesh>
-      <instancedMesh ref={shades.ref} args={[geoms.shade, shadeMat, data.shades.length]} renderOrder={1} />
-      <instancedMesh ref={plinths.ref} args={[geoms.house, undefined, data.plinths.length]} castShadow receiveShadow>
+      <instancedMesh ref={meshRef(plinths)} args={[geoms.house, undefined, data.plinths.length]} castShadow receiveShadow>
         <meshStandardMaterial roughness={0.95} />
       </instancedMesh>
-      <instancedMesh ref={walls.ref} args={[geoms.wall, undefined, data.walls.length]} castShadow receiveShadow>
+      <instancedMesh ref={meshRef(walls)} args={[geoms.wall, undefined, data.walls.length]} castShadow receiveShadow>
         <meshStandardMaterial roughness={0.95} />
       </instancedMesh>
-      <instancedMesh ref={stubs.ref} args={[geoms.stubs, undefined, data.stubs.length]} castShadow>
+      <instancedMesh ref={meshRef(stubs)} args={[geoms.stubs, undefined, data.stubs.length]} castShadow>
         <meshStandardMaterial roughness={0.9} />
       </instancedMesh>
-      <instancedMesh ref={houses.ref} args={[geoms.house, undefined, data.houses.length]} castShadow receiveShadow>
+      <instancedMesh ref={meshRef(houses)} args={[geoms.house, undefined, data.houses.length]} castShadow receiveShadow>
         <meshStandardMaterial ref={houseMaterial} map={facade.map} emissiveMap={facade.glow} emissive="#ffffff" emissiveIntensity={0} roughness={0.85} />
       </instancedMesh>
-      <instancedMesh ref={flatRoofs.ref} args={[geoms.flatRoof, undefined, data.flatRoofs.length]} castShadow>
+      <instancedMesh ref={meshRef(flatRoofs)} args={[geoms.flatRoof, undefined, data.flatRoofs.length]} castShadow>
         <meshStandardMaterial roughness={0.95} />
       </instancedMesh>
-      <instancedMesh ref={tiledRoofs.ref} args={[geoms.tiledRoof, undefined, data.tiledRoofs.length]} castShadow>
+      <instancedMesh ref={meshRef(tiledRoofs)} args={[geoms.tiledRoof, undefined, data.tiledRoofs.length]} castShadow>
         <meshStandardMaterial map={tiles} roughness={0.8} />
       </instancedMesh>
-      <instancedMesh ref={tanks.ref} args={[geoms.tank, undefined, data.tanks.length]} castShadow>
+      <instancedMesh ref={meshRef(tanks)} args={[geoms.tank, undefined, data.tanks.length]} castShadow>
         <meshStandardMaterial roughness={0.6} />
       </instancedMesh>
-      <instancedMesh ref={solars.ref} args={[geoms.solar, undefined, data.solars.length]} castShadow>
+      <instancedMesh ref={meshRef(solars)} args={[geoms.solar, undefined, data.solars.length]} castShadow>
         <meshStandardMaterial roughness={0.3} metalness={0.4} />
       </instancedMesh>
-      <instancedMesh ref={balconies.ref} args={[geoms.balcony, undefined, data.balconies.length]} castShadow receiveShadow>
+      <instancedMesh ref={meshRef(balconies)} args={[geoms.balcony, undefined, data.balconies.length]} castShadow receiveShadow>
         <meshStandardMaterial roughness={0.9} />
       </instancedMesh>
       {nearOn &&

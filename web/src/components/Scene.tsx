@@ -35,6 +35,8 @@ import { useEffect } from "react";
 import Terrain from "./Terrain";
 import UnitPaths from "./UnitPaths";
 import Units from "./Units";
+import UnitShadows from "./UnitShadows";
+import RenderPump from "./RenderPump";
 import { setLayers, type ColourLayer } from "../lib/layers";
 import WindFlow from "./WindFlow";
 import Vegetation from "./Vegetation";
@@ -113,6 +115,7 @@ export default memo(function Scene({ map, replay, playhead, options, bus, hover,
       }}
     >
       <Director replay={replay} playhead={playhead} onTick={onTick} />
+      {!FLAGS.perf && <RenderPump playhead={playhead} bus={bus} />}
       <Environment replay={replay} playhead={playhead} info={info} map={map} />
       <Terrain map={map} info={info} replay={replay} bus={bus} hover={hover} playhead={playhead} />
       {options.showRoads && <Roads map={map} info={info} />}
@@ -134,6 +137,7 @@ export default memo(function Scene({ map, replay, playhead, options, bus, hover,
       {options.showVegetation && FLAGS.trees && !flat && <Vegetation map={map} info={info} replay={replay} maxTrees={q.maxTrees} treeShadows={q.treeShadows} nearM={q.modelTreesM} />}
       {FLAGS.flames && !flat && <Fire map={map} info={info} replay={replay} playhead={playhead} />}
       <IgnitionMarker bus={bus} />
+      {FLAGS.shadows && q.shadows && <UnitShadows bus={bus} enabled={!flat} />}
       <Units map={map} replay={replay} playhead={playhead} info={info} bus={bus} showLabels={labels} tracks={tracks} />
       <WaterFx replay={replay} playhead={playhead} info={info} tracks={tracks} />
       <Effects replay={replay} playhead={playhead} info={info} />

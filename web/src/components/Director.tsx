@@ -20,10 +20,11 @@ interface Props {
   onTick: (frame: number) => void;
 }
 
-const REPORT_EVERY_S = 0.25; // 4 Hz is enough for numbers and a timeline; the 3D scene updates every frame
+const REPORT_EVERY_S = 0.15; // ≈ 7 Hz (V6: 5–10 Hz) for numbers and a timeline; the 3D scene updates every frame
 
 export default function Director({ replay, playhead, onTick }: Props) {
   const lastReport = useRef(0);
+  const lastSent = useRef("");
   useFrame(({ clock }, delta) => {
     const p = playhead.current;
     if (p.playing) {
@@ -33,7 +34,12 @@ export default function Director({ replay, playhead, onTick }: Props) {
     replay.seek(p.position);
     if (clock.elapsedTime - lastReport.current > REPORT_EVERY_S) {
       lastReport.current = clock.elapsedTime;
-      onTick(Math.floor(p.position));
+      // Only when something the HUD shows changed (V6): a paused replay re-renders no React at all.
+      const key = `${Math.floor(p.position)}|${p.playing}|${replay.length}`;
+      if (key !== lastSent.current) {
+        lastSent.current = key;
+        onTick(Math.floor(p.position));
+      }
     }
   }, -1);
   return null;

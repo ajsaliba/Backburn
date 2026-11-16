@@ -10,6 +10,7 @@
 // - onRoad(x, y, tol): is the point on a drawn road ribbon (its real width + tol metres)?
 // - project(x, y): where the ground point (x, y) is on the screen, in CSS pixels (for the topo-map comparison).
 
+import { wakeRender } from "../components/RenderPump";
 import * as THREE from "three";
 import { CELL_STATES } from "../contract";
 import { cellOverlay, type RGBA } from "./layers";
@@ -152,6 +153,7 @@ export function installProbe(replay: Replay, units: Map<string, THREE.Object3D>,
   const half = (Math.sqrt(n2) * cellM) / 2;
   const probe: ViewerProbe = {
     seek: (frame) => {
+      wakeRender(); // the canvas may be resting (components/RenderPump.tsx)
       playhead.current.position = frame;
       playhead.current.playing = false;
     },

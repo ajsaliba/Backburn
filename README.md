@@ -91,14 +91,14 @@ Deep links for demos: `?run=<id>&t=<min>&paused=1&view=overview|fire|helibase|re
 Full description: [how-viewer-works](docs/how-viewer-works.md#interface).
 
 ## Screenshots
-Viewer v2 on `main` (2026-10-31, RTX 3050 laptop GPU, quality High):
+Viewer after the visual phase V1–V6b (branch `feat/viewer-v1-v6b`, 2026-11-17, RTX 4050 laptop GPU, quality High):
 
 | | |
 |---|---|
 | ![Fire close-up](docs/figures/screens/viewer-fire.jpg) | ![Top-down view of Chouf](docs/figures/screens/viewer-top.jpg) |
-| Fire close-up, Talya (Baalbek) at T+2:30: burned ground and smouldering cells around village houses | Top view (north up), Chouf at T+3:20: the fire runs north under a south wind |
+| Fire close-up, Talya (Baalbek) at T+2:30: burned ground and smouldering cells around village houses | Top view (true north, D171), Kfar Nabrakh (Chouf) at T+3:20: under a west wind the burn has run east toward the village |
 | ![Helibase](docs/figures/screens/viewer-helibase.jpg) | ![Following a helicopter](docs/figures/screens/viewer-follow-heli.jpg) |
-| Helibase: pads, hangar and fuel tanks at true size | Following helicopter 1 on a DROP order (height above ground in its label) |
+| Helibase: pads, hangar and fuel tanks at true size | Following helicopter 1 on a DROP order, bucket empty: its camera picture, telemetry and activity strip |
 
 The project website ([`site/`](site/README.md)), day mode (first section) and night mode (first screen):
 
@@ -151,6 +151,8 @@ uv run python scripts/realism_audit.py val                          # realism pr
 uv run python -m src.env.debug_view --policy nearest                # matplotlib fallback animation
 uv run python scripts/make_sample_episode.py                        # record demo episodes for the viewer (daytime starts, D126)
 uv run python scripts/make_sample_episode.py --policy nearest --seed 13 --tile chouf_01 --start-hour 10   # one run, fixed clock
+uv run python scripts/check_episode.py --all --true-north           # replay-check every committed demo episode (CI)
+uv run python scripts/viewer_truth_reference.py ref.json            # truth-check reference; then in web/: node scripts/truth-check.mjs out ref.json
 npm --prefix web run dev                                            # 3D viewer at http://localhost:5173
 npm --prefix site ci; npm --prefix site run dev                     # project website at http://localhost:5174 (API :3001)
 ```
@@ -230,6 +232,8 @@ Nested `CLAUDE.md` files in `src/fire/`, `src/units/`, `src/env/` hold the rules
 | `fetch_tile_roads.py` · `phase4b_geography.py` | OSM road caches + coastline (D101) · per-tile helibase / dip / road-reach table |
 | `fetch_tile_sources.py` · `check_tile_centres.py` · `diag_train_val.py` · `figure_tiles384.py` | map source files once (D90) · realism check: central 256² of rebuilt tiles = old tiles · train vs val escape inputs next to outcomes · training start positions figure |
 | `launch/launch.py` · `launch/*.bat` | one-click Replay / Live / Dev launchers (D201) |
+| `check_episode.py` · `viewer_truth_reference.py` | episode format v2 + whole-episode replay checks (`--all --true-north` in CI, D173) · the simulator's reference for the viewer truth check: replays the committed demo episodes (D193) |
+| `tile_profiles.py` · `viewer_topo_compare.py` · `add_viewer_ground_textures.py` | tile names and profiles from OpenStreetMap → `data/maps/tile_profiles.json` + `web/public/data/tiles.json` (D189) · the viewer's 2D map next to a real topographic map (VIEWER_PLAN V2) · Poly Haven ground textures for the viewer (D180) |
 | `check_contract_sync.py` · `ci_pr_checks.py` · `inspect_artifact.py` | Python ↔ TypeScript contract check · PR team-rule checks (CI) · safe summary of rasters/`.npz`/episodes |
 
 ### `tests/`: pytest suite (379 tests: 374 pass, 2 skipped without torch / stable-baselines3, 3 strict xfail; 2026-11-11)

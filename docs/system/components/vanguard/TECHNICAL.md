@@ -1,8 +1,8 @@
 # VANGUARD — technical reference
 
 `src/units/{base,helicopter,engine,crew,handcrew,drone,anchored_line,registry,roaddrive}.py` · owner **A** · rule 6: scripts only, no
-learning · decisions D100, D102, D103, D106, D119, D120, D136, D139, D140, D148–D154 · checked against
-`perf/system-design-pass` on 2026-11-11. Deep dive: [`docs/how-units-work.md`](../../../how-units-work.md).
+learning · decisions D100, D102, D103, D106, D119, D120, D136, D139, D140, D148–D154, D182, D187 · checked against
+`feat/viewer-v1-v6b` on 2026-11-17. Deep dive: [`docs/how-units-work.md`](../../../how-units-work.md).
 
 ## Responsibilities
 **Does:** turn one `(sector, mode)` order per unit into minute-by-minute behaviour with a 1-minute time budget per
@@ -92,7 +92,16 @@ Re-measure with the profiling loop: reset a `WildfireEnv(split="train")`, play 2
 ## Configuration
 `configs/units.yaml`: `helicopter.*` (700 L bucket, speeds, endurance, night hours, bases), `crew.*` (walk/drive speed,
 safety radii, `direct_attack_max_flame_m`, hose reach and set-up, line rates), `handcrew.*`, `drone.*`, `roads.*`,
-`fleet` / `fleet_override`. All 🔴/🟡 in `docs/knowledge/assumptions.md`.
+`fleet` / `fleet_override`; `crew.nozzle_switch_margin_cells` (2 cells, D187). All 🔴/🟡 in `docs/knowledge/assumptions.md`.
+
+Behaviour notes added 2026-11-15:
+- **Helicopter re-check on arrival (D182):** if `choose_target` picks a different cell on arrival, the helicopter first
+  flies to the new cell, then drops on it. There is no second re-check, so it can't swing between two cells. Before, it
+  dropped from where it stood.
+- **Hose nozzle hysteresis (D187):** `Engine._hose_pick` keeps the current sprayed cell and nozzle (`_hose_cell`,
+  `nozzle`) while `_hose_keep` holds: crew on foot, cell still BURNING with flames short enough for direct attack (or
+  UNBURNED to pre-wet), within hose reach, nozzle still safe. It moves to a new nozzle only for a cell at least
+  `nozzle_switch_margin_cells` nearer the attack target. A choice on the same nozzle is taken freely.
 
 ## Tests
 `tests/test_units.py` (incl. `test_helicopter_refill_cycle_time`), `test_units_4e.py`, `test_engine_roads.py`,

@@ -112,7 +112,7 @@ API: `GET /api/health` → `{ "status": "ok", "updated": "<date>" }` · `GET /ap
 - **The viewer at `/simulator/` has the same design** (D144): same colours, square corners, thin lines and type, so the site and
   the tool read as one product. Changing its map size means retaking `hero-map.jpg` and the clip together.
 - **Motion (D142).** No animation library: CSS for everything that plays once, small hooks for what follows the clock.
-  The hero plays a real recorded fire over the map (`client/public/video/hero-fire.webm`, 1.7 MB, 7 s, from
+  The hero plays a real recorded fire over the map (`client/public/video/hero-fire.webm`, 1.8 MB, 7 s, from
   `web/scripts/site-hero-video.mjs`), on screens of 1024 px and up only. `useHeroClip.ts` turns the video's position into the
   simulator clock, stops decoding off screen, has a pause button, and fades to the matching still (`hero-map.jpg`) between runs.
   Entrances: the headline leads the hero (`.enter`); `useReveal.ts` plays each element's entrance once as it scrolls in
@@ -221,6 +221,11 @@ Any Node ≥ 22 host also works without Cloudflare: `npm ci && npm run build && 
 - **Add a section:** a file in `client/src/sections/`, render it in `App.tsx`, add its `id` to `NAV` in `Header.tsx`.
 - **Add an API route:** a branch in `handleApi()` (`shared/api.ts`) + a test; both Express and the Worker get it.
 - **Change a security header:** `SECURITY_HEADERS` in `shared/api.ts` and `client/public/_headers` together.
+- **Refresh the pictures after a viewer change:** `npm run build`, `PORT=3001 npm start`, then in `web/`:
+  `node scripts/site-shots.mjs <out-dir>` (copy `hero-map.jpg` + `viewer-*.jpg` to `client/public/images/`, the page shots
+  to `docs/figures/screens/`) and `node scripts/site-hero-video.mjs <out-dir>` (`hero-fire.webm` to `client/public/video/`).
+  Both scripts click the viewer's own controls (the console's Layers section, the "Sectors" switch), so a renamed
+  control breaks them; fixed for the V6 HUD on 2026-11-17. Last refreshed 2026-11-17 from the V6b viewer.
 
 ## Troubleshooting
 | Symptom | Cause and fix |

@@ -2,13 +2,16 @@
 
 `web/` (Vite 8.3.4 · React 18.3.1 · TypeScript · Tailwind 4 · three 0.169 · @react-three/fiber 8.17.10 · drei) ·
 owner **B** · decisions D59/D98 (draws only Python's paths), D108/D109 (episode v2), D122, D124 (live), D141–D145
-(design) · checked against `perf/system-design-pass` on 2026-11-11. Deep dive with screenshots:
+(design), D174–D202 (visual phase V1–V6b: truth view, terrain, motion, fire look, HUD, live setup, performance, forest
+palette, console sizes) · checked against `feat/viewer-v1-v6b` on 2026-11-17. Deep dive with screenshots:
 [`docs/how-viewer-works.md`](../../../how-viewer-works.md), rules in `web/CLAUDE.md`.
 
 ## Responsibilities
 **Does:** load episode + map files (gzip via `DecompressionStream`) or a live SSE stream; rebuild the full cell state
 from sparse diffs (keyframes for fast scrubbing); render terrain, vegetation, fire, units, effects; HUD, charts,
-camera; quality presets.
+camera; quality presets; the raw truth view (`?truthraw=1`, one square per cell, D174) and the probes the truth / draw /
+scene / spread checks read (`window.__viewer`, `window.__truth`); the live setup view (click the ignition, wind, hour,
+commander, D197).
 **Does not:** simulate, route units or guess positions (D98); mirror contract v2 (its `contract.ts` stays v1; it
 reads episode v2 fields directly).
 
@@ -22,11 +25,20 @@ reads episode v2 fields directly).
 | `web/src/lib/terrain.ts` · `landscape.ts` · `noise.ts` | the one height function; endless procedural surroundings |
 | `web/src/components/*` | `Scene`, `Director` (playhead in `useFrame`), `Terrain`, `World`, `Vegetation`, `Fire`, `Units`, `UnitModels`, `Roads`, `Logistics`, `Hud`, `Analysis`, `CameraRig`, `PostFx`, … |
 | `web/src/contract.ts` | v1 mirror: owned by PACT, read here (frozen; `check_contract_sync.py`) |
-| `web/tests/` | Playwright: smoke, direction, format-v2; `web/tests/ci/` integration |
+| `web/src/components/Shell.tsx` · `Hud.tsx` · `lib/consoleSize.ts` | the HUD around the map: console in three sizes (Rail 72 · Panel 360 · Large 600 px, never hidden, keys `[` `]`, D202), status cards, transport bar + typed event timeline (D196), charts drawer |
+| `web/src/components/TruthView.tsx` · `lib/layers.ts` · `lib/probe.ts` | truth view and layers (D174, D175); `window.__viewer` (seek, drawn unit positions, cell classes) for the checks |
+| `web/src/components/RenderPump.tsx` · `lib/treeChunks.ts` · `lib/shadowCache.ts` | lossless performance (D199): render on demand when paused and idle, tree chunks with culling, cached sun shadows |
+| `web/src/components/LiveBar.tsx` · `IgnitionMarker.tsx` | live start form and setup view (D197); tile list from `public/data/tiles.json` (D189) |
+| `web/src/lib/unitAssets.ts` · `helibase.ts` · `public/models/` | vetted GLB unit and helibase models (D192, credits in `web/ASSETS.md`) |
+| `web/src/tokens.css` | the one design-token file: forest palette, dark and light (D179, D200) |
+| `web/scripts/` | checks and pictures: `truth-check.mjs`, `draw-check.mjs`, `scene-check.mjs`, `spread-check.mjs`, `fps-table.mjs`, `live-check.mjs`, `quick-shot.mjs`, `burst-shot.mjs`, `site-shots.mjs`, `site-hero-video.mjs` |
+| `web/tests/` | Playwright: smoke, direction, format-v2; `web/tests/ci/` integration (CI config `playwright.ci.config.ts`) |
 
 ## Interfaces
 Static files under `web/public/data/`: `runs/index.json`, `runs/<run_id>.json.gz`, `maps/<map_id>.json` (CHRONICLE);
-live: BEACON routes via the Vite `/api` proxy. URL deep links (`?live=1&tile=…`, `?t=…&paused=1&view=…&follow=…`).
+live: BEACON routes via the Vite `/api` proxy. URL deep links (`?live=1&tile=…&ign=…&wind=…`, `?t=…&paused=1&view=…&follow=…`, `?truthraw=1`, `?console=rail|panel|large`,
+`?theme=light`, `?quality=low|medium|high`). Tile names come from `public/data/tiles.json` (ATLAS's `scripts/tile_profiles.py`,
+train + val only). Probes for scripts: `window.__viewer` (every build), extra debug calls only in dev builds (`lib/debug.ts`, D192).
 
 ## Diagrams
 ```mermaid
@@ -66,18 +78,27 @@ Episode state (cell states, keyframes, fire-timing texture, unit tracks) per ope
 instanced meshes.
 
 ## Performance
-152 FPS on High (RTX 4050), ~100 FPS (RTX 3050) (2026-10-15/16, `docs/ARCHITECTURE.md` §7); `?perf=1` overlay.
+V6b final check, RTX 4050 laptop, 2026-11-16 (Chouf nearest, fire view, `node scripts/fps-table.mjs`): Low 89 · Medium 88 ·
+High 35 FPS (`docs/audit/viewer/v6b/REPORT.md`). Older: 152 FPS on High before the visual phase (2026-10-15). `?perf=1`
+overlay. Headless CI uses SwiftShader (software WebGL) on a 2-vCPU runner: a few frames per second at best, so CI checks
+only prove the viewer loads, plays and draws what was recorded; they never measure speed.
 
 ## Configuration
 Quality presets Low / Med / High; deep-link parameters.
 
 ## Tests
 `npm --prefix web run build`; Playwright `web/tests/*.spec.ts` (`PW_CHANNEL=chrome` on this laptop);
-`.github/workflows/integration.yml` (fresh episode → build → headless browser).
+`.github/workflows/integration.yml`: `viewer` job (build → headless browser plays a committed episode, `web/tests/ci/`)
+and `viewer-truth` job (simulator replays the committed episodes → `truth-check.mjs` compares cells and units, D193).
+Local checks after a drawing change (rules in `web/CLAUDE.md`): truth check, draw check, scene check, spread check.
 
 ## Change recipe
 Episode field change → PACT + CHRONICLE + `lib/episode.ts`; UI change → `docs/how-viewer-works.md` + screenshots
-(`/viewer-dev`, `/docs-sync`).
+(`/viewer-dev`, `/docs-sync`); a change to how cells or units are drawn → run the truth check (100 % of cells, units within
+one cell); a new model file → `web/ASSETS.md` row (D192); colours only from `web/src/tokens.css`.
 
 ## Known limits and next steps
-Batch 2 viewer work (truth toggle, terrain + roads, unit motion incl. hose, IR layer) per `BATCH2_VIEWER.md`.
+The visual phase (V1–V6b, `docs/audit/viewer/VIEWER_PLAN_2026-11-14.md`) is done; reports and screenshots per step in
+`docs/audit/viewer/`. Open: missing episode data is listed in `docs/audit/viewer/DATA_REQUESTS.md` (the viewer shows
+"no data" instead of guessing). Software-WebGL CI is slow, so the CI truth check covers a sample of frames (see
+`docs/how-ci-works.md`).

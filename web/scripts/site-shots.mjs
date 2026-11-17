@@ -42,7 +42,7 @@ if (!process.env.SKIP_VIEWER) {
     await viewer.waitForTimeout(Number(process.env.SHOT_WAIT_MS ?? 10000));
     if (shot.sectors) {
       await viewer.getByRole("button", { name: "Layers", exact: true }).click();
-      await viewer.getByRole("switch", { name: /Sector grid/ }).click();
+      await viewer.getByRole("switch", { name: /^Sectors/ }).click(); // V6 HUD: the console's Layers section (Shell.tsx)
       await viewer.waitForTimeout(5000);
     }
     if (shot.followHeli) {

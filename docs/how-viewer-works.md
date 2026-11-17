@@ -492,18 +492,18 @@ A **scale bar** (bottom right) shows
 the longest round length (5 m … 5 km) that fits in ~110 px at the point the camera looks at. Deep links for demos:
 `?run=<id>&t=<min>&paused=1&view=fire|helibase|reservoir|top&follow=heli_1` (`top` = straight down, north up).
 
-## Screenshots (viewer after D144, 2026-11-08, Intel integrated GPU, quality High)
+## Screenshots (viewer after V6b / D202, 2026-11-17, RTX 4050 laptop GPU, quality High)
 Taken with `node scripts/docs-shots.mjs` (the deep links are listed in that script; the FPS overlay is hidden). The
 website's copies in `site/client/public/images/` are taken from the site's `/simulator/` build instead (no course name).
 
 | | |
 |---|---|
-| ![Overview: nearest-flames on bank_28 at T+2:30](figures/screens/viewer-overview.jpg) | ![Fire close-up: burned ground, smouldering cells around village houses](figures/screens/viewer-fire.jpg) |
+| ![Overview: nearest-flames at Talya, Baalbek (bank_28) at T+2:30](figures/screens/viewer-overview.jpg) | ![Fire close-up: burned ground, smouldering cells around village houses](figures/screens/viewer-fire.jpg) |
 | **Overview** — `bank_28`, nearest-flames, seed 13, T+2:30: burned area, flaming front, engine label, staging area, scale bar, the sidebar's situation and roster | **Fire close-up** (`view=fire`) — burned and smouldering cells ring the houses (finding for B8 in the realism audit) |
-| ![Helibase at T+0:40](figures/screens/viewer-helibase.jpg) | ![Following helicopter 1 to a drop](figures/screens/viewer-follow-heli.jpg) |
-| **Helibase** (`view=helibase`) — pads, hangar and fuel tanks at true size | **Follow** (`follow=heli_1`) — helicopter 1 flying a DROP order to sector 36 at T+1:00, with its sensor picture and telemetry |
-| ![Top-down view of Chouf at T+3:20](figures/screens/viewer-top.jpg) | ![Do-nothing baseline on bank_28 at T+2:50](figures/screens/viewer-do-nothing.jpg) |
-| **Top view** (`view=top`, north up) — Chouf, nearest-flames, seed 13: the fire runs north under a south wind | **Do-nothing** on the same scenario as the overview, T+2:50, for comparison |
+| ![Helibase at T+0:40](figures/screens/viewer-helibase.jpg) | ![Following helicopter 1 back with an empty bucket: its camera picture and unit card](figures/screens/viewer-follow-heli.jpg) |
+| **Helibase** (`view=helibase`) — pads, hangar and fuel tanks at true size | **Follow** (`follow=heli_1`) — helicopter 1 on a DROP order to sector 35 at T+1:00, bucket empty, with its camera picture (EO / IR), telemetry and activity strip |
+| ![Top-down view of Kfar Nabrakh, Chouf at T+3:20](figures/screens/viewer-top.jpg) | ![Do-nothing baseline at Talya, Baalbek (bank_28) at T+2:50](figures/screens/viewer-do-nothing.jpg) |
+| **Top view** (`view=top`, north up) — Kfar Nabrakh, Chouf, nearest-flames, seed 13, T+3:20: recorded true north (D171); under a west wind (282°) the burn has run east toward the village | **Do-nothing** on the same scenario as the overview, T+2:50, for comparison |
 
 ## Frames come from a FrameSource (V9)
 `Director.tsx` only needs `length`, `complete` and `seek()` (`lib/frameSource.ts`). Today the source is a `Replay`

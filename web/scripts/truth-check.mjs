@@ -33,6 +33,11 @@ mkdirSync(outDir, { recursive: true });
 // with software WebGL. The check reads cell classes and unit positions from the probe and the truth canvas, not GPU
 // colours, so software rendering gives the same answer (only slower). Otherwise: the installed Chrome on the GPU.
 const CI_MODE = process.env.TRUTH_CI === "1";
+// CI only (D203): software WebGL draws the full V6 scene at ~0.1–0.2 frames/s (measured on a GitHub runner and on the
+// RTX 4050 laptop with SwiftShader, 2026-11-17), and every seek waits for drawn frames. The decorative layers are
+// switched off with the viewer's own measuring flags (lib/perf.ts). They are read only by Scene.tsx / Environment.tsx:
+// the terrain's cell buffer, the units and the truth canvas this check reads are drawn exactly as without them.
+const CI_OFF = CI_MODE ? "&world=0&trees=0&flames=0&bloom=0&shadows=0&history=0&labels=0" : "";
 const browser = await chromium.launch(
   CI_MODE
     ? { headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }
@@ -61,7 +66,7 @@ async function open(query) {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   const target = /(?:^|&)run=([^&]+)/.exec(query)?.[1];
-  await arrive(page, `${BASE}/?paused=1&charts=0&quality=low&${query}`, target);
+  await arrive(page, `${BASE}/?paused=1&charts=0&quality=low${CI_OFF}&${query}`, target);
   await page.waitForFunction(() => window.__viewer && window.__viewer.frame() >= 0, null, { timeout: CI_MODE ? 300000 : 90000 });
   return page;
 }

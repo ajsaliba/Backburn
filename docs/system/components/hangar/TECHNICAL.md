@@ -1,7 +1,7 @@
 # HANGAR — technical reference
 
 `.github/workflows/` · `docker/` · `deploy/k8s/` · `compose.yaml` · `docs/releases/` · owner **both** · decisions D58
-(CI), D65 (versions), D79 (integration), D113/D115/D118 (containers), D169 (architecture guard), D173 (sample-episode checks), D193 + D203 (viewer truth check
+(CI), D65 (versions), D79 (integration), D113/D115/D118 (containers), D169 (architecture guard), D173 (sample-episode checks), D193 + D203 + D204 (viewer truth check
 in CI) · checked against `feat/viewer-v1-v6b` on 2026-11-17. Deep dives: [`docs/how-ci-works.md`](../../../how-ci-works.md), [`docs/how-containers-work.md`](../../../how-containers-work.md).
 
 ## Responsibilities
@@ -85,7 +85,7 @@ decision (§16 row).
 Containers exclude the training stack (PyTorch CUDA) on purpose; training runs on the laptops.
 
 GitHub runners have no GPU: headless Chromium uses SwiftShader (software WebGL), which draws the full V6 viewer scene at
-~0.1–0.2 frames/s (measured 2026-11-17 on a runner and with SwiftShader on the RTX 4050 laptop). So the two viewer jobs
-of `integration.yml` (D203) switch the decorative layers off where they need many frames, and `viewer-truth` checks a
-sample (3 episodes × 5 frames); the full truth check (every episode × 20 frames) runs on a GPU. `ci.yml` step "Sample
+~0.1–0.2 frames/s (measured 2026-11-17 on a runner and with SwiftShader on the RTX 4050 laptop). So the `viewer` job of
+`integration.yml` checks playback with the frame-step keys, which do not wait for drawn frames (D204), and
+`viewer-truth` switches the decorative layers off and checks a sample (3 episodes × 5 frames); the full truth check (every episode × 20 frames) runs on a GPU. `ci.yml` step "Sample
 episodes" replay-checks every committed demo episode file (`check_episode.py --all --true-north`, D173).

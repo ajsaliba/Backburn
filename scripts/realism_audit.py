@@ -47,13 +47,15 @@ DIRECTION_CASES = {
 }
 
 
-def direction_episode(case_id: str, record_dir: Path | None) -> dict:
-    """Run one synthetic direction case through the REAL env + recorder; measure the lean from the recorded frames."""
+def run_direction_case(case_id: str):
+    """Play one synthetic direction case through the REAL env + recorder (do-nothing, two hours). Returns the env (its
+    recorder holds the frames), the window and the ignition cell index. Also used by scripts/viewer_truth_reference.py
+    to replay the committed synthetic episodes for the truth check."""
     from src.env.scenario import Scenario
     from src.env.wildfire_env import WildfireEnv
     from src.mapprep.synthetic import SHRUB, uniform_map
 
-    _, speed, wind_from, slope, upslope, expected = DIRECTION_CASES[case_id]
+    _, speed, wind_from, slope, upslope, _ = DIRECTION_CASES[case_id]
     cfg = load_config()
     window = uniform_map(
         cfg["scenario"]["window"]["cells"], SHRUB, cfg, list(cfg["fire"]["fuel_models"]), slope, upslope
@@ -78,6 +80,13 @@ def direction_episode(case_id: str, record_dir: Path | None) -> dict:
     while not done and env.t < 120:  # two hours are enough to see the shape
         obs, _, term, trunc, _ = env.step(do_nothing(obs, env.action_masks(), env.fleet, rng))
         done = term or trunc
+    return env, window, c
+
+
+def direction_episode(case_id: str, record_dir: Path | None) -> dict:
+    """Run one synthetic direction case through the REAL env + recorder; measure the lean from the recorded frames."""
+    expected = DIRECTION_CASES[case_id][5]
+    env, window, c = run_direction_case(case_id)
     # Measure from the RECORDED frames (what the viewer plays), not from env state.
     frames = env.recorder.to_dict()["frames"]
     nonfuel = ~window.burnable

@@ -289,7 +289,16 @@ class Helicopter(Unit):
             self.phase, self.status = "flying", UnitStatus.TRAVELING
             return 0.0
         if self.order_mode == HeliMode.DROP:
-            self.target_cell = self.choose_target(ctx)  # re-check on arrival (§5.4 "on arrival")
+            target = self.choose_target(ctx)  # re-check on arrival (§5.4 "on arrival")
+            if target is not None and target != self.target_cell:
+                # D182: the target changed on arrival: fly to the new cell first, then drop on it (no second re-check,
+                # so two cells can never send the helicopter back and forth). Before, it dropped from where it stood.
+                self.target_cell = target
+                arrived, budget = self.move_towards(*cell_center(*target), self.speed, budget)
+                if not arrived:
+                    self.phase, self.status = "flying", UnitStatus.TRAVELING
+                    return 0.0
+            self.target_cell = target
             if self.target_cell is not None:
                 self.phase, self.phase_left = "dropping", float(self.cfg["drop_min"])
                 self.status = UnitStatus.WORKING

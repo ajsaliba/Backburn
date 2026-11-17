@@ -53,6 +53,9 @@ export const MAT = {
   navGreen: new THREE.MeshStandardMaterial({ color: "#2aff5a", emissive: "#2aff5a", emissiveIntensity: 2 }),
   head: new THREE.MeshStandardMaterial({ color: "#fff6dd", emissive: "#fff2cc", emissiveIntensity: 0.3 }),
   tail: new THREE.MeshStandardMaterial({ color: "#7a0a0a", emissive: "#ff1a1a", emissiveIntensity: 0.2 }),
+  // Model files (lib/unitAssets.ts, D192): their own vertex colours; painted metal (vehicles) or matte (site models).
+  modelPaint: reflective(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.2 }), 0.7),
+  modelMatte: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.1 }),
 };
 
 /** Night amount 0 (day) … 1 (night) from the shared sky: headlights and navigation lights follow it. */
@@ -63,6 +66,7 @@ export const nightAmount = () => THREE.MathUtils.clamp(1 - SKY.day * 1.6, 0, 1);
 let pmrem: THREE.PMREMGenerator | null = null;
 let envTarget: THREE.WebGLRenderTarget | null = null;
 let builtStep = -1;
+let pmremGl: THREE.WebGLRenderer | null = null;
 const skyScene = new THREE.Scene();
 const skyUniforms = { uHorizon: { value: new THREE.Color() }, uZenith: { value: new THREE.Color() }, uGround: { value: GROUND.clone() }, uSunDir: { value: new THREE.Vector3() }, uSun: { value: new THREE.Color() } };
 skyScene.add(
@@ -92,6 +96,13 @@ skyScene.add(
  * it returns at once otherwise). Night: the reflection goes almost black, so vehicles are lit by the fire, not the sky.
  */
 export function updateVehicleSky(gl: THREE.WebGLRenderer) {
+  // A new episode remounts the canvas (new renderer, V6): the generator and target of the old one are dropped.
+  if (pmremGl !== gl) {
+    pmrem = null;
+    envTarget = null;
+    pmremGl = gl;
+    builtStep = -1;
+  }
   const step = Math.round(SKY.day * DAY_STEPS);
   if (step === builtStep) return;
   builtStep = step;

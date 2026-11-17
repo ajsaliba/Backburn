@@ -8,7 +8,7 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "tests/ci",
-  timeout: 180_000,
+  timeout: 420_000, // two loads (full scene, then light) of up to 120 s each + up to 90 s of playback (D203)
   workers: 1,
   retries: 1, // a software-rendered first frame can be very slow on a busy runner
   reporter: process.env.CI ? [["github"], ["list"]] : [["list"]],

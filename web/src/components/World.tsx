@@ -21,17 +21,19 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { MapControls as MapControlsImpl } from "three-stdlib";
-import { LANDCOVER_RGB } from "../lib/colors";
 import type { MapFile } from "../lib/data";
 import { BUILT, coverAt, SHRUB, TREE } from "../lib/landscape";
 import { fbm, hash2 } from "../lib/noise";
-import { groundTexture, runAll, TEXELS_PER_CELL, worldPatch } from "../lib/patch";
+import { GROUND_TONE, groundTexture, runAll, TEXELS_PER_CELL, worldPatch } from "../lib/patch";
 import type { Replay } from "../lib/replay";
 import { MESH_SUB } from "../lib/roads";
-import { waterSites } from "../lib/waterPoints";
+import { drawnWaterSites } from "../lib/waterPoints";
 import { elevationAt, groundY, inFlat, mapSize, mulberry32, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import { sunHeight } from "./Environment";
-import { facadeTextures, layout, makeGeometries, roofTileTexture } from "./Vegetation";
+import { facadeTextures, layout, makeFarGeometries, makeGeometries, roofTileTexture, shadeMaterial } from "./Vegetation";
+import { applyTreeLod } from "../lib/treeChunks";
+import { markShadowsDirty } from "../lib/shadowCache";
+import { groundPatch } from "../lib/groundMaterial";
 import { topoPatch } from "../lib/mapMode";
 
 const CHUNK = 1920; // m: 64 cells, a third of the 192-cell window (half of the old 128-cell one)
@@ -44,7 +46,7 @@ const FAR_RADIUS = 15000; // m: beyond this, haze
 const BUILD_BUDGET_MS = 6; // chunk building per frame (keeps the frame rate smooth)
 const SKIRT_M = 60;
 const TREE_SPACING = 24; // m between forest clumps (each clump stands for a group of trees)
-const ROCK_RGB: [number, number, number] = [138, 128, 116];
+const ROCK_RGB = GROUND_TONE[60]; // limestone, as in the window
 
 interface Chunk {
   ground: THREE.Mesh;
@@ -57,9 +59,11 @@ interface Chunk {
 /** Geometries and materials shared by every DETAIL chunk (the same look as Vegetation.tsx). */
 interface Kit {
   geoms: ReturnType<typeof makeGeometries>;
+  far: ReturnType<typeof makeFarGeometries>; // V6: the simple 3D shapes for far chunks (lib/treeChunks.ts)
   crown: THREE.Material;
   trunk: THREE.Material;
   shrub: THREE.Material;
+  shade: THREE.Material; // the soft shadow under each tree
   house: THREE.MeshStandardMaterial;
   flatRoof: THREE.Material;
   tiledRoof: THREE.MeshStandardMaterial;
@@ -71,9 +75,11 @@ function makeKit(): Kit {
   const facade = facadeTextures();
   return {
     geoms: makeGeometries(),
-    crown: new THREE.MeshStandardMaterial({ roughness: 0.9 }),
-    trunk: new THREE.MeshStandardMaterial({ roughness: 1 }),
-    shrub: new THREE.MeshStandardMaterial({ roughness: 0.95 }),
+    far: makeFarGeometries(),
+    crown: new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: true }),
+    trunk: new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: true, side: THREE.DoubleSide }),
+    shrub: new THREE.MeshStandardMaterial({ roughness: 0.95, vertexColors: true }),
+    shade: shadeMaterial(),
     house: new THREE.MeshStandardMaterial({ map: facade.map, emissiveMap: facade.glow, emissive: "#ffffff", emissiveIntensity: 0, roughness: 0.85 }),
     flatRoof: new THREE.MeshStandardMaterial({ roughness: 0.95 }),
     tiledRoof: new THREE.MeshStandardMaterial({ roughness: 0.8, map: roofTileTexture() }),
@@ -88,7 +94,7 @@ const coverColor = (() => {
   return (code: number) => {
     let c = cache.get(code);
     if (!c) {
-      const rgb = LANDCOVER_RGB[code] ?? [150, 140, 120];
+      const rgb = GROUND_TONE[code] ?? [150, 140, 120];
       c = new THREE.Color().setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
       cache.set(code, c);
     }
@@ -171,9 +177,8 @@ function* chunkGeometry(map: MapFile, info: TerrainInfo, ci: number, cj: number,
       const elev = hc / ex + info.minElev;
       const code = coverAt(map, info, x, y, elev, slope);
       // Same tone recipe as the window's ground texture (Terrain.tsx): patches, darker forest floor.
-      let shade = 0.82 + 0.36 * fbm(x / 90, y / 90, 3);
-      if (code === TREE) shade *= 0.78;
-      color.copy(coverColor(code)).multiplyScalar(shade * 1.08);
+      const shade = 0.86 + 0.28 * fbm(x / 90, y / 90, 3);
+      color.copy(coverColor(code)).multiplyScalar(shade);
       const rock = Math.min(1, Math.max(0, (slope - 0.45) / 0.5));
       color.lerp(ROCK, rock);
       col.set([color.r, color.g, color.b], 3 * i);
@@ -201,7 +206,7 @@ function* chunkGeometry(map: MapFile, info: TerrainInfo, ci: number, cj: number,
     for (const v of edge) {
       pos.set([pos[3 * v], pos[3 * v + 1] - SKIRT_M, pos[3 * v + 2]], 3 * next);
       nor.set([nor[3 * v], nor[3 * v + 1], nor[3 * v + 2]], 3 * next);
-      col.set([col[3 * v] * 0.7, col[3 * v + 1] * 0.7, col[3 * v + 2] * 0.7], 3 * next);
+      col.set([col[3 * v], col[3 * v + 1], col[3 * v + 2]], 3 * next); // drawn like the ground above it: no dark wall (V2c)
       uv.set([uv[2 * v], uv[2 * v + 1]], 2 * next);
       next++;
     }
@@ -227,9 +232,10 @@ function buildChunk(map: MapFile, info: TerrainInfo, ci: number, cj: number, res
 }
 
 /** An instanced mesh of one kind of object (null if the chunk has none). */
-function instanced(list: { matrix: THREE.Matrix4; color: THREE.Color }[], geo: THREE.BufferGeometry, mat: THREE.Material, shadows: boolean): THREE.InstancedMesh | null {
+function instanced(list: { matrix: THREE.Matrix4; color: THREE.Color }[], geo: THREE.BufferGeometry, mat: THREE.Material, shadows: boolean, far?: THREE.BufferGeometry): THREE.InstancedMesh | null {
   if (!list.length) return null;
   const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+  if (far) mesh.userData.lod = { near: geo, far }; // V6: far shape beyond FAR_TREE_M (lib/treeChunks.ts)
   list.forEach((inst, i) => {
     mesh.setMatrixAt(i, inst.matrix);
     mesh.setColorAt(i, inst.color);
@@ -254,22 +260,30 @@ function* buildDetail(map: MapFile, info: TerrainInfo, ci: number, cj: number, k
   yield;
   const geometry = yield* chunkGeometry(map, info, ci, cj, DETAIL_RES, false);
   const texture = yield* groundTexture(patch, x0, y0, CHUNK, CELLS * TEXELS_PER_CELL, info);
-  const groundMat = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.97, metalness: 0 });
-  groundMat.onBeforeCompile = topoPatch; // 2D map mode (D130)
-  groundMat.customProgramCacheKey = () => "detail-ground-topo";
+  const groundMat = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.97, metalness: 0, side: THREE.DoubleSide });
+  groundMat.onBeforeCompile = (shader) => {
+    groundPatch(shader, texture.userData.control); // the same materials as the window (lib/groundMaterial.ts)
+    topoPatch(shader); // 2D map mode (D130)
+  };
+  groundMat.customProgramCacheKey = () => "detail-ground-topo-materials";
   const ground = new THREE.Mesh(geometry, groundMat);
   ground.receiveShadow = true;
   ground.matrixAutoUpdate = false;
   yield;
-  const data = layout(patch, info, maxTrees, null, 1, Math.imul(ci + 7919, 31) ^ (cj + 104729), waterSites(map));
+  const data = layout(patch, info, maxTrees, null, 1, Math.imul(ci + 7919, 31) ^ (cj + 104729), drawnWaterSites(map));
   yield;
-  const { geoms } = kit;
+  const { geoms, far } = kit;
   const objects = [
-    instanced(data.crowns.cedar, geoms.cedar, kit.crown, treeShadows),
-    instanced(data.crowns.pine, geoms.pine, kit.crown, treeShadows),
-    instanced(data.crowns.oak, geoms.oak, kit.crown, treeShadows),
-    instanced(data.trunks, geoms.trunk, kit.trunk, treeShadows),
-    instanced(data.shrubs, geoms.shrub, kit.shrub, false),
+    instanced(data.crowns.cedar, geoms.cedar, kit.crown, treeShadows, far.cedar),
+    instanced(data.crowns.pine, geoms.pine, kit.crown, treeShadows, far.pine),
+    instanced(data.crowns.aleppo, geoms.aleppo, kit.crown, treeShadows, far.aleppo),
+    instanced(data.crowns.oak, geoms.oak, kit.crown, treeShadows, far.oak),
+    instanced(data.shades, geoms.shade, kit.shade, false, far.shade),
+    instanced(data.plinths, geoms.house, kit.flatRoof, true),
+    instanced(data.walls, geoms.wall, kit.flatRoof, true),
+    instanced(data.stubs, geoms.stubs, kit.flatRoof, true),
+    instanced(data.trunks, geoms.trunk, kit.trunk, treeShadows, far.trunk),
+    instanced(data.shrubs, geoms.shrub, kit.shrub, false, far.shrub),
     instanced(data.houses, geoms.house, kit.house, true),
     instanced(data.flatRoofs, geoms.flatRoof, kit.flatRoof, true),
     instanced(data.tiledRoofs, geoms.tiledRoof, kit.tiledRoof, true),
@@ -363,9 +377,11 @@ export default function World({ map, info, replay, trees = true, vegetation = tr
   const drop = (key: string) => {
     const c = chunks.get(key);
     if (!c) return;
+    markShadowsDirty();
     group.current?.remove(c.ground);
     c.ground.geometry.dispose();
     if (c.texture) {
+      (c.texture.userData.control as THREE.Texture | undefined)?.dispose();
       c.texture.dispose();
       (c.ground.material as THREE.Material).dispose();
     }
@@ -393,6 +409,7 @@ export default function World({ map, info, replay, trees = true, vegetation = tr
       group.current?.add(m);
     }
     chunks.set(key, c);
+    markShadowsDirty(); // a new land chunk casts shadows
   };
 
   useEffect(() => {
@@ -423,8 +440,9 @@ export default function World({ map, info, replay, trees = true, vegetation = tr
     [material, treeGeo, treeMat, kit],
   );
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera }) => {
     if (!group.current) return;
+    chunks.forEach((c) => applyTreeLod(c.objects, camera)); // V6: far chunks draw the simple 3D shapes
     // Village windows glow from dusk to dawn, as in the window (Vegetation.tsx).
     const night = THREE.MathUtils.clamp(-sunHeight(replay.hourAt(replay.frame)) * 4 + 0.3, 0, 1);
     kit.house.emissiveIntensity = night * (1.6 + 0.1 * Math.sin(clock.elapsedTime * 3));

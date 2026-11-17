@@ -167,13 +167,73 @@ export function nearestOnSegment(x: number, y: number, x0: number, y0: number, x
   return [x0 + u * dx, y0 + u * dy];
 }
 
+/**
+ * Road gaps the simulator drives across (V2 2026-11-15, Charbel: "some minor roads are disconnected"). OpenStreetMap
+ * ways often end a few metres short of the road they meet. The simulator's road layer is rasterised to 30 m cells,
+ * so a gap under JOIN_M lies in the same or the next cell and its trucks drive on through (it even joins pieces up to
+ * `roads.bridge_gap_cells` 2 empty cells apart, src/units/roadgraph.py). The viewer draws those short joins: a
+ * drivable piece's loose end is extended in a straight line to the nearest point of another drivable piece within
+ * JOIN_M, with its own class. Longer gaps are left as they are: measured on the demo maps, ends 20–60 m from another
+ * road are mostly real dead ends (village culs-de-sac), and joining them would draw roads that do not exist.
+ * Footpaths are never joined.
+ */
+const JOIN_M = 20; // 🔴 (D190): Chouf 46 joins, Bentael 89; 2–3 % of road ends
+const TOUCH_M = 1; // an end this close to another piece already meets it
+function joinGaps(pieces: RoadPiece[], cell: number): RoadPiece[] {
+  const drivable = pieces.filter((p) => p.c !== PATH && p.p.length >= 4);
+  const buckets = new Map<string, [number, number][]>(); // cell → [piece, first vertex index] of each segment
+  drivable.forEach((piece, k) => {
+    for (let i = 0; i + 3 < piece.p.length; i += 2) {
+      const key = `${Math.floor((piece.p[i] + piece.p[i + 2]) / 2 / cell)},${Math.floor((piece.p[i + 1] + piece.p[i + 3]) / 2 / cell)}`;
+      (buckets.get(key) ?? buckets.set(key, []).get(key)!).push([k, i]);
+    }
+  });
+  const reach = Math.ceil(JOIN_M / cell) + 1; // a segment longer than a cell is bucketed at its middle: one cell more
+  const stubs: RoadPiece[] = [];
+  drivable.forEach((piece, k) => {
+    for (const end of [0, piece.p.length - 2]) {
+      const [x, y] = [piece.p[end], piece.p[end + 1]];
+      let best = JOIN_M;
+      let to: [number, number] | null = null;
+      const [c0, r0] = [Math.floor(x / cell), Math.floor(y / cell)];
+      for (let r = r0 - reach; r <= r0 + reach; r++) {
+        for (let c = c0 - reach; c <= c0 + reach; c++) {
+          for (const [j, i] of buckets.get(`${c},${r}`) ?? []) {
+            if (j === k) continue;
+            const q = drivable[j].p;
+            const [px, py] = nearestOnSegment(x, y, q[i], q[i + 1], q[i + 2], q[i + 3]);
+            const d = Math.hypot(px - x, py - y);
+            if (d < TOUCH_M) {
+              best = -1; // already meets a road: no stub from this end
+              to = null;
+            } else if (best >= 0 && d < best) {
+              best = d;
+              to = [px, py];
+            }
+          }
+        }
+      }
+      if (to) stubs.push({ c: piece.c, p: [x, y, to[0], to[1]] });
+    }
+  });
+  return stubs.length ? [...pieces, ...stubs] : pieces;
+}
+
+const drawn = new WeakMap<MapFile, RoadPiece[]>();
+/** The roads the viewer draws and places things by: the map's OpenStreetMap pieces + the simulator's gap joins. */
+export function drawnRoads(map: MapFile): RoadPiece[] {
+  let list = drawn.get(map);
+  if (!list) drawn.set(map, (list = joinGaps(map.roads ?? [], map.cell_m)));
+  return list;
+}
+
 const nets = new WeakMap<MapFile, RoadNet>();
 
 /** The road network of a map (built once per map file; empty for maps without roads). */
 export function roadNet(map: MapFile): RoadNet {
   let net = nets.get(map);
   if (!net) {
-    net = new RoadNet(map.roads ?? [], map.size[0], map.cell_m);
+    net = new RoadNet(drawnRoads(map), map.size[0], map.cell_m);
     nets.set(map, net);
   }
   return net;

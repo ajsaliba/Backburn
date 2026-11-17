@@ -190,7 +190,7 @@ def test_test_tiles_are_never_used_for_training():
 
 
 def test_partial_observability_hides_unseen_cells():
-    env = WildfireEnv(map_source="synthetic", config_overrides={"scenario": {"partial_observability": True}})
+    env = WildfireEnv(map_source="synthetic", config_overrides={"scenario": {"obs_mode": "drone"}})
     obs, _ = env.reset(seed=1)
     obs, *_ = env.step(nearest_flames(obs, env.action_masks(), env.fleet, np.random.default_rng(0)))
     assert obs["grid"][Channel.SEEN].mean() < 1.0
@@ -378,3 +378,29 @@ def test_graph_weights_are_never_nan(monkeypatch):
             break
     assert len(seen) > 10
     assert not any(np.isnan(w).any() for w in seen)
+
+
+def test_true_north_keeps_the_draws_and_drops_the_rotation():
+    """reset(options={"true_north": True}) (D171): same tile, window, wind speed, moisture and hour; no rot90 / mirror."""
+    env = WildfireEnv(map_source="synthetic")
+    rotated = 0
+    for seed in range(8):
+        env.reset(seed=seed)
+        sc = env.scenario
+        env.reset(seed=seed, options={"true_north": True})
+        tn = env.scenario
+        rotated += bool(sc.k_rot90 or sc.flip)
+        assert tn.k_rot90 == 0 and not tn.flip
+        assert (tn.tile_id, tn.window_origin, tn.wind_speed_mps, tn.moisture, tn.start_hour) == (
+            sc.tile_id, sc.window_origin, sc.wind_speed_mps, sc.moisture, sc.start_hour
+        )  # fmt: skip
+    assert rotated > 0  # the default really rotates some of them
+
+
+def test_obs_mode_switch():
+    """scenario.obs_mode (D170): full and drone give the same observation shape; anything else is refused."""
+    full = WildfireEnv(map_source="synthetic")
+    drone = WildfireEnv(map_source="synthetic", config_overrides={"scenario": {"obs_mode": "drone"}})
+    assert full.reset(seed=2)[0]["grid"].shape == drone.reset(seed=2)[0]["grid"].shape
+    with pytest.raises(ValueError, match="obs_mode"):
+        WildfireEnv(map_source="synthetic", config_overrides={"scenario": {"obs_mode": "sensed"}}).reset(seed=0)

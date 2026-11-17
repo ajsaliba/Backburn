@@ -1,0 +1,27 @@
+{
+ "hyperparameters": {
+  "n_steps": 256,
+  "batch_size": 512,
+  "n_epochs": 4,
+  "learning_rate": 0.0003,
+  "gamma": 0.99,
+  "gae_lambda": 0.95,
+  "ent_coef": 0.01,
+  "clip_range": 0.2
+ },
+ "workers": 4,
+ "numba": true,
+ "torch": "2.14.1+cu130",
+ "cuda": true,
+ "decisions_each": 2048,
+ "same_weights_cpu": true,
+ "max_weight_diff_cpu": 0.0,
+ "same_weights_cuda": true,
+ "max_weight_diff_cuda": 0.0,
+ "eval_repeats_identically": true,
+ "eval_returns": [
+  -0.1797,
+  -0.2873,
+  -0.3201
+ ]
+}

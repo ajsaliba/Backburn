@@ -3,7 +3,7 @@ import { ButtonLink, CONTAINER, PlayIcon } from "../components/ui";
 import { useHeroClip } from "../useHeroClip";
 
 /** The recorded episode the hero picture and clip come from; the link opens the simulator on the clip's last moment. */
-const HERO_EPISODE = "/simulator/?run=chouf_01_r167c152k1_nearest_s13&t=345";
+const HERO_EPISODE = "/simulator/?run=chouf_01_r167c152k0_nearest_s13&t=345";
 
 /** From 1024 px the picture is wider than the screen and starts at the left edge: that moves the fire out from under the headline. */
 const MAP_FRAME = "absolute inset-y-0 left-0 -z-20 h-full w-full max-w-none object-cover lg:w-[145%]";

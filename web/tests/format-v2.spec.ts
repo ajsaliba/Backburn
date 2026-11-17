@@ -8,7 +8,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 
-const RUN = "bank_28_r169c68k1_nearest_s13"; // engines and helicopters at work
+const RUN = "bank_28_r169c68k0_nearest_s13"; // engines and helicopters at work
 const ENDING_TITLE: Record<string, string> = { fire_out: "Fire out", escaped: "Fire escaped", time_limit: "Time limit" };
 
 type Json = Record<string, any>; // the episode JSON

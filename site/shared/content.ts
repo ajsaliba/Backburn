@@ -112,7 +112,7 @@ export interface SiteContent {
 }
 
 export const content: SiteContent = {
-  updated: "2026-11-08",
+  updated: "2026-11-17",
   project: {
     eyebrow: "Reinforcement learning · Wildfire response",
     title: "Wildfire Containment with Reinforcement Learning",
@@ -201,21 +201,22 @@ export const content: SiteContent = {
       title: "Watch the simulator in your browser",
       body:
         "Open the 3D viewer and replay a recorded episode on real Lebanese terrain: the fire front, the smoke, the " +
-        "helicopters dropping water and the engine crews on the roads, minute by minute.",
+        "helicopters dropping water and the engine crews on the roads, minute by minute. A raw truth view shows " +
+        "every cell exactly as the simulator recorded it, and an automatic check compares the two.",
       note:
         "These are recorded episodes of the Python simulator with the dispatch baselines, replayed in your browser. " +
         "Nothing is computed on a server, and no learned policy is shown yet.",
       controls: [
-        "Space plays and pauses; the timeline jumps to any minute",
+        "Space plays and pauses; comma and period step one minute; the timeline jumps to any minute",
         "Drag to pan, right-drag to orbit, scroll to zoom",
-        "Click a unit in the side panel to follow it",
+        "Click a unit to follow it; [ and ] change the size of the side console",
         "H shows every control and shortcut",
       ],
       episodes: [
-        { label: "Chouf · nearest flames", href: "/simulator/?run=chouf_01_r167c152k1_nearest_s13" },
-        { label: "Chouf · do nothing", href: "/simulator/?run=chouf_01_r167c152k1_do_nothing_s13" },
-        { label: "Akkar · nearest flames", href: "/simulator/?run=akkar_01_r65c67k0f_nearest_s8" },
-        { label: "Bentael · nearest flames", href: "/simulator/?run=bentael_01_r116c159k2_nearest_s7" },
+        { label: "Chouf · nearest flames", href: "/simulator/?run=chouf_01_r167c152k0_nearest_s13" },
+        { label: "Chouf · do nothing", href: "/simulator/?run=chouf_01_r167c152k0_do_nothing_s13" },
+        { label: "Akkar · nearest flames", href: "/simulator/?run=akkar_01_r65c67k0_nearest_s8" },
+        { label: "Bentael · nearest flames", href: "/simulator/?run=bentael_01_r116c159k0_nearest_s7" },
       ],
     },
     facts: [

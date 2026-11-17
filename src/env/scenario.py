@@ -277,7 +277,9 @@ def _sample_wind(rng: np.random.Generator, wind_cfg: dict) -> tuple[float, float
     )
 
 
-def sample_scenario(rng: np.random.Generator, cfg: dict, tiles: list[TileMap]) -> tuple[Scenario, TileMap]:
+def sample_scenario(
+    rng: np.random.Generator, cfg: dict, tiles: list[TileMap]
+) -> tuple[Scenario, TileMap]:
     """Draw a scenario and build its W × W window (varied if enabled). Returns (scenario, window).
 
     Exactly one fire per map (D121, 2026-11-03): one ignition at the window centre, lit at minute 0."""

@@ -102,6 +102,13 @@ export const IconTruck = (p: IconProps) => (
     <circle cx="16.5" cy="17.5" r="1.8" />
   </Svg>
 );
+export const IconCrew = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="8" cy="6" r="2.2" />
+    <circle cx="16" cy="6" r="2.2" />
+    <path d="M4.5 20v-6a3.5 3.5 0 0 1 7 0v6M12.5 20v-6a3.5 3.5 0 0 1 7 0v6" />
+  </Svg>
+);
 export const IconDrone = (p: IconProps) => (
   <Svg {...p}>
     <rect x="9.5" y="10" width="5" height="4" rx="1" />
@@ -128,9 +135,33 @@ export const IconArrowRight = (p: IconProps) => (
     <path d="M5 12h14M13 6l6 6-6 6" />
   </Svg>
 );
+/** Live: a dot sending rings. */
+export const IconLive = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+    <path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2" />
+  </Svg>
+);
+export const IconChart = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 19h16M6 15l4-5 3 3 5-7" />
+  </Svg>
+);
 export const IconChevron = (p: IconProps) => (
   <Svg {...p}>
     <path d="M6 9l6 6 6-6" />
+  </Svg>
+);
+/** Widen the console panel (arrows apart) — V6b. */
+export const IconWiden = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4" />
+  </Svg>
+);
+/** Narrow the console panel (arrows together) — V6b. */
+export const IconNarrow = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3 12h6M15 12h6M6 9l3 3-3 3M18 9l-3 3 3 3" />
   </Svg>
 );
 
@@ -139,16 +170,23 @@ export const IconChevron = (p: IconProps) => (
  * hollow core (evenodd cuts it out) standing on a containment line. Same shapes as the favicon in index.html and the
  * site's favicon.svg; change all of them together.
  */
-export function Logo({ className = "" }: { className?: string }) {
+export function Logo({ className = "", rail = false }: { className?: string; rail?: boolean }) {
+  // rail (V6b): the mark stands centred over the console rail and the name starts on the panel / status cards' left
+  // edge, so the top bar sits on the same grid as everything under it.
   return (
-    <span className={`flex items-center gap-2.5 ${className}`}>
-      <svg viewBox="4 3.5 24 24" className="size-7 shrink-0" aria-hidden="true">
+    <span className={`flex items-center ${rail ? "" : "gap-2.5"} ${className}`}>
+      <svg
+        viewBox="4 3.5 24 24"
+        className="size-7 shrink-0"
+        style={rail ? { marginLeft: "calc(var(--edge) + (var(--rail-w) - 1.75rem) / 2)", marginRight: "calc((var(--rail-w) - 1.75rem) / 2 + var(--edge))" } : undefined}
+        aria-hidden="true"
+      >
         <path
           d="M16 4.5C17.6 8.6 22.5 11.4 22.5 16.6a6.5 6.5 0 0 1-13 0c0-2.8 1.3-4.6 2.8-6.1.2 2 1.1 3.2 2.3 3.6-.4-3.4.2-6.4 1.4-9.6zM16 13.2c.8 1.8 2.7 3 2.7 5.1a2.7 2.7 0 0 1-5.4 0c0-1.9 1.6-3.1 2.7-5.1z"
-          fill="var(--accent)"
+          fill="var(--fire)"
           fillRule="evenodd"
         />
-        <path d="M7 26.5h18" stroke="var(--accent)" strokeWidth={1.8} strokeLinecap="round" />
+        <path d="M7 26.5h18" stroke="var(--fire)" strokeWidth={1.8} strokeLinecap="round" />
       </svg>
       <span className="whitespace-nowrap text-[20px] font-medium tracking-[-0.03em]">Wildfire RL</span>
     </span>

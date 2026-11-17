@@ -18,14 +18,20 @@ export const SELECTED = {
   agl: 0, // m above the ground
   heading: 0, // degrees, compass (0 = north)
   water: 0, // litres on board
-  targetRange: 0, // m from the unit to the centre of its ordered sector
-  targetX: 0, // episode metres of that centre
+  targetRange: 0, // m from the unit to its target: the recorded `target` if there is one, else its sector's centre
+  targetX: 0, // episode metres of that target
   targetY: 0,
+  targetRecorded: false, // true = the simulator recorded this target (format v2 `target`), false = the sector's centre
+  reason: "", // the script's reason code in the minute being played (format v2 `reason`), "" = not recorded
+  index: -1, // the unit's slot in the episode (the panel's reason timeline reads its frames)
+  caught: false,
+  retreat: false,
 };
 
 /** Where the sensor picture sits on the canvas (CSS pixels from the canvas' top-right corner). App.tsx draws its HUD
- * frame at the same place, SensorView.tsx draws the picture there. */
-export const PIP = { width: 400, height: 225, right: 76, top: 132 } as const; // below the top bar and the "Following" chip
+ * frame at the same place, SensorView.tsx draws the picture there. `right` moves with the console (App sets it when
+ * the panel opens or closes, V1.5); the rest is fixed. Above it: the "Following" chip; below it: the telemetry. */
+export const PIP: { readonly width: number; readonly height: number; right: number; readonly top: number } = { width: 400, height: 225, right: 72, top: 144 };
 
 /** Render layer of map symbols (icons, rings, routes, annotations): the main camera sees it, the sensor camera
  * does not (a camera picture has no map symbols). */

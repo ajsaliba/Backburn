@@ -1,6 +1,6 @@
 # START HERE
 
-**Last updated:** 2026-11-12 · **Read this first** (people and AI assistants). It says where the project stands, what to read,
+**Last updated:** 2026-11-14 · **Read this first** (people and AI assistants). It says where the project stands, what to read,
 and where to continue. Keep it short and current: update it at the end of every work session.
 
 ## 1. The project in three lines
@@ -20,8 +20,10 @@ what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios S
 | Batch 1 Step 3: baseline 4 `line_ahead` + `contained` metric | ✅ on `feat/baseline-line-ahead` (D146 proposed): contains 23 % of the 60 val fires, nearest 25 % |
 | Batch 1 Step 4: control tests + controllability gate | ⛔ **STOP, team decision**: on `test/containment` (D147 proposed); water and lines work cell by cell, but line_ahead contains 13 % of medium fires (< 40 %): too hard (`batch1_report_2026-11-12.md` §11) |
 | Gate review G1–G5 (line rates, anchored line, engine indirect work, crew safety = Step 5, escape rule) | ⛔ **STOP, team decision**: done on `fix/g1-line-rates` … `fix/g5-escape-rule` (D148–D152 proposed); line_ahead still contains 13 % of medium fires; crews caught per 60 val episodes nearest 5 · line_ahead 7 · do-nothing 0 (`batch1_report_2026-11-12.md` §12–17) |
-| Batch 1 integration, option (f) (dithering fix D154, strong-wind doctrine D153, road-path check D155, diagnostics D156) | ✅ on `integration/batch1-2026-11-10` (D146–D152 accepted, D153–D156 proposed): gate is now a report metric (line_ahead 17 %); crews caught per 60 val nearest 6 · line_ahead 6 · do-nothing 0 (target < 2 not met); the bottleneck is line capacity in wind ≥ 6 m/s, not response time or water (`batch1_report_2026-11-12.md` §18). Merged into `main` (#51) |
-| Batch 1 Steps 6–7 (episode checker + `obs_mode` + flame-length metric + live hour, PPO learnability) | ⬜ next (integration merged, #51) |
+| Batch 1 integration, option (f) (dithering fix D154, strong-wind doctrine D153, road-path check D155, diagnostics D156) | ✅ merged (#51), D153–D156 accepted; crews caught 6 per 60 val accepted as a known limitation |
+| Batch 1 Steps 6–7 (episode checker in CI, live = replay, true-north demos, `obs_mode`, flame-length metric, live hour; PPO learnability) | ✅ on `feat/step6-7` (D170–D173 proposed). **PPO does not learn in 30 min** (ends near do-nothing; under the current reward do-nothing has the best val return, mostly from crews caught + flight cost); determinism OK; PPO 28.6 decisions/s with 8 workers (budget 75 not met). Report §19 |
+| Cleanup merge (main's D157–D169 + Steps 6–7) | ✅ on `integration/cleanup-merge` (merge commit, no rebase; tag `backup/step6-7-2026-11-14`). Step 6 decisions renumbered D170–D173; nothing lost: 10/10 episode hashes and 180/180 val rows identical (report §20) |
+| Viewer visual phase V1 "truth and layers" (`docs/audit/viewer/VIEWER_PLAN_2026-11-14.md`) | ✅ on `viewer/v1-truth` (stacked on `integration/cleanup-merge`, D174–D178 proposed): truth view + truth check PASS (100 % of 2.21 M cells in truth / 3D / 2D, units within 1 cell), layers, the 6 gaps of 2026-11-10 closed; report `docs/audit/viewer/v1/REPORT.md`. Next: V2 terrain, V3 units |
 | Batch 2 viewer (truth toggle, terrain + roads, unit motion incl. hose, fire/water look, IR layer, live = replay) | ⬜ after the Step 4 gate (`BATCH2_VIEWER.md`) |
 | Fire physics (Rothermel, 16 directions, wind walk, smoulder cap, crown spotting) | ✅ validated, merged |
 | Window 192 × 192 (5.76 km), agent view 96 × 96, 384² real tiles, optional Numba | ✅ merged |
@@ -71,6 +73,10 @@ what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios S
 8. Background when needed: `docs/ARCHITECTURE.md`, `docs/USER_GUIDE.md`, `docs/REPORT_NOTES.md`, `docs/JOURNAL.md`
 
 ## 5. Setup
+**One click (Windows, D201):** double-click `scripts/launch/Replay.bat` (the replay viewer), `Live.bat` (the live
+simulator + viewer, opened on the Live panel) or `Dev.bat` (Vite dev server + live simulator). They check uv, Python 3.11,
+Node and npm, update the dependencies, start the servers, open the browser, and stop everything when the window closes
+(`python scripts/launch/launch.py replay|live|dev` on any OS).
 ```
 uv sync --extra rl --extra gis --extra speed
 uv run pytest -q

@@ -4,6 +4,8 @@
 `d39bdfb`). **Base:** `main` `92bf81f`. **Machine:** i7-13650HX laptop, AC, Windows "Balanced" power plan.
 This file sits in `docs/audit/simv3/`, next to the plan.
 
+**Status 2026-11-11 night:** integration merged (#51); Steps 6 and 7 done on `feat/step6-7` (§19): episode tools in CI; PPO does **not** learn in 30 min (near do-nothing), determinism OK, speed below budget.
+
 **Status 2026-11-10:** Steps 0, 1, 2 final and 2b are on `main` (#48, #49); D135, D137–D140 accepted. State check and the Step 2b effect: §9. Steps 3–4: §10 onwards.
 
 **Status: Step 0 (speed) and Step 2 final are done and stopped for review.** Steps 3–7 are for tomorrow.
@@ -809,3 +811,146 @@ Speed was measured on the i7-13650HX laptop, 2026-11-11, W 192. The laptop slowe
 are compared without it. The ≥ 30 decisions/s budget is not shown on this machine today, by either version.
 
 **STOP.** Charbel pushes `integration/batch1-2026-11-10` and opens one PR into main. Step 6 starts after the merge.
+
+## 19. Steps 6 and 7 (`feat/step6-7`, stacked on the merged integration branch, 2026-11-11)
+
+PR #51 (integration) was merged by Antonios; D153–D156 accepted; crews caught (6 per 60 val) **accepted as a known
+limitation** (team 2026-11-11), stated here and in §18. `feat/step6-7` starts at `75d8b06` (= main), no rebase.
+
+### 19.1 Step 6: episode tools (D170–D173)
+
+| Item | What | Check |
+|---|---|---|
+| Episode checker (D173) | `check_episode.py` replays the diffs: header orientation, metric keys, paths continuous, only legal cell changes, every new WET cell under a drop/spray that minute, FIREBREAK = firebreak events, extinguish → BURNED, ending vs replayed fire | 4 new tests; CI step "Sample episodes" (`--all --true-north`); all 10 committed episodes pass |
+| Live = replay | `tests/test_live.py`: same seed, hour and policy → identical frames, ending and header (minus run id), also for a second session on the server's reused env | passes (synthetic map, ~15 s) |
+| Demo episodes true north (D171) | rot90 / mirror drawn then dropped (every other draw the same); demo + live use it, training does not | 8 demo + 2 direction runs re-recorded, ids `…k0`; old rotated files removed (git history keeps them); links updated in CI, site, web scripts / test |
+| `obs_mode` full \| drone (D170) | replaces `partial_observability`; same obs shape; default full = no change | `test_obs_mode_switch` |
+| `metrics.flame_length_max_m` (D172) | in every frame, v2 amendment (key list in `scripts/check_episode.py`), no version bump | checker requires it |
+| `hour` in `POST /api/live` | + `true_north` (default true); hour outside [0, 24) → 400 | `test_live_hour_parameter` |
+
+Full suite after Step 6: **407 tests: 391 passed, 13 skipped (frozen Unreal core), 3 xfailed (L/B, D68), 0 failed.**
+
+Demo fires, true north (nearest flames · do-nothing): Chouf 330 · 352 ha (6 h); Akkar 804 · 927 ha (both escape, 160 ·
+163 min); bank_28 303 · 311 ha (both escape, 223 · 221 min); Bentael 34 · 50 ha (6 h). Crews caught (nearest): 1 · 1 · 0 · 0.
+The fires differ from the rotated recordings because the real wind now meets the real terrain. Still to do (viewer, B):
+show the flame length; the site's hero video was cut from the old rotated Chouf run.
+
+### 19.2 Step 7: does PPO learn? (`experiments/20261111-2133_ppo_learnability`)
+
+**Setup.** MaskablePPO, the smoke test's network and settings (lr 3e-4, n_steps 256 × 8 workers, batch 512, 4 epochs,
+ent 0.01, clip 0.2), seed 0, training tiles only, Numba on (`uv sync --extra rl --extra gis --extra speed`), RTX 4050.
+**Reward unchanged.** 30 min wall time: **50,816 decisions, 1,255 episodes, 28.2 decisions/s, 0 masked actions.**
+Val: the 60 frozen scenarios, PPO deterministic; baselines on the same specs and seeds. Script: `scripts/ppo_learnability.py` (commit `4bd89e9`, tag `backup/step6-7-2026-11-14`; not carried into the cleanup merge because the training code it builds on was removed, D168).
+
+**Curves** (`curves.png`, `curves.csv`):
+
+| Decisions | Episode reward (mean of last 100) | Entropy | Value loss | Explained variance | Approx KL |
+|---|---|---|---|---|---|
+| 8 k | −12.6 | 64.1 | 22.6 | 0.63 | 0.055 |
+| 20 k | −10.8 | 64.4 | 6.1 | 0.80 | 0.101 |
+| 33 k | −11.9 | 63.9 | 10.0 | 0.79 | 0.070 |
+| 49 k | −10.4 | 63.6 | 8.2 | 0.87 | 0.043 |
+
+The reward curve moves between −9 and −16 with no trend. Entropy barely falls (64.1 → 63.6: the policy is still close to
+random over 26 action dimensions). The critic does learn (explained variance 0 → 0.87): it can tell a bad fire from an
+easy one. Approx KL 0.04–0.2 and clip fraction 0.2–0.4 are high: the updates are large and noisy.
+
+**Validation, 60 scenarios** (mean, 95 % CI; return in reward units):
+
+| Wind | Policy | Return | Value lost | Burned ha | Contained | Escaped | Out | Crews caught | Flight min |
+|---|---|---|---|---|---|---|---|---|---|
+| all (60) | PPO | −6.70 [−9.18, −4.61] | 2,758 | 148.1 | 6.7 % | 38 % | 0 % | 0.017 | 25 |
+| | do-nothing | −6.62 [−9.10, −4.59] | 2,785 | 146.5 | 6.7 % | 38 % | 0 % | 0 | 0 |
+| | nearest | −6.97 [−9.62, −4.69] | 2,515 | 129.9 | 23 % | 38 % | 13 % | 0.10 | 186 |
+| | line_ahead | −6.87 [−9.46, −4.65] | 2,589 | 129.7 | 23 % | 37 % | 13 % | 0.10 | 183 |
+| < 6 m/s (18) | PPO | −0.59 | 567 | 51.8 | 22 % | 0 % | 0 % | 0 | 23 |
+| | do-nothing | −0.57 | 567 | 51.9 | 22 % | 0 % | 0 % | 0 | 0 |
+| | nearest | −0.73 | 229 | 27.0 | 67 % | 0 % | 44 % | 0.11 | 165 |
+| | line_ahead | −0.73 | 249 | 28.6 | 67 % | 0 % | 44 % | 0.11 | 151 |
+| ≥ 6 m/s (42) | PPO | −9.32 | 3,696 | 189.3 | 0 % | 55 % | 0 % | 0.024 | 26 |
+| | do-nothing | −9.21 | 3,735 | 187.1 | 0 % | 55 % | 0 % | 0 | 0 |
+| | nearest | −9.64 | 3,494 | 173.9 | 4.8 % | 55 % | 0 % | 0.095 | 195 |
+| | line_ahead | −9.50 | 3,591 | 173.0 | 4.8 % | 52 % | 0 % | 0.095 | 198 |
+
+Paired PPO − baseline return (all 60): vs do-nothing −0.08 [−0.28, 0.07], vs nearest +0.27 [−0.18, 0.81], vs line_ahead +0.17
+[−0.43, 0.81]: no difference is clear of zero.
+
+**Wind of the training scenarios** (1,000 draws of the training sampler, `wind.csv`) matches val: train < 6 m/s 29 %,
+≥ 6 m/s 71 %, ≥ 9 m/s 42 % (mean 7.8, median 8.3); val 30 % · 70 % · 47 % (mean 7.9, median 9.0). Bins 2–4 / 4–6 / 6–8 /
+8–10 / 10–12 m/s: train 15 / 14 / 16 / 28 / 27 %, val 17 / 13 / 13 / 28 / 28 %.
+
+**Does it learn? No, not in 30 minutes.** PPO ended up as a near do-nothing policy (25 flight min and 0.9 m³ water per
+fire, against 186 min and 29 m³ for nearest). Same outcomes as do-nothing in both wind groups.
+
+Why, in plain words:
+1. **Too few samples.** 50 k decisions is 2.5 % of the 2 M the plan assumed; at 28 decisions/s, 2 M takes ~20 h.
+2. **Under this reward, doing nothing scores best of the four.** The return splits into its terms (per fire, reward
+   units): in light wind nearest saves 0.34 of value and earns 0.22 fire-out bonus, but pays 0.17 flight and **0.56 for
+   crews caught** (2 crews in 18 fires × 5). Net −0.16 against do-nothing, although it holds 67 % of the fires instead of
+   22 %. In strong wind the 10-point escape term is the same for every policy (55 %), so the differences are again
+   flight and crews. A learner that cannot yet attack well is pushed towards idling, and that is what it found.
+   The crews-caught limitation (§18) is therefore not only a safety number: it decides the ranking. **Reward not
+   changed (rule).** For the team: either fewer caught crews (sim side) or a decision on the reward weights.
+3. **Signal small against noise.** Policies differ by ~0.3 per fire; one escape costs 10. Large KL / clip fraction show
+   noisy updates (a smaller learning rate or `target_kl` is a training setting, not a reward change).
+
+### 19.3 Determinism and speed
+
+| Check | Result |
+|---|---|
+| Same seed, two trainings of 2,048 decisions (4 workers) | identical weights on CPU and on CUDA (max difference 0.0) (`experiments/20261111-2211_ppo_determinism`) |
+| Same model, same 3 val specs, played twice | identical rows |
+| Live = replay, recorder | identical frames (§19.1) |
+| PPO training, 1 worker · 8 workers (4 min each, incl. learning) | **9.5 · 28.6 decisions/s** (`…ppo_smoke_step7_w1`, `…_w8`); GPU busy 22 · 14 % |
+| Env only (`benchmark.py`, 30 val) | fire 1,670 steps/s; full env 12.6 decisions/s per process; 8 workers 64.8 busy / 40.1 slowest |
+
+Budget (CLAUDE.md, W 192): full env ≥ 30, PPO ≥ 75 decisions/s. **Not met on this laptop today:** 12.6 and 28.6. The env
+is the limit (the GPU is idle most of the time). Measured on the i7-13650HX laptop, 2026-11-11 evening, AC.
+
+**STOP.** Charbel pushes `feat/step6-7`.
+
+## 20. Cleanup merge (`integration/cleanup-merge`, 2026-11-14)
+
+`origin/main` moved on with Antonios' cleanup (#52–#55: Unreal removed D157, change-resistant architecture D158–D167,
+training code removed D168, architecture lock D169). `feat/step6-7` was merged INTO it (merge commit `96a84e3`, parents
+`7949528` + `4bd89e9`; no rebase, no cherry-pick). Safety tag: `backup/step6-7-2026-11-14` = `4bd89e9`. No behaviour change.
+
+**Decision numbers.** Main already uses D157–D169, so Step 6's D157–D160 are now **D170 (`obs_mode`), D171 (true north + live
+hour), D172 (flame length in frames), D173 (episode replay checks)**, changed only on lines Step 6 added.
+
+### 20.1 Conflicts and how they were resolved
+
+| File | Conflict | Resolution |
+|---|---|---|
+| `src/env/wildfire_env.py` | imports; Step 6's `_record_frame` / `_unit_entry` / `_episode_header` vs main's move of recording to CHRONICLE (D162) | main's structure; the flame-length metric moved to `recorder._record` via a private `_flame_length_max_m(env)` (same formula as the env's `_front_peak`) |
+| `src/server/live.py` | route docstring | main's text (CHRONICLE `map_file`) + Step 6's `hour` / `true_north` |
+| `scripts/make_sample_episode.py` | imports; episode loop | main's `get_policy` registry + Step 6's `play()`; `POLICIES[...]` → `get_policy(...)` |
+| `START_HERE.md`, `docs/BACKLOG.md` | status rows | Step 6–7 rows (renumbered); backlog notes the dropped harness |
+| `docs/how-ci-works.md` | `ci.yml` row | main's rows (no Unreal compile, `architecture.yml`) + the "Sample episodes" step |
+| `docs/how-env-works.md` | frame metrics | Step 6 text with main's `unit_entry(env, unit)` |
+| `docs/knowledge/implementation-decisions.md`, `docs/log/WORKLOG.md` | both added rows | both kept (main's D157–D169, then D170–D173) |
+
+**Not textual conflicts, but the D169 architecture lock** refused 6 Step 6 public names / signatures. Fitted behind the
+existing interfaces, same behaviour: `obs_mode` check → private `WildfireEnv._drone_view`; true north → `variation.true_north`
+on a copy of the config (signatures of `sample_scenario` / `vary` unchanged; YAML untouched, so `config_hash` unchanged);
+`live.reset_options` → private `_reset_options`, the demo script builds the same options (`demo_options`), the live = replay
+test proves they agree; `EPISODE_METRIC_KEYS` → `scripts/check_episode.py` (not `src/contract.py`).
+**Dropped:** `scripts/ppo_learnability.py` (Step 7 harness): it builds on `ppo_smoke.py` and `src/agents/features.py`,
+removed on purpose by D168. Kept in `4bd89e9`; its results stay in §19.
+
+### 20.2 Nothing lost
+
+| Check | Result |
+|---|---|
+| Full suite (slow included) | 442 tests: **439 passed, 0 failed, 3 xfailed** (L/B, D68) |
+| Physics acceptance | spread 46 + 3 xfail · sanity 12 · Rothermel 10 · realism 15: unchanged |
+| Episode checker, 10 committed demo episodes (`--all --true-north`) | all pass |
+| `check_contract_sync.py` · `check_architecture.py` · `check_component_docs.py` · ruff | OK · OK (lock) · OK · OK |
+| Fire hash: do-nothing on val 00–05, nearest on the 4 demo fires (merge vs backup tag) | **10 / 10 identical**, fire states and whole frames (units, paths, events, metrics, ending) |
+| Gate, medium 30 (do-nothing · nearest · line_ahead) | contained 0 · 17 · 17 %, crews 0.00 · 0.20 · 0.13 per episode = §18.4 (`experiments/20261114-1144_eval_val_gate`) |
+| 60 val × 3 policies vs Step 7 baselines (`20261111-2204_eval_val_step7_baselines`) | **180 / 180 rows identical** (19 columns); crews caught 0 · 6 · 6 |
+| Configs vs backup tag | identical except main's removal of the unread `scenario.tiles_split` (D167) and a comment's decision number |
+| Viewer: `npm ci`, build, demo replay (headless Chrome) | build OK; replay 0 console errors |
+| Viewer live mode | production build (`vite preview`): streams, 0 console errors. Dev server: "stopped sending frames" with **both** the merge and the backup tag (same `web/src`): React StrictMode posts `/api/live` twice and the stream never opens. Existing viewer issue, not from the merge (backlog, B) |
+
+**STOP.** Charbel pushes `integration/cleanup-merge` and opens the PR.

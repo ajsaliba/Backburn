@@ -1,7 +1,7 @@
 # CHRONICLE — technical reference
 
 `src/env/recorder.py` · `scripts/check_episode.py` · `scripts/make_sample_episode.py` · owner **A** · episode format
-v2 (D122), key lists `EPISODE_*` in PACT · D162 (one responsibility per component) · checked against `perf/system-design-pass` on 2026-11-11. Format spec:
+v2 (D122), key lists `EPISODE_*` in PACT · D171 (true-north demo episodes), D172 (flame length in frames), D173 (whole-episode checks) · D162 (one responsibility per component) · checked against `feat/viewer-v1-v6b` on 2026-11-17. Format spec:
 `docs/audit/simv2/phase4_design.md` §4, `PROJECT.md` §10.2.
 
 ## Responsibilities
@@ -15,14 +15,14 @@ save `runs/<run_id>.json.gz` and `maps/<map_id>.json`, maintain `runs/index.json
 | `src/env/recorder.py` · storage | `EpisodeRecorder(header, initial)`: `record(...)`, `decide(decision)`, `finish(ending)`, `save(path)`; `map_to_json` |
 | `src/env/recorder.py` · env → format (D162) | `start_recording(env)`, `record_minute(env, events)`, `episode_ending(env, truncated, stopped)`, `episode_header(env)`, `unit_entry(env, unit)`, `map_file(env)`, `save_recording(env, out_dir, run_id)` |
 | `src/env/wildfire_env.py` | only the four hooks: `start_recording` (reset), `record_minute` (each minute), `recorder.decide` (each decision), `episode_ending` (end); no formatting |
-| `scripts/make_sample_episode.py` | the demo set → `web/public/data/` (test tiles refused) |
-| `scripts/check_episode.py` | format v2 check (keys, monotonic `t`, paths end at x/y, states, events, map file) |
+| `scripts/make_sample_episode.py` | the demo set → `web/public/data/` (test tiles refused); recorded true north (D171) with `demo_options()` + `play()`, the same reset options and policy seeding as the live server, so live = replay (`tests/test_live.py`) |
+| `scripts/check_episode.py` | format v2 check (keys, monotonic `t`, paths end at x/y, states, events, map file) and, since D173, whole-episode checks: header orientation and start hour, metric keys, continuous unit paths, allowed cell-state changes replayed from the static map, water / firebreak / extinguish events matched to cells, ending vs the replayed fire. `--all --true-north` checks every committed demo episode (CI) |
 
 ## Interfaces
 | Item | Format |
 |---|---|
 | Episode file | gzipped JSON `{format_version: 2, contract_version: 2, header, frames[], ending}` |
-| Frame | `{t, fire: [[cell_index, STATE], ...changes], units: [...], events: [...], wind, metrics, decision?}` |
+| Frame | `{t, fire: [[cell_index, STATE], ...changes], units: [...], events: [...], wind, metrics, decision?}`; `metrics` adds `flame_length_max_m` (Byram flame length at the hottest burning cell, D172, no version bump) |
 | Unit entry | id, type, x, y (metres, x east, y south), status, mode, sector, `path` (minute polyline), reason, target, fuel, water_L, crew (engines) |
 | Map file | plain JSON: meta + static layers as flat row-major lists + roads + places |
 | `runs/index.json` | list the viewer shows (same shape as a future `GET /api/runs`) |
@@ -73,7 +73,7 @@ None; the header copies the config (`config_hash`, `sim_version`, fleet, weather
 
 ## Tests
 `tests/test_env.py::test_recorder_frames_rebuild_the_final_state`, `tests/test_check_episode.py`,
-`.github/workflows/integration.yml` (record → check → viewer build → headless browser).
+`.github/workflows/integration.yml` (record → check → viewer build → headless browser); `ci.yml` runs `check_episode.py --all --true-north` on every committed demo episode.
 
 ## Change recipe
 New or renamed key → PACT `EPISODE_*` lists (`/contract-change`), `check_episode.py`, PANORAMA loader

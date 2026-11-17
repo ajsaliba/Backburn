@@ -10,7 +10,7 @@ dispatch rules and an optimization baseline on maps, fires and winds it never tr
 - System design (18 named components, how they talk, measured costs): [`docs/system/`](docs/system/README.md) · start to finish: [`END_TO_END.md`](docs/system/END_TO_END.md)
 - Versions and release notes: [`docs/releases/`](docs/releases/README.md) and the repository's GitHub Releases
 
-![Viewer overview: nearest-flames baseline on Lebanon tile bank_28, T+2:30](docs/figures/screens/viewer-overview.jpg)
+![Viewer overview: nearest-flames baseline at Talya, Baalbek, T+2:30](docs/figures/screens/viewer-overview.jpg)
 
 > **New here? Read [`START_HERE.md`](START_HERE.md) first** (state of the project, reading order, where to continue).
 
@@ -91,14 +91,14 @@ Deep links for demos: `?run=<id>&t=<min>&paused=1&view=overview|fire|helibase|re
 Full description: [how-viewer-works](docs/how-viewer-works.md#interface).
 
 ## Screenshots
-Viewer v2 on `main` (2026-10-31, RTX 3050 laptop GPU, quality High):
+Viewer after the visual phase V1–V6b (branch `feat/viewer-v1-v6b`, 2026-11-17, RTX 4050 laptop GPU, quality High):
 
 | | |
 |---|---|
 | ![Fire close-up](docs/figures/screens/viewer-fire.jpg) | ![Top-down view of Chouf](docs/figures/screens/viewer-top.jpg) |
-| Fire close-up, bank_28 at T+2:30: burned ground and smouldering cells around village houses | Top view (north up), Chouf at T+3:20: the fire runs north under a south wind |
+| Fire close-up, Talya (Baalbek) at T+2:30: burned ground and smouldering cells around village houses | Top view (true north, D171), Kfar Nabrakh (Chouf) at T+3:20: under a west wind the burn has run east toward the village |
 | ![Helibase](docs/figures/screens/viewer-helibase.jpg) | ![Following a helicopter](docs/figures/screens/viewer-follow-heli.jpg) |
-| Helibase: pads, hangar and fuel tanks at true size | Following helicopter 1 on a DROP order (height above ground in its label) |
+| Helibase: pads, hangar and fuel tanks at true size | Following helicopter 1 on a DROP order, bucket empty: its camera picture, telemetry and activity strip |
 
 The project website ([`site/`](site/README.md)), day mode (first section) and night mode (first screen):
 
@@ -133,6 +133,10 @@ NVIDIA driver that supports CUDA ≥ 13.0. To check:
 To use an older version, check out its tag, for example `git checkout python-sim-v1.0.0` for the frozen sim-v1.
 
 ## Run
+**One click (Windows, D201):** `scripts/launch/Replay.bat` · `Live.bat` · `Dev.bat` (or `python scripts/launch/launch.py
+replay|live|dev`): tools checked, dependencies updated (web dependencies only when the lock changed: `npm ci` first time, then `npm install`), viewer built only when its
+sources changed, servers started in order, browser opened; Ctrl+C or closing the window stops every process and frees
+the ports.
 ```
 uv run pytest                                                       # unit + §15 sanity + acceptance tests
 uv run python scripts/benchmark.py                                  # fire ≥1,000 steps/s · env (≥30 at W 192) · process-pool env ceiling
@@ -147,6 +151,8 @@ uv run python scripts/realism_audit.py val                          # realism pr
 uv run python -m src.env.debug_view --policy nearest                # matplotlib fallback animation
 uv run python scripts/make_sample_episode.py                        # record demo episodes for the viewer (daytime starts, D126)
 uv run python scripts/make_sample_episode.py --policy nearest --seed 13 --tile chouf_01 --start-hour 10   # one run, fixed clock
+uv run python scripts/check_episode.py --all --true-north           # replay-check every committed demo episode (CI)
+uv run python scripts/viewer_truth_reference.py ref.json            # truth-check reference; then in web/: node scripts/truth-check.mjs out ref.json
 npm --prefix web run dev                                            # 3D viewer at http://localhost:5173
 npm --prefix site ci; npm --prefix site run dev                     # project website at http://localhost:5174 (API :3001)
 ```
@@ -225,6 +231,9 @@ Nested `CLAUDE.md` files in `src/fire/`, `src/units/`, `src/env/` hold the rules
 | `build_tile_bank.py` · `make_scenario_set.py` · `make_sample_episode.py` | build the tile bank (`--check-holdout`) · write the frozen sets · record viewer episodes |
 | `fetch_tile_roads.py` · `phase4b_geography.py` | OSM road caches + coastline (D101) · per-tile helibase / dip / road-reach table |
 | `fetch_tile_sources.py` · `check_tile_centres.py` · `diag_train_val.py` · `figure_tiles384.py` | map source files once (D90) · realism check: central 256² of rebuilt tiles = old tiles · train vs val escape inputs next to outcomes · training start positions figure |
+| `launch/launch.py` · `launch/*.bat` | one-click Replay / Live / Dev launchers (D201) |
+| `check_episode.py` · `viewer_truth_reference.py` | episode format v2 + whole-episode replay checks (`--all --true-north` in CI, D173) · the simulator's reference for the viewer truth check: replays the committed demo episodes (D193) |
+| `tile_profiles.py` · `viewer_topo_compare.py` · `add_viewer_ground_textures.py` | tile names and profiles from OpenStreetMap → `data/maps/tile_profiles.json` + `web/public/data/tiles.json` (D189) · the viewer's 2D map next to a real topographic map (VIEWER_PLAN V2) · Poly Haven ground textures for the viewer (D180) |
 | `check_contract_sync.py` · `ci_pr_checks.py` · `inspect_artifact.py` | Python ↔ TypeScript contract check · PR team-rule checks (CI) · safe summary of rasters/`.npz`/episodes |
 
 ### `tests/`: pytest suite (379 tests: 374 pass, 2 skipped without torch / stable-baselines3, 3 strict xfail; 2026-11-11)
@@ -239,6 +248,8 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 | `data/maps/<tile>/` | built named tiles (`meta.json` + `static.npz`): `chouf_01`, `akkar_01` (train), `bentael_01` (val), `damour_test`, `horsh_ehden_test` (test) **and the 60 bank tiles `bank_00`–`bank_59`** (committed since 2026-10-30, D107; rebuildable with `scripts/build_tile_bank.py --build`). 384² cells (D90; some bank tiles smaller, D91). Raw rasters (`data/raw/`) are not committed |
 | `data/roads/<tile>.json.gz` | OpenStreetMap roads, tracks and footpaths per tile (tile metres, frame-checked, D101): the simulator's road layer and the viewer's (D93). **All 65 committed** (2026-10-30, D107; refetch with `scripts/fetch_tile_roads.py`). © OpenStreetMap contributors, ODbL 1.0 |
 | `data/geo/coastline_lb.json` | OpenStreetMap coastline of Lebanon (lat/lon), for the sea dip site (D101). © OpenStreetMap contributors, ODbL 1.0 |
+| `data/geo/osm_places_lb.json`, `osm_admin_lb.json` | OpenStreetMap places and admin boundaries (governorate, caza) of Lebanon, for tile names (D189, `scripts/tile_profiles.py`). © OpenStreetMap contributors, ODbL 1.0 |
+| `data/maps/tile_profiles.json` | each tile's name, caza, governorate, land-cover %, elevation range, villages and type (D189); `web/public/data/tiles.json` is the same without the test tiles |
 | `experiments/<run_id>/` | one folder per run: `config.yaml`, `seed.txt`, `commit.txt`, `sim.txt`, results. Includes the sim-v1 validation baselines + sensitivity runs (2026-10-15), realism audit runs (2026-10-15) and the SIM-V2 Phase 1 before/after diagnostics (2026-10-18) |
 
 ### `web/`: the 2.5D replay viewer

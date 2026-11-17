@@ -1,5 +1,6 @@
 /* Tailwind v4: the design tokens that lived in tailwind.config.js are CSS variables in @theme below. */
 @import "tailwindcss";
+@import "./tokens.css";
 
 /*
  * The simulator's look (D144, the same design as the project website, D143): graphite, cool grey text, amber for fire
@@ -7,115 +8,8 @@
  * type. The map runs edge to edge under a see-through top bar. Dark by default, with a light variant for bright rooms
  * and printouts ([data-theme="light"], chosen in View, remembered per browser). Colours are CSS variables so both themes
  * swap in one place; @theme turns them into Tailwind classes (bg-panel, text-muted, border-line, ...).
+ * The tokens themselves (colour, type, spacing, motion) are in tokens.css; this file holds the component classes.
  */
-:root {
-  color-scheme: dark;
-  --bg: #0e1116; /* console background */
-  --surface: #151a21; /* cards */
-  --panel: #1b222b; /* panels, hover */
-  --panel-strong: #232c37;
-  --fg: #e7eaee; /* text */
-  --muted: #9aa5b1;
-  --faint: #6b7784;
-  --line: #313b47;
-  --line-soft: #232b35;
-  --accent: #f0892b; /* operational amber: fire, selection */
-  --accent-ink: #ffa552;
-  --on-accent: #0e1116; /* text on a solid amber button, in both themes */
-  --olive: #9db27c;
-  --success: #46c98b;
-  --danger: #ff6159;
-  --warning: #f2b544;
-  --info: #4ea3ff;
-  --chart-1: #ff8a3d; /* burned area */
-  --chart-2: #8f8cff; /* value lost */
-  --overlay: rgb(16 20 26 / 0.86); /* floating cards over the 3D view */
-  --shadow: 0 10px 30px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.04);
-  /* Sensor camera HUD (D129): drawn over a camera picture, the same in both themes. */
-  --sensor-ink: #f4f3ee;
-  --sensor-rec: #ff4a3d;
-}
-
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg: #f3f5f7;
-  --surface: #ffffff;
-  --panel: #e9edf1;
-  --panel-strong: #dde3e9;
-  --fg: #121820;
-  --muted: #4f5b67;
-  --faint: #7a8591;
-  --line: #cfd6de;
-  --line-soft: #e2e7ec;
-  --accent: #e26a12;
-  --accent-ink: #b7520a;
-  --on-accent: #0e1116;
-  --olive: #66794c;
-  --success: #1f8a57;
-  --danger: #c93a2f;
-  --warning: #a26b07;
-  --info: #1f6fd1;
-  --chart-1: #e26a12;
-  --chart-2: #5b55c9;
-  --overlay: rgb(255 255 255 / 0.9);
-  --shadow: 0 10px 30px -14px rgb(18 24 32 / 0.35), 0 0 0 1px rgb(18 24 32 / 0.06);
-}
-
-/* The top bar sits on the map, so it keeps the dark tokens in both themes. */
-.console-dark {
-  color-scheme: dark;
-  --bg: #0e1116;
-  --surface: #151a21;
-  --panel: #1b222b;
-  --panel-strong: #232c37;
-  --fg: #eef1f4;
-  --muted: #b3bdc8;
-  --faint: #8f9ba8;
-  --line: #4a5665;
-  --line-soft: #2a333e;
-  --accent: #f0892b;
-  --accent-ink: #ffa552;
-  --overlay: rgb(16 20 26 / 0.94);
-  color: var(--fg);
-}
-
-@theme inline {
-  --color-bg: var(--bg);
-  --color-sensor-ink: var(--sensor-ink);
-  --color-sensor-rec: var(--sensor-rec);
-  --color-surface: var(--surface);
-  --color-panel: var(--panel);
-  --color-panel-strong: var(--panel-strong);
-  --color-fg: var(--fg);
-  --color-muted: var(--muted);
-  --color-faint: var(--faint);
-  --color-line: var(--line);
-  --color-line-soft: var(--line-soft);
-  --color-accent: var(--accent);
-  --color-accent-ink: var(--accent-ink);
-  --color-on-accent: var(--on-accent);
-  --color-olive: var(--olive);
-  --color-success: var(--success);
-  --color-danger: var(--danger);
-  --color-warning: var(--warning);
-  --color-info: var(--info);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-overlay: var(--overlay);
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
-  /* One font (D132): `font-serif` maps to the sans, so old class names still render correctly. */
-  --font-serif: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
-  /* Square corners everywhere (D144): Tailwind's rounded-* scale is zero. Only rounded-full (dots, the wind dial) stays round. */
-  --radius-xs: 0;
-  --radius-sm: 0;
-  --radius-md: 0;
-  --radius-lg: 0;
-  --radius-xl: 0;
-  --radius-2xl: 0;
-  --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
-  --shadow-float: var(--shadow);
-}
-
 @layer base {
   /* Tailwind v4 borders default to currentcolor; ours default to the soft line. */
   *,
@@ -140,24 +34,63 @@
   }
 }
 
+@utility surface {
+  /* V6b "glass-lite": the console's rail and panel, the charts drawer, the transport bar and every plate over the map.
+     Forest Pine → a darker pine (Morning Mist in light), a 1 px inner highlight on the top edge, a subtle grain and a
+     soft shadow. No backdrop blur: large areas never blur the map under them. */
+  background-color: var(--surf-bot);
+  background-image: var(--grain), radial-gradient(120% 50% at 0% 0%, var(--surf-glint), transparent 70%), linear-gradient(180deg, var(--surf-top), var(--surf-bot));
+  background-size: 128px 128px, auto, auto;
+  border: 1px solid var(--line-soft);
+  box-shadow: inset 0 1px 0 var(--surf-hl), var(--shadow);
+}
+
 @utility glass {
-  /* Readout over the 3D view (LabelDeclutter keeps labels off every .glass element): a flat, square plate */
-  @apply bg-overlay backdrop-blur-md;
+  /* A plate over the 3D view (LabelDeclutter keeps labels off every .glass element): the surface, 16 px corners. */
+  @apply surface;
+  border-radius: var(--radius-xl);
+}
+
+@utility card {
+  /* A status card (V6, V6b): the forest a little see-through with a light sheen from the top-left, a SMALL backdrop
+     blur (the cards are small: blur is allowed here and nowhere else over the map), 20 px corners, a 2 px lift and a
+     brighter border under the pointer. data-static = a card-shaped toolbar that does not lift. */
+  background-image: linear-gradient(135deg, var(--sheen) 0%, transparent 42%), linear-gradient(180deg, var(--card-top), var(--card-bot));
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 1px 0 var(--surf-hl), var(--shadow);
+  backdrop-filter: blur(12px) saturate(1.15);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  transition: transform var(--t-in) var(--ease-out), box-shadow var(--t-in) var(--ease-out), border-color var(--t-in) var(--ease-out);
+  &:not([data-static]):hover {
+    transform: translateY(-2px);
+    box-shadow: inset 0 1px 0 var(--surf-hl), var(--glow);
+    border-color: var(--line);
+  }
+}
+
+@utility chip {
+  /* Trend chip: a small pill with a number (fire colour only when the fire grows) */
+  @apply inline-flex items-center gap-1 rounded-full px-2 py-px text-micro font-medium tabular-nums;
+  background: var(--line-soft);
+  color: var(--muted);
+  &[data-tone="fire"] { background: color-mix(in srgb, var(--fire) 18%, transparent); color: var(--fire); }
+  &[data-tone="danger"] { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--danger); }
 }
 
 @utility eyebrow {
   /* Small label above a value */
-  @apply text-[12px] font-medium text-muted;
+  @apply text-label font-medium text-muted;
 }
 
 @utility section-title {
   /* A group's title inside a panel */
-  @apply text-[19px] font-medium leading-snug tracking-[-0.02em] text-fg;
+  @apply text-title font-medium tracking-[-0.01em] text-fg;
 }
 
 @utility icon-btn {
-  /* Square icon button */
-  @apply inline-flex h-9 w-9 items-center justify-center text-muted transition-colors
+  /* Icon button (V6: rounded) */
+  @apply inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-panel/60
       hover:text-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60;
   &[aria-pressed='true'] {
     @apply text-accent-ink;
@@ -165,19 +98,19 @@
 }
 
 @utility btn {
-  /* Secondary button: outlined and square */
-  @apply inline-flex h-9 items-center gap-1.5 border border-line px-3.5 text-[13.5px] font-medium text-fg transition duration-150
+  /* Secondary button: outlined (V6: 10 px corners) */
+  @apply inline-flex h-9 items-center gap-1.5 rounded-md border border-line px-3.5 text-[13.5px] font-medium text-fg transition duration-150
       hover:border-fg active:scale-[0.97] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60;
 }
 
 @utility btn-primary {
-  /* The main action: solid amber and square */
-  @apply inline-flex h-9 items-center gap-2 bg-accent px-4 text-[13.5px] font-medium text-on-accent transition duration-150
+  /* The main action: solid accent (Sandstone dark, Forest Pine light), 10 px corners */
+  @apply inline-flex h-9 items-center gap-2 rounded-md bg-accent px-4 text-[13.5px] font-medium text-on-accent transition duration-150
       hover:brightness-110 active:scale-[0.97] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60;
 }
 
 @utility kbd {
-  @apply inline-flex min-w-6 items-center justify-center border border-line px-1.5 py-px font-mono text-[11px] text-fg;
+  @apply inline-flex min-w-6 items-center justify-center rounded-sm border border-line px-1.5 py-px font-mono text-[11px] text-fg;
 }
 
 html, body, #root { height: 100%; margin: 0; }
@@ -189,18 +122,26 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+input, select, textarea { caret-color: var(--accent); }
 ::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
 
 /* Tooltips from data-tip (pure CSS) */
 [data-tip] { position: relative; }
+/* V6 warm tooltip: Sandstone with Forest Pine text, soft corners, a short scale-in from its anchor. */
+@keyframes tip-in { from { opacity: 0; scale: 0.96; } }
 [data-tip]:hover::after {
   content: attr(data-tip);
   position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%);
   white-space: nowrap; pointer-events: none; z-index: 50;
-  background: var(--fg); color: var(--bg); font-size: 11.5px; font-weight: 500;
-  padding: 4px 8px;
+  background: var(--sand); color: var(--pine); font-size: 11.5px; font-weight: 600;
+  padding: 5px 10px; border-radius: 8px; box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.5);
+  animation: tip-in 140ms var(--ease-out);
 }
+[data-tip-pos="right"]:hover::after { right: auto; left: calc(100% + 10px); }
+@media (prefers-reduced-motion: reduce) { [data-tip]:hover::after { animation: none; } }
 [data-tip-pos="top"]:hover::after { right: auto; left: 50%; top: auto; bottom: calc(100% + 8px); transform: translateX(-50%); }
+[data-tip-pos="top-start"]:hover::after { right: auto; left: 0; top: auto; bottom: calc(100% + 8px); transform: none; }
+[data-tip-pos="bottom"]:hover::after { right: auto; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); }
 
 /* Labels drawn over the 3D view (drei <Html>) */
 .unit-label {
@@ -214,6 +155,9 @@ body {
   padding: 3px 9px; color: var(--fg);
   font: 500 11.5px/1.35 var(--font-sans);
 }
+/* V3 alarm states of a unit (Units.tsx): the words come first, the label edge and text take the state's colour. */
+.unit-label[data-state="caught"] { border-left-color: var(--danger) !important; color: var(--danger); font-weight: 600; }
+.unit-label[data-state="retreat"] { border-left-color: var(--warning) !important; color: var(--warning); }
 .unit-label[data-more]::after { content: " " attr(data-more); color: var(--accent-ink); } /* merged stacked units */
 .place-label-sub { font-weight: 400; font-size: 10px; color: var(--muted); }
 
@@ -233,22 +177,49 @@ input[type="range"] { accent-color: var(--accent); }
 .map-top-scrim::before {
   content: "";
   position: absolute;
-  inset: 0 0 -32px 0;
+  inset: 0 0 -20px 0;
   z-index: -1;
   pointer-events: none;
   background: linear-gradient(180deg, rgb(10 13 17 / 0.86) 0%, rgb(10 13 17 / 0.6) 60%, rgb(10 13 17 / 0) 100%);
 }
 
-/* A sidebar section that has just opened settles into place. */
-@media (prefers-reduced-motion: no-preference) {
-  @keyframes panel-in {
-    from {
-      opacity: 0;
-      transform: translateY(6px);
-    }
+/*
+ * HUD motion (V1.5): only state changes move. A console panel or the charts drawer slides in from its edge
+ * (transform + opacity, so the map under it is never laid out again); the plates beside them shift by the same
+ * amount through --console-w / --drawer. Leaving is faster than entering. Reduced motion: no slide, a short fade.
+ */
+.hud-slide {
+  transition: transform var(--t-out) var(--ease-out), opacity var(--t-out) var(--ease-out), visibility 0s linear var(--t-out);
+}
+.hud-slide[data-open="true"] {
+  transition: transform var(--t-in) var(--ease-out), opacity var(--t-in) var(--ease-out), visibility 0s;
+}
+.hud-slide[data-open="false"] { opacity: 0; visibility: hidden; pointer-events: none; }
+.hud-slide[data-from="right"][data-open="false"] { transform: translateX(24px); }
+.hud-slide[data-from="left"][data-open="false"] { transform: translateX(-16px); }
+.hud-slide[data-from="bottom"][data-open="false"] { transform: translateY(16px); }
+/* Plates that keep clear of the console (V6: on the LEFT: nav + panel) and of the charts drawer (bottom). They stand
+   at left: var(--edge) and move by transform only. */
+.hud-clear-left { transform: translateX(var(--console-w)); transition: transform var(--t-in) var(--ease-out); }
+.hud-clear-bottom { transform: translateY(calc(-1 * var(--drawer))); transition: transform var(--t-in) var(--ease-out); }
+.hud-clear-left-bottom { transform: translate(var(--console-w), calc(-1 * var(--drawer))); transition: transform var(--t-in) var(--ease-out); }
+/* (right-side plates no longer move sideways: the console is on the left) */
+.hud-clear-right { transform: none; }
+.hud-clear-both { transform: translateY(calc(-1 * var(--drawer))); transition: transform var(--t-in) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) {
+  .hud-slide, .hud-slide[data-open="true"] { transition: opacity 120ms linear, visibility 0s; transform: none !important; }
+  .hud-clear-right, .hud-clear-bottom, .hud-clear-both, .hud-clear-left, .hud-clear-left-bottom { transition: none; }
+}
+
+/* A group of options where one is chosen (view, colour layer, speed): flat text, the chosen one amber. */
+@utility seg {
+  @apply inline-flex h-7 items-center rounded-full px-2.5 text-body text-muted transition-colors duration-150 hover:text-fg
+      focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60;
+  &[aria-pressed='true'], &[aria-checked='true'] {
+    @apply bg-panel font-medium text-accent-ink;
   }
-  .panel-in {
-    animation: panel-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  &:disabled {
+    @apply cursor-not-allowed text-faint hover:text-faint;
   }
 }
 
@@ -257,3 +228,66 @@ input[type="range"] { accent-color: var(--accent); }
 
 /* Text over the sensor picture: light with a dark halo, readable on any terrain (D129). */
 .sensor-hud { color: var(--sensor-ink); text-shadow: 0 0 3px rgb(0 0 0 / 0.9); }
+
+/* ---------------------------------------------------------------- V6b: the console nav
+   The active item sits on one indicator: a full-width soft sage pill with a 3 px accent bar on its left. There is ONE
+   indicator for the whole rail; it glides to the new item on a spring (a shared-layout move, transform only), so the
+   eye follows where "you are" went. Hover = a faint tint; keyboard focus = a 2 px ring outside the item. */
+.nav-item {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  height: 56px; width: 100%; border-radius: var(--radius-xl);
+  font-size: 10.5px; line-height: 1.2; letter-spacing: -0.01em; white-space: nowrap; color: var(--muted);
+  transition: color var(--t-out) ease, background-color var(--t-out) ease, scale var(--t-press) var(--ease-out);
+}
+.nav-item:hover { color: var(--fg); background-color: var(--tint-hover); }
+.nav-item:active { scale: 0.97; }
+.nav-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nav-item[data-on] { color: var(--accent-ink); font-weight: 500; }
+.nav-item[data-on]:hover { background-color: transparent; } /* the pill under it already says "here" */
+.nav-item[data-pill] { background-color: var(--tint-active); color: var(--accent-ink); font-weight: 500; } /* Charts: a toggle, no glide */
+.nav-ind {
+  position: absolute; left: 6px; right: 6px; top: 0; height: 56px; z-index: 0; pointer-events: none;
+  border-radius: var(--radius-xl); background: var(--tint-active);
+  transition: transform var(--t-spring) var(--ease-spring), opacity var(--t-in) var(--ease-out);
+}
+.nav-ind::before {
+  /* the accent bar sits on the rail's inner edge, clear of the label */
+  content: ""; position: absolute; left: -6px; top: 16px; bottom: 16px; width: 3px; border-radius: 0 3px 3px 0;
+  background: var(--accent);
+}
+.nav-ind[data-off] { opacity: 0; }
+.nav-ind[data-instant] { transition: none; }
+@media (prefers-reduced-motion: reduce) { .nav-ind { transition: opacity 120ms linear; } }
+
+/* Console sections cross-fade (V6b): the new one fades in over the old one while the old one fades out, both in place
+   (no slide: the panel itself already moved). Each section keeps its own scroll position. */
+@keyframes section-in { from { opacity: 0; } }
+@keyframes section-out { to { opacity: 0; } }
+.console-section { animation: section-in var(--t-fade) var(--ease-out); }
+.console-section[data-leaving] { animation: section-out calc(var(--t-fade) - 40ms) var(--ease-out) forwards; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .console-section, .console-section[data-leaving] { animation-duration: 1ms; } }
+
+/* Sparklines glow softly in their own colour (V6b): one drop-shadow on a small svg. */
+.spark-line { filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor calc(var(--spark-glow) * 100%), transparent)); }
+
+/* ---------------------------------------------------------------- V6: the thinking orb (recreated locally)
+   A small glassy sphere in the forest palette. "breathing": slow swell and glow while something loads. "working": the
+   light inside turns and the pulse quickens while the simulator or the commander computes. */
+@keyframes orb-breathe { 0%, 100% { scale: 0.92; opacity: 0.85; } 50% { scale: 1.04; opacity: 1; } }
+@keyframes orb-turn { to { rotate: 360deg; } }
+@keyframes orb-pulse { 0%, 100% { scale: 0.96; } 50% { scale: 1.03; } }
+.orb {
+  position: relative; display: inline-block; flex: none; border-radius: 9999px; overflow: hidden;
+  background: radial-gradient(circle at 32% 28%, var(--mist) 0%, var(--sand) 22%, var(--sage) 52%, var(--pine) 100%);
+  box-shadow: 0 0 0 1px rgb(220 216 207 / 0.18), 0 0 18px -2px var(--sage-50), inset -4px -6px 12px rgb(0 0 0 / 0.35);
+}
+.orb::before {
+  content: ""; position: absolute; inset: -20%;
+  background: conic-gradient(from 0deg, transparent 0 55%, var(--mist-50) 70%, transparent 85%);
+  mix-blend-mode: soft-light; opacity: 0;
+}
+.orb[data-state="breathing"] { animation: orb-breathe 3.2s ease-in-out infinite; }
+.orb[data-state="working"] { animation: orb-pulse 1.1s ease-in-out infinite; }
+.orb[data-state="working"]::before { opacity: 1; animation: orb-turn 1.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .orb, .orb::before { animation: none !important; } }

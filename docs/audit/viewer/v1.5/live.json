@@ -1,0 +1,13 @@
+{
+ "name": "live-preview",
+ "base": "http://localhost:4173",
+ "query": "tile=bank_28&policy=nearest&seed=13&hour=9&panel=live",
+ "ok": true,
+ "posts": 1,
+ "fps": 151.8453356791329,
+ "p95": 8.399999618530273,
+ "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)",
+ "frame": 49,
+ "topBar": "Wildfire RL COE550 bank_28 · Nearest flames · seed 13 Live · 09:00 – 09:48 Replays Display Medium Help",
+ "consoleErrors": []
+}

@@ -22,10 +22,15 @@ export interface CameraBus {
   /** Compass needle in the UI, rotated by the rig to the camera's heading (no React render). */
   compass: HTMLElement | null;
   windDial: HTMLElement | null; // HUD wind dial: turns with the camera like the compass
+  north: HTMLElement | null; // the north arrow beside the scale bar (VIEWER_PLAN V1): turns with the camera too
   /** Scale bar in the UI: CameraRig sets its width and text from the metres per pixel at the orbit point. */
   scaleBar: HTMLElement | null;
   /** How the camera follows a unit (D129): orbit around it, chase behind it, or sit in its cockpit / cab. */
   view: CameraView;
+  /** Live setup (V5, D197): a click on the map (not a drag) is passed here, in episode metres (x east, y south). */
+  pick?: ((x: number, y: number) => void) | null;
+  /** Live setup: where the chosen ignition is drawn (world point), or null. */
+  mark?: THREE.Vector3 | null;
 }
 
-export const makeCameraBus = (): CameraBus => ({ follow: null, goal: null, preset: null, units: new Map(), snap: false, compass: null, windDial: null, scaleBar: null, view: "orbit" });
+export const makeCameraBus = (): CameraBus => ({ follow: null, goal: null, preset: null, units: new Map(), snap: false, compass: null, windDial: null, north: null, scaleBar: null, view: "orbit" });

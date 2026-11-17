@@ -6,8 +6,10 @@
 //   is procedural). Synthetic maps ASSUME one (scenario dip_distance_km), labelled "Dip site (assumed)". It sits in a
 //   basin carved by lib/terrain.ts, with a smooth shore and a small water shader (WATER_FRAG). Around the dip point
 //   the surface is a real wave simulation (lib/waterSim.ts, D125): rotor downwash and the bucket move the water.
-// - Helibase: concrete apron, two helipads, hangar, fuel tanks and a windsock. Helicopters take off
-//   from here, refuel here, and stay on the pads at night. On real tiles it is the nearest air base (named).
+// - Helibase (V3b, D192): concrete hardstand turned to the wind, three marked landing decks (one per helicopter, each
+//   parked on its own, facing into the wind), hangar, fuel bowser, water tank, windsock, floodlights, access road.
+//   Helicopters take off from here, refuel here, and stay on their pads at night. On real tiles it is the nearest air
+//   base (named), 8–30 km outside the window.
 // - Staging area / incident command post (ICP): where engines and drones wait and drones swap batteries.
 // - Water points: where engines refill their tank — hydrants/tanks at the village edges and lake
 //   shores (the sim parks them on cells a truck can actually reach). Drawn at the roadside of that cell,
@@ -18,10 +20,11 @@
 
 import { Html } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { loadSiteModels, type SiteModels } from "../lib/treeModels";
 import * as THREE from "three";
 import type { MapFile } from "../lib/data";
-import { WATER_POINT_RADIUS_M, waterSites, type WaterSite } from "../lib/waterPoints";
+import { WATER_POINT_RADIUS_M, drawnWaterSites, type WaterSite, stationSpot } from "../lib/waterPoints";
 import { fbm } from "../lib/noise";
 import type { Replay } from "../lib/replay";
 import { SKY } from "../lib/sky";
@@ -29,6 +32,12 @@ import { makeSample, sampleTrack, type Track } from "../lib/tracks";
 import { bucketDepth, MAX_HELIS, ROTOR, rotorWash, WaterSim, WAVES, type Wash } from "../lib/waterSim";
 import { type Flat, groundY, LAKE_FREEBOARD_M, lakeSurfaceY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import type { Playhead } from "./Director";
+import { registerSite, SCENE_SITES } from "../lib/probe";
+import { baseToEpisode, DECK_H_M, helibaseLayout, PAD_COUNT, PAD_M, padX, type HelibaseLayout } from "../lib/helibase";
+import type { BaseAsset } from "../lib/unitAssets";
+import { MAT, nightAmount } from "../lib/vehicleLook";
+import { useUnitAssets } from "./UnitModels";
+const TANK_R_M = 1.8; // water-point tank radius
 
 const WATER_POINT_SCALE = 1; // true size (REALISM_BRIEF Part C; was 2.2): a 3.6 m tank; the blue ring marks it from afar
 
@@ -57,92 +66,163 @@ function PlaceLabel({ text, sub, y }: { text: string; sub?: string; y: number })
   );
 }
 
-/** A helipad marking: white "H" in a circle on dark asphalt (drawn once to a canvas). */
-function helipadTexture(): THREE.CanvasTexture {
-  const c = document.createElement("canvas");
-  c.width = c.height = 256;
-  const g = c.getContext("2d")!;
-  g.fillStyle = "#3a3d40";
-  g.fillRect(0, 0, 256, 256);
-  g.strokeStyle = "#f2f2f2";
-  g.lineWidth = 12;
-  g.beginPath();
-  g.arc(128, 128, 104, 0, Math.PI * 2);
-  g.stroke();
-  g.fillStyle = "#f2f2f2";
-  g.font = "bold 150px sans-serif";
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.fillText("H", 128, 136);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+// Helibase layout in the base's local frame (lib/helibase.ts: −Z = into the wind, the pads in a row across it at z = 0).
+// Everything else stands behind the row (downwind, +Z) or beside it, out of the take-off and landing paths. 🔴 sizes.
+const HARDSTAND = { x0: -72, x1: 72, z0: -24, z1: 68 }; // concrete, inside the levelled 120 m (lib/terrain.ts)
+const SUPPORT: Record<string, [number, number, number]> = {
+  // [x, y, z] in the base frame
+  hangar: [-34, 0, 46], // 26 × 26 m maintenance hangar, door towards the pads
+  bowser: [10, 0, 34], // fuel bowser (2,700 L towed tank), parked on the hardstand
+  tank: [32, 0, 44], // water tank (ground steel tank, 6 m across)
+  sock: [-58, 0, -6], // windsock beside the row, seen from every pad
+  mast: [58, 0, -6], // weather mast
+  lightA: [-60, 0, 30], // floodlight masts (16 m) at the back corners
+  lightB: [60, 0, 30],
+};
+const HANGAR_SCALE: [number, number, number] = [1.6, 0.95, 1.6]; // the 16 m depot hangar → 26 × 10.6 m 🔴
+const BOWSER_SCALE = 1.4; // 1,000 L water bowser → ≈ 2,700 L fuel bowser 🔴
+const ROAD = { x: 50, length: 320, width: 6 }; // access road out of the back of the hardstand 🔴
+const PAD_LIGHTS = 12; // green edge lights around each landing deck (TLOF perimeter lights are green)
+const PAD_LIGHT_GEO = new THREE.CylinderGeometry(0.12, 0.15, 0.3, 8);
+const PAD_LIGHT_MAT = new THREE.MeshStandardMaterial({ color: "#3cff6a", emissive: "#3cff6a", emissiveIntensity: 0.5 });
+const FLOOD_MAT = new THREE.MeshStandardMaterial({ color: "#fff4d6", emissive: "#fff1c8", emissiveIntensity: 0.2 });
+
+/** The access road: a 6 m asphalt ribbon on the terrain from the hardstand's back edge (base-local frame). The
+ * episode's roads are cut to its window and the helibase is 8–30 km outside it, so this road cannot be joined to the
+ * recorded network; it is drawn to the edge of the base's own ground and stops (docs/audit/viewer/DATA_REQUESTS.md). */
+function accessRoad(info: TerrainInfo, layout: HelibaseLayout, g0: number): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const steps = ROAD.length / 5;
+  for (let k = 0; k <= steps; k++) {
+    const lz = HARDSTAND.z1 - 2 + k * 5;
+    for (const side of [-1, 1]) {
+      const lx = ROAD.x + (side * ROAD.width) / 2;
+      const [ex, ey] = baseToEpisode(layout, lx, lz);
+      pos.push(lx, groundY(info, ex, ey) - g0 + 0.15, lz);
+    }
+    if (k > 0) idx.push(2 * k - 2, 2 * k - 1, 2 * k, 2 * k - 1, 2 * k + 1, 2 * k);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
 }
 
-function Helibase({ info, x, y, name, showLabels }: { info: TerrainInfo; x: number; y: number; name?: string; showLabels: boolean }) {
-  const pad = useMemo(helipadTexture, []);
+/** Site keys for the scene check (stable references, so each registration effect runs once). */
+const BASE_SITES: Record<string, [string, string]> = Object.fromEntries(
+  ["deck-0", "deck-1", "deck-2", "hangar", "bowser", "tank", "sock", "mast", "lightA", "lightB"].map((k) => [k, [`helibase-${k}`, k.replace(/-\d$/, "")]]),
+);
+
+/**
+ * The helibase (V3b, D192): a levelled concrete hardstand turned to the episode's wind, three marked landing decks in a
+ * row across it (one per helicopter; Units.tsx parks each on its own, facing into the wind), a maintenance hangar, a
+ * fuel bowser, a water tank, a windsock that follows the recorded wind, a weather mast, floodlight masts, green deck
+ * edge lights, and an access road. Models: Polyfork (CC BY 4.0, web/ASSETS.md); tank and lights built here.
+ */
+function Helibase({ info, layout, name, showLabels, models, base, replay, playhead }: { info: TerrainInfo; layout: HelibaseLayout; name?: string; showLabels: boolean; models: SiteModels | null; base: BaseAsset | null; replay: Replay; playhead: React.MutableRefObject<Playhead> }) {
   const sock = useRef<THREE.Group>(null);
+  const lights = useRef<THREE.InstancedMesh>(null);
+  const g = groundY(info, layout.x, layout.y);
+  const road = useMemo(() => accessRoad(info, layout, g), [info, layout, g]);
+  useEffect(() => () => road.dispose(), [road]);
+  useLayoutEffect(() => {
+    const m = lights.current;
+    if (!m) return;
+    const o = new THREE.Object3D();
+    for (let k = 0; k < PAD_COUNT; k++)
+      for (let i = 0; i < PAD_LIGHTS; i++) {
+        // around the deck's square edge, 0.4 m outside it
+        const a = (i / PAD_LIGHTS) * Math.PI * 2;
+        const r = (PAD_M / 2 + 0.4) / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)));
+        o.position.set(padX(k) + Math.cos(a) * r, 0.15, Math.sin(a) * r);
+        o.updateMatrix();
+        m.setMatrixAt(k * PAD_LIGHTS + i, o.matrix);
+      }
+    m.instanceMatrix.needsUpdate = true;
+  }, []);
   useFrame(({ clock }) => {
-    if (sock.current) sock.current.rotation.z = -1.2 + 0.08 * Math.sin(clock.elapsedTime * 3); // flapping
+    const night = nightAmount();
+    PAD_LIGHT_MAT.emissiveIntensity = 0.5 + 3.5 * night;
+    FLOOD_MAT.emissiveIntensity = 0.2 + 6 * night;
+    if (sock.current) {
+      // The sock points downwind of the recorded wind; the base was laid out for the first frame's wind (+Z downwind).
+      const f = replay.frames[Math.min(replay.frames.length - 1, Math.floor(playhead.current.position))];
+      const veer = THREE.MathUtils.degToRad(f.wind.dir - layout.windFrom);
+      sock.current.rotation.y = -veer + 0.05 * Math.sin(clock.elapsedTime * 2.3);
+    }
   });
-  const g = groundY(info, x, y);
+  const site = (key: string) => BASE_SITES[key];
+  const at = (key: string, y = 0): [number, number, number] => [SUPPORT[key][0], y, SUPPORT[key][2]];
   return (
-    <group position={[toWorldX(info, x), g, toWorldZ(info, y)]}>
-      <mesh position={[0, -0.6, 0]} receiveShadow>
-        <boxGeometry args={[220, 2, 140]} />
-        <meshStandardMaterial color="#8f8e88" roughness={0.95} />
+    <group position={[toWorldX(info, layout.x), g, toWorldZ(info, layout.y)]} rotation={[0, layout.turn, 0]}>
+      {/* hardstand: concrete slab on the levelled ground */}
+      <mesh position={[(HARDSTAND.x0 + HARDSTAND.x1) / 2, -0.85, (HARDSTAND.z0 + HARDSTAND.z1) / 2]} receiveShadow>
+        <boxGeometry args={[HARDSTAND.x1 - HARDSTAND.x0, 2, HARDSTAND.z1 - HARDSTAND.z0]} />
+        <meshStandardMaterial color="#9a9890" roughness={0.95} />
       </mesh>
-      {[-45, 45].map((dx) => (
-        <mesh key={dx} position={[dx, 0.45, 15]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <circleGeometry args={[16, 48]} />
-          <meshStandardMaterial map={pad} roughness={0.9} />
+      <mesh geometry={road} receiveShadow>
+        <meshStandardMaterial color="#4a4a4c" roughness={0.95} />
+      </mesh>
+      {base && (
+        <>
+          {[0, 1, 2].map((k) => (
+            <group key={k} position={[padX(k), 0, 0]}>
+              <SiteModel geometry={base.deck} position={[0, 0, 0]} scale={[PAD_M, DECK_H_M, PAD_M]} site={site(`deck-${k}`)} />
+              <mesh geometry={base.decal} material={MAT.modelMatte} position={[0, DECK_H_M + 0.03, 0]} scale={[PAD_M * 0.8, 1, PAD_M * 0.8]} receiveShadow />
+            </group>
+          ))}
+          <SiteModel geometry={base.hangar} position={at("hangar")} scale={HANGAR_SCALE} site={site("hangar")} />
+          <SiteModel geometry={base.bowser} position={at("bowser")} turn={Math.PI / 2} scale={[BOWSER_SCALE, BOWSER_SCALE, BOWSER_SCALE]} metal={0.3} site={site("bowser")} />
+          <SiteModel geometry={base.floodlight} position={at("lightA")} metal={0.4} site={site("lightA")} />
+          <SiteModel geometry={base.floodlight} position={at("lightB")} metal={0.4} site={site("lightB")} />
+          {[at("lightA", 16.2), at("lightB", 16.2)].map((p, i) => (
+            <mesh key={i} position={p} material={FLOOD_MAT}>
+              <boxGeometry args={[2.6, 0.9, 0.2]} />
+            </mesh>
+          ))}
+          <SiteModel geometry={base.sockMast} position={at("sock")} metal={0.3} site={site("sock")} />
+          <group position={at("sock")}>
+            <group ref={sock} position={base.sock.at}>
+              <mesh geometry={base.sock.geometry} material={MAT.modelMatte} castShadow />
+            </group>
+          </group>
+        </>
+      )}
+      {/* water tank: a ground steel tank on a plinth, 6 m across, 4.5 m tall, with its ladder */}
+      <group position={at("tank")}>
+        <SiteMesh site={site("tank")} position={[0, 2.25, 0]}>
+          <cylinderGeometry args={[3, 3, 4.5, 24]} />
+          <meshStandardMaterial color="#8a9488" roughness={0.6} metalness={0.4} />
+        </SiteMesh>
+        <mesh position={[0, 4.6, 0]}>
+          <coneGeometry args={[3.05, 0.6, 24]} />
+          <meshStandardMaterial color="#7b847a" roughness={0.6} metalness={0.4} />
         </mesh>
-      ))}
-      {/* hangar: walls + half-cylinder roof */}
-      <group position={[-60, 0, -45]}>
-        {/* real size: ~40 × 26 m, 6 m walls + a low arched roof ≈ 10.5 m tall (was 23 m) */}
-        <mesh position={[0, 3, 0]} castShadow receiveShadow>
-          <boxGeometry args={[40, 6, 26]} />
-          <meshStandardMaterial color="#c9c4b8" roughness={0.8} />
-        </mesh>
-        <mesh position={[0, 6, 0]} rotation={[0, 0, Math.PI / 2]} scale={[0.35, 1, 1]} castShadow>
-          <cylinderGeometry args={[13, 13, 40, 24, 1, false, 0, Math.PI]} />
-          <meshStandardMaterial color="#6f7b84" roughness={0.5} metalness={0.4} side={THREE.DoubleSide} />
-        </mesh>
-        <mesh position={[0, 2.7, 13.05]}>
-          <boxGeometry args={[30, 5.4, 0.2]} />
-          <meshStandardMaterial color="#2d3136" />
+        <mesh position={[0, 2.4, -3.1]}>
+          <boxGeometry args={[0.5, 4.8, 0.08]} />
+          <meshStandardMaterial color="#555b55" metalness={0.6} roughness={0.5} />
         </mesh>
       </group>
-      {/* fuel tanks */}
-      {[0, 9].map((dx) => (
-        <group key={dx} position={[60 + dx, 0, -45]}>
-          <mesh position={[0, 2.5, 0]} castShadow>
-            <cylinderGeometry args={[3.5, 3.5, 5, 20]} />
-            <meshStandardMaterial color="#e9e9e4" roughness={0.5} />
-          </mesh>
-          <mesh position={[0, 3.6, 0]}>
-            <cylinderGeometry args={[3.52, 3.52, 0.6, 20]} />
-            <meshStandardMaterial color="#c0161f" />
-          </mesh>
-        </group>
-      ))}
-      {/* windsock */}
-      <group position={[95, 0, 55]}>
-        <mesh position={[0, 4, 0]}>
-          <cylinderGeometry args={[0.12, 0.15, 8, 6]} />
-          <meshStandardMaterial color="#d8d8d8" metalness={0.5} />
-        </mesh>
-        <group ref={sock} position={[0, 7.8, 0]}>
-          <mesh position={[0, 1.6, 0]}>
-            <coneGeometry args={[0.6, 3.2, 10, 1, true]} />
-            <meshStandardMaterial color="#ff7a1a" side={THREE.DoubleSide} />
-          </mesh>
-        </group>
-      </group>
+      {models && <SiteModel geometry={models.mast} position={at("mast")} metal={0.4} site={site("mast")} />}
+      <instancedMesh ref={lights} args={[PAD_LIGHT_GEO, PAD_LIGHT_MAT, PAD_COUNT * PAD_LIGHTS]} position={[0, DECK_H_M, 0]} />
       {showLabels && <PlaceLabel text={name ?? "Helibase"} sub={name ? "helibase · refuel · night parking" : "refuel · night parking"} y={40} />}
     </group>
+  );
+}
+
+/** A primitive site mesh registered for the scene check like a site model. */
+function SiteMesh({ site, position, children }: { site: [string, string]; position: [number, number, number]; children: React.ReactNode }) {
+  const ref = useRef<THREE.Mesh>(null);
+  useEffect(() => {
+    registerSite(site[0], site[1], ref.current);
+    return () => registerSite(site[0], site[1], null);
+  }, [site]);
+  return (
+    <mesh ref={ref} position={position} castShadow receiveShadow>
+      {children}
+    </mesh>
   );
 }
 
@@ -175,6 +255,62 @@ function Staging({ info, x, y, showLabels }: { info: TerrainInfo; x: number; y: 
         <meshStandardMaterial color="#ff6a1a" side={THREE.DoubleSide} />
       </mesh>
       {showLabels && <PlaceLabel text="Staging · ICP" sub="engines · drone battery swap" y={26} />}
+    </group>
+  );
+}
+
+/**
+ * Civil Defence station (V2): where the episode records it (`places.stations`, format v2) — engines, hand crews and
+ * drones start here. A two-storey white station with its garage doors and the orange band of the Lebanese Civil
+ * Defence (🔴 look from photos; true size, about 18 × 12 m).
+ */
+/** One site model (lib/treeModels.ts): its own vertex colours, a matte painted finish (`metal` for bare steel). */
+function SiteModel({ geometry, position, turn = 0, metal = 0.1, scale = [1, 1, 1], site }: { geometry: THREE.BufferGeometry; position: [number, number, number]; turn?: number; metal?: number; scale?: [number, number, number]; site: [string, string] }) {
+  // The scene check (lib/probe.ts) measures where each model really stands: [unique key, kind].
+  const ref = useRef<THREE.Mesh>(null);
+  useEffect(() => {
+    registerSite(site[0], site[1], ref.current);
+    return () => registerSite(site[0], site[1], null);
+  }, [site]);
+  return (
+    <mesh ref={ref} geometry={geometry} position={position} rotation={[0, turn, 0]} scale={scale} castShadow receiveShadow>
+      <meshStandardMaterial vertexColors roughness={0.72} metalness={metal} />
+    </mesh>
+  );
+}
+
+function Station({ map, info, x, y, showLabels, models }: { map: MapFile; info: TerrainInfo; x: number; y: number; showLabels: boolean; models: SiteModels | null }) {
+  const spot = stationSpot(map, x, y);
+  const g = groundY(info, spot.x, spot.y);
+  return (
+    <group position={[toWorldX(info, spot.x), g - 0.8, toWorldZ(info, spot.y)]} rotation={[0, spot.angle, 0]}>
+      {/* Site models (V2c): the station building and a water tower beside it; the plain box is drawn until they load. */}
+      {models && <SiteModel geometry={models.tower} position={[14, 0.8, 3]} metal={0.35} site={siteKeys(x, y).tower} />}
+      {models && <SiteModel geometry={models.station} position={[0, 0.8, 0]} site={siteKeys(x, y).station} />}
+      {!models && (
+        <>
+      <mesh position={[0, 3.9, 0]} castShadow receiveShadow>
+        <boxGeometry args={[18, 7.8, 12]} />
+        <meshStandardMaterial color="#ecebe4" roughness={0.85} />
+      </mesh>
+      <mesh position={[0, 6.6, 0]}>
+        <boxGeometry args={[18.08, 0.7, 12.08]} />
+        <meshStandardMaterial color="#e8641e" roughness={0.7} />
+      </mesh>
+      {/* garage doors on the side facing the road (local −Z after the turn) */}
+      {[-5, 0, 5].map((dx) => (
+        <mesh key={dx} position={[dx, 2.2, -6.02]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[3.6, 3.8]} />
+          <meshStandardMaterial color="#c43a1c" roughness={0.6} />
+        </mesh>
+      ))}
+        </>
+      )}
+      <mesh position={[0, 0.9, -10]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[18, 10]} />
+        <meshStandardMaterial color="#5d5a55" roughness={0.95} />
+      </mesh>
+      {showLabels && <PlaceLabel text="Civil Defence station" sub="engines · hand crews · drones start here" y={24} />}
     </group>
   );
 }
@@ -453,7 +589,7 @@ function WaterPoints({ info, sites }: { info: TerrainInfo; sites: WaterSite[] })
   return (
     <group>
       <instancedMesh ref={tank} args={[undefined, undefined, sites.length]} castShadow>
-        <cylinderGeometry args={[1.8, 1.8, 3, 16]} />
+        <cylinderGeometry args={[TANK_R_M, TANK_R_M, 3, 16]} />
         <meshStandardMaterial color="#2f7fd0" roughness={0.45} metalness={0.2} />
       </instancedMesh>
       <instancedMesh ref={post} args={[undefined, undefined, sites.length]}>
@@ -468,8 +604,45 @@ function WaterPoints({ info, sites }: { info: TerrainInfo; sites: WaterSite[] })
   );
 }
 
+const keyCache = new Map<string, { tower: [string, string]; station: [string, string] }>();
+/** Stable [key, kind] pairs for a station's two models (so their registration effect runs once). */
+function siteKeys(x: number, y: number) {
+  const k = `${x},${y}`;
+  if (!keyCache.has(k)) keyCache.set(k, { tower: [`station-tower@${k}`, "tower"], station: [`station@${k}`, "station"] });
+  return keyCache.get(k)!;
+}
+const hydrantKeys: [string, string][] = [];
+const hydrantKey = (i: number) => (hydrantKeys[i] ??= [`hydrant-${i}`, "hydrant"]);
+
+/** The water-point tanks' footprints (cylinder radius TANK_R_M, drawn by WaterPoints) for the scene check. */
+function TankSites({ info, sites }: { info: TerrainInfo; sites: { x: number; y: number }[] }) {
+  useEffect(() => {
+    sites.forEach((s, i) => {
+      const r = TANK_R_M * WATER_POINT_SCALE; // as drawn (WaterPoints scales the tank)
+      // the tank is round: a 16-sided outline (a square would claim its corners)
+      const corners = Array.from({ length: 16 }, (_, k) => [s.x + r * Math.cos((k * Math.PI) / 8), s.y + r * Math.sin((k * Math.PI) / 8)] as [number, number]);
+      SCENE_SITES.set(`tank-${i}`, { kind: "tank", corners });
+    });
+    return () => sites.forEach((_, i) => SCENE_SITES.delete(`tank-${i}`));
+  }, [info, sites]);
+  return null;
+}
+
 export default function Logistics({ map, info, replay, playhead, showLabels, tracks }: Props) {
-  const { heli_base, staging, places } = map.meta;
+  const [models, setModels] = useState<SiteModels | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadSiteModels()
+      .then((m) => alive && setModels(m))
+      .catch((e) => console.warn("Site models not loaded; the simple shapes are drawn.", e));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const stations = replay.header.places?.stations ?? []; // recorded (format v2); older files have none
+  const { staging, places } = map.meta;
+  const layout = useMemo(() => helibaseLayout(map, replay), [map, replay]);
+  const unitAssets = useUnitAssets();
   // The named place at a lake's position (the map's dip_sites are rounded to 0.1 m, places are not).
   const placeAt = (lake: Flat) => places?.dip_sites?.find((p) => Math.hypot(p.x - lake.x, p.y - lake.y) < 1);
   return (
@@ -477,9 +650,35 @@ export default function Logistics({ map, info, replay, playhead, showLabels, tra
       {info.lakes.map((lake, i) => (
         <Reservoir key={i} info={info} lake={lake} place={placeAt(lake)} replay={replay} playhead={playhead} showLabels={showLabels} tracks={tracks} />
       ))}
-      {heli_base && <Helibase info={info} x={heli_base[0]} y={heli_base[1]} name={places?.helibase?.name} showLabels={showLabels} />}
+      {layout && <Helibase info={info} layout={layout} name={places?.helibase?.name} showLabels={showLabels} models={models} base={unitAssets?.base ?? null} replay={replay} playhead={playhead} />}
       {staging && <Staging info={info} x={staging[0]} y={staging[1]} showLabels={showLabels} />}
-      <WaterPoints info={info} sites={waterSites(map)} />
+      <WaterPoints info={info} sites={drawnWaterSites(map)} />
+      <TankSites info={info} sites={drawnWaterSites(map)} />
+      {/* A hydrant at every water point, between the tank and the road where the engine stands (V2c). */}
+      {models &&
+        drawnWaterSites(map).map((site, i) => {
+          // Towards the road where the engine stands; no road beside it: east of the tank (was: on the tank's centre).
+          // Its distance from the tank comes from the hydrant model's own size (V2 2026-11-15 spacing check).
+          const d = Math.hypot(site.parkX - site.x, site.parkY - site.y);
+          const [ux, uy] = d > 0.5 ? [(site.parkX - site.x) / d, (site.parkY - site.y) / d] : [1, 0];
+          models.hydrant.computeBoundingBox();
+          const hb = models.hydrant.boundingBox!;
+          // the model's origin need not be its centre: its farthest footprint corner from the origin
+          const reach = Math.max(...[hb.min.x, hb.max.x].flatMap((x) => [hb.min.z, hb.max.z].map((z) => Math.hypot(x, z))));
+          const off = TANK_R_M * WATER_POINT_SCALE + reach + 0.5;
+          const hx = site.x + ux * off;
+          const hy = site.y + uy * off;
+          return <SiteModel key={`h${i}`} geometry={models.hydrant} position={[toWorldX(info, hx), groundY(info, hx, hy) - 0.05, toWorldZ(info, hy)]} metal={0.3} site={hydrantKey(i)} />;
+        })}
+      {showLabels &&
+        drawnWaterSites(map).map((site, i) => (
+          <group key={i} position={[toWorldX(info, site.x), groundY(info, site.x, site.y), toWorldZ(info, site.y)]}>
+            <PlaceLabel text="Water point" sub="engines refill" y={14} />
+          </group>
+        ))}
+      {stations.map((st, i) => (
+        <Station key={i} map={map} info={info} x={st.x} y={st.y} showLabels={showLabels} models={models} />
+      ))}
     </group>
   );
 }

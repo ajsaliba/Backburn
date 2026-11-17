@@ -189,6 +189,11 @@ wet:
   # Batch 1 (D135, 2026-11-08): wetting an UNBURNED cell is temporary but stronger; putting a BURNING cell out is final.
   duration_min: 90            # k: a WET cell resists ignition this long (was 30; sensitivity 45 / 135)  🔴 assumption
   fade_fraction: 0.333        # over the last third of k the spread into the drying cell fades in 0 → full rate 🔴 assumption
+  # D183 (2026-11-15): how long past its flaming time a burning cell may smoulder for a WET neighbour, by its fuel (the
+  # flat spread.max_front_wait_min 120 before). It keeps burning for the wet cell only if it can reach it (wet time
+  # left + d/ROS) within this; otherwise it burns out and the water holds. Order of magnitude from the Rothermel / Anderson
+  # (1969) residence time (grass under a minute, litter and duff much longer) + our assumption.                🔴 assumption
+  smoulder_allowance_min: {grass: 10, shrub: 30, forest: 60, village: 60}
   extinguish_burning: true    # water on a BURNING cell can put it out → BURNED for good, `extinguish` event (D135) 🔴
   # D4 effective water (team decision Q6, 2026-10-14): a BURNING cell goes out once it has received this
   # many EFFECTIVE litres (delivered × the unit's delivery_efficiency in units.yaml). Grass: one 700 L

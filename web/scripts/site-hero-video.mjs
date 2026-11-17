@@ -12,7 +12,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const [outDir, base = "http://localhost:3001"] = process.argv.slice(2);
-const RUN = "chouf_01_r167c152k1_nearest_s13";
+const RUN = "chouf_01_r167c152k0_nearest_s13";
 const START_MIN = 30;
 const END_MIN = 345;
 const MIN_PER_SHOT = 3; // simulated minutes between two video frames
@@ -27,7 +27,7 @@ await page.goto(`${base}/simulator/?quality=high&paused=1&run=${RUN}&view=overvi
 await page.locator("canvas").first().waitFor();
 await page.waitForTimeout(10000);
 await page.getByRole("button", { name: "Layers", exact: true }).click();
-await page.getByRole("switch", { name: /Sector grid/ }).click();
+await page.getByRole("switch", { name: /^Sectors/ }).click();
 await page.waitForTimeout(5000);
 
 /** The viewer's clock in minutes since ignition ("T+3:20" somewhere on the page). */

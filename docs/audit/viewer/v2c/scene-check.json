@@ -1,0 +1,46 @@
+{
+ "date": "2026-11-15T11:21:16.200Z",
+ "runs": [
+  {
+   "run": "chouf_01_r167c152k0_nearest_s13",
+   "houses": 1482,
+   "overlaps": 0,
+   "frames": [
+    36,
+    90,
+    162,
+    234,
+    306,
+    360
+   ],
+   "burnedCells": 8332,
+   "cellsWithTrees": 1618,
+   "leavesStillDrawn": 0,
+   "trunksNotCharred": 0,
+   "roofsStillDrawn": 0,
+   "charredTrunks": 9813,
+   "ok": true
+  },
+  {
+   "run": "bank_42_r9c135k0_nearest_s29",
+   "houses": 338,
+   "overlaps": 0,
+   "frames": [
+    36,
+    90,
+    162,
+    234,
+    306,
+    360
+   ],
+   "burnedCells": 1797,
+   "cellsWithTrees": 81,
+   "leavesStillDrawn": 0,
+   "trunksNotCharred": 0,
+   "roofsStillDrawn": 0,
+   "charredTrunks": 1185,
+   "ok": true
+  }
+ ],
+ "consoleErrors": []
+}

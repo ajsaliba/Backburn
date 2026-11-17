@@ -1,0 +1,2665 @@
+{
+ "note": "Metadata only (viewer V2.5): names from OpenStreetMap (ODbL), nearest place + caza (admin_level 5) + governorate (admin_level 4), empty when unknown; profile from the built tile; type rules in scripts/tile_profiles.py",
+ "tiles": [
+  {
+   "tile_id": "akkar_01",
+   "split": "train",
+   "center_latlon": [
+    34.565,
+    36.27
+   ],
+   "place": "Al Qoubaiyat",
+   "place_km": 1.0,
+   "caza": "Akkar District",
+   "governorate": "Akkar Governorate",
+   "landcover_pct": {
+    "tree": 57.9,
+    "grassland": 24.5,
+    "shrubland": 8.1,
+    "built-up": 4.9,
+    "cropland": 4.4,
+    "bare": 0.3,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 222,
+    "p2": 352,
+    "p98": 1260,
+    "max": 1426
+   },
+   "villages": 16,
+   "village_names": [
+    "Aakkar El Attiqa",
+    "Al Birah",
+    "Al Qoubaiyat",
+    "Andakit",
+    "Aydamun",
+    "Bardeh",
+    "Daghla",
+    "Ed Daoura",
+    "El Aamriye",
+    "Furaydis",
+    "Khirbet Daoud",
+    "Majdal"
+   ],
+   "type": "reserve / forest"
+  },
+  {
+   "tile_id": "bank_00",
+   "split": "train",
+   "center_latlon": [
+    34.6137,
+    36.2698
+   ],
+   "place": "Cheikhlar",
+   "place_km": 0.8,
+   "caza": "Akkar District",
+   "governorate": "Akkar Governorate",
+   "landcover_pct": {
+    "grassland": 33.8,
+    "tree": 33.0,
+    "cropland": 22.1,
+    "built-up": 6.3,
+    "shrubland": 4.7,
+    "bare": 0.2,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 109,
+    "p2": 207,
+    "p98": 841,
+    "max": 1109
+   },
+   "villages": 28,
+   "village_names": [
+    "Aaouinat",
+    "Al Birah",
+    "Al Qoubaiyat",
+    "Al-Bahlawaniya",
+    "Al-Halat",
+    "Andakit",
+    "Aydamun",
+    "Bani Sakher",
+    "Bardeh",
+    "Cheikhlar",
+    "Daghla",
+    "El Aamriye"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "bank_01",
+   "split": "train",
+   "center_latlon": [
+    34.5833,
+    36.0507
+   ],
+   "place": "Sammouniyeh",
+   "place_km": 0.8,
+   "caza": "Akkar District",
+   "governorate": "Akkar Governorate",
+   "landcover_pct": {
+    "cropland": 41.2,
+    "tree": 30.4,
+    "grassland": 11.4,
+    "built-up": 11.2,
+    "wetland": 2.9,
+    "water": 1.7,
+    "shrubland": 0.7,
+    "bare": 0.5
+   },
+   "elevation_m": {
+    "min": 0,
+    "p2": 2,
+    "p98": 312,
+    "max": 514
+   },
+   "villages": 39,
+   "village_names": [
+    "Aadbil",
+    "Aamara",
+    "Al Kanisa",
+    "Al Maghraq",
+    "Ar Ransiyah",
+    "Cheikh Aayash",
+    "Cheikh Mohammad",
+    "Cheikh Taba",
+    "Darine",
+    "El Haissa",
+    "El Qlaiaat",
+    "Halba"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "bank_02",
+   "split": "train",
+   "center_latlon": [
+    34.5091,
+    36.1351
+   ],
+   "place": "Rahbeh",
+   "place_km": 1.2,
+   "caza": "Akkar District",
+   "governorate": "Akkar Governorate",
+   "landcover_pct": {
+    "tree": 61.3,
+    "grassland": 18.5,
+    "shrubland": 10.1,
+    "built-up": 8.4,
+    "cropland": 1.5,
+    "bare": 0.3,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 73,
+    "p2": 127,
+    "p98": 1240,
+    "max": 1411
+   },
+   "villages": 38,
+   "village_names": [
+    "Aadbil",
+    "Aaiyat",
+    "Aayoun",
+    "Ain Yaaqoub",
+    "Bajaa",
+    "Beino",
+    "Beit Ayoub",
+    "Beit Mellat",
+    "Beit Younes",
+    "Bezbina",
+    "Chane",
+    "Chaqdouf"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "bank_03",
+   "split": "train",
+   "center_latlon": [
+    34.4649,
+    36.4381
+   ],
+   "place": "Qasr",
+   "place_km": 1.6,
+   "caza": "Hermel District",
+   "governorate": "Baalbek-Hermel Governorate",
+   "landcover_pct": {
+    "cropland": 39.7,
+    "grassland": 38.7,
+    "shrubland": 9.1,
+    "tree": 5.9,
+    "built-up": 3.8,
+    "water": 2.1,
+    "bare": 0.6
+   },
+   "elevation_m": {
+    "min": 514,
+    "p2": 521,
+    "p98": 1068,
+    "max": 1238
+   },
+   "villages": 19,
+   "village_names": [
+    "Al-Masriye",
+    "Bayt Hayrah",
+    "Bouaida",
+    "Brayj",
+    "Haouchariye",
+    "Hariqa",
+    "Hawch Beit Ismail",
+    "Hosh as-Saiyed Ali",
+    "Kouakh",
+    "Mansoura",
+    "Mazraat Et Talle",
+    "Maţrabah"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_04",
+   "split": "train",
+   "center_latlon": [
+    34.4414,
+    35.9585
+   ],
+   "place": "Kefraiya",
+   "place_km": 0.7,
+   "caza": "Zgharta District",
+   "governorate": "North Governorate",
+   "landcover_pct": {
+    "tree": 43.9,
+    "grassland": 29.5,
+    "shrubland": 13.0,
+    "built-up": 9.1,
+    "water": 2.6,
+    "cropland": 1.2,
+    "bare": 0.7,
+    "wetland": 0.0
+   },
+   "elevation_m": {
+    "min": 0,
+    "p2": 0,
+    "p98": 721,
+    "max": 1004
+   },
+   "villages": 31,
+   "village_names": [
+    "Aachach",
+    "Aadoueh",
+    "Ardeh",
+    "Azqey",
+    "Bakhaoun",
+    "Bechtayel",
+    "Beit Aabeid",
+    "Beit Aaoukar",
+    "Beit Barakat",
+    "Beit El Haouch",
+    "Beit Knaty",
+    "Beit Zoud"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "bank_05",
+   "split": "train",
+   "center_latlon": [
+    34.4348,
+    36.2193
+   ],
+   "place": "Fnaydeq",
+   "place_km": 5.6,
+   "caza": "Akkar District",
+   "governorate": "Akkar Governorate",
+   "landcover_pct": {
+    "grassland": 67.7,
+    "tree": 23.0,
+    "cropland": 3.3,
+    "shrubland": 2.8,
+    "built-up": 1.7,
+    "bare": 1.5,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 808,
+    "p2": 1036,
+    "p98": 2084,
+    "max": 2241
+   },
+   "villages": 5,
+   "village_names": [
+    "Beit Ayoub",
+    "El Qorne",
+    "Fnaydeq",
+    "Jaouz",
+    "Mechmech"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_06",
+   "split": "train",
+   "center_latlon": [
+    34.3904,
+    36.522
+   ],
+   "place": "An-Nizariye",
+   "place_km": 5.1,
+   "caza": "Baalbek District",
+   "governorate": "Baalbek-Hermel Governorate",
+   "landcover_pct": {
+    "cropland": 54.2,
+    "grassland": 37.2,
+    "bare": 3.0,
+    "shrubland": 2.3,
+    "tree": 1.8,
+    "built-up": 1.5,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 538,
+    "p2": 545,
+    "p98": 877,
+    "max": 1121
+   },
+   "villages": 5,
+   "village_names": [
+    "An-Nizariye",
+    "Bayt Hayrah",
+    "Josiyet al-Amar",
+    "Jusiyah",
+    "Qaa"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_07",
+   "split": "train",
+   "center_latlon": [
+    34.3724,
+    35.8256
+   ],
+   "place": "Nakhleh",
+   "place_km": 0.8,
+   "caza": "Koura District",
+   "governorate": "North Governorate",
+   "landcover_pct": {
+    "tree": 51.6,
+    "grassland": 18.0,
+    "water": 11.0,
+    "built-up": 10.6,
+    "shrubland": 5.1,
+    "cropland": 2.8,
+    "bare": 0.9,
+    "wetland": 0.0
+   },
+   "elevation_m": {
+    "min": 0,
+    "p2": 0,
+    "p98": 388,
+    "max": 435
+   },
+   "villages": 31,
+   "village_names": [
+    "Aaba",
+    "Aafsdiq",
+    "Bahsas",
+    "Barsa",
+    "Batroumine",
+    "Bchannine",
+    "Bdebba",
+    "Bkeftine",
+    "Bsarma",
+    "Bsebaal",
+    "Btorram",
+    "Btouratij"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "bank_08",
+   "split": "train",
+   "center_latlon": [
+    34.358,
+    36.3903
+   ],
+   "place": "El Waqf",
+   "place_km": 3.6,
+   "caza": "Hermel District",
+   "governorate": "Baalbek-Hermel Governorate",
+   "landcover_pct": {
+    "grassland": 70.6,
+    "cropland": 17.3,
+    "built-up": 3.6,
+    "shrubland": 3.0,
+    "bare": 2.9,
+    "tree": 2.5,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 573,
+    "p2": 623,
+    "p98": 1393,
+    "max": 1544
+   },
+   "villages": 8,
+   "village_names": [
+    "Bdita",
+    "Ed Daoura El Hermel",
+    "El Waqf",
+    "Hermel",
+    "Mrah Aabbas",
+    "Mrah Ech Charqi",
+    "Mrah El Gharbi",
+    "Shouaghir"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_09",
+   "split": "train",
+   "center_latlon": [
+    34.3013,
+    35.7798
+   ],
+   "place": "Kfar Hazir",
+   "place_km": 1.3,
+   "caza": "Koura District",
+   "governorate": "North Governorate",
+   "landcover_pct": {
+    "tree": 49.6,
+    "grassland": 28.1,
+    "built-up": 8.1,
+    "shrubland": 8.0,
+    "water": 2.4,
+    "cropland": 2.0,
+    "bare": 1.6,
+    "wetland": 0.0
+   },
+   "elevation_m": {
+    "min": -1,
+    "p2": 0,
+    "p98": 632,
+    "max": 851
+   },
+   "villages": 30,
+   "village_names": [
+    "Aaba",
+    "Aafsdiq",
+    "Amioun",
+    "Badbhoun",
+    "Bahbouch",
+    "Barghoun",
+    "Bdebba",
+    "Bechmizzine",
+    "Bednayel Koura",
+    "Boqsmaiya",
+    "Bsarma",
+    "Btaaboura"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "bank_10",
+   "split": "train",
+   "center_latlon": [
+    34.2907,
+    36.2138
+   ],
+   "place": "Maaysarah",
+   "place_km": 7.4,
+   "caza": "Hermel District",
+   "governorate": "Baalbek-Hermel Governorate",
+   "landcover_pct": {
+    "grassland": 85.9,
+    "bare": 7.0,
+    "cropland": 5.0,
+    "shrubland": 1.6,
+    "tree": 0.5,
+    "built-up": 0.0
+   },
+   "elevation_m": {
+    "min": 1219,
+    "p2": 1442,
+    "p98": 2701,
+    "max": 2884
+   },
+   "villages": 0,
+   "village_names": [],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_11",
+   "split": "train",
+   "center_latlon": [
+    34.286,
+    36.3874
+   ],
+   "place": "El Maalqa",
+   "place_km": 3.9,
+   "caza": "Baalbek District",
+   "governorate": "Baalbek-Hermel Governorate",
+   "landcover_pct": {
+    "grassland": 71.8,
+    "cropland": 19.4,
+    "bare": 4.1,
+    "built-up": 2.4,
+    "tree": 1.5,
+    "shrubland": 0.8,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 688,
+    "p2": 713,
+    "p98": 1309,
+    "max": 1478
+   },
+   "villages": 4,
+   "village_names": [
+    "El Maalqa",
+    "Fakeha",
+    "Jdeide",
+    "Ras Baalbek"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_12",
+   "split": "train",
+   "center_latlon": [
+    34.2524,
+    36.2992
+   ],
+   "place": "Hlabta",
+   "place_km": 1.1,
+   "caza": "Baalbek District",
+   "governorate": "Baalbek-Hermel Governorate",
+   "landcover_pct": {
+    "grassland": 74.2,
+    "cropland": 11.7,
+    "tree": 6.3,
+    "shrubland": 6.3,
+    "built-up": 1.0,
+    "bare": 0.5,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 766,
+    "p2": 806,
+    "p98": 1983,
+    "max": 2111
+   },
+   "villages": 7,
+   "village_names": [
+    "Bejjaje",
+    "Harbata",
+    "Hlabta",
+    "Kharayeb",
+    "Maaysarah",
+    "Sbouba",
+    "Zabboud"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_13",
+   "split": "train",
+   "center_latlon": [
+    34.2103,
+    36.5145
+   ],
+   "place": "Khirbet Daoud Baalbek",
+   "place_km": 3.0,
+   "caza": "Baalbek District",
+   "governorate": "Baalbek-Hermel Governorate",
+   "landcover_pct": {
+    "grassland": 52.9,
+    "bare": 35.7,
+    "cropland": 11.2,
+    "built-up": 0.2,
+    "shrubland": 0.0
+   },
+   "elevation_m": {
+    "min": 1142,
+    "p2": 1255,
+    "p98": 2049,
+    "max": 2367
+   },
+   "villages": 1,
+   "village_names": [
+    "Khirbet Daoud Baalbek"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_14",
+   "split": "train",
+   "center_latlon": [
+    34.1902,
+    35.9063
+   ],
+   "place": "Tannourine",
+   "place_km": 0.7,
+   "caza": "Batroun District",
+   "governorate": "North Governorate",
+   "landcover_pct": {
+    "grassland": 67.3,
+    "tree": 24.0,
+    "shrubland": 4.4,
+    "bare": 3.1,
+    "built-up": 0.6,
+    "cropland": 0.5,
+    "water": 0.2
+   },
+   "elevation_m": {
+    "min": 664,
+    "p2": 939,
+    "p98": 2096,
+    "max": 2266
+   },
+   "villages": 12,
+   "village_names": [
+    "Balaa",
+    "Chatine",
+    "Hardine",
+    "Hrayeq",
+    "Hurata",
+    "Kfour El Aarbi",
+    "Meghrak",
+    "Miel",
+    "Niha",
+    "Tannourine",
+    "Tannourine El Tahta",
+    "Wata Haub"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_15",
+   "split": "train",
+   "center_latlon": [
+    34.186,
+    36.0797
+   ],
+   "place": "Ainata",
+   "place_km": 0.2,
+   "caza": "Baalbek District",
+   "governorate": "Baalbek-Hermel Governorate",
+   "landcover_pct": {
+    "grassland": 82.0,
+    "bare": 8.6,
+    "shrubland": 6.3,
+    "tree": 1.6,
+    "cropland": 1.2,
+    "built-up": 0.3,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 1180,
+    "p2": 1295,
+    "p98": 2607,
+    "max": 2743
+   },
+   "villages": 5,
+   "village_names": [
+    "Ainata",
+    "Beit Habshi",
+    "Blaiqa",
+    "Mchaitiye",
+    "Zrazir"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_16",
+   "split": "train",
+   "center_latlon": [
+    34.1815,
+    36.2531
+   ],
+   "place": "Harfoush",
+   "place_km": 2.2,
+   "caza": "Baalbek District",
+   "governorate": "Baalbek-Hermel Governorate",
+   "landcover_pct": {
+    "grassland": 72.6,
+    "cropland": 14.6,
+    "shrubland": 7.4,
+    "tree": 2.3,
+    "built-up": 2.0,
+    "bare": 1.0
+   },
+   "elevation_m": {
+    "min": 849,
+    "p2": 878,
+    "p98": 1882,
+    "max": 2062
+   },
+   "villages": 12,
+   "village_names": [
+    "Aabla",
+    "Harbata",
+    "Harfoush",
+    "Nabha",
+    "Qarha",
+    "Qiddam",
+    "Qlaile",
+    "Rasm El Hadeth",
+    "Riha",
+    "Sbouba",
+    "Shaat",
+    "Toufiqiye"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_17",
+   "split": "train",
+   "center_latlon": [
+    34.178,
+    36.3831
+   ],
+   "place": "Labweh",
+   "place_km": 3.1,
+   "caza": "Baalbek District",
+   "governorate": "Baalbek-Hermel Governorate",
+   "landcover_pct": {
+    "grassland": 73.9,
+    "bare": 7.6,
+    "built-up": 7.0,
+    "tree": 5.5,
+    "cropland": 5.2,
+    "shrubland": 0.8,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 818,
+    "p2": 839,
+    "p98": 1898,
+    "max": 1977
+   },
+   "villages": 7,
+   "village_names": [
+    "Arsal",
+    "Bejjaje",
+    "El Ain",
+    "En Nouqra",
+    "Labweh",
+    "Moqraq",
+    "Nabi Osmane"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_18",
+   "split": "train",
+   "center_latlon": [
+    34.1478,
+    36.165
+   ],
+   "place": "Safra",
+   "place_km": 0.0,
+   "caza": "Baalbek District",
+   "governorate": "Baalbek-Hermel Governorate",
+   "landcover_pct": {
+    "grassland": 53.3,
+    "cropland": 24.5,
+    "shrubland": 16.1,
+    "tree": 2.9,
+    "built-up": 2.1,
+    "bare": 1.0,
+    "water": 0.0,
+    "wetland": 0.0
+   },
+   "elevation_m": {
+    "min": 958,
+    "p2": 979,
+    "p98": 1741,
+    "max": 1794
+   },
+   "villages": 19,
+   "village_names": [
+    "Barqa",
+    "Beshwat",
+    "Bsayleh Al Fawka",
+    "Bsayleh Al Tahta",
+    "Btedaai",
+    "Deir El Ahmar",
+    "Joubaniyeh",
+    "Knaisse",
+    "Mrah El Aassi",
+    "Mrah El Aouja",
+    "Mrah Semaan",
+    "Mrah Soukkar"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_19",
+   "split": "train",
+   "center_latlon": [
+    34.115,
+    36.0338
+   ],
+   "place": "Al Yammunah",
+   "place_km": 1.7,
+   "caza": "Baalbek District",
+   "governorate": "Baalbek-Hermel Governorate",
+   "landcover_pct": {
+    "grassland": 72.8,
+    "shrubland": 16.1,
+    "cropland": 4.2,
+    "tree": 3.5,
+    "bare": 2.6,
+    "built-up": 0.6,
+    "water": 0.2
+   },
+   "elevation_m": {
+    "min": 989,
+    "p2": 1015,
+    "p98": 2179,
+    "max": 2300
+   },
+   "villages": 15,
+   "village_names": [
+    "Al Yammunah",
+    "Dar el Ouassaa",
+    "Flaoui",
+    "Hfayer",
+    "Maql El Bwadte",
+    "Mazraat Beit El Ghoussain",
+    "Mazraat Es Saiyed",
+    "Mazraat Matar",
+    "Mchaitiye",
+    "Mrah Bou Brahim",
+    "Mrah Bou Chahine",
+    "Mrah Najib"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_20",
+   "split": "train",
+   "center_latlon": [
+    34.106,
+    36.3802
+   ],
+   "place": "En Nouqra",
+   "place_km": 6.8,
+   "caza": "Baalbek District",
+   "governorate": "Baalbek-Hermel Governorate",
+   "landcover_pct": {
+    "grassland": 76.1,
+    "bare": 19.4,
+    "cropland": 4.4,
+    "shrubland": 0.0,
+    "tree": 0.0,
+    "built-up": 0.0
+   },
+   "elevation_m": {
+    "min": 1047,
+    "p2": 1199,
+    "p98": 2301,
+    "max": 2359
+   },
+   "villages": 1,
+   "village_names": [
+    "En Nouqra"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_21",
+   "split": "train",
+   "center_latlon": [
+    34.0735,
+    36.2489
+   ],
+   "place": "Khourmata",
+   "place_km": 1.6,
+   "caza": "Baalbek District",
+   "governorate": "Baalbek-Hermel Governorate",
+   "landcover_pct": {
+    "grassland": 69.2,
+    "cropland": 23.7,
+    "built-up": 3.2,
+    "bare": 2.2,
+    "tree": 1.1,
+    "shrubland": 0.6,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 969,
+    "p2": 984,
+    "p98": 1796,
+    "max": 2111
+   },
+   "villages": 4,
+   "village_names": [
+    "Khourmata",
+    "Maqnah",
+    "Nahla",
+    "Younine"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_22",
+   "split": "train",
+   "center_latlon": [
+    34.015,
+    35.6838
+   ],
+   "place": "Dlebta",
+   "place_km": 1.0,
+   "caza": "Keserwan District",
+   "governorate": "Keserwan-Jbeil Governorate",
+   "landcover_pct": {
+    "tree": 74.5,
+    "built-up": 14.0,
+    "shrubland": 6.7,
+    "grassland": 3.6,
+    "bare": 0.6,
+    "water": 0.5,
+    "cropland": 0.1
+   },
+   "elevation_m": {
+    "min": 0,
+    "p2": 40,
+    "p98": 1298,
+    "max": 1426
+   },
+   "villages": 26,
+   "village_names": [
+    "Adma",
+    "Aramoun",
+    "Ashqout",
+    "Batha",
+    "Bzoummar",
+    "Chahtoul",
+    "Chnanir",
+    "Dlebta",
+    "Eghbeh",
+    "El Kfour",
+    "Fatqa",
+    "Ghazir"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "bank_23",
+   "split": "train",
+   "center_latlon": [
+    34.0037,
+    36.1597
+   ],
+   "place": "Adous",
+   "place_km": 1.9,
+   "caza": "Baalbek District",
+   "governorate": "Baalbek-Hermel Governorate",
+   "landcover_pct": {
+    "cropland": 44.5,
+    "grassland": 31.8,
+    "built-up": 11.1,
+    "bare": 4.4,
+    "tree": 4.3,
+    "shrubland": 3.9,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 990,
+    "p2": 995,
+    "p98": 1352,
+    "max": 1480
+   },
+   "villages": 11,
+   "village_names": [
+    "Aallaq",
+    "Adous",
+    "Ain Bourday",
+    "Ain Es Saouda",
+    "Baalbek",
+    "Duris",
+    "Haouch Barada",
+    "Haouch Tall Safiye",
+    "Iaat",
+    "Majdalun",
+    "Tayyiba"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_24",
+   "split": "train",
+   "center_latlon": [
+    33.9991,
+    36.3326
+   ],
+   "place": "Nahla",
+   "place_km": 8.3,
+   "caza": "Baalbek District",
+   "governorate": "Baalbek-Hermel Governorate",
+   "landcover_pct": {
+    "grassland": 78.5,
+    "bare": 18.9,
+    "cropland": 2.4,
+    "tree": 0.1,
+    "shrubland": 0.0
+   },
+   "elevation_m": {
+    "min": 1276,
+    "p2": 1468,
+    "p98": 2394,
+    "max": 2453
+   },
+   "villages": 0,
+   "village_names": [],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_25",
+   "split": "train",
+   "center_latlon": [
+    33.942,
+    35.7247
+   ],
+   "place": "Abu Mizan",
+   "place_km": 0.4,
+   "caza": "Matn District",
+   "governorate": "Mount Lebanon Governorate",
+   "landcover_pct": {
+    "tree": 68.5,
+    "built-up": 12.8,
+    "grassland": 11.2,
+    "shrubland": 6.7,
+    "bare": 0.9,
+    "water": 0.0,
+    "cropland": 0.0
+   },
+   "elevation_m": {
+    "min": 156,
+    "p2": 475,
+    "p98": 1474,
+    "max": 1678
+   },
+   "villages": 53,
+   "village_names": [
+    "Aayroun",
+    "Abu Mizan",
+    "Ain Al Kharruba",
+    "Ain Al Sindyana",
+    "Ain El Qabou",
+    "Ain El Qash",
+    "Ain El Safsaf",
+    "Ain Et Toufaha",
+    "Ain Zaitoune",
+    "Ajaltoun",
+    "Ashqout",
+    "Ballouneh"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "bank_26",
+   "split": "train",
+   "center_latlon": [
+    33.94,
+    35.8112
+   ],
+   "place": "Zaarour",
+   "place_km": 2.1,
+   "caza": "Matn District",
+   "governorate": "Mount Lebanon Governorate",
+   "landcover_pct": {
+    "grassland": 60.6,
+    "tree": 25.5,
+    "bare": 7.1,
+    "shrubland": 3.6,
+    "built-up": 3.1,
+    "cropland": 0.1,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 723,
+    "p2": 979,
+    "p98": 2453,
+    "max": 2576
+   },
+   "villages": 12,
+   "village_names": [
+    "Ain El Qabou",
+    "Baskinta",
+    "Beqaatet Kenaan",
+    "Bqaatouta",
+    "Faqra",
+    "Machraa",
+    "Majdel Tarshish",
+    "Marjaba",
+    "Mrouj",
+    "Qanat Bakish",
+    "Wadi El Karm",
+    "Zaarour"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "bank_27",
+   "split": "train",
+   "center_latlon": [
+    33.9349,
+    36.0273
+   ],
+   "place": "Beit Shama",
+   "place_km": 1.5,
+   "caza": "Baalbek District",
+   "governorate": "Baalbek-Hermel Governorate",
+   "landcover_pct": {
+    "grassland": 39.3,
+    "cropland": 28.5,
+    "shrubland": 11.1,
+    "tree": 10.4,
+    "built-up": 7.7,
+    "bare": 2.9,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 919,
+    "p2": 933,
+    "p98": 1609,
+    "max": 1733
+   },
+   "villages": 12,
+   "village_names": [
+    "Bednayel",
+    "Beit Shama",
+    "Beit Slaybi",
+    "Haouch En Nebi",
+    "Haouch Snaid",
+    "Houch Er Rafqa",
+    "Kasarnaba",
+    "Kfar Dabash",
+    "Shmestar",
+    "Taraya",
+    "Temnin el-Foka",
+    "Temnine El Tehta"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_28",
+   "split": "train",
+   "center_latlon": [
+    33.9327,
+    36.1138
+   ],
+   "place": "Talya",
+   "place_km": 1.5,
+   "caza": "Baalbek District",
+   "governorate": "Baalbek-Hermel Governorate",
+   "landcover_pct": {
+    "cropland": 38.3,
+    "grassland": 29.4,
+    "shrubland": 13.1,
+    "tree": 7.9,
+    "built-up": 7.9,
+    "bare": 3.5,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 946,
+    "p2": 962,
+    "p98": 1358,
+    "max": 1470
+   },
+   "villages": 8,
+   "village_names": [
+    "Al Khudr",
+    "Brital",
+    "Haouch En Nebi",
+    "Haouch Snaid",
+    "Haour Taala",
+    "Hizzine",
+    "Talya",
+    "Tayyiba"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_29",
+   "split": "train",
+   "center_latlon": [
+    33.9305,
+    36.2002
+   ],
+   "place": "Nabi Sbat",
+   "place_km": 3.3,
+   "caza": "Baalbek District",
+   "governorate": "Baalbek-Hermel Governorate",
+   "landcover_pct": {
+    "grassland": 82.7,
+    "bare": 6.5,
+    "cropland": 4.8,
+    "shrubland": 2.8,
+    "built-up": 2.8,
+    "tree": 0.4,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 1059,
+    "p2": 1101,
+    "p98": 2046,
+    "max": 2336
+   },
+   "villages": 5,
+   "village_names": [
+    "Ain El Bnaiye",
+    "Brital",
+    "Haour Taala",
+    "Nabi Sbat",
+    "Tayyiba"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_30",
+   "split": "train",
+   "center_latlon": [
+    33.902,
+    35.8965
+   ],
+   "place": "Qaa Er Rim",
+   "place_km": 2.9,
+   "caza": "Zahlé District",
+   "governorate": "Beqaa Governorate",
+   "landcover_pct": {
+    "grassland": 83.1,
+    "shrubland": 4.7,
+    "tree": 4.6,
+    "bare": 4.2,
+    "built-up": 3.0,
+    "cropland": 0.5,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 903,
+    "p2": 936,
+    "p98": 2501,
+    "max": 2620
+   },
+   "villages": 6,
+   "village_names": [
+    "Fourzol",
+    "Hazerta",
+    "Karak Nouh",
+    "Nabi Aila",
+    "Qaa Er Rim",
+    "Touayteh"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_31",
+   "split": "train",
+   "center_latlon": [
+    33.8727,
+    35.5928
+   ],
+   "place": "Ain Saadeh",
+   "place_km": 1.2,
+   "caza": "Matn District",
+   "governorate": "Mount Lebanon Governorate",
+   "landcover_pct": {
+    "tree": 56.5,
+    "built-up": 29.4,
+    "water": 7.6,
+    "shrubland": 3.3,
+    "grassland": 2.2,
+    "bare": 1.0,
+    "cropland": 0.0,
+    "wetland": 0.0
+   },
+   "elevation_m": {
+    "min": -5,
+    "p2": 0,
+    "p98": 835,
+    "max": 1032
+   },
+   "villages": 63,
+   "village_names": [
+    "Aabadiye",
+    "Aamaret Chalhoub",
+    "Aaraiya",
+    "Aatchaneh",
+    "Aayoun",
+    "Ain Aar",
+    "Ain Mouaffaq",
+    "Ain Saadeh",
+    "Al Fayyadiya",
+    "Al Hilaliyya",
+    "Al Mashrah",
+    "Antelias"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "bank_32",
+   "split": "train",
+   "center_latlon": [
+    33.8689,
+    35.7657
+   ],
+   "place": "Jouar El Houz",
+   "place_km": 1.0,
+   "caza": "Baabda District",
+   "governorate": "Mount Lebanon Governorate",
+   "landcover_pct": {
+    "grassland": 43.8,
+    "tree": 43.4,
+    "built-up": 5.6,
+    "shrubland": 4.1,
+    "bare": 2.9,
+    "water": 0.1,
+    "cropland": 0.0
+   },
+   "elevation_m": {
+    "min": 529,
+    "p2": 723,
+    "p98": 1913,
+    "max": 2084
+   },
+   "villages": 34,
+   "village_names": [
+    "Ain Al Sindyana",
+    "Ain El Safsaf",
+    "Ain Zaitoune",
+    "Aintoura",
+    "Al Khurayba",
+    "Al Qalaa",
+    "Al Salam Village",
+    "Bmariam",
+    "Bouarej",
+    "Btebyat",
+    "Btekhnay",
+    "Bzebdine"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "bank_33",
+   "split": "train",
+   "center_latlon": [
+    33.8596,
+    36.1543
+   ],
+   "place": "El Khraibe",
+   "place_km": 1.7,
+   "caza": "Baalbek District",
+   "governorate": "Baalbek-Hermel Governorate",
+   "landcover_pct": {
+    "grassland": 73.4,
+    "shrubland": 12.1,
+    "tree": 6.1,
+    "built-up": 3.2,
+    "cropland": 3.1,
+    "bare": 2.1
+   },
+   "elevation_m": {
+    "min": 1025,
+    "p2": 1051,
+    "p98": 2054,
+    "max": 2215
+   },
+   "villages": 9,
+   "village_names": [
+    "Al Khudr",
+    "Al Nabi Shayth",
+    "El Khraibe",
+    "Ham",
+    "Janta",
+    "Maaraboun",
+    "Saraain El Faouqa",
+    "Sarghaya",
+    "Yahfoufa"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_34",
+   "split": "train",
+   "center_latlon": [
+    33.8257,
+    36.0667
+   ],
+   "place": "Massa",
+   "place_km": 2.7,
+   "caza": "Zahlé District",
+   "governorate": "Beqaa Governorate",
+   "landcover_pct": {
+    "grassland": 55.3,
+    "shrubland": 18.0,
+    "cropland": 10.8,
+    "tree": 7.8,
+    "built-up": 5.8,
+    "bare": 2.4
+   },
+   "elevation_m": {
+    "min": 900,
+    "p2": 918,
+    "p98": 1615,
+    "max": 1745
+   },
+   "villages": 15,
+   "village_names": [
+    "Aali En Nahri",
+    "Al Nabi Shayth",
+    "Deir El Ghazal",
+    "Hay El Fikani",
+    "Hoshmosh",
+    "Houch El Ghanam",
+    "Janta",
+    "Massa",
+    "Nasriyet Rizq",
+    "Qoussaya",
+    "Raait",
+    "Rayaq"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_35",
+   "split": "train",
+   "center_latlon": [
+    33.7959,
+    35.8065
+   ],
+   "place": "Wadi El Doum",
+   "place_km": 0.6,
+   "caza": "Zahlé District",
+   "governorate": "Beqaa Governorate",
+   "landcover_pct": {
+    "grassland": 56.2,
+    "cropland": 17.8,
+    "tree": 12.2,
+    "built-up": 5.8,
+    "shrubland": 4.0,
+    "bare": 4.0,
+    "water": 0.2,
+    "wetland": 0.0
+   },
+   "elevation_m": {
+    "min": 863,
+    "p2": 864,
+    "p98": 1911,
+    "max": 2085
+   },
+   "villages": 11,
+   "village_names": [
+    "Bouarej",
+    "Chtoura",
+    "Dahr El Baidar",
+    "Jalala",
+    "Jdita",
+    "Makseh",
+    "Mrayjat",
+    "Qabb Ilyas",
+    "Taalbaiya",
+    "Wadi El Doum",
+    "Zebdol"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_36",
+   "split": "train",
+   "center_latlon": [
+    33.7218,
+    35.8904
+   ],
+   "place": "Majdel Anjar",
+   "place_km": 2.1,
+   "caza": "Zahlé District",
+   "governorate": "Beqaa Governorate",
+   "landcover_pct": {
+    "cropland": 48.0,
+    "grassland": 23.7,
+    "tree": 12.6,
+    "built-up": 10.3,
+    "shrubland": 4.4,
+    "bare": 1.0,
+    "wetland": 0.0,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 862,
+    "p2": 863,
+    "p98": 1401,
+    "max": 1474
+   },
+   "villages": 10,
+   "village_names": [
+    "Al Masnaa",
+    "Anjar",
+    "Dakoue",
+    "Deir Zenoun",
+    "El Khiara",
+    "El Marj",
+    "Haoush El Harimeh",
+    "Majdel Anjar",
+    "Raouda",
+    "Sawiri"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_37",
+   "split": "train",
+   "center_latlon": [
+    33.6878,
+    35.803
+   ],
+   "place": "Mansoura",
+   "place_km": 1.5,
+   "caza": "Western Beqaa District",
+   "governorate": "Beqaa Governorate",
+   "landcover_pct": {
+    "cropland": 59.6,
+    "grassland": 16.9,
+    "tree": 13.9,
+    "built-up": 4.1,
+    "shrubland": 4.0,
+    "wetland": 1.0,
+    "bare": 0.4,
+    "water": 0.1
+   },
+   "elevation_m": {
+    "min": 856,
+    "p2": 861,
+    "p98": 1600,
+    "max": 1924
+   },
+   "villages": 12,
+   "village_names": [
+    "Aammiq",
+    "Aana",
+    "Chebreqiyet Aammiq",
+    "Dayr Tahnish",
+    "El Khiara",
+    "Ghazza",
+    "Haoush El Harimeh",
+    "Mansoura",
+    "Soultane Yaaqoub",
+    "Tal El Akhdar",
+    "Tall Znoub",
+    "Tell Znoub ej Jdide"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_38",
+   "split": "train",
+   "center_latlon": [
+    33.6827,
+    36.0185
+   ],
+   "place": "Yabus",
+   "place_km": 1.5,
+   "caza": "Qudsaiya District",
+   "governorate": "Rif Dimashq Governorate",
+   "landcover_pct": {
+    "grassland": 68.3,
+    "shrubland": 11.9,
+    "tree": 9.0,
+    "cropland": 7.1,
+    "built-up": 2.1,
+    "bare": 1.6,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 1089,
+    "p2": 1097,
+    "p98": 1736,
+    "max": 1870
+   },
+   "villages": 5,
+   "village_names": [
+    "Ar-Rawda",
+    "At Takīyah",
+    "Hosh Bjid",
+    "Jadidat Yabus",
+    "Kefair Yabus"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_39",
+   "split": "train",
+   "center_latlon": [
+    33.6498,
+    35.888
+   ],
+   "place": "Hammara",
+   "place_km": 0.4,
+   "caza": "Western Beqaa District",
+   "governorate": "Beqaa Governorate",
+   "landcover_pct": {
+    "grassland": 63.0,
+    "cropland": 20.0,
+    "shrubland": 7.6,
+    "built-up": 4.8,
+    "tree": 3.7,
+    "bare": 0.8,
+    "wetland": 0.0,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 862,
+    "p2": 865,
+    "p98": 1519,
+    "max": 1595
+   },
+   "villages": 9,
+   "village_names": [
+    "Aita el Foukhar",
+    "Dakoue",
+    "El Khiara",
+    "Ghazza",
+    "Hammara",
+    "Mdoukha",
+    "Sawiri",
+    "Soultane Yaaqoub",
+    "Yanta"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_40",
+   "split": "train",
+   "center_latlon": [
+    33.6167,
+    35.7576
+   ],
+   "place": "Lala",
+   "place_km": 1.8,
+   "caza": "Western Beqaa District",
+   "governorate": "Beqaa Governorate",
+   "landcover_pct": {
+    "grassland": 50.0,
+    "cropland": 24.3,
+    "tree": 12.4,
+    "shrubland": 5.2,
+    "built-up": 4.5,
+    "water": 2.9,
+    "bare": 0.8,
+    "wetland": 0.0
+   },
+   "elevation_m": {
+    "min": 852,
+    "p2": 852,
+    "p98": 1486,
+    "max": 1882
+   },
+   "villages": 9,
+   "village_names": [
+    "Ain Zebde",
+    "Baaloul",
+    "Joub Jannine",
+    "Kafrayya",
+    "Khirbat Qanafar",
+    "Lala",
+    "Rafid",
+    "Saghbine",
+    "Tall Znoub"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_41",
+   "split": "train",
+   "center_latlon": [
+    33.5483,
+    35.5831
+   ],
+   "place": "Jezzine",
+   "place_km": 0.5,
+   "caza": "Jezzine District",
+   "governorate": "South Governorate",
+   "landcover_pct": {
+    "tree": 51.0,
+    "grassland": 38.9,
+    "shrubland": 7.0,
+    "built-up": 2.0,
+    "bare": 0.7,
+    "cropland": 0.4,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 340,
+    "p2": 421,
+    "p98": 1600,
+    "max": 1757
+   },
+   "villages": 29,
+   "village_names": [
+    "Aariye",
+    "Ain At Tina",
+    "Ain Majdalaine",
+    "Al Harf",
+    "Al Humsiyya",
+    "Azour",
+    "Benwati",
+    "Bhannine",
+    "Bisri",
+    "Bkassine",
+    "Bteddine El Loqsh",
+    "Deir Machmouche"
+   ],
+   "type": "reserve / forest"
+  },
+  {
+   "tile_id": "bank_42",
+   "split": "train",
+   "center_latlon": [
+    33.5465,
+    35.6692
+   ],
+   "place": "Aaitanit",
+   "place_km": 1.6,
+   "caza": "Western Beqaa District",
+   "governorate": "Beqaa Governorate",
+   "landcover_pct": {
+    "grassland": 61.7,
+    "tree": 14.6,
+    "cropland": 7.7,
+    "water": 6.1,
+    "shrubland": 6.0,
+    "built-up": 3.0,
+    "bare": 1.0,
+    "wetland": 0.0
+   },
+   "elevation_m": {
+    "min": 673,
+    "p2": 822,
+    "p98": 1739,
+    "max": 1856
+   },
+   "villages": 7,
+   "village_names": [
+    "Aaitanit",
+    "Ain At Tina",
+    "Bab Maraa",
+    "Machghara",
+    "Niha",
+    "Qaraoun",
+    "Sohmor"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_43",
+   "split": "train",
+   "center_latlon": [
+    33.5446,
+    35.7553
+   ],
+   "place": "Majdal Balhiss",
+   "place_km": 1.2,
+   "caza": "Rashayya District",
+   "governorate": "Beqaa Governorate",
+   "landcover_pct": {
+    "grassland": 71.4,
+    "cropland": 13.5,
+    "tree": 5.5,
+    "water": 3.7,
+    "built-up": 2.6,
+    "shrubland": 2.5,
+    "bare": 0.8,
+    "wetland": 0.0
+   },
+   "elevation_m": {
+    "min": 797,
+    "p2": 852,
+    "p98": 1424,
+    "max": 1503
+   },
+   "villages": 10,
+   "village_names": [
+    "Baaloul",
+    "Ezz El Arab",
+    "Kawkaba",
+    "Kfar Mishki",
+    "Majdal Balhiss",
+    "Marj Al Samah",
+    "Mhaidse",
+    "Qaraoun",
+    "Rafid",
+    "Toultata"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_44",
+   "split": "train",
+   "center_latlon": [
+    33.5427,
+    35.8413
+   ],
+   "place": "Kfar Danis",
+   "place_km": 1.1,
+   "caza": "Rashayya District",
+   "governorate": "Beqaa Governorate",
+   "landcover_pct": {
+    "grassland": 70.3,
+    "cropland": 14.8,
+    "shrubland": 5.8,
+    "tree": 4.3,
+    "built-up": 4.0,
+    "bare": 0.7,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 818,
+    "p2": 914,
+    "p98": 1517,
+    "max": 1606
+   },
+   "villages": 16,
+   "village_names": [
+    "Ain Arab",
+    "Ayha",
+    "Bakkifa",
+    "Bireh",
+    "Dahr El Ahmar",
+    "El Aaqabe",
+    "Ezz El Arab",
+    "Harat Al Kawasba",
+    "Kafr Quq",
+    "Kawkaba",
+    "Kfar Danis",
+    "Kherbet Rouha"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_45",
+   "split": "train",
+   "center_latlon": [
+    33.5158,
+    35.4099
+   ],
+   "place": "Tanbourit",
+   "place_km": 0.5,
+   "caza": "Sidon District",
+   "governorate": "South Governorate",
+   "landcover_pct": {
+    "tree": 36.3,
+    "grassland": 33.8,
+    "built-up": 13.9,
+    "shrubland": 8.7,
+    "water": 5.8,
+    "bare": 0.9,
+    "cropland": 0.6,
+    "wetland": 0.0
+   },
+   "elevation_m": {
+    "min": 0,
+    "p2": 0,
+    "p98": 424,
+    "max": 520
+   },
+   "villages": 51,
+   "village_names": [
+    "Aabra",
+    "Aanqoun",
+    "Aaqtanit",
+    "Aarab Ej Jall",
+    "Aarnaya",
+    "Ain Ed Delb",
+    "Ain El Mir",
+    "Baysour",
+    "Bnaafoul",
+    "Choualiq",
+    "Darb Es Sim",
+    "Ghaziyeh"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "bank_46",
+   "split": "train",
+   "center_latlon": [
+    33.514,
+    35.496
+   ],
+   "place": "Sfenta",
+   "place_km": 0.7,
+   "caza": "Sidon District",
+   "governorate": "South Governorate",
+   "landcover_pct": {
+    "tree": 55.4,
+    "grassland": 26.5,
+    "shrubland": 13.6,
+    "built-up": 3.8,
+    "bare": 0.4,
+    "cropland": 0.2,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 81,
+    "p2": 191,
+    "p98": 1284,
+    "max": 1413
+   },
+   "villages": 45,
+   "village_names": [
+    "Aarab Ej Jall",
+    "Ain Bousouar",
+    "Ain El Mir",
+    "Ain Qana",
+    "Al Humsiyya",
+    "Azour",
+    "Barti",
+    "Baysour",
+    "Bouslaiya",
+    "Choualiq",
+    "Haidab",
+    "Haitoura"
+   ],
+   "type": "reserve / forest"
+  },
+  {
+   "tile_id": "bank_47",
+   "split": "train",
+   "center_latlon": [
+    33.4437,
+    35.4079
+   ],
+   "place": "Zefta",
+   "place_km": 0.6,
+   "caza": "Nabatieh District",
+   "governorate": "Nabatieh Governorate",
+   "landcover_pct": {
+    "grassland": 50.1,
+    "tree": 25.7,
+    "shrubland": 13.5,
+    "built-up": 8.7,
+    "bare": 1.2,
+    "cropland": 0.8,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 17,
+    "p2": 82,
+    "p98": 459,
+    "max": 521
+   },
+   "villages": 29,
+   "village_names": [
+    "Aaqtanit",
+    "Aarab Ej Jall",
+    "Aazze",
+    "Bfaroueh",
+    "Bnaafoul",
+    "Charqiye",
+    "Deir El Zahrani",
+    "Erkay",
+    "Ghassaniyeh",
+    "Hajjeh",
+    "Hmaileh",
+    "Houmin El Tahta"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "bank_48",
+   "split": "train",
+   "center_latlon": [
+    33.4365,
+    35.7518
+   ],
+   "place": "Kfeir",
+   "place_km": 1.4,
+   "caza": "Hasbaya District",
+   "governorate": "Nabatieh Governorate",
+   "landcover_pct": {
+    "grassland": 56.7,
+    "tree": 23.7,
+    "shrubland": 14.3,
+    "built-up": 2.6,
+    "cropland": 2.5,
+    "bare": 0.3
+   },
+   "elevation_m": {
+    "min": 574,
+    "p2": 647,
+    "p98": 1805,
+    "max": 2223
+   },
+   "villages": 17,
+   "village_names": [
+    "Ain Aata",
+    "Ain Hirsha",
+    "Ain Qinya",
+    "Ain Tanta",
+    "Bathaniyeh",
+    "Beit Lahia",
+    "Chouya",
+    "Haouch El Qenaabeh",
+    "Kfeir",
+    "Khalwat",
+    "Libbaya",
+    "Marj El Zhour"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "bank_49",
+   "split": "train",
+   "center_latlon": [
+    33.4093,
+    35.321
+   ],
+   "place": "Babliyeh",
+   "place_km": 2.4,
+   "caza": "Sidon District",
+   "governorate": "South Governorate",
+   "landcover_pct": {
+    "tree": 37.9,
+    "grassland": 37.9,
+    "built-up": 9.8,
+    "water": 6.2,
+    "shrubland": 4.2,
+    "cropland": 2.5,
+    "bare": 1.5,
+    "wetland": 0.0
+   },
+   "elevation_m": {
+    "min": 0,
+    "p2": 0,
+    "p98": 323,
+    "max": 362
+   },
+   "villages": 19,
+   "village_names": [
+    "Aadloun",
+    "As Sarafand",
+    "Babliyeh",
+    "Bissariyeh",
+    "Daoudiyeh",
+    "Deir Taqla",
+    "Ghassaniyeh",
+    "Insar",
+    "Insariya",
+    "Khartoum",
+    "Loubieh",
+    "Mazraat El Mankhale"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "bank_50",
+   "split": "train",
+   "center_latlon": [
+    33.4023,
+    35.6648
+   ],
+   "place": "Hasbaya",
+   "place_km": 1.7,
+   "caza": "Hasbaya District",
+   "governorate": "Nabatieh Governorate",
+   "landcover_pct": {
+    "grassland": 40.7,
+    "tree": 37.0,
+    "shrubland": 14.7,
+    "built-up": 4.0,
+    "cropland": 2.2,
+    "bare": 1.3
+   },
+   "elevation_m": {
+    "min": 431,
+    "p2": 510,
+    "p98": 1150,
+    "max": 1316
+   },
+   "villages": 20,
+   "village_names": [
+    "Abou Qamha",
+    "Ain Qinya",
+    "Ayn Jarfa",
+    "Bathaniyeh",
+    "Berghoz",
+    "Chouya",
+    "Dlafy",
+    "Fardis",
+    "Hasbaya",
+    "Hebbariye",
+    "Ibl Es Saqi",
+    "Kawkaba"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "bank_51",
+   "split": "train",
+   "center_latlon": [
+    33.3699,
+    35.4919
+   ],
+   "place": "Christians Neighbourhood",
+   "place_km": 1.0,
+   "caza": "Nabatieh District",
+   "governorate": "Nabatieh Governorate",
+   "landcover_pct": {
+    "grassland": 59.1,
+    "tree": 17.4,
+    "built-up": 12.0,
+    "cropland": 5.3,
+    "shrubland": 5.1,
+    "bare": 1.1,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 162,
+    "p2": 270,
+    "p98": 730,
+    "max": 977
+   },
+   "villages": 23,
+   "village_names": [
+    "Aali Et Taher",
+    "Arnoun",
+    "Arqoub",
+    "El Hamra",
+    "Habboush",
+    "Harouf",
+    "Jarmaq",
+    "Kafr Rumman",
+    "Kafr Tibnit",
+    "Kfar Dajal",
+    "Kfarjaouz",
+    "Kfour"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "bank_52",
+   "split": "train",
+   "center_latlon": [
+    33.3011,
+    35.3181
+   ],
+   "place": "Dayr Qanun An Nahr",
+   "place_km": 0.7,
+   "caza": "Tyre District",
+   "governorate": "South Governorate",
+   "landcover_pct": {
+    "grassland": 47.0,
+    "tree": 31.9,
+    "built-up": 12.0,
+    "shrubland": 6.8,
+    "cropland": 1.5,
+    "bare": 0.8,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 2,
+    "p2": 17,
+    "p98": 377,
+    "max": 432
+   },
+   "villages": 26,
+   "village_names": [
+    "Ain Abou Abdallah",
+    "Al Aabbasiyya",
+    "Al Bazuriya",
+    "Al Kharayeb",
+    "Arzai",
+    "Arzoun",
+    "Baflay",
+    "Barish",
+    "Bestiyat",
+    "Bidyas",
+    "Burj Rahhal",
+    "Dayr Qanun An Nahr"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "bank_53",
+   "split": "train",
+   "center_latlon": [
+    33.2995,
+    35.404
+   ],
+   "place": "Srifa",
+   "place_km": 1.9,
+   "caza": "Tyre District",
+   "governorate": "South Governorate",
+   "landcover_pct": {
+    "grassland": 62.8,
+    "tree": 17.7,
+    "built-up": 8.8,
+    "shrubland": 8.6,
+    "cropland": 1.4,
+    "bare": 0.7
+   },
+   "elevation_m": {
+    "min": 32,
+    "p2": 110,
+    "p98": 482,
+    "max": 538
+   },
+   "villages": 30,
+   "village_names": [
+    "Aadchit El Chqif",
+    "Arzoun",
+    "Baflay",
+    "Barish",
+    "Bestiyat",
+    "Borj Qalaouiye",
+    "Braiqah",
+    "Debaal",
+    "Deir Kifa",
+    "Derdghaya",
+    "El Qoussair",
+    "Froun"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "bank_54",
+   "split": "train",
+   "center_latlon": [
+    33.1945,
+    35.2295
+   ],
+   "place": "Qlaileh",
+   "place_km": 0.2,
+   "caza": "Tyre District",
+   "governorate": "South Governorate",
+   "landcover_pct": {
+    "tree": 41.2,
+    "water": 21.7,
+    "grassland": 20.5,
+    "shrubland": 8.0,
+    "built-up": 6.7,
+    "cropland": 1.2,
+    "bare": 0.5,
+    "wetland": 0.0
+   },
+   "elevation_m": {
+    "min": -1,
+    "p2": 0,
+    "p98": 418,
+    "max": 542
+   },
+   "villages": 21,
+   "village_names": [
+    "Ain Baal",
+    "Al Bayyada",
+    "Al Haniyya",
+    "Al Mansuri",
+    "Batoulay",
+    "Deir Qanoun El Ain",
+    "Er Rachidiye",
+    "Hannaouiye",
+    "Hosh",
+    "Jbal El Botm",
+    "Kniseh",
+    "Majdal Zun"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "bank_55",
+   "split": "train",
+   "center_latlon": [
+    33.1905,
+    35.4439
+   ],
+   "place": "Safad El Battikh",
+   "place_km": 1.5,
+   "caza": "Bint Jbeil District",
+   "governorate": "Nabatieh Governorate",
+   "landcover_pct": {
+    "grassland": 73.7,
+    "tree": 10.9,
+    "built-up": 7.4,
+    "cropland": 4.1,
+    "shrubland": 3.3,
+    "bare": 0.6,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 342,
+    "p2": 440,
+    "p98": 803,
+    "max": 877
+   },
+   "villages": 18,
+   "village_names": [
+    "Aayta Ej Jabal",
+    "Al Hara",
+    "As Sultaniyah",
+    "At Tiri",
+    "Barashit",
+    "Beit Yahoun",
+    "Chaqra",
+    "Hadatha",
+    "Jmayjmeh",
+    "Kfar Dounin",
+    "Kherbet Selm",
+    "Kounine"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bank_56",
+   "split": "train",
+   "center_latlon": [
+    33.1561,
+    35.3572
+   ],
+   "place": "Srobbine",
+   "place_km": 0.2,
+   "caza": "Bint Jbeil District",
+   "governorate": "Nabatieh Governorate",
+   "landcover_pct": {
+    "grassland": 49.9,
+    "tree": 28.3,
+    "shrubland": 12.9,
+    "built-up": 6.9,
+    "cropland": 1.2,
+    "bare": 0.8,
+    "water": 0.0,
+    "wetland": 0.0
+   },
+   "elevation_m": {
+    "min": 234,
+    "p2": 329,
+    "p98": 812,
+    "max": 877
+   },
+   "villages": 23,
+   "village_names": [
+    "Aayta Ej Jabal",
+    "Ain Ebel",
+    "Al Hara",
+    "As Salihani",
+    "As Sultaniyah",
+    "At Tiri",
+    "Bayt Lif",
+    "Biyad",
+    "Deir Aames",
+    "Dibil",
+    "Hadatha",
+    "Hanine"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "bank_57",
+   "split": "train",
+   "center_latlon": [
+    33.1232,
+    35.1848
+   ],
+   "place": "Jijim",
+   "place_km": 0.8,
+   "caza": "Tyre District",
+   "governorate": "South Governorate",
+   "landcover_pct": {
+    "tree": 46.9,
+    "grassland": 18.8,
+    "water": 15.9,
+    "shrubland": 12.3,
+    "built-up": 4.5,
+    "cropland": 1.0,
+    "bare": 0.6,
+    "wetland": 0.0
+   },
+   "elevation_m": {
+    "min": 0,
+    "p2": 0,
+    "p98": 467,
+    "max": 608
+   },
+   "villages": 19,
+   "village_names": [
+    "Abi Shash",
+    "Adamit",
+    "Al Bayaz",
+    "Al Bayyada",
+    "Al Mansuri",
+    "Al Matmura",
+    "Alma ash Shab",
+    "Arab al-Aramshe",
+    "Ash Shumara",
+    "Dhayra",
+    "Hanita",
+    "Jibbain"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "bank_58",
+   "split": "train",
+   "center_latlon": [
+    33.1216,
+    35.2705
+   ],
+   "place": "Shihin",
+   "place_km": 1.3,
+   "caza": "Tyre District",
+   "governorate": "South Governorate",
+   "landcover_pct": {
+    "tree": 53.1,
+    "grassland": 25.4,
+    "shrubland": 16.2,
+    "built-up": 4.2,
+    "cropland": 0.7,
+    "bare": 0.5,
+    "wetland": 0.0,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 75,
+    "p2": 223,
+    "p98": 695,
+    "max": 757
+   },
+   "villages": 23,
+   "village_names": [
+    "Abi Shash",
+    "Adamit",
+    "Al Bayaz",
+    "Al Matmura",
+    "Arab al-Aramshe",
+    "As Salihani",
+    "Boustane",
+    "Dhayra",
+    "Even Menahem",
+    "Jibbain",
+    "Majdal Zun",
+    "Marwahin"
+   ],
+   "type": "reserve / forest"
+  },
+  {
+   "tile_id": "bank_59",
+   "split": "train",
+   "center_latlon": [
+    33.1184,
+    35.4419
+   ],
+   "place": "Bint Jbail",
+   "place_km": 0.9,
+   "caza": "Bint Jbeil District",
+   "governorate": "Nabatieh Governorate",
+   "landcover_pct": {
+    "grassland": 70.0,
+    "tree": 10.8,
+    "cropland": 7.6,
+    "built-up": 7.2,
+    "shrubland": 3.8,
+    "bare": 0.6,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 369,
+    "p2": 549,
+    "p98": 864,
+    "max": 945
+   },
+   "villages": 14,
+   "village_names": [
+    "Ain Ebel",
+    "Aitaroun",
+    "At Tiri",
+    "Avivim",
+    "Aynata",
+    "Beit Yahoun",
+    "Bint Jbail",
+    "Hadatha",
+    "Hanine",
+    "Kounine",
+    "Maroun Al Ras",
+    "Nabi Youcheaa"
+   ],
+   "type": "farmland + scrub"
+  },
+  {
+   "tile_id": "bentael_01",
+   "split": "val",
+   "center_latlon": [
+    34.13,
+    35.69
+   ],
+   "place": "Fdar Et Tahta",
+   "place_km": 0.5,
+   "caza": "Jbeil District",
+   "governorate": "Keserwan-Jbeil Governorate",
+   "landcover_pct": {
+    "tree": 62.2,
+    "built-up": 10.6,
+    "water": 9.7,
+    "shrubland": 9.0,
+    "grassland": 7.9,
+    "bare": 0.5,
+    "cropland": 0.0,
+    "wetland": 0.0
+   },
+   "elevation_m": {
+    "min": 0,
+    "p2": 0,
+    "p98": 1028,
+    "max": 1191
+   },
+   "villages": 62,
+   "village_names": [
+    "Aabaydat",
+    "Aamchit",
+    "Adonis",
+    "Alita",
+    "Aydamoun",
+    "Behdaydat",
+    "Beit Habbaq",
+    "Bejjeh",
+    "Bentael",
+    "Berket Hejoula",
+    "Bichtlida",
+    "Bir El Hait"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "chouf_01",
+   "split": "train",
+   "center_latlon": [
+    33.69,
+    35.64
+   ],
+   "place": "Kfar Nabrakh",
+   "place_km": 0.8,
+   "caza": "Chouf District",
+   "governorate": "Mount Lebanon Governorate",
+   "landcover_pct": {
+    "tree": 47.7,
+    "grassland": 34.0,
+    "shrubland": 11.7,
+    "built-up": 5.7,
+    "bare": 0.8,
+    "cropland": 0.1,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 271,
+    "p2": 420,
+    "p98": 1832,
+    "max": 1943
+   },
+   "villages": 31,
+   "village_names": [
+    "Aammiq El Chouf",
+    "Ain Ouzain",
+    "Ain Qani",
+    "Ain Trez",
+    "Ain Zhalta",
+    "Ammatour",
+    "Barouk",
+    "Batloun",
+    "Beit Ed Dine",
+    "Boqaata",
+    "Boutmeh",
+    "Brih"
+   ],
+   "type": "reserve / forest"
+  },
+  {
+   "tile_id": "damour_test",
+   "split": "test",
+   "center_latlon": [
+    33.715,
+    35.48
+   ],
+   "place": "Meshref",
+   "place_km": 1.2,
+   "caza": "Chouf District",
+   "governorate": "Mount Lebanon Governorate",
+   "landcover_pct": {
+    "tree": 52.2,
+    "water": 16.3,
+    "grassland": 12.0,
+    "shrubland": 10.0,
+    "built-up": 7.7,
+    "bare": 1.2,
+    "cropland": 0.7
+   },
+   "elevation_m": {
+    "min": 0,
+    "p2": 0,
+    "p98": 783,
+    "max": 933
+   },
+   "villages": 27,
+   "village_names": [
+    "Abey",
+    "Ain Drafil",
+    "Ain Ksour",
+    "Aramoun",
+    "Baaourta",
+    "Bsatine",
+    "Dahr El Aaqline",
+    "Dahr El Maghara",
+    "Damit",
+    "Damour",
+    "Daqqoun",
+    "Debbieh"
+   ],
+   "type": "forest + villages"
+  },
+  {
+   "tile_id": "horsh_ehden_test",
+   "split": "test",
+   "center_latlon": [
+    34.315,
+    35.975
+   ],
+   "place": "Basloukit",
+   "place_km": 1.1,
+   "caza": "Zgharta District",
+   "governorate": "North Governorate",
+   "landcover_pct": {
+    "grassland": 47.3,
+    "tree": 40.6,
+    "shrubland": 6.2,
+    "built-up": 3.2,
+    "bare": 2.4,
+    "cropland": 0.2,
+    "water": 0.0
+   },
+   "elevation_m": {
+    "min": 194,
+    "p2": 390,
+    "p98": 2387,
+    "max": 2574
+   },
+   "villages": 29,
+   "village_names": [
+    "Aaimar",
+    "Aarbet Qouzhaiya",
+    "Afqa",
+    "Aitou",
+    "Aslout",
+    "Bane",
+    "Basloukit",
+    "Bchernata",
+    "Behouaita",
+    "Buhairet Toula",
+    "Draira",
+    "Ehden"
+   ],
+   "type": "reserve / forest"
+  }
+ ]
+}

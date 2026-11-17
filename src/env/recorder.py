@@ -154,8 +154,21 @@ def _record(recorder: EpisodeRecorder, env, events: list[dict]) -> None:
             "water_used_L": round(env.water_used, 1),
             "flight_min": round(env.flight_min(), 1),
             "hour": round(env.hour, 3),
+            # v2 amendment (D172, no version bump): the longest flame on the front this minute, metres
+            "flame_length_max_m": round(_flame_length_max_m(env), 2),
         },
     )
+
+
+def _flame_length_max_m(env) -> float:
+    """Byram flame length (m) at the hottest burning cell now: the same number as `info["flame_length_max_m"]`
+    (fireline intensity per cell from the fire grid, Byram coefficients from `fire.fireline`, D139). 0 when nothing burns."""
+    rows, cols = np.nonzero(env.fire.state == CellState.BURNING)
+    if not rows.size:
+        return 0.0
+    peak = float(env.fire.fireline_intensity(rows, cols).max())
+    line = env.cfg["fire"]["fireline"]
+    return line["byram_coefficient"] * peak ** line["byram_exponent"]
 
 
 def unit_entry(env, unit) -> dict:

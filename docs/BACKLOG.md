@@ -5,27 +5,40 @@ Goal (team, Nov 10): with a Lebanese-sized fleet, **catch fires early, otherwise
 flight cost). Containment rate is a report metric, not pass/fail.
 
 ## MUST, before the freeze (~Nov 14–15)
+**Water audit + water/smoulder fix (2026-11-15, `fix/water-smoulder`):**
+- [x] Water audit A1–A5 (`docs/audit/simv3/AUDIT_WATER_2026-11-15.md`)
+- [x] D182 helicopter re-check ✅ · D183 smoulder allowance by fuel ✅ · D185 threat map counts the wet fade ✅ · D184 wet time by litres ❌ and D186 wet-line top-up ❌ reverted (`bc4b4d8`, `ca3df84`); gate medium containment 17 % (`WATER_SMOULDER_2026-11-15.md` round 3)
+- [x] bank_28 crew test passes again: nozzle hysteresis D187 (0 dither, 0 caught), gate 17 % (`WATER_SMOULDER_2026-11-15.md` round 4)
+- [ ] Team: with D187 the gate's all-60 crews caught for nearest went 4 → 6 (val_bentael_01_23: 0 → 2, 100 ha less burned): look at why
+- [ ] Team: put-out cells not in `value_lost` (audit A3) · re-record the demo episodes for the viewer (Part 2)
 **Batch 1 finish (A), prompt of Nov 10 night:**
-- [x] Integration branch `integration/batch1-2026-11-10` (docs-install → line_ahead → containment → G1…G5), one PR into main (branch ready 2026-11-11; Charbel pushes + opens the PR)
+- [x] Integration branch `integration/batch1-2026-11-10` (docs-install → line_ahead → containment → G1…G5), one PR into main (merged as #51, 2026-11-11; D153–D156 accepted)
 - [x] Walk-back dithering bug (keep the route; re-plan only when it becomes unsafe or blocked) — D154: bank_28 nearest 0 dithering min, 0 caught
 - [x] Strong-wind doctrine D153: no work on foot within 5 cells 🔴 of the fire in wind ≥ 9 m/s 🔴
 - [x] Step 5 road-path check (station → near the ignition), training sampler only — D155, 8 % of draws re-drawn
-- [ ] Crews caught < 2 per 60 val per policy — **not met**: nearest 6 · line_ahead 6 · do-nothing 0 (report §18)
+- [x] Crews caught < 2 per 60 val per policy — **not met** (nearest 6 · line_ahead 6 · do-nothing 0, report §18); **accepted by the team 2026-11-11 as a known limitation**, stated in the report
 - [x] Diagnostics for the report: no alarm delay · 6 helicopters (as 2× bucket: 3 slots) · containment by fire size at first arrival (report §18)
 - [x] Verify on integration: full suite, physics-acceptance, gate, 4 demo fires, speed (1 and 8 workers) (report §18)
 - [x] Mark D148–D152 accepted
 
 **Step 6 (A):**
-- [ ] Episode checker (header, unit paths, fire diffs, drops ↔ cell changes, ending)
-- [ ] Live = replay test (same seed, identical frames)
-- [ ] Demo episodes recorded true north (rotation/mirror off)
-- [ ] `obs_mode` switch full | drone (same obs shape, no behaviour change now)
-- [ ] `metrics.flame_length_max_m` in frames (v2 amendment, no version bump)
-- [ ] `hour` parameter in `POST /api/live` (viewer gap 6)
+(branch `feat/step6-7`, stacked on the merged integration branch)
+- [x] Episode checker (header, unit paths, fire diffs, drops ↔ cell changes, ending) — D173, CI step "Sample episodes" (`check_episode.py --all --true-north`)
+- [x] Live = replay test (same seed, identical frames) — `tests/test_live.py`, also for a reused server env
+- [x] Demo episodes recorded true north (rotation/mirror off) — D171, ids now `…k0`; links in site / web scripts / CI updated
+- [x] `obs_mode` switch full | drone (same obs shape, no behaviour change now) — D170, replaces `partial_observability`
+- [x] `metrics.flame_length_max_m` in frames (v2 amendment, no version bump) — D172 (written by CHRONICLE `recorder.py`, checked by `check_episode.py`)
+- [x] `hour` parameter in `POST /api/live` (viewer gap 6) — also `true_north` (default true); bad hour → 400
+- [x] Viewer: show `metrics.flame_length_max_m` (V1, D176)
+- [ ] Viewer (B): the site hero video was cut from the old rotated Chouf episode (re-cut with `web/scripts/site-hero-video.mjs`)
 
 **Step 7 (A): learnability**
-- [ ] 30-min learnability run: reward curve, entropy, value loss, learner vs do-nothing / nearest / line_ahead (needs the training component first: the old smoke test was removed, D168)
-- [ ] Determinism (same seed → same file), speed
+- [x] 30-min MaskablePPO smoke run: reward curve, entropy, value loss, PPO vs do-nothing / nearest / line_ahead — **does not learn in 30 min** (50 k decisions; ends near do-nothing); by wind < 6 / ≥ 6 and training wind distribution in report §19.2
+- [x] Determinism (same seed → same file), speed — identical weights CPU + CUDA; PPO 9.5 · 28.6 decisions/s (1 · 8 workers), budget 75 not met (§19.3)
+- [ ] **Team decision:** under the current reward do-nothing has the best return of the 4 policies on val, mostly because of crews caught (×5) and flight cost (§19.2). Fewer caught crews (sim) or reward weights (team) — not changed by Claude
+- [ ] Training settings for a real run: smaller learning rate / `target_kl` (KL 0.04–0.2 now), longer run (2 M decisions ≈ 20 h at 28/s), env speed
+- [x] Viewer: live mode in the DEV server (React StrictMode posted `/api/live` twice) — fixed in V1 (D178): one start per page, checked on the dev server and the production build
+- [ ] Re-run the learnability check once the training component (COMMANDER, D168) exists: the Step 7 harness (`ppo_learnability.py`) needed the removed smoke-test code, so it was not carried into the cleanup merge (it is in commit `4bd89e9` / tag `backup/step6-7-2026-11-14`; results stay in report §19)
 
 **Phase 5, the rest (A):**
 - [ ] Escape penalty scaled to the fire (replace the flat −10)
@@ -37,10 +50,23 @@ flight cost). Containment rate is a report metric, not pass/fail.
 - [ ] Tag `sim-v2`, regenerate baselines + demo episodes, CONTRACT/format check, record config hashes
 
 **Viewer (B), `VIEWER_GAPS_2026-11-10.md` + `BATCH2_VIEWER.md`:**
-- [ ] Put-out cells drawn differently (`extinguish` event)
-- [ ] Hose drawn during `hose_setup`; nozzle at the recorded crew (drop `JET_REACH_M`)
-- [ ] No "0 L" for hand crews; flame length in the HUD once in frames
-- [ ] Live start hour; truth toggle; terrain/roads accuracy checks; unit motion; fire/water look; IR layer
+Plan: `docs/audit/viewer/VIEWER_PLAN_2026-11-14.md` (V1–V5, replaces `BATCH2_VIEWER.md`). Reports: `docs/audit/viewer/<batch>/REPORT.md`. Data the viewer needs but the episode does not record: `docs/audit/viewer/DATA_REQUESTS.md`.
+- [x] **V1 truth and layers** (`viewer/v1-truth`, D174–D178 proposed): truth view + truth check (100 % of 2.21 M cells, units within 1 cell), layers, put-out cells, hose at the recorded crew, no "0 L" for hand crews, flame length, live start hour, speed label, north arrow, tile name
+- [ ] V1 follow-ups: hose is a 1-pixel line (hard to see) → V3; threat map and per-cell heat need recorded data (requests 1, 2); team answers `DATA_REQUESTS.md` (5 rows, incl. hide or show switched-off drones); spray distance 30–54 m in the sim (crew far from the cell it sprays); site copy not rebuilt
+- [x] **V1.5 UI rework** (`viewer/v1.5-ui`, D179 proposed): map-first HUD on the edges, console rail + panel, charts drawer, one token file; truth check still PASS, fps 115–168 replay / 152 live. Follow-ups: accessibility review, type scale in the files not rebuilt, site copy, phones (`docs/audit/viewer/v1.5/REPORT.md` §5)
+- [ ] **V2c terrain prototype** (`viewer/v2c-terrain`): step 1 ground materials ACCEPTED (D180 ✅); steps 2 + 3 trees, houses, sites DONE on Chouf and Qaraoun, waiting for Charbel's review (D181 proposed, `docs/audit/viewer/v2c/REPORT.md`); then roll out and check all tiles. Open: Qaraoun dam wall and rivers (no data, `DATA_REQUESTS.md`), High preset 33 fps, flat lake water, station model is not Lebanese, HDRI light + AO, demo episodes at 09:00
+- [ ] Later (ground polish, decided 2026-11-15: not now): pebbles, roots, waving grass (green, yellow, weeds and herbs)
+- [x] **V2 audit Part 2 items 1–3** (`viewer/v2c-terrain`, D188 proposed): drawing = data (GPU draw check, 0 wrong on 5 fires), drop hover, jets in the right minute onto the recorded cell, fog from the point looked at (zoom-out blur), forest +25 %, tree models to 600 / 900 m, put-out houses roofless, station clear of tanks, hydrants beside their tank (`docs/audit/viewer/v2-audit/`)
+- [ ] **Charbel's notes 2026-11-15:** b, c done and d measured (D190: station faces a drivable road on a levelled pad; road ends < 20 m short joined; ash-then-trees = the simulator, grass burns out before the timber cell ignites, median 32 min on Chouf). Open: (a) fire look (later phase), (d) decide whether the timber delay is physics to keep, (e) needs a link to the frame, (f) houses the fire goes around: village cells (FM8) rarely ignite even when surrounded (Chouf 25 of 25 never), simulator physics, team decision, (g) re-measure fps after a laptop restart (Medium 49 vs 53 for the pre-Part-2 build at the same time; 65 vs 87 in the morning). Original notes: (a) fire look: discontinuity / squares at the front and edges (later phase; the draw check bounds it to ±1.5 min); (b) the Civil Defence station needs a road in front of it (its recorded point is on a road, the drawn road stops short) and some minor roads are drawn disconnected; (c) the station model stands above the ground (floats; plinth or sink it); (d) **check:** areas turn to ash and trees inside burn later (a delay): simulator (slow front into forest, smoulder rule D67/S10, D183) or viewer (tree restyle / smooth front)? measure on a recorded cell; (e) a flat bright-orange square with no trees (one cell, flaming grass?) to identify
+- [x] **V3 units and motion** (`viewer/v3-motion`, D191 proposed): bucket pendulum, crews in single file + hose along the walk, hand-crew carrier, fire line strip, caught / retreat, unit card with reason + activity strip; truth + draw check PASS, Medium 35 fps (`docs/audit/viewer/v3/REPORT.md`). Open: drones off in every demo episode; polyfork models = team decision; `/review-animations` by the user
+- [x] **V3b real models + helibase** (`viewer/v3-motion`, D192 proposed): Polyfork helicopter (Bell 212 size, Lebanese Air Force paint), rigged firefighters (walk by metres walked, dig / hose poses), army truck for hand crews (tailgate), helibase with 3 decks into the wind; debug tools dev-only. Open: access road not joined (DATA_REQUESTS #7), drawn heli speed spikes, `/review-animations`. Report `docs/audit/viewer/v3b/REPORT.md`
+- [x] **Regression check + names** (`viewer/v3-motion`, D193 + D194 proposed): truth check on every committed episode (was 3) and in CI (`viewer-truth`); fire light weak by day (it tinted far slopes like burned ground); tile catalogue names (place, caza) in the episode list, HUD and live panel, no raw tile ids
+- [x] **V4 fire look** (`viewer/v4-v5`, D195 proposed): no cell squares (B-spline + warp + AA), heat band, flames by fuel + crown flames, GPU embers, plumes, steam where water meets fire; helicopter speed spikes smoothed (trapezoid timing)
+- [x] **V5 HUD pass** (`viewer/v4-v5`, D196 proposed): map-first status strip (clock + speed, wind, burned, value lost, units), typed event timeline, panel closed below 1500 px
+- [x] **V5 live mode** (`viewer/v4-v5`, D197 proposed): setup view on the real window, click to ignite, wind + hour + commander, wind shift mid-run, speed sent to the simulator, computing indicator
+- [x] **V6** (`viewer/v6-ui`, D198–D201 accepted): episodes never mix, live sessions robust, lossless performance + flame wall, forest HUD, one-click launchers
+- [x] **V6b** (`viewer/v6b-ui`, D202 proposed): console Rail · Panel · Large (never hidden, `[` `]`), gliding nav indicator, glass-lite surfaces, one 8 px grid, spread path anchored on the isochrones + spread check
+- [ ] V4 fire, smoke, water · V5 experience, demo, final visual-truth check
 - [ ] Charbel reviews D141–D145
 
 ## Training (Nov 16–29)

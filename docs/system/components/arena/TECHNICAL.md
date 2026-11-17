@@ -1,8 +1,8 @@
 # ARENA — technical reference
 
 `src/env/{wildfire_env,scenario,logistics,fleet,threat,observation,reward,debug_view}.py` · owner **A** · contract v2
-(PACT) · decisions D10, D69, D88, D100, D102, D104, D161 (one fire per map, supersedes D121), D122, D126, D137, D152, D155
-· D162 (one responsibility per component) · checked against `perf/system-design-pass` on 2026-11-11. Deep dive: [`docs/how-env-works.md`](../../../how-env-works.md).
+(PACT) · decisions D10, D69, D88, D100, D102, D104, D161 (one fire per map, supersedes D121), D122, D126, D137, D152, D155, D170 (obs mode), D171 (true north), D183 (smoulder allowance)
+· D162 (one responsibility per component) · checked against `feat/viewer-v1-v6b` on 2026-11-17. Deep dive: [`docs/how-env-works.md`](../../../how-env-works.md).
 
 ## Responsibilities
 **Does:** Gymnasium API (`reset`, `step`, `action_masks`); scenario sampling (training split only, one fire per map,
@@ -27,7 +27,7 @@ save recordings (CHRONICLE, D162), find or load tiles (ATLAS `src/mapprep/catalo
 | Interface | Contract |
 |---|---|
 | `WildfireEnv(config_overrides, map_source, split, record, policy_name, render_mode, seed, fleet)` | `split="train"` can never open a val/test tile |
-| `reset(seed, options={"spec"|"scenario"|"tile_id"|"start_hour"})` | → `obs, info` |
+| `reset(seed, options={"spec"|"scenario"|"tile_id"|"start_hour"|"true_north"})` | → `obs, info`; `true_north` (D171): no rotation or mirror of the window, set on a config copy for ATLAS (demo and live episodes) |
 | `step(action: int[26])` | → `obs, reward, terminated, truncated, info` |
 | `observation_space` | `Dict(grid=Box(0,1,(14,W/2,W/2),f32), vec=Box(-5,5,(208,),f32))` |
 | `action_space` · `action_masks()` | `MultiDiscrete(ACTION_NVEC)` · `bool[875]` |
@@ -104,7 +104,19 @@ budget was set. `scripts/benchmark.py --window 192` gives the comparable validat
 
 ## Configuration
 `configs/scenario.yaml` (window, wind + walk, moisture, hours, alarm, variation, threat pool, real geography, fleet
-sampler), `configs/reward.yaml`, plus everything EMBER/VANGUARD/WAYFINDER read.
+sampler, `obs_mode`), `configs/reward.yaml`, plus everything EMBER/VANGUARD/WAYFINDER read.
+
+Added 2026-11-15:
+- `scenario.obs_mode` (D170) replaces `partial_observability`: `full` (true fire state, default, every result so far) or
+  `drone` (fire known only under drones and within 3 cells of a crew; channel 13 = seen mask). Any other value is
+  refused (`_drone_view`). The observation shape is the same in both modes.
+- `fire.wet.smoulder_allowance_min` (D183, by fuel: grass 10 · shrub 30 · forest 60 · village 60 min) is turned into a
+  per-cell array at reset and passed to EMBER as `FireGrid(..., smoulder_min=)`.
+- Arrival / threat map: a WET cell now counts the fade-corrected delay (`_wet_delay_min`: fully wet part + f²/2F lost
+  during the fade, D135), not the whole wet time. Before, a 51 min hose wetting promised 51 min while the fire could
+  enter after 21.
+- `_front_peak()` gives the front's peak fireline intensity and Byram flame length once per minute for `info` and the
+  recording (D139, D172).
 
 ## Tests
 `tests/test_env.py` (Gymnasium checker, same seed = same episode, test tiles refused, recorder rebuilds final state),

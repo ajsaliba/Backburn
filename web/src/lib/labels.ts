@@ -32,17 +32,36 @@ const TILE: Record<string, string> = {
 /** A map id is a tile id plus the episode window: "chouf_01_r10c24k1" = tile chouf_01, window at row 10, col 24, turned once. */
 export const tileOf = (mapId: string) => mapId.replace(/_r\d+c\d+k\d+f?$/, "");
 
-/** "chouf_01_r10c24k1" → "Chouf"; "bank_28_r80c70k2" → "Tile bank 28"; unknown → humanized. */
-export function mapLabel(mapId: string): string {
-  const tile = tileOf(mapId);
+/** The tile catalogue (public/data/tiles.json, D189: nearest OpenStreetMap place + caza + governorate per tile), filled
+ * once at start-up by App.tsx (`registerTiles`). Until it arrives, and for tiles it does not list (the frozen test tiles
+ * are left out of it), the names below are used. No raw tile id ("bank_28") is ever shown (2026-11-16). */
+const CATALOG = new Map<string, { place: string; caza: string; governorate: string }>();
+export function registerTiles(tiles: { tile_id: string; place: string; caza: string; governorate: string }[]) {
+  for (const t of tiles) CATALOG.set(t.tile_id, { place: t.place, caza: t.caza, governorate: t.governorate });
+}
+/** "Chouf District" → "Chouf", "Mount Lebanon Governorate" → "Mount Lebanon". */
+export const adminShort = (name: string) => name.replace(/\s+(District|Governorate|Caza|Qada)$/i, "").trim();
+
+/** A tile in words: "Kfar Nabrakh, Chouf" (catalogue place, caza); the direction checks by what they test. */
+export function tileName(tile: string): string {
+  const t = CATALOG.get(tile);
+  if (t) {
+    const area = adminShort(t.caza || t.governorate);
+    return t.place ? (area ? `${t.place}, ${area}` : t.place) : area || "Lebanon";
+  }
   if (TILE[tile]) return TILE[tile];
-  const bank = tile.match(/^bank_(\d+)$/);
-  if (bank) return `Tile bank ${Number(bank[1])}`;
+  if (/^bank_\d+$/.test(tile)) return "Unnamed tile"; // not in the catalogue: never the raw id
   return humanize(tile.replace(/_0*(\d+)$/, " $1"));
 }
 
-/** The map's own name for headings, unless it carries a raw id (bank tiles: "Lebanon tile bank bank_28"). */
-export const mapTitle = (map: { id: string; name: string }) => (map.name && !/[a-z]_\d|_[a-z]/i.test(map.name) ? map.name : mapLabel(map.id));
+/** The tile's governorate ("Mount Lebanon"), "" when the catalogue does not list it. */
+export const tileArea = (tile: string) => adminShort(CATALOG.get(tile)?.governorate ?? "");
+
+/** "chouf_01_r10c24k1" → "Kfar Nabrakh, Chouf" (the tile's catalogue name). */
+export const mapLabel = (mapId: string): string => tileName(tileOf(mapId));
+
+/** The map's name for headings: the same catalogue name as the episode list (one name per place everywhere). */
+export const mapTitle = (map: { id: string; name: string }) => mapLabel(map.id);
 
 /** Synthetic maps are the direction checks (REALISM_BRIEF A1), not real terrain. */
 export const isSynthetic = (mapId: string) => tileOf(mapId).startsWith("synthetic");
@@ -94,6 +113,9 @@ export function unitFullName(id: string): string {
   const [kind, number] = id.split("_");
   return `${UNIT_KIND[kind] ?? humanize(kind)} ${number}`;
 }
+
+/** Does this unit carry water? A hand crew has none (D140), a drone has none: no "0 L" on the screen. */
+export const carriesWater = (id: string) => !/^(handcrew|drone)/.test(id);
 
 /** Hectares with one decimal and a thousands separator: 1485.19 → "1,485.2 ha". */
 export const hectares = (ha: number) => `${ha.toLocaleString("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} ha`;

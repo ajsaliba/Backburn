@@ -37,8 +37,9 @@ export interface TerrainInfo {
   staging: [number, number] | null;
 }
 
-/** Visual-only roughness added on top of the 30 m DEM (± metres), so slopes are not perfectly smooth. */
-const MICRO_RELIEF_M = 2.5;
+/** Visual-only roughness added on top of the 30 m DEM (± metres), so slopes are not perfectly smooth. Was 2.5 m; 0.6 m
+ * since V2 so the drawn ground stays within 1 m of the DEM at every cell centre (the terrain check, D180). 🔴 */
+const MICRO_RELIEF_M = 0.6;
 /** Distance outside the window over which the real DEM fades into the procedural mountains. */
 const BLEND_M = 1800;
 /** Typical relief of the procedural mountains around the window (Mount Lebanon: ±400 m over a few km). */
@@ -48,8 +49,9 @@ const LAKE_DEPTH_M = 14;
 export const LAKE_FREEBOARD_M = 1.5; // water surface below the shore level
 const HELIBASE_RADIUS_M = 120;
 const STAGING_RADIUS_M = 45;
+const STATION_PAD_M = 20; // 🔴 station pad: tower 14.3 m from the centre + its 3 m + the road 16 m in front (D190)
 
-export function makeTerrainInfo(map: MapFile, exaggeration: number): TerrainInfo {
+export function makeTerrainInfo(map: MapFile, exaggeration: number, stationPads: { x: number; y: number }[] = []): TerrainInfo {
   const n = map.size[0];
   const heights = Float32Array.from(map.layers.elevation);
   let minElev = Infinity;
@@ -87,6 +89,8 @@ export function makeTerrainInfo(map: MapFile, exaggeration: number): TerrainInfo
   const pads: Flat[] = [];
   if (heli_base) pads.push(flat(heli_base[0], heli_base[1], HELIBASE_RADIUS_M, 0));
   if (staging) pads.push(flat(staging[0], staging[1], STAGING_RADIUS_M, 0));
+  // Civil Defence stations (lib/waterPoints.ts stationSpot): building, water tower and forecourt down to the road.
+  for (const s of stationPads) pads.push(flat(s.x, s.y, STATION_PAD_M, 0));
   info.flats = [...info.lakes, ...pads];
   return info;
 }

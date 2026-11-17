@@ -2,7 +2,7 @@
 //
 //   ?perf=1                 overlay + window.__perf: FPS, p95 frame time, draw calls, triangles, geometries,
 //                           textures, canvas size × device-pixel ratio, JS heap, React commits per second
-//   ?trees=0  ?bloom=0  ?shadows=0  ?labels=0  ?world=0  ?flames=0
+//   ?trees=0  ?bloom=0  ?shadows=0  ?labels=0  ?world=0  ?flames=0  ?unitshadows=0  ?shadowcache=0
 //                           switch ONE layer off, to find the real culprit by bisection instead of guessing
 //   ?dpr=1                  fixed device-pixel ratio (default: the preset's range)
 //   ?shadowtype=percentage  shadow filter: soft (PCF soft, R3F default) | percentage (PCF) | basic
@@ -20,6 +20,8 @@ export const FLAGS = {
   labels: on("labels"),
   world: on("world"),
   flames: on("flames"),
+  unitShadows: on("unitshadows"), // V6: the units' own shadow pass (UnitShadows.tsx)
+  shadowCache: on("shadowcache"), // V6: 0 = redraw the sun's shadow map every frame, as before (lib/shadowCache.ts)
   history: on("history"), // fire-history overlay (D128): its orange lines would count as fire in the direction check
   dpr: query.has("dpr") ? Number(query.get("dpr")) : null,
   shadowType: query.get("shadowtype") as "soft" | "percentage" | "basic" | null, // measuring only

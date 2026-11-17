@@ -1,8 +1,8 @@
 # VERDICT — technical reference
 
 `src/eval/{run_set,realism}.py` · `scripts/acceptance.py` · `scripts/realism_audit.py` · `configs/test_set.yaml` ·
-`configs/val_set.yaml` (🔒 tag `test-set-v1`) · owner **B** · rule 2 · checked against `perf/system-design-pass` on
-2026-11-11. Deep dive: [`docs/how-eval-works.md`](../../../how-eval-works.md).
+`configs/val_set.yaml` (🔒 tag `test-set-v1`) · owner **B** · rule 2 · checked against `feat/viewer-v1-v6b` on
+2026-11-17. Deep dive: [`docs/how-eval-works.md`](../../../how-eval-works.md).
 
 ## Responsibilities
 **Does:** policies × frozen set → per-episode CSV, mean ± 95 % bootstrap CI, paired differences, per-tile summary,
@@ -16,7 +16,7 @@ path the guard hook and CI rule check).
 |---|---|
 | `src/eval/run_set.py` | `evaluate(set, policies, overrides, extra_policies, label)`, CLI `python -m src.eval.run_set` |
 | `src/eval/realism.py` | A1 direction lean, A2 unburned islands, A3 difficulty profile |
-| `scripts/realism_audit.py` | CLI for the realism probes |
+| `scripts/realism_audit.py` | CLI for the realism probes; `run_direction_case(case_id)` plays one synthetic direction case through the real env + recorder and is reused by `scripts/viewer_truth_reference.py` to replay the committed synthetic episodes for the viewer truth check (D193) |
 | `scripts/acceptance.py` | PASS/FAIL table (physics, difficulty, speed, pipeline) → `experiments/<stamp>_acceptance_W<W>/` |
 | `scripts/make_scenario_set.py` | wrote the frozen sets (never re-run on a frozen file) |
 | `configs/val_set.yaml` · `test_set.yaml` | 60 + 60 explicit scenarios (tile, ignition, wind, moisture, hour, fleet, sim_seed) |

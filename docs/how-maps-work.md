@@ -152,6 +152,12 @@ Equations (all from `configs/scenario.yaml`):
 - Terrain: `elev' = mean + (elev − mean) · s + 5 m · z₂`, s ~ U(0.85, 1.15) (🔴), z₂ smoothed over 128/8 = 16 cells.
 - Not varied: land cover, value, water points, dip sites.
 
+**True north (D171, 2026-11-14).** The viewer's demo and live episodes must show the real place the right way up, so
+`env.reset(options={"true_north": True})` sets `variation.true_north` on a copy of the config. `vary` still draws `k`
+and `flip` (so the fuel, canopy and terrain noise that follow are the same random numbers), then drops them: only the
+orientation changes, north stays up. Training never sets it (no key in `configs/scenario.yaml`), so training episodes
+keep the random turns. `scripts/check_episode.py --true-north` refuses a demo episode that was turned.
+
 Tested in `tests/test_maps.py`: a slope rising east rises north after one rotation; `transform_point` matches
 `np.rot90`/`fliplr`; real tiles are north-up and not mirrored; variation leaves land-cover counts unchanged.
 
@@ -191,6 +197,14 @@ that hold a 3 × 3 all-water block, plus the sea (nearest OSM coastline vertex, 
 Qaraoun (centre moved to its near shore by √(area/π)) and Chabrouh; crew water points move to the nearest drivable
 road cell within 30 m. All positions turn with the map (rot90/flip). Per-tile table: `scripts/phase4b_geography.py`
 → `docs/audit/simv2/phase4b.md`.
+
+### 7d. Tile names and profiles — `scripts/tile_profiles.py` (D189, metadata only)
+The viewer never shows a raw tile id (D194). `scripts/tile_profiles.py` gives every bank tile a name and a profile from
+OpenStreetMap: the nearest place (city, town, village or hamlet) to the tile centre, the caza and governorate whose
+boundary contains the centre, the land-cover shares and elevation range of the built tile, and a type by simple rules
+(reserve / forest · forest + villages · farmland + scrub, 🔴). Nothing is guessed: an empty answer stays empty. It
+writes `data/maps/tile_profiles.json` (all tiles) and the viewer's `web/public/data/tiles.json` (train + val only: test
+tiles are never listed). OSM answers are cached in `data/geo/`. The simulator never reads either file.
 
 ## 8. Worked example: test scenario `test_damour_test_00` (from `configs/test_set.yaml`)
 1. **Tile.** `damour_test`, centre 33.715 N 35.480 E, 384 × 30 m = 11.52 km square in UTM 36N (v1: 256, its central 256² unchanged).
@@ -246,6 +260,7 @@ uv run python scripts/build_tile_bank.py --build             # build the 60 list
 uv run python scripts/build_tile_bank.py --check-holdout     # size + gap to the held-out tiles, per training tile
 uv run python scripts/check_tile_centres.py --old <backup> --all   # central 256² identical to the old tiles?
 uv run python -m src.mapprep.preview --tile chouf_01         # → docs/figures/tile_chouf_01.png
+uv run python scripts/tile_profiles.py [--refresh]            # tile names + profiles from OSM (D189)
 uv run --no-sync python scripts/inspect_artifact.py data/maps/chouf_01/static.npz
 ```
 

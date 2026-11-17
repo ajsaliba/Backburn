@@ -3,8 +3,12 @@
 //   later), each with its clock time at the head of the fire. Traced by marching squares on the minute each cell
 //   ignited (Replay.igniteT, from the recorded frames): the line at level L separates cells lit by minute L from the
 //   rest. Nothing is simulated or guessed here; between cell centres the time is interpolated linearly.
-// - Spread path: ignition → the head of the fire at each hour (the isochrone point farthest from the ignition), a
-//   thick orange line with arrowheads: which way and how fast the head ran.
+// - Spread path: one orange arrow per hour, from where the fire edge stood an hour earlier to the head of the fire at
+//   that hour (the burned cell farthest from the ignition, a spot fire included: then the arrow shows the jump). V6b: each arrow starts on the PREVIOUS isochrone (its
+//   point nearest the new head; the ignition for the first hour), never on the previous head. The head can jump to
+//   another lobe of the fire (Chouf nearest, hour 5 → 6: 3.9 km from the east lobe to the south-west one); a line
+//   from head to head then crossed burned ground the fire never ran over. Now every arrow is an advance the recorded
+//   isochrones show (web/scripts/spread-check.mjs compares the heads with the simulator's own cells).
 // - Ignitions: a glowing marker where the fire started, and where a new fire appeared later away from any burning
 //   cell (a spot fire or a second fire, D121).
 // - Peaks: the highest summits of the window with their elevation (from the DEM; the map files carry no names).
@@ -17,7 +21,10 @@ import * as THREE from "three";
 import { LineGeometry } from "three/examples/jsm/lines/LineGeometry.js";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { Line2 } from "three/examples/jsm/lines/Line2.js";
+import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import type { Replay } from "../lib/replay";
+import { SCENE_HISTORY } from "../lib/probe";
 import { SYMBOL_LAYER } from "../lib/selection";
 import { groundY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import type { Playhead } from "./Director";
@@ -41,6 +48,7 @@ interface Level {
   minute: number;
   lines: Line2[];
   head: [number, number]; // episode metres
+  pts: number[][]; // all of the hour's isochrone lines (spot fires too), episode metres (x0, y0, x1, y1, …)
 }
 
 /** Clock time "HH:MM" of a minute since the episode start. */
@@ -124,6 +132,19 @@ function joinSegments(segs: number[]): number[][] {
   return lines;
 }
 
+/** The point of the lines `pts` (episode metres) nearest to `p`: where that isochrone stood closest to it. */
+function nearestOn(pts: number[][], p: [number, number]): [number, number] {
+  let best: [number, number] = p;
+  let d = Infinity;
+  for (const l of pts) {
+    for (let i = 0; i < l.length; i += 2) {
+      const e = Math.hypot(l[i] - p[0], l[i + 1] - p[1]);
+      if (e < d) [d, best] = [e, [l[i], l[i + 1]]];
+    }
+  }
+  return best;
+}
+
 const lengthOf = (l: number[]) => {
   let d = 0;
   for (let i = 2; i < l.length; i += 2) d += Math.hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]);
@@ -187,16 +208,24 @@ export function FireHistory({ replay, info, playhead }: { replay: Replay; info: 
       const longest = Math.max(0, ...all.map(lengthOf));
       const kept = all.filter((l) => lengthOf(l) >= Math.max(MIN_LINE_M, MIN_LINE_SHARE * longest));
       if (!kept.length) continue;
+      // The head (V6b): the centre of the burned cell farthest from the ignition among the cells lit by this minute, read
+      // straight from the recorded cells. A spot fire counts (the arrow then shows the jump), and so does a cell on the
+      // window's edge, where an isochrone cannot be traced (an escaped fire): the same rule as the simulator-side
+      // reference of web/scripts/spread-check.mjs.
       let head: [number, number] = origin;
       let best = -1;
+      for (const i of lit) {
+        if (field[i] > minute) break; // `lit` is sorted by minute
+        const p = centre(i);
+        const d = Math.hypot(p[0] - origin[0], p[1] - origin[1]);
+        if (d > best) [best, head] = [d, p];
+      }
       const color = EARLY.clone().lerp(LATE, count > 1 ? (k - 1) / (count - 1) : 1);
       const lines = kept.map((l) => {
         const pos: number[] = [];
         for (let i = 0; i < l.length; i += 2) {
           const v = world(l[i], l[i + 1]);
           pos.push(v.x, v.y, v.z);
-          const d = Math.hypot(l[i] - origin[0], l[i + 1] - origin[1]);
-          if (d > best) [best, head] = [d, [l[i], l[i + 1]]];
         }
         const geo = new LineGeometry();
         geo.setPositions(pos);
@@ -207,20 +236,28 @@ export function FireHistory({ replay, info, playhead }: { replay: Replay; info: 
         line.visible = false;
         return line;
       });
-      levels.push({ minute, lines, head });
+      levels.push({ minute, lines, head, pts: all });
     }
 
-    // Spread path through the heads, with one arrowhead per hour.
-    const path: number[] = [];
-    for (const p of [origin, ...levels.map((l) => l.head)]) {
-      const v = world(p[0], p[1], LIFT_M + 1);
-      path.push(v.x, v.y, v.z);
-    }
-    let spread: Line2 | null = null;
+    // Spread path: one segment per hour, from the previous isochrone (its point nearest the new head) to the new head.
+    const froms: [number, number][] = levels.map((l, k) => (k === 0 ? origin : nearestOn(levels[k - 1].pts, l.head)));
+    // An hour whose head did not move at least a cell further from the ignition is a stall: no arrow is drawn for it.
+    const reach = (p: [number, number]) => Math.hypot(p[0] - origin[0], p[1] - origin[1]);
+    const stalled = levels.map((l, k) => reach(l.head) - (k === 0 ? 0 : reach(levels[k - 1].head)) < cell);
+    levels.forEach((l, k) => {
+      if (stalled[k]) froms[k] = l.head; // a zero-length segment: nothing drawn
+    });
+    const pairs: number[] = [];
+    levels.forEach((l, k) => {
+      const a = world(froms[k][0], froms[k][1], LIFT_M + 1);
+      const b = world(l.head[0], l.head[1], LIFT_M + 1);
+      pairs.push(a.x, a.y, a.z, b.x, b.y, b.z);
+    });
+    let spread: LineSegments2 | null = null;
     if (levels.length) {
-      const geo = new LineGeometry();
-      geo.setPositions(path);
-      spread = new Line2(geo, new LineMaterial({ color: new THREE.Color(SPREAD).getHex(), linewidth: 4, depthWrite: false }));
+      const geo = new LineSegmentsGeometry();
+      geo.setPositions(pairs);
+      spread = new LineSegments2(geo, new LineMaterial({ color: new THREE.Color(SPREAD).getHex(), linewidth: 3.5, depthWrite: false }));
       spread.renderOrder = 4;
       spread.layers.set(SYMBOL_LAYER);
     }
@@ -228,7 +265,7 @@ export function FireHistory({ replay, info, playhead }: { replay: Replay; info: 
     arrow.rotateX(-Math.PI / 2); // lie flat, tip towards −Z
     const arrowMat = new THREE.MeshBasicMaterial({ color: SPREAD, depthWrite: false, side: THREE.DoubleSide });
     const arrows = levels.map((l, k) => {
-      const a = k === 0 ? origin : levels[k - 1].head;
+      const a = froms[k];
       const b = l.head;
       const m = new THREE.Mesh(arrow, arrowMat);
       m.position.copy(world((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, LIFT_M + 2));
@@ -239,8 +276,13 @@ export function FireHistory({ replay, info, playhead }: { replay: Replay; info: 
       m.visible = false;
       return m;
     });
-    return { levels, spread, arrows, arrow, arrowMat, ignitions };
+    const drawn = levels.map((l, k) => ({ x: l.head[0], y: l.head[1], minute: l.minute, fromX: froms[k][0], fromY: froms[k][1], stalled: stalled[k] }));
+    return { levels, spread, arrows, arrow, arrowMat, ignitions, drawn, stalled };
   }, [replay, info]);
+
+  useEffect(() => {
+    SCENE_HISTORY.path = built?.drawn ?? []; // for the spread-path check (V6b), via window.__viewer.spreadPath()
+  }, [built]);
 
   useEffect(() => {
     if (!built) return;
@@ -275,7 +317,7 @@ export function FireHistory({ replay, info, playhead }: { replay: Replay; info: 
     built.levels.forEach((l, k) => {
       const on = l.minute <= now;
       for (const line of l.lines) line.visible = on;
-      built.arrows[k].visible = on;
+      built.arrows[k].visible = on && !built.stalled[k];
       const el = levelLabels.current[k];
       if (el) el.style.display = on ? "" : "none";
       if (on) shown++;

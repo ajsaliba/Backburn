@@ -2,8 +2,9 @@
 
 import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
-import { memo, useMemo } from "react";
+import { memo, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { loadGroundDetail } from "../lib/groundMaterial";
 import type { CameraBus } from "../lib/camera";
 import type { MapFile } from "../lib/data";
 import { FLAGS, reactCommits } from "../lib/perf";
@@ -11,11 +12,15 @@ import { AUTO_BOUNDS, QUALITY, type Quality } from "../lib/quality";
 import type { Replay } from "../lib/replay";
 import { makeTerrainInfo } from "../lib/terrain";
 import { buildTracks } from "../lib/tracks";
+import { stationSpot } from "../lib/waterPoints";
+import { SCENE_WATER } from "../lib/probe";
 import CameraRig from "./CameraRig";
+import IgnitionMarker from "./IgnitionMarker";
 import Director, { type Playhead } from "./Director";
 import Effects from "./Effects";
 import Environment from "./Environment";
 import Fire from "./Fire";
+import FireLines from "./FireLines";
 import { FireHistory, Peaks } from "./FireHistory";
 import Logistics from "./Logistics";
 import PerfProbe from "./PerfProbe";
@@ -28,7 +33,11 @@ import { TOPO } from "../lib/mapMode";
 import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
 import Terrain from "./Terrain";
+import UnitPaths from "./UnitPaths";
 import Units from "./Units";
+import UnitShadows from "./UnitShadows";
+import RenderPump from "./RenderPump";
+import { setLayers, type ColourLayer } from "../lib/layers";
 import WindFlow from "./WindFlow";
 import Vegetation from "./Vegetation";
 import WaterFx from "./WaterFx";
@@ -45,6 +54,14 @@ export interface SceneOptions {
   showVegetation: boolean;
   bloom: boolean;
   quality: Quality | "auto"; // Display menu; "auto" = picked by PerformanceMonitor
+  // VIEWER_PLAN V1: the truth view and the layer toggles
+  truth: boolean; // the raw truth view covers the 3D / 2D view
+  truthInset: boolean; // a small truth view in the corner of the 3D / 2D view
+  colour: ColourLayer; // normal, or the heat / arrival colour layer
+  showWet: boolean;
+  showFirebreaks: boolean;
+  showRoads: boolean;
+  showPaths: boolean; // every unit's recorded path so far
 }
 
 interface Props {
@@ -65,17 +82,28 @@ interface Props {
 // (Phase 7 target: 0 React commits inside the canvas during playback — per-frame work happens in useFrame).
 export default memo(function Scene({ map, replay, playhead, options, bus, hover, onTick, level, onAuto, onContextLost, sensor }: Props) {
   const q = QUALITY[level];
+  // V6: a canvas being unmounted (episode switch) loses its context on purpose (R3F forceContextLoss): not a GPU reset.
+  const unmounting = useRef(false);
+  useEffect(() => () => void (unmounting.current = true), []);
   if (FLAGS.perf) reactCommits.scene += 1; // ?perf=1: how often the 3D tree re-renders (dev StrictMode counts twice)
-  const info = useMemo(() => makeTerrainInfo(map, options.exaggeration), [map, options.exaggeration]);
+  // Each Civil Defence station stands on a levelled pad (V2 2026-11-15: on a slope the building floated on one side).
+  const stations = replay.header.places?.stations;
+  const info = useMemo(
+    () => makeTerrainInfo(map, options.exaggeration, (stations ?? []).map((st) => stationSpot(map, st.x, st.y))),
+    [map, options.exaggeration, stations],
+  );
+  loadGroundDetail(); // the ground's material textures, once (lib/groundMaterial.ts)
   // Built once per episode / relief setting: every unit's smooth track (Units draws them, WaterFx aims from them).
   const tracks = useMemo(() => buildTracks(replay, info, map), [replay, info, map]);
-  const labels = options.showLabels && FLAGS.labels; // URL flags (lib/perf.ts) can only switch layers off
+  SCENE_WATER.tracks = tracks; // the draw check reads the drop hovers (lib/probe.ts)
+  const labels = options.showLabels && FLAGS.labels && !options.truth; // the truth view covers the scene: no labels over it // URL flags (lib/perf.ts) can only switch layers off
   const flat = options.map2d;
   const glow = options.bloom && q.bloom && FLAGS.bloom && !flat;
   TOPO.uMap.value = flat ? 1 : 0;
   TOPO.uExag.value = info.exaggeration;
   TOPO.uMinElev.value = info.minElev;
   TOPO.uHalf.value = info.half;
+  setLayers({ colour: options.colour, wet: options.showWet, firebreaks: options.showFirebreaks });
   return (
     <Canvas
       shadows={FLAGS.shadows && q.shadows && (FLAGS.shadowType ?? true)}
@@ -85,14 +113,16 @@ export default memo(function Scene({ map, replay, playhead, options, bus, hover,
       onCreated={({ gl }) => {
         // If the GPU driver resets, the browser drops the WebGL context: say so instead of showing a frozen image.
         // three.js calls preventDefault() on "lost", so the browser may restore the context; we then hide the note.
-        gl.domElement.addEventListener("webglcontextlost", () => onContextLost(true));
+        gl.domElement.addEventListener("webglcontextlost", () => !unmounting.current && onContextLost(true));
         gl.domElement.addEventListener("webglcontextrestored", () => onContextLost(false));
       }}
     >
       <Director replay={replay} playhead={playhead} onTick={onTick} />
+      {!FLAGS.perf && <RenderPump playhead={playhead} bus={bus} />}
       <Environment replay={replay} playhead={playhead} info={info} map={map} />
       <Terrain map={map} info={info} replay={replay} bus={bus} hover={hover} playhead={playhead} />
-      <Roads map={map} info={info} />
+      {options.showRoads && <Roads map={map} info={info} />}
+      {!flat && <FireLines replay={replay} info={info} playhead={playhead} />}
       {onAuto && <PerformanceMonitor bounds={() => AUTO_BOUNDS} onDecline={onAuto.decline} onIncline={onAuto.incline} />}
       {FLAGS.world && (
         <World
@@ -107,14 +137,17 @@ export default memo(function Scene({ map, replay, playhead, options, bus, hover,
         />
       )}
       <Logistics map={map} info={info} replay={replay} playhead={playhead} showLabels={labels} tracks={tracks} />
-      {options.showVegetation && FLAGS.trees && !flat && <Vegetation map={map} info={info} replay={replay} maxTrees={q.maxTrees} treeShadows={q.treeShadows} />}
+      {options.showVegetation && FLAGS.trees && !flat && <Vegetation map={map} info={info} replay={replay} maxTrees={q.maxTrees} treeShadows={q.treeShadows} nearM={q.modelTreesM} />}
       {FLAGS.flames && !flat && <Fire map={map} info={info} replay={replay} playhead={playhead} />}
+      <IgnitionMarker bus={bus} />
+      {FLAGS.shadows && q.shadows && FLAGS.unitShadows && <UnitShadows bus={bus} enabled={!flat} />}
       <Units map={map} replay={replay} playhead={playhead} info={info} bus={bus} showLabels={labels} tracks={tracks} />
       <WaterFx replay={replay} playhead={playhead} info={info} tracks={tracks} />
       <Effects replay={replay} playhead={playhead} info={info} />
-      {options.showHistory && FLAGS.history && <FireHistory replay={replay} info={info} playhead={playhead} />}
+      {options.showHistory && FLAGS.history && !options.truth && <FireHistory replay={replay} info={info} playhead={playhead} />}
       {options.showPeaks && labels && <Peaks info={info} />}
       {options.showWind && <WindFlow replay={replay} info={info} playhead={playhead} />}
+      {options.showPaths && <UnitPaths replay={replay} info={info} playhead={playhead} />}
       {options.showSectors && <SectorGrid info={info} replay={replay} playhead={playhead} />}
       <CameraRig info={info} replay={replay} bus={bus} map2d={flat} />
       <ToneMap flat={flat} />

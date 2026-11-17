@@ -34,4 +34,4 @@ Performance rules (60 fps on an RTX 4050 laptop; the draw-call target was droppe
 - Fire → a half-float fire-time texture built once per episode + a `uNow` uniform per frame; WET/FIREBREAK →
   one 128² `DataTexture`, `needsUpdate` only when the frame changes.
 - Trees → one `InstancedMesh` per tree type; burned trees recoloured via `setColorAt`, never re-created.
-- Never import a 3D model file; low-poly units are built from primitives in code.
+- Model files only when vetted (D192, `web/CLAUDE.md` Rules): free licence that allows the file in the repo (CC0 / CC BY 4.0 with credit), true size, low-poly, a row in `web/ASSETS.md` in the same commit; load once (`lib/unitAssets.ts`, `lib/treeModels.ts`). Debug helpers (`?dist=`, `crews()`, `events()`, `heliSpeeds()`) only in dev / `VITE_VIEWER_DEBUG=1` builds.

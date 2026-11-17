@@ -141,7 +141,13 @@ class WildfireEnv(gym.Env):
             )
             if not tiles:
                 raise ValueError(f"tile {options['tile_id']!r} is not in the '{self.split}' split")
-            self.scenario, self.window = sample_scenario(self.np_random, self.cfg, tiles)
+            # options["true_north"] (D171): no rot90 / mirror, for the viewer's demo and live episodes. Passed to the
+            # map variation as `variation.true_north` on a copy of the config (configs/*.yaml never set it).
+            cfg = self.cfg
+            if options.get("true_north"):
+                scen = dict(cfg["scenario"], variation=dict(cfg["scenario"]["variation"], true_north=True))
+                cfg = dict(cfg, scenario=scen)
+            self.scenario, self.window = sample_scenario(self.np_random, cfg, tiles)
         if "start_hour" in options:
             self.scenario = self._with_start_hour(self.scenario, options)
         self._setup_world(self.window, self.scenario)
@@ -184,6 +190,10 @@ class WildfireEnv(gym.Env):
         for category, litres in fire_cfg["wet"]["extinguish_L"].items():
             extinguish[self.fuel_category == category] = litres
         edge_cap = np.where(window.fuel >= 0, self.table.max_edge_burn[np.maximum(window.fuel, 0)], 0.0)
+        # D183: minutes past its flaming time a cell may smoulder for a WET neighbour, by fuel (wet.smoulder_allowance_min).
+        smoulder = np.zeros(window.fuel.shape, dtype=np.float32)
+        for category, minutes in fire_cfg["wet"]["smoulder_allowance_min"].items():
+            smoulder[self.fuel_category == category] = minutes
         self.fire = FireGrid(
             window.burnable,
             burn_minutes,
@@ -192,6 +202,7 @@ class WildfireEnv(gym.Env):
             rng,
             extinguish_L=extinguish,
             edge_burn_cap=edge_cap,
+            smoulder_min=smoulder,
         )
         self.moisture_class = -1
         self._update_conditions(force=True)
@@ -253,7 +264,7 @@ class WildfireEnv(gym.Env):
         self.static = static_channels(
             window.elevation, self.tan_slope, window.value, ~window.burnable, self.pooler
         )
-        self.partial = self.cfg["scenario"]["partial_observability"]
+        self.partial = self._drone_view(self.cfg["scenario"]["obs_mode"])
         self.seen_now = np.ones((self.n_cells, self.n_cells), dtype=np.float32)
         self.belief = self.fire.state.copy()
         self.forecast = self._forecast()
@@ -466,8 +477,25 @@ class WildfireEnv(gym.Env):
     def _threat(self, state: np.ndarray) -> np.ndarray:
         """Threat map (obs channel 9, helicopter targets) on the grid set by scenario.threat.pool (D88)."""
         return threat_map(
-            state, self.fire.ros, self.fire.wet_left, pool=int(self.cfg["scenario"]["threat"]["pool"])
+            state, self.fire.ros, self._wet_delay_min(), pool=int(self.cfg["scenario"]["threat"]["pool"])
         )
+
+    def _wet_delay_min(self) -> np.ndarray:
+        """How long each WET cell holds the fire back, for the arrival / threat map (water fix 1, 2026-11-15).
+
+        Not the whole wet time: once less than the fade time F (= duration × fade_fraction) is left, the fire already
+        creeps in at a rising rate (D135). Fully wet part + the progress a front loses during the fade:
+            delay = max(wet_left − F, 0) + min(wet_left, F)² / (2 F)
+        (the lost progress is ∫ (1 − fade) dt = f² / 2F over the last f minutes of fade). Exact for a front that crosses
+        the cell after the fade ends; a fast front that crosses during the fade is held a few minutes less. Before this,
+        the map added the whole wet_left: a 51 min hose wetting promised 51 min while the fire could enter after 21."""
+        wet = self.cfg["fire"]["wet"]
+        fade = float(wet["duration_min"]) * float(wet.get("fade_fraction", 0.0))
+        left = self.fire.wet_left.astype(np.float64)
+        if fade <= 0.0:
+            return left
+        part = np.minimum(left, fade)
+        return np.maximum(left - fade, 0.0) + part * part / (2.0 * fade)
 
     def _context(self) -> WorldContext:
         return WorldContext(
@@ -565,16 +593,29 @@ class WildfireEnv(gym.Env):
         """Helicopter minutes airborne so far (reward term, info, recorded metrics)."""
         return float(sum(u.airborne_min for u in self.units))  # ground units stay at 0 (Unit.airborne_min)
 
+    @staticmethod
+    def _drone_view(mode: str) -> bool:
+        """`scenario.obs_mode` (D170): "full" (true fire state) → False, "drone" (fire known only where drones and crews
+        see it, channel 13 = seen mask) → True; anything else is refused. The observation shape is the same in both."""
+        if mode not in ("full", "drone"):
+            raise ValueError(f"scenario.obs_mode must be 'full' or 'drone', got {mode!r}")
+        return mode == "drone"
+
+    def _front_peak(self) -> tuple[float, float]:
+        """How hot the front is now, at its hottest burning cell (D139): fireline intensity (kW/m) and Byram flame
+        length (m). 0, 0 when nothing burns."""
+        rows, cols = np.nonzero(self.fire.state == CellState.BURNING)
+        peak = float(self.fire.fireline_intensity(rows, cols).max()) if rows.size else 0.0
+        line = self.cfg["fire"]["fireline"]
+        return peak, line["byram_coefficient"] * peak ** line["byram_exponent"]
+
     def _info(self, reward_terms: dict) -> dict:
         state = self.fire.state
         affected = int(np.isin(state, [CellState.BURNING, CellState.BURNED]).sum())
-        rows, cols = np.nonzero(state == CellState.BURNING)
-        peak = float(self.fire.fireline_intensity(rows, cols).max()) if rows.size else 0.0
-        line = self.cfg["fire"]["fireline"]
+        peak, flame = self._front_peak()
         return {
-            # How hot the front is now, at its hottest burning cell (D139): kW/m and metres.
             "fireline_intensity_max_kW_m": peak,
-            "flame_length_max_m": line["byram_coefficient"] * peak ** line["byram_exponent"],
+            "flame_length_max_m": flame,
             "burned_ha": affected * CELL_AREA_HA,
             "value_lost": self.value_lost,
             "water_used_L": self.water_used,

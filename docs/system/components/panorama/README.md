@@ -13,6 +13,9 @@ fire front, smoke, trees, villages, roads and every unit moving exactly as the s
 - Moves every helicopter, truck, crew and drone along the exact path the simulator recorded; it never invents a move.
 - Shows a clock, the wind, burned area, losses and charts, plus a list of all units and what they are doing.
 - Lets you pause, scrub, change speed, follow a unit or switch camera views.
+- Has a plain "truth view": one square per cell, coloured exactly as recorded, so anyone can check that the pretty 3D
+  picture is honest. An automatic check compares both views with a fresh simulator run.
+- In live mode, lets you pick a real map, click where the fire starts and set the wind before the run.
 - Runs in any modern browser, even without the simulator installed.
 
 ## Who it talks to
@@ -41,8 +44,12 @@ shows the burned area flattening once the line is closed.
 | Frame | One simulated minute |
 | Instancing | Drawing thousands of trees in one go, which keeps it fast |
 | FPS | Frames per second drawn on screen (smoothness) |
+| Truth view | A flat map with one square per 30 m cell, drawn with no smoothing, to check the 3D picture against |
+| Console | The panel on the left (Command, Incident, Layers, Live, Charts); it can be narrow, normal or large |
 
 ## Limits
-It only draws what was recorded; the landscape outside the simulated square is decorative.
+It only draws what was recorded; the landscape outside the simulated square is decorative. The smooth fire edges in
+3D are drawn shapes; the exact state of each cell is in the truth view. It needs a graphics card for smooth motion:
+with software drawing (as on the automatic test machines) it manages only a few frames per second.
 
 For engineers: [TECHNICAL.md](TECHNICAL.md).

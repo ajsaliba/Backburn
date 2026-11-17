@@ -1,7 +1,7 @@
 # ATLAS — technical reference
 
 `src/mapprep/` · `scripts/build_tile_bank.py` · `scripts/fetch_tile_sources.py` · `data/maps/` · `data/roads/` ·
-`configs/tiles.yaml` · owner **A** · decisions D90, D91, D93, D101, D107 · D162 (one responsibility per component) · checked against `perf/system-design-pass` on 2026-11-11.
+`configs/tiles.yaml` · owner **A** · decisions D90, D91, D93, D101, D107, D171 (true north), D189 (tile names) · D162 (one responsibility per component) · checked against `feat/viewer-v1-v6b` on 2026-11-17.
 Deep dive: [`docs/how-maps-work.md`](../../../how-maps-work.md).
 
 ## Responsibilities
@@ -20,7 +20,8 @@ own the parameter files (ALMANAC; ATLAS owns only the generated `configs/tile_ba
 | `scripts/fetch_tile_sources.py` | local copies of the source rasters (`data/raw/sources/`) |
 | `src/mapprep/catalog.py` | `MAPS_DIR`, `load_tiles(split, cfg, source)` (per-process cache, D159), `load_tile(tile_id, cfg)`, `tile_split`, `refresh_fuel` (moved from ARENA, D162) |
 | `src/mapprep/tilemap.py` | `TileMap`: the static layers, save/load (`static.npz` + `meta.json`), crop |
-| `src/mapprep/variation.py` | rotate/flip (wind rotated too), fuel-load noise, canopy noise, terrain warp |
+| `src/mapprep/variation.py` | rotate/flip (wind rotated too), fuel-load noise, canopy noise, terrain warp; `variation.true_north` keeps north up (D171) |
+| `scripts/tile_profiles.py` → `data/maps/tile_profiles.json` | tile names and profiles from OpenStreetMap (nearest place, caza, governorate, land-cover shares, elevation range, type; D189). Metadata only: the simulator never reads it. Also writes the viewer's `web/public/data/tiles.json` (train + val only) |
 | `src/mapprep/roads.py` | OSM roads: fetch + cache (`data/roads/<tile>.json.gz`), frame check, rasterise, `window_roads` |
 | `src/mapprep/places.py` | nearest Air Force base, dip sites (window water + sea/Qaraoun/Chabrouh), roadside water points |
 | `src/mapprep/synthetic.py` | procedural maps for unit tests |
@@ -34,6 +35,8 @@ own the parameter files (ALMANAC; ATLAS owns only the generated `configs/tile_ba
 | `meta.json` | bbox, CRS (UTM 36N), split, `window_origin`, `rot90`, `flip` | ARENA (split check), CHRONICLE (header) |
 | `window_roads(ways, origin, n, rot90, flip)` | polylines in window metres | WAYFINDER `RoadGraph.set_geometry`, CHRONICLE map file |
 | `dippable_cells`, `nearest_place`, `offmap_dip_sites`, `roadside_cell` | cells / metres in window frame | ARENA |
+| `vary(tile, var_cfg, rng)` with `var_cfg["true_north"]` | the rotation and mirror are still drawn (same random stream), then dropped: only the orientation changes. Never set in `configs/*.yaml`; ARENA sets it on a config copy when `reset(options={"true_north": True})` (demo and live episodes) | ARENA |
+| `data/maps/tile_profiles.json` | `{tile_id: {name, caza, governorate, split, type, landcover shares, elevation}}` | PANORAMA (through `tiles.json`), never the simulator |
 
 ## Diagrams
 ```mermaid
@@ -90,6 +93,7 @@ the test-tile refusal is in `tests/test_env.py::test_test_tiles_are_never_used_f
 - New layer → `TileMap`, `build_tile.py`, map file in CHRONICLE (`map_to_json`), viewer loader; rebuild tiles.
 - Changed split or tile list → never touch test/val tiles (frozen, `test-set-v1`); §16 row.
 - Changed variation numbers → `configs/scenario.yaml`, `assumptions.md`, `sim_version + 1`.
+- New or rebuilt tiles → rerun `uv run python scripts/tile_profiles.py` so the viewer's tile list and names follow (D189).
 
 ## Known limits and next steps
 30 m resolution; WorldCover 2021; OSM completeness varies per tile (`docs/audit/simv2/phase4b.md`).

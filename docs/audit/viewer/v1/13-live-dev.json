@@ -1,0 +1,13 @@
+{
+ "name": "13-live-dev",
+ "base": "http://localhost:5173",
+ "query": "tile=bank_28&policy=nearest&seed=13&hour=9&speed=20",
+ "ok": true,
+ "posts": 1,
+ "fps": 48.787315298015244,
+ "p95": 60.79999923706055,
+ "gpu": "NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1)",
+ "frame": 78,
+ "topBar": "Wildfire RL COE550 Tile Commander Nearest flames Line ahead Random Do nothing Seed Start hour Start Replay · 09:00 – 12:43 Replays View Help",
+ "consoleErrors": []
+}

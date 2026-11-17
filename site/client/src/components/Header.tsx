@@ -1,16 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { currentTheme, switchTheme, type Theme } from "../theme";
-import { ButtonLink, CONTAINER } from "./ui";
+import { ButtonLink, CONTAINER, NAV } from "./ui";
 
-export const NAV = [
-  { id: "problem", label: "Problem" },
-  { id: "approach", label: "Approach" },
-  { id: "simulator", label: "Simulator" },
-  { id: "learning", label: "Learning" },
-  { id: "evaluation", label: "Evaluation" },
-  { id: "roadmap", label: "Roadmap" },
-  { id: "team", label: "Team" },
-];
+export { NAV };
 
 /** Highlights the nav link of the section currently in the middle of the screen. */
 function useActiveSection(): string {
@@ -29,6 +21,32 @@ function useActiveSection(): string {
     return () => observer.disconnect();
   }, []);
   return active;
+}
+
+/**
+ * The yellow underline under the active link (V7, D206): ONE bar for the whole nav that glides to the section you are
+ * in. It is moved with transform only (translateX to the link's left edge, scaleX to its width, from a 1 px bar), so the
+ * browser never lays the header out again. Hidden over the hero (no section active) and below the `lg` breakpoint.
+ */
+function useNavIndicator(active: string): { navRef: RefObject<HTMLDivElement>; style: CSSProperties } {
+  const navRef = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState<{ x: number; w: number } | null>(null);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const link = navRef.current?.querySelector<HTMLElement>(`a[href="#${active}"]`);
+      if (!link) return setBox(null);
+      // Under the word, not under the link's side padding (14 px, 18 px from xl).
+      const pad = parseFloat(getComputedStyle(link).paddingLeft) || 0;
+      setBox({ x: link.offsetLeft + pad, w: Math.max(0, link.offsetWidth - 2 * pad) });
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [active]);
+  return {
+    navRef,
+    style: box ? { transform: `translateX(${box.x}px) scaleX(${box.w})`, opacity: 1 } : { opacity: 0 },
+  };
 }
 
 /** True once the page has moved: the header is see-through over the hero and gets its solid background after that. */
@@ -94,6 +112,7 @@ function ThemeButton() {
 
 export function Header(props: { repo: string }) {
   const active = useActiveSection();
+  const indicator = useNavIndicator(active);
   const scrolled = useScrolled();
   const [open, setOpen] = useState(false);
   const solid = scrolled || open;
@@ -101,12 +120,17 @@ export function Header(props: { repo: string }) {
   return (
     // While see-through it sits on the dark hero, so it uses the dark tokens in both themes.
     <header className={`fixed inset-x-0 top-0 z-40 transition-[background-color,box-shadow] duration-300 ${solid ? "bg-bg shadow-[0_1px_0_var(--line-soft)]" : "console-dark bg-transparent"}`}>
+      {/* The heat line (V7): a thin ember → yellow edge under the solid header. */}
+      {solid && <span className="heat-line absolute inset-x-0 bottom-0 h-px opacity-60" aria-hidden="true" />}
+      {/* Reading progress: the heat line fills with the page's scroll (CSS scroll-driven animation, index.css). */}
+      <span className="scroll-progress heat-line absolute inset-x-0 bottom-0 h-0.5 origin-left" aria-hidden="true" />
       <nav aria-label="Main" className={`${CONTAINER} flex h-20 items-center justify-between gap-4`}>
         <a href="#top" aria-label="Wildfire RL, back to top" onClick={() => setOpen(false)}>
           <Logo />
         </a>
 
-        <div className="hidden items-center lg:flex">
+        <div ref={indicator.navRef} className="relative hidden items-center lg:flex">
+          <span className="nav-indicator absolute bottom-1 left-0 h-0.5 w-px origin-left bg-accent" style={indicator.style} aria-hidden="true" />
           {NAV.map((n) => (
             <a
               key={n.id}

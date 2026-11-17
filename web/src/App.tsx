@@ -630,7 +630,7 @@ function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName, s
       </div>
       {span && (
         <span className="hidden items-center gap-2 whitespace-nowrap text-body text-muted min-[1100px]:inline-flex">
-          <span className={`h-1.5 w-1.5 rounded-full ${live ? "bg-danger" : "bg-success"}`} />
+          <span className={`h-1.5 w-1.5 rounded-full ${live ? "live-dot bg-danger" : "bg-success"}`} />
           {setup ? "Live setup" : live ? "Live" : LIVE ? "Live run ended" : "Replay"} · <span className="font-mono">{span}</span>
           {computing && (
             <span className="ml-1 inline-flex items-center gap-1.5 text-accent-ink" role="status">

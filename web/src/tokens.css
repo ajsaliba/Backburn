@@ -3,66 +3,76 @@
  * index.css imports this file and holds the component classes (btn, glass, …). HUD components use these names only
  * (bg-surface, text-muted, text-label, h-bar, w-panel, …): no raw hex, no one-off sizes.
  *
- * Colour (V6, the forest palette): Forest Pine #1E3B2F, Sage Leaf #8A9272, Sandstone #C4B28A, Morning Mist #DCD8CF, each
- * with 75 / 50 / 25 % steps (--pine-75 …). The interface lives in these four; orange and red appear ONLY for fire and
- * danger (--fire, --danger, the burned-area chart), so on a map full of flames the eye goes to the fire, not to a
- * button. Blue stays for water. Dark by default; light under [data-theme="light"] (Display menu, ?theme=light).
+ * Colour (V7 "Fireline", D205; replaces the V6 forest palette): the look of a wildfire incident tool, taken from the
+ * tools crews and analysts use (Watch Duty, OroraTech, Technosylva, Overstory). Four named colours, each with
+ * 75 / 50 / 25 % steps (--char-75 …):
+ *   Char #12100E  burned ground: the surfaces (a warm near-black, never blue-grey)
+ *   Smoke #2B2622 the raised surfaces and lines
+ *   Ash #E9E3D8   the text (warm, like ash, not paper white)
+ *   Nomex #F5C400 the interface accent: the yellow of a wildland firefighter's shirt (and Watch Duty's safety amber)
+ * Fire keeps its OWN colour, a red-orange ember (--fire), and danger a red (--danger): yellow is the interface, orange
+ * is the fire, so on a map full of flames the eye still goes to the fire and not to a button. Blue stays for water.
+ * Dark by default (a night ops room); light under [data-theme="light"] is the parchment of a printed incident map.
  */
 :root {
   color-scheme: dark;
   /* The palette and its steps (mixed towards transparent: they sit over either theme's background). */
-  --pine: #1e3b2f;
-  --pine-75: rgb(30 59 47 / 0.75);
-  --pine-50: rgb(30 59 47 / 0.5);
-  --pine-25: rgb(30 59 47 / 0.25);
-  --sage: #8a9272;
-  --sage-75: rgb(138 146 114 / 0.75);
-  --sage-50: rgb(138 146 114 / 0.5);
-  --sage-25: rgb(138 146 114 / 0.25);
-  --sand: #c4b28a;
-  --sand-75: rgb(196 178 138 / 0.75);
-  --sand-50: rgb(196 178 138 / 0.5);
-  --sand-25: rgb(196 178 138 / 0.25);
-  --mist: #dcd8cf;
-  --mist-75: rgb(220 216 207 / 0.75);
-  --mist-50: rgb(220 216 207 / 0.5);
-  --mist-25: rgb(220 216 207 / 0.25);
+  --char: #12100e;
+  --char-75: rgb(18 16 14 / 0.75);
+  --char-50: rgb(18 16 14 / 0.5);
+  --char-25: rgb(18 16 14 / 0.25);
+  --smoke: #2b2622;
+  --smoke-75: rgb(43 38 34 / 0.75);
+  --smoke-50: rgb(43 38 34 / 0.5);
+  --smoke-25: rgb(43 38 34 / 0.25);
+  --ash: #e9e3d8;
+  --ash-75: rgb(233 227 216 / 0.75);
+  --ash-50: rgb(233 227 216 / 0.5);
+  --ash-25: rgb(233 227 216 / 0.25);
+  --nomex: #f5c400;
+  --nomex-75: rgb(245 196 0 / 0.75);
+  --nomex-50: rgb(245 196 0 / 0.5);
+  --nomex-25: rgb(245 196 0 / 0.25);
+  --ember: #ff5f1f; /* = --fire in the dark theme; named so the orb and the heat line can use it in both themes */
 
-  --bg: #0f1d17; /* console background: deep pine */
-  --surface: #14261e; /* cards */
-  --panel: #1e3b2f; /* panels, hover: Forest Pine */
-  --panel-strong: #284b3c;
-  --fg: #e9e6de; /* text: Morning Mist, a touch lighter for contrast */
-  --muted: #b2b79f; /* Sage Leaf, lifted to 7:1 on --bg */
-  --faint: #7f876a;
-  --line: rgb(220 216 207 / 0.16);
-  --line-soft: rgb(220 216 207 / 0.09);
-  --accent: #c4b28a; /* Sandstone: selection, the main action */
-  --accent-ink: #d9c9a2;
-  --on-accent: #13241c; /* text on a solid accent button */
-  --olive: #8a9272;
-  --success: #8fbf8a;
-  --fire: #f0892b; /* fire only: flames, burned area growing */
-  --danger: #ff6159; /* danger only: escape, crew caught, errors */
-  --warning: #e0b65a;
-  --info: #7fb4e0; /* water */
-  --chart-1: #f0892b; /* burned area (fire) */
-  --chart-2: #c4b28a; /* value lost */
-  --overlay: rgb(18 34 27 / 0.9); /* cards over the 3D view: no blur, a little see-through */
-  --shadow: 0 12px 32px -14px rgb(0 0 0 / 0.65), 0 2px 6px -2px rgb(0 0 0 / 0.35);
-  --glow: 0 0 0 1px rgb(196 178 138 / 0.35), 0 10px 28px -12px rgb(196 178 138 / 0.35);
-  /* V6b glass-lite surfaces (rail, panel, drawer, plates): Forest Pine → a darker pine, a 1 px top highlight, a subtle
-     grain and a soft shadow. Status cards: the same forest, a little see-through, a light sheen and a small blur. */
-  --surf-top: #22412f; /* Forest Pine, a touch lifted at the top … */
-  --surf-bot: #0f2018; /* … to a deep pine at the bottom */
-  --surf-glint: rgb(220 216 207 / 0.05); /* soft light from the top-left corner */
-  --surf-hl: rgb(220 216 207 / 0.1);
-  --card-top: rgb(34 65 47 / 0.72);
-  --card-bot: rgb(15 32 24 / 0.82);
-  --sheen: rgb(255 255 255 / 0.06);
-  --tint-hover: rgb(138 146 114 / 0.08); /* nav hover: a faint sage */
-  --tint-active: rgb(138 146 114 / 0.16); /* the active nav pill: sage ≈ 14–16 % */
+  --bg: #0e0c0b; /* console background: char */
+  --surface: #171411; /* cards */
+  --panel: #231f1b; /* panels, hover: smoke */
+  --panel-strong: #2f2924;
+  --fg: #efe9df; /* text: ash, a touch lighter for contrast */
+  --muted: #bcb1a2; /* ash, dimmed: 9:1 on --bg */
+  --faint: #8a8073;
+  --line: rgb(239 233 223 / 0.15);
+  --line-soft: rgb(239 233 223 / 0.08);
+  --accent: #f5c400; /* Nomex yellow: selection, the main action */
+  --accent-ink: #ffd23f;
+  --on-accent: #17120a; /* text on a solid accent button */
+  --olive: #a39a7a;
+  --success: #7cc47f; /* contained, fire out */
+  --fire: #ff5f1f; /* fire only: flames, burned area growing (an ember red-orange, apart from the yellow accent) */
+  --danger: #ff4d4d; /* danger only: escape, crew caught, errors */
+  --warning: #f59f24; /* retreat, a limit reached: amber, between the yellow interface and the orange fire */
+  --info: #6fb7ff; /* water */
+  --chart-1: #ff5f1f; /* burned area (fire) */
+  --chart-2: #cdbb9b; /* value lost */
+  --overlay: rgb(18 15 13 / 0.9); /* cards over the 3D view: no blur, a little see-through */
+  --shadow: 0 12px 32px -14px rgb(0 0 0 / 0.7), 0 2px 6px -2px rgb(0 0 0 / 0.4);
+  --glow: 0 0 0 1px rgb(245 196 0 / 0.32), 0 10px 28px -12px rgb(245 196 0 / 0.3);
+  /* Glass-lite surfaces (rail, panel, drawer, plates): smoke → char, a 1 px top highlight, faint contour lines and a
+     soft shadow; the top-left corner is lit warm, as if by the fire. Status cards: the same, a little see-through. */
+  --surf-top: #211d19; /* smoke, lifted at the top … */
+  --surf-bot: #110f0d; /* … to char at the bottom */
+  --surf-glint: rgb(255 140 50 / 0.06); /* fire-lit: a faint ember glow from the top-left corner */
+  --surf-hl: rgb(255 236 210 / 0.08);
+  --card-top: rgb(37 32 28 / 0.74);
+  --card-bot: rgb(15 13 11 / 0.84);
+  --sheen: rgb(255 220 170 / 0.05);
+  --tint-hover: rgb(245 196 0 / 0.06); /* nav hover: a faint yellow */
+  --tint-active: rgb(245 196 0 / 0.12); /* the active nav pill */
   --spark-glow: 0.55;
+  --heat: linear-gradient(90deg, var(--fire), var(--accent)); /* the heat line: ember → Nomex (progress, top bar edge) */
+  --topo: url("./assets/topo-night.svg"); /* contour lines behind the surfaces (decorative, not the real terrain) */
+  --hazard-ink: #17120a; /* the dark stripes of the hazard band */
   /* Sensor camera HUD (D129): drawn over a camera picture, the same in both themes. */
   --sensor-ink: #f4f3ee;
   --sensor-rec: #ff4a3d;
@@ -70,63 +80,66 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #ece9e2; /* Morning Mist, lighter */
-  --surface: #f7f5f0;
-  --panel: #dcd8cf; /* Morning Mist */
-  --panel-strong: #cfcabd;
-  --fg: #1e3b2f; /* Forest Pine */
-  --muted: #4d5a49;
-  --faint: #7c8170;
-  --line: rgb(30 59 47 / 0.18);
-  --line-soft: rgb(30 59 47 / 0.1);
-  --accent: #1e3b2f; /* the main action: Forest Pine */
-  --accent-ink: #4f5a3c; /* selected text: Sage Leaf, darkened for contrast */
-  --on-accent: #ece9e2;
-  --olive: #66704f;
+  --bg: #f2efe8; /* parchment: a printed incident map */
+  --surface: #fbfaf6;
+  --panel: #e7e2d7;
+  --panel-strong: #dad3c4;
+  --fg: #1b1714; /* char */
+  --muted: #564d43;
+  --faint: #857b6e;
+  --line: rgb(27 23 20 / 0.17);
+  --line-soft: rgb(27 23 20 / 0.09);
+  --accent: #1b1714; /* the main action: a solid char button (yellow text on parchment would not be readable) */
+  --accent-ink: #8a5d00; /* selected text: Nomex darkened to 5.6:1 on parchment */
+  --on-accent: #f5c400; /* Nomex yellow on the char button */
+  --olive: #6b6346;
   --success: #2f7a4a;
-  --fire: #d9650f;
-  --danger: #c93a2f;
-  --warning: #9a6a07;
-  --info: #2a6fa8;
-  --chart-1: #d9650f;
-  --chart-2: #8a7a50;
-  --overlay: rgb(247 245 240 / 0.93);
-  --shadow: 0 12px 30px -14px rgb(30 59 47 / 0.35), 0 2px 6px -2px rgb(30 59 47 / 0.12);
-  --glow: 0 0 0 1px rgb(30 59 47 / 0.25), 0 10px 26px -12px rgb(30 59 47 / 0.3);
-  --surf-top: #f8f6f1; /* Morning Mist, lifted */
-  --surf-bot: #e2dfd4;
-  --surf-glint: rgb(255 255 255 / 0.6);
+  --fire: #d4500f;
+  --danger: #c62f2f;
+  --warning: #a35f00;
+  --info: #1f6fb8;
+  --chart-1: #d4500f;
+  --chart-2: #8a7652;
+  --overlay: rgb(251 250 246 / 0.93);
+  --shadow: 0 12px 30px -14px rgb(27 23 20 / 0.32), 0 2px 6px -2px rgb(27 23 20 / 0.12);
+  --glow: 0 0 0 1px rgb(27 23 20 / 0.22), 0 10px 26px -12px rgb(138 93 0 / 0.3);
+  --surf-top: #fdfcf9;
+  --surf-bot: #ebe6dc;
+  --surf-glint: rgb(255 190 80 / 0.12);
   --surf-hl: rgb(255 255 255 / 0.85);
-  --card-top: rgb(250 249 245 / 0.78);
-  --card-bot: rgb(226 223 213 / 0.8);
+  --card-top: rgb(253 252 249 / 0.8);
+  --card-bot: rgb(235 230 220 / 0.82);
   --sheen: rgb(255 255 255 / 0.55);
-  --tint-hover: rgb(102 112 79 / 0.08);
-  --tint-active: rgb(102 112 79 / 0.17); /* Sage, deeper on the light ground */
+  --tint-hover: rgb(138 93 0 / 0.07);
+  --tint-active: rgb(138 93 0 / 0.13);
   --spark-glow: 0.3;
+  --heat: linear-gradient(90deg, var(--fire), #e0a800);
+  --topo: url("./assets/topo-day.svg");
 }
 
 /* The top bar sits on the map, so it keeps the dark tokens in both themes. */
 .console-dark {
   color-scheme: dark;
-  --bg: #0f1d17;
-  --surface: #14261e;
-  --panel: #1e3b2f;
-  --panel-strong: #284b3c;
-  --fg: #f0ede6;
-  --muted: #c3c7b2;
-  --faint: #9aa085;
-  --line: rgb(220 216 207 / 0.24);
-  --line-soft: rgb(220 216 207 / 0.12);
-  --accent: #c4b28a;
-  --accent-ink: #d9c9a2;
-  --on-accent: #13241c;
-  --overlay: rgb(15 29 23 / 0.94);
-  --surf-top: #22412f;
-  --surf-bot: #0f2018;
-  --surf-glint: rgb(220 216 207 / 0.05);
-  --surf-hl: rgb(220 216 207 / 0.1);
-  --tint-hover: rgb(138 146 114 / 0.08);
-  --tint-active: rgb(138 146 114 / 0.16);
+  --bg: #0e0c0b;
+  --surface: #171411;
+  --panel: #231f1b;
+  --panel-strong: #2f2924;
+  --fg: #f4efe6;
+  --muted: #c9bfb0;
+  --faint: #9d9283;
+  --line: rgb(239 233 223 / 0.22);
+  --line-soft: rgb(239 233 223 / 0.12);
+  --accent: #f5c400;
+  --accent-ink: #ffd23f;
+  --on-accent: #17120a;
+  --overlay: rgb(14 12 11 / 0.94);
+  --surf-top: #211d19;
+  --surf-bot: #110f0d;
+  --surf-glint: rgb(255 140 50 / 0.06);
+  --surf-hl: rgb(255 236 210 / 0.08);
+  --tint-hover: rgb(245 196 0 / 0.06);
+  --tint-active: rgb(245 196 0 / 0.12);
+  --topo: url("./assets/topo-night.svg");
   color: var(--fg);
 }
 
@@ -149,10 +162,10 @@
   --color-success: var(--success);
   --color-danger: var(--danger);
   --color-fire: var(--fire);
-  --color-pine: var(--pine);
-  --color-sage: var(--sage);
-  --color-sand: var(--sand);
-  --color-mist: var(--mist);
+  --color-char: var(--char);
+  --color-smoke: var(--smoke);
+  --color-ash: var(--ash);
+  --color-nomex: var(--nomex);
   --color-warning: var(--warning);
   --color-info: var(--info);
   --color-chart-1: var(--chart-1);
@@ -170,7 +183,9 @@
   --radius-xl: 16px;
   --radius-2xl: 20px;
   --radius-card: 20px;
-  --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  /* One font family everywhere (D206): `font-mono` maps to Inter too, so readouts, data labels and codes match the rest of
+     the page; numbers keep their columns through tabular figures (body `tnum`). */
+  --font-mono: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
   --shadow-float: var(--shadow);
   /* Type scale (fixed sizes, ratio about 1.2): text-micro … text-display. */
   --text-micro: 0.6875rem; /* 11px: units, hints, axis text */

@@ -52,7 +52,7 @@ export default function App() {
         <Team credits={c.credits} />
 
         {/* The closing band: one sentence, one action. */}
-        <section className="bg-panel">
+        <section className="topo bg-panel">
           <div className={`${CONTAINER} py-24 text-center sm:py-32`}>
             <div data-reveal>
               <h2 className="display mx-auto max-w-4xl text-balance">Replay a fire on real Lebanese terrain</h2>

@@ -133,7 +133,7 @@ NVIDIA driver that supports CUDA ≥ 13.0. To check:
 To use an older version, check out its tag, for example `git checkout python-sim-v1.0.0` for the frozen sim-v1.
 
 ## Run
-**One click (Windows, D201):** `scripts/launch/Replay.bat` · `Live.bat` · `Dev.bat` (or `python scripts/launch/launch.py
+**One click (Windows, D201):** `Replay.bat` · `Live.bat` · `Dev.bat` in the repo root (shortcuts to `scripts/launch/`) (or `python scripts/launch/launch.py
 replay|live|dev`): tools checked, dependencies updated (web dependencies only when the lock changed: `npm ci` first time, then `npm install`), viewer built only when its
 sources changed, servers started in order, browser opened; Ctrl+C or closing the window stops every process and frees
 the ports.

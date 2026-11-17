@@ -7,9 +7,11 @@ The Python simulator never runs here: the viewer replays recorded episodes. Use 
 - **Text and numbers live only in `shared/content.ts`.** Copy them from `PROJECT.md` / `README.md`, never invent or
   round differently. Bump `content.updated` when you change them.
 - Never show an RL result without its baselines next to it, and keep the "Where RL stands" note true (CLAUDE.md rules 2, 5).
-- Look: the simulator's colours (`web/src/index.css`, D132) in a large, spacious layout with square corners, thin lines and
-  centred statements (D143); details in `docs/how-site-works.md`.
-- Motion (D142): CSS and small hooks, no animation library. One entrance per container, only `opacity`/`transform`, nothing
+- Look: the simulator's colours (V7 "Fireline", D205: char, ash, Nomex yellow for the action, ember only for fire) in a large,
+  spacious layout with square corners, thin lines, centred statements with a code line (D143), bands over faint
+  contour lines (`.topo`); details in `docs/how-site-works.md`.
+- One font family: Inter everywhere, `font-mono` included (D206). Never add a second family.
+- Motion (D142, D206): CSS and small hooks, no animation library. Reuse `.statement`, `.rule-draw`, `.figure-settle`. One entrance per container, only `opacity`/`transform`, nothing
   hidden outside `html.motion`, reduced motion gets the finished page, anything that keeps moving has a pause button.
 - Never mention the course, university, semester or instructor, in text or in images. Credit Antonios Saliba and
   Charbel Chaaya (Team section + footer). Tests check both.

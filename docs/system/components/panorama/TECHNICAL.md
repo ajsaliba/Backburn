@@ -3,7 +3,7 @@
 `web/` (Vite 8.3.4 · React 18.3.1 · TypeScript · Tailwind 4 · three 0.169 · @react-three/fiber 8.17.10 · drei) ·
 owner **B** · decisions D59/D98 (draws only Python's paths), D108/D109 (episode v2), D122, D124 (live), D141–D145
 (design), D174–D202 (visual phase V1–V6b: truth view, terrain, motion, fire look, HUD, live setup, performance, forest
-palette, console sizes) · checked against `feat/viewer-v1-v6b` on 2026-11-17. Deep dive with screenshots:
+palette, console sizes), D205 (V7 "Fireline" look) · checked against `feat/viewer-v1-v6b` on 2026-11-17. Deep dive with screenshots:
 [`docs/how-viewer-works.md`](../../../how-viewer-works.md), rules in `web/CLAUDE.md`.
 
 ## Responsibilities
@@ -30,7 +30,7 @@ reads episode v2 fields directly).
 | `web/src/components/RenderPump.tsx` · `lib/treeChunks.ts` · `lib/shadowCache.ts` | lossless performance (D199): render on demand when paused and idle, tree chunks with culling, cached sun shadows |
 | `web/src/components/LiveBar.tsx` · `IgnitionMarker.tsx` | live start form and setup view (D197); tile list from `public/data/tiles.json` (D189) |
 | `web/src/lib/unitAssets.ts` · `helibase.ts` · `public/models/` | vetted GLB unit and helibase models (D192, credits in `web/ASSETS.md`) |
-| `web/src/tokens.css` | the one design-token file: forest palette, dark and light (D179, D200) |
+| `web/src/tokens.css` | the one design-token file: "Fireline" palette (char, ash, Nomex yellow, ember), dark and light (D179, D205; forest palette D200 before) |
 | `web/scripts/` | checks and pictures: `truth-check.mjs`, `draw-check.mjs`, `scene-check.mjs`, `spread-check.mjs`, `fps-table.mjs`, `live-check.mjs`, `quick-shot.mjs`, `burst-shot.mjs`, `site-shots.mjs`, `site-hero-video.mjs` |
 | `web/tests/` | Playwright: smoke, direction, format-v2; `web/tests/ci/` integration (CI config `playwright.ci.config.ts`) |
 

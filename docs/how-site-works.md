@@ -97,12 +97,17 @@ API: `GET /api/health` → `{ "status": "ok", "updated": "<date>" }` · `GET /ap
 
 ## Design rules
 - **Look: the simulator's colours in a large, spacious product layout** (team request 2026-11-08, D141 + D143; replaces the
-  earlier look of D83). Colours are the simulator's (`web/src/index.css`, D132): graphite, cool grey, amber `#F0892B` for fire
-  and the main action, blue for water, green and yellow for status. The structure follows the UX of idealworks.com (patterns
+  earlier look of D83). Colours since V7 "Fireline" (D205), the same as the viewer's: char surfaces `#12100E`, ash text,
+  **Nomex yellow `#F5C400`** for the main action and selection (a wildland firefighter's shirt), an ember red-orange for fire,
+  blue for water, green and amber for status; day mode is parchment `#F2EFE8`. Wildfire-tool details: each section opens
+  with a code line in small capitals ("01 / Problem", `Kicker` in `ui.tsx`, numbered from `NAV`); the bands lie on faint topographic
+  contour lines (`.topo`, decorative); a heat line (ember → yellow) under the solid header and as the hero's progress bar;
+  the hero's readout is a REPLAY feed line whose dot pulses only while the clip plays (its pause button stops it). The structure follows the UX of idealworks.com (patterns
   only, none of its code, text, images or colours): a see-through fixed header over an edge-to-edge hero, the headline in
   the middle and the tagline + one action at the bottom right; large centred statements (`Statement`, `.display`) with a lot
   of space; columns opened by a thin line (`Panels` + `Cell`); ticked lists (`Checks`); square buttons with an arrow; a closing
-  band and a dark footer. One font (**Inter**, self-hosted via `@fontsource-variable`), medium weight, tight tracking.
+  band and a dark footer. **One font family on the whole site and the viewer (D206): Inter**, self-hosted via
+  `@fontsource-variable`, medium weight, tight tracking; `font-mono` maps to Inter too, figures are tabular.
   The **pinned section** (`Approach.tsx`, `useStickySteps.ts`): from 1024 px the picture and the list stay on screen while the
   page scrolls and each of the five layers opens in turn; a closed title is a button that scrolls to it; `short:` classes
   compact it on low screens; on a phone it is a plain sequence.
@@ -117,7 +122,12 @@ API: `GET /api/health` → `{ "status": "ok", "updated": "<date>" }` · `GET /ap
   simulator clock, stops decoding off screen, has a pause button, and fades to the matching still (`hero-map.jpg`) between runs.
   Entrances: the headline leads the hero (`.enter`); `useReveal.ts` plays each element's entrance once as it scrolls in
   (`data-reveal`, and `data-reveal-group` for joined cells). The roadmap bar fills up to the current milestone (`data-progress`); the
-  readouts below the hero count up when they come into view. Rules: one entrance per
+  readouts below the hero count up when they come into view. Since D206 a section's statement arrives as one
+  choreographed entrance (its code line's rules draw outward, the headline rises out of a mask, the intro follows),
+  column rules draw left to right in the columns' wave (`.rule-draw`), pictures settle from a slight zoom
+  (`.figure-settle`), one yellow underline glides to the section in view (`Header.tsx`, transform only), the yellow
+  button gets a light sweep on hover, and a heat line under the header shows reading progress (a CSS scroll-driven
+  animation, hidden where the browser lacks it). Rules: one entrance per
   container; only `opacity` and `transform`; under `prefers-reduced-motion` the finished page, no video, no count-up; hidden
   states exist only under `html.motion`, set by the script, so content can never stay hidden if it fails.
 - **No course framing** (team request 2026-10-22). The site never mentions the course code, university, semester or

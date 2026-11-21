@@ -44,7 +44,8 @@ $files = $all | Where-Object {
 } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Sort-Object -Unique
 
 $commit = (git rev-parse HEAD).Trim()
-$dirty = [bool](git status --porcelain -- . ":(exclude)experiments")
+# Dirty only if a file that goes into the package differs from the commit (other folders don't matter).
+$dirty = [bool](git status --porcelain -- $include)
 $sim = (Get-Content "docs/releases/LATEST" -ErrorAction SilentlyContinue | Select-Object -First 1)
 if (-not $sim) { $sim = "python-sim" }
 $name = "wildfire-training-$sim-$($commit.Substring(0, 8))" + $(if ($dirty) { "-dirty" } else { "" })

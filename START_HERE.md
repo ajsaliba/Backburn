@@ -44,7 +44,8 @@ what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios S
 | **Architecture pass (2026-11-12):** unit registry + capabilities (D163), one policy interface for rules and trained models (D164), dependency rule checked by a test (D165), logistics placement out of the env (D166); guide `docs/system/EXTENDING.md` | ✅ on `perf/system-design-pass` (D163–D166 proposed): masks, observations, rewards, info and recorded frames of 9 episodes byte-identical; loading a real PPO checkpoint through `ppo:<path>` still to try on the RTX laptop |
 | **Training slot (2026-11-12):** all training code removed (RELAY, smoke-test network, PPO loader and scripts) so the training component is designed from scratch; COMMANDER kept as a `planned` component (`src/agents/`, allowed imports declared and checked), `LOADERS` empty (one line plugs a trained model in), acceptance training rows NOT RUN; unused counters/methods removed | ✅ on `refactor/training-slot` (D168 proposed), from `perf/system-design-pass`; guide `docs/system/EXTENDING.md` §4 |
 | **Architecture lock (2026-11-12):** the architecture after D168 is frozen in `docs/system/architecture.lock.json` (each component's public interface + every name it imports from another component); one GitHub check per component + one for the whole system (`architecture.yml`); PR rule: decision + human label `architecture-change`; Claude hooks (edit check, ask before architecture edits, stop gate) and skills `/architecture-guard`, `/architecture-change` | ✅ on `refactor/training-slot` (D169 proposed); merged (#54, CI fix #55); label created, `main` protected with the Architecture checks required (`docs/how-ci-works.md`) |
-| Training: Q-learning on the abstract MDP + PPO on the full env; baselines 5–6 (baseline 4 `line_ahead` exists, D146) | ⬜ after the freeze (owners TBD) |
+| **Training component (2026-11-17, D207):** COMMANDER built in `src/agents/`: behaviour cloning from `nearest` → MaskablePPO with a sector CNN through calm → windy → full stages (`configs/training.yaml`), env reward unchanged (decomposition in §16 D207); `scripts/train_commander.py` (`--smoke`), loader `ppo:<run>/model`, run checks feed the acceptance rows; `docs/how-training-works.md` | 🟡 on `feat/commander-training` (D207 proposed, lock rewritten, not committed); no trained model yet |
+| Training: Q-learning on the abstract MDP; baselines 5–6 (baseline 4 `line_ahead` exists, D146) | ⬜ (owners TBD) |
 
 ## 3. Key decisions to know (full list: `PROJECT.md` §16)
 - **D59 / D98:** Python is the only simulator. The web viewer is the demo and **draws only Python's recorded paths**.
@@ -103,8 +104,11 @@ EU and ESA) · ESA WorldCover 2021 (CC BY 4.0). Full text: README "License and d
   D163–D167), which sits on `chore/remove-unreal` (D157): merge in that order; the team reviews D158–D169. There is no
   training code to check on the RTX laptop any more: the training component starts from its slot.
 - **Viewer:** Batch 2 (`docs/audit/simv3/BATCH2_VIEWER.md`) after the freeze.
-- **Both, after the freeze:** pre-training lecture, owners for baselines 5–6 / abstract MDP / the training component, then
-  write it in its slot (`src/agents/`, COMMANDER) following the arrival checklist in `docs/system/EXTENDING.md` §4.
+- **Training (Antonios, `feat/commander-training`, D207):** `uv run python scripts/train_commander.py --smoke`, commit, then
+  real runs planned for 72 h each on other PCs from the training package (D211: `deploy/training/package.ps1`, then
+  `docs/training-run/` (Markdown + PDF): two PCs, seeds 0 and 1, 72 h each, started 2026-11-20, D212; the installer
+  measures `budget.decisions_per_s`) and `run_set --set val` with the baselines next to it; `docs/how-training-works.md`.
+- **Both:** owners for baselines 5–6 / abstract MDP.
 
 ## 7. End of every session
 Update `docs/log/STATUS.md`, `WORKLOG.md`, `JOURNAL.md`, `REPORT_NOTES.md` if a result appeared, `PROJECT.md` §16 for every

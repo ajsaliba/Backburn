@@ -1,30 +1,35 @@
-# COMMANDER — the learner (planned)
+# COMMANDER — the learner
 
-> The incident commander in training: it starts knowing nothing and learns, fire after fire, where to send each crew.
+> The incident commander in training: it first watches an experienced dispatcher, then learns, fire after fire, where
+> to send each crew.
 
 ## In one sentence
-COMMANDER will be the artificial-intelligence part of the project: it practises on the simulator, looks at the
-situation every 5 minutes, decides where each helicopter, engine, hand crew and drone should go and what it should do
-there, and improves by trial and error. **Its place in the system is ready; its code is not written yet** (D168).
+COMMANDER is the artificial-intelligence part of the project. It practises on the simulator, looks at the situation
+every 5 minutes, decides where each helicopter, engine, hand crew and drone should go and what it should do there,
+and improves by trial and error (D207).
 
 ## What it does
-Today it holds no code on purpose: the earlier training code was removed (D168) so this part can be designed from
-scratch after the simulator freeze. What is already in place, and tested, so it can be added without changing anything
-else:
-- A practice ground (ARENA) that gives it a picture of the fire, the list of allowed orders and a score after each
-  decision.
-- One place for every setting (ALMANAC) and one folder per training run with its settings, seed and code version
-  (LOGBOOK).
-- One line that turns a saved trained model into a "policy", the same shape as a hand-written rule. From then on the
-  judge (VERDICT), the recorder (CHRONICLE) and the live view (BEACON) use it exactly like a rule.
-- A written list of what it may use, checked automatically: it sees pictures, allowed orders and scores, never the
-  fire engine or the units' insides.
+1. **Watches a teacher.** A hand-written rule ("go to the nearest flames") plays thousands of decisions. COMMANDER
+   learns to copy its orders and to guess how each fire will end. This saves days of random trying.
+2. **Practises from easy to hard.** First calm days with plenty of units, then stronger wind and smaller, random
+   fleets, then the full mix of Lebanese fire days. After every batch of decisions it adjusts itself a little toward
+   the orders that lost less.
+3. **Is scored only on outcomes:** value burned, crews caught, helicopter minutes, fires that escape, fires put out.
+   It never gets points for simply being busy.
+4. **Hands back a model.** The saved model becomes a "policy", the same shape as a hand-written rule, so the judge
+   (VERDICT), the recorder (CHRONICLE) and the live view (BEACON) use it exactly like a rule.
+
+It also knows which order each unit is carrying out right now and leans toward repeating it, because a crew that
+is moved starts its line over (D209).
+
+It sees only pictures, allowed orders and scores, never the fire engine or the units' insides (checked automatically).
 
 ## Who it talks to
 ```mermaid
 flowchart LR
-  ARENA -->|"pictures, allowed orders, scores"| COMMANDER(("COMMANDER<br/>(planned)"))
+  ARENA -->|"pictures, allowed orders, scores"| COMMANDER(("COMMANDER"))
   COMMANDER -->|"orders"| ARENA
+  PACT -->|"the teacher rule"| COMMANDER
   COMMANDER -->|"trained model, as a policy"| VERDICT
   COMMANDER -->|"settings, seed, model file"| LOGBOOK
 ```
@@ -34,21 +39,25 @@ This is the question of the course project: can a learned commander beat sensibl
 answer will be reported honestly, even if it is "not yet".
 
 ## A day in its life
-Not yet. When it exists: many copies of the simulator run at once, each sends COMMANDER its picture every 5
-simulated minutes, COMMANDER answers with 13 orders per copy, studies what happened, adjusts itself a little, and
-starts again. Its saved model is then judged on the validation fires, next to the rules.
+Many copies of the simulator run at once (one per processor core, minus two kept free for learning). Each sends COMMANDER its picture every 5 simulated minutes, and COMMANDER
+answers with 13 orders per copy. After about 3,000 decisions it studies what happened, adjusts itself a little, and
+starts again, about 1.5 million decisions in all. Its saved model is then judged on the validation fires, next to the
+rules.
 
 ## Words you may hear
 | Word | Meaning |
 |---|---|
 | Policy | A decision rule: picture + allowed orders in, one order per unit out |
+| Behaviour cloning | Learning by copying a teacher's decisions before practising alone |
+| PPO | The trial-and-error method: small, safe steps toward orders that lost less |
+| Curriculum | Practice that goes from easy fires to hard ones |
 | Masking | Hiding impossible orders so the learner never picks them |
 | Checkpoint | A saved copy of the trained model |
 | Loader | The one function that turns a checkpoint back into a policy |
-| Planned | A component whose place and rules exist but whose code does not yet |
 
 ## Limits
-No training code exists, so no learning result exists yet. The training rows of the acceptance gate say NOT RUN until
-it does.
+No training result exists yet: the first runs are still to come. The settings are first guesses (marked 🔴). Fires
+that escape whatever anyone does still weigh heavily in the score. Plain explanation with numbers:
+[how training works](../../../how-training-works.md).
 
 For engineers: [TECHNICAL.md](TECHNICAL.md).

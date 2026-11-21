@@ -10,6 +10,7 @@ Every result must be traceable to: the exact configs, the seed, the git commit, 
 from __future__ import annotations
 
 import datetime as dt
+import json
 import subprocess
 from pathlib import Path
 
@@ -18,11 +19,31 @@ import yaml
 from src.config import ROOT, config_hash
 
 EXPERIMENTS_DIR = ROOT / "experiments"
+_BUILD_INFO = ROOT / "BUILD_INFO.json"  # written by deploy/training/package.ps1 into a training package (D211)
+
+
+def _package_commit() -> str:
+    """Commit of a training package (a copy without .git): "<commit>[+dirty]+pkg<files hash>", or "unknown".
+
+    The files hash (SHA-256 of the package's file manifest) identifies exactly which files were shipped, which
+    matters when the package was built from uncommitted work."""
+    try:
+        info = json.loads(_BUILD_INFO.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "unknown"
+    return f"{info['commit']}{'+dirty' if info['dirty'] else ''}+pkg{info['files_sha256'][:12]}"
 
 
 def git_commit() -> str:
-    """Current commit hash, with "+dirty" if there are uncommitted changes (commit before real runs!)."""
+    """Current commit hash, with "+dirty" if there are uncommitted changes (commit before real runs!).
+
+    In a training package (no .git, or no git installed) the commit comes from BUILD_INFO.json instead (D211)."""
     try:
+        top = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"], cwd=ROOT, capture_output=True, text=True
+        ).stdout.strip()
+        if not top or Path(top).resolve() != ROOT.resolve():
+            return _package_commit()  # not this repository (an unpacked package, maybe inside another repo)
         head = subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True
         ).stdout.strip()
@@ -33,8 +54,8 @@ def git_commit() -> str:
             cwd=ROOT, capture_output=True, text=True,
         ).stdout  # fmt: skip
         return head + ("+dirty" if dirty.strip() else "")
-    except OSError:
-        return "unknown"
+    except OSError:  # git is not installed (a fresh training PC)
+        return _package_commit()
 
 
 def new_run_dir(name: str, cfg: dict, seed: int) -> Path:

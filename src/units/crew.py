@@ -440,7 +440,7 @@ class Crew(Unit):
             self.busy_min += dt_min
 
     def check_caught(self, ctx: WorldContext) -> bool:
-        """After the fire moves: is the crew standing in a burning cell? (−10 reward, crew lost)."""
+        """After the fire moves: is the crew standing in a burning cell? (crew lost; C_crew in configs/reward.yaml)."""
         if self.injured or not on_map(self.x, self.y, ctx.n_cells) or not self.available(ctx.t_min):
             return False
         if ctx.fire.state[cell_of(self.x, self.y, ctx.n_cells)] == BURNING:

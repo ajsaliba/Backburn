@@ -23,6 +23,7 @@ release notes.
 | `site.yml` · `deploy-site.yml` | SHOWCASE CI · Cloudflare preview / production |
 | `containers.yml` + `docker/*.Dockerfile` + `deploy/k8s/` + `compose.yaml` | `wildfire-sim` / `wildfire-viewer` / `wildfire-site` images, kind test, GHCR |
 | `release-notes.yml` + `docs/releases/` | GitHub Releases per tag notes file |
+| `deploy/training/` (D211) | training package: `package.ps1` → `dist/*.zip` (git file list ∩ training paths, `BUILD_INFO.json` commit + dirty + manifest SHA-256, forward-slash zip entries); `install` / `train` / `collect` (`.ps1` + `.cmd` launchers, `.sh` for Linux), `tensorboard.cmd`, `build_docs.py` (the guides in `docs/training-run/` → PDF via headless Edge/Chrome), `README.md`. Not in `components.yaml` paths yet (registry change = team decision); non-Python, so no check depends on it |
 
 ## Interfaces
 GitHub events (PR, push, tag, schedule, manual); images `ghcr.io/ajsaliba/wildfire-{sim,viewer,site}`; release tags
@@ -82,7 +83,10 @@ New workflow → `docs/how-ci-works.md` table + README `.github/` row; image cha
 decision (§16 row).
 
 ## Known limits and next steps
-Containers exclude the training stack (PyTorch CUDA) on purpose; training runs on the laptops.
+Containers exclude the training stack (PyTorch CUDA) on purpose; training runs natively on Windows/Linux PCs from the
+training package (`deploy/training/`, D211): GPU passthrough to containers on Windows needs Docker Desktop + WSL 2 +
+the NVIDIA container toolkit, far more setup than uv on a bare PC. Tested 2026-11-20 by installing the package into an
+empty folder (uv from cache): tests 57 passed, smoke run OK, commit recorded from `BUILD_INFO.json`.
 
 GitHub runners have no GPU: headless Chromium uses SwiftShader (software WebGL), which draws the full V6 viewer scene at
 ~0.1–0.2 frames/s (measured 2026-11-17 on a runner and with SwiftShader on the RTX 4050 laptop). So the `viewer` job of

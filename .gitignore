@@ -57,3 +57,6 @@ VisibleSim/
 # OSM road caches of all 65 tiles are committed since 2026-10-30 (scripts/fetch_tile_roads.py, D101);
 # only the download log stays local.
 data/roads/fetch_progress.log
+
+# Training packages (deploy/training/package.ps1, D211)
+dist/

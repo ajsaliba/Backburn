@@ -26,7 +26,7 @@ flowchart TB
     F["src/fire · EMBER"] --> E["src/env · ARENA (Gymnasium)"]
     U["src/units · VANGUARD + WAYFINDER"] --> E
     E --> P["src/baselines · DOCTRINE<br/>src/eval · VERDICT"]
-    E -.-> AG["src/agents · COMMANDER (planned, no code yet)"]
+    E -.-> AG["src/agents · COMMANDER (BC + MaskablePPO)"]
   end
   subgraph IFACE["L6 · Interfaces (PACT, contract v2)"]
     C["src/contract.py (+ v1 mirror web/src/contract.ts)"]
@@ -129,17 +129,16 @@ Default fleet 3 helicopters · 4 engines · 3 hand crews · 3 drones (D140) over
 | File | Role |
 |---|---|
 | `src/baselines/simple.py` · `line_ahead.py` | DOCTRINE: `do_nothing`, `random`, `nearest`, `line_ahead` (D146); interface `policy(obs, mask, fleet, rng)` |
-| `src/agents/__init__.py` | COMMANDER (planned, D168): the training slot, a docstring listing the seams; no code yet |
+| `src/agents/` · `scripts/train_commander.py` | COMMANDER (D207): `SectorCNN`, behaviour cloning, MaskablePPO through a curriculum, `load_policy` (`LOADERS["ppo"]`); settings `configs/training.yaml` |
 | `src/parallel.py` | AFTERBURNER: one BLAS thread per worker process (evaluation pools today, training workers later) |
 | `src/eval/run_set.py` · `realism.py` · `scripts/acceptance.py` | VERDICT: policies × frozen set → CSV, bootstrap CIs, paired differences (`--final` for the test set); realism probes; acceptance table |
 | `src/experiments.py` | LOGBOOK: `experiments/<run_id>/` with config + seed + commit + sim version |
-**Not built yet:** any training code (removed on 2026-11-12 so it can be designed from scratch, D168; recipe in
-`system/EXTENDING.md` §4), the abstract MDP (value iteration, Q-learning) and the optimisation baseline (`PROJECT.md` §7).
+**Not built yet:** a trained model (the training code exists since D207, no run yet), the abstract MDP (value iteration, Q-learning) and the optimisation baseline (`PROJECT.md` §7).
 
 ### L6 · Interfaces (PACT)
 | Interface | Defined in | Read by | Guard |
 |---|---|---|---|
-| Contract v2: window / pooling / sectors, enums, 14 channels, 13 slots, modes, `ACTION_NVEC` (26 dims, 875 logits), vec 208, escape | `src/contract.py` | ARENA, COMMANDER (planned), DOCTRINE, CHRONICLE | `tests/test_contract.py`, `check_contract_sync.py` (the viewer's `web/src/contract.ts` stays at v1) |
+| Contract v2: window / pooling / sectors, enums, 14 channels, 13 slots, modes, `ACTION_NVEC` (26 dims, 875 logits), vec 208, escape | `src/contract.py` | ARENA, COMMANDER, DOCTRINE, CHRONICLE | `tests/test_contract.py`, `check_contract_sync.py` (the viewer's `web/src/contract.ts` stays at v1) |
 | Episode file format v2 (`EPISODE_*` keys) | `src/contract.py` + `src/env/recorder.py` | PANORAMA (`lib/episode.ts`, `lib/replay.ts`), BEACON | `scripts/check_episode.py` (CI integration), `test_recorder_frames_rebuild_the_final_state` |
 | Live stream | `src/server/live.py` (SSE, same frames) | PANORAMA `lib/live.ts` | `tests/test_live.py` |
 
@@ -243,7 +242,7 @@ Where the time goes, per component: [`system/SYSTEM_DESIGN.md`](system/SYSTEM_DE
 |---|---|---|---|
 | T1 | One env runs at 13.5–18.4 decisions/s, below the W 192 budget of 30 | training slower than planned | team: new budget, or optimise VANGUARD's safety analysis (`_safety_retreat`, `road_escape`, `local_arrival_min` ≈ 50 % of a decision) |
 | T2 | Resets cost 0.36–0.8 s (≈ 14 % of time) and stall a lockstep worker | lost training throughput | cheaper setup or prepare the next episode while waiting |
-| T3 | No training code (removed, D168) | no learning result, training acceptance rows NOT RUN | write the training component in its slot (`system/EXTENDING.md` §4) |
+| T3 | Training code built (D207), no trained model yet | no learning result; training acceptance rows NOT RUN until a run writes `training_check.json` | run `scripts/train_commander.py` (≥ 5 seeds), evaluate on val next to the baselines |
 | T4 | Frozen v1 sets still hold 19 + 20 two-fire scenarios while training has one fire per map (D161) | evaluation slightly harder than training | team decision (sets are frozen) |
 | T5 | Very elongated fires (L/B > 4) too wide on the 16-direction grid (D68) | accepted limitation | — |
 | T6 | Viewer contract mirror frozen at v1 | the viewer reads episode v2 fields directly | keep, or bump with `/contract-change` |

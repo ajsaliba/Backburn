@@ -5,7 +5,9 @@
 
 ## Responsibilities
 **Does:** `new_run_dir(name, cfg, seed)` → `experiments/<YYYYMMDD-HHMM>_<name>/` with `config.yaml`, `seed.txt`,
-`commit.txt`, `sim.txt` (sim_version + config hash).
+`commit.txt`, `sim.txt` (sim_version + config hash). `commit.txt` = `git rev-parse HEAD` (+ `+dirty`); in a training
+package (no `.git`, or no git installed, D211) it is `<commit>[+dirty]+pkg<12 hex>` from `BUILD_INFO.json` (the packaged
+commit and the SHA-256 of the shipped file manifest), `unknown` if neither exists (`tests/test_experiments.py`).
 **Does not:** store checkpoints or TensorBoard logs in git (`checkpoints/`, `tb/` are gitignored).
 
 ## Code map

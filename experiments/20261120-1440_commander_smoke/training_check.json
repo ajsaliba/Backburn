@@ -1,0 +1,15 @@
+{
+ "window_cells": 192,
+ "n_envs": 2,
+ "device": "cpu",
+ "decisions_per_s_incl_learning": 6.7,
+ "planned_decisions": 384,
+ "learned_decisions": 384,
+ "run_hours": 0.04,
+ "stopped_at_budget_hours": false,
+ "masked_actions_taken": 0,
+ "actions_checked": 384,
+ "same_weights": true,
+ "same_actions": true,
+ "decisions_compared": 5
+}

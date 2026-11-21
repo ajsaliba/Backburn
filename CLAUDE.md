@@ -90,7 +90,7 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 ## Fixed numbers you must not re-invent
 - Performance budget (`PROJECT.md` §15): fire only ≥ 1,000 physics steps/s · full env ≥ 50 decisions/s
   per process · training ≥ 300 decisions/s aggregate, measured with a short training run (was the PPO smoke test, team
-  2026-10-22; removed with the training code, D168: the training component measures it). **At the chosen window W 192 (team 2026-10-24, D89): full env ≥ 30, PPO training ≥ 75 decisions/s**
+  2026-10-22; removed with the training code, D168: COMMANDER measures it in `training_check.json`, D207). **At the chosen window W 192 (team 2026-10-24, D89): full env ≥ 30, PPO training ≥ 75 decisions/s**
   (training time accepted). Report every benchmark
   with date + machine. Any other budget number in nested docs is outdated.
 - Fire physics: in-house Rothermel (1972), validated vs Anderson (1982), e.g. FM10 ≈ 7.9 ch/h at
@@ -110,7 +110,7 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 | `src/units/` | helicopter / engine (`engine.py`: truck on roads only + crew on foot, D119; v1 rules in `crew.py`) / hand crew (`handcrew.py`, D102) / drone scripts on a shared movement base; terrain + walk router (`pathing.py`), road graph (`roadgraph.py`, D101) + road driving (`roaddrive.py`); interception from the arrival map (D120) |
 | `src/env/` | `WildfireEnv` (Gymnasium, 13 fixed unit slots), fleet per episode (`fleet.py`, D102), scenario sampling (one fire per map, D161; frozen two-fire specs replayed as stored), threat map (on the pooled grid, D88), obs, reward, recorder, logistics placement (`logistics.py`, D166), debug view |
 | `src/accel.py` | optional Numba kernels (fire front, truck Dijkstra; D86), identical results, off with `WILDFIRE_NUMBA=0` (`scripts/check_accel.py`) |
-| `src/agents/` | **COMMANDER training slot (planned, D168): no code yet.** All training code was removed; the docstring in `src/agents/__init__.py` lists the seams; recipe in `docs/system/EXTENDING.md` §4 |
+| `src/agents/` | **COMMANDER (D207):** `network.py` SectorCNN · `bc.py` behaviour cloning · `train.py` BC → MaskablePPO curriculum · `loader.py` (`LOADERS["ppo"]`); entry `scripts/train_commander.py`, settings `configs/training.yaml`; explained in `docs/how-training-works.md` |
 | `src/mapprep/catalog.py` | ATLAS tile catalogue (D162): `MAPS_DIR`, `load_tiles` (per-process cache), `load_tile`, `tile_split`, `refresh_fuel` |
 | `src/env/recorder.py` | CHRONICLE (D162): all recording, `save_recording(env, out_dir, run_id)`, `map_file(env)`; the env only calls its hooks |
 | `src/units/route_memo.py` | WAYFINDER exact route memo (D158), off with `WILDFIRE_ROUTE_CACHE=0` |

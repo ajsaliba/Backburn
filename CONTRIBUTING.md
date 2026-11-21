@@ -174,7 +174,7 @@ Run the focused checks first and the heavy ones one after another.
 | `src/fire/`, `src/units/`, fire or unit configs | the above + `scripts/diag_fire_direction.py` before/after · `scripts/benchmark.py` · `/physics-acceptance` skill · `physics-reviewer` subagent |
 | the whole simulator before a release | `uv run python scripts/acceptance.py --window 192` (PASS/FAIL table, ~8 min) |
 | `src/contract.py`, the recorder, the observation | `scripts/check_contract_sync.py` · `scripts/make_sample_episode.py` then `scripts/check_episode.py` · `contract-guardian` subagent |
-| training code | none yet: the slot is `src/agents/` (COMMANDER, planned, D168); recipe in `docs/system/EXTENDING.md` §4 |
+| training code | `src/agents/` (COMMANDER, D207), entry `scripts/train_commander.py`, settings `configs/training.yaml`; `docs/how-training-works.md` |
 | `web/` | `npm --prefix web run typecheck` · `npm --prefix web run build` · `cd web && npx playwright test` |
 | `site/` | `npm --prefix site run typecheck` · `npm --prefix site test` · `npm --prefix site run build` |
 | `docker/`, `deploy/`, `compose.yaml` | `docker compose up --build` and open the site and viewer |

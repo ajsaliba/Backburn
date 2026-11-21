@@ -11,8 +11,7 @@ the diagnostics ask for a policy by a text **spec** and never import a concrete 
     get_policy("<loader>:experiments/<run>/model")  # a trained model, loaded once per process (needs a LOADERS line)
 
 So a new baseline is one decorated function, and a trained model is one loader line in `LOADERS`; the evaluation,
-the server and the scripts do not change. No loader is registered yet: the training component (COMMANDER, planned,
-D168) adds its own, e.g. `LOADERS = {"ppo": "src.agents.<module>:<function>"}`.
+the server and the scripts do not change. The training component (COMMANDER, D207) registers "ppo".
 """
 
 from __future__ import annotations
@@ -32,8 +31,8 @@ POLICIES: dict[
 PROVIDERS = ("src.baselines",)
 # Trained models: spec prefix → "module:function"; the function takes the saved model's path and returns a Policy.
 # The module is imported only when such a spec is asked for, so nothing here needs the learning library.
-# Empty until the training component exists (D168).
-LOADERS: dict[str, str] = {}
+# "ppo": the commander trained by src/agents (D207), e.g. get_policy("ppo:experiments/<run>/model").
+LOADERS: dict[str, str] = {"ppo": "src.agents.loader:load_policy"}
 
 _loaded: dict[str, Policy] = {}  # "<loader>:<path>" specs already loaded in this process
 

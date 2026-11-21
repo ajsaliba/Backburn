@@ -34,7 +34,7 @@ result records `sim_version` + `config_hash`, so numbers from different versions
 | **Baselines** | Simple rules to beat: do nothing, random, nearest flames (more coming) | ✅ 1–3 |
 | **Evaluation** | Run rules or an agent on a fixed set of scenarios and get averages with error bars | ✅ |
 | **Web viewer** | Watch a recorded fire in 3D in the browser (no server) | ✅ |
-| **Learning** (value iteration, Q-learning, PPO) | Train the commander | ⬜ not started |
+| **Learning** (value iteration, Q-learning, PPO) | Train the commander | 🟡 PPO training code built (D207, `scripts/train_commander.py`), no trained model yet; value iteration / Q-learning ⬜ |
 | **Live mode** (pick a map, click a fire, the trained agent responds) | Final demo | ⬜ planned (web viewer + FastAPI server) |
 
 > [!IMPORTANT]
@@ -81,8 +81,9 @@ uv run python -m src.eval.run_set --set val                        # baselines o
 | All tests | `uv run pytest` | In Claude Code: the `test-runner` subagent |
 | Lint | `uv run ruff check .` | CI runs it too |
 | Contract check | `uv run python scripts/check_contract_sync.py` | Python ↔ TypeScript |
-| Speed benchmark | `uv run python scripts/benchmark.py [--workers 10] [--scenarios 60] [--window 128\|192] [--threat-pool 1\|2]` | Budgets: fire ≥ 1,000 steps/s · env ≥ 30 decisions/s at W 192 (≥ 50 at other windows; training speed is measured by the training component once it exists, D168). `WILDFIRE_NUMBA=0` runs without Numba. Prints the 10-worker number two ways (÷ slowest worker, busy workers); real training speed comes from the smoke test |
-| SIM-V2 acceptance | `uv run python scripts/acceptance.py [--window 192] [--workers 14] [--skip-tests]` | One PASS/FAIL table: physics, difficulty (Phase 5 targets), speed, pipeline (`docs/audit/simv2/ACCEPTANCE.md`). ~8 min; the 3 training rows say NOT RUN until the training component exists (D168); commit first (the run folder records the commit) |
+| Speed benchmark | `uv run python scripts/benchmark.py [--workers 10] [--scenarios 60] [--window 128\|192] [--threat-pool 1\|2]` | Budgets: fire ≥ 1,000 steps/s · env ≥ 30 decisions/s at W 192 (≥ 50 at other windows; training speed incl. learning comes from every training run's `training_check.json`, D207). `WILDFIRE_NUMBA=0` runs without Numba. Prints the 10-worker number two ways (÷ slowest worker, busy workers) |
+| SIM-V2 acceptance | `uv run python scripts/acceptance.py [--window 192] [--workers 14] [--skip-tests]` | One PASS/FAIL table: physics, difficulty (Phase 5 targets), speed, pipeline (`docs/audit/simv2/ACCEPTANCE.md`). ~8 min; the 3 training rows read the newest `experiments/*/training_check.json` (speed only from a non-smoke run) and say NOT RUN without one (D207); commit first (the run folder records the commit) |
+| Train the commander | `uv run python scripts/train_commander.py [--smoke] [--seed N] [--name NAME]` | Needs `uv sync --extra rl`. Behaviour cloning from `nearest`, then MaskablePPO through `configs/training.yaml`'s curriculum, planned for 72 h (`budget`: set `decisions_per_s` to the training machine's measured speed first; stops at 72 h and saves; D210) (`--smoke` ~1–2 min). Writes `experiments/<run>/` (model.zip, bc.json, stages.json, training_check.json, tb/). Evaluate: `uv run python -m src.eval.run_set --set val --policies nearest line_ahead ppo:experiments/<run>/model`. Explained in `docs/how-training-works.md` |
 | Window edge reach | `uv run python scripts/diag_window.py [--windows 128 160 192 256]` | Share of val fires reaching the window border, per size (Phase 2) |
 | Numba = NumPy check | `uv run python scripts/check_accel.py [--episodes 12 45 6 49 22]` | Plays val fires with and without Numba, compares every minute (fire arrays, units, actions, rewards, obs); exit 1 if anything differs. ~2 min |
 | Threat map 30 m vs 60 m | `uv run python scripts/compare_threat.py` | D88 measured alone: map difference, ms per call, escape / value lost with pool 1 vs 2. ~1 min |
@@ -116,6 +117,15 @@ uv run python -m src.eval.run_set --set val                        # baselines o
 
 ### 6.1 Watch a policy on a map
 Record an episode (§5.1) → open the web viewer → pick it in **Episode** → ▶ (speed 1×–40×).
+
+### 6.1b Train on other PCs (D211)
+1. On your PC: commit, then `powershell -ExecutionPolicy Bypass -File deploy\training\package.ps1` →
+   `dist\wildfire-training-<release>-<commit>.zip` (~53 MB, with a `.sha256`).
+2. Copy the zip to each training PC (Windows 10/11 or Linux, NVIDIA driver ≥ 580, 16 GB+ RAM, 25 GB free, internet
+   during the install only). Follow `docs/training-run/SETUP_TRAINING_PC.md` (also PDF, and inside the zip): unblock + unzip to `C:\wildfire`,
+   `install.cmd` (~45–60 min incl. a 30-min speed calibration), `train.cmd -Seed 0` on PC 1 and `-Seed 1` on PC 2
+   (72 h). The two-PC plan, checks and timeline: `docs/training-run/TRAINING_RUN_PLAN.md` (D212).
+3. Copy `results\<run>.zip` back, unzip into `experiments\`, evaluate with `run_set --set val` next to the baselines.
 
 ### 6.2 Compare policies fairly
 `run_set --set val`, then read the **paired** differences and the per-tile summary (losses are heavy-tailed). Report the Bentael

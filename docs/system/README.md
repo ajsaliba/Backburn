@@ -28,7 +28,7 @@ flowchart LR
     CHRONICLE["CHRONICLE<br/>the recorder"]
   end
   subgraph LEARN["Learn and judge"]
-    COMMANDER["COMMANDER<br/>the learner (planned)"]
+    COMMANDER["COMMANDER<br/>the learner"]
     DOCTRINE["DOCTRINE<br/>the rule book"]
     VERDICT["VERDICT<br/>the judge"]
     LOGBOOK["LOGBOOK<br/>the lab notebook"]
@@ -54,7 +54,7 @@ flowchart LR
 | WAYFINDER | Finds the quickest safe way by road, off-road or on foot | [WAYFINDER](components/wayfinder/README.md) |
 | ARENA | The practice world: sets up a fire, takes orders, scores the outcome | [ARENA](components/arena/README.md) |
 | CHRONICLE | Records every minute so it can be replayed | [CHRONICLE](components/chronicle/README.md) |
-| COMMANDER | The learner that will learn to give orders (planned: its place is ready, its code comes after the freeze) | [COMMANDER](components/commander/README.md) |
+| COMMANDER | The learner: copies a rule first, then learns by trial and error to give better orders (D207) | [COMMANDER](components/commander/README.md) |
 | DOCTRINE | Hand-written strategies the learner must beat | [DOCTRINE](components/doctrine/README.md) |
 | VERDICT | Runs the exams and reports results with error bars | [VERDICT](components/verdict/README.md) |
 | LOGBOOK | Gives every experiment a folder with everything needed to repeat it | [LOGBOOK](components/logbook/README.md) |
@@ -90,3 +90,5 @@ flowchart LR
 - **A clean place for training (2026-11-12, D168).** All earlier training code was removed so the training part can be
   designed from scratch. Its place in the system (COMMANDER) is kept, with the list of parts it may use, and a test
   makes sure it stays empty until the real code arrives and then follows the rules.
+- **The learner arrives (2026-11-17, D207).** COMMANDER now holds the training code: it copies the "nearest flames"
+  rule first, then practises from calm to hard fire days with PPO, scored on the same outcomes the judge reports.

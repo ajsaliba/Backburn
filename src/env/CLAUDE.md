@@ -7,7 +7,7 @@
 - Keep `tests/test_env.py` green, especially `test_gymnasium_checker`, `test_same_seed_gives_identical_episode`,
   `test_test_tiles_are_never_used_for_training` and `test_recorder_frames_rebuild_the_final_state`.
 - Performance budget (PROJECT.md §15): full env ≥ 50 decisions/s per process (`scripts/benchmark.py --window`);
-  training ≥ 300 aggregate, measured by the training component once it exists (the PPO smoke test was removed, D168).
+  training ≥ 300 aggregate, measured by every COMMANDER run in `training_check.json` (D207).
 - Contract v2: the window is W × W (`scenario.window.cells`); never assume 128 — use `env.n_cells`, `ctx.n_cells`,
   `obs_cells(W)`. A burning border cell = escape (terminated, `escape_penalty`).
 - Training scenarios (`scenario.py`): the wind-shift draws use their own generator (D69) so other draws
@@ -22,7 +22,7 @@
   `scripts/check_episode.py` must stay clean on every recorded file.
 - Viewer data: `uv run python scripts/make_sample_episode.py` → `web/public/data/`.
 - Tiles come from ATLAS (`src/mapprep/catalog.py`: `load_tiles`, `load_tile`, `tile_split`, `MAPS_DIR`, D162); the cache
-  is shared per process (D159), so never modify a loaded `TileMap` in place (crop first; `crop` copies). Training code (COMMANDER, planned, `src/agents/`) must not reach into the env's internals: obs, masks, reward only.
+  is shared per process (D159), so never modify a loaded `TileMap` in place (crop first; `crop` copies). Training code (COMMANDER, `src/agents/`, D207) must not reach into the env's internals: obs, masks, reward only.
 - Never name a unit class or branch on a unit's type here (D163): create units with `build_unit` (`src/units/registry.py`)
   and ask the unit (`allowed_modes(night)`, `check_caught`, `revealed`, `airborne_min`, `fuel_left_min`, `disabled`,
   `ground_crew`). Logistics placement lives in `logistics.py` (D166): keep its random draws in order.

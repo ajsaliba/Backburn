@@ -38,7 +38,7 @@ flight cost). Containment rate is a report metric, not pass/fail.
 - [ ] **Team decision:** under the current reward do-nothing has the best return of the 4 policies on val, mostly because of crews caught (×5) and flight cost (§19.2). Fewer caught crews (sim) or reward weights (team) — not changed by Claude
 - [ ] Training settings for a real run: smaller learning rate / `target_kl` (KL 0.04–0.2 now), longer run (2 M decisions ≈ 20 h at 28/s), env speed
 - [x] Viewer: live mode in the DEV server (React StrictMode posted `/api/live` twice) — fixed in V1 (D178): one start per page, checked on the dev server and the production build
-- [ ] Re-run the learnability check once the training component (COMMANDER, D168) exists: the Step 7 harness (`ppo_learnability.py`) needed the removed smoke-test code, so it was not carried into the cleanup merge (it is in commit `4bd89e9` / tag `backup/step6-7-2026-11-14`; results stay in report §19)
+- [ ] Re-run the learnability check now that the training component exists (COMMANDER, D207): the Step 7 harness (`ppo_learnability.py`) needed the removed smoke-test code, so it was not carried into the cleanup merge (it is in commit `4bd89e9` / tag `backup/step6-7-2026-11-14`; results stay in report §19)
 
 **Phase 5, the rest (A):**
 - [ ] Escape penalty scaled to the fire (replace the flat −10)

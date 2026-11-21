@@ -92,8 +92,9 @@ npm --prefix web audit --audit-level=high
 
 ## What CI deliberately does not do
 
-- **The learning library:** no test imports PyTorch or Stable-Baselines3 (there is no training code, D168). Keep it
-  that way: on Linux `uv` would download the CUDA build of PyTorch (several GB).
+- **The learning library:** CI installs no extras, so `tests/test_agents.py` (COMMANDER, D207) skips itself
+  (`pytest.importorskip("torch")`) and nothing else imports PyTorch or Stable-Baselines3. Keep it that way: on Linux
+  `uv` would download the CUDA build of PyTorch (several GB). Run those tests locally after `uv sync --extra rl`.
 - **The laptop Playwright tests** (`web/tests/*.spec.ts`: GPU, North-up, flight limits, direction): they need the laptop GPU
   and a visible window (`web/playwright.config.ts`). CI runs only `web/tests/ci/` with software WebGL.
 - **Benchmark budgets:** `weekly.yml` runs on a 4-vCPU GitHub machine, not on our laptops. Its numbers show a

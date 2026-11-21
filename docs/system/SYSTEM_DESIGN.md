@@ -2,7 +2,7 @@
 
 > **Audience:** engineers (both teammates, every Claude session). Plain-language version: [README.md](README.md).
 > **Scope:** the whole repository on branch `perf/system-design-pass`, 2026-11-11; updated 2026-11-12 for D168 (training
-> code removed, COMMANDER slot planned). Registry of components:
+> code removed) and 2026-11-17 for D207 (COMMANDER built). Registry of components:
 > [`components.yaml`](components.yaml) (checked by `scripts/check_component_docs.py`). Per component:
 > `components/<id>/README.md` (plain) and `TECHNICAL.md` (engineers). Layer-by-layer code notes: [`../ARCHITECTURE.md`](../ARCHITECTURE.md).
 > Decisions of this pass: D158 (route memo), D159 (RELAY batched workers + tile cache; the transport was removed again
@@ -18,7 +18,7 @@ terrain, and is evaluated against rule baselines on maps, fires and winds it nev
 jobs: **simulate** (physics + scripted units), **learn and evaluate** (millions of decisions, honest comparisons),
 **show** (replay and live 3D, website). Training throughput is the binding constraint for the coming weeks, so this
 pass measured every component boundary on the training path and optimised what the numbers pointed at. The training
-code itself was removed on 2026-11-12 (D168) so it can be designed from scratch; its slot is ready (COMMANDER, planned).
+code was removed on 2026-11-12 (D168) and rebuilt from scratch on 2026-11-17 (COMMANDER, D207: behaviour cloning + MaskablePPO).
 
 ## 2. The components
 
@@ -33,7 +33,7 @@ code itself was removed on 2026-11-12 (D168) so it can be designed from scratch;
 | [WAYFINDER](components/wayfinder/README.md) | core | routes: terrain, walking, roads; route memo | `src/units/{pathing,roadgraph,route_memo,grid}.py` |
 | [ARENA](components/arena/README.md) | core | Gymnasium env: one decision = 5 sim-minutes | `src/env/*` |
 | [CHRONICLE](components/chronicle/README.md) | core | episode recorder + format check | `src/env/recorder.py` |
-| [COMMANDER](components/commander/README.md) | training (planned) | training loop, its workers, trained model → policy; no code yet (D168) | `src/agents` (slot) |
+| [COMMANDER](components/commander/README.md) | training | training loop (BC + MaskablePPO curriculum), its workers, trained model → policy (D207) | `src/agents`, `scripts/train_commander.py` |
 | [DOCTRINE](components/doctrine/README.md) | evaluation | rule baselines | `src/baselines` |
 | [VERDICT](components/verdict/README.md) | evaluation | frozen sets, CIs, realism, acceptance | `src/eval`, frozen sets |
 | [LOGBOOK](components/logbook/README.md) | evaluation | reproducible run folders | `src/experiments.py` |
@@ -60,7 +60,7 @@ states it; `scripts/check_component_docs.py` fails if two components claim the s
 | WAYFINDER | route planning and its memo | decide where a unit wants to go (VANGUARD) |
 | ARENA | the episode loop: sampling, setup, decisions, observation, masks, reward, end | load tiles (ATLAS), format or save recordings (CHRONICLE), open configs (ALMANAC) |
 | CHRONICLE | recording: env state → episode and map files, and their check | change the env, run in training |
-| COMMANDER (planned) | learning: training loop, its workers, model → policy | simulate (ARENA), define shapes (PACT), judge (VERDICT) |
+| COMMANDER | learning: training loop, its workers, model → policy | simulate (ARENA), define shapes (PACT), judge (VERDICT) |
 | DOCTRINE | rule baselines | read simulator internals, open config files |
 | VERDICT | judging: frozen sets, evaluation, statistics, realism, acceptance | edit frozen sets, open parameter files |
 | LOGBOOK | reproducible run folders | compare runs |
@@ -163,7 +163,7 @@ Measured 2026-11-11, i7-13650HX, W 192, nearest-flames, training tiles, Numba on
 
 | From → to | Channel | Payload | Frequency | Cost |
 |---|---|---|---|---|
-| COMMANDER ↔ ARENA workers (planned) | the training component's choice (D168) | obs 505 KiB (float32 contract), info ~3 KiB, masks `bool[875]`, actions | per env step | measured with the removed transport: pickling ~0.1 ms, pipe round trip ~23 µs; a lockstep barrier left ~70 % of worker time idle at 14 × 1 (model) |
+| COMMANDER ↔ ARENA workers | SB3 `SubprocVecEnv` (spawn) + `VecMonitor`, `n_envs: auto` = logical CPUs − 2, capped at 12 workers (D207) | obs 505 KiB (float32 contract), info ~3 KiB, masks `bool[875]`, actions | per env step | measured with the removed transport: pickling ~0.1 ms, pipe round trip ~23 µs; a lockstep barrier left ~70 % of worker time idle at 14 × 1 (model) |
 | ARENA → EMBER | in-process call | `ros[16,W,W]`, state | per minute (step), per wind change (ROS) | ~17 % of time |
 | ARENA → VANGUARD | in-process call, `WorldContext` | orders; context with per-minute caches | per minute × 13 units | ~58 % of time (ground units) |
 | **VANGUARD → WAYFINDER** | in-process call | start, goal, closed mask `bool[W,W]` | ~6 per decision | **was ~25 % of a step, 59 % repeats** → route memo (D158) |
@@ -173,13 +173,13 @@ Measured 2026-11-11, i7-13650HX, W 192, nearest-flames, training tiles, Numba on
 | ALMANAC → workers | overrides dict pickled at spawn; YAML re-read per process | small | per process | ms |
 | ATLAS → ARENA | tile files → per-process tile cache (D159) | ~300 MB of tiles | once per process (was once per env) | ~98 MB per extra env (was ~312 MB) |
 
-## 6. One training step, end to end (planned)
+## 6. One training step, end to end
 
-No training code exists since D168; this is the shape any training component will have, because the env side is fixed.
+As built by COMMANDER (D207): MaskablePPO over `SubprocVecEnv` workers; behaviour cloning comes before the first step.
 ```mermaid
 sequenceDiagram
   autonumber
-  participant P as COMMANDER learner (planned)
+  participant P as COMMANDER learner
   participant W as worker process (planned)
   participant A as ARENA
   participant U as VANGUARD
@@ -227,6 +227,7 @@ Before D158 the same sample took 41.9 s under cProfile with a quarter in route s
 | D167 | **Cleanup + docs rule**: unused mock env, script, config key and helper removed; one policy lookup; living docs checked for stale paths | all | 23 stale paths in living docs; code kept only for compatibility | docs check in pytest; nothing left that nothing uses |
 | D169 | **Architecture lock + guards**: `architecture.lock.json` (interfaces + communication per component, generated), one GitHub check per component + whole system (`architecture.yml`), PR rule (decision + human label), Claude hooks (edit check, ask before architecture edits, stop gate) and skills `/architecture-guard`, `/architecture-change` | all, HANGAR | user request: no change may drift from the agreed architecture | any public-name, communication or registry drift fails the owning component's check; no code behaviour change |
 | D168 | **Training code removed, slot prepared**: RELAY, the smoke-test network, the PPO loader and scripts deleted; COMMANDER kept as a `planned` component with its allowed imports; `LOADERS` empty; unused counters and methods removed | COMMANDER, AFTERBURNER, VERDICT, EMBER, VANGUARD, WAYFINDER | team wants the training component designed from scratch | the architecture check knows `planned`; acceptance training rows NOT RUN; simulator results unchanged |
+| D209 | **COMMANDER reads each unit's current order**: new PACT → COMMANDER communication (`N_SLOTS`, `VEC_GLOBAL_FIELDS`, `VEC_UNIT_FIELDS`), order map in SectorCNN + learned keep-order logit bonus | COMMANDER, PACT | orders persist only while repeated (Phase 4e); BC repeated 13 % of the teacher's kept sectors (teacher 84 %) | 92 % with map + bonus; held-out BC loss 39.3 → 15.8; lock `--decision D209` |
 
 **Measured and deliberately not changed:** the info dict (~3 KiB, 1.1 ms ≈ 1 % of a step) and the extra mask round trip
 (~23 µs): removing them would touch the contract's info keys or the learning library's internals for < 1 %.
@@ -235,7 +236,7 @@ Before D158 the same sample took 41.9 s under cProfile with a quarter in route s
 
 ```mermaid
 flowchart TB
-  subgraph LAPTOP["Training laptop (i7-13650HX 14 cores, RTX 4050, 16 GB) · planned (D168)"]
+  subgraph LAPTOP["Training laptop (i7-13650HX 14 cores, RTX 4050, 16 GB) · COMMANDER (D207)"]
     subgraph LP["learner process"]
       PPO["COMMANDER: learner + network (CUDA)"]
       BUF["rollout buffer"]

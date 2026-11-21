@@ -80,8 +80,7 @@ uv run python -m src.eval.run_set --set test --final --policies ...             
 - **`evaluate()`** builds one env per tile split (the env replays a spec only in its tile's split), runs every
   policy on every scenario, and writes the CSVs and the plot. `extra_policies={name: fn}` adds policies that are
   not baselines (same signature `fn(obs, masks, fleet, rng) -> action`) and `label` is added to the folder name; a
-  trained model normally comes through `get_policy("<loader>:<path>")` instead (D164; no loader until the training
-  component exists, D168).
+  trained model normally comes through `get_policy("<loader>:<path>")` instead (D164; `ppo:experiments/<run>/model` since D207).
 - **`--workers N`** plays the scenarios in a process pool (same rows, same order); 60 × 3 policies take ~2 min with 8.
 - **`bootstrap_ci(values)`** returns (mean, 2.5th, 97.5th percentile) of 2,000 resampled means (seed 0).
 - **`summarize()`** gives mean ± CI per policy for `all`, per `split:*` and per `tile:*`.

@@ -10,9 +10,12 @@ Protocol (PROJECT.md §7, CLAUDE.md rules 2–5):
 2. Run dir `experiments/<YYYYMMDD-HHMM>_<name>/` containing `config.yaml`, `seed.txt`, `commit.txt`,
    `metrics.csv`, TensorBoard logs in `tb/`, checkpoints in `checkpoints/` (gitignored).
    `src/experiments.py::new_run_dir()` creates it.
-3. Training: no training code exists yet (D168). The training component lands in `src/agents/` with its own entry
-   script and config (arrival checklist: `docs/system/EXTENDING.md` §4); on Windows, worker processes need the
-   `if __name__ == "__main__":` guard and `single_threaded_workers()` first.
+3. Training (COMMANDER, D207): `uv run python scripts/train_commander.py --smoke` first (minutes), commit, then
+   `--seed N` (≥ 5 seeds for a success claim, PROJECT.md §7; the first runs are 2 seeds on 2 PCs, D212: say n = 2). A full run is planned for 72 h (`budget`, D210): first set
+   `budget.decisions_per_s` to the speed a short run measured on that machine. Settings in `configs/training.yaml`; the run folder also holds
+   `bc.json`, `stages.json`, `training_check.json`, `model.zip`. Evaluate with
+   `run_set --set val --policies nearest line_ahead ppo:experiments/<run>/model`. Explained in
+   `docs/how-training-works.md`. Workers need the `__main__` guard and `single_threaded_workers()` first (done there).
 4. Evaluation always runs the same scenarios for: do-nothing, random, nearest-flames (+ baselines 4–6
    when they exist) **and** the agent. Report hectares burned, value lost, time to fire-out, water used,
    flight minutes, crew safety violations as mean ± 95% CI over ≥5 seeds.

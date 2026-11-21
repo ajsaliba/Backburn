@@ -34,11 +34,13 @@ def test_a_planned_component_must_drop_the_flag_once_it_holds_code(tmp_path, mon
     assert check_architecture.has_code({"paths": ["slot"]})
 
 
-def test_the_training_slot_is_prepared_but_empty():
-    """COMMANDER is declared with the imports it will be allowed (never units, fire or maps) and holds no code yet."""
+def test_the_training_component_is_built_inside_its_declared_imports():
+    """COMMANDER holds the training code (D207; was the empty planned slot of D168), still imports only what the slot
+    declared (never units, fire, maps or the baselines), and a trained model re-enters through LOADERS["ppo"]."""
     commander = next(c for c in check_architecture.load() if c["id"] == "commander")
-    assert commander["planned"] is True and not check_architecture.has_code(commander)
+    assert not commander.get("planned") and check_architecture.has_code(commander)
     assert set(commander["depends_on"]) == {"afterburner", "almanac", "arena", "logbook", "pact"}
+    assert src.policies.LOADERS["ppo"] == "src.agents.loader:load_policy"
 
 
 def test_a_dependency_cycle_is_reported():

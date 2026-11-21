@@ -7,3 +7,5 @@
 *.bin binary
 # Windows batch files need CRLF line endings (scripts/launch, D201)
 *.bat text eol=crlf
+# training launchers too (deploy/training, D211)
+*.cmd text eol=crlf

@@ -1,0 +1,145 @@
+# COMMANDER training settings (D207). Read through ALMANAC: read_config_file("training").
+# NOT part of the simulator config (not in SECTIONS), so changing a number here never changes the sim config hash.
+# Every number is a starting assumption (🔴) until a run measures it; log changes in PROJECT.md §16.
+#
+# Recipe (PROJECT.md §6): behaviour cloning from a rule baseline → MaskablePPO fine-tune through a curriculum.
+# The REWARD is the environment's own (configs/reward.yaml, contract terms): training optimises exactly what
+# evaluation reports. Nothing here reshapes it (see docs/how-training-works.md, "Why the reward is left alone").
+
+env:
+  map_source: tiles            # real Lebanese tiles only (split="train"; val/test tiles are never opened here)
+  n_envs: auto                 # worker processes: "auto" = logical CPUs − reserve_cpus, or a fixed number 🔴
+  reserve_cpus: 2              # CPUs left for the learner + OS when n_envs is auto                      🔴
+  max_envs: 12                 # cap for auto: memory on 16 GB (20-thread i7 → 12, 12-thread laptop → 10) 🔴
+  device: auto                 # "auto" = CUDA when PyTorch sees a GPU, else CPU
+
+network:                       # src/agents/network.py SectorCNN
+  conv_channels: 32            # first 3×3 convolution (local fire-front shape)                         🔴
+  sector_channels: 64          # second convolution, kernel = stride = one sector (W/16 pooled cells)    🔴
+  grid_features: 256           # linear layer after the 8×8 sector map                                  🔴
+  vec_features: 64             # MLP on the time / wind / unit-status vector                           🔴
+  policy_layers: [256]         # actor head (26 masked categoricals come after it)                      🔴
+  value_layers: [256]          # critic head V(s)                                                       🔴
+  # false = the actor and the critic each get their OWN SectorCNN. Measured 2026-11-20 (train tiles, nearest teacher):
+  # with one shared CNN the value-loss gradient on it was ~440 vs ~0.4 for the BC actor loss, so the critic decided
+  # what the shared features learned. Separate CNNs cost one more CNN pass per sample (D208).                  🟡
+  share_features_extractor: false
+  # Hidden layers of the actor/critic heads. SB3's default is tanh; after SectorCNN's unbounded ReLU features (mean ~10
+  # after BC) a tanh layer saturates, and measured 2026-11-20 the actor gradient reaching the CNN was 0.0003 vs 12.7 on
+  # the output layer: the CNN could not learn for the actor. relu keeps the gradient flowing (D208).            🟡
+  activation_fn: relu          # relu | tanh
+  # Start value of the learned per-slot "keep the current sector" logit bonus (D209). A unit keeps its job only while
+  # its order repeats; the nearest teacher repeats 84 % of sectors. Measured 2026-11-20 (synthetic, 1,200 samples,
+  # held out 20 %): start 0 / 2 / 4 / 6 → BC repeats 13 / 79 / 92 / 100 % of the teacher's kept sectors, held-out
+  # loss 39.3 / 22.6 / 15.8 / 14.2. 6 never moves a kept unit (little left for PPO to explore) → 4. BC and PPO train it. 🟡
+  keep_bonus_init: 4.0
+
+ppo:                           # sb3-contrib MaskablePPO
+  # Rewards are multiplied by this ONE positive constant before the learner sees them (PPO and the BC critic targets).
+  # A positive constant changes no ranking of policies (the best policy stays the same) and advantages are normalised
+  # anyway: it only brings the critic's targets to ~±1 (value loss and its gradient stay O(1), the usual PPO range).
+  # Measured 2026-11-20: return-to-go std 19.3 (mean −17.5, worst −49) under nearest on train tiles, so 1/20.
+  # TensorBoard ep_rew_mean / ep_value_lost_mean stay in env units (D208).                                     🟡
+  reward_scale: 0.05
+  learning_rate: 3.0e-4        # start value without BC                                                 🔴
+  learning_rate_after_bc: 1.0e-4  # start value after BC: smaller steps, so PPO does not wipe the cloned policy 🔴
+  lr_final_fraction: 0.1       # linear decay over the WHOLE run (all stages) to this fraction of the start 🔴
+  n_steps: 256                 # per env → rollout n_envs × 256 (12 → 3,072 decisions ≈ 1.6 GB of float32 obs)  🔴
+  batch_size: 512              # minibatch                                                              🔴
+  n_epochs: 4                  # passes over each rollout                                               🔴
+  gae_lambda: 0.95             # GAE λ (γ comes from the contract: GAMMA = 0.99)                        🔴
+  clip_range: 0.2              # PPO clip ε                                                             🔴
+  ent_coef: 0.005              # entropy bonus (summed over 26 action dims, so smaller than the usual 0.01) 🔴
+  vf_coef: 0.5                 # value-loss weight                                                      🔴
+  max_grad_norm: 0.5           # gradient clipping                                                      🔴
+  # Stop an update early if the policy moves too far. SB3 compares it with the KL of the JOINT action, i.e. the SUM over
+  # the 26 dims: 0.15 ≈ 0.006 per dim. Was 0.03 (≈ 0.001 per dim): measured 2026-11-20 (clean package install, CPU,
+  # small batches) every update stopped in its first epoch (5 of 5), so PPO used 1–3 of its planned minibatch steps.
+  # The clip (0.2) still bounds each step. Check train/approx_kl and "Early stopping at step" in the log (D211).  🔴
+  target_kl: 0.15
+  # Decisions between checkpoints (experiments/<run>/checkpoints/, gitignored). One model.zip = 45.6 MB (two CNNs +
+  # Adam state, 2026-11-20): 500k ≈ every 1.9 h at 75 decisions/s → ~39 files ≈ 1.8 GB over 72 h (50k gave ~17.7 GB). 🟡
+  checkpoint_every: 500000
+
+bc:                            # behaviour-cloning warm start (src/agents/bc.py)
+  enabled: true
+  teacher: nearest             # any registered policy name (src/policies.py). nearest: fewest crews caught of the rules on val (0.10 vs 0.13 per episode, 2026-11-15) 🔴
+  samples: 12000               # decisions recorded (grid stored as uint8: ~1.5 GB at W 192)            🔴
+  epochs: 8                    # MAXIMUM supervised passes; the best epoch on held-out episodes is kept 🔴
+  # Early stopping (D208): this share of the samples (the LAST finished episodes) is never trained on; BC keeps the
+  # weights of the epoch with the lowest held-out actor loss. Measured 2026-11-20 (1,200 samples, ReLU heads): held-out
+  # loss lowest at epoch 3 (34.1), 49.5 by epoch 12 with agreement flat (~0.64): later epochs only add confidence. 🟡
+  holdout_fraction: 0.1
+  batch_size: 256              #                                                                        🔴
+  learning_rate: 3.0e-4        #                                                                        🔴
+  value_coef: 0.5              # also fit V(s) to the teacher's discounted return, so PPO starts with a sensible critic 🔴
+
+# Run length (D210): the run is sized in WALL-CLOCK hours on the training machine, then converted to decisions so the
+# learning-rate schedule and the stage boundaries stay fixed numbers (reproducible from config + seed):
+#   total decisions = hours × 3600 × decisions_per_s;  stage k gets share_k of them.
+# 72 h × 3600 × 75 = 19.44 M decisions ≈ 480k episodes (mean 36 decisions in `full`, 47 in `calm`, nearest, 2026-11-20).
+# Episodes are drawn fresh at every reset from the 62 train tiles (60 bank + chouf_01 + akkar_01, never val/test),
+# so a run never runs out of them and never repeats one: 3,000 draws per stage gave 99.8–100 % distinct ignition cells,
+# every tile hit (≈ 7,800 episodes per tile over 72 h, each with its own window, rotation/flip, noise and weather).
+budget:
+  hours: 72                    # target wall-clock length of the whole run, BC included (team 2026-11-20: 3 days)   🟡
+  # Expected training speed INCLUDING learning on the training machine. 75 = the PROJECT.md §15 floor at W 192 (D89).
+  # Measure it first (training_check.json `decisions_per_s_incl_learning` of a short run on that machine) and set it,
+  # so the plan fills the 72 h; a faster machine with 75 here would finish early with fewer decisions.         🔴
+  decisions_per_s: 75
+  # Safety net: when the wall clock passes `hours`, the run stops at the next decision, saves model.zip and writes the
+  # checks (stages.json says where it stopped). A slower machine then ends on time instead of running for days more.
+  stop_at_hours: true
+
+# Curriculum: stages run in order, each for its `share` of the budget's decisions, with `env_overrides` merged on top
+# of configs/*.yaml for that stage only (load_config(overrides)). Rewards are never overridden here.
+# Why: 38 % of validation fires escape whatever the rules do (2026-11-15); early on, such fires only add noise.
+# Shares (D210): most of a long run is spent on the real distribution (`full`), which is what val/test measure. Day vs
+# night of the six-hour episode window, measured on 3,000 draws per stage (night = 18:00–06:00, helicopters grounded):
+#   calm 14 % night (day starts only) · windy 38 % · full 52 % (val set: 52 % of starts outside 06–18)
+#   → over the whole run 0.10·14 + 0.20·38 + 0.70·52 ≈ 45 % of episode time is night.
+curriculum:
+  - name: calm
+    share: 0.10                # 7.2 h at the plan speed, 1.9 M decisions                                 🔴
+    env_overrides:
+      scenario:
+        wind: {speed_mps: [2.0, 6.0], hot_dry_wind: {prob: 0.0}, shift: {enabled: false}}
+        moisture: {probs: {very_dry: 0.1, dry: 0.4, moderate: 0.5}}
+        start_hour: {day_prob: 1.0}      # daytime starts: helicopters can fly, so their orders matter
+  - name: windy
+    share: 0.20                # 14.4 h, 3.9 M decisions                                                   🔴
+    env_overrides:
+      scenario:
+        wind: {speed_mps: [2.0, 9.0], hot_dry_wind: {prob: 0.1}}
+        start_hour: {day_prob: 0.6}
+        fleet_sampler: {enabled: true}   # random fleet per episode (D100): learn to use what is there
+  - name: full
+    share: 0.70                # 50.4 h, 13.6 M decisions: the real training distribution (scenario.yaml), fleet sampler on 🔴
+    env_overrides:
+      scenario:
+        fleet_sampler: {enabled: true}
+
+# Training logs (D213): experiments/<run>/logs/train.log (the learner) + worker_<k>.log (each simulator worker), each with
+# a .jsonl twin (one JSON record per line). Every line names its component (src/agents/_runlog.py). Volume at the
+# defaults: ~1 KB per episode block → ~40 MB per worker over 72 h; rotation caps every file at max_file_mb × backups.
+logging:
+  console_level: INFO          # the train.cmd window (SB3's own table is printed as well)
+  file_level: INFO             # train.log / worker logs. DEBUG adds episode starts and final unit states        🟡
+  episode_every: 1             # worker logs: one summary block (ARENA, ATLAS, EMBER, VANGUARD, PACT) per N episodes 🟡
+  decision_every: 0            # with file_level DEBUG: one line per N decisions (orders, statuses, reward); 0 = none 🟡
+  sim_modules_level: WARNING   # messages the simulator's own modules log (e.g. ARENA ignition re-draws are INFO) 🟡
+  max_file_mb: 50              # per file, then rotated                                                          🟡
+  backups: 4                   # rotated files kept per log (so ≤ 250 MB per log)                                🟡
+
+checks:                        # run bookkeeping (training_check.json, seeding)
+  reload_decisions: 5          # real decisions compared between the saved and the reloaded model
+  stage_seed_stride: 1000      # stage k's worker envs are seeded with seed + k · stride (no overlap between stages)
+
+# A quick end-to-end run (scripts/train_commander.py --smoke): every stage shrunk, to check the pipeline.
+smoke:
+  n_envs: 2
+  n_steps: 32
+  batch_size: 32
+  bc_samples: 64
+  bc_epochs: 1
+  decisions_per_stage: 128

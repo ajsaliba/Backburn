@@ -267,34 +267,49 @@ def env_speed_row(window: int) -> dict:
     )
 
 
-def training_rows(window: int) -> list[dict]:
-    """The training rows of the gate, NOT RUN until the training component exists (D168).
+def _latest_training_check(window: int, allow_smoke: bool) -> tuple[dict | None, str]:
+    """The newest experiments/<run>/training_check.json at this window (written by COMMANDER's train, D207).
 
-    Their targets stay as agreed (PROJECT.md §15, D89): the training component measures them with its own short
-    training run and fills these rows (speed incl. learning, masked actions, checkpoint reload)."""
+    Read as a file, not imported: VERDICT does not depend on COMMANDER. Smoke runs (tiny sizes) prove the pipeline but
+    not the speed, so the speed row skips them."""
+    for check_file in sorted((ROOT / "experiments").glob("*/training_check.json"), reverse=True):
+        if not allow_smoke and check_file.parent.name.endswith("_smoke"):
+            continue
+        check = json.loads(check_file.read_text(encoding="utf-8"))
+        if check.get("window_cells") == window:
+            return check, check_file.parent.name
+    return None, ""
+
+
+def training_rows(window: int) -> list[dict]:
+    """The training rows of the gate, from the newest training run's training_check.json (D207).
+
+    Targets as agreed (PROJECT.md §15, D89). NOT RUN while no run exists: `scripts/train_commander.py` (speed needs a
+    real run, the two pipeline rows also accept `--smoke`)."""
     min_rate = SPEED_BUDGETS.get(window, DEFAULT_SPEED_BUDGET)[1]
-    why = "no training component yet (D168)"
-    return [
-        row(
-            "speed", f"Training speed incl. learning (W {window})", f"≥ {min_rate:.0f} dec/s", None, None, why
-        ),
-        row(
-            "pipeline",
-            "Masked actions taken by the learner (counted before the env's fallback)",
-            "0",
-            None,
-            None,
-            why,
-        ),
-        row(
-            "pipeline",
-            "Checkpoint save → reload: identical weights + identical actions",
-            "identical",
-            None,
-            None,
-            why,
-        ),
-    ]
+    real, real_run = _latest_training_check(window, allow_smoke=False)
+    any_run, any_name = _latest_training_check(window, allow_smoke=True)
+    why = "no training run at this window yet: scripts/train_commander.py (D207)"
+    speed = real["decisions_per_s_incl_learning"] if real else None
+    rows = [
+        row("speed", f"Training speed incl. learning (W {window})", f"≥ {min_rate:.0f} dec/s", speed,
+            None if real is None else speed >= min_rate, f"run {real_run}" if real else why),
+    ]  # fmt: skip
+    if any_run is None:
+        masked_ok = reload_ok = masked = reload = None
+    else:
+        masked = any_run["masked_actions_taken"]
+        masked_ok = masked == 0
+        reload_ok = bool(any_run["same_weights"] and any_run["same_actions"])
+        reload = "identical" if reload_ok else "different"
+    note = f"run {any_name}" if any_run else why
+    rows += [
+        row("pipeline", "Masked actions taken by the learner (counted before the env's fallback)", "0", masked,
+            masked_ok, note),
+        row("pipeline", "Checkpoint save → reload: identical weights + identical actions", "identical", reload,
+            reload_ok, note),
+    ]  # fmt: skip
+    return rows
 
 
 def tests_row(skip: bool) -> dict:

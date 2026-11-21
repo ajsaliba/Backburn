@@ -1,0 +1,20 @@
+[
+ {
+  "name": "calm",
+  "decisions": 128,
+  "seconds": 14.7,
+  "decisions_per_s": 8.7
+ },
+ {
+  "name": "windy",
+  "decisions": 128,
+  "seconds": 19.7,
+  "decisions_per_s": 6.5
+ },
+ {
+  "name": "full",
+  "decisions": 128,
+  "seconds": 20.1,
+  "decisions_per_s": 6.4
+ }
+]

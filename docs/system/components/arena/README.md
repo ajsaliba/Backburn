@@ -25,7 +25,7 @@ flowchart LR
   ARENA <-->|"advance the fire"| EMBER
   ARENA <-->|"orders / what they did"| VANGUARD
   ARENA -->|"every minute"| CHRONICLE
-  COMMANDER <-->|"picture + score / orders (planned)"| ARENA
+  COMMANDER <-->|"picture + score / orders"| ARENA
   DOCTRINE <-->|"picture / orders"| ARENA
   VERDICT -->|"exam scenarios"| ARENA
   BEACON -->|"run live"| ARENA

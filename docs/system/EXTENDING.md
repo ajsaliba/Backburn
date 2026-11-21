@@ -40,7 +40,7 @@ flowchart TB
     SCRIPTS["scripts/ · tests/"]
   end
   subgraph USERS["users of the simulator"]
-    COMMANDER["COMMANDER (planned)"]
+    COMMANDER["COMMANDER"]
     VERDICT
     DOCTRINE
     BEACON
@@ -111,67 +111,46 @@ What a unit answers (`Unit` in `src/units/base.py`), so that no caller needs its
 | `ground_crew`, `fights_fire` | crew minutes, sight around crews · "first work" metric | `False`, `True` | crews · drone |
 | `config_key`, `home`, `create(...)` | the registry | — | every type |
 
-## 4. The training part: an empty slot, ready to fill (D168)
+## 4. The training part: COMMANDER (D168 slot, built D207)
 
-There is **no training code** in the repository. The earlier code (RELAY's worker transport, compact observations,
-the smoke-test network, the PPO loader and scripts) was removed on 2026-11-12 so the training component can be designed
-from scratch. What it plugs into exists and is tested, so writing it changes nothing upstream.
+The slot prepared by D168 was filled on 2026-11-17 (D207): behaviour cloning from a rule, then MaskablePPO through a
+curriculum, on the env's own reward. Plain explanation with numbers: [how training works](../how-training-works.md);
+engineers: [COMMANDER technical page](components/commander/TECHNICAL.md).
 
 ```mermaid
 flowchart LR
-  CFG["configs/*.yaml + overrides<br/>(ALMANAC, exists)"] --> RUN["experiments/&lt;run&gt;/<br/>config, seed, commit (LOGBOOK, exists)"]
-  CFG --> ENVS["N × WildfireEnv(split='train')<br/>(ARENA, exists)"]
-  PAR["single_threaded_workers()<br/>(AFTERBURNER, exists)"] --> ENVS
-  ENVS <-->|"obs, action_masks(), reward,<br/>terminated / truncated · actions"| ALG["training loop + network<br/>(COMMANDER, TO WRITE in src/agents/)"]
-  ALG -->|"checkpoint"| RUN
-  RUN -->|"&lt;prefix&gt;:experiments/&lt;run&gt;/model"| POL["get_policy(spec)<br/>(PACT, exists; one LOADERS line to add)"]
-  BASE["rule baselines<br/>(DOCTRINE, exists)"] --> POL
-  POL --> EVAL["run_set --set val<br/>(VERDICT, exists)"]
-  POL --> SHOW["record · live stream<br/>(CHRONICLE · BEACON, exist)"]
+  CFG["configs/*.yaml + configs/training.yaml<br/>(ALMANAC)"] --> RUN["experiments/&lt;run&gt;/<br/>config, seed, commit (LOGBOOK)"]
+  CFG --> ENVS["N × WildfireEnv(split='train')<br/>per curriculum stage (ARENA)"]
+  PAR["single_threaded_workers()<br/>(AFTERBURNER)"] --> ENVS
+  TEACH["get_policy('nearest')<br/>(PACT → DOCTRINE)"] --> ALG
+  ENVS <-->|"obs, action_masks(), reward,<br/>terminated / truncated · actions"| ALG["BC → MaskablePPO + SectorCNN<br/>(COMMANDER, src/agents/)"]
+  ALG -->|"model.zip, training_check.json"| RUN
+  RUN -->|"ppo:experiments/&lt;run&gt;/model"| POL["get_policy(spec)<br/>(PACT, LOADERS['ppo'])"]
+  POL --> EVAL["run_set --set val<br/>(VERDICT)"]
+  POL --> SHOW["record · live stream<br/>(CHRONICLE · BEACON)"]
 ```
 A trained model leaves training as a file and re-enters the system as a policy spec. Evaluation, recording and the
 live view treat it exactly like a rule baseline.
 
 | Seam | State | Where | Checked by |
 |---|---|---|---|
-| The slot: component COMMANDER, `planned: true`, allowed imports declared | ✅ ready | `components.yaml`, `src/agents/__init__.py` (docstring only) | `test_the_training_slot_is_prepared_but_empty` |
-| Environment: obs, masks, reward, 6 h limit = truncation | ✅ built | `src/env/wildfire_env.py` | `tests/test_env.py` (`check_env`, masks, truncation) |
-| Settings and overrides | ✅ built | `src/config.py`, `configs/*.yaml` | `tests/test_contract.py` and others |
-| Run folder with config, seed, commit | ✅ built | `src/experiments.py` | CI rule 3 (`scripts/ci_pr_checks.py`) |
-| One BLAS thread per worker process | ✅ built | `src/parallel.py` | `tests/test_parallel.py` |
-| Trained model → policy (one loader line) | ✅ built, no loader yet | `LOADERS` in `src/policies.py` | `test_a_trained_model_plugs_in_with_one_loader_line` (fake model) |
-| Evaluation of any policy spec next to the baselines | ✅ built | `src/eval/run_set.py --policies nearest line_ahead <prefix>:<path>` | `tests/test_eval.py` |
-| Acceptance rows for training (speed incl. learning, masked actions, checkpoint reload) | ⬜ NOT RUN | `training_rows` in `scripts/acceptance.py` | filled by the training component |
-| The training loop, network, worker setup, loader, entry script, hyper-parameter config | ⬜ to write | `src/agents/`, `scripts/`, `configs/` | — |
+| COMMANDER built inside its declared imports | ✅ D207 | `components.yaml`, `src/agents/` | `test_the_training_component_is_built_inside_its_declared_imports`, `check_architecture.py` |
+| COMMANDER reads the `vec` layout from PACT (order map + keep bonus) | ✅ D209 | `architecture.lock.json` (COMMANDER uses), `src/agents/network.py` | `test_order_map_marks_each_present_units_current_sector_and_nothing_for_absent_slots`, `check_architecture.py` |
+| Training loop, network, BC, loader, entry script, hyper-parameters | ✅ D207 | `src/agents/`, `scripts/train_commander.py`, `configs/training.yaml` | `tests/test_agents.py` (skipped without the `rl` extra) |
+| Trained model → policy | ✅ `LOADERS["ppo"]` | `src/policies.py` → `src.agents.loader:load_policy` | `test_a_trained_model_plugs_in_with_one_loader_line`, `test_agents.py` |
+| Acceptance rows for training (speed incl. learning, masked actions, checkpoint reload) | ⬜ NOT RUN until a run exists | `training_rows` in `scripts/acceptance.py` read the newest `experiments/*/training_check.json` | written by every `train()` run |
+| A trained model and its validation result | ⬜ to run | `scripts/train_commander.py --seed N`, then `run_set --set val` | baselines next to it (hard rule 2) |
 
-**Arrival checklist** (in this order; the checks fail until each step is done):
-1. Code in `src/agents/`, entry script in `scripts/`; add the script's path to COMMANDER in `components.yaml`.
-2. Remove `planned: true` from COMMANDER (`check_architecture.py` fails while the folder holds code and the flag is
-   set) and trim its `depends_on` to the components the code really imports.
-3. Hyper-parameters in a new config file loaded through ALMANAC (`load_config` / `read_config_file`); add the file to
-   ALMANAC's paths and the numbers to `docs/knowledge/assumptions.md`.
-4. One `LOADERS` line, e.g. `"ppo": "src.agents.<module>:<function>"`; the function returns
-   `policy(obs, mask, fleet, rng) -> int64[26]`.
-5. Fill `training_rows` in `scripts/acceptance.py` with a short training run.
-6. COMMANDER's two docs, this section, `END_TO_END.md`, `SYSTEM_DESIGN.md` (`/component-docs`, `/docs-sync`); a §16
-   decision row.
-7. It is an architecture change (§7): rewrite the lock with that decision id
-   (`check_architecture.py --write-lock --decision Dnnn`) and add the PR label `architecture-change`.
-
-Rules the training code must follow (they keep it replaceable):
+Rules the training code follows (they keep it replaceable):
 
 1. Create worker processes only after `single_threaded_workers()`, and under `if __name__ == "__main__":` on Windows.
-2. Read every hyper-parameter from a config file through ALMANAC and save it with `new_run_dir` (hard rule 3).
+2. Read every hyper-parameter from `configs/training.yaml` through ALMANAC and save it with `new_run_dir` (hard rule 3).
 3. Train on `split="train"` only. Save the model inside the run folder, and evaluate it with `run_set` on the
    **validation** set, baselines next to it (hard rule 2). The test set stays behind `--final`.
-4. Import nothing from `src/units`, `src/fire` or `src/mapprep`: the learner sees observations, masks and rewards
-   only. `check_architecture.py` enforces this (`commander.depends_on` = afterburner, almanac, arena, logbook, pact).
+4. Import nothing from `src/units`, `src/fire`, `src/mapprep` or `src/baselines`: the learner sees observations, masks
+   and rewards only; the teacher comes through `get_policy`. `check_architecture.py` enforces this.
 5. Do not change observation, action or reward shapes for the learner's convenience: wrap them inside COMMANDER, or
-   go through `/contract-change`.
-
-The stack declared for it is the `rl` extra in `pyproject.toml` (PyTorch with CUDA, Stable-Baselines3, sb3-contrib,
-TensorBoard). It is not installed by default (`uv sync --extra rl`) and nothing in the repository imports it today.
-Measured lessons from the removed code: [COMMANDER technical page](components/commander/TECHNICAL.md) §Performance.
+   go through `/contract-change`. Curriculum stages override the scenario, never the reward.
 
 ## 5. What was removed, and what was deliberately left alone
 
@@ -204,7 +183,7 @@ architecture itself must change (a new public name, a new path between component
 `/architecture-change`: tell the team first, log a §16 decision, change code and registry, rewrite the lock with
 `uv run python scripts/check_architecture.py --write-lock --decision Dnnn` (refused without that §16 id), update the
 docs, and open the PR with the human-applied label `architecture-change` ("PR checks / Team rules" requires both).
-COMMANDER's arrival (§4) is such a change: it holds code, drops `planned: true` and gains a public interface.
+COMMANDER's arrival (§4, D207) was such a change: it took code, dropped `planned: true` and gained a public interface.
 
 ## 6. Keeping this page true
 `/system-design` after a structural change; `uv run python scripts/check_architecture.py` and

@@ -97,17 +97,24 @@ file shown; change it there, never in code.
 | Safety | retreat if fire ≤ 2 cells, until ≥ 5 cells | 🔴 | §5.4 |
 | Drone | 10 m/s · 7×7 cells · 30 min + 10 min swap | 🔴 | §5.8 |
 
-## Learning — no values yet (training code removed, D168)
-The PPO smoke test and its placeholder values (D71, D77) were removed with the rest of the training code on 2026-11-12.
-The training component brings its own hyper-parameters in a config file and adds them here. The old values below are
-kept as a starting point only; no code uses them.
+## Learning (`configs/training.yaml`, D207; numbers are starting points until a run measures them)
 | Parameter | Value | Conf. | Source / reasoning |
 |---|---|---|---|
-| Network | 4 stride-2 convs (32/64/64/64) to 8×8 → 256, vec → 64, heads pi/vf [256]; 1.43 M params | 🔴 | 8×8 = one value per command sector; small so it trains fast; placeholder |
-| Rollout | 10 workers × n_steps 256 = 2,560 decisions per update, batch 512, 4 epochs | 🔴 | SB3 default n_steps 2,048 per env would mean 20,480 decisions between updates; placeholder |
-| PPO | lr 3e-4, γ 0.99 (contract), GAE λ 0.95, entropy 0.01, clip 0.2 | 🔴 | SB3 defaults except entropy 0.01; smoke test showed approx_kl 0.02–0.04 (large side) |
-| Smoke budget | 100k decisions, ≤ 50 min, seed 0, train split seeds 1000–1009 | 🔴 | pipeline check only (~5 % of a 2 M run) |
-| Speed settings (Phase 2, D77) | compact obs (uint8 + float16), 4 learner threads, 14 workers, n_steps 512 | 🟡 | measured 2026-10-22: 128/64 136 dec/s; float32 at 14 × 512 runs out of memory at 96² |
+| Algorithm | MaskablePPO (sb3-contrib), γ = 0.99 (contract `GAMMA`) | – | discrete factored action (26 dims) + masks; PROJECT.md §6 |
+| Network (`SectorCNN`) | conv 3×3 (32) → conv k = s = 12 at W 192 (64) → 8×8 → linear 256; vec → 64; heads pi [256], vf [256] | 🔴 | one feature cell per action sector; small so it trains fast |
+| Workers | `n_envs: auto` = logical CPUs − 2 (`reserve_cpus`), at most 12 (`max_envs`); a fixed number pins it | 🔴 | the learner + OS need ~2 cores; memory caps it on 16 GB: 12 on the 20-thread i7-13650HX, 10 on a 12-thread laptop |
+| Rollout | n_steps 256 × n_envs (12 → 3,072 decisions per update) (≈ 1.6 GB float32 obs), batch 512, 4 epochs | 🔴 | memory on 16 GB; the removed code ran out of memory with float32 at 14 × 512 |
+| PPO | lr 3e-4 (1e-4 after BC), decaying linearly over the whole run to 10 % (`lr_final_fraction`), GAE λ 0.95, clip 0.2, entropy 0.005, vf 0.5, grad-norm 0.5, target KL 0.15 (joint over 26 dims ≈ 0.006 per dim; 0.03 stopped every update in its first epoch, D211) | 🔴 | SB3 defaults; entropy halved because it is summed over 26 dims; smaller lr so PPO does not wipe the cloned policy |
+| Behaviour cloning | teacher `nearest`, 12,000 decisions (uint8 grid ≈ 1.5 GB), 8 epochs, batch 256, lr 3e-4, value weight 0.5 | 🔴 | `nearest` caught the fewest crews of the rules on val (0.10 vs 0.13 per episode, 2026-11-15) |
+| Run budget | 72 h wall clock (`budget.hours`) × 75 decisions/s (`budget.decisions_per_s`, measure on the training machine) = 19.44 M decisions ≈ 480k episodes; stop at 72 h (`stop_at_hours`) | 🟡 / 🔴 | team 2026-11-20: three days, day and night; 75 = §15 floor at W 192; mean episode 36 decisions (`full`) / 47 (`calm`) (D210) |
+| Curriculum | calm 10 % (wind 2–6 m/s, no hot-dry wind, no shift, wetter, daytime) → windy 20 % (2–9 m/s, hot-dry 0.1, day 0.6, fleet sampler) → full 70 % (scenario.yaml + fleet sampler) of the budget's decisions | 🔴 | 38 % of val fires escape whatever the rules do; such fires early on add only noise. Most of a long run on the real mix; ≈ 45 % of episode time at night (D210) |
+| Training logs | `logging`: INFO files, one episode block per episode per worker, no per-decision lines, simulator modules at WARNING, 50 MB × 4 rotated files per log | 🟡 | ~1 KB per episode block → ~40 MB per worker over 72 h (D213) |
+| Checkpoints | every 500k decisions (one model.zip = 45.6 MB) | 🟡 | ~39 files ≈ 1.8 GB over 72 h; 50k would write ~17.7 GB (D210) |
+| Reward | the env's own (`configs/reward.yaml`), no shaping; the learner sees it × `ppo.reward_scale` 0.05 | 🟡 | a positive constant keeps the best policy; brings the teacher's return-to-go (std 19.3, worst −49 on train tiles, 2026-11-20) to ~±1 for the critic (D208) |
+| Keep-order bonus start | `network.keep_bonus_init` 4.0 (logit bonus at each unit's current sector, learned per slot) | 🟡 | BC on 1,200 synthetic samples: start 0 / 2 / 4 / 6 → 13 / 79 / 92 / 100 % of the teacher's kept sectors repeated; 6 never moves a kept unit (2026-11-20) (D209) |
+| BC early stopping | `bc.holdout_fraction` 0.1 of the samples (last episodes) held out; best epoch of at most 8 kept | 🟡 | held-out loss lowest at epoch 3, then rising with flat agreement (1,200 samples, 2026-11-20) (D208) |
+| Actor / critic CNN | separate (`share_features_extractor: false`), head activation ReLU (`activation_fn`) | 🟡 | shared CNN: critic gradient ~1,000× the actor's; tanh heads saturated (actor gradient 0 at its CNN) (D208) |
+| Run checks (`checks`) | reload compares 5 real decisions; stage k's envs seeded with seed + 1000·k | – | bookkeeping, not physics; stride keeps the stages' scenario streams apart |
 
 ## Window and escape (contract v2, SIM-V2 Phase 2)
 | Parameter | Value | Conf. | Source / reasoning |

@@ -8,7 +8,7 @@
 **Does:** Gymnasium API (`reset`, `step`, `action_masks`); scenario sampling (training split only, one fire per map,
 D161) and frozen-spec replay (incl. the frozen two-fire entries); world setup (fire grid, routers, roads, places, units); the decision loop; threat map; observation; reward;
 info; termination (fire out / escape) and truncation (6 h); calling CHRONICLE's recording hooks when asked.
-**Does not:** learn or run worker processes (COMMANDER, planned), evaluate (VERDICT), draw (PANORAMA), format or
+**Does not:** learn or run worker processes (COMMANDER), evaluate (VERDICT), draw (PANORAMA), format or
 save recordings (CHRONICLE, D162), find or load tiles (ATLAS `src/mapprep/catalog.py`, D162), open config files (ALMANAC).
 
 ## Code map

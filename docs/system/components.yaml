@@ -32,7 +32,7 @@ components:
     responsibility: "Owns the parameters: every hand-written number file and the only loader of configs/*.yaml, with the config hash."
     tier: platform
     owner: both
-    paths: [src/config.py, configs/fire.yaml, configs/units.yaml, configs/scenario.yaml, configs/reward.yaml, configs/tiles.yaml, configs/sim.yaml, configs/baselines.yaml]
+    paths: [src/config.py, configs/fire.yaml, configs/units.yaml, configs/scenario.yaml, configs/reward.yaml, configs/tiles.yaml, configs/sim.yaml, configs/baselines.yaml, configs/training.yaml]
     talks_to: [ember, vanguard, wayfinder, arena, logbook]
     depends_on: []
 
@@ -108,14 +108,13 @@ components:
 
   - id: commander
     name: COMMANDER
-    tagline: The learner. Trains the policy that decides where every unit goes (planned, built after the freeze).
+    tagline: The learner. Trains the policy that decides where every unit goes (behaviour cloning + MaskablePPO, D207).
     responsibility: "Owns learning: the training loop, its worker processes and the trained model, handed back to the system as a policy."
     tier: training
     owner: A
-    planned: true  # D168: the slot is ready (seams below are tested); the code arrives with the learning brief
-    paths: [src/agents]
+    paths: [src/agents, scripts/train_commander.py]
     talks_to: [arena, verdict, logbook]
-    depends_on: [afterburner, almanac, arena, logbook, pact]  # what it WILL import; never units, fire or maps
+    depends_on: [afterburner, almanac, arena, logbook, pact]  # never units, fire, maps or the baselines (D207)
 
   - id: doctrine
     name: DOCTRINE

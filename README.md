@@ -46,7 +46,7 @@ The last **frozen** physics is **sim-v1** (`python-sim-v1.0.0` = marker tag `sim
 - **Demo episodes** in the viewer and on the website were re-recorded with this simulator on 2026-11-08 (D145).
 - Schedule (handoff 2026-11-08): Batch 1 ~Nov 12, Phase 5 Nov 13–14, **sim-v2 freeze ~Nov 15**, training Nov 16–29, demo Dec 3.
 - Very elongated fires (L/B > 4) are too narrow (a limit of the grid, accepted D68).
-- Training has not started and **no training code exists**: it was removed on 2026-11-12 (D168) so the training component can be designed from scratch. Its slot (COMMANDER, `src/agents/`) and the seams it plugs into are ready (`docs/system/EXTENDING.md` §4). Baselines 5–6 and the abstract MDP are planned (`PROJECT.md` §13).
+- **Training component built (2026-11-17, D207), no trained model yet.** COMMANDER (`src/agents/`): behaviour cloning from the `nearest` rule, then MaskablePPO with a sector CNN through a calm → windy → full curriculum, on the env's own reward (unchanged). `uv run python scripts/train_commander.py --smoke` checks the pipeline; `docs/how-training-works.md` explains every choice.
 
 | Part | Where | Status | Doc |
 |---|---|---|---|
@@ -208,7 +208,7 @@ Every tracked directory, top to bottom.
 | `src/baselines/` | `simple.py`: do-nothing, random, nearest-flames (baselines 1–3) · `line_ahead.py` (baseline 4); each registers itself by name |
 | `src/policies.py` | the policy interface and registry (D164): `@register`, `get_policy("nearest")`; `LOADERS` turns a trained model into a policy (`get_policy("<loader>:<path>")`), empty until the training component adds its loader |
 | `src/eval/` | `run_set.py` (policies × frozen set → bootstrap CIs, paired differences) · `realism.py` (realism probes) |
-| `src/agents/` | the training slot (COMMANDER, planned, D168): only a docstring listing the seams; the training code goes here |
+| `src/agents/` | COMMANDER (D207): `network.py` (SectorCNN), `bc.py` (behaviour cloning), `train.py` (BC → MaskablePPO curriculum, run checks), `loader.py` (`ppo:<run>/model` → policy) |
 | `src/experiments.py` · `src/parallel.py` | reproducible `experiments/<run_id>/` folders (config + seed + commit + hash) · worker pools with single-threaded BLAS |
 
 Nested `CLAUDE.md` files in `src/fire/`, `src/units/`, `src/env/` hold the rules for working in that module.
@@ -224,7 +224,7 @@ Nested `CLAUDE.md` files in `src/fire/`, `src/units/`, `src/env/` hold the rules
 ### `scripts/`: command-line tools
 | Script | What |
 |---|---|
-| `benchmark.py` | speed budgets (fire, env, process-pool ceiling); training speed incl. learning is measured by the training component once it exists (D168) |
+| `benchmark.py` | speed budgets (fire, env, process-pool ceiling); training speed incl. learning is measured by every training run (`training_check.json`, D207) |
 | `acceptance.py` · `diag_window.py` · `profile_env.py` | SIM-V2 PASS/FAIL table (`docs/audit/simv2/ACCEPTANCE.md`) · edge reach per window size · ms per env part |
 | `check_accel.py` · `compare_threat.py` | Numba vs NumPy: whole val episodes compared minute by minute (D86) · threat map 30 m vs 60 m: map difference, ms, outcomes (D88) |
 | `diag_fire_direction.py` · `ros_stats.py` · `realism_audit.py` | fire lean / L/B / direction rates / edge reach · ROS statistics · realism audit |
@@ -280,6 +280,8 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 | `docker/viewer-nginx.conf` | nginx for the viewer image: static files, the site's security headers, `/healthz` |
 | `deploy/k8s/base/` | kustomize: namespace `wildfire` (Pod Security `restricted`), Deployments + Services `site` and `viewer`, Job `sim`; images from GHCR |
 | `deploy/k8s/overlays/local/` | the same with self-built `wildfire-*:local` images (kind, Docker Desktop, CI) |
+| `deploy/training/` | **training package for other PCs** (D211): `package.ps1` builds `dist/wildfire-training-<release>-<commit>.zip` (code, 65 tiles, `uv.lock`, scripts); on the training PC `install.cmd` (uv + Python 3.11 + locked packages, GPU check, tests, smoke run, speed calibration), `train.cmd -Seed N` (72 h, keeps the PC awake, log), `collect.cmd` (results zip), `tensorboard.cmd`; Linux `install.sh` / `train.sh` / `collect.sh`; `build_docs.py` (Markdown → PDF); guides in `docs/training-run/` |
+| `docs/training-run/` | **how to run the training** (D212), Markdown + PDF: `SETUP_TRAINING_PC.md` (install and run one PC) · `TRAINING_RUN_PLAN.md` (two PCs, seeds 0 and 1, timeline, checks, what to do if a run stops) |
 
 ### `docs/`: documentation
 | Path | What |

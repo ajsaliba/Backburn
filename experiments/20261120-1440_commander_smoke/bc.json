@@ -1,0 +1,20 @@
+{
+ "teacher": "nearest",
+ "samples": 64,
+ "held_out_samples": 6,
+ "teacher_invalid_dropped": 0,
+ "collect_seconds": 9.4,
+ "reward_scale": 0.05,
+ "mean_teacher_return_to_go_env_units": -12.81064224243164,
+ "epochs": [
+  {
+   "epoch": 1,
+   "actor_loss": 31.143959045410156,
+   "value_loss": 0.21693676710128784,
+   "agree": 0.0,
+   "agree_dim": 0.6637931034482759,
+   "held_out_actor_loss": 30.229469299316406,
+   "best": true
+  }
+ ]
+}

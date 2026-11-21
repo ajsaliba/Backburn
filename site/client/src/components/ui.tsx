@@ -2,25 +2,57 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import type { Stat } from "../../../shared/content";
 
+/** The page's sections in order: the header's links, the footer's list and the sections' code lines ("01 / Problem"). */
+export const NAV = [
+  { id: "problem", label: "Problem" },
+  { id: "approach", label: "Approach" },
+  { id: "simulator", label: "Simulator" },
+  { id: "learning", label: "Learning" },
+  { id: "evaluation", label: "Evaluation" },
+  { id: "roadmap", label: "Roadmap" },
+  { id: "team", label: "Team" },
+];
+
+/**
+ * The code line above a section's headline (V7, D205): its number and name in mono capitals after a short yellow
+ * mark, the way incident tools label a panel. Sections outside the nav (the project facts) get none.
+ */
+function Kicker({ id }: { id: string }) {
+  const i = NAV.findIndex((n) => n.id === id);
+  if (i < 0) return null;
+  return (
+    <p className="kicker mb-6 flex items-center justify-center gap-3 text-accent-ink" aria-hidden="true">
+      <span className="kicker-rule h-px w-8 origin-right bg-accent" />
+      {String(i + 1).padStart(2, "0")} / {NAV[i].label}
+      <span className="kicker-rule h-px w-8 origin-left bg-accent" />
+    </p>
+  );
+}
+
 /** Page width and side gutters, used by every section, the header and the footer. */
 export const CONTAINER = "mx-auto w-full max-w-[1680px] px-5 sm:px-8 xl:px-[72px]";
 
 /** The large centred headline that opens a section: one idea, with a lot of room around it. */
 export function Statement(props: { id: string; title: string; intro?: string }) {
   return (
-    <div data-reveal className="mx-auto max-w-5xl text-center [--reveal-y:18px]">
-      <h2 id={`${props.id}-title`} className="display text-balance">
-        {props.title}
-      </h2>
-      {props.intro && <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-muted sm:text-xl">{props.intro}</p>}
+    // One entrance (index.css, `.statement`): the code line's rules draw outward, the headline rises out of a mask, then
+    // the intro fades in.
+    <div data-reveal className="statement mx-auto max-w-5xl text-center [--reveal-y:18px]">
+      <Kicker id={props.id} />
+      <div className="statement-mask">
+        <h2 id={`${props.id}-title`} className="display text-balance">
+          {props.title}
+        </h2>
+      </div>
+      {props.intro && <p className="statement-intro mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-muted sm:text-xl">{props.intro}</p>}
     </div>
   );
 }
 
-/** One page section: a statement, then the content. `band` puts it on the raised surface colour. */
+/** One page section: a statement, then the content. `band` puts it on the raised surface colour, over contour lines. */
 export function Section(props: { id: string; title: string; intro?: string; children: ReactNode; band?: boolean }) {
   return (
-    <section id={props.id} aria-labelledby={`${props.id}-title`} className={props.band ? "bg-surface" : ""}>
+    <section id={props.id} aria-labelledby={`${props.id}-title`} className={props.band ? "topo bg-surface" : ""}>
       <div className={`${CONTAINER} py-24 sm:py-32 xl:py-40`}>
         <Statement id={props.id} title={props.title} intro={props.intro} />
         <div className="mt-16 xl:mt-24">{props.children}</div>
@@ -46,7 +78,7 @@ export function Panels(props: { children: ReactNode; className?: string }) {
 
 /** One column of `Panels`. */
 export function Cell(props: { children: ReactNode; className?: string; rows?: number }) {
-  return <div className={`border-t border-line pt-6 ${aligned(props.rows)} ${props.className ?? ""}`}>{props.children}</div>;
+  return <div className={`rule-draw border-t border-line pt-6 ${aligned(props.rows)} ${props.className ?? ""}`}>{props.children}</div>;
 }
 
 export function CardTitle(props: { children: ReactNode }) {
@@ -131,7 +163,7 @@ export function StatGrid(props: { stats: Stat[]; columns?: string; count?: boole
     <dl data-reveal className={`grid gap-x-10 gap-y-10 ${props.columns ?? "grid-cols-2 lg:grid-cols-4"}`}>
       {props.stats.map((s) => (
         // flex-col + order-first: the number shows above its label, while the HTML keeps <dt> (term) before <dd>.
-        <div key={s.label} className="flex flex-col gap-3 border-t border-line pt-6">
+        <div key={s.label} className="rule-draw flex flex-col gap-3 border-t border-line pt-6">
           <dt className="text-[15px] leading-snug text-muted">{s.label}</dt>
           <StatValue value={s.value} count={props.count} className="order-first text-5xl leading-none font-medium tracking-[-0.04em] sm:text-6xl" />
         </div>
@@ -145,14 +177,14 @@ export function Point(props: { index?: number; title: string; body: string; rows
   if (props.rows) {
     // Aligned variant (no index): title and body sit on shared rows, so bodies start level across the grid row.
     return (
-      <div className={`border-t border-line pt-5 ${aligned(2)}`}>
+      <div className={`rule-draw border-t border-line pt-5 ${aligned(2)}`}>
         <h3 className="text-xl leading-snug">{props.title}</h3>
         <p className="mt-2 leading-relaxed text-muted">{props.body}</p>
       </div>
     );
   }
   return (
-    <div className="flex gap-5 border-t border-line pt-5">
+    <div className="rule-draw flex gap-5 border-t border-line pt-5">
       {props.index !== undefined && (
         <span className="w-7 shrink-0 pt-1.5 font-mono text-[13px] leading-none font-semibold text-accent-ink" aria-hidden="true">
           {String(props.index).padStart(2, "0")}
@@ -172,6 +204,8 @@ export function Figure(props: { src: string; alt: string; caption: string; eager
     <figure data-reveal>
       {/* overflow-hidden: when the figure is a link (a `group` parent), the picture zooms slightly inside its frame. */}
       <div className="overflow-hidden">
+        {/* The picture settles from a slight zoom as it scrolls in (index.css, `.figure-settle`); the hover zoom is on the img. */}
+        <div className="figure-settle">
         <img
           src={props.src}
           alt={props.alt}
@@ -180,6 +214,7 @@ export function Figure(props: { src: string; alt: string; caption: string; eager
           height={1000}
           className="aspect-[16/10] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02] motion-reduce:transition-none"
         />
+        </div>
       </div>
       <figcaption className="mt-3 text-sm leading-relaxed text-muted">{props.caption}</figcaption>
     </figure>
@@ -195,12 +230,12 @@ function Arrow() {
   );
 }
 
-/** The two button styles, both square with an arrow: solid amber (the main action) and outlined (everything else). */
+/** The two button styles, both square with an arrow: solid Nomex yellow (the main action) and outlined (everything else). */
 export function ButtonLink(props: { href: string; children: ReactNode; variant?: "primary" | "secondary"; className?: string }) {
   const look =
     props.variant === "secondary"
       ? "border border-line text-fg hover:border-fg"
-      : "bg-accent text-on-accent hover:brightness-110";
+      : "btn-sheen bg-accent text-on-accent hover:brightness-110";
   return (
     <a
       href={props.href}

@@ -4,69 +4,81 @@
 @custom-variant short (@media (min-width: 1024px) and (max-height: 820px));
 
 /*
- * Design tokens: the colours of the simulator at /simulator/ (web/src/index.css, D132), so the site and the tool read
- * as one product: graphite, cool grey text, amber for fire and the main action, blue for water, green and yellow for
- * status. Dark is the default; [data-theme="light"] is the day mode, chosen with the header button and shared with the
- * viewer. The layout around them is large type, a lot of space, thin lines and square corners (D143).
+ * Design tokens (V7 "Fireline", D205), shared in spirit with the simulator at /simulator/ (web/src/tokens.css), so the
+ * site and the tool read as one product: the look of a wildfire incident tool, taken from the tools crews and
+ * analysts use (Watch Duty, OroraTech, Technosylva, Overstory). Char surfaces (burned ground, a warm near-black), ash
+ * text, Nomex yellow (a wildland firefighter's shirt) for the main action and selection, an ember red-orange for fire,
+ * blue for water, green and amber for status. Dark is the default (a night ops room); [data-theme="light"] is the
+ * parchment of a printed incident map, chosen with the header button and shared with the viewer. The layout around
+ * them stays large type, a lot of space, thin lines and square corners (D143), over faint topographic contour lines.
  * Colours are CSS variables so the themes swap in one place; the @theme block turns them into Tailwind classes.
  */
 :root {
   color-scheme: dark;
-  --bg: #0e1116;
-  --surface: #151a21;
-  --panel: #1b222b;
-  --panel-strong: #232c37;
-  --fg: #e7eaee;
-  --muted: #9aa5b1;
-  --faint: #7f8b98; /* a little lighter than the viewer's: here it sets running captions, which need 4.5:1 */
-  --line: #313b47;
-  --line-soft: #232b35;
-  --accent: #f0892b; /* operational amber: fire, selection, the main action */
-  --accent-ink: #ffa552; /* amber for small text */
-  --on-accent: #0e1116; /* text on an amber button */
-  --success: #46c98b;
-  --warning: #f2b544;
-  --danger: #ff6159;
-  --info: #4ea3ff;
+  --bg: #0e0c0b;
+  --surface: #161310;
+  --panel: #1f1b18;
+  --panel-strong: #2a2420;
+  --fg: #efe9df;
+  --muted: #b4a998;
+  --faint: #8f8576; /* here it sets running captions, which need 4.5:1 */
+  --line: #3a332d;
+  --line-soft: #26211d;
+  --accent: #f5c400; /* Nomex yellow: selection, the main action */
+  --accent-ink: #ffd23f; /* yellow for small text */
+  --on-accent: #17120a; /* text on a yellow button */
+  --fire: #ff5f1f; /* fire only: the ember of the heat line and the live dot */
+  --focus: #f5c400; /* keyboard focus ring: must reach 3:1 on the page */
+  --success: #7cc47f;
+  --warning: #f59f24;
+  --danger: #ff4d4d;
+  --info: #6fb7ff;
+  --topo: url("./assets/topo-night.svg"); /* contour lines behind the bands (decorative, not the real terrain) */
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f3f5f7;
-  --surface: #ffffff;
-  --panel: #e9edf1;
-  --panel-strong: #dde3e9;
-  --fg: #121820;
-  --muted: #4f5b67;
-  --faint: #66727e;
-  --line: #cfd6de;
-  --line-soft: #e2e7ec;
-  --accent: #e26a12;
-  --accent-ink: #b7520a;
-  --on-accent: #0e1116;
-  --success: #1f8a57;
-  --warning: #a26b07;
-  --danger: #c93a2f;
-  --info: #1f6fd1;
+  --bg: #f2efe8;
+  --surface: #fbfaf6;
+  --panel: #e7e2d7;
+  --panel-strong: #dad3c4;
+  --fg: #1b1714;
+  --muted: #564d43;
+  --faint: #6e6458;
+  --line: #d3cbbd;
+  --line-soft: #e4ded2;
+  --accent: #f5c400; /* yellow buttons keep char text: 12:1 */
+  --accent-ink: #8a5d00; /* Nomex darkened for text: 5.6:1 on parchment */
+  --on-accent: #17120a;
+  --fire: #d4500f;
+  --focus: #1b1714; /* yellow would not show on parchment */
+  --success: #2f7a4a;
+  --warning: #a35f00;
+  --danger: #c62f2f;
+  --info: #1f6fb8;
+  --topo: url("./assets/topo-day.svg");
 }
 
 /*
- * A block that stays dark in both themes (the map hero, the reward readout): it sets the dark tokens again for
- * everything inside it, so the same classes (text-muted, border-line, ...) keep working over the map in day mode.
+ * A block that stays dark in both themes (the map hero, the footer): it sets the dark tokens again for everything
+ * inside it, so the same classes (text-muted, border-line, ...) keep working over the map in day mode.
  */
 .console-dark {
   color-scheme: dark;
-  --bg: #0e1116;
-  --surface: #151a21;
-  --panel: #1b222b;
-  --panel-strong: #232c37;
-  --fg: #e7eaee;
-  --muted: #b3bdc8; /* lighter than the page's muted: this text can sit over the map */
-  --faint: #8f9ba8;
-  --line: #3a4552;
-  --line-soft: #2a333e;
-  --accent: #f0892b;
-  --accent-ink: #ffa552;
+  --bg: #0e0c0b;
+  --surface: #161310;
+  --panel: #1f1b18;
+  --panel-strong: #2a2420;
+  --fg: #efe9df;
+  --muted: #c4b9a9; /* lighter than the page's muted: this text can sit over the map */
+  --faint: #9d9283;
+  --line: #463e37;
+  --line-soft: #2f2924;
+  --accent: #f5c400;
+  --accent-ink: #ffd23f;
+  --fire: #ff5f1f;
+  --focus: #f5c400;
+  --topo: url("./assets/topo-night.svg");
   color: var(--fg);
 }
 
@@ -87,8 +99,11 @@
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-info: var(--info);
+  --color-fire: var(--fire);
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  /* One font family on the whole site (D206): `font-mono` maps to Inter, so codes, versions and readouts match the text;
+     numbers keep their columns through tabular figures (body). */
+  --font-mono: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
 html {
@@ -139,16 +154,36 @@ body {
  * where the small text sits. From 1024 px the left side is darker for the headline and the fire stays clear on the right.
  */
 .map-scrim {
-  background: linear-gradient(180deg, rgb(14 17 22 / 0.62) 0%, rgb(14 17 22 / 0.58) 42%, rgb(5 6 8 / 0.96) 86%);
+  background: linear-gradient(180deg, rgb(14 12 11 / 0.62) 0%, rgb(14 12 11 / 0.58) 42%, rgb(6 5 4 / 0.96) 86%);
 }
 
 @media (min-width: 1024px) {
   .map-scrim {
     background:
-      linear-gradient(90deg, rgb(14 17 22 / 0.8) 0%, rgb(14 17 22 / 0.55) 40%, rgb(14 17 22 / 0.04) 64%),
-      linear-gradient(0deg, rgb(5 6 8 / 0.94) 0%, rgb(5 6 8 / 0.5) 22%, rgb(5 6 8 / 0) 48%),
-      linear-gradient(180deg, rgb(14 17 22 / 0.55) 0%, rgb(14 17 22 / 0) 20%);
+      linear-gradient(90deg, rgb(14 12 11 / 0.8) 0%, rgb(14 12 11 / 0.55) 40%, rgb(14 12 11 / 0.04) 64%),
+      linear-gradient(0deg, rgb(6 5 4 / 0.94) 0%, rgb(6 5 4 / 0.5) 22%, rgb(6 5 4 / 0) 48%),
+      linear-gradient(180deg, rgb(14 12 11 / 0.55) 0%, rgb(14 12 11 / 0) 20%);
   }
+}
+
+/*
+ * Fireline details (V7, D205). `.topo` lays the contour lines over a band (the bands of the page, the closing call);
+ * `.heat-line` is the ember → Nomex gradient (the hero's progress bar, the header's lower edge); `.kicker` is the
+ * section's code line above its headline, in small capitals like a data label ("01 / Problem"), in the one font (D206).
+ */
+.topo {
+  background-image: var(--topo);
+  background-size: 480px 480px;
+}
+.heat-line {
+  background-image: linear-gradient(90deg, var(--fire), var(--accent));
+}
+.kicker {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 ::selection {
@@ -156,7 +191,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -235,6 +270,21 @@ body {
     animation: breathe 2.4s ease-in-out 1.2s infinite;
   }
 
+  /* The hero's REPLAY dot sends out a soft ring while the clip plays (Hero.tsx sets .is-live only then: the clip's
+     pause button stops it too). */
+  @keyframes live-ping {
+    0% {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--fire) 60%, transparent);
+    }
+    70%,
+    100% {
+      box-shadow: 0 0 0 7px transparent;
+    }
+  }
+  .live-dot.is-live {
+    animation: live-ping 2s var(--ease-settle) infinite;
+  }
+
   /* The mobile menu drops in as one piece: it is opened often, so its rows don't stagger. */
   @keyframes menu-in {
     from {
@@ -251,4 +301,134 @@ body {
   ::view-transition-new(root) {
     animation-duration: 220ms;
   }
+
+  /* ------------------------------------------------------------ V7 motion (D206)
+     A statement's one entrance, choreographed: the container stays put; the code line fades in while its two rules
+     draw outward from the words, the headline rises out of a mask (a curtain, not a slide), then the intro follows. */
+  .motion [data-reveal].statement {
+    opacity: 1;
+    transform: none;
+  }
+  .motion .statement .kicker {
+    opacity: 0;
+    transition: opacity 420ms var(--ease-settle);
+  }
+  .motion .statement .kicker-rule {
+    transform: scaleX(0);
+    transition: transform 700ms var(--ease-settle) 120ms;
+  }
+  .motion .statement-mask {
+    overflow: hidden;
+    padding-bottom: 0.12em; /* room for descenders inside the mask … */
+    margin-bottom: -0.12em; /* … without moving what follows */
+  }
+  .motion .statement-mask > * {
+    transform: translateY(105%);
+    transition: transform 950ms var(--ease-settle) 80ms;
+  }
+  .motion .statement-intro {
+    opacity: 0;
+    transform: translateY(10px);
+    transition:
+      opacity 600ms var(--ease-settle) 300ms,
+      transform 700ms var(--ease-settle) 300ms;
+  }
+  .motion .statement.is-in .kicker,
+  .motion .statement.is-in .statement-intro {
+    opacity: 1;
+    transform: none;
+  }
+  .motion .statement.is-in .kicker-rule,
+  .motion .statement.is-in .statement-mask > * {
+    transform: none;
+  }
+
+  /* Column rules draw from left to right as their column arrives, in the column's own wave delay. Only rules inside
+     something that reveals lose their static line, so a rule can never stay missing. */
+  .motion :is([data-reveal], [data-reveal-group] > *) .rule-draw,
+  .motion [data-reveal-group] > .rule-draw {
+    position: relative;
+    border-top-color: transparent;
+  }
+  .motion :is([data-reveal], [data-reveal-group] > *) .rule-draw::before,
+  .motion [data-reveal-group] > .rule-draw::before {
+    content: "";
+    position: absolute;
+    inset: -1px 0 auto 0;
+    height: 1px;
+    background: var(--line);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 800ms var(--ease-settle) var(--reveal-delay, 0ms);
+  }
+  .motion .is-in .rule-draw::before,
+  .motion .rule-draw.is-in::before {
+    transform: scaleX(1);
+  }
+  /* Readouts in one block (StatGrid) draw their rules as a short wave too. */
+  [data-reveal] > .rule-draw:nth-child(2) {
+    --reveal-delay: 70ms;
+  }
+  [data-reveal] > .rule-draw:nth-child(3) {
+    --reveal-delay: 120ms;
+  }
+  [data-reveal] > .rule-draw:nth-child(n + 4) {
+    --reveal-delay: 160ms;
+  }
+
+  /* A picture settles from a slight zoom inside its frame as it scrolls in. */
+  .motion [data-reveal] .figure-settle {
+    transform: scale(1.06);
+    transition: transform 1400ms var(--ease-settle);
+  }
+  .motion [data-reveal].is-in .figure-settle {
+    transform: none;
+  }
+
+  /* The header's underline glides to the section in view (Header.tsx moves it; here only how fast). */
+  .nav-indicator {
+    transition:
+      transform 480ms var(--ease-settle),
+      opacity 240ms var(--ease-settle);
+  }
+
+  /* The yellow button: a soft light sweeps across it once under the pointer (only where there is a pointer). */
+  @media (hover: hover) {
+    .btn-sheen::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%);
+      transform: translateX(-120%);
+      pointer-events: none;
+    }
+    .btn-sheen:hover::after {
+      transform: translateX(120%);
+      transition: transform 750ms var(--ease-settle);
+    }
+  }
+
+  /* Reading progress: the heat line under the header fills with the page's scroll. A scroll-driven animation, so it
+     costs no script and moves only when the visitor scrolls; browsers without it keep the static line. */
+  @supports (animation-timeline: scroll()) {
+    @keyframes progress {
+      from {
+        transform: scaleX(0);
+      }
+    }
+    :root .scroll-progress {
+      display: block;
+      animation: progress linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
+/* The parts above that only exist with motion: no reading-progress bar without it; the sheen needs a clipped frame. */
+.scroll-progress {
+  display: none;
+}
+.btn-sheen {
+  position: relative;
+  overflow: hidden;
 }

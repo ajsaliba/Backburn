@@ -7,7 +7,7 @@ export function Team({ credits }: { credits: SiteContent["credits"] }) {
     <Section id="team" title={credits.title} intro={credits.body} band>
       <Panels className="mx-auto max-w-4xl sm:grid-cols-2">
         {credits.people.map((p) => (
-          <div key={p.name} className="flex items-center gap-5 border-t border-line pt-6">
+          <div key={p.name} className="rule-draw flex items-center gap-5 border-t border-line pt-6">
             <img src={p.photo} alt={`Portrait of ${p.name}`} loading="lazy" width={480} height={480} className="size-24 shrink-0 object-cover" />
             <span className="text-2xl font-medium tracking-[-0.02em]">{p.name}</span>
           </div>

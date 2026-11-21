@@ -158,7 +158,7 @@ export default function TruthView({ replay, map, options, hover, inset = false }
         ctx.strokeStyle = "rgba(255,255,255,0.45)";
         ctx.fillStyle = "rgba(255,255,255,0.7)";
         ctx.lineWidth = dpr;
-        ctx.font = `${Math.round(10 * dpr)}px ui-monospace, monospace`;
+        ctx.font = `${Math.round(10 * dpr)}px "Inter Variable", system-ui, sans-serif`;
         ctx.textBaseline = "top";
         ctx.textAlign = "left";
         ctx.beginPath();
@@ -208,7 +208,7 @@ export default function TruthView({ replay, map, options, hover, inset = false }
         ctx.stroke();
         if (!inset) {
           ctx.fillStyle = style.color;
-          ctx.font = `${Math.round(10 * dpr)}px ui-monospace, monospace`;
+          ctx.font = `${Math.round(10 * dpr)}px "Inter Variable", system-ui, sans-serif`;
           ctx.textBaseline = "bottom";
           ctx.textAlign = "left";
           ctx.fillText(style.label, cx + cellPx + grow + 2 * dpr, cy - grow);
@@ -218,7 +218,7 @@ export default function TruthView({ replay, map, options, hover, inset = false }
       const r = (inset ? 3 : 4.5) * dpr;
       const clampX = (v: number) => Math.min(w - r - 1, Math.max(r + 1, v));
       const clampY = (v: number) => Math.min(h - r - 1, Math.max(r + 1, v));
-      ctx.font = `${Math.round(10.5 * dpr)}px ui-monospace, monospace`;
+      ctx.font = `${Math.round(10.5 * dpr)}px "Inter Variable", system-ui, sans-serif`;
       ctx.textBaseline = "middle";
       ctx.textAlign = "left";
       const away = new Map<string, { x: number; y: number; names: string[] }>();

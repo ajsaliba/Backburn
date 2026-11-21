@@ -46,7 +46,7 @@ export function Hero({ project }: { project: SiteContent["project"] }) {
         </div>
 
         <div className="flex flex-col-reverse gap-8 lg:flex-row lg:items-end lg:justify-between">
-          {/* The episode readout: the clock and the amber bar follow the clip. Anything that keeps moving gets a pause button. */}
+          {/* The episode readout: the clock and the heat bar (ember → yellow) follow the clip. Anything that keeps moving gets a pause button. */}
           <div className="enter relative flex shrink-0 items-center gap-3 self-start pb-2.5 [--enter-delay:420ms] [--enter-ms:500ms] lg:self-end">
             {clip.enabled ? (
               <button
@@ -70,13 +70,16 @@ export function Hero({ project }: { project: SiteContent["project"] }) {
               </span>
             )}
             <a href={HERO_EPISODE} className="block transition-opacity hover:opacity-80">
-              <span className="block text-[13px] font-medium">
-                Recorded episode · <span ref={clip.clockRef}>{clip.finalClock}</span>
+              {/* An incident-feed line (V7, D205): the dot pulses only while the clip plays; the clock is a mono readout. */}
+              <span className="flex items-center gap-2 text-[13px] font-medium">
+                <span className={`live-dot size-1.5 rounded-full bg-fire ${clip.enabled && !clip.paused ? "is-live" : ""}`} aria-hidden="true" />
+                <span className="kicker text-[11px] text-accent-ink">Replay</span>
+                Recorded episode · <span ref={clip.clockRef} className="font-mono">{clip.finalClock}</span>
               </span>
               <span className="block text-[13px] text-muted">Chouf · nearest flames · 8 × 8 sectors</span>
             </a>
             <span className="absolute inset-x-0 bottom-0 h-px bg-line" aria-hidden="true" />
-            <span ref={clip.barRef} className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-accent" aria-hidden="true" />
+            <span ref={clip.barRef} className="heat-line absolute inset-x-0 bottom-0 h-0.5 origin-left" aria-hidden="true" />
           </div>
 
           <div className="lg:w-[23rem]">

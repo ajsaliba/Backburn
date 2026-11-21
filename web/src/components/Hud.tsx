@@ -209,7 +209,7 @@ function Timeline({ replay, playhead, onChange }: { replay: Replay; playhead: Re
         {marks.nights.map(([a, w], i) => (
           <div key={i} className="absolute inset-y-0 bg-info/20" style={{ left: `${a * 100}%`, width: `${w * 100}%` }} />
         ))}
-        <div ref={fill} className="absolute inset-y-0 left-0 bg-accent" />
+        <div ref={fill} className="heat-fill absolute inset-y-0 left-0" />
       </div>
       {marks.ticks.map((t, i) => (
         <div key={i} className={`pointer-events-none absolute w-px ${MARK_STYLE[t.kind]}`} style={{ left: `${t.at * 100}%` }} />
@@ -267,12 +267,12 @@ export function IncidentCard({ replay, frame, bus, tile, playhead }: { replay: R
       <KpiCard label="Burned" value={f.metrics.burned_ha.toFixed(1)} unit="ha" change={spread > 0.05 ? `+${spread.toFixed(1)} / 10 min` : "stable"} hot={spread > 0.05} series={series.burned} frame={frame} colour="var(--chart-1)" />
       <KpiCard label="Value lost" value={Math.round(f.metrics.value_lost).toLocaleString()} unit="pts" change={lost >= 1 ? `+${Math.round(lost)} / 10 min` : "stable"} hot={lost >= 1} series={series.lost} frame={frame} colour="var(--chart-2)" />
       <div className="card flex h-[72px] flex-col justify-center gap-1 px-4" data-hud>
-        <span className="text-micro text-muted">Units out</span>
+        <span className="telemetry">Units out</span>
         <UnitSummary replay={replay} frame={frame} />
       </div>
       {flame != null && (
         <div className="card hidden h-[72px] flex-col justify-center px-4 min-[1600px]:flex" data-hud>
-          <span className="text-micro text-muted">Longest flame</span>
+          <span className="telemetry">Longest flame</span>
           <span className="text-figure font-medium tabular-nums text-fg">
             {flame.toFixed(1)} <span className="text-micro font-normal text-muted">m</span>
           </span>
@@ -288,7 +288,7 @@ function KpiCard({ label, value, unit, change, hot, series, frame, colour }: { l
   return (
     <div className="card flex h-[72px] items-center gap-3 pl-4 pr-3" data-hud>
       <span className="leading-tight">
-        <span className="flex items-center gap-2 text-micro text-muted">
+        <span className="telemetry flex items-center gap-2">
           {label}
           <span className="chip" data-tone={hot ? "fire" : undefined}>
             {change}
@@ -377,7 +377,7 @@ function WindCompass({ speed, dir, bus }: { speed: number; dir: number; bus?: Ca
         </g>
       </svg>
       <span className="leading-tight">
-        <span className="block text-micro text-muted">Wind</span>
+        <span className="telemetry block">Wind</span>
         <span className="block text-figure font-medium tabular-nums text-fg">
           {Math.round(speed * 3.6)} <span className="text-label font-normal text-muted">km/h</span>
         </span>
@@ -534,7 +534,7 @@ export function SidePanel({ replay, frame, bus, followed, wide }: SidePanelProps
         <div className="flex items-baseline justify-between">
           <h3 className="section-title">Situation</h3>
           <span className={`inline-flex items-center gap-1.5 text-[12px] font-medium ${burning ? "text-accent-ink" : "text-success"}`}>
-            <span className={`h-1.5 w-1.5 rounded-full ${burning ? "bg-accent" : "bg-success"}`} />
+            <span className={`h-1.5 w-1.5 rounded-full ${burning ? "bg-fire" : "bg-success"}`} />
             {burning ? `Active · ${burning} burning cell${burning === 1 ? "" : "s"}` : "No active fire"}
           </span>
         </div>
@@ -585,7 +585,7 @@ export function SidePanel({ replay, frame, bus, followed, wide }: SidePanelProps
                     className={`${ROSTER_COLS} items-center py-2 text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60 ${active ? "bg-accent/[0.07]" : "hover:bg-panel"}`}
                   >
                     <span className="flex min-w-0 items-center gap-2">
-                      <span className="shrink-0" style={{ color: UNIT_COLORS[u.type] }}>
+                      <span className="unit-ink shrink-0" style={{ color: UNIT_COLORS[u.type] }}>
                         <Icon size={16} />
                       </span>
                       <span className="truncate font-medium text-fg">{unitFullName(u.id)}</span>
@@ -628,7 +628,7 @@ export function SidePanel({ replay, frame, bus, followed, wide }: SidePanelProps
                   }}
                   className={`group flex items-center gap-2.5 py-2 text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/60 ${active ? "bg-accent/[0.07]" : "hover:bg-panel"}`}
                 >
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center" style={{ color: UNIT_COLORS[u.type] }}>
+                  <span className="unit-ink flex h-7 w-7 shrink-0 items-center justify-center" style={{ color: UNIT_COLORS[u.type] }}>
                     <Icon size={18} />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -701,7 +701,8 @@ function EndingCard({ replay }: { replay: Replay }) {
     e.reason === "fire_out" ? "bg-success/10" : e.reason === "escaped" ? "bg-danger/10" : "bg-warning/10";
   const cells = e.escape_cells?.length ?? 0;
   return (
-    <section className={`p-4 text-[13px] ${tone}`} role="status">
+    <section className={`relative overflow-hidden p-4 text-[13px] ${tone}`} role="status">
+      {e.reason === "escaped" && <span className="hazard absolute inset-x-0 top-0 h-1.5" aria-hidden="true" />}
       <div className="flex items-baseline justify-between">
         <h3 className="section-title">{words.title}</h3>
         <span className="font-mono text-[11px] text-muted">{clockT(e.t)}</span>

@@ -74,7 +74,7 @@ what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios S
 8. Background when needed: `docs/ARCHITECTURE.md`, `docs/USER_GUIDE.md`, `docs/REPORT_NOTES.md`, `docs/JOURNAL.md`
 
 ## 5. Setup
-**One click (Windows, D201):** double-click `scripts/launch/Replay.bat` (the replay viewer), `Live.bat` (the live
+**One click (Windows, D201):** double-click `Replay.bat` in the repo root (or `scripts/launch/Replay.bat`) (the replay viewer), `Live.bat` (the live
 simulator + viewer, opened on the Live panel) or `Dev.bat` (Vite dev server + live simulator). They check uv, Python 3.11,
 Node and npm, update the dependencies, start the servers, open the browser, and stop everything when the window closes
 (`python scripts/launch/launch.py replay|live|dev` on any OS).

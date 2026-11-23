@@ -205,7 +205,7 @@ jobs:
           TRUTH_CI: "1"
         run: |
           npx vite preview --port 4173 --strictPort &
-          for i in $(seq 60); do curl -sf http://localhost:4173/ >/dev/null && break; sleep 1; done
+          for _ in $(seq 60); do curl -sf http://localhost:4173/ >/dev/null && break; sleep 1; done
           node scripts/truth-check.mjs truth-out ../truth-ref.json | tee truth.log
           { echo "## Truth check (every committed episode)"; echo '```'; tail -n 30 truth.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 

@@ -29,9 +29,12 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 - **B — Baselines, evaluation & app:** baselines 1–6, abstract MDP (value iteration, Q-learning),
   evaluation + ablations, FastAPI server, React/R3F 2.5D viewer.
 
-## Contract v2 (2026-10-22; v1 frozen 2026-10-13) — do not change without the team (`/contract-change`)
-`CONTRACT_VERSION = 2` lives in `src/contract.py`. The frozen web viewer (`web/src/contract.ts`) stays at v1;
-`scripts/check_contract_sync.py` compares it against the v1 values.
+## Contract v3 (2026-11-24, D221; v2 2026-10-22; v1 frozen 2026-10-13) — do not change without the team (`/contract-change`)
+`CONTRACT_VERSION = 3` lives in `src/contract.py` and is mirrored in `web/src/contract.ts`, whose other values stay the
+v1 window the viewer was built on; `scripts/check_contract_sync.py` compares them. **v3 changes only the reward terms**
+(Phase 5, D216, `configs/reward.yaml scheme: phase5`): value lost (+ ½ of water-put-out cells) · village exposure ·
+burning cell-minutes · helicopter flight minutes · crews caught · fire-out bonus · escape (−max(projected value in the
+fire's path, 2 × value lost)); v2's terms below remain as `scheme: contract_v2`. Everything else below is unchanged.
 - Cell 30 m · physics window W×W centred on the fire (W = `scenario.window.cells`, 128 or 192, multiple of 16) ·
   8×8 = 64 sectors of W/8 cells · units act on the full window
 - Physics step 1 sim-minute · decision every 5 sim-minutes · episode ≤ 72 decisions (6 h)

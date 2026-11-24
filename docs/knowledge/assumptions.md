@@ -260,6 +260,12 @@ Set 2026-11-10 before the first run; not tuned on results.
 | Seasons (D217) | spring **25 %** (dry 30 · moderate 70) · summer **50 %** (very dry 30 · dry 50 · moderate 20) · fall **25 %** (very dry 20 · dry 50 · moderate 30) (`scenario.seasons`) | 🔴 | **Origin:** PHASE5_DECISIONS (shares); the moisture mixes are ours |
 | val-v2 / test-v2 wind (D218) | mean **0.8–4.44 m/s**, seed **20261124** | 🔴 | **Origin:** = the training range (D217) |
 | Helicopter speeds (D219) | **150 km/h** bucket slung, **185 km/h** to the helibase (`units.helicopter.speed_bucket_kmh`, `speed_clean_kmh`) | 🔴 | **Origin:** PHASE5_DECISIONS (~185 without, ~150 with the bucket); which legs fly slung is our rule |
+| Reward scale target (D223) | std of the scaled return-to-go **1.0**, measured on stage-1 teacher rollouts (`ppo.reward_scale: auto`, `reward_target_std`); probe **2,000** decisions when BC is off | 🔴 | **Origin:** Charbel's follow-up brief ("returns ≈ ±1"); PPO's value loss is tuned for O(1) targets |
+| Entropy bonus schedule (D223) | **0.005 → 0.001** linear over the run (`ppo.ent_coef`, `ent_coef_final`) | 🔴 | **Origin:** our assumption: explore early, commit late; 0.005 kept as start (summed over 26 dims) |
+| Evaluation during training (D223) | **12** val-v2 entries every **25,000** decisions vs nearest / do-nothing (`evaluation`) | 🔴 | **Origin:** our assumption: ~1 min per evaluation, ~5 per 30-min run |
+| Health flags (D223) | **5** updates in a row; explained variance < **0**; entropy < **25 %** of its start; KL < **1e-4** or > **3 ×** target_kl; no eval gain > **0.02** in **3** evals; eval drop > **50 %** of the nearest–do-nothing gap (`health`) | 🔴 | **Origin:** our assumption (usual PPO failure signs) |
+| Abstract MDP bands (D224) | fire **1 / 5 / 20 / 80 ha** · wind **2 / 3.5 m/s** · fire→village **300 / 1,000 m** (village block = VALUE > **0.75**) · free units **1 / 4** · dusk **< 120 min** to dark (`mdp`) | 🔴 | **Origin:** Charbel's brief (the five features); edges our assumption, chosen to split the val-v2 fires |
+| Abstract MDP learning (D224) | **5** strategies; model **480** random-strategy episodes; Q-learning **10 × 48** episodes, α **0.1**, ε **1.0 → 0.05** (`mdp`) | 🔴 | **Origin:** our assumption (fits ~10 min on 12 workers) |
 
 ## Viewer (visual only — the physics never sees these; 2026-10-16, REALISM_BRIEF Part C)
 | Parameter | Value | Conf. | Source / reasoning |

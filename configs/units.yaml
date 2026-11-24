@@ -12,7 +12,10 @@ fleet_override: "3,4,3,3"       # every episode gets this fleet (also over a set
 helicopter:
   bucket_L: 700                 # Huey II / AB 212 Bambi bucket (news/interviews)     🟡
   fill_min: 1.5                 # hover-fill at the dip site                          🟡
-  speed_km_per_min: 2.0         # ≈120 km/h loaded cruise (check Huey II spec)         🔴
+  # D219 (Phase 5): cruise by whether the Bambi bucket is slung. With it (empty or full) the aircraft is slower; on the
+  # legs back to the helibase it is stowed in the cabin. Was one 2.0 km/min (120 km/h). No hook-up time modelled. 🔴
+  speed_bucket_kmh: 150.0       # bucket slung: base → fire, fire ↔ dip (PHASE5_DECISIONS)    🔴
+  speed_clean_kmh: 185.0        # no bucket slung: the legs to the helibase (PHASE5_DECISIONS) 🔴
   drop_min: 0.5                 # time over the target for one drop                   🔴
   coverage_L_per_m2: 1.0        # ≈1 L/m² → one 700 L drop wets ≈ one 900 m² cell     🟡
   aim_error_sigma_m: 12.0       # random drop error after drift compensation          🔴

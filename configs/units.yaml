@@ -118,6 +118,16 @@ crew:   # = the ENGINE (v1 name kept as the config key)
   strong_wind: &strong_wind
     wind_mps: 9.0               # 10-m wind at or above this                                              🔴
     fire_cells: 5               # no crew on foot within 5 cells (150 m, Chebyshev) of a burning cell     🔴
+  # Phase 5 (D214, AUDIT_SPEED_2026-11-24 §G): rules for a unit that stops making progress. Engines and hand crews.
+  progress: &progress
+    intercept_wait_max_min: 20  # an interception wait longer than this is given up (then: re-target)        🔴
+    intercept_eta_max_min: 30   # waiting for a fire due later than this at the target: given up at once      🔴
+    give_up_min: 30             # a given-up target cell / water point is avoided this long                   🔴
+    route_failures_to_staging: 3 # this many failed routes in a row (no road gets there): back to staging     🔴
+    stuck_near_fire_min: 3      # next to the fire and not moving this long: retreat (black / road)          🔴
+    near_fire_cells: 3          # "next to the fire" = a burning cell within this (Chebyshev; safety radius + 1) 🔴
+    stuck_replan_min: 15        # an order with no move and no work this long: re-plan; twice: staging      🔴
+    board_ends_minute: true     # boarding (stowing hose / tools) takes the rest of the minute, unless escaping 🔴
   walking: &walking             # on-foot routing over the window (src/units/pathing.py with these rules)
     max_grade: 1.0              # steeper than 100 % (45°) on a 30 m step: not walkable  🔴
     village_core_neighbours: 9  # 9 = never: people walk through village lanes
@@ -183,6 +193,7 @@ handcrew:
     forest: 0.0704              # 🟡
     village: 0.05               # 🔴
   walking: *walking             # the same on-foot rules as the engine crews (crew.walking)
+  progress: *progress           # the same stuck-unit rules as the engine crews (D214)
   anchored_line: *anchored_line # the same LINE rule as the engine crews (G2, D149)
 
 drone:

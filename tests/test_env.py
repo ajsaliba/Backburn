@@ -375,7 +375,8 @@ def test_graph_weights_are_never_nan(monkeypatch):
 
     monkeypatch.setattr(threat, "csr_matrix", spy)
     monkeypatch.setattr(pathing, "csr_matrix", spy)
-    env = WildfireEnv(map_source="synthetic")
+    # D217: the default winds are gentle now; the strongest training wind keeps the fire (and the graphs) going
+    env = WildfireEnv(map_source="synthetic", config_overrides={"scenario": {"wind": {"speed_mps": [4.0, 4.44]}}})
     obs, _ = env.reset(seed=1)
     rng = np.random.default_rng(1)
     for _ in range(30):

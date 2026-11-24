@@ -99,6 +99,11 @@ class WindWalk:
         self.rho = float(np.exp(-walk_cfg["update_min"] / walk_cfg["tau_min"]))
         self.dir_offset_deg = 0.0
         self.speed_offset = 0.0  # fraction of the mean speed
+        # Phase 5 drift (D217): the direction wanders within ±limit (one limit per episode, drawn in `dir_limit_deg`)
+        # and the speed between a lull and a capped gust (`speed_offset_range`). Off when the keys are absent.
+        lim = walk_cfg.get("dir_limit_deg")
+        self._dir_limit = float(self.rng.uniform(*lim)) if lim else None
+        self._speed_range = walk_cfg.get("speed_offset_range")
 
     def advance(self) -> None:
         """One update step (called every `update_min` sim-minutes)."""
@@ -111,22 +116,72 @@ class WindWalk:
         """(speed m/s, from-direction °) = mean wind + offsets; with `ahead_min` > 0, the EXPECTED wind that many
         minutes ahead (the offsets decay by exp(−ahead/tau) on average — what the 1-h forecast uses)."""
         decay = float(np.exp(-ahead_min / self.cfg["tau_min"]))
-        speed = max(mean_speed * (1.0 + decay * self.speed_offset), 0.0)
-        return float(speed), float((mean_from_deg + decay * self.dir_offset_deg) % 360.0)
+        offset = decay * self.speed_offset
+        if self._speed_range:  # D217: lulls down to the low end, gusts never above the high end (≤ 20 km/h stays so)
+            offset = float(np.clip(offset, *self._speed_range))
+        turn = decay * self.dir_offset_deg
+        if self._dir_limit:  # D217: a smooth limit (no hard stop, no 180° flip): |turn| < limit
+            turn = self._dir_limit * float(np.tanh(turn / self._dir_limit))
+        speed = max(mean_speed * (1.0 + offset), 0.0)
+        return float(speed), float((mean_from_deg + turn) % 360.0)
 
 
-def _ignition_weights(tile: TileMap, scen_cfg: dict) -> np.ndarray:
-    """Where fires start: burnable cells, weighted by fire history and boosted near villages/farms."""
+def _ignition_weights(tile: TileMap, scen_cfg: dict, tiles_cfg: dict | None = None) -> np.ndarray:
+    """Where fires start: burnable cells, weighted by fire history and boosted near villages/farms; D217: × the
+    stage's `ignition.fuel_bias` per land-cover value class (stage 1: grass / shrub starts, easier fires)."""
     ign = scen_cfg["ignition"]
     weights = tile.burnable.astype(np.float64)
     if ign["use_fire_history"]:
         weights *= tile.fire_history
-    high_value = tile.value >= 20.0  # villages, cedars, farms
+    # villages, cedars, farms (D216: by the configured farm value, the lowest of the three; was a fixed 20)
+    floor = float(tiles_cfg["value_weights"]["farm"]) if tiles_cfg else 20.0
+    high_value = tile.value >= floor
     if high_value.any():
         dist_m = distance_transform_edt(~high_value) * 30.0
         weights *= np.where(dist_m <= ign["near_value_radius_m"], ign["near_value_boost"], 1.0)
-    weights[tile.value >= 20.0] *= 0.25  # start next to, not inside, the asset
+    weights[high_value] *= 0.25  # start next to, not inside, the asset
+    bias = ign.get("fuel_bias") or {}
+    if bias and tiles_cfg:
+        for code, spec in tiles_cfg["landcover"].items():
+            factor = bias.get(spec.get("value_class"))
+            if factor is not None:
+                weights[tile.landcover == int(code)] *= float(factor)
     return weights
+
+
+_GROUPS: dict[tuple, str] = {}  # (tile id, thresholds) → map group (land cover never changes in a loaded tile)
+
+
+def _tile_group(tile: TileMap, groups_cfg: dict) -> str:
+    """D217 map group of a tile from its land cover: forest + villages, forest, or farmland + scrub."""
+    key = (tile.tile_id, groups_cfg["forest_min_frac"], groups_cfg["village_min_frac"])
+    if key not in _GROUPS:
+        _GROUPS[key] = _tile_group_of(tile, groups_cfg)
+    return _GROUPS[key]
+
+
+def _tile_group_of(tile: TileMap, groups_cfg: dict) -> str:
+    lc = tile.landcover
+    forest = float((lc == 10).mean())
+    village = float((lc == 50).mean())
+    if forest >= groups_cfg["forest_min_frac"]:
+        return "forest_villages" if village >= groups_cfg["village_min_frac"] else "forest"
+    return "farm_scrub"
+
+
+def _pick_tile(rng: np.random.Generator, tiles: list[TileMap], scen_cfg: dict) -> TileMap:
+    """D217: draw the map group by `map_groups.probs` (forest 50 % · forest + villages 30 % · farmland + scrub 20 %),
+    then a tile of it uniformly; a group with no tile gives its share to the others. Without the setting: uniform."""
+    groups_cfg = scen_cfg.get("map_groups")
+    if not groups_cfg or len(tiles) < 2:
+        return tiles[int(rng.integers(len(tiles)))]
+    by_group: dict[str, list[TileMap]] = {}
+    for tile in tiles:
+        by_group.setdefault(_tile_group(tile, groups_cfg), []).append(tile)
+    names = [g for g in groups_cfg["probs"] if by_group.get(g)]
+    probs = np.array([groups_cfg["probs"][g] for g in names], dtype=float)
+    group = by_group[names[int(rng.choice(len(names), p=probs / probs.sum()))]]
+    return group[int(rng.integers(len(group)))]
 
 
 def scenario_from_spec(spec: dict, cfg: dict) -> tuple[Scenario, TileMap]:
@@ -284,13 +339,13 @@ def sample_scenario(
 
     Exactly one fire per map (D121, 2026-11-03): one ignition at the window centre, lit at minute 0."""
     scen_cfg = cfg["scenario"]
-    tile = tiles[int(rng.integers(len(tiles)))]
+    tile = _pick_tile(rng, tiles, scen_cfg)
     h, w = tile.shape
     n = int(scen_cfg["window"]["cells"])
     half = n // 2
 
     # 1) First ignition, far enough from the tile edge for a centred window.
-    weights = _ignition_weights(tile, scen_cfg)
+    weights = _ignition_weights(tile, scen_cfg, cfg.get("tiles"))
     inner = np.zeros_like(weights)
     inner[half : h - half + 1, half : w - half + 1] = weights[half : h - half + 1, half : w - half + 1]
     flat = inner.ravel() / inner.sum()
@@ -347,8 +402,15 @@ def sample_scenario(
     if hot:
         moisture = scen_cfg["wind"]["hot_dry_wind"]["moisture"]
     else:
-        names = list(scen_cfg["moisture"]["probs"])
-        probs = np.array([scen_cfg["moisture"]["probs"][n] for n in names], dtype=float)
+        moisture_probs = scen_cfg["moisture"]["probs"]
+        seasons = scen_cfg.get("seasons")
+        if seasons:  # D217: spring 25 % · summer 50 % · fall 25 %, each with its own dryness (own stream)
+            season_names = list(seasons)
+            sp = np.array([seasons[k]["prob"] for k in season_names], dtype=float)
+            season = season_names[int(np.random.default_rng([var_seed, 17]).choice(len(sp), p=sp / sp.sum()))]
+            moisture_probs = seasons[season]["moisture"]
+        names = list(moisture_probs)
+        probs = np.array([moisture_probs[n] for n in names], dtype=float)
         moisture = names[int(rng.choice(len(names), p=probs / probs.sum()))]
     shift_cfg = scen_cfg["wind"]["shift"]
     wind_shift = None

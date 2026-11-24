@@ -51,8 +51,11 @@ def load_tiles(split: str, cfg: dict, source: str = "auto") -> list[TileMap]:
 def _load_tiles(split: str, cfg: dict, source: str = "auto") -> list[TileMap]:
     """Tiles of one split from data/maps/. `source="synthetic"` (or no built tiles) → procedural tiles."""
     tiles: list[TileMap] = []
+    excluded = set((cfg.get("tile_bank") or {}).get("excluded") or [])  # D217: e.g. bank_38 (outside Lebanon)
     if source in ("auto", "tiles") and MAPS_DIR.exists():
         for directory in sorted(MAPS_DIR.iterdir()):
+            if directory.name in excluded:
+                continue
             if (directory / "meta.json").exists():
                 tile = TileMap.load(directory)
                 if tile_split(tile, cfg) == split:

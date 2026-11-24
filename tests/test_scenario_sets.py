@@ -127,7 +127,9 @@ def test_training_mix_matches_the_validation_set():
     shift = np.mean([s.wind_shift is not None for s in scenarios])
     night = np.mean([not (6.0 <= s.start_hour < 18.0) for s in scenarios])
     assert two == 0.0  # exactly one fire per map (D121)
-    assert shift == pytest.approx(cfg["scenario"]["wind"]["shift"]["prob"], abs=0.05)
+    shift_cfg = cfg["scenario"]["wind"]["shift"]
+    # D217: training has no single wind shift any more (the drift replaces it); the frozen sets keep theirs
+    assert shift == pytest.approx(shift_cfg["prob"] if shift_cfg["enabled"] else 0.0, abs=0.05)
     assert night == pytest.approx(31 / 60, abs=0.06)
     for s in scenarios:
         assert s.ignition_times == [0]

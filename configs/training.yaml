@@ -99,22 +99,24 @@ budget:
 #   calm 14 % night (day starts only) · windy 38 % · full 52 % (val set: 52 % of starts outside 06–18)
 #   → over the whole run 0.10·14 + 0.20·38 + 0.70·52 ≈ 45 % of episode time is night.
 curriculum:
+  # D217 (Phase 5): wind stages ≤ 10 / ≤ 15 / ≤ 20 km/h (mean × 1.25 drift cap ≤ the stage's maximum), stage 1 fires
+  # biased to grass / shrub starts. Seasons, map groups and the smooth drift come from configs/scenario.yaml.
   - name: calm
     share: 0.10                # 7.2 h at the plan speed, 1.9 M decisions                                 🔴
     env_overrides:
       scenario:
-        wind: {speed_mps: [2.0, 6.0], hot_dry_wind: {prob: 0.0}, shift: {enabled: false}}
-        moisture: {probs: {very_dry: 0.1, dry: 0.4, moderate: 0.5}}
+        wind: {speed_mps: [0.8, 2.22]}        # ≤ 10 km/h with the drift                              🔴
+        ignition: {fuel_bias: {grass: 4.0, shrub: 4.0}}   # 🔴
         start_hour: {day_prob: 1.0}      # daytime starts: helicopters can fly, so their orders matter
   - name: windy
     share: 0.20                # 14.4 h, 3.9 M decisions                                                   🔴
     env_overrides:
       scenario:
-        wind: {speed_mps: [2.0, 9.0], hot_dry_wind: {prob: 0.1}}
+        wind: {speed_mps: [0.8, 3.33]}        # ≤ 15 km/h with the drift                              🔴
         start_hour: {day_prob: 0.6}
         fleet_sampler: {enabled: true}   # random fleet per episode (D100): learn to use what is there
   - name: full
-    share: 0.70                # 50.4 h, 13.6 M decisions: the real training distribution (scenario.yaml), fleet sampler on 🔴
+    share: 0.70                # 50.4 h, 13.6 M decisions: ≤ 20 km/h (scenario.yaml), fleet sampler on    🔴
     env_overrides:
       scenario:
         fleet_sampler: {enabled: true}

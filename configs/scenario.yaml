@@ -10,6 +10,22 @@ ignition:
   # Used only by scripts/make_scenario_set.py for the two-fire entries of the frozen v1 sets (none from Phase 6 on):
   min_separation_cells: 20      # between the two fires
   border_margin_cells: 20       # 🔴 a second fire never starts within 600 m of the window border (instant escape)
+  # D217 (Phase 5): × start weight per land-cover value class; 1 = no bias. Curriculum stage 1 (configs/training.yaml)
+  # sets grass / shrub to 4 (easier first fires).
+  fuel_bias: {grass: 1.0, shrub: 1.0}  # 🔴
+
+# D217 (Phase 5): which maps training fires start on. A tile's group from its land cover (whole tile): forest ≥
+# forest_min_frac → "forest_villages" when built-up ≥ village_min_frac, else "forest"; the rest "farm_scrub".
+map_groups:
+  probs: {forest: 0.5, forest_villages: 0.3, farm_scrub: 0.2}   # PHASE5_DECISIONS 🔴
+  forest_min_frac: 0.20         # 12 forest · 15 forest + villages · 34 farm + scrub of the 61 train tiles 🔴
+  village_min_frac: 0.06        # 🔴
+
+# D217 (Phase 5): seasons, each with its own dryness (training scenarios; replaces moisture.probs when present).
+seasons:
+  spring: {prob: 0.25, moisture: {very_dry: 0.0, dry: 0.3, moderate: 0.7}}   # 🔴
+  summer: {prob: 0.50, moisture: {very_dry: 0.3, dry: 0.5, moderate: 0.2}}   # 🔴
+  fall:   {prob: 0.25, moisture: {very_dry: 0.2, dry: 0.5, moderate: 0.3}}   # 🔴
 
 window:
   # Contract v2 (SIM-V2 Phase 2): the physics window W × W cells of 30 m, centred on the fire; a multiple of 8
@@ -38,14 +54,17 @@ variation:                      # §5.7 map variation (training only)
   terrain_noise_m: 5.0          # smooth elevation noise amplitude                     🔴
 
 wind:
-  speed_mps: [2.0, 12.0]        # 10-m wind, uniform
+  # D217 (Phase 5): easy → medium winds, no extremes. The MEAN 10-m wind is uniform in this range; the drift (walk) adds
+  # at most +25 %, so the wind never exceeds 20 km/h (5.56 m/s): mean ≤ 4.44 m/s. Curriculum stages cap it at 10 / 15
+  # km/h (configs/training.yaml). Was [2, 12] m/s + a 20 % hot-dry easterly at 8–12 m/s.                        🔴
+  speed_mps: [0.8, 4.44]
   # Fire-season direction climatology (meteorological "from", degrees), mixture of
   # sea breeze (W/SW) and the dry easterly "sharqiyeh" seen in Oct 2019.                 🔴
   directions:
     - {weight: 0.6, mean_deg: 250, std_deg: 30}
     - {weight: 0.4, mean_deg: 90,  std_deg: 35}
-  hot_dry_wind:                 # "Oct 2019" scenario
-    prob: 0.2
+  hot_dry_wind:                 # "Oct 2019" scenario. D217: off in training (no extremes); the frozen sets keep theirs
+    prob: 0.0
     speed_mps: [8.0, 12.0]
     mean_deg: 90
     std_deg: 20
@@ -57,10 +76,12 @@ wind:
     enabled: true
     update_min: 15              # wind + ROS field updated every 15 sim-min (ROS rebuild 7 ms; stations report 10-min means) 🔴
     tau_min: 60                 # a direction swing lasts ~1 h before it relaxes back (Ornstein–Uhlenbeck time)          🔴
-    dir_sigma_deg: 15.0         # long-run std of the direction around its mean                                       🔴
-    speed_sigma_frac: 0.15      # long-run std of the speed, as a fraction of the mean                                🔴
+    dir_sigma_deg: 25.0         # long-run std of the direction around its mean (D217: was 15)                         🔴
+    dir_limit_deg: [30, 45]     # D217: the direction wanders within ±limit (smooth, tanh), one limit per episode      🔴
+    speed_sigma_frac: 0.25      # long-run std of the speed, as a fraction of the mean (D217: was 0.15)                🔴
+    speed_offset_range: [-0.6, 0.25]  # D217: lulls down to 40 % of the mean, gusts at most +25 %                      🔴
   shift:                        # one random wind shift mid-episode (Phase 1b, team 2026-10-21: on, val-set rate)
-    enabled: true
+    enabled: false              # D217: replaced by the drift above (no single shift); the frozen sets keep theirs
     prob: 0.18                  # 🔴 = val-set rate (11 of 60)
     speed_sigma_mps: 2.0        # new speed = old + N(0, 2), clipped to speed_mps (same as the frozen sets) 🔴
     time_min: [60, 300]

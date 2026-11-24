@@ -122,11 +122,30 @@ class Engine(Crew):
         self.left_truck = (
             False  # the crew left a truck with no road out and stays clear of it until a road opens (D139)
         )
+        # Phase 5 progress rules (D214, configs/units.yaml `progress`): what this unit gave up on, and for how long.
+        self._t = 0.0  # the current minute (set by tick)
+        self._avoid: dict[tuple[int, int], float] = {}  # given-up target cells → minute until avoided
+        self._bad_water: dict[
+            tuple[float, float], float
+        ] = {}  # water points no road reached → minute until avoided
+        self._no_intercept_until = -1.0  # interception given up until this minute (re-target to the flames)
+        self._staging_until = -1.0  # nothing reachable: back to staging until this minute
+        self._wait_target: tuple[int, int] | None = None  # the interception cell the truck is waiting for
+        self._wait_min = 0.0  # minutes of that wait
+        self._route_fails = 0  # failed routes in a row
+        self._still_min = 0.0  # minutes with a work order and no move, no work
+        self._replans = 0  # re-plans since the unit last moved
+        self._truck_left: float | None = (
+            None  # minutes the truck had left after driving to its crew this minute
+        )
 
     def set_order(self, sector: int, mode: int) -> None:
         super().set_order(sector, mode)
         if self.order_changed:
             self.park = self.target = self.refill_xy = self.nozzle = None
+            # a new order gets a fresh start (the avoided cells and water points stay: they are about places)
+            self._staging_until = self._no_intercept_until = -1.0
+            self._still_min, self._replans, self._route_fails, self._wait_min = 0.0, 0, 0, 0.0
 
     # ------------------------------------------------------------ positions
     def start_minute(self) -> None:
@@ -136,6 +155,7 @@ class Engine(Crew):
             self.crew_x, self.crew_y = self.x, self.y  # aboard: the crew is where the truck is
         self.crew_trail = [(self.crew_x, self.crew_y)]
         self.boarded_this_minute = False
+        self._truck_left = None
 
     def _may_get_off(self) -> bool:
         """The crew gets off only in a minute in which it has not boarded and the truck has not driven yet (D136), so
@@ -168,6 +188,8 @@ class Engine(Crew):
             return "crew_walking"
         if self._on_hose() and self.status == UnitStatus.TRAVELING and self.intercepting:
             return "intercept"
+        if self._t < self._staging_until and self._works():
+            return "to_staging" if self.status == UnitStatus.TRAVELING else "staging"  # D214: nothing reachable
         return reason
 
     def report(self, t_min: float) -> dict:
@@ -535,8 +557,10 @@ class Engine(Crew):
             return False, 0.0
         return self.walk_reaches, budget
 
-    def _board(self, ctx: WorldContext, budget: float) -> float:
+    def _board(self, ctx: WorldContext, budget: float, escaping: bool = False) -> float:
         """The crew walks back to the truck and gets in. Returns the minutes left (0 while still walking).
+        D214: boarding (stowing hose / tools) takes the rest of the minute (`progress.board_ends_minute`), so the
+        recorded crew path of that minute is a walk only; escaping, the truck drives on with what both have left.
         If no walk reaches the truck (it stands on a bridge, the fire cut the way), the crew walks as close as it can
         and the truck drives to the road cell nearest to the crew; they board once within one cell of each other."""
         far = self._walk_back_min() > self.cfg["retreat_arrival_min"]
@@ -570,7 +594,11 @@ class Engine(Crew):
             )
             self.nozzle, self.setup_left = None, 0.0  # the hose is back on the truck
             self._crew_mark()  # the walk of this minute ends at the truck (episode `crew`, on_foot false)
-            return budget
+            if not escaping and self.cfg["progress"]["board_ends_minute"]:
+                return 0.0
+            # D214: the truck's own minute is spent too when it drove to its crew (it was counted twice: chouf_01
+            # engine_4 min 125 drove 415 m out and back in one minute)
+            return budget if self._truck_left is None else min(budget, self._truck_left)
         if (
             not near and not self.walk_wps and not self.walk_reaches
         ):  # stuck short of the truck: the truck comes to the crew
@@ -594,7 +622,7 @@ class Engine(Crew):
         # away along the network while its crew walks towards where it was.
         if ctx.roads.minutes_from([truck], ctx.fire.state == BURNING)[pick] < crew_to_truck / self.walk:
             self.park = pick
-            self._go(ctx, px, py, budget, escaping=True)
+            _, self._truck_left = self._go(ctx, px, py, budget, escaping=True)
 
     def _regroup(self, ctx: WorldContext, budget: float) -> float:
         """The crew on foot goes back to the truck, by a safe way if there is one (D136: through the black or away from
@@ -611,7 +639,7 @@ class Engine(Crew):
             # D139: the truck does not sit waiting while the fire reaches it: it drives to the safe road cell nearest its
             # crew (it still never leaves without them; chouf_01 2026-11-08, a truck burned as its crew walked back).
             self._drive_to_crew(ctx, budget)
-        return self._board(ctx, budget)
+        return self._board(ctx, budget, escaping=True)
 
     def _crew_safety(self, ctx: WorldContext, budget: float) -> bool:
         """Safety rule for the crew on foot. True = it spent this minute moving away from the fire.
@@ -672,7 +700,7 @@ class Engine(Crew):
         elif at_truck and ctx.roads is not None and not self.no_way_out:
             # D136: the fire is at the truck but the crew is next to it: get in and drive out by road (a crew that
             # walked off on foot from its own truck was caught 5 cells away, Akkar 2026-11-08).
-            left = self._board(ctx, budget)
+            left = self._board(ctx, budget, escaping=True)
             if not self.crew_on_foot:
                 self.retreating = True
                 self._go(ctx, *self._escape_point(ctx), left, escaping=True)
@@ -889,12 +917,14 @@ class Engine(Crew):
         """Interception (Phase 4e, D106): the unburned cell of the sector the fire reaches soonest but not before the
         truck can be there (arrival >= ETA), away from the other engines' targets. Kept while it still qualifies, so
         the engine does not hop between equal cells; re-checked every minute."""
-        if ctx.arrival_min is None:
-            return None
+        if ctx.arrival_min is None or ctx.t_min < self._no_intercept_until:
+            return None  # D214: interception given up for now: work the flames instead
         r0, r1, c0, c1 = sector_bounds(self.order_sector, ctx.n_cells)
         t = self.target
+        avoided = self._avoided(ctx)
         if (
             t is not None
+            and t not in avoided
             and r0 <= t[0] < r1 and c0 <= t[1] < c1
             and ctx.fire.state[t] == UNBURNED  # once wetted, the next cell ahead becomes the target
             and ctx.arrival_min[t] >= self._drive_eta_min(*cell_center(*t))
@@ -908,7 +938,7 @@ class Engine(Crew):
         rows, cols = rows + r0, cols + c0
         ok = arr >= self._drive_eta_min((cols + 0.5) * CELL_SIZE_M, (rows + 0.5) * CELL_SIZE_M)
         gap = self.cfg["target_gap_cells"]
-        for o in self._others(ctx, "target"):
+        for o in self._others(ctx, "target") + avoided:
             ok &= np.maximum(np.abs(rows - o[0]), np.abs(cols - o[1])) >= gap
         if not ok.any():
             return None
@@ -931,10 +961,84 @@ class Engine(Crew):
         allowed = (
             ctx.flame_length_m() < self.cfg["direct_attack_max_flame_m"]
         )  # D139: no direct attack on hotter cells
-        target = intercept or super()._attack_target(ctx, avoid=self._others(ctx, "target"), allowed=allowed)
+        avoid = self._others(ctx, "target") + self._avoided(ctx)
+        target = intercept or super()._attack_target(ctx, avoid=avoid, allowed=allowed)
         self.target = target
         self._claim(ctx, "target", target)
         return target
+
+    # ------------------------------------------------------------ progress rules (Phase 5, D214)
+    def _prog(self, key: str) -> float:
+        """A number of the stuck-unit rules (configs/units.yaml `progress`)."""
+        return float(self.cfg["progress"][key])
+
+    def _avoided(self, ctx: WorldContext) -> list[tuple[int, int]]:
+        """Target cells this unit gave up on and still avoids (expired ones are dropped)."""
+        self._avoid = {c: t for c, t in self._avoid.items() if t > ctx.t_min}
+        return list(self._avoid)
+
+    def _give_up_target(self, ctx: WorldContext, intercept: bool) -> None:
+        """Give up the current target (AUDIT_SPEED §G): avoid its cell for `give_up_min`; an interception also stops
+        interception for that long, so the next minute re-targets the nearest flames it can work."""
+        until = ctx.t_min + self._prog("give_up_min")
+        if self.target is not None:
+            self._avoid[self.target] = until
+        if intercept:
+            self._no_intercept_until = until
+        self.target = self.park = self.nozzle = None
+        self._wait_target, self._wait_min = None, 0.0
+        self.trip.reset()
+
+    def _route_failed(self, ctx: WorldContext) -> bool:
+        """The last drive went nowhere: no road reaches the goal and the truck stands at the end of what it can reach."""
+        return not self._held and not self.trip.reaches and not self.trip.cells and len(self.trail) == 1
+
+    def _note_route_failure(self, ctx: WorldContext) -> None:
+        """Count failed routes in a row; after `route_failures_to_staging` the unit goes back to staging."""
+        self._route_fails += 1
+        if self._route_fails >= self._prog("route_failures_to_staging"):
+            self._to_staging(ctx)
+
+    def _to_staging(self, ctx: WorldContext) -> None:
+        """Nothing reachable to work: wait at staging for `give_up_min` (then the order is tried again)."""
+        self._staging_until = ctx.t_min + self._prog("give_up_min")
+        self._route_fails, self._replans = 0, 0
+        self.park = self.target = self.nozzle = None
+        self.line_cells = []
+        self.trip.reset()
+
+    def _check_intercept_wait(self, ctx: WorldContext, target: tuple[int, int], budget: float) -> None:
+        """Interception wait rule: give up after `intercept_wait_max_min`, or at once when the fire is due at the target
+        later than `intercept_eta_max_min` (val_bentael_01_11: 4 engines waited 5 h for a 0.7 m/min fire)."""
+        if target != self._wait_target:
+            self._wait_target, self._wait_min = target, 0.0
+        self._wait_min += budget
+        eta = float(ctx.arrival_min[target]) if ctx.arrival_min is not None else np.inf
+        if self._wait_min >= self._prog("intercept_wait_max_min") or eta > self._prog(
+            "intercept_eta_max_min"
+        ):
+            self._give_up_target(ctx, intercept=True)
+
+    def _water_ok(self, ctx: WorldContext, xy: tuple[float, float]) -> bool:
+        """A water point not given up on (no road reached it within the last `give_up_min`)."""
+        return self._bad_water.get((float(xy[0]), float(xy[1])), -1.0) <= ctx.t_min
+
+    def _work_refill(self, ctx: WorldContext, budget: float) -> float:
+        """Crew refill rule + D214: a water point no road reaches is given up (the next one is tried); with every water
+        point given up, the truck waits at staging instead of standing still on a dead-end road."""
+        if ctx.roads is None or self.filling_left > 0:
+            return super()._work_refill(ctx, budget)
+        points = ctx.engine_water_points_xy
+        if len(points) and not any(self._water_ok(ctx, p) for p in points):
+            arrived, _ = self._go(ctx, *ctx.staging_xy, budget)
+            self.status = UnitStatus.WAITING if arrived else UnitStatus.TRAVELING
+            return 0.0
+        left = super()._work_refill(ctx, budget)
+        if self.status == UnitStatus.TRAVELING and self.refill_xy is not None and self._route_failed(ctx):
+            self._bad_water[self.refill_xy] = ctx.t_min + self._prog("give_up_min")
+            self.refill_xy, self.park = None, None
+            self.trip.reset()
+        return left
 
     def _crowded(self, ctx: WorldContext) -> bool:
         """True if a lower-numbered engine stands within `park_gap_cells` of this truck (then this one moves on)."""
@@ -1158,8 +1262,19 @@ class Engine(Crew):
             park = self._standoff_cell(ctx, target)
             if park is None:
                 self.status = UnitStatus.WAITING
+                self._give_up_target(
+                    ctx, intercept=self.intercepting
+                )  # D214: no road near it: try another target
+                self._note_route_failure(ctx)
                 return 0.0
             arrived, left = self._go(ctx, *cell_center(*park), budget)
+            if not arrived and self._route_failed(ctx):
+                self.status = UnitStatus.WAITING  # D214: no road gets there: the next target, or staging
+                self._give_up_target(ctx, intercept=self.intercepting)
+                self._note_route_failure(ctx)
+                return 0.0
+            if arrived:
+                self._route_fails = 0
             truck = self._truck_cell(ctx)
             if arrived and truck is not None and self._indirect_on() and self._direct_blocked(ctx, truck):
                 cut = self._roadside_cut_cell(
@@ -1168,6 +1283,8 @@ class Engine(Crew):
                 if cut is not None:
                     return self._cut(ctx, cut, left)
             self.status = UnitStatus.WAITING if arrived or self._held else UnitStatus.TRAVELING
+            if self.status == UnitStatus.WAITING and self.intercepting:
+                self._check_intercept_wait(ctx, target, max(budget, 1e-3))
             return 0.0
         if not self._may_get_off():  # the ride and the walk of one minute are recorded apart (one crew path)
             self.status = UnitStatus.WAITING
@@ -1312,19 +1429,26 @@ class Engine(Crew):
             self.arrive_min = min(self.arrive_min, ctx.t_min + float(cfg["turnout_min"]))
 
     def tick(self, ctx: WorldContext, dt_min: float = 1.0) -> None:
+        self._t = ctx.t_min
         if not self.available(ctx.t_min):
             self._station_alarm(ctx)
         if ctx.roads is None or not self.available(ctx.t_min):
             super().tick(ctx, dt_min)
             return
+        self._minute(ctx, dt_min)
+        self._check_progress(ctx, dt_min)
+
+    def _minute(self, ctx: WorldContext, dt_min: float) -> None:
+        """One minute with roads: safety first (crew on foot, then the truck), then staging (D214), then the order."""
         ctx.claims[self.uid] = {}  # this minute's park / target / line cell, claimed below as they are used
         self._claim(ctx, "park", self._truck_cell(ctx))  # where the truck stands now (None off the map)
         budget = dt_min
+        staging = ctx.t_min < self._staging_until and self._works()
         if self.crew_on_foot:
             if self._crew_safety(ctx, budget):
                 self.busy_min += dt_min
                 return
-            if not self._keeps_crew_out():
+            if staging or not self._keeps_crew_out():
                 budget = self._board(ctx, budget)
                 if self.crew_on_foot:
                     self.status = UnitStatus.TRAVELING
@@ -1333,7 +1457,52 @@ class Engine(Crew):
         elif self._safety_retreat(ctx, budget):
             self.busy_min += dt_min
             return
+        if staging:  # D214: nothing reachable to work: wait at staging, then try the order again
+            arrived, _ = self._go(ctx, *ctx.staging_xy, budget)
+            self.status = UnitStatus.WAITING if arrived else UnitStatus.TRAVELING
+            return
         self._run_order(ctx, budget, dt_min)
+
+    def _works(self) -> bool:
+        """The order is work at the fire (LINE / ATTACK, or a refill trip), not a stand-by order."""
+        return self.order_mode in (CrewMode.LINE, CrewMode.ATTACK) or self.refilling
+
+    def _check_progress(self, ctx: WorldContext, dt_min: float) -> None:
+        """Stuck rule (D214, AUDIT_SPEED §G): a unit with a work order that neither moves (truck or crew) nor works
+        - next to the fire for `stuck_near_fire_min` → retreats (the safety rules then take it out by the black / road);
+        - anywhere for `stuck_replan_min` → re-plans (its target, park, route and line are dropped and chosen again);
+          a second time without moving → back to staging for `give_up_min`."""
+        moved = len(self.trail) > 1 or len(self.crew_trail) > 1
+        busy = self.status in (UnitStatus.WORKING, UnitStatus.REFILLING, UnitStatus.CAUGHT)
+        if moved or busy or self.injured or not self._works() or ctx.t_min < self._staging_until:
+            self._still_min = 0.0
+            if moved:
+                self._replans = 0
+            return
+        self._still_min += dt_min
+        x, y = self.crew_xy()
+        if (
+            self._still_min >= self._prog("stuck_near_fire_min")
+            and self._fire_distance_cells(ctx, x, y) <= self._prog("near_fire_cells")
+            and not self.retreating
+        ):
+            self.retreating = True
+            self._still_min = 0.0
+            return
+        if self._still_min >= self._prog("stuck_replan_min"):
+            self._still_min = 0.0
+            self._replans += 1
+            if self._replans >= 2:
+                self._to_staging(ctx)
+                return
+            if self.target is not None:
+                self._avoid[self.target] = ctx.t_min + self._prog("give_up_min")
+            if self.refill_xy is not None:
+                self._bad_water[self.refill_xy] = ctx.t_min + self._prog("give_up_min")
+            self.park = self.target = self.nozzle = self.refill_xy = None
+            self.line_cells, self.walk_goal, self.walk_wps = [], None, []
+            self._wait_target, self._wait_min = None, 0.0
+            self.trip.reset()
 
     def check_caught(self, ctx: WorldContext) -> bool:
         """After the fire moves: are the people (on foot, or in the truck) in a burning cell?"""

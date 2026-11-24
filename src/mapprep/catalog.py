@@ -16,6 +16,8 @@ import json
 from collections import OrderedDict
 from pathlib import Path
 
+import numpy as np
+
 from src.mapprep.roads import attach_roads
 from src.mapprep.synthetic import landcover_to_layers, procedural_map
 from src.mapprep.tilemap import TileMap
@@ -49,8 +51,11 @@ def load_tiles(split: str, cfg: dict, source: str = "auto") -> list[TileMap]:
 def _load_tiles(split: str, cfg: dict, source: str = "auto") -> list[TileMap]:
     """Tiles of one split from data/maps/. `source="synthetic"` (or no built tiles) → procedural tiles."""
     tiles: list[TileMap] = []
+    excluded = set((cfg.get("tile_bank") or {}).get("excluded") or [])  # D217: e.g. bank_38 (outside Lebanon)
     if source in ("auto", "tiles") and MAPS_DIR.exists():
         for directory in sorted(MAPS_DIR.iterdir()):
+            if directory.name in excluded:
+                continue
             if (directory / "meta.json").exists():
                 tile = TileMap.load(directory)
                 if tile_split(tile, cfg) == split:
@@ -89,8 +94,17 @@ def refresh_fuel(tile: TileMap, cfg: dict) -> None:
     indices. Land cover is the raw data, so the fuel is always rebuilt from it at load time.
     """
     fuel_keys = list(cfg["fire"]["fuel_models"])
-    tile.fuel = landcover_to_layers(tile.landcover, cfg["tiles"], fuel_keys)["fuel"]
+    layers = landcover_to_layers(tile.landcover, cfg["tiles"], fuel_keys)
+    tile.fuel = layers["fuel"]
     tile.fuel_keys = fuel_keys
+    # D216: the value layer too (the land values changed in Phase 5). Cedar cells are not a land-cover class: they are
+    # the cells the build gave the cedar value of its time (`value_weights_built`, configs/tiles.yaml).
+    built = cfg["tiles"].get("value_weights_built")
+    if built is not None:
+        now = float(cfg["tiles"]["value_weights"]["cedar"])
+        cedar = np.isclose(tile.value, float(built["cedar"])) | np.isclose(tile.value, now)  # idempotent
+        tile.value = layers["value"].astype(np.float32)
+        tile.value[cedar] = now
 
 
 def load_tile(tile_id: str, cfg: dict) -> TileMap:

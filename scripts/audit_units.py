@@ -57,7 +57,7 @@ def _logged_drop(self, ctx):
 heli_mod.Helicopter._drop = _logged_drop
 
 caps = {
-    "heli": cfg["units"]["helicopter"]["speed_km_per_min"] * 1000.0,
+    "heli": cfg["units"]["helicopter"]["speed_clean_kmh"] * 1000.0 / 60.0,  # the faster leg (D219)
     "engine": max(max(cfg["units"]["roads"]["speed_kmh"].values()), cfg["units"]["roads"]["offmap_speed_kmh"])
     / 0.06,
     "crew_on_foot": cfg["units"]["crew"]["walk_speed_kmh"]

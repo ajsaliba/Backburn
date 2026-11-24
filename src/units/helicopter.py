@@ -39,7 +39,11 @@ class Helicopter(Unit):
         super().__init__(slot, index_of_type, cfg, arrive_min, *base_xy)
         self.capacity_L = cfg["bucket_L"]
         self.water_L = cfg["bucket_L"]  # leaves base with a full bucket from a nearby source
-        self.speed = cfg["speed_km_per_min"] * 1000.0  # m/min
+        # D219: cruise speed (m/min) with the bucket slung (to the fire / dip) and without it (back to the helibase);
+        # `speed` is the speed of the current leg (set by _advance), slung at the start.
+        self._speed_bucket = cfg["speed_bucket_kmh"] * 1000.0 / 60.0
+        self._speed_clean = cfg["speed_clean_kmh"] * 1000.0 / 60.0
+        self.speed = self._speed_bucket
         self.fuel_min = float(cfg["endurance_min"])
         self.phase = "landed"  # landed | flying | filling | dropping | refueling
         self.phase_left = 0.0  # minutes left in a timed phase (fill, drop, refuel)
@@ -81,7 +85,8 @@ class Helicopter(Unit):
         return nearest_point(ctx.dip_sites_xy, self.x, self.y)
 
     def _minutes_to(self, xy: tuple[float, float]) -> float:
-        return float(np.hypot(xy[0] - self.x, xy[1] - self.y)) / self.speed
+        """Minutes to `xy` at the speed of a leg back to the helibase (the only use: the fuel rule, D219)."""
+        return float(np.hypot(xy[0] - self.x, xy[1] - self.y)) / self._speed_clean
 
     def _needs_fuel(self, ctx: WorldContext) -> bool:
         return self.fuel_min < self._minutes_to(self._base(ctx)) + self.cfg["fuel_reserve_min"]
@@ -90,10 +95,10 @@ class Helicopter(Unit):
         """Minutes until this helicopter can drop on points (x, y): fly there (via the dip site if the bucket is
         empty, + fill time) + the drop time."""
         if self.water_L > 0:
-            fly = np.hypot(x - self.x, y - self.y) / self.speed
+            fly = np.hypot(x - self.x, y - self.y) / self._speed_bucket
         else:
             dx, dy = self._dip(ctx)
-            fly = (np.hypot(dx - self.x, dy - self.y) + np.hypot(x - dx, y - dy)) / self.speed + self.cfg[
+            fly = (np.hypot(dx - self.x, dy - self.y) + np.hypot(x - dx, y - dy)) / self._speed_bucket + self.cfg[
                 "fill_min"
             ]
         return fly + self.cfg["drop_min"]
@@ -245,6 +250,7 @@ class Helicopter(Unit):
 
         goal = self._goal_for_order(ctx)
         night = self.is_night(ctx)
+        self.speed = self._speed_clean if goal == "base" else self._speed_bucket  # D219
 
         if goal == "base":
             self.aim = self._base(ctx)

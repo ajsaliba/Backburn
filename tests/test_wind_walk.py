@@ -51,9 +51,9 @@ def test_env_wind_changes_only_every_update_and_the_forecast_expects_the_drift_b
     every = WALK["update_min"]
     assert seen[5] == start and seen[10] == start  # first update is applied at minute `every`
     assert seen[every + 5] != start
-    decay = np.exp(-60.0 / WALK["tau_min"])
     w = env.wind_walk
-    expected_from = (env.mean_wind_from + decay * w.dir_offset_deg) % 360.0
+    # D217: the offset decays by exp(−60/τ), then the smooth ±limit applies (WindWalk.apply with ahead_min = 60)
+    expected_from = w.apply(env.mean_wind_speed, env.mean_wind_from, ahead_min=60.0)[1]
     assert env.forecast[1] == pytest.approx(expected_from)
 
 

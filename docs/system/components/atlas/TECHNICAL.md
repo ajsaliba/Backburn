@@ -18,7 +18,7 @@ own the parameter files (ALMANAC; ATLAS owns only the generated `configs/tile_ba
 | `src/mapprep/build_tile.py` | Copernicus DEM + ESA WorldCover (COGs over HTTP) → 384² tile, central 256² read on its own grid (D90) |
 | `scripts/build_tile_bank.py` | screens Lebanon, picks 60 bank tiles ≥ 6 km apart and ≥ 3 km from test/val (D91) |
 | `scripts/fetch_tile_sources.py` | local copies of the source rasters (`data/raw/sources/`) |
-| `src/mapprep/catalog.py` | `MAPS_DIR`, `load_tiles(split, cfg, source)` (per-process cache, D159), `load_tile(tile_id, cfg)`, `tile_split`, `refresh_fuel` (moved from ARENA, D162) |
+| `src/mapprep/catalog.py` | `MAPS_DIR`, `load_tiles(split, cfg, source)` (per-process cache, D159; skips `tile_bank.excluded`, D217), `load_tile(tile_id, cfg)`, `tile_split`, `refresh_fuel` (moved from ARENA, D162; re-derives fuel and, since D216, the value layer, with cedar cells found by their build-time value) |
 | `src/mapprep/tilemap.py` | `TileMap`: the static layers, save/load (`static.npz` + `meta.json`), crop |
 | `src/mapprep/variation.py` | rotate/flip (wind rotated too), fuel-load noise, canopy noise, terrain warp; `variation.true_north` keeps north up (D171) |
 | `scripts/tile_profiles.py` → `data/maps/tile_profiles.json` | tile names and profiles from OpenStreetMap (nearest place, caza, governorate, land-cover shares, elevation range, type; D189). Metadata only: the simulator never reads it. Also writes the viewer's `web/public/data/tiles.json` (train + val only) |

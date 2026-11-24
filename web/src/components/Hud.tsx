@@ -16,7 +16,8 @@ import type { Replay } from "../lib/replay";
 import type { Playhead } from "./Director";
 import { IconCrew, IconDrone, IconHeli, IconMoon, IconPause, IconPlay, IconRestart, IconStepBack, IconStepForward, IconSun, IconTarget, IconTruck } from "./icons";
 
-const SPEEDS = [1, 2, 5, 10, 20, 40];
+const SPEEDS = [0.25, 0.5, 1, 2, 5, 10, 20, 40]; // sim-minutes per real second (0.25× / 0.5× slow motion: Phase 5)
+const speedLabel = (s: number) => (s === 0.25 ? "¼" : s === 0.5 ? "½" : String(s));
 const isNight = (hour: number) => hour >= 18 || hour < 6;
 
 export function clock(hour: number): string {
@@ -99,7 +100,7 @@ export function TransportBar({ replay, playhead, frame, playing, onChange, right
                 onChange();
               }}
             >
-              {s}×
+              {speedLabel(s)}×
             </button>
           ))}
         </div>
@@ -132,22 +133,44 @@ function eventsNear(replay: Replay, frame: number): string {
   return Object.keys(MARK_WORDS).filter((k) => n[k]).map((k) => ` · ${n[k]} ${MARK_WORDS[k][n[k] > 1 ? 1 : 0]}`).join("");
 }
 
-/** Scrubbable timeline: night shading and the episode's events as typed marks (MARK_STYLE), a hover readout. */
+/** Tick spacing in sim-minutes for a visible span: finer as the timeline zooms in (Phase 5). */
+function tickStep(span: number): { minor: number; label: number } {
+  if (span <= 20) return { minor: 1, label: 5 };
+  if (span <= 60) return { minor: 5, label: 10 };
+  if (span <= 150) return { minor: 10, label: 30 };
+  return { minor: 30, label: 60 };
+}
+
+/** The smallest visible span in sim-minutes when zoomed in all the way. */
+const MIN_SPAN = 10;
+
+/** Scrubbable, zoomable timeline: night shading and the episode's events as typed marks (MARK_STYLE), a hover readout.
+ * Phase 5: the mouse wheel zooms around the pointer (down to MIN_SPAN minutes); Shift + wheel, a sideways wheel or a
+ * right / middle-button drag pans; a double click shows the whole episode again. Zoomed in, minute ticks and labels
+ * appear (tickStep), so a single minute is easy to hit; the playhead keeps its fractional position (smooth scrubbing). */
 function Timeline({ replay, playhead, onChange }: { replay: Replay; playhead: React.MutableRefObject<Playhead>; onChange: () => void }) {
   const rail = useRef<HTMLDivElement>(null);
   const fill = useRef<HTMLDivElement>(null);
   const thumb = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<{ x: number; frame: number } | null>(null);
   const last = replay.length - 1;
+  const [view, setView] = useState<[number, number]>([0, last]); // visible frames [from, to]
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const pan = useRef<{ x: number; a: number; b: number } | null>(null);
+  useEffect(() => setView([0, last]), [last]);
+  const [a, b] = view;
+  const span = Math.max(b - a, 1e-6);
+  const zoomed = a > 0 || b < last;
 
   const marks = useMemo(() => {
-    const nights: [number, number][] = [];
+    const nights: [number, number][] = []; // [first frame, frames]
     let start = -1;
     replay.frames.forEach((_, i) => {
       const night = isNight(replay.hourAt(i));
       if (night && start < 0) start = i;
       if ((!night || i === last) && start >= 0) {
-        nights.push([start / last, (i - start) / last]);
+        nights.push([start, i - start]);
         start = -1;
       }
     });
@@ -157,67 +180,140 @@ function Timeline({ replay, playhead, onChange }: { replay: Replay; playhead: Re
     replay.frames.forEach((f, i) => {
       const types = new Set((f.events as EpisodeEvent[]).map((e) => e.type as string));
       const kind = MARK_ORDER.find((k) => MARK_TYPES[k].some((t) => types.has(t)));
-      if (kind) ticks.push({ at: i / last, kind });
+      if (kind) ticks.push({ at: i, kind });
     });
     return { nights, ticks };
   }, [replay, last]);
 
-  // Move the fill and thumb every animation frame, straight from the playhead.
+  // Move the fill and thumb every animation frame, straight from the playhead (inside the visible span).
   useEffect(() => {
     let id = 0;
     const loop = () => {
-      const pct = `${(playhead.current.position / last) * 100}%`;
+      const [va, vb] = viewRef.current;
+      const f = (playhead.current.position - va) / Math.max(vb - va, 1e-6);
+      const pct = `${Math.min(Math.max(f, 0), 1) * 100}%`;
       if (fill.current) fill.current.style.width = pct;
-      if (thumb.current) thumb.current.style.left = pct;
+      if (thumb.current) {
+        thumb.current.style.left = pct;
+        thumb.current.style.opacity = f < 0 || f > 1 ? "0" : "1";
+      }
       id = requestAnimationFrame(loop);
     };
     loop();
     return () => cancelAnimationFrame(id);
-  }, [playhead, last]);
+  }, [playhead]);
 
   const at = (clientX: number) => {
     const r = rail.current!.getBoundingClientRect();
-    return { x: clientX - r.left, f: Math.min(1, Math.max(0, (clientX - r.left) / r.width)) };
+    const f = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+    return { x: clientX - r.left, f, frame: a + f * span };
   };
   const seek = (clientX: number) => {
-    playhead.current.position = at(clientX).f * last;
+    playhead.current.position = Math.min(last, Math.max(0, at(clientX).frame));
     onChange();
   };
+
+  // Wheel: zoom about the pointer, or pan (Shift / sideways wheel). Non-passive so the page does not scroll.
+  useEffect(() => {
+    const el = rail.current;
+    if (!el) return;
+    const clampView = (na: number, nb: number): [number, number] => {
+      const w = Math.min(Math.max(nb - na, Math.min(MIN_SPAN, last)), last);
+      const lo = Math.min(Math.max(na, 0), last - w);
+      return [lo, lo + w];
+    };
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const [va, vb] = viewRef.current;
+      const w = vb - va;
+      const r = el.getBoundingClientRect();
+      const f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+        const d = ((e.shiftKey ? e.deltaY : e.deltaX) / r.width) * w;
+        setView(clampView(va + d, vb + d));
+        return;
+      }
+      const nw = w * Math.exp(e.deltaY * 0.0015);
+      const pivot = va + f * w;
+      setView(clampView(pivot - f * nw, pivot + (1 - f) * nw));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [last]);
+
+  const dragPan = (clientX: number) => {
+    const start = pan.current!;
+    const r = rail.current!.getBoundingClientRect();
+    const w = start.b - start.a;
+    const d = -((clientX - start.x) / r.width) * w;
+    const lo = Math.min(Math.max(start.a + d, 0), last - w);
+    setView([lo, lo + w]);
+  };
+
+  const pos = (frame: number) => `${((frame - a) / span) * 100}%`;
+  const inView = (frame: number) => frame >= a - 1 && frame <= b + 1;
+  const step = tickStep(span);
+  const minuteTicks: number[] = [];
+  if (zoomed) for (let m = Math.ceil(a / step.minor) * step.minor; m <= b; m += step.minor) minuteTicks.push(m);
 
   return (
     <div
       ref={rail}
-      className="group relative flex h-9 min-w-0 flex-1 cursor-pointer touch-none items-center"
+      className="group relative flex h-9 min-w-0 flex-1 cursor-pointer touch-none items-center overflow-hidden"
       role="slider"
-      aria-label="Timeline"
+      aria-label="Timeline (wheel: zoom, Shift + wheel or right-drag: pan, double click: whole episode)"
       aria-valuemin={0}
       aria-valuemax={last}
       aria-valuenow={Math.round(playhead.current.position)}
       tabIndex={0}
+      onContextMenu={(e) => e.preventDefault()}
+      onDoubleClick={() => setView([0, last])}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
+        if (e.button === 1 || e.button === 2) {
+          pan.current = { x: e.clientX, a, b };
+          return;
+        }
         seek(e.clientX);
       }}
+      onPointerUp={() => (pan.current = null)}
       onPointerMove={(e) => {
-        const { x, f } = at(e.clientX);
-        setHover({ x, frame: Math.round(f * last) });
+        const p = at(e.clientX);
+        setHover({ x: p.x, frame: Math.min(last, Math.max(0, Math.round(p.frame))) });
+        if (pan.current) {
+          dragPan(e.clientX);
+          return;
+        }
         if (e.buttons & 1) seek(e.clientX);
       }}
       onPointerLeave={() => setHover(null)}
     >
       <div className="absolute inset-x-0 h-0.5 overflow-hidden bg-line">
-        {marks.nights.map(([a, w], i) => (
-          <div key={i} className="absolute inset-y-0 bg-info/20" style={{ left: `${a * 100}%`, width: `${w * 100}%` }} />
+        {marks.nights.map(([n0, w], i) => (
+          <div key={i} className="absolute inset-y-0 bg-info/20" style={{ left: pos(n0), width: `${(w / span) * 100}%` }} />
         ))}
         <div ref={fill} className="heat-fill absolute inset-y-0 left-0" />
       </div>
-      {marks.ticks.map((t, i) => (
-        <div key={i} className={`pointer-events-none absolute w-px ${MARK_STYLE[t.kind]}`} style={{ left: `${t.at * 100}%` }} />
+      {minuteTicks.map((m) => (
+        <div key={`m${m}`} className="pointer-events-none absolute bottom-0" style={{ left: pos(m) }}>
+          <div className={`w-px bg-line ${m % step.label === 0 ? "h-2" : "h-1"}`} />
+          {m % step.label === 0 && (
+            <span className="absolute -left-3 bottom-2 font-mono text-[9px] tabular-nums text-faint">{elapsed(replay.frames[m]?.t ?? m)}</span>
+          )}
+        </div>
+      ))}
+      {marks.ticks.filter((t) => inView(t.at)).map((t, i) => (
+        <div key={i} className={`pointer-events-none absolute w-px ${MARK_STYLE[t.kind]}`} style={{ left: pos(t.at) }} />
       ))}
       <div
         ref={thumb}
         className="pointer-events-none absolute h-4 w-1 -translate-x-1/2 bg-accent transition-transform group-hover:scale-y-125"
       />
+      {zoomed && (
+        <span className="pointer-events-none absolute right-1 top-0 font-mono text-[9px] tabular-nums text-muted">
+          T+{elapsed(replay.frames[Math.floor(a)].t)}–{elapsed(replay.frames[Math.ceil(b)].t)}
+        </span>
+      )}
       {hover && (
         <div className="pointer-events-none absolute -top-8 -translate-x-1/2 bg-fg px-2 py-0.5 font-mono text-[11px] text-bg" style={{ left: hover.x }}>
           T+{elapsed(replay.frames[hover.frame].t)} · {clock(replay.hourAt(hover.frame))}

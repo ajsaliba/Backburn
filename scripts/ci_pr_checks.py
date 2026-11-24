@@ -5,7 +5,7 @@
     ... --labels "architecture-change,area: env"                               # the PR's labels (CI passes them)
 
 ERRORS (exit code 1, the PR check turns red) — rules we never want broken by accident:
-- the frozen test/val sets differ from the `test-set-v1` tag (hard rule 2)
+- the frozen test/val sets differ from their tag (`test-set-v1`, `test-set-v2`; hard rule 2)
 - the contract files changed but PROJECT.md did not (hard rule 1: log it in §16)
 - a new experiments/<run_id>/ folder misses config.yaml, seed.txt or commit.txt (hard rule 3)
 - the architecture (docs/system/components.yaml or docs/system/architecture.lock.json) changed without a PROJECT.md
@@ -31,8 +31,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-FROZEN_TAG = "test-set-v1"
-FROZEN_FILES = ["configs/test_set.yaml", "configs/val_set.yaml"]
+# Each frozen set and the tag it must stay byte-identical to (v2 = the "average day" sets, D218, tag test-set-v2).
+FROZEN_SETS = {
+    "test-set-v1": ["configs/test_set.yaml", "configs/val_set.yaml"],
+    "test-set-v2": ["configs/test_v2_set.yaml", "configs/val_v2_set.yaml"],
+}
+FROZEN_FILES = [f for files in FROZEN_SETS.values() for f in files]
 CONTRACT_FILES = ["src/contract.py", "web/src/contract.ts"]
 EXPERIMENT_FILES = ["config.yaml", "seed.txt", "commit.txt"]
 ARCHITECTURE_FILES = ["docs/system/components.yaml", "docs/system/architecture.lock.json"]
@@ -83,15 +87,17 @@ def changed_lines(base: str) -> int:
 
 
 def check_frozen_sets() -> list[str]:
-    """Hard rule 2: the frozen sets must stay byte-identical to the tagged version."""
-    try:
-        git("rev-parse", "--verify", "--quiet", f"refs/tags/{FROZEN_TAG}")
-    except subprocess.CalledProcessError:
-        return [f"tag {FROZEN_TAG} not found (fetch tags: git fetch --tags) — cannot verify the frozen sets"]
-    diff = git("diff", "--name-only", FROZEN_TAG, "HEAD", "--", *FROZEN_FILES).split()
-    return [
-        f"{path} differs from tag {FROZEN_TAG}: the frozen sets must never change (rule 2)" for path in diff
-    ]
+    """Hard rule 2: every frozen set must stay byte-identical to the version its tag points at."""
+    errors: list[str] = []
+    for tag, files in FROZEN_SETS.items():
+        try:
+            git("rev-parse", "--verify", "--quiet", f"refs/tags/{tag}")
+        except subprocess.CalledProcessError:
+            errors.append(f"tag {tag} not found (fetch tags: git fetch --tags) — cannot verify {', '.join(files)}")
+            continue
+        diff = git("diff", "--name-only", tag, "HEAD", "--", *files).split()
+        errors += [f"{path} differs from tag {tag}: the frozen sets must never change (rule 2)" for path in diff]
+    return errors
 
 
 def check_contract(files: list[str]) -> list[str]:

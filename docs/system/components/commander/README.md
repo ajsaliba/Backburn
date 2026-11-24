@@ -56,7 +56,7 @@ rules.
 | Loader | The one function that turns a checkpoint back into a policy |
 
 ## Limits
-No training result exists yet: the first runs are still to come. The settings are first guesses (marked 🔴). Fires
+No trained result exists yet. A 30-minute check (2026-11-24) showed the critic learns, but the policy did not yet beat the rule it copied; so PPO now starts held close to that rule (a penalty that fades over the first fifth of the run, D226). Every 25,000 decisions the model is tested on 12 validation fires next to the rules. The abstract MDP (value iteration and Q-learning over 5 rule strategies) beats doing nothing but not the rules (D224). The settings are first guesses (marked 🔴). Fires
 that escape whatever anyone does still weigh heavily in the score. Plain explanation with numbers:
 [how training works](../../../how-training-works.md).
 

@@ -17,7 +17,7 @@ from src.agents import train as train_module  # noqa: E402
 from src.agents.bc import _allowed, _discounted_returns, _fit, _split_holdout, clone, collect_demonstrations  # noqa: E402
 from src.agents.loader import load_policy  # noqa: E402
 from src.agents.network import SectorCNN  # noqa: E402
-from src.config import read_config_file  # noqa: E402
+from src.config import load_config, read_config_file  # noqa: E402
 from src.contract import ACTION_NVEC, GAMMA, N_SECTORS  # noqa: E402
 from src.env.wildfire_env import WildfireEnv  # noqa: E402
 from src.policies import get_policy  # noqa: E402
@@ -122,6 +122,9 @@ def test_clone_collect_learn_save_and_reload_as_a_policy(tmp_path):
         32, callback=train_module._EpisodeStats(), reset_num_timesteps=False
     )  # schedule + outcome logging
     model.save(tmp_path / "model")  # the schedule object must pickle into model.zip
+    with pytest.raises(ValueError, match="model_meta.json"):
+        load_policy(str(tmp_path / "model"))  # D223: no metadata = trained before contract v3 → refused
+    train_module._write_model_meta(tmp_path, load_config(), venv)
     venv.close()
 
     check = train_module._reload_check(
@@ -153,7 +156,7 @@ def test_learner_scales_rewards_and_gives_actor_and_critic_their_own_relu_networ
     with pytest.raises(ValueError, match="reward_scale"):
         train_module._ScaleReward(scaled, 0.0)  # zero or negative would change (or erase) what is optimised
 
-    assert read_config_file("training")["ppo"]["reward_scale"] > 0
+    assert read_config_file("training")["ppo"]["reward_scale"] == "auto"  # D223: measured from rollouts
     model = train_module._build_model(scaled, tcfg, seed=0, run_dir=tmp_path)
     policy = model.policy
     assert not policy.share_features_extractor
@@ -236,3 +239,86 @@ def test_n_envs_auto_leaves_cpus_for_the_learner(monkeypatch):
     monkeypatch.setattr(train_module.os, "cpu_count", lambda: 20)
     assert train_module._resolve_n_envs(auto) == 12  # memory cap on a 20-thread laptop
     assert train_module._resolve_n_envs({**auto, "n_envs": 4}) == 4
+
+
+def test_reward_scale_is_measured_so_returns_to_go_have_the_target_std(tmp_path):
+    """D223: scale = target std / std of the teacher's return-to-go; applied to the wrapper and the BC targets."""
+    venv = train_module._make_venv({}, 1, "synthetic", seed=0)
+    demos = collect_demonstrations(venv, get_policy("nearest"), n_samples=40, seed=0)
+    std = float(np.std(demos["ret"]))
+    scale = train_module._measured_scale(demos["ret"], 1.0)
+    train_module._apply_scale(venv, demos, scale, tmp_path, "test", std)
+    assert np.std(demos["ret"]) == pytest.approx(1.0, rel=1e-4)
+    assert venv._scale == pytest.approx(scale) and (tmp_path / "reward_scale.json").exists()
+    assert train_module._measured_scale(np.zeros(5), 1.0) == 1.0  # degenerate: keep the env units
+    venv.close()
+
+
+def test_loader_refuses_another_contract_version(tmp_path):
+    """D223: model_meta.json with another contract version → refused with a clear message."""
+    import json
+
+    from src.agents.loader import _check_contract
+
+    (tmp_path / "model_meta.json").write_text(json.dumps({"contract_version": 2}), encoding="utf-8")
+    with pytest.raises(ValueError, match="contract v2"):
+        _check_contract(tmp_path / "model.zip", None)
+
+
+def test_eval_specs_never_use_a_test_set_and_spread_over_the_set():
+    """D223: evaluation during training reads the frozen val-v2 set only."""
+    specs = train_module._eval_specs({"set": "val_v2", "scenarios": 12})
+    assert len(specs) == 12 and len({s["id"] for s in specs}) == 12
+    with pytest.raises(ValueError, match="test"):
+        train_module._eval_specs({"set": "test_v2", "scenarios": 3})
+
+
+def test_abstract_mdp_bands_value_iteration_and_table_policy(tmp_path):
+    """D224: bands read from the observation; VI on a two-state counted model; a saved table plays like a rule."""
+    from src.agents import _mdp
+
+    m = read_config_file("training")["mdp"]
+    env = WildfireEnv(map_source="synthetic")
+    obs, _ = env.reset(seed=1)
+    s = _mdp._state(obs, m)
+    assert 0 <= s < _mdp._n_states(m) == 405
+    # model: state 0, action 0 → terminal, reward −1; action 1 → back to state 0, reward −0.1: Q(0,1) = −0.1 + 0.99·V(0)
+    counts, rsum = np.zeros((1, 2, 2)), np.zeros((1, 2))
+    counts[0, 0, 1], rsum[0, 0] = 1, -1.0
+    counts[0, 1, 0], rsum[0, 1] = 1, -0.1
+    v, q, _ = _mdp._value_iteration(counts, rsum, 0.99, 1e-10)
+    assert q[0, 0] == pytest.approx(-1.0) and q[0, 1] == pytest.approx(-0.1 + 0.99 * -1.0) and _mdp._greedy(q) == [0]
+    q_all = np.zeros((_mdp._n_states(m), len(m["strategies"])))
+    q_all[:, 4] = 1.0  # do_nothing everywhere
+    _mdp._save_table(tmp_path / "t.json", "test", m, q_all, {})
+    policy = load_policy(str(tmp_path / "t.json"))
+    mask, rng = env.action_masks(), np.random.default_rng(0)
+    assert np.array_equal(policy(obs, mask, env.fleet, rng), get_policy("do_nothing")(obs, mask, env.fleet, rng))
+
+
+def test_bc_kl_penalty_is_zero_at_the_clone_anneals_to_zero_and_is_not_saved(tmp_path):
+    """D226: β · KL(π_θ ‖ π_BC); KL = 0 for the policy's own copy, β falls linearly to 0, model.zip stays plain."""
+    tcfg = _tiny_config()
+    stage = tcfg["curriculum"][0]
+    venv = train_module._make_venv(stage["env_overrides"], 1, "synthetic", seed=0)
+    model = train_module._build_model(venv, tcfg, seed=0, run_dir=tmp_path)
+    model._set_bc_anchor(0.5, until_decisions=100)
+    assert all(not p.requires_grad for p in model._bc_ref.parameters())  # π_BC is frozen
+    obs = venv.reset()
+    obs_t, _ = model.policy.obs_to_tensor(obs)
+    masks = torch.as_tensor(np.stack(venv.env_method("action_masks")))
+    dist = model.policy.get_distribution(obs_t, action_masks=masks)
+    assert float(model._bc_kl(dist, obs_t, masks).detach()) == pytest.approx(0.0, abs=1e-6)
+    assert model._bc_kl_coef() == pytest.approx(0.5)
+    model.num_timesteps = 50
+    assert model._bc_kl_coef() == pytest.approx(0.25)
+    model.num_timesteps = 150
+    assert model._bc_kl_coef() == 0.0
+    model.num_timesteps = 0
+    model.learn(16)  # an update with the KL term in the loss runs
+    model.save(tmp_path / "model")
+    venv.close()
+    from sb3_contrib import MaskablePPO
+
+    reloaded = MaskablePPO.load(tmp_path / "model.zip", device="cpu")
+    assert getattr(reloaded, "_bc_ref", None) is None  # the frozen reference never goes into model.zip

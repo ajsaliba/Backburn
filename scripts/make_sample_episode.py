@@ -44,7 +44,8 @@ OUT = ROOT / "web" / "public" / "data"
 # D126 (2026-11-03): the start hour is now FIXED per demo scenario (reset option start_hour). The seeds used to give
 # daytime starts by chance; once the scenario sampler changed its random draws (D121: no second fire) they all fell
 # at night, with every helicopter grounded. Fixing the hour keeps the same tile, fire and wind for each seed.
-DEMO_TILES = [(13, "chouf_01", 10.0), (8, "akkar_01", 11.0), (13, "bank_28", 9.0), (7, "bentael_01", 12.0)]
+# Phase 5 (2026-11-24): every demo starts at 09:00 (the screenshot hour, helicopters fly all morning).
+DEMO_TILES = [(13, "chouf_01", 9.0), (8, "akkar_01", 9.0), (13, "bank_28", 9.0), (7, "bentael_01", 9.0)]
 DEMO_SET = [
     (policy, seed, tile, hour) for seed, tile, hour in DEMO_TILES for policy in ("do_nothing", "nearest")
 ]

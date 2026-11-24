@@ -1,0 +1,2231 @@
+# FROZEN val-v2 set (2026-11-24, D218). Do not edit; the guard hook blocks changes.
+frozen: true
+set: val_v2
+version: 2
+created: '2026-11-24'
+generator: scripts/make_scenario_set_v2.py --seed 20261124 (from configs/val_set.yaml
+  v1)
+note: 'Phase 5 ''average days'' set (D218): v1 scenarios with one fire, mean wind
+  in [0.8, 4.44] m/s, no single shift, very_dry → dry. Replay: WildfireEnv(split=...).reset(seed=e[''sim_seed''],
+  options={''spec'': e}). Tuning / early stopping only.'
+scenarios:
+- id: val_bentael_01_00_v2
+  tile: bentael_01
+  window_center:
+  - 181
+  - 90
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 7.57
+  wind:
+    speed: 4.3
+    dir_deg: 55.0
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 13.58
+    bearing_deg: 278.3
+  station:
+  - 1995.0
+  - 1995.0
+  alarm_delay_min: 11
+  turnout_min:
+  - 7
+  - 8
+  - 9
+  - 5
+  - 10
+  - 6
+  dip_distance_km: 7.41
+  variation: none
+  near_asset: true
+  sim_seed: 377377054
+- id: val_bentael_01_01_v2
+  tile: bentael_01
+  window_center:
+  - 184
+  - 185
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 19.43
+  wind:
+    speed: 4.31
+    dir_deg: 331.4
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 18.95
+    bearing_deg: 266.9
+  station:
+  - 1695.0
+  - 1515.0
+  alarm_delay_min: 17
+  turnout_min:
+  - 8
+  - 7
+  - 7
+  - 9
+  - 7
+  - 5
+  dip_distance_km: 8.7
+  variation: none
+  near_asset: false
+  sim_seed: 313570567
+- id: val_bentael_01_02_v2
+  tile: bentael_01
+  window_center:
+  - 77
+  - 154
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 4.0
+  wind:
+    speed: 1.26
+    dir_deg: 207.7
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 16.02
+    bearing_deg: 56.2
+  station:
+  - 1455.0
+  - 1695.0
+  alarm_delay_min: 17
+  turnout_min:
+  - 10
+  - 8
+  - 5
+  - 5
+  - 6
+  - 5
+  dip_distance_km: 11.36
+  variation: none
+  near_asset: true
+  sim_seed: 65091607
+- id: val_bentael_01_03_v2
+  tile: bentael_01
+  window_center:
+  - 95
+  - 188
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 9.84
+  wind:
+    speed: 2.05
+    dir_deg: 245.5
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 11.8
+    bearing_deg: 114.8
+  station:
+  - 1905.0
+  - 1095.0
+  alarm_delay_min: 13
+  turnout_min:
+  - 7
+  - 5
+  - 7
+  - 10
+  - 8
+  - 6
+  dip_distance_km: 5.4
+  variation: none
+  near_asset: false
+  sim_seed: 741517164
+- id: val_bentael_01_04_v2
+  tile: bentael_01
+  window_center:
+  - 175
+  - 106
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 16.85
+  wind:
+    speed: 2.89
+    dir_deg: 124.2
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 19.48
+    bearing_deg: 182.2
+  station:
+  - 1785.0
+  - 1605.0
+  alarm_delay_min: 18
+  turnout_min:
+  - 9
+  - 6
+  - 10
+  - 7
+  - 10
+  - 8
+  dip_distance_km: 14.22
+  variation: none
+  near_asset: true
+  sim_seed: 397974618
+- id: val_bentael_01_05_v2
+  tile: bentael_01
+  window_center:
+  - 124
+  - 133
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 23.12
+  wind:
+    speed: 3.51
+    dir_deg: 276.0
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 16.48
+    bearing_deg: 39.2
+  station:
+  - 1965.0
+  - 2475.0
+  alarm_delay_min: 16
+  turnout_min:
+  - 6
+  - 7
+  - 10
+  - 10
+  - 10
+  - 7
+  dip_distance_km: 8.07
+  variation: none
+  near_asset: false
+  sim_seed: 1727540703
+- id: val_bentael_01_06_v2
+  tile: bentael_01
+  window_center:
+  - 144
+  - 137
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 10.17
+  wind:
+    speed: 3.69
+    dir_deg: 266.5
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 9.02
+    bearing_deg: 261.0
+  station:
+  - 1845.0
+  - 1875.0
+  alarm_delay_min: 12
+  turnout_min:
+  - 6
+  - 9
+  - 9
+  - 10
+  - 10
+  - 10
+  dip_distance_km: 9.4
+  variation: none
+  near_asset: true
+  sim_seed: 697739932
+- id: val_bentael_01_07_v2
+  tile: bentael_01
+  window_center:
+  - 111
+  - 90
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 18.0
+  wind:
+    speed: 2.33
+    dir_deg: 75.8
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 22.13
+    bearing_deg: 91.4
+  station:
+  - 1725.0
+  - 1635.0
+  alarm_delay_min: 17
+  turnout_min:
+  - 7
+  - 9
+  - 7
+  - 6
+  - 8
+  - 8
+  dip_distance_km: 13.4
+  variation: none
+  near_asset: false
+  sim_seed: 1324644379
+- id: val_bentael_01_08_v2
+  tile: bentael_01
+  window_center:
+  - 79
+  - 179
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 1.28
+  wind:
+    speed: 3.49
+    dir_deg: 288.0
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 19.67
+    bearing_deg: 25.9
+  station:
+  - 2175.0
+  - 1575.0
+  alarm_delay_min: 17
+  turnout_min:
+  - 8
+  - 9
+  - 7
+  - 6
+  - 8
+  - 8
+  dip_distance_km: 6.89
+  variation: none
+  near_asset: true
+  sim_seed: 769299963
+- id: val_bentael_01_09_v2
+  tile: bentael_01
+  window_center:
+  - 121
+  - 190
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 11.39
+  wind:
+    speed: 3.22
+    dir_deg: 200.3
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 19.02
+    bearing_deg: 338.7
+  station:
+  - 1275.0
+  - 1785.0
+  alarm_delay_min: 20
+  turnout_min:
+  - 10
+  - 7
+  - 10
+  - 9
+  - 10
+  - 9
+  dip_distance_km: 12.09
+  variation: none
+  near_asset: false
+  sim_seed: 1113293103
+- id: val_bentael_01_10_v2
+  tile: bentael_01
+  window_center:
+  - 138
+  - 127
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 18.22
+  wind:
+    speed: 4.12
+    dir_deg: 249.1
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 22.41
+    bearing_deg: 89.8
+  station:
+  - 2145.0
+  - 2055.0
+  alarm_delay_min: 17
+  turnout_min:
+  - 10
+  - 10
+  - 5
+  - 8
+  - 10
+  - 6
+  dip_distance_km: 12.88
+  variation: none
+  near_asset: true
+  sim_seed: 774034619
+- id: val_bentael_01_11_v2
+  tile: bentael_01
+  window_center:
+  - 133
+  - 146
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 22.67
+  wind:
+    speed: 2.48
+    dir_deg: 262.9
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 22.54
+    bearing_deg: 152.0
+  station:
+  - 1875.0
+  - 2325.0
+  alarm_delay_min: 20
+  turnout_min:
+  - 5
+  - 7
+  - 9
+  - 7
+  - 6
+  - 7
+  dip_distance_km: 13.53
+  variation: none
+  near_asset: false
+  sim_seed: 1843979798
+- id: val_bentael_01_12_v2
+  tile: bentael_01
+  window_center:
+  - 84
+  - 124
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 8.67
+  wind:
+    speed: 0.87
+    dir_deg: 84.3
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 11.16
+    bearing_deg: 311.4
+  station:
+  - 1815.0
+  - 2175.0
+  alarm_delay_min: 11
+  turnout_min:
+  - 6
+  - 6
+  - 6
+  - 5
+  - 7
+  - 6
+  dip_distance_km: 12.1
+  variation: none
+  near_asset: true
+  sim_seed: 998259908
+- id: val_bentael_01_13_v2
+  tile: bentael_01
+  window_center:
+  - 113
+  - 141
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 16.27
+  wind:
+    speed: 3.89
+    dir_deg: 65.1
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 17.0
+    bearing_deg: 140.5
+  station:
+  - 2745.0
+  - 2025.0
+  alarm_delay_min: 19
+  turnout_min:
+  - 6
+  - 10
+  - 9
+  - 5
+  - 10
+  - 5
+  dip_distance_km: 6.9
+  variation: none
+  near_asset: false
+  sim_seed: 1103776846
+- id: val_bentael_01_14_v2
+  tile: bentael_01
+  window_center:
+  - 125
+  - 131
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 1.76
+  wind:
+    speed: 2.15
+    dir_deg: 90.8
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 24.66
+    bearing_deg: 77.8
+  station:
+  - 2025.0
+  - 2445.0
+  alarm_delay_min: 13
+  turnout_min:
+  - 6
+  - 10
+  - 7
+  - 10
+  - 7
+  - 7
+  dip_distance_km: 11.89
+  variation: none
+  near_asset: true
+  sim_seed: 1508541809
+- id: val_bentael_01_15_v2
+  tile: bentael_01
+  window_center:
+  - 83
+  - 158
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 14.07
+  wind:
+    speed: 3.81
+    dir_deg: 203.4
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 20.27
+    bearing_deg: 103.8
+  station:
+  - 1335.0
+  - 1515.0
+  alarm_delay_min: 19
+  turnout_min:
+  - 9
+  - 8
+  - 6
+  - 6
+  - 10
+  - 10
+  dip_distance_km: 13.97
+  variation: none
+  near_asset: false
+  sim_seed: 601629593
+- id: val_bentael_01_16_v2
+  tile: bentael_01
+  window_center:
+  - 184
+  - 112
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 19.29
+  wind:
+    speed: 3.85
+    dir_deg: 84.7
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 24.11
+    bearing_deg: 112.0
+  station:
+  - 1965.0
+  - 2295.0
+  alarm_delay_min: 13
+  turnout_min:
+  - 9
+  - 5
+  - 6
+  - 9
+  - 5
+  - 8
+  dip_distance_km: 7.54
+  variation: none
+  near_asset: true
+  sim_seed: 378017349
+- id: val_bentael_01_17_v2
+  tile: bentael_01
+  window_center:
+  - 144
+  - 124
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 2.38
+  wind:
+    speed: 1.15
+    dir_deg: 253.9
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 12.69
+    bearing_deg: 60.5
+  station:
+  - 2025.0
+  - 2055.0
+  alarm_delay_min: 12
+  turnout_min:
+  - 8
+  - 9
+  - 6
+  - 5
+  - 5
+  - 7
+  dip_distance_km: 5.96
+  variation: none
+  near_asset: false
+  sim_seed: 722844163
+- id: val_bentael_01_18_v2
+  tile: bentael_01
+  window_center:
+  - 96
+  - 110
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 13.08
+  wind:
+    speed: 2.33
+    dir_deg: 110.4
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 11.58
+    bearing_deg: 283.1
+  station:
+  - 1725.0
+  - 1875.0
+  alarm_delay_min: 15
+  turnout_min:
+  - 10
+  - 5
+  - 9
+  - 7
+  - 9
+  - 8
+  dip_distance_km: 10.82
+  variation: none
+  near_asset: true
+  sim_seed: 1681764382
+- id: val_bentael_01_19_v2
+  tile: bentael_01
+  window_center:
+  - 93
+  - 72
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 16.14
+  wind:
+    speed: 1.2
+    dir_deg: 243.2
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 19.21
+    bearing_deg: 327.8
+  station:
+  - 1875.0
+  - 1755.0
+  alarm_delay_min: 19
+  turnout_min:
+  - 7
+  - 7
+  - 10
+  - 9
+  - 7
+  - 5
+  dip_distance_km: 8.64
+  variation: none
+  near_asset: false
+  sim_seed: 56166248
+- id: val_bentael_01_20_v2
+  tile: bentael_01
+  window_center:
+  - 115
+  - 124
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 3.8
+  wind:
+    speed: 2.48
+    dir_deg: 138.1
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 17.13
+    bearing_deg: 178.4
+  station:
+  - 1815.0
+  - 1245.0
+  alarm_delay_min: 19
+  turnout_min:
+  - 5
+  - 8
+  - 10
+  - 10
+  - 5
+  - 10
+  dip_distance_km: 6.32
+  variation: none
+  near_asset: true
+  sim_seed: 394620323
+- id: val_bentael_01_21_v2
+  tile: bentael_01
+  window_center:
+  - 188
+  - 155
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 7.66
+  wind:
+    speed: 1.31
+    dir_deg: 126.7
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 17.26
+    bearing_deg: 313.1
+  station:
+  - 1665.0
+  - 2625.0
+  alarm_delay_min: 12
+  turnout_min:
+  - 6
+  - 9
+  - 9
+  - 10
+  - 6
+  - 9
+  dip_distance_km: 10.63
+  variation: none
+  near_asset: false
+  sim_seed: 1078369976
+- id: val_bentael_01_22_v2
+  tile: bentael_01
+  window_center:
+  - 192
+  - 74
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 17.17
+  wind:
+    speed: 3.98
+    dir_deg: 99.8
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 14.23
+    bearing_deg: 321.5
+  station:
+  - 1965.0
+  - 2055.0
+  alarm_delay_min: 13
+  turnout_min:
+  - 6
+  - 8
+  - 10
+  - 6
+  - 6
+  - 8
+  dip_distance_km: 9.07
+  variation: none
+  near_asset: true
+  sim_seed: 1904045156
+- id: val_bentael_01_23_v2
+  tile: bentael_01
+  window_center:
+  - 148
+  - 160
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 3.93
+  wind:
+    speed: 1.82
+    dir_deg: 88.5
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 10.89
+    bearing_deg: 45.5
+  station:
+  - 1665.0
+  - 2055.0
+  alarm_delay_min: 13
+  turnout_min:
+  - 7
+  - 7
+  - 9
+  - 9
+  - 8
+  - 8
+  dip_distance_km: 11.2
+  variation: none
+  near_asset: false
+  sim_seed: 396593441
+- id: val_bentael_01_24_v2
+  tile: bentael_01
+  window_center:
+  - 75
+  - 133
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 9.45
+  wind:
+    speed: 3.11
+    dir_deg: 112.8
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 8.08
+    bearing_deg: 330.4
+  station:
+  - 2085.0
+  - 1755.0
+  alarm_delay_min: 11
+  turnout_min:
+  - 10
+  - 8
+  - 6
+  - 8
+  - 6
+  - 10
+  dip_distance_km: 12.12
+  variation: none
+  near_asset: true
+  sim_seed: 226182969
+- id: val_bentael_01_25_v2
+  tile: bentael_01
+  window_center:
+  - 149
+  - 65
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 18.8
+  wind:
+    speed: 1.65
+    dir_deg: 235.1
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 20.44
+    bearing_deg: 134.6
+  station:
+  - 1905.0
+  - 2025.0
+  alarm_delay_min: 18
+  turnout_min:
+  - 8
+  - 6
+  - 10
+  - 5
+  - 6
+  - 9
+  dip_distance_km: 7.17
+  variation: none
+  near_asset: false
+  sim_seed: 520937728
+- id: val_bentael_01_26_v2
+  tile: bentael_01
+  window_center:
+  - 181
+  - 187
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 20.68
+  wind:
+    speed: 3.18
+    dir_deg: 78.4
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 11.33
+    bearing_deg: 1.6
+  station:
+  - 1635.0
+  - 1605.0
+  alarm_delay_min: 20
+  turnout_min:
+  - 8
+  - 6
+  - 10
+  - 6
+  - 7
+  - 8
+  dip_distance_km: 6.86
+  variation: none
+  near_asset: true
+  sim_seed: 2012161906
+- id: val_bentael_01_27_v2
+  tile: bentael_01
+  window_center:
+  - 73
+  - 65
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 15.19
+  wind:
+    speed: 1.05
+    dir_deg: 176.7
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 21.14
+    bearing_deg: 197.1
+  station:
+  - 1935.0
+  - 1875.0
+  alarm_delay_min: 15
+  turnout_min:
+  - 10
+  - 7
+  - 6
+  - 6
+  - 6
+  - 8
+  dip_distance_km: 13.28
+  variation: none
+  near_asset: false
+  sim_seed: 1700697857
+- id: val_bentael_01_28_v2
+  tile: bentael_01
+  window_center:
+  - 158
+  - 74
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 18.89
+  wind:
+    speed: 3.52
+    dir_deg: 112.9
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 12.08
+    bearing_deg: 329.8
+  station:
+  - 2085.0
+  - 2145.0
+  alarm_delay_min: 16
+  turnout_min:
+  - 9
+  - 8
+  - 8
+  - 8
+  - 7
+  - 7
+  dip_distance_km: 13.55
+  variation: none
+  near_asset: true
+  sim_seed: 844213758
+- id: val_bentael_01_29_v2
+  tile: bentael_01
+  window_center:
+  - 102
+  - 152
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 0.98
+  wind:
+    speed: 1.46
+    dir_deg: 287.9
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 22.11
+    bearing_deg: 58.6
+  station:
+  - 2415.0
+  - 2355.0
+  alarm_delay_min: 18
+  turnout_min:
+  - 10
+  - 9
+  - 7
+  - 6
+  - 8
+  - 9
+  dip_distance_km: 9.41
+  variation: none
+  near_asset: false
+  sim_seed: 1659068876
+- id: val_bentael_01_30_v2
+  tile: bentael_01
+  window_center:
+  - 140
+  - 111
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 14.57
+  wind:
+    speed: 1.83
+    dir_deg: 60.5
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 8.34
+    bearing_deg: 113.7
+  station:
+  - 1815.0
+  - 1695.0
+  alarm_delay_min: 17
+  turnout_min:
+  - 9
+  - 5
+  - 6
+  - 5
+  - 9
+  - 6
+  dip_distance_km: 11.29
+  variation: none
+  near_asset: true
+  sim_seed: 1882322701
+- id: val_bentael_01_31_v2
+  tile: bentael_01
+  window_center:
+  - 97
+  - 145
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 18.42
+  wind:
+    speed: 2.76
+    dir_deg: 287.4
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 16.91
+    bearing_deg: 353.3
+  station:
+  - 1185.0
+  - 1785.0
+  alarm_delay_min: 19
+  turnout_min:
+  - 10
+  - 7
+  - 8
+  - 6
+  - 8
+  - 10
+  dip_distance_km: 5.06
+  variation: none
+  near_asset: false
+  sim_seed: 1089618084
+- id: val_bentael_01_32_v2
+  tile: bentael_01
+  window_center:
+  - 108
+  - 149
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 20.85
+  wind:
+    speed: 2.76
+    dir_deg: 97.2
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 13.98
+    bearing_deg: 146.5
+  station:
+  - 2505.0
+  - 2175.0
+  alarm_delay_min: 15
+  turnout_min:
+  - 6
+  - 7
+  - 8
+  - 6
+  - 5
+  - 5
+  dip_distance_km: 12.17
+  variation: none
+  near_asset: true
+  sim_seed: 439594661
+- id: val_bentael_01_33_v2
+  tile: bentael_01
+  window_center:
+  - 129
+  - 137
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 15.97
+  wind:
+    speed: 2.82
+    dir_deg: 65.7
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 21.81
+    bearing_deg: 287.6
+  station:
+  - 1845.0
+  - 2325.0
+  alarm_delay_min: 11
+  turnout_min:
+  - 10
+  - 9
+  - 9
+  - 7
+  - 5
+  - 9
+  dip_distance_km: 9.99
+  variation: none
+  near_asset: false
+  sim_seed: 2092930544
+- id: val_bentael_01_34_v2
+  tile: bentael_01
+  window_center:
+  - 181
+  - 128
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 17.66
+  wind:
+    speed: 3.5
+    dir_deg: 271.8
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 24.6
+    bearing_deg: 311.5
+  station:
+  - 1485.0
+  - 2385.0
+  alarm_delay_min: 16
+  turnout_min:
+  - 10
+  - 8
+  - 6
+  - 7
+  - 5
+  - 6
+  dip_distance_km: 5.13
+  variation: none
+  near_asset: true
+  sim_seed: 284595480
+- id: val_bentael_01_35_v2
+  tile: bentael_01
+  window_center:
+  - 146
+  - 178
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 4.23
+  wind:
+    speed: 2.12
+    dir_deg: 252.9
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 22.05
+    bearing_deg: 76.0
+  station:
+  - 1785.0
+  - 2205.0
+  alarm_delay_min: 17
+  turnout_min:
+  - 10
+  - 6
+  - 10
+  - 9
+  - 8
+  - 6
+  dip_distance_km: 7.66
+  variation: none
+  near_asset: false
+  sim_seed: 310087825
+- id: val_bentael_01_36_v2
+  tile: bentael_01
+  window_center:
+  - 69
+  - 186
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 9.48
+  wind:
+    speed: 2.5
+    dir_deg: 73.0
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 17.02
+    bearing_deg: 237.4
+  station:
+  - 1965.0
+  - 1875.0
+  alarm_delay_min: 14
+  turnout_min:
+  - 8
+  - 7
+  - 8
+  - 8
+  - 5
+  - 7
+  dip_distance_km: 9.17
+  variation: none
+  near_asset: true
+  sim_seed: 1696591240
+- id: val_bentael_01_37_v2
+  tile: bentael_01
+  window_center:
+  - 135
+  - 86
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 18.63
+  wind:
+    speed: 0.84
+    dir_deg: 55.9
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 24.9
+    bearing_deg: 55.6
+  station:
+  - 1995.0
+  - 1935.0
+  alarm_delay_min: 13
+  turnout_min:
+  - 8
+  - 7
+  - 5
+  - 5
+  - 7
+  - 6
+  dip_distance_km: 10.72
+  variation: none
+  near_asset: false
+  sim_seed: 1537204876
+- id: val_bentael_01_38_v2
+  tile: bentael_01
+  window_center:
+  - 80
+  - 71
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 21.42
+  wind:
+    speed: 1.61
+    dir_deg: 265.3
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 10.48
+    bearing_deg: 67.5
+  station:
+  - 1905.0
+  - 2145.0
+  alarm_delay_min: 10
+  turnout_min:
+  - 7
+  - 8
+  - 9
+  - 5
+  - 6
+  - 7
+  dip_distance_km: 8.63
+  variation: none
+  near_asset: true
+  sim_seed: 1604279549
+- id: val_bentael_01_39_v2
+  tile: bentael_01
+  window_center:
+  - 76
+  - 141
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 14.67
+  wind:
+    speed: 2.23
+    dir_deg: 279.6
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 12.09
+    bearing_deg: 221.2
+  station:
+  - 1845.0
+  - 1725.0
+  alarm_delay_min: 11
+  turnout_min:
+  - 8
+  - 7
+  - 8
+  - 8
+  - 10
+  - 10
+  dip_distance_km: 5.32
+  variation: none
+  near_asset: false
+  sim_seed: 956806511
+- id: val_chouf_01_00_v2
+  tile: chouf_01
+  window_center:
+  - 188
+  - 176
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 14.78
+  wind:
+    speed: 3.85
+    dir_deg: 81.5
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 15.83
+    bearing_deg: 278.0
+  station:
+  - 2745.0
+  - 2295.0
+  alarm_delay_min: 19
+  turnout_min:
+  - 5
+  - 6
+  - 8
+  - 10
+  - 6
+  - 5
+  dip_distance_km: 11.44
+  variation: none
+  near_asset: true
+  sim_seed: 996462754
+- id: val_chouf_01_01_v2
+  tile: chouf_01
+  window_center:
+  - 158
+  - 182
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 19.26
+  wind:
+    speed: 1.63
+    dir_deg: 238.8
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 17.99
+    bearing_deg: 87.1
+  station:
+  - 735.0
+  - 1635.0
+  alarm_delay_min: 17
+  turnout_min:
+  - 10
+  - 10
+  - 8
+  - 5
+  - 7
+  - 5
+  dip_distance_km: 10.64
+  variation: none
+  near_asset: false
+  sim_seed: 204836035
+- id: val_chouf_01_02_v2
+  tile: chouf_01
+  window_center:
+  - 115
+  - 180
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 22.95
+  wind:
+    speed: 1.16
+    dir_deg: 109.6
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 12.08
+    bearing_deg: 238.2
+  station:
+  - 1515.0
+  - 1875.0
+  alarm_delay_min: 16
+  turnout_min:
+  - 8
+  - 8
+  - 9
+  - 8
+  - 7
+  - 10
+  dip_distance_km: 5.44
+  variation: none
+  near_asset: true
+  sim_seed: 2032170530
+- id: val_chouf_01_03_v2
+  tile: chouf_01
+  window_center:
+  - 158
+  - 181
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 7.06
+  wind:
+    speed: 3.39
+    dir_deg: 250.6
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 14.53
+    bearing_deg: 189.8
+  station:
+  - 765.0
+  - 1635.0
+  alarm_delay_min: 15
+  turnout_min:
+  - 6
+  - 10
+  - 10
+  - 7
+  - 7
+  - 9
+  dip_distance_km: 7.06
+  variation: none
+  near_asset: false
+  sim_seed: 208219080
+- id: val_chouf_01_04_v2
+  tile: chouf_01
+  window_center:
+  - 123
+  - 69
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 16.95
+  wind:
+    speed: 3.49
+    dir_deg: 252.7
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 17.45
+    bearing_deg: 204.3
+  station:
+  - 1875.0
+  - 1605.0
+  alarm_delay_min: 18
+  turnout_min:
+  - 10
+  - 6
+  - 10
+  - 7
+  - 8
+  - 5
+  dip_distance_km: 10.02
+  variation: none
+  near_asset: true
+  sim_seed: 1769822987
+- id: val_chouf_01_05_v2
+  tile: chouf_01
+  window_center:
+  - 156
+  - 182
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 5.82
+  wind:
+    speed: 2.99
+    dir_deg: 211.1
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 22.11
+    bearing_deg: 135.1
+  station:
+  - 735.0
+  - 1695.0
+  alarm_delay_min: 11
+  turnout_min:
+  - 7
+  - 10
+  - 8
+  - 8
+  - 7
+  - 5
+  dip_distance_km: 6.6
+  variation: none
+  near_asset: false
+  sim_seed: 1462090527
+- id: val_chouf_01_06_v2
+  tile: chouf_01
+  window_center:
+  - 156
+  - 104
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 12.4
+  wind:
+    speed: 3.12
+    dir_deg: 245.6
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 9.88
+    bearing_deg: 43.6
+  station:
+  - 2055.0
+  - 1815.0
+  alarm_delay_min: 18
+  turnout_min:
+  - 9
+  - 9
+  - 8
+  - 10
+  - 7
+  - 7
+  dip_distance_km: 7.48
+  variation: none
+  near_asset: true
+  sim_seed: 73605543
+- id: val_chouf_01_07_v2
+  tile: chouf_01
+  window_center:
+  - 157
+  - 184
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 18.87
+  wind:
+    speed: 3.96
+    dir_deg: 255.5
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 15.95
+    bearing_deg: 77.6
+  station:
+  - 675.0
+  - 1665.0
+  alarm_delay_min: 20
+  turnout_min:
+  - 7
+  - 8
+  - 10
+  - 9
+  - 10
+  - 8
+  dip_distance_km: 10.24
+  variation: none
+  near_asset: false
+  sim_seed: 1359003699
+- id: val_chouf_01_08_v2
+  tile: chouf_01
+  window_center:
+  - 179
+  - 118
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 19.95
+  wind:
+    speed: 3.3
+    dir_deg: 110.3
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 24.39
+    bearing_deg: 14.0
+  station:
+  - 1635.0
+  - 1125.0
+  alarm_delay_min: 15
+  turnout_min:
+  - 5
+  - 8
+  - 6
+  - 7
+  - 6
+  - 5
+  dip_distance_km: 8.24
+  variation: none
+  near_asset: true
+  sim_seed: 1266485783
+- id: val_chouf_01_09_v2
+  tile: chouf_01
+  window_center:
+  - 156
+  - 183
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 7.87
+  wind:
+    speed: 1.11
+    dir_deg: 176.3
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 12.3
+    bearing_deg: 346.5
+  station:
+  - 705.0
+  - 1695.0
+  alarm_delay_min: 18
+  turnout_min:
+  - 6
+  - 8
+  - 10
+  - 7
+  - 5
+  - 6
+  dip_distance_km: 11.02
+  variation: none
+  near_asset: false
+  sim_seed: 376159379
+- id: val_akkar_01_00_v2
+  tile: akkar_01
+  window_center:
+  - 144
+  - 154
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 10.96
+  wind:
+    speed: 1.1
+    dir_deg: 267.6
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 20.01
+    bearing_deg: 128.1
+  station:
+  - 1965.0
+  - 1785.0
+  alarm_delay_min: 10
+  turnout_min:
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 9
+  dip_distance_km: 5.63
+  variation: none
+  near_asset: true
+  sim_seed: 1845741313
+- id: val_akkar_01_01_v2
+  tile: akkar_01
+  window_center:
+  - 126
+  - 83
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 18.4
+  wind:
+    speed: 2.82
+    dir_deg: 106.4
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 12.02
+    bearing_deg: 354.6
+  station:
+  - 1605.0
+  - 1905.0
+  alarm_delay_min: 14
+  turnout_min:
+  - 6
+  - 7
+  - 5
+  - 5
+  - 8
+  - 10
+  dip_distance_km: 5.18
+  variation: none
+  near_asset: false
+  sim_seed: 372528954
+- id: val_akkar_01_02_v2
+  tile: akkar_01
+  window_center:
+  - 99
+  - 74
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 3.8
+  wind:
+    speed: 3.93
+    dir_deg: 114.4
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 15.89
+    bearing_deg: 359.2
+  station:
+  - 1875.0
+  - 2715.0
+  alarm_delay_min: 17
+  turnout_min:
+  - 6
+  - 8
+  - 7
+  - 5
+  - 7
+  - 7
+  dip_distance_km: 7.04
+  variation: none
+  near_asset: true
+  sim_seed: 315430944
+- id: val_akkar_01_03_v2
+  tile: akkar_01
+  window_center:
+  - 90
+  - 142
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 15.21
+  wind:
+    speed: 4.09
+    dir_deg: 223.6
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 8.33
+    bearing_deg: 344.8
+  station:
+  - 1815.0
+  - 2175.0
+  alarm_delay_min: 11
+  turnout_min:
+  - 9
+  - 7
+  - 10
+  - 6
+  - 5
+  - 6
+  dip_distance_km: 13.23
+  variation: none
+  near_asset: false
+  sim_seed: 1969216729
+- id: val_akkar_01_04_v2
+  tile: akkar_01
+  window_center:
+  - 123
+  - 91
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 19.24
+  wind:
+    speed: 2.71
+    dir_deg: 77.9
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 20.43
+    bearing_deg: 204.8
+  station:
+  - 2295.0
+  - 1815.0
+  alarm_delay_min: 11
+  turnout_min:
+  - 9
+  - 7
+  - 6
+  - 5
+  - 9
+  - 7
+  dip_distance_km: 9.98
+  variation: none
+  near_asset: true
+  sim_seed: 367559660
+- id: val_akkar_01_05_v2
+  tile: akkar_01
+  window_center:
+  - 64
+  - 92
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 2.61
+  wind:
+    speed: 2.2
+    dir_deg: 234.8
+  wind_shift: null
+  moisture: moderate
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 13.23
+    bearing_deg: 241.8
+  station:
+  - 2085.0
+  - 2025.0
+  alarm_delay_min: 20
+  turnout_min:
+  - 8
+  - 10
+  - 5
+  - 8
+  - 7
+  - 10
+  dip_distance_km: 7.56
+  variation: none
+  near_asset: false
+  sim_seed: 1299462736
+- id: val_akkar_01_06_v2
+  tile: akkar_01
+  window_center:
+  - 124
+  - 106
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 15.71
+  wind:
+    speed: 3.33
+    dir_deg: 91.9
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 19.14
+    bearing_deg: 270.6
+  station:
+  - 1845.0
+  - 1785.0
+  alarm_delay_min: 14
+  turnout_min:
+  - 7
+  - 6
+  - 8
+  - 6
+  - 9
+  - 8
+  dip_distance_km: 6.01
+  variation: none
+  near_asset: true
+  sim_seed: 373384735
+- id: val_akkar_01_07_v2
+  tile: akkar_01
+  window_center:
+  - 154
+  - 137
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 16.29
+  wind:
+    speed: 0.9
+    dir_deg: 87.8
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 22.68
+    bearing_deg: 32.2
+  station:
+  - 2115.0
+  - 1335.0
+  alarm_delay_min: 12
+  turnout_min:
+  - 7
+  - 5
+  - 7
+  - 6
+  - 6
+  - 10
+  dip_distance_km: 6.55
+  variation: none
+  near_asset: false
+  sim_seed: 1601640277
+- id: val_akkar_01_08_v2
+  tile: akkar_01
+  window_center:
+  - 145
+  - 91
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 0.03
+  wind:
+    speed: 4.27
+    dir_deg: 108.5
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 19.25
+    bearing_deg: 232.0
+  station:
+  - 1365.0
+  - 1335.0
+  alarm_delay_min: 16
+  turnout_min:
+  - 6
+  - 9
+  - 6
+  - 8
+  - 7
+  - 9
+  dip_distance_km: 12.25
+  variation: none
+  near_asset: true
+  sim_seed: 409530944
+- id: val_akkar_01_09_v2
+  tile: akkar_01
+  window_center:
+  - 183
+  - 139
+  ignitions:
+  - - 64
+    - 64
+    - 0
+  start_hour: 10.11
+  wind:
+    speed: 2.22
+    dir_deg: 105.1
+  wind_shift: null
+  moisture: dry
+  fleet:
+    heli: 2
+    crew: 2
+    drone: 2
+  helibase:
+    dist_km: 23.41
+    bearing_deg: 52.8
+  station:
+  - 2445.0
+  - 2925.0
+  alarm_delay_min: 10
+  turnout_min:
+  - 5
+  - 8
+  - 9
+  - 5
+  - 10
+  - 10
+  dip_distance_km: 10.29
+  variation: none
+  near_asset: false
+  sim_seed: 294327281

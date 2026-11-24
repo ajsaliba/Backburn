@@ -4,6 +4,9 @@
 # in configs/tiles.yaml; bank tiles within holdout_buffer_km of them are excluded.
 
 seed: 20261014
+# D217 (Phase 5): tiles never used, though built and listed below. bank_38 is centred at 36.02° E, east of the
+# Anti-Lebanon crest: its window lies in Syria (PHASE5_DECISIONS).
+excluded: [bank_38]
 stride_km: 4.0                  # candidate centres every 4 km
 max_tiles: 60
 min_spacing_km: 6.0             # between picked centres (limits overlap of 7.68 km tiles)               🔴

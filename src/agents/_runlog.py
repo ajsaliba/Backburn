@@ -265,8 +265,10 @@ class _LoggedEnv(gym.Wrapper):
         ending = "escaped" if info.get("escaped") else "fire_out" if terminated else "time_limit"
         step_ms = 1000 * self._step_s / max(self._steps, 1)
         change_rate = self._changes / max(self._unit_decisions - len(self._orders), 1)
-        statuses = {t: {s: round(n / max(sum(c.values()), 1), 3) for s, n in c.most_common()}
-                    for t, c in self._status.items()}  # unit type → share of its decisions in each status
+        statuses = {
+            t: {s: round(n / max(sum(c.values()), 1), 3) for s, n in c.most_common()}
+            for t, c in self._status.items()
+        }  # unit type → share of its decisions in each status
         summary = {
             "episode": self._episodes, "worker": self._worker, "tile": sc.tile_id, "ending": ending,
             "decisions": self._steps, "return": round(self._return, 4), "reset_ms": round(self._reset_ms, 1),
@@ -304,7 +306,12 @@ class _LoggedEnv(gym.Wrapper):
                 f"order changes {self._changes} ({change_rate:.1%} of unit-decisions)")  # fmt: skip
             log_statuses = "; ".join(f"{t}: " + ", ".join(f"{s} {v:.0%}" for s, v in mix.items())
                                      for t, mix in statuses.items())  # fmt: skip
-            _log("VANGUARD", "episode_statuses", f"  time in each status: {log_statuses}", status_share=statuses)
+            _log(
+                "VANGUARD",
+                "episode_statuses",
+                f"  time in each status: {log_statuses}",
+                status_share=statuses,
+            )
             _log("VANGUARD", "episode_final_units", f"  final: {finals}", logging.DEBUG)
             _log(
                 "PACT",
@@ -368,8 +375,13 @@ class _RunLogCallback(BaseCallback):
             for unit_type, shares in e["status_share"].items():
                 for status, share in shares.items():
                     mix[unit_type][status].append(share)
-        work = {t: {s: round(float(np.sum(v)) / len(eps), 2) for s, v in sorted(m.items(), key=lambda kv: -sum(kv[1]))[:3]}
-                for t, m in mix.items()}  # top 3 statuses per unit type, averaged over the episodes
+        work = {
+            t: {
+                s: round(float(np.sum(v)) / len(eps), 2)
+                for s, v in sorted(m.items(), key=lambda kv: -sum(kv[1]))[:3]
+            }
+            for t, m in mix.items()
+        }  # top 3 statuses per unit type, averaged over the episodes
         terms = {k: round(float(np.mean([e["terms"].get(k, 0.0) for e in eps])), 3) for k in eps[0]["terms"]}
         _log("ARENA", "rollout_episodes",
             f"  {len(eps)} episodes finished: mean {mean('decisions'):.0f} decisions, return {mean('return'):+.2f} "

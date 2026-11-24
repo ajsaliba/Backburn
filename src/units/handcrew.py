@@ -39,6 +39,10 @@ class HandCrew(Engine):
     def _keeps_crew_out(self) -> bool:
         return self.order_mode in (HandCrewMode.LINE, HandCrewMode.HOLD)
 
+    def _works(self) -> bool:
+        """Only LINE is work at the fire (D214 stuck rule); HOLD and RETREAT are stand-by orders."""
+        return self.order_mode == HandCrewMode.LINE
+
     def _go(
         self, ctx: WorldContext, tx: float, ty: float, budget: float, escaping: bool = False
     ) -> tuple[bool, float]:

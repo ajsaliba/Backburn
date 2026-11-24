@@ -14,10 +14,11 @@ configs/tiles.yaml (named tiles: train / val / test)      configs/tile_bank.yaml
 build_tile.build_tile(tile_id)   — windowed HTTP reads of Cloud-Optimised GeoTIFFs, mosaicked over every source tile
    ├─ Copernicus DEM GLO-30  (1° tiles) ──bilinear──► elevation    (UTM 36N, 30 m, 256×256 = 7.68 km)
    └─ ESA WorldCover 2021    (3° tiles) ──mode──────► land cover ─► fuel · value · canopy · water points · dip sites
-                                                       + cedar boxes (tree cells ≥ 1,400 m) → value 50
+                                                       + cedar boxes (tree cells ≥ 1,400 m) → cedar value
         ▼
 data/maps/<tile>/static.npz + meta.json                                     preview.py → docs/figures/tile_<id>.png
-        ▼  load_tiles(split) (src/mapprep/catalog.py) → refresh_fuel(): fuel re-derived from land cover with current configs
+        ▼  load_tiles(split) (src/mapprep/catalog.py; skips tile_bank.yaml `excluded`, D217)
+        ▼  refresh_fuel(): fuel AND value re-derived from land cover with current configs (value since D216)
    ┌────────────── training ──────────────┐            ┌──────── evaluation (frozen) ────────┐
    sample_scenario: W² window centred on the            scenario_from_spec: window, ignitions, wind, bases
    ignition → variation.vary (rot90/flip + wind,        read from configs/test_set.yaml / val_set.yaml,
@@ -43,12 +44,16 @@ in each 30 m cell), since averaging class codes like 10 and 30 would give 20 = s
 ## 2. Land cover → simulation layers (`configs/tiles.yaml`, `synthetic.landcover_to_layers`)
 | WorldCover | Fuel model | Value class (weight) | Canopy |
 |---|---|---|---|
-| 10 tree | FM10 timber litter + understory | forest 1 (cedar **50** inside a cedar box) | 0.6 |
-| 20 shrubland | FM4 chaparral (≈ maquis) | shrub 0.5 | 0.15 |
-| 30 grassland | FM1 short grass | grass 0.3 | 0 |
-| 40 cropland | FM1 | farm 20 | 0.05 |
-| 50 built-up | **FM8** closed timber litter (burnable, low spread; D6, FM8 since 2026-10-14, was FM9) | village 100 | 0.1 |
+| 10 tree | FM10 timber litter + understory | forest 8 (cedar **15** inside a cedar box) | 0.6 |
+| 20 shrubland | FM4 chaparral (≈ maquis) | shrub 2 | 0.15 |
+| 30 grassland | FM1 short grass | grass 1 | 0 |
+| 40 cropland | FM1 | farm 10 | 0.05 |
+| 50 built-up | **FM8** closed timber litter (burnable, low spread; D6, FM8 since 2026-10-14, was FM9) | village 45 | 0.1 |
 | 60 bare · 70 snow · 80 water · 90 wetland · 95 mangrove · 100 moss | non-fuel (`fuel = −1`) | – | 0 |
+
+The value weights are the Phase 5 numbers (D216, `docs/audit/simv3/PHASE5_DECISIONS.md`, 🔴). The tiles were built
+in October with the old weights (village 100 · cedar 50 · farm 20 · forest 1 · shrub 0.5 · grass 0.3). Those weights
+are kept in `tiles.yaml` as `value_weights_built` so `refresh_fuel` can still find the cedar cells (next paragraph).
 
 - **Water points** = every water body of ≥ 2 cells, plus one hydrant/tanker point at the centre of mass of every
   village of ≥ 6 built-up cells (🔴: we assume villages have hydrants).
@@ -62,8 +67,15 @@ in each 30 m cell), since averaging class codes like 10 and 30 would give 20 = s
 **`refresh_fuel` (in `src/mapprep/catalog.py`, moved from `src/env/scenario.py` by D162; §16 2026-10-14, accepted).** A tile stores fuel as an *index* into
 the fuel-model list of the day it was built. `bentael_01/meta.json` still lists
 `[FM1, FM2, FM4, FM6, FM9, FM10]` (no FM8), so index 4 meant FM9 then and means FM8 now. Land cover is the raw data,
-so every tile's fuel is rebuilt from it whenever a tile is loaded. Only the fuel is rebuilt; `value` and `canopy` keep
-the numbers from build time (see "Known gaps").
+so every tile's fuel is rebuilt from it whenever a tile is loaded.
+
+**The value layer is rebuilt too (D216).** Phase 5 changed the land values, so `refresh_fuel` also rebuilds `value`
+from land cover with the current `value_weights`. Cedar is not a land-cover class. It is a tree cell inside a cedar box,
+and the box test needs elevation and coordinates, which happens only at build time. So the function first marks the
+cedar cells, which are the cells holding the build-time cedar value (`value_weights_built.cedar` = 50) or the current
+one (15). Next it rebuilds the layer from land cover. Last it puts the current cedar value back on those cells.
+Accepting either cedar value makes the function **idempotent**: calling it twice on the same tile gives the same layer.
+`canopy` still keeps its build-time numbers (see "Known gaps").
 
 ## 3. The tile container — `tilemap.py`
 `TileMap` holds nine `[H, W]` layers: `elevation` (m, float32), `fuel` (int8, −1 = non-fuel), `landcover` (uint8),
@@ -121,6 +133,12 @@ hand-picked training tiles would let the agent memorise one region, so the bank 
 
 All bank tiles are `train`. They have **no cedar boxes**, so cedar value appears in training only on `chouf_01`.
 
+**Excluded bank tiles (D217).** `tile_bank.yaml` `excluded: [bank_38]` lists tiles that are built and listed but never
+used. `load_tiles` skips them before reading `meta.json`. `bank_38` is centred at 36.02° E, east of the Anti-Lebanon
+crest, so its window lies in Syria (`docs/audit/simv3/PHASE5_DECISIONS.md`). The tile stays listed and built, so the
+seeded pick still gives the same 60 centres and no re-pick is needed. Training therefore uses 61 tiles: 59 bank
+tiles + `chouf_01` + `akkar_01`.
+
 **Which split a tile belongs to: `tile_split()`.** `configs/tiles.yaml` first, then the bank (always train),
 then `meta.json`. The config wins, so a stale `meta.json` (e.g. `bentael_01` still says `train`) can't leak a val
 tile into training (§16 2026-10-14). If no tiles are built, `load_tiles` falls back to four procedural `tile_cells` maps
@@ -136,6 +154,16 @@ overwrite them and a hook blocks edits.
 - **Val (60):** Bentael 40 + Chouf 10 + Akkar 10 (§16 2026-10-14). Use it for tuning and early stopping only.
 - `ignition_masks`: burnable cells whose centred window fits in the tile, not inside a village/farm, split near/far
   at 1 km. Cedar is not counted as an "asset" here (it is protected value, not a settlement).
+
+**Phase 5 sets val-v2 / test-v2 (D218, tag `test-set-v2`, `scripts/make_scenario_set_v2.py`).** The v1 sets stay
+as the "hard" sets: winds up to 43 km/h, a hot-dry easterly, wind shifts and two-fire scenarios. Phase 5 trains on easy
+to medium days, so it needs sets of the same kind to measure progress. Each v2 scenario is its v1 scenario with the
+same id + `_v2`, tile, window, first ignition, start hour, fleet, bases, delays and `sim_seed`, changed in four ways:
+one fire only (the second ignition is dropped); a new mean wind speed drawn uniformly from `scenario.wind.speed_mps`
+with seed 20261124 (≤ 20 km/h including the drift; direction kept); no single wind shift (the scenario drift replaces
+it); `very_dry` becomes `dry`. The script only reads the v1 files. `configs/val_v2_set.yaml` and
+`configs/test_v2_set.yaml` are `frozen: true`, the script refuses to overwrite them and the guard hook blocks edits.
+Nobody evaluates on test-v2 before the final report.
 
 ## 6. Per-episode variation — `variation.py` (training scenarios only)
 | Function | What | Why |
@@ -230,7 +258,8 @@ All numbers with sources and confidence: [`knowledge/assumptions.md`](knowledge/
 
 | Assumption | Value | Conf. | Where |
 |---|---|---|---|
-| Value weights | village 100 · cedar 50 · farm 20 · forest 1 · shrub 0.5 · grass 0.3 | 🔴 | `tiles.yaml` |
+| Value weights (D216) | village 45 · cedar 15 · farm 10 · forest 8 · shrub 2 · grass 1 | 🔴 | `tiles.yaml` |
+| Excluded bank tiles (D217) | `bank_38` (window in Syria) | – | `tile_bank.yaml excluded` |
 | WorldCover → fuel model | table in §2 (no public Lebanese fuel map) | 🟡 | `tiles.yaml` |
 | Hydrant at every village ≥ 6 cells | – | 🔴 | `tiles.yaml village_min_cells` |
 | Dip site = water body ≥ 30 cells (2.7 ha) | – | 🔴 | `tiles.yaml dip_site_min_cells` |
@@ -241,8 +270,11 @@ All numbers with sources and confidence: [`knowledge/assumptions.md`](knowledge/
 | Variation sizes | fuel σ 0.10, canopy σ 0.05, terrain ×0.85–1.15, ±5 m | 🔴 | `scenario.yaml` |
 
 ## 10. Known gaps (true as of this refresh)
-- **`value` and `canopy` are baked in at build time.** `refresh_fuel` rebuilds only `fuel`. Editing
-  `value_weights` in `tiles.yaml` changes nothing for already-built tiles until they are rebuilt.
+- **`canopy` is baked in at build time.** `refresh_fuel` rebuilds `fuel` and `value` (D216), not `canopy`. Changing
+  the canopy fractions in `tiles.yaml` has no effect on built tiles until they are rebuilt; only the viewer reads canopy.
+- **Cedar cells are found by their stored value.** If `value_weights_built` is removed, or a tile is rebuilt with a
+  different cedar weight without updating it, `refresh_fuel` no longer finds the cedar cells and they fall back to the
+  forest weight.
 - **Variation guard reads `meta.json`.** `sample_scenario` skips variation only when `tile.meta["split"] == "test"`,
   not via `tile_split()`. Evaluation uses frozen specs (no variation), so current results are unaffected.
 - **Bank tiles are not in git.** On a fresh clone `data/maps/` has only the five named tiles and training uses

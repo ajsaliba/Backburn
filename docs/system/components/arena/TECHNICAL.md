@@ -67,7 +67,7 @@ stateDiagram-v2
   Sampled --> Running: _setup_world (fire, routers, roads, units)
   Running --> Running: step (5 min)
   Running --> FireOut: no burning cell → terminated (+B_out)
-  Running --> Escaped: border held by fire → terminated (−C_escape)
+  Running --> Escaped: border held by fire → terminated (−max(projected path value, 2 × lost, 3 × burn-on), D216/D225)
   Running --> TimeLimit: t ≥ 360 min → truncated (critic bootstraps)
   FireOut --> [*]
   Escaped --> [*]

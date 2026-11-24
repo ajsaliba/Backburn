@@ -71,7 +71,9 @@ def run_direction_case(case_id: str):
         dip_distance_km=10.0, helibase={"dist_km": 20.0, "bearing_deg": 180.0}, station_xy=(far, far),
         turnout_min=[10.0] * 6, extras={"direction_check": case_id},
     )  # fmt: skip
-    env = WildfireEnv(record=True, policy_name="do_nothing", map_source="synthetic")
+    # D217: the wind drift (±30–45°) is off here: this checks the direction CONVENTIONS against the fixed wind
+    calm = {"scenario": {"wind": {"walk": {"enabled": False}}}}
+    env = WildfireEnv(record=True, policy_name="do_nothing", map_source="synthetic", config_overrides=calm)
     env.reset(seed=0, options={"scenario": scenario, "window": window})
     from src.baselines.simple import do_nothing
 

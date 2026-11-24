@@ -2,7 +2,8 @@
 
 Since contract v2 (2026-10-22, SIM-V2 Phase 2) the web viewer is frozen at v1: contract.ts must keep mirroring the
 v1 values, so the v1 numbers that v2 changed are compared against their frozen v1 values (V1_FROZEN below) and
-everything v2 kept unchanged is still compared against src/contract.py.
+everything v2 kept unchanged is still compared against src/contract.py. Since v3 (D221, reward terms only) the
+version number itself is mirrored: contract.ts CONTRACT_VERSION = src/contract.py CONTRACT_VERSION.
 Run: uv run python scripts/check_contract_sync.py   (exit code 1 on mismatch)
 Also used by the PostToolUse hook and tests/test_contract.py.
 """
@@ -20,7 +21,6 @@ from src import contract as C  # noqa: E402
 
 # The frozen web viewer reads contract v1 episodes: these are the v1 values that contract v2 changed.
 V1_FROZEN = {
-    "CONTRACT_VERSION": 1,
     "MAP_CELLS": C.WINDOW_CELLS_V1,
     "SECTOR_CELLS": C.sector_cells(C.WINDOW_CELLS_V1),
 }
@@ -48,7 +48,7 @@ def compare() -> list[str]:
     text = (ROOT / "web" / "src" / "contract.ts").read_text(encoding="utf-8")
     problems: list[str] = []
     numbers = {
-        **V1_FROZEN, "CELL_SIZE_M": C.CELL_SIZE_M,
+        **V1_FROZEN, "CONTRACT_VERSION": C.CONTRACT_VERSION, "CELL_SIZE_M": C.CELL_SIZE_M,
         "SECTORS_PER_SIDE": C.SECTORS_PER_SIDE, "N_SECTORS": C.N_SECTORS,
         "PHYSICS_STEP_MIN": C.PHYSICS_STEP_MIN, "DECISION_EVERY_MIN": C.DECISION_EVERY_MIN,
         "EPISODE_MAX_DECISIONS": C.EPISODE_MAX_DECISIONS,
@@ -81,7 +81,7 @@ def main() -> None:
     if problems:
         print("\n".join(problems))
         sys.exit(1)
-    print(f"contract.py (v{C.CONTRACT_VERSION}) and the frozen contract.ts (v1) agree on every shared value")
+    print(f"contract.py and contract.ts (both v{C.CONTRACT_VERSION}; the viewer keeps the v1 window values) agree on every shared value")
 
 
 if __name__ == "__main__":

@@ -12,6 +12,9 @@ head", that the learned commander must beat to prove it learned something useful
 - **Nearest flames**: sends every unit to the burning area nearest to it.
 - **Line ahead**: hand crews cut a line across the fire's path, engines attack the flanks, helicopters drop on the
   head, drones scout the busiest area. It is also the teacher for a possible warm start of the learner.
+- **Air only / ground only**: nearest flames for the helicopters only, or for the ground crews only, while the rest
+  wait. These two are not baselines. They are moves that the commander's simple planning model (the abstract MDP)
+  chooses between.
 - Uses exactly the same picture and the same orders as the learner, so the comparison is fair.
 
 ## Who it talks to

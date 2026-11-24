@@ -37,7 +37,7 @@ file shown; change it there, never in code.
 |---|---|---|---|
 | Bucket | 700 L | 🟡 | news/interviews (Huey II, AB 212) |
 | Fill time | 1.5 min | 🟡 | industry |
-| Helicopter speed | 2 km/min | 🔴 | check Huey II spec |
+| Helicopter speed | ~~2 km/min~~ → 150 / 185 km/h (D219, see Phase 5 rules) | 🔴 | check Huey II spec |
 | Drop time over target | 0.5 min | 🔴 | |
 | Coverage | 1 L/m² → 1 cell per drop | 🟡 | §5.8 |
 | Drop error σ / drift | 12 m / 3 m per m/s | 🔴 | |
@@ -219,7 +219,7 @@ Set 2026-11-10 before the first run; not tuned on results.
 ## Scenario (`configs/scenario.yaml`) and reward (`configs/reward.yaml`)
 | Parameter | Value | Conf. |
 |---|---|---|
-| Wind speed | 2–12 m/s | 🔴 |
+| Wind speed | ~~2–12 m/s~~ → mean 0.8–4.44 m/s (D217, see Phase 5 rules) | 🔴 |
 | Wind direction | 60 % from 250° ± 30° (sea breeze) · 40 % from 90° ± 35° (easterly) | 🔴 |
 | Hot dry wind (Oct 2019-like) | 20 %: 8–12 m/s from the east, very dry | 🔴 |
 | Wind walk (S9, team 2026-10-18) | Ornstein–Uhlenbeck around the mean wind: update every **15 min**, correlation time **60 min**, long-run std **15°** direction / **15 %** speed; own seeded generator; 1-h forecast = expected wind (offset × e^(−60/τ)) + forecast noise. Numbers ours: stations report 10-min means; direction swings of tens of degrees per hour are common; 15 min (not 10) because each change rebuilds the ROS field (7 ms) | 🔴 |
@@ -231,9 +231,44 @@ Set 2026-11-10 before the first run; not tuned on results.
 | Test-set second fire | starts 0 / 10 / 20 min after the first | 🔴 ours |
 | Training wind shift (second fire: none since D161, one fire per map) | P(wind shift) 0.18, ±45–135° at 60–300 min, new speed = old + N(0, 2 m/s) | 🔴 | team 2026-10-21 (D69) = validation-set rates (19/60, 11/60); recipe copied from `scripts/make_scenario_set.py` |
 | Dip-site distance | 5–15 km (unless a real sea/reservoir is in the window) | 🔴 §5.7 |
-| Value weights | village 100 · cedar 50 · farm 20 · forest 1 · shrub 0.5 · grass 0.3 | 🔴 §5.2 |
+| Value weights | ~~village 100 · cedar 50 · farm 20 · forest 1 · shrub 0.5 · grass 0.3~~ → 45 · 15 · 10 · 8 · 2 · 1 (D216) | 🔴 §5.2 |
 | Reward (single divisor) | V_norm 1,000 · C_crew 5,000 · c_fly 1 / heli-min · B_out 500 (value units) | 🔴 team 2026-10-14 (Q2) |
 | Still-burning cells at cutoff | not in the training reward; reported as eval metrics | – team 2026-10-14 (Q7, D10) |
+
+## Phase 5 rules (2026-11-24, D214–D219; PHASE5_DECISIONS + AUDIT_SPEED_2026-11-24)
+| Parameter | Value | Conf. | Source / reasoning |
+|---|---|---|---|
+| Interception wait limit (D214) | **20 min**; given up at once when the fire is due > **30 min** later (`units.crew.progress.intercept_wait_max_min`, `intercept_eta_max_min`) | 🔴 | **Origin:** Charbel's Phase 5 brief; AUDIT_SPEED §G (engines waited up to 302 min) |
+| Give-up time (D214) | a given-up target / water point avoided, staging held **30 min** (`give_up_min`) | 🔴 | **Origin:** our assumption: = the ETA limit, long enough for the fire to move on |
+| Failed routes to staging (D214) | **3** in a row (`route_failures_to_staging`) | 🔴 | **Origin:** our assumption (one retry per neighbouring target) |
+| Stuck next to fire (D214) | no move, no work for **3 min** with a burning cell ≤ **3 cells** → retreat (`stuck_near_fire_min`, `near_fire_cells`) | 🔴 | **Origin:** Charbel's brief (3 min); 3 cells = safety radius 2 + 1 |
+| Stuck anywhere (D214) | **15 min** → re-plan; twice → staging (`stuck_replan_min`) | 🔴 | **Origin:** Charbel's brief (15 min) |
+| Boarding ends the minute (D214) | **true**, unless escaping (`board_ends_minute`) | 🔴 | **Origin:** our assumption: stowing a hose or tools takes about a minute; keeps the crew's recorded path a walk |
+| 20-ft wind conversion for the WAF (D215) | 10-m wind / **1.15** (`fire.wind_adjustment_reference.wind_10m_to_20ft`) | 🟡 | **Origin:** Lawson & Armitage (2008); BehavePlus applies the WAF to the 20-ft wind (Andrews 2012); same number as `crown.wind_10m_to_20ft` |
+| Land values (D216) | village **45** · cedar/reserve **15** · cropland **10** · pine/oak forest **8** · shrub **2** · grass **1** (`tiles.value_weights`) | 🔴 | **Origin:** PHASE5_DECISIONS (Charbel + planner 2026-11-16) |
+| Crew caught (D216) | **45** value units (`reward.phase5.crew_caught_penalty`) | 🔴 | **Origin:** PHASE5_DECISIONS (≈ one village cell) |
+| Put-out fraction (D216) | **0.5** of the cell's value (`put_out_fraction`) | 🔴 | **Origin:** PHASE5_DECISIONS |
+| Village exposure (D216) | **10 %** of its value per 10 min with a burning neighbour (`village_exposure_per_10min`) | 🔴 | **Origin:** PHASE5_DECISIONS |
+| Burning-cell cost (D216) | **0.02** per burning cell-minute (`burning_cell_min_cost`) | 🔴 | **Origin:** our number for PHASE5_DECISIONS' "small": a 200-cell front costs 4 / min, far below the value it burns |
+| Flight cost (D216) | **0.5** per helicopter flight minute (`reward.phase5.heli_flight_min_cost`) | 🔴 | **Origin:** our number for "a useful drop is worth more than its trip": a 15-min trip (7.5) < one forest cell (8) |
+| Fire-out bonus (D216) | **40** (`fire_out_bonus`) | 🔴 | **Origin:** PHASE5_DECISIONS (≈ 5 forest cells) |
+| Escape penalty (D216) | max(Σ value × threat over unburned cells, **2** × value lost so far) (`escape_burned_factor`) | 🔴 | **Origin:** PHASE5_DECISIONS; the threat map (6 h horizon) as the fire's projected path |
+| Escape burn-on factor (D225) | escape penalty ≥ **3** × Σ value of unburned cells the fire reaches before 6 h (`escape_burn_on_factor`) | 🔴 | **Origin:** Charbel's brief 2026-11-24 ("burn-on estimate × 1.5"); 1.5 left 4 / 23 hard v1 val fires cheaper to escape (the estimate ignores village exposure, spotting, wind shifts), 3 → 0 / 23 (PHASE5_REPORT §3). Chosen on the v1 val set at your request |
+| KL penalty towards BC (D226) | β0 **0.5**, annealed to 0 over the first **20 %** of the planned decisions (`ppo.bc_kl_coef`, `bc_kl_anneal_fraction`) | 🔴 | **Origin:** Charbel's brief 2026-11-24, after the 30-min learnability run (policy drifted from the clone) |
+| Entropy schedule (D226) | **0.002 → 0.0005** linear over the run (`ppo.ent_coef`, `ent_coef_final`; was 0.005 → 0.001, D223) | 🔴 | **Origin:** Charbel's brief 2026-11-24; entropy rose 4.6 → 5.2 in the 30-min run |
+| Training wind (D217) | mean **0.8–4.44 m/s** (≤ 20 km/h with the drift); stages ≤ **2.22** / **3.33** m/s (≤ 10 / 15 km/h) | 🔴 | **Origin:** PHASE5_DECISIONS (easy → medium, no extremes) |
+| Wind drift (D217) | direction σ **25°** within a smooth ±**30–45°** (per episode); speed σ **25 %** in [**−60 %**, **+25 %**] (`scenario.wind.walk`) | 🔴 | **Origin:** PHASE5_DECISIONS (slow drift, lulls, ±30–45°, no flip); the bounds are ours |
+| Stage-1 start bias (D217) | grass, shrub × **4** (`ignition.fuel_bias`, stage `calm`) | 🔴 | **Origin:** our number for PHASE5_DECISIONS' "biased to grass/shrub" |
+| Map groups (D217) | forest ≥ **20 %** of the tile; forest + villages when built-up ≥ **6 %**; drawn **50 / 30 / 20 %** (`scenario.map_groups`) | 🔴 | **Origin:** PHASE5_DECISIONS (shares); thresholds by measurement so each group holds tiles (12 · 15 · 34 of 61); at 30 % only one tile was "forest" |
+| Seasons (D217) | spring **25 %** (dry 30 · moderate 70) · summer **50 %** (very dry 30 · dry 50 · moderate 20) · fall **25 %** (very dry 20 · dry 50 · moderate 30) (`scenario.seasons`) | 🔴 | **Origin:** PHASE5_DECISIONS (shares); the moisture mixes are ours |
+| val-v2 / test-v2 wind (D218) | mean **0.8–4.44 m/s**, seed **20261124** | 🔴 | **Origin:** = the training range (D217) |
+| Helicopter speeds (D219) | **150 km/h** bucket slung, **185 km/h** to the helibase (`units.helicopter.speed_bucket_kmh`, `speed_clean_kmh`) | 🔴 | **Origin:** PHASE5_DECISIONS (~185 without, ~150 with the bucket); which legs fly slung is our rule |
+| Reward scale target (D223) | std of the scaled return-to-go **1.0**, measured on stage-1 teacher rollouts (`ppo.reward_scale: auto`, `reward_target_std`); probe **2,000** decisions when BC is off | 🔴 | **Origin:** Charbel's follow-up brief ("returns ≈ ±1"); PPO's value loss is tuned for O(1) targets |
+| Entropy bonus schedule (D223) | **0.005 → 0.001** linear over the run (`ppo.ent_coef`, `ent_coef_final`) | 🔴 | **Origin:** our assumption: explore early, commit late; 0.005 kept as start (summed over 26 dims) |
+| Evaluation during training (D223) | **12** val-v2 entries every **25,000** decisions vs nearest / do-nothing (`evaluation`) | 🔴 | **Origin:** our assumption: ~1 min per evaluation, ~5 per 30-min run |
+| Health flags (D223) | **5** updates in a row; explained variance < **0**; entropy < **25 %** of its start; KL < **1e-4** or > **3 ×** target_kl; no eval gain > **0.02** in **3** evals; eval drop > **50 %** of the nearest–do-nothing gap (`health`) | 🔴 | **Origin:** our assumption (usual PPO failure signs) |
+| Abstract MDP bands (D224) | fire **1 / 5 / 20 / 80 ha** · wind **2 / 3.5 m/s** · fire→village **300 / 1,000 m** (village block = VALUE > **0.75**) · free units **1 / 4** · dusk **< 120 min** to dark (`mdp`) | 🔴 | **Origin:** Charbel's brief (the five features); edges our assumption, chosen to split the val-v2 fires |
+| Abstract MDP learning (D224) | **5** strategies; model **480** random-strategy episodes; Q-learning **10 × 48** episodes, α **0.1**, ε **1.0 → 0.05** (`mdp`) | 🔴 | **Origin:** our assumption (fits ~10 min on 12 workers) |
 
 ## Viewer (visual only — the physics never sees these; 2026-10-16, REALISM_BRIEF Part C)
 | Parameter | Value | Conf. | Source / reasoning |

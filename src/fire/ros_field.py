@@ -54,7 +54,11 @@ class RosTable:
         self.wind_e = np.zeros(n_fuel)
         self.beta_ratio = np.zeros(n_fuel)  # at load multiplier 1
         self.slope_k = np.zeros(n_fuel)  # at load multiplier 1
-        self.waf = np.array([fire_cfg["wind_adjustment"][k] for k in self.fuel_keys])
+        # D215 (Phase 5): the wind adjustment factor applies to the 20-ft wind, as in BehavePlus and our crown proxy;
+        # `waf` is the factor on the 10-m wind the env holds (= WAF / wind_10m_to_20ft). Before, the 10-m wind went
+        # straight into the WAF and surface fires ran 10–31 % faster than BehavePlus (AUDIT_SPEED_2026-11-24 §A).
+        to_20ft = float(fire_cfg["wind_adjustment_reference"]["wind_10m_to_20ft"])
+        self.waf = np.array([fire_cfg["wind_adjustment"][k] for k in self.fuel_keys]) / to_20ft
         self.burn_minutes = np.array([fire_cfg["burn_minutes"][c] for c in self.categories], dtype=np.float32)
         # S10: how long past its flaming time a cell may keep burning to feed a slow front, per fuel category.
         cap = fire_cfg["spread"]["max_edge_burn_min"]

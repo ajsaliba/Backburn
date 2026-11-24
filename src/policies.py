@@ -32,7 +32,8 @@ PROVIDERS = ("src.baselines",)
 # Trained models: spec prefix → "module:function"; the function takes the saved model's path and returns a Policy.
 # The module is imported only when such a spec is asked for, so nothing here needs the learning library.
 # "ppo": the commander trained by src/agents (D207), e.g. get_policy("ppo:experiments/<run>/model").
-LOADERS: dict[str, str] = {"ppo": "src.agents.loader:load_policy"}
+# "mdp" (D224): an abstract-MDP table (.json) of the same loader, e.g. get_policy("mdp:experiments/<run>/mdp_vi.json").
+LOADERS: dict[str, str] = {"ppo": "src.agents.loader:load_policy", "mdp": "src.agents.loader:load_policy"}
 
 _loaded: dict[str, Policy] = {}  # "<loader>:<path>" specs already loaded in this process
 

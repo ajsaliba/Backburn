@@ -14,7 +14,7 @@ every 5 simulated minutes, runs the fire and the crews forward, and reports back
 - **Takes orders**: one place and one task per unit, every 5 minutes, and refuses impossible ones (no flying at night).
 - **Runs the world** for 5 minutes: crews act, the fire spreads, losses are counted.
 - **Scores the result**: losses of villages and forest, crews caught, helicopter flight time, a bonus when the fire
-  is out, a big penalty if it escapes the map.
+  is out, a big penalty if it escapes the map (at least three times what the fire would still burn before the 6 h limit, so escaping is never cheaper, D225).
 - Ends the episode when the fire is out, when it escapes, or after 6 hours.
 
 ## Who it talks to

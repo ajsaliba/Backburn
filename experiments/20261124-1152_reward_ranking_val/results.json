@@ -1,0 +1,6768 @@
+{
+ "summary": {
+  "line_ahead": {
+   "n": 60,
+   "return_mean": -29.384561609229443,
+   "ci95": [
+    -39.55672284500932,
+    -19.769516716221567
+   ],
+   "return_std": 38.192918917973145,
+   "terms_mean": {
+    "burning_cells": -0.6435499999999998,
+    "crew_caught": -0.003,
+    "escape": -21.193560817257566,
+    "fire_out_bonus": 0.010666666666666666,
+    "heli_flight_min": -0.06813333333333338,
+    "value_lost": -4.632079170734684,
+    "village_exposure": -2.854904954570531
+   },
+   "escape_rate": 0.4,
+   "fire_out_rate": 0.26666666666666666,
+   "burned_ha_mean": 133.55399999999997,
+   "flight_min_mean": 136.26666666666668
+  },
+  "nearest": {
+   "n": 60,
+   "return_mean": -28.44257209571116,
+   "ci95": [
+    -39.37911442045643,
+    -18.67567087430704
+   ],
+   "return_std": 40.08451848578248,
+   "terms_mean": {
+    "burning_cells": -0.6176886666666667,
+    "crew_caught": -0.003,
+    "escape": -20.303608469883603,
+    "fire_out_bonus": 0.010666666666666666,
+    "heli_flight_min": -0.07412500000000002,
+    "value_lost": -4.416341671649615,
+    "village_exposure": -3.038474954177936
+   },
+   "escape_rate": 0.38333333333333336,
+   "fire_out_rate": 0.26666666666666666,
+   "burned_ha_mean": 131.53799999999998,
+   "flight_min_mean": 148.25
+  },
+  "random": {
+   "n": 60,
+   "return_mean": -29.4830836421028,
+   "ci95": [
+    -39.398945944591055,
+    -20.398026758504795
+   ],
+   "return_std": 36.79888192165749,
+   "terms_mean": {
+    "burning_cells": -0.7542620000000002,
+    "crew_caught": 0.0,
+    "escape": -20.306456687688826,
+    "fire_out_bonus": 0.0,
+    "heli_flight_min": -0.07364166666666669,
+    "value_lost": -4.866938338855903,
+    "village_exposure": -3.481784948891401
+   },
+   "escape_rate": 0.38333333333333336,
+   "fire_out_rate": 0.0,
+   "burned_ha_mean": 143.391,
+   "flight_min_mean": 147.28333333333333
+  },
+  "do_nothing": {
+   "n": 60,
+   "return_mean": -30.121149533925454,
+   "ci95": [
+    -40.24653552833797,
+    -20.652963396155815
+   ],
+   "return_std": 37.81376884997384,
+   "terms_mean": {
+    "burning_cells": -0.7704416666666667,
+    "crew_caught": 0.0,
+    "escape": -20.782559580548604,
+    "fire_out_bonus": 0.0,
+    "heli_flight_min": 0.0,
+    "value_lost": -5.090953338551521,
+    "village_exposure": -3.477194948158662
+   },
+   "escape_rate": 0.38333333333333336,
+   "fire_out_rate": 0.0,
+   "burned_ha_mean": 148.53449999999995,
+   "flight_min_mean": 0.0
+  },
+  "spam_heli": {
+   "n": 60,
+   "return_mean": -30.435143323765203,
+   "ci95": [
+    -40.645181634288164,
+    -20.92248695277076
+   ],
+   "return_std": 38.46633433549109,
+   "terms_mean": {
+    "burning_cells": -0.7707333333333336,
+    "crew_caught": 0.0,
+    "escape": -20.980295037192107,
+    "fire_out_bonus": 0.0,
+    "heli_flight_min": -0.05465000000000002,
+    "value_lost": -5.120807505517205,
+    "village_exposure": -3.5086574477225545
+   },
+   "escape_rate": 0.38333333333333336,
+   "fire_out_rate": 0.0,
+   "burned_ha_mean": 147.318,
+   "flight_min_mean": 109.3
+  },
+  "escape_early": {
+   "n": 23,
+   "return_mean": -67.76502362259606,
+   "ci95": [
+    -81.80525661614428,
+    -53.75519091013535
+   ],
+   "return_std": 34.660374355035565,
+   "terms_mean": {
+    "burning_cells": -1.0916660869565218,
+    "crew_caught": 0.0,
+    "escape": -54.215372818822445,
+    "fire_out_bonus": 0.0,
+    "heli_flight_min": 0.0,
+    "value_lost": -9.209141306791617,
+    "village_exposure": -3.248843410025472
+   },
+   "escape_rate": 1.0,
+   "fire_out_rate": 0.0,
+   "burned_ha_mean": 290.95826086956515,
+   "flight_min_mean": 0.0
+  },
+  "escape_free": {
+   "n": 23,
+   "return_mean": -87.45322153220904,
+   "ci95": [
+    -113.0745353000718,
+    -63.215408068125996
+   ],
+   "return_std": 60.72164526693386,
+   "terms_mean": {
+    "burning_cells": -4.963113043478261,
+    "crew_caught": -0.013695652173913043,
+    "escape": 0.0,
+    "fire_out_bonus": 0.0,
+    "heli_flight_min": 0.0,
+    "value_lost": -55.79501323607175,
+    "village_exposure": -26.681399600485094
+   },
+   "escape_rate": 0.0,
+   "fire_out_rate": 0.0,
+   "burned_ha_mean": 904.3395652173912,
+   "flight_min_mean": 0.0
+  }
+ },
+ "checks": [
+  [
+   "line_ahead \u2265 nearest",
+   false
+  ],
+  [
+   "nearest > random",
+   true
+  ],
+  [
+   "random > do_nothing",
+   true
+  ],
+  [
+   "spam_heli < nearest",
+   true
+  ],
+  [
+   "escape_early < nearest (mean)",
+   true
+  ],
+  [
+   "escape_early < nearest on the same escaped fires",
+   true
+  ],
+  [
+   "escape_early \u2264 do_nothing (mean)",
+   true
+  ],
+  [
+   "escaping never cheaper than burning on (16/23 cheaper)",
+   false
+  ]
+ ],
+ "rows": [
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_00",
+   "return": -0.0015399990463256796,
+   "terms": {
+    "value_lost": -0.005,
+    "village_exposure": -0.035999999046325684,
+    "burning_cells": -0.00054,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 0.27,
+   "minutes": 23,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_00",
+   "return": -0.0015399990463256796,
+   "terms": {
+    "value_lost": -0.005,
+    "village_exposure": -0.035999999046325684,
+    "burning_cells": -0.00054,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 0.27,
+   "minutes": 23,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_00",
+   "return": -7.370119927616119,
+   "terms": {
+    "value_lost": -1.4331000009775168,
+    "village_exposure": -5.199299926638604,
+    "burning_cells": -0.46721999999999997,
+    "heli_flight_min": -0.2705000000000002,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 51.39,
+   "minutes": 360,
+   "flight_min": 541.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_00",
+   "return": -7.133659927163124,
+   "terms": {
+    "value_lost": -1.4491000009775168,
+    "village_exposure": -5.216399926185609,
+    "burning_cells": -0.46815999999999985,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 51.48,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_00",
+   "return": -6.699039924445151,
+   "terms": {
+    "value_lost": -1.3145500009655955,
+    "village_exposure": -4.823549923479558,
+    "burning_cells": -0.41093999999999997,
+    "heli_flight_min": -0.1500000000000001,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 42.66,
+   "minutes": 360,
+   "flight_min": 300.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_01",
+   "return": -1.3315199960184099,
+   "terms": {
+    "value_lost": -0.8120000000000004,
+    "village_exposure": -0.3752999960184102,
+    "burning_cells": -0.14422000000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 12.959999999999999,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_01",
+   "return": -1.9965899948620798,
+   "terms": {
+    "value_lost": -1.091350000917912,
+    "village_exposure": -0.723599993944168,
+    "burning_cells": -0.18163999999999997,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 17.009999999999998,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_01",
+   "return": -2.0316199938488007,
+   "terms": {
+    "value_lost": -1.1140000000000005,
+    "village_exposure": -0.7271999938488004,
+    "burning_cells": -0.19041999999999998,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 16.74,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_01",
+   "return": -2.0316199938488007,
+   "terms": {
+    "value_lost": -1.1140000000000005,
+    "village_exposure": -0.7271999938488004,
+    "burning_cells": -0.19041999999999998,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 16.74,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_01",
+   "return": -2.0316199938488007,
+   "terms": {
+    "value_lost": -1.1140000000000005,
+    "village_exposure": -0.7271999938488004,
+    "burning_cells": -0.19041999999999998,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 16.74,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_02",
+   "return": 0.038040000000000004,
+   "terms": {
+    "value_lost": -0.001,
+    "village_exposure": 0.0,
+    "burning_cells": -0.0009600000000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 0.18,
+   "minutes": 37,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_02",
+   "return": 0.0382,
+   "terms": {
+    "value_lost": -0.001,
+    "village_exposure": 0.0,
+    "burning_cells": -0.0008,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 0.18,
+   "minutes": 30,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_02",
+   "return": -3.7913799917030335,
+   "terms": {
+    "value_lost": -1.9670000000000003,
+    "village_exposure": -0.9881999917030336,
+    "burning_cells": -0.66218,
+    "heli_flight_min": -0.1740000000000001,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 54.54,
+   "minutes": 360,
+   "flight_min": 348.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_02",
+   "return": -3.6170599917030333,
+   "terms": {
+    "value_lost": -1.9670000000000003,
+    "village_exposure": -0.9881999917030336,
+    "burning_cells": -0.6618599999999999,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 54.54,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_02",
+   "return": -3.687939991703034,
+   "terms": {
+    "value_lost": -1.9270000000000003,
+    "village_exposure": -0.9881999917030336,
+    "burning_cells": -0.66024,
+    "heli_flight_min": -0.11250000000000007,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 54.449999999999996,
+   "minutes": 360,
+   "flight_min": 225.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_03",
+   "return": -48.16935296644926,
+   "terms": {
+    "value_lost": -10.834999999999999,
+    "village_exposure": -0.08684999769926072,
+    "burning_cells": -0.96946,
+    "heli_flight_min": -0.21500000000000014,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -36.06304296875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 290.25,
+   "minutes": 195,
+   "flight_min": 430.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_03",
+   "return": -47.84079093513965,
+   "terms": {
+    "value_lost": -11.250000000000002,
+    "village_exposure": -0.08909999763965606,
+    "burning_cells": -0.94248,
+    "heli_flight_min": -0.20300000000000012,
+    "crew_caught": -0.045,
+    "fire_out_bonus": 0.0,
+    "escape": -35.3112109375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 291.59999999999997,
+   "minutes": 187,
+   "flight_min": 406.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_03",
+   "return": -49.464699372401235,
+   "terms": {
+    "value_lost": -10.681,
+    "village_exposure": -0.09809999740123748,
+    "burning_cells": -0.95474,
+    "heli_flight_min": -0.11850000000000005,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -37.612359375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 288.63,
+   "minutes": 180,
+   "flight_min": 237.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_03",
+   "return": -46.91922843527078,
+   "terms": {
+    "value_lost": -9.449,
+    "village_exposure": -0.08414999777078629,
+    "burning_cells": -0.93318,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -36.4528984375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 303.47999999999996,
+   "minutes": 174,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_03",
+   "return": -48.31889030996084,
+   "terms": {
+    "value_lost": -9.943000000000001,
+    "village_exposure": -0.09584999746084212,
+    "burning_cells": -0.89472,
+    "heli_flight_min": -0.09650000000000006,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -37.2888203125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 267.48,
+   "minutes": 179,
+   "flight_min": 193.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_bentael_01_03",
+   "return": -46.91922843527078,
+   "terms": {
+    "value_lost": -9.449,
+    "village_exposure": -0.08414999777078629,
+    "burning_cells": -0.93318,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -36.4528984375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 303.47999999999996,
+   "minutes": 174,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_bentael_01_03",
+   "return": -77.28037990928173,
+   "terms": {
+    "value_lost": -68.63460001397132,
+    "village_exposure": -4.1318998953104025,
+    "burning_cells": -4.5138799999999994,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 940.9499999999999,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_04",
+   "return": -3.988049968707562,
+   "terms": {
+    "value_lost": -1.5970000000000002,
+    "village_exposure": -1.7212499687075609,
+    "burning_cells": -0.6233000000000002,
+    "heli_flight_min": -0.0465,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 65.88,
+   "minutes": 360,
+   "flight_min": 93.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_04",
+   "return": -1.9608199882698056,
+   "terms": {
+    "value_lost": -0.9325000000000002,
+    "village_exposure": -0.6677999882698058,
+    "burning_cells": -0.31451999999999997,
+    "heli_flight_min": -0.046,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 29.79,
+   "minutes": 360,
+   "flight_min": 92.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_04",
+   "return": -5.432589963343143,
+   "terms": {
+    "value_lost": -2.374,
+    "village_exposure": -2.2387499633431425,
+    "burning_cells": -0.79984,
+    "heli_flight_min": -0.02,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 81.45,
+   "minutes": 360,
+   "flight_min": 40.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_04",
+   "return": -5.412589963343143,
+   "terms": {
+    "value_lost": -2.374,
+    "village_exposure": -2.2387499633431425,
+    "burning_cells": -0.79984,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 81.45,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_04",
+   "return": -5.439069963343144,
+   "terms": {
+    "value_lost": -2.3739999999999997,
+    "village_exposure": -2.2387499633431425,
+    "burning_cells": -0.79982,
+    "heli_flight_min": -0.026499999999999996,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 81.45,
+   "minutes": 360,
+   "flight_min": 53.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_05",
+   "return": -4.043429996006489,
+   "terms": {
+    "value_lost": -3.108000000000001,
+    "village_exposure": -0.37574999600648895,
+    "burning_cells": -0.5596799999999998,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 54.0,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_05",
+   "return": -2.433009998438358,
+   "terms": {
+    "value_lost": -2.0084999999999997,
+    "village_exposure": -0.058949998438358304,
+    "burning_cells": -0.36555999999999994,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 36.629999999999995,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_05",
+   "return": -4.169309997437001,
+   "terms": {
+    "value_lost": -3.264000000000001,
+    "village_exposure": -0.3217499974370004,
+    "burning_cells": -0.5835600000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 56.79,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_05",
+   "return": -4.169309997437001,
+   "terms": {
+    "value_lost": -3.264000000000001,
+    "village_exposure": -0.3217499974370004,
+    "burning_cells": -0.5835600000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 56.79,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_05",
+   "return": -4.169309997437001,
+   "terms": {
+    "value_lost": -3.264000000000001,
+    "village_exposure": -0.3217499974370004,
+    "burning_cells": -0.5835600000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 56.79,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_06",
+   "return": -0.2827299942421913,
+   "terms": {
+    "value_lost": -0.028500000000000004,
+    "village_exposure": -0.21734999424219129,
+    "burning_cells": -0.009380000000000001,
+    "heli_flight_min": -0.0675,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 1.7999999999999998,
+   "minutes": 78,
+   "flight_min": 135.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_06",
+   "return": -4.014039972844124,
+   "terms": {
+    "value_lost": -1.416200002193451,
+    "village_exposure": -1.9178999706506734,
+    "burning_cells": -0.24943999999999997,
+    "heli_flight_min": -0.4305000000000003,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 26.55,
+   "minutes": 360,
+   "flight_min": 861.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_06",
+   "return": -9.343119962472915,
+   "terms": {
+    "value_lost": -2.597100015282631,
+    "village_exposure": -5.818499947190285,
+    "burning_cells": -0.6860200000000001,
+    "heli_flight_min": -0.24150000000000016,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 64.71,
+   "minutes": 360,
+   "flight_min": 483.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_06",
+   "return": -9.584539965190888,
+   "terms": {
+    "value_lost": -2.9891000152826313,
+    "village_exposure": -5.850899949908259,
+    "burning_cells": -0.74454,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 72.81,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_06",
+   "return": -9.258539964642527,
+   "terms": {
+    "value_lost": -2.573400014281272,
+    "village_exposure": -5.833799950361254,
+    "burning_cells": -0.68484,
+    "heli_flight_min": -0.1665000000000001,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 64.8,
+   "minutes": 360,
+   "flight_min": 333.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_07",
+   "return": -9.610349952733515,
+   "terms": {
+    "value_lost": -4.580400009155274,
+    "village_exposure": -4.1998499435782435,
+    "burning_cells": -0.8301000000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 96.21,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_07",
+   "return": -8.221269965536598,
+   "terms": {
+    "value_lost": -4.32690000641346,
+    "village_exposure": -3.1180499591231348,
+    "burning_cells": -0.77632,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 91.53,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_07",
+   "return": -9.193469946415425,
+   "terms": {
+    "value_lost": -4.343600006103515,
+    "village_exposure": -4.00814994031191,
+    "burning_cells": -0.84172,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 96.3,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_07",
+   "return": -9.193469946415425,
+   "terms": {
+    "value_lost": -4.343600006103515,
+    "village_exposure": -4.00814994031191,
+    "burning_cells": -0.84172,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 96.3,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_07",
+   "return": -9.193469946415425,
+   "terms": {
+    "value_lost": -4.343600006103515,
+    "village_exposure": -4.00814994031191,
+    "burning_cells": -0.84172,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 96.3,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_08",
+   "return": -0.3422699989390373,
+   "terms": {
+    "value_lost": -0.14800000000000008,
+    "village_exposure": -0.040049998939037317,
+    "burning_cells": -0.04172,
+    "heli_flight_min": -0.11250000000000004,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 4.859999999999999,
+   "minutes": 360,
+   "flight_min": 225.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_08",
+   "return": -0.14865999952316286,
+   "terms": {
+    "value_lost": -0.133,
+    "village_exposure": -0.01799999952316284,
+    "burning_cells": -0.037660000000000006,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 4.05,
+   "minutes": 276,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_08",
+   "return": -0.8684199981403352,
+   "terms": {
+    "value_lost": -0.5810000000000002,
+    "village_exposure": -0.07019999814033509,
+    "burning_cells": -0.15022,
+    "heli_flight_min": -0.06699999999999999,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 11.61,
+   "minutes": 360,
+   "flight_min": 134.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_08",
+   "return": -0.8004399981403353,
+   "terms": {
+    "value_lost": -0.5800000000000002,
+    "village_exposure": -0.07019999814033509,
+    "burning_cells": -0.15023999999999998,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 11.61,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_08",
+   "return": -0.8304199981403353,
+   "terms": {
+    "value_lost": -0.5810000000000002,
+    "village_exposure": -0.07019999814033509,
+    "burning_cells": -0.15022,
+    "heli_flight_min": -0.029000000000000005,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 11.61,
+   "minutes": 360,
+   "flight_min": 58.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_09",
+   "return": -0.17908999877214432,
+   "terms": {
+    "value_lost": -0.056,
+    "village_exposure": -0.04634999877214431,
+    "burning_cells": -0.0057399999999999994,
+    "heli_flight_min": -0.11100000000000004,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 0.63,
+   "minutes": 117,
+   "flight_min": 222.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_09",
+   "return": -0.49527999773502346,
+   "terms": {
+    "value_lost": -0.08300000000000002,
+    "village_exposure": -0.22049999773502352,
+    "burning_cells": -0.014279999999999998,
+    "heli_flight_min": -0.21750000000000014,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 1.26,
+   "minutes": 208,
+   "flight_min": 435.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_09",
+   "return": -1.68622,
+   "terms": {
+    "value_lost": -0.8820500010848049,
+    "village_exposure": -0.3559499989151955,
+    "burning_cells": -0.19522000000000003,
+    "heli_flight_min": -0.25300000000000017,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 16.11,
+   "minutes": 360,
+   "flight_min": 506.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_09",
+   "return": -1.4806400000000004,
+   "terms": {
+    "value_lost": -0.9220500010848048,
+    "village_exposure": -0.3559499989151955,
+    "burning_cells": -0.20263999999999996,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 16.919999999999998,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_09",
+   "return": -1.5039800000000003,
+   "terms": {
+    "value_lost": -0.848050001084805,
+    "village_exposure": -0.3559499989151955,
+    "burning_cells": -0.17948000000000003,
+    "heli_flight_min": -0.12050000000000008,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 14.67,
+   "minutes": 360,
+   "flight_min": 241.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_10",
+   "return": -0.7462699901890761,
+   "terms": {
+    "value_lost": -0.3120000000000001,
+    "village_exposure": -0.3703499901890759,
+    "burning_cells": -0.06392,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 6.4799999999999995,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_10",
+   "return": -0.6864099903798092,
+   "terms": {
+    "value_lost": -0.23450000000000013,
+    "village_exposure": -0.4081499903798104,
+    "burning_cells": -0.04375999999999998,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 5.31,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_10",
+   "return": -2.6194999869346627,
+   "terms": {
+    "value_lost": -1.539850000798703,
+    "village_exposure": -0.8383499861359602,
+    "burning_cells": -0.2413,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 25.919999999999998,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_10",
+   "return": -2.6194999869346627,
+   "terms": {
+    "value_lost": -1.539850000798703,
+    "village_exposure": -0.8383499861359602,
+    "burning_cells": -0.2413,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 25.919999999999998,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_10",
+   "return": -2.6194999869346627,
+   "terms": {
+    "value_lost": -1.539850000798703,
+    "village_exposure": -0.8383499861359602,
+    "burning_cells": -0.2413,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 25.919999999999998,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_11",
+   "return": -0.15508000000000008,
+   "terms": {
+    "value_lost": -0.12800000000000003,
+    "village_exposure": 0.0,
+    "burning_cells": -0.027080000000000007,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 1.89,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_11",
+   "return": -0.15508000000000008,
+   "terms": {
+    "value_lost": -0.12800000000000003,
+    "village_exposure": 0.0,
+    "burning_cells": -0.027080000000000007,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 1.89,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_11",
+   "return": -0.15508000000000008,
+   "terms": {
+    "value_lost": -0.12800000000000003,
+    "village_exposure": 0.0,
+    "burning_cells": -0.027080000000000007,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 1.89,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_11",
+   "return": -0.15508000000000008,
+   "terms": {
+    "value_lost": -0.12800000000000003,
+    "village_exposure": 0.0,
+    "burning_cells": -0.027080000000000007,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 1.89,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_11",
+   "return": -0.15508000000000008,
+   "terms": {
+    "value_lost": -0.12800000000000003,
+    "village_exposure": 0.0,
+    "burning_cells": -0.027080000000000007,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 1.89,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_12",
+   "return": -83.21253989007712,
+   "terms": {
+    "value_lost": -9.020850000202655,
+    "village_exposure": -5.957099889874458,
+    "burning_cells": -1.24634,
+    "heli_flight_min": -0.33150000000000024,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -66.65675
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 242.37,
+   "minutes": 292,
+   "flight_min": 663.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_12",
+   "return": -79.41971911330938,
+   "terms": {
+    "value_lost": -9.480650001108646,
+    "village_exposure": -5.372099893450737,
+    "burning_cells": -1.19802,
+    "heli_flight_min": -0.33100000000000024,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -63.03794921875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 252.0,
+   "minutes": 291,
+   "flight_min": 662.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_12",
+   "return": -85.92948490015031,
+   "terms": {
+    "value_lost": -9.176150001108647,
+    "village_exposure": -5.836049899041654,
+    "burning_cells": -1.3316599999999998,
+    "heli_flight_min": -0.1850000000000001,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -69.400625
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 246.69,
+   "minutes": 281,
+   "flight_min": 370.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_12",
+   "return": -82.66623458307265,
+   "terms": {
+    "value_lost": -8.883150001108648,
+    "village_exposure": -6.053849894464016,
+    "burning_cells": -1.36618,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -66.3630546875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 268.65,
+   "minutes": 282,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_12",
+   "return": -85.83608862163544,
+   "terms": {
+    "value_lost": -10.345650001108647,
+    "village_exposure": -6.95744987052679,
+    "burning_cells": -1.46502,
+    "heli_flight_min": -0.1615000000000001,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -66.90646875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 276.39,
+   "minutes": 287,
+   "flight_min": 323.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_bentael_01_12",
+   "return": -82.66623458307265,
+   "terms": {
+    "value_lost": -8.883150001108648,
+    "village_exposure": -6.053849894464016,
+    "burning_cells": -1.36618,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -66.3630546875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 268.65,
+   "minutes": 282,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_bentael_01_12",
+   "return": -48.49530955619573,
+   "terms": {
+    "value_lost": -23.9990500189662,
+    "village_exposure": -21.743999537229538,
+    "burning_cells": -2.7522600000000006,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 418.40999999999997,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_13",
+   "return": 0.03532,
+   "terms": {
+    "value_lost": -0.004,
+    "village_exposure": 0.0,
+    "burning_cells": -0.00068,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 0.09,
+   "minutes": 35,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_13",
+   "return": 0.03532,
+   "terms": {
+    "value_lost": -0.004,
+    "village_exposure": 0.0,
+    "burning_cells": -0.00068,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 0.09,
+   "minutes": 35,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_13",
+   "return": -0.20988000000000023,
+   "terms": {
+    "value_lost": -0.12800000000000006,
+    "village_exposure": 0.0,
+    "burning_cells": -0.03238000000000002,
+    "heli_flight_min": -0.049499999999999995,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 1.7999999999999998,
+   "minutes": 360,
+   "flight_min": 99.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_13",
+   "return": -0.1603800000000002,
+   "terms": {
+    "value_lost": -0.12800000000000006,
+    "village_exposure": 0.0,
+    "burning_cells": -0.03238000000000002,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 1.7999999999999998,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_13",
+   "return": -0.19238000000000022,
+   "terms": {
+    "value_lost": -0.12800000000000006,
+    "village_exposure": 0.0,
+    "burning_cells": -0.03238000000000002,
+    "heli_flight_min": -0.03200000000000001,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 1.7999999999999998,
+   "minutes": 360,
+   "flight_min": 64.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_14",
+   "return": -1.3452199956846238,
+   "terms": {
+    "value_lost": -0.8420000000000004,
+    "village_exposure": -0.1628999956846237,
+    "burning_cells": -0.13782000000000003,
+    "heli_flight_min": -0.15750000000000008,
+    "crew_caught": -0.045,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 15.03,
+   "minutes": 360,
+   "flight_min": 315.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_14",
+   "return": -1.0055999999999996,
+   "terms": {
+    "value_lost": -0.7415000000000002,
+    "village_exposure": 0.0,
+    "burning_cells": -0.10659999999999999,
+    "heli_flight_min": -0.15750000000000008,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 10.08,
+   "minutes": 360,
+   "flight_min": 315.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_14",
+   "return": -2.327269989902973,
+   "terms": {
+    "value_lost": -1.3070000000000004,
+    "village_exposure": -0.6511499899029732,
+    "burning_cells": -0.29962000000000005,
+    "heli_flight_min": -0.0695,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 31.049999999999997,
+   "minutes": 360,
+   "flight_min": 139.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_14",
+   "return": -2.2577699899029735,
+   "terms": {
+    "value_lost": -1.3070000000000004,
+    "village_exposure": -0.6511499899029732,
+    "burning_cells": -0.29962000000000005,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 31.049999999999997,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_14",
+   "return": -2.2681799893188477,
+   "terms": {
+    "value_lost": -1.2940000000000003,
+    "village_exposure": -0.6281999893188477,
+    "burning_cells": -0.29348,
+    "heli_flight_min": -0.05250000000000001,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 29.88,
+   "minutes": 360,
+   "flight_min": 105.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_15",
+   "return": -7.405209958217145,
+   "terms": {
+    "value_lost": -3.9696000032424927,
+    "village_exposure": -2.509649954974651,
+    "burning_cells": -0.6599599999999999,
+    "heli_flight_min": -0.2660000000000002,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 75.33,
+   "minutes": 360,
+   "flight_min": 532.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_15",
+   "return": -6.592509980151654,
+   "terms": {
+    "value_lost": -3.7949500049948686,
+    "village_exposure": -1.9277999751567845,
+    "burning_cells": -0.6037600000000001,
+    "heli_flight_min": -0.2660000000000002,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 67.86,
+   "minutes": 360,
+   "flight_min": 532.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_15",
+   "return": -8.648919974274634,
+   "terms": {
+    "value_lost": -4.826100010991097,
+    "village_exposure": -2.8709999632835395,
+    "burning_cells": -0.8013199999999999,
+    "heli_flight_min": -0.15050000000000008,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 88.28999999999999,
+   "minutes": 360,
+   "flight_min": 301.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_15",
+   "return": -8.405839974679944,
+   "terms": {
+    "value_lost": -4.713200008153916,
+    "village_exposure": -2.883599966526031,
+    "burning_cells": -0.8090400000000002,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 88.02,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_15",
+   "return": -8.204889978411195,
+   "terms": {
+    "value_lost": -4.535800008773804,
+    "village_exposure": -2.811149969637395,
+    "burning_cells": -0.7504399999999999,
+    "heli_flight_min": -0.10750000000000005,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 81.81,
+   "minutes": 360,
+   "flight_min": 215.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_16",
+   "return": -23.384179866676327,
+   "terms": {
+    "value_lost": -7.817050014555452,
+    "village_exposure": -14.08724985212088,
+    "burning_cells": -1.4798800000000003,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 166.95,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_16",
+   "return": -19.464039866676337,
+   "terms": {
+    "value_lost": -6.711500012040137,
+    "village_exposure": -11.427299854636194,
+    "burning_cells": -1.3252400000000004,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 152.19,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_16",
+   "return": -25.385759836540217,
+   "terms": {
+    "value_lost": -8.232650015771387,
+    "village_exposure": -15.585749820768836,
+    "burning_cells": -1.56736,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 174.87,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_16",
+   "return": -25.501709837005137,
+   "terms": {
+    "value_lost": -8.348000016212461,
+    "village_exposure": -15.584849820792673,
+    "burning_cells": -1.5688600000000004,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 175.23,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_16",
+   "return": -25.501709837005137,
+   "terms": {
+    "value_lost": -8.348000016212461,
+    "village_exposure": -15.584849820792673,
+    "burning_cells": -1.5688600000000004,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 175.23,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_17",
+   "return": 0.035859999999999996,
+   "terms": {
+    "value_lost": -0.004,
+    "village_exposure": 0.0,
+    "burning_cells": -0.00014000000000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 0.09,
+   "minutes": 8,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_17",
+   "return": 0.035859999999999996,
+   "terms": {
+    "value_lost": -0.004,
+    "village_exposure": 0.0,
+    "burning_cells": -0.00014000000000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 0.09,
+   "minutes": 8,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_17",
+   "return": -0.4817699971508981,
+   "terms": {
+    "value_lost": -0.11200000000000003,
+    "village_exposure": -0.24254999715089803,
+    "burning_cells": -0.024220000000000002,
+    "heli_flight_min": -0.10300000000000004,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 1.71,
+   "minutes": 360,
+   "flight_min": 206.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_17",
+   "return": -0.37876999715089793,
+   "terms": {
+    "value_lost": -0.11200000000000003,
+    "village_exposure": -0.24254999715089803,
+    "burning_cells": -0.024220000000000002,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 1.71,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_17",
+   "return": -0.424769997150898,
+   "terms": {
+    "value_lost": -0.11200000000000003,
+    "village_exposure": -0.24254999715089803,
+    "burning_cells": -0.024220000000000002,
+    "heli_flight_min": -0.04600000000000002,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 1.71,
+   "minutes": 360,
+   "flight_min": 92.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_18",
+   "return": -134.65038178719044,
+   "terms": {
+    "value_lost": -6.151000000000001,
+    "village_exposure": -3.314699912190438,
+    "burning_cells": -0.86476,
+    "heli_flight_min": -0.0325,
+    "crew_caught": -0.045,
+    "fire_out_bonus": 0.0,
+    "escape": -124.242421875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 319.32,
+   "minutes": 61,
+   "flight_min": 65.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_18",
+   "return": -135.3707077103734,
+   "terms": {
+    "value_lost": -7.306950000107289,
+    "village_exposure": -3.8591998977661133,
+    "burning_cells": -1.0168000000000001,
+    "heli_flight_min": -0.0355,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -123.1522578125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 381.33,
+   "minutes": 63,
+   "flight_min": 71.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_18",
+   "return": -136.070268642056,
+   "terms": {
+    "value_lost": -7.216999999999999,
+    "village_exposure": -4.074749892055988,
+    "burning_cells": -0.9702999999999999,
+    "heli_flight_min": -0.022500000000000003,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -123.78571875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 351.0,
+   "minutes": 61,
+   "flight_min": 45.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_18",
+   "return": -136.8280667557311,
+   "terms": {
+    "value_lost": -8.32,
+    "village_exposure": -4.502249880731107,
+    "burning_cells": -1.0670199999999999,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -122.938796875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 381.15,
+   "minutes": 63,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_18",
+   "return": -146.60919740454912,
+   "terms": {
+    "value_lost": -6.157,
+    "village_exposure": -3.603149904549122,
+    "burning_cells": -0.87436,
+    "heli_flight_min": -0.027,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -135.9476875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 326.43,
+   "minutes": 59,
+   "flight_min": 54.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_bentael_01_18",
+   "return": -136.8280667557311,
+   "terms": {
+    "value_lost": -8.32,
+    "village_exposure": -4.502249880731107,
+    "burning_cells": -1.0670199999999999,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -122.938796875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 381.15,
+   "minutes": 63,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_bentael_01_18",
+   "return": -255.139679414158,
+   "terms": {
+    "value_lost": -133.2345012356043,
+    "village_exposure": -110.87729817855359,
+    "burning_cells": -11.027880000000005,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 1873.8,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_19",
+   "return": -67.93767235781908,
+   "terms": {
+    "value_lost": -11.550050000607966,
+    "village_exposure": -5.390099857211112,
+    "burning_cells": -1.10996,
+    "heli_flight_min": -0.08550000000000002,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -49.8020625
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 291.33,
+   "minutes": 97,
+   "flight_min": 171.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_19",
+   "return": -59.10808520449638,
+   "terms": {
+    "value_lost": -7.04,
+    "village_exposure": -4.076999891996384,
+    "burning_cells": -0.87014,
+    "heli_flight_min": -0.07050000000000001,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -47.0504453125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 259.11,
+   "minutes": 87,
+   "flight_min": 141.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_19",
+   "return": -60.8023011470747,
+   "terms": {
+    "value_lost": -6.388000000000001,
+    "village_exposure": -3.8852998970746992,
+    "burning_cells": -0.76322,
+    "heli_flight_min": -0.039,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -49.72678125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 224.82,
+   "minutes": 82,
+   "flight_min": 78.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_19",
+   "return": -66.61510078903675,
+   "terms": {
+    "value_lost": -9.953050000369547,
+    "village_exposure": -5.618249851167202,
+    "burning_cells": -1.10484,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -49.9389609375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 304.38,
+   "minutes": 97,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_19",
+   "return": -62.07284472096443,
+   "terms": {
+    "value_lost": -8.811,
+    "village_exposure": -4.634999877214431,
+    "burning_cells": -0.9558800000000002,
+    "heli_flight_min": -0.0485,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -47.62246484375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 262.89,
+   "minutes": 88,
+   "flight_min": 97.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_bentael_01_19",
+   "return": -66.61510078903675,
+   "terms": {
+    "value_lost": -9.953050000369547,
+    "village_exposure": -5.618249851167202,
+    "burning_cells": -1.10484,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -49.9389609375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 304.38,
+   "minutes": 97,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_bentael_01_19",
+   "return": -60.97451979720115,
+   "terms": {
+    "value_lost": -37.2933500648141,
+    "village_exposure": -20.047049732387062,
+    "burning_cells": -3.6341200000000007,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 598.5,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_20",
+   "return": -0.25012,
+   "terms": {
+    "value_lost": -0.136,
+    "village_exposure": 0.0,
+    "burning_cells": -0.01911999999999999,
+    "heli_flight_min": -0.13500000000000006,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 1.53,
+   "minutes": 226,
+   "flight_min": 270.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_20",
+   "return": -0.19732,
+   "terms": {
+    "value_lost": -0.128,
+    "village_exposure": 0.0,
+    "burning_cells": -0.017820000000000003,
+    "heli_flight_min": -0.09150000000000003,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 1.44,
+   "minutes": 197,
+   "flight_min": 183.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_20",
+   "return": -0.37515999999999994,
+   "terms": {
+    "value_lost": -0.17600000000000005,
+    "village_exposure": 0.0,
+    "burning_cells": -0.03866,
+    "heli_flight_min": -0.1605000000000001,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 2.4299999999999997,
+   "minutes": 360,
+   "flight_min": 321.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_20",
+   "return": -0.5204099959826468,
+   "terms": {
+    "value_lost": -0.2740000000000001,
+    "village_exposure": -0.15164999598264695,
+    "burning_cells": -0.09476000000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 18.45,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_20",
+   "return": -0.3196600000000001,
+   "terms": {
+    "value_lost": -0.18000000000000005,
+    "village_exposure": 0.0,
+    "burning_cells": -0.03866000000000002,
+    "heli_flight_min": -0.10100000000000006,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 8.01,
+   "minutes": 360,
+   "flight_min": 202.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_21",
+   "return": 0.03544,
+   "terms": {
+    "value_lost": -0.004,
+    "village_exposure": 0.0,
+    "burning_cells": -0.00056,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 0.09,
+   "minutes": 29,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_21",
+   "return": 0.03544,
+   "terms": {
+    "value_lost": -0.004,
+    "village_exposure": 0.0,
+    "burning_cells": -0.00056,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 0.09,
+   "minutes": 29,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_21",
+   "return": -0.4942399999999999,
+   "terms": {
+    "value_lost": -0.16700000000000004,
+    "village_exposure": -0.04499999999999999,
+    "burning_cells": -0.05723999999999999,
+    "heli_flight_min": -0.22500000000000014,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 3.96,
+   "minutes": 360,
+   "flight_min": 450.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_21",
+   "return": -0.26924000000000003,
+   "terms": {
+    "value_lost": -0.16700000000000004,
+    "village_exposure": -0.04499999999999999,
+    "burning_cells": -0.05723999999999999,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 3.96,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_21",
+   "return": -0.36261999999999994,
+   "terms": {
+    "value_lost": -0.16700000000000004,
+    "village_exposure": -0.04499999999999999,
+    "burning_cells": -0.05662,
+    "heli_flight_min": -0.09400000000000006,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 3.96,
+   "minutes": 360,
+   "flight_min": 188.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_22",
+   "return": -62.45501965162277,
+   "terms": {
+    "value_lost": -13.159950139343735,
+    "village_exposure": -47.52584951227901,
+    "burning_cells": -1.6907200000000002,
+    "heli_flight_min": -0.0335,
+    "crew_caught": -0.045,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 170.1,
+   "minutes": 360,
+   "flight_min": 67.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_22",
+   "return": -61.873589623095995,
+   "terms": {
+    "value_lost": -13.245000131130215,
+    "village_exposure": -46.89764949196575,
+    "burning_cells": -1.6974400000000003,
+    "heli_flight_min": -0.0335,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 170.64,
+   "minutes": 360,
+   "flight_min": 67.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_22",
+   "return": -76.70271955883024,
+   "terms": {
+    "value_lost": -16.881300180554394,
+    "village_exposure": -57.71429937827588,
+    "burning_cells": -2.0851200000000003,
+    "heli_flight_min": -0.022,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 209.34,
+   "minutes": 360,
+   "flight_min": 44.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_22",
+   "return": -70.05888960044621,
+   "terms": {
+    "value_lost": -14.997450164496904,
+    "village_exposure": -53.28719943594934,
+    "burning_cells": -1.7742400000000005,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 177.66,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_22",
+   "return": -68.37676966305497,
+   "terms": {
+    "value_lost": -15.111650182425977,
+    "village_exposure": -51.37559948062899,
+    "burning_cells": -1.8645199999999997,
+    "heli_flight_min": -0.025,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 184.23,
+   "minutes": 360,
+   "flight_min": 50.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_23",
+   "return": -107.88189490339278,
+   "terms": {
+    "value_lost": -21.964800001502038,
+    "village_exposure": -4.198499901890755,
+    "burning_cells": -1.85272,
+    "heli_flight_min": -0.09900000000000003,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -79.766875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 517.05,
+   "minutes": 191,
+   "flight_min": 198.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_23",
+   "return": -100.43126801439763,
+   "terms": {
+    "value_lost": -22.441350002229218,
+    "village_exposure": -4.529249887168407,
+    "burning_cells": -2.00334,
+    "heli_flight_min": -0.10650000000000004,
+    "crew_caught": -0.09,
+    "fire_out_bonus": 0.0,
+    "escape": -71.260828125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 567.9,
+   "minutes": 196,
+   "flight_min": 213.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_23",
+   "return": -104.33610551676988,
+   "terms": {
+    "value_lost": -21.245450004518034,
+    "village_exposure": -4.751099887251855,
+    "burning_cells": -1.8750399999999998,
+    "heli_flight_min": -0.07300000000000001,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -76.391515625
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 527.04,
+   "minutes": 195,
+   "flight_min": 146.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_23",
+   "return": -105.05294239465475,
+   "terms": {
+    "value_lost": -22.33555000382662,
+    "village_exposure": -4.616099890828133,
+    "burning_cells": -1.8839799999999998,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -76.2173125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 527.31,
+   "minutes": 194,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_23",
+   "return": -114.8751480079484,
+   "terms": {
+    "value_lost": -26.89770000445843,
+    "village_exposure": -5.081849878489971,
+    "burning_cells": -2.1840200000000003,
+    "heli_flight_min": -0.08150000000000002,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -80.630078125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 600.48,
+   "minutes": 195,
+   "flight_min": 163.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_bentael_01_23",
+   "return": -105.05294239465475,
+   "terms": {
+    "value_lost": -22.33555000382662,
+    "village_exposure": -4.616099890828133,
+    "burning_cells": -1.8839799999999998,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -76.2173125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 527.31,
+   "minutes": 194,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_bentael_01_23",
+   "return": -117.53219987900256,
+   "terms": {
+    "value_lost": -92.83715026694536,
+    "village_exposure": -18.649349612057204,
+    "burning_cells": -6.045700000000002,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 1183.23,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_24",
+   "return": -95.95346614662171,
+   "terms": {
+    "value_lost": -15.434000000000001,
+    "village_exposure": -3.9023998966217044,
+    "burning_cells": -1.3151599999999999,
+    "heli_flight_min": -0.065,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -75.23690625
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 408.24,
+   "minutes": 74,
+   "flight_min": 130.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_24",
+   "return": -93.88849584313392,
+   "terms": {
+    "value_lost": -13.838999999999999,
+    "village_exposure": -3.5621999056339266,
+    "burning_cells": -1.1864599999999998,
+    "heli_flight_min": -0.0605,
+    "crew_caught": -0.045,
+    "fire_out_bonus": 0.0,
+    "escape": -75.1953359375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 378.63,
+   "minutes": 71,
+   "flight_min": 121.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_24",
+   "return": -93.77309241145134,
+   "terms": {
+    "value_lost": -13.677999999999999,
+    "village_exposure": -3.3425999114513396,
+    "burning_cells": -1.2571800000000002,
+    "heli_flight_min": -0.0345,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -75.4608125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 416.25,
+   "minutes": 69,
+   "flight_min": 69.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_24",
+   "return": -91.92009991356134,
+   "terms": {
+    "value_lost": -12.914,
+    "village_exposure": -3.2629499135613442,
+    "burning_cells": -1.2119,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -74.53125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 405.27,
+   "minutes": 68,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_24",
+   "return": -94.51208115670681,
+   "terms": {
+    "value_lost": -14.651999999999997,
+    "village_exposure": -3.52169990670681,
+    "burning_cells": -1.2386,
+    "heli_flight_min": -0.04000000000000001,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -75.05978125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 398.34,
+   "minutes": 72,
+   "flight_min": 80.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_bentael_01_24",
+   "return": -91.92009991356134,
+   "terms": {
+    "value_lost": -12.914,
+    "village_exposure": -3.2629499135613442,
+    "burning_cells": -1.2119,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -74.53125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 405.27,
+   "minutes": 68,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_bentael_01_24",
+   "return": -142.24283981420038,
+   "terms": {
+    "value_lost": -93.0168504945636,
+    "village_exposure": -41.79284931963682,
+    "burning_cells": -7.433140000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 1373.76,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_25",
+   "return": -0.14366999669790262,
+   "terms": {
+    "value_lost": -0.0375,
+    "village_exposure": -0.12464999669790268,
+    "burning_cells": -0.02152,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 3.33,
+   "minutes": 135,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_25",
+   "return": -0.14364999669790263,
+   "terms": {
+    "value_lost": -0.0375,
+    "village_exposure": -0.12464999669790268,
+    "burning_cells": -0.021500000000000002,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 3.33,
+   "minutes": 134,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_25",
+   "return": -5.461099960565568,
+   "terms": {
+    "value_lost": -1.3600000000000003,
+    "village_exposure": -3.4235999605655674,
+    "burning_cells": -0.6775000000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 63.809999999999995,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_25",
+   "return": -5.461099960565568,
+   "terms": {
+    "value_lost": -1.3600000000000003,
+    "village_exposure": -3.4235999605655674,
+    "burning_cells": -0.6775000000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 63.809999999999995,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_25",
+   "return": -5.461099960565568,
+   "terms": {
+    "value_lost": -1.3600000000000003,
+    "village_exposure": -3.4235999605655674,
+    "burning_cells": -0.6775000000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 63.809999999999995,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_26",
+   "return": 0.035339999999999996,
+   "terms": {
+    "value_lost": -0.004,
+    "village_exposure": 0.0,
+    "burning_cells": -0.00066,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 0.09,
+   "minutes": 34,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_26",
+   "return": 0.035339999999999996,
+   "terms": {
+    "value_lost": -0.004,
+    "village_exposure": 0.0,
+    "burning_cells": -0.00066,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 0.09,
+   "minutes": 34,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_26",
+   "return": -5.947919977469445,
+   "terms": {
+    "value_lost": -2.558500009655954,
+    "village_exposure": -3.059999967813491,
+    "burning_cells": -0.32941999999999994,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 39.059999999999995,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_26",
+   "return": -5.947919977469445,
+   "terms": {
+    "value_lost": -2.558500009655954,
+    "village_exposure": -3.059999967813491,
+    "burning_cells": -0.32941999999999994,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 39.059999999999995,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_26",
+   "return": -5.947919977469445,
+   "terms": {
+    "value_lost": -2.558500009655954,
+    "village_exposure": -3.059999967813491,
+    "burning_cells": -0.32941999999999994,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 39.059999999999995,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_27",
+   "return": -118.59131899451494,
+   "terms": {
+    "value_lost": -8.5235,
+    "village_exposure": -2.5663499320149423,
+    "burning_cells": -0.87568,
+    "heli_flight_min": -0.0355,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -106.5902890625
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 308.88,
+   "minutes": 58,
+   "flight_min": 71.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_27",
+   "return": -119.56086085678339,
+   "terms": {
+    "value_lost": -8.65,
+    "village_exposure": -3.04694991928339,
+    "burning_cells": -0.9357,
+    "heli_flight_min": -0.0385,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -106.8897109375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 326.25,
+   "minutes": 60,
+   "flight_min": 77.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_27",
+   "return": -114.41439460147859,
+   "terms": {
+    "value_lost": -9.350400000095366,
+    "village_exposure": -3.2507999138832093,
+    "burning_cells": -0.96114,
+    "heli_flight_min": -0.028999999999999998,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -100.8230546875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 332.64,
+   "minutes": 61,
+   "flight_min": 58.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_27",
+   "return": -115.19213335120439,
+   "terms": {
+    "value_lost": -9.370400000095367,
+    "village_exposure": -3.2611499136090276,
+    "burning_cells": -0.9675600000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -101.5930234375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 338.58,
+   "minutes": 61,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_27",
+   "return": -113.04371553865671,
+   "terms": {
+    "value_lost": -9.356400000095366,
+    "village_exposure": -3.262949913561344,
+    "burning_cells": -0.9926,
+    "heli_flight_min": -0.0255,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -99.406265625
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 347.58,
+   "minutes": 61,
+   "flight_min": 51.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_bentael_01_27",
+   "return": -115.19213335120439,
+   "terms": {
+    "value_lost": -9.370400000095367,
+    "village_exposure": -3.2611499136090276,
+    "burning_cells": -0.9675600000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -101.5930234375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 338.58,
+   "minutes": 61,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_bentael_01_27",
+   "return": -142.2106898964191,
+   "terms": {
+    "value_lost": -86.36125049275162,
+    "village_exposure": -48.790799403667435,
+    "burning_cells": -7.05864,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 1228.95,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_28",
+   "return": -18.59065989118576,
+   "terms": {
+    "value_lost": -6.364200013637543,
+    "village_exposure": -11.192399877548219,
+    "burning_cells": -1.0340600000000002,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 114.66,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_28",
+   "return": -18.80475989051818,
+   "terms": {
+    "value_lost": -6.1273500135540955,
+    "village_exposure": -11.709449876964092,
+    "burning_cells": -0.9679600000000002,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 113.13,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_28",
+   "return": -21.356789880802626,
+   "terms": {
+    "value_lost": -7.170000012874603,
+    "village_exposure": -12.950549867928027,
+    "burning_cells": -1.23624,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 134.82,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_28",
+   "return": -21.356789880802626,
+   "terms": {
+    "value_lost": -7.170000012874603,
+    "village_exposure": -12.950549867928027,
+    "burning_cells": -1.23624,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 134.82,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_28",
+   "return": -21.356789880802626,
+   "terms": {
+    "value_lost": -7.170000012874603,
+    "village_exposure": -12.950549867928027,
+    "burning_cells": -1.23624,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 134.82,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_29",
+   "return": 0.03082,
+   "terms": {
+    "value_lost": -0.008,
+    "village_exposure": 0.0,
+    "burning_cells": -0.00118,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 0.18,
+   "minutes": 44,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_29",
+   "return": 0.03082,
+   "terms": {
+    "value_lost": -0.008,
+    "village_exposure": 0.0,
+    "burning_cells": -0.00118,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 0.18,
+   "minutes": 44,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_29",
+   "return": -1.587199991083145,
+   "terms": {
+    "value_lost": -0.7207000018358232,
+    "village_exposure": -0.6758999892473219,
+    "burning_cells": -0.1336,
+    "heli_flight_min": -0.05700000000000001,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 15.12,
+   "minutes": 360,
+   "flight_min": 114.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_29",
+   "return": -1.522239991083145,
+   "terms": {
+    "value_lost": -0.7127000018358232,
+    "village_exposure": -0.6758999892473219,
+    "burning_cells": -0.13364,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 15.12,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_29",
+   "return": -1.5591299915003778,
+   "terms": {
+    "value_lost": -0.7287000018358232,
+    "village_exposure": -0.6601499896645544,
+    "burning_cells": -0.13228000000000004,
+    "heli_flight_min": -0.038000000000000006,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 15.03,
+   "minutes": 360,
+   "flight_min": 76.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_30",
+   "return": -126.7096606534362,
+   "terms": {
+    "value_lost": -9.351350000202656,
+    "village_exposure": -10.730699715733529,
+    "burning_cells": -0.9503999999999999,
+    "heli_flight_min": -0.08650000000000002,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -105.5907109375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 221.13,
+   "minutes": 95,
+   "flight_min": 173.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_30",
+   "return": -182.97043845633507,
+   "terms": {
+    "value_lost": -19.816850075185297,
+    "village_exposure": -40.35194941025972,
+    "burning_cells": -2.2515400000000003,
+    "heli_flight_min": -0.21250000000000013,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -120.33759897089004
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 373.77,
+   "minutes": 199,
+   "flight_min": 425.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_30",
+   "return": -132.7423490434551,
+   "terms": {
+    "value_lost": -10.100650000512601,
+    "village_exposure": -12.534749667942524,
+    "burning_cells": -1.0603399999999998,
+    "heli_flight_min": -0.048,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -108.998609375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 250.64999999999998,
+   "minutes": 98,
+   "flight_min": 96.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_30",
+   "return": -135.3409649883461,
+   "terms": {
+    "value_lost": -9.896700000166895,
+    "village_exposure": -12.242699675679207,
+    "burning_cells": -1.0326199999999999,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -112.1689453125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 251.37,
+   "minutes": 95,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_30",
+   "return": -132.88388466957568,
+   "terms": {
+    "value_lost": -10.06040000033379,
+    "village_exposure": -12.485699669241903,
+    "burning_cells": -1.05666,
+    "heli_flight_min": -0.061,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -109.220125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 247.5,
+   "minutes": 98,
+   "flight_min": 122.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_bentael_01_30",
+   "return": -135.3409649883461,
+   "terms": {
+    "value_lost": -9.896700000166895,
+    "village_exposure": -12.242699675679207,
+    "burning_cells": -1.0326199999999999,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -112.1689453125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 251.37,
+   "minutes": 95,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_bentael_01_30",
+   "return": -183.03017896388056,
+   "terms": {
+    "value_lost": -54.55815049034356,
+    "village_exposure": -121.92704847353697,
+    "burning_cells": -6.54498,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 834.8399999999999,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_31",
+   "return": -0.10339999999999991,
+   "terms": {
+    "value_lost": -0.12800000000000003,
+    "village_exposure": 0.0,
+    "burning_cells": -0.015399999999999983,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 1.71,
+   "minutes": 285,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_31",
+   "return": -0.1569799999999997,
+   "terms": {
+    "value_lost": -0.14,
+    "village_exposure": 0.0,
+    "burning_cells": -0.01697999999999998,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 2.07,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_31",
+   "return": -0.33478,
+   "terms": {
+    "value_lost": -0.28800000000000014,
+    "village_exposure": 0.0,
+    "burning_cells": -0.046779999999999995,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 3.5999999999999996,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_31",
+   "return": -0.33478,
+   "terms": {
+    "value_lost": -0.28800000000000014,
+    "village_exposure": 0.0,
+    "burning_cells": -0.046779999999999995,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 3.5999999999999996,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_31",
+   "return": -0.33478,
+   "terms": {
+    "value_lost": -0.28800000000000014,
+    "village_exposure": 0.0,
+    "burning_cells": -0.046779999999999995,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 3.5999999999999996,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_32",
+   "return": -0.09276000000000002,
+   "terms": {
+    "value_lost": -0.08000000000000002,
+    "village_exposure": 0.0,
+    "burning_cells": -0.012759999999999992,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 1.44,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_32",
+   "return": -0.09276000000000002,
+   "terms": {
+    "value_lost": -0.08000000000000002,
+    "village_exposure": 0.0,
+    "burning_cells": -0.012759999999999992,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 1.44,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_32",
+   "return": -0.6738099992489816,
+   "terms": {
+    "value_lost": -0.5160000000000002,
+    "village_exposure": -0.028349999248981468,
+    "burning_cells": -0.12946,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 8.1,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_32",
+   "return": -0.6738099992489816,
+   "terms": {
+    "value_lost": -0.5160000000000002,
+    "village_exposure": -0.028349999248981468,
+    "burning_cells": -0.12946,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 8.1,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_32",
+   "return": -0.6738099992489816,
+   "terms": {
+    "value_lost": -0.5160000000000002,
+    "village_exposure": -0.028349999248981468,
+    "burning_cells": -0.12946,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 8.1,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_33",
+   "return": -0.15975999999999987,
+   "terms": {
+    "value_lost": -0.048,
+    "village_exposure": 0.0,
+    "burning_cells": -0.006760000000000002,
+    "heli_flight_min": -0.14500000000000007,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 0.54,
+   "minutes": 196,
+   "flight_min": 290.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_33",
+   "return": -0.16501999999999986,
+   "terms": {
+    "value_lost": -0.052000000000000005,
+    "village_exposure": 0.0,
+    "burning_cells": -0.008020000000000001,
+    "heli_flight_min": -0.14500000000000007,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 0.63,
+   "minutes": 209,
+   "flight_min": 290.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_33",
+   "return": -3.691789978005886,
+   "terms": {
+    "value_lost": -1.7200000000000006,
+    "village_exposure": -1.4602499780058862,
+    "burning_cells": -0.41703999999999997,
+    "heli_flight_min": -0.09450000000000003,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 38.16,
+   "minutes": 360,
+   "flight_min": 189.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_33",
+   "return": -3.6095099781489375,
+   "terms": {
+    "value_lost": -1.7360000000000007,
+    "village_exposure": -1.4548499781489375,
+    "burning_cells": -0.41866,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 38.339999999999996,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_33",
+   "return": -3.8100199787569045,
+   "terms": {
+    "value_lost": -1.8070000000000002,
+    "village_exposure": -1.5218999787569045,
+    "burning_cells": -0.42512,
+    "heli_flight_min": -0.056000000000000015,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 39.78,
+   "minutes": 360,
+   "flight_min": 112.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_34",
+   "return": -48.15545312378406,
+   "terms": {
+    "value_lost": -0.877,
+    "village_exposure": -0.04589999878406525,
+    "burning_cells": -0.2206,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -47.011953125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 95.03999999999999,
+   "minutes": 33,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_34",
+   "return": -48.15545312378406,
+   "terms": {
+    "value_lost": -0.877,
+    "village_exposure": -0.04589999878406525,
+    "burning_cells": -0.2206,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -47.011953125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 95.03999999999999,
+   "minutes": 33,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_34",
+   "return": -48.15545312378406,
+   "terms": {
+    "value_lost": -0.877,
+    "village_exposure": -0.04589999878406525,
+    "burning_cells": -0.2206,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -47.011953125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 95.03999999999999,
+   "minutes": 33,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_34",
+   "return": -48.15545312378406,
+   "terms": {
+    "value_lost": -0.877,
+    "village_exposure": -0.04589999878406525,
+    "burning_cells": -0.2206,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -47.011953125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 95.03999999999999,
+   "minutes": 33,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_34",
+   "return": -48.15545312378406,
+   "terms": {
+    "value_lost": -0.877,
+    "village_exposure": -0.04589999878406525,
+    "burning_cells": -0.2206,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -47.011953125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 95.03999999999999,
+   "minutes": 33,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_bentael_01_34",
+   "return": -48.15545312378406,
+   "terms": {
+    "value_lost": -0.877,
+    "village_exposure": -0.04589999878406525,
+    "burning_cells": -0.2206,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -47.011953125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 95.03999999999999,
+   "minutes": 33,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_bentael_01_34",
+   "return": -57.462609994242165,
+   "terms": {
+    "value_lost": -47.55680007863044,
+    "village_exposure": -6.6955499156117435,
+    "burning_cells": -3.2102599999999994,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 579.9599999999999,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_35",
+   "return": -0.22580000000000003,
+   "terms": {
+    "value_lost": -0.12800000000000003,
+    "village_exposure": 0.0,
+    "burning_cells": -0.0163,
+    "heli_flight_min": -0.12150000000000005,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 1.44,
+   "minutes": 191,
+   "flight_min": 243.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_35",
+   "return": -0.22580000000000003,
+   "terms": {
+    "value_lost": -0.12800000000000003,
+    "village_exposure": 0.0,
+    "burning_cells": -0.0163,
+    "heli_flight_min": -0.12150000000000005,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 1.44,
+   "minutes": 191,
+   "flight_min": 243.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_35",
+   "return": -1.06894,
+   "terms": {
+    "value_lost": -0.7350000000000004,
+    "village_exposure": 0.0,
+    "burning_cells": -0.14644,
+    "heli_flight_min": -0.18750000000000008,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 15.299999999999999,
+   "minutes": 360,
+   "flight_min": 375.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_35",
+   "return": -0.88144,
+   "terms": {
+    "value_lost": -0.7350000000000004,
+    "village_exposure": 0.0,
+    "burning_cells": -0.14644,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 15.299999999999999,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_35",
+   "return": -0.95002,
+   "terms": {
+    "value_lost": -0.7240000000000004,
+    "village_exposure": 0.0,
+    "burning_cells": -0.13902,
+    "heli_flight_min": -0.08700000000000005,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 15.209999999999999,
+   "minutes": 360,
+   "flight_min": 174.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_36",
+   "return": -52.06104728843689,
+   "terms": {
+    "value_lost": -11.495350000083448,
+    "village_exposure": -2.2261499446034434,
+    "burning_cells": -0.94952,
+    "heli_flight_min": -0.24700000000000016,
+    "crew_caught": -0.045,
+    "fire_out_bonus": 0.0,
+    "escape": -37.09802734375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 270.99,
+   "minutes": 221,
+   "flight_min": 494.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_36",
+   "return": -53.66718809166908,
+   "terms": {
+    "value_lost": -7.505,
+    "village_exposure": -1.3481999666690825,
+    "burning_cells": -0.69066,
+    "heli_flight_min": -0.25000000000000017,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -43.873328125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 201.15,
+   "minutes": 223,
+   "flight_min": 500.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_36",
+   "return": -50.74157761748314,
+   "terms": {
+    "value_lost": -6.389750003159046,
+    "village_exposure": -2.077649958074093,
+    "burning_cells": -0.67558,
+    "heli_flight_min": -0.13750000000000007,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -41.46109765625
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 216.17999999999998,
+   "minutes": 196,
+   "flight_min": 275.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_36",
+   "return": -58.48033339594364,
+   "terms": {
+    "value_lost": -7.766750003159046,
+    "village_exposure": -2.1829499552845952,
+    "burning_cells": -0.74486,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -47.7857734375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 233.37,
+   "minutes": 197,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_36",
+   "return": -54.701308076446054,
+   "terms": {
+    "value_lost": -8.867750003159045,
+    "village_exposure": -2.4920999482870108,
+    "burning_cells": -0.8158799999999999,
+    "heli_flight_min": -0.09300000000000004,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -42.432578125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 245.42999999999998,
+   "minutes": 205,
+   "flight_min": 186.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_bentael_01_36",
+   "return": -58.48033339594364,
+   "terms": {
+    "value_lost": -7.766750003159046,
+    "village_exposure": -2.1829499552845952,
+    "burning_cells": -0.74486,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -47.7857734375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 233.37,
+   "minutes": 197,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_bentael_01_36",
+   "return": -47.98520990061522,
+   "terms": {
+    "value_lost": -34.295950040638445,
+    "village_exposure": -10.730699859976765,
+    "burning_cells": -2.9585599999999994,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 561.3299999999999,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_37",
+   "return": -1.342569992859364,
+   "terms": {
+    "value_lost": -0.6505000000000002,
+    "village_exposure": -0.5845499928593636,
+    "burning_cells": -0.10751999999999998,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 10.98,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_37",
+   "return": -1.2485599942779537,
+   "terms": {
+    "value_lost": -0.6100000000000003,
+    "village_exposure": -0.5309999942779544,
+    "burning_cells": -0.10755999999999996,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 10.98,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_37",
+   "return": -1.7989399943971633,
+   "terms": {
+    "value_lost": -0.8400000000000004,
+    "village_exposure": -0.7964999943971632,
+    "burning_cells": -0.16243999999999997,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 15.299999999999999,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_37",
+   "return": -1.7989399943971633,
+   "terms": {
+    "value_lost": -0.8400000000000004,
+    "village_exposure": -0.7964999943971632,
+    "burning_cells": -0.16243999999999997,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 15.299999999999999,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_37",
+   "return": -1.7989399943971633,
+   "terms": {
+    "value_lost": -0.8400000000000004,
+    "village_exposure": -0.7964999943971632,
+    "burning_cells": -0.16243999999999997,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 15.299999999999999,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_38",
+   "return": -11.894739911975863,
+   "terms": {
+    "value_lost": -4.562750003993512,
+    "village_exposure": -6.128549907982349,
+    "burning_cells": -1.2034400000000003,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 136.44,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_38",
+   "return": -11.165809931514262,
+   "terms": {
+    "value_lost": -4.575950004994869,
+    "village_exposure": -5.383799926519395,
+    "burning_cells": -1.2060599999999997,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 134.46,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_38",
+   "return": -13.53991991598129,
+   "terms": {
+    "value_lost": -5.062800004959107,
+    "village_exposure": -7.138799911022189,
+    "burning_cells": -1.3383200000000004,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 149.85,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_38",
+   "return": -13.53991991598129,
+   "terms": {
+    "value_lost": -5.062800004959107,
+    "village_exposure": -7.138799911022189,
+    "burning_cells": -1.3383200000000004,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 149.85,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_38",
+   "return": -13.53991991598129,
+   "terms": {
+    "value_lost": -5.062800004959107,
+    "village_exposure": -7.138799911022189,
+    "burning_cells": -1.3383200000000004,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 149.85,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_bentael_01_39",
+   "return": -38.9565153065753,
+   "terms": {
+    "value_lost": -4.908,
+    "village_exposure": -0.22364999407529831,
+    "burning_cells": -0.57442,
+    "heli_flight_min": -0.0635,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -33.1869453125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 184.59,
+   "minutes": 78,
+   "flight_min": 127.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_bentael_01_39",
+   "return": -37.23133108781337,
+   "terms": {
+    "value_lost": -3.809,
+    "village_exposure": -0.22409999406337736,
+    "burning_cells": -0.48236,
+    "heli_flight_min": -0.057499999999999996,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -32.65837109375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 167.31,
+   "minutes": 74,
+   "flight_min": 115.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_bentael_01_39",
+   "return": -41.90460639562845,
+   "terms": {
+    "value_lost": -6.039,
+    "village_exposure": -0.4009499893784522,
+    "burning_cells": -0.70984,
+    "heli_flight_min": -0.0385,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -34.71631640625
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 212.31,
+   "minutes": 77,
+   "flight_min": 77.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_bentael_01_39",
+   "return": -41.56834467531681,
+   "terms": {
+    "value_lost": -7.821,
+    "village_exposure": -0.4598999878168106,
+    "burning_cells": -0.76264,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -32.5248046875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 217.70999999999998,
+   "minutes": 81,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_bentael_01_39",
+   "return": -40.16555248834133,
+   "terms": {
+    "value_lost": -7.619,
+    "village_exposure": -0.44009998834133146,
+    "burning_cells": -0.8016399999999999,
+    "heli_flight_min": -0.04100000000000001,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -31.2638125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 246.23999999999998,
+   "minutes": 80,
+   "flight_min": 82.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_bentael_01_39",
+   "return": -41.56834467531681,
+   "terms": {
+    "value_lost": -7.821,
+    "village_exposure": -0.4598999878168106,
+    "burning_cells": -0.76264,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -32.5248046875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 217.70999999999998,
+   "minutes": 81,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_bentael_01_39",
+   "return": -56.90601998304843,
+   "terms": {
+    "value_lost": -46.83795006996393,
+    "village_exposure": -6.610949913084506,
+    "burning_cells": -3.4571200000000006,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 596.34,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_chouf_01_00",
+   "return": -56.46088749580383,
+   "terms": {
+    "value_lost": -9.036999999999999,
+    "village_exposure": -0.15839999580383302,
+    "burning_cells": -0.7443,
+    "heli_flight_min": -0.043500000000000004,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -46.4776875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 203.48999999999998,
+   "minutes": 71,
+   "flight_min": 87.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_chouf_01_00",
+   "return": -56.30496093293429,
+   "terms": {
+    "value_lost": -10.039,
+    "village_exposure": -0.1723499954342842,
+    "burning_cells": -0.8009,
+    "heli_flight_min": -0.048,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -45.2447109375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 221.13,
+   "minutes": 74,
+   "flight_min": 96.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_chouf_01_00",
+   "return": -60.18095640150547,
+   "terms": {
+    "value_lost": -10.818000000000001,
+    "village_exposure": -0.1790999952554703,
+    "burning_cells": -0.8300399999999999,
+    "heli_flight_min": -0.030500000000000006,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -48.32331640625
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 217.44,
+   "minutes": 76,
+   "flight_min": 61.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_chouf_01_00",
+   "return": -60.78146265062332,
+   "terms": {
+    "value_lost": -11.453,
+    "village_exposure": -0.21239999437332155,
+    "burning_cells": -0.8623399999999999,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -48.25372265625
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 226.98,
+   "minutes": 78,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_chouf_01_00",
+   "return": -54.770583903555874,
+   "terms": {
+    "value_lost": -7.319999999999999,
+    "village_exposure": -0.10169999730587007,
+    "burning_cells": -0.63388,
+    "heli_flight_min": -0.024,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -46.69100390625
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 187.38,
+   "minutes": 65,
+   "flight_min": 48.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_chouf_01_00",
+   "return": -60.78146265062332,
+   "terms": {
+    "value_lost": -11.453,
+    "village_exposure": -0.21239999437332155,
+    "burning_cells": -0.8623399999999999,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -48.25372265625
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 226.98,
+   "minutes": 78,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_chouf_01_00",
+   "return": -68.94543996078016,
+   "terms": {
+    "value_lost": -58.59645006245375,
+    "village_exposure": -5.773049898326393,
+    "burning_cells": -4.575940000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 823.86,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_chouf_01_01",
+   "return": -0.7603599999999997,
+   "terms": {
+    "value_lost": -0.5680000000000003,
+    "village_exposure": 0.0,
+    "burning_cells": -0.19236000000000003,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 24.57,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_chouf_01_01",
+   "return": -0.7378799999999996,
+   "terms": {
+    "value_lost": -0.5520000000000003,
+    "village_exposure": 0.0,
+    "burning_cells": -0.1858800000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 24.3,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_chouf_01_01",
+   "return": -0.9501200000000002,
+   "terms": {
+    "value_lost": -0.7290000000000003,
+    "village_exposure": 0.0,
+    "burning_cells": -0.22112,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 26.369999999999997,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_chouf_01_01",
+   "return": -0.9501200000000002,
+   "terms": {
+    "value_lost": -0.7290000000000003,
+    "village_exposure": 0.0,
+    "burning_cells": -0.22112,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 26.369999999999997,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_chouf_01_01",
+   "return": -0.9501200000000002,
+   "terms": {
+    "value_lost": -0.7290000000000003,
+    "village_exposure": 0.0,
+    "burning_cells": -0.22112,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 26.369999999999997,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_chouf_01_02",
+   "return": -6.130219931001663,
+   "terms": {
+    "value_lost": -1.3925500060915945,
+    "village_exposure": -4.319549924910069,
+    "burning_cells": -0.41811999999999994,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 46.08,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_chouf_01_02",
+   "return": 0.03088,
+   "terms": {
+    "value_lost": -0.008,
+    "village_exposure": 0.0,
+    "burning_cells": -0.00112,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 0.18,
+   "minutes": 50,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_chouf_01_02",
+   "return": -9.789939927973744,
+   "terms": {
+    "value_lost": -2.2526000144481664,
+    "village_exposure": -6.909299913525581,
+    "burning_cells": -0.62804,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 66.14999999999999,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_chouf_01_02",
+   "return": -9.789939927973744,
+   "terms": {
+    "value_lost": -2.2526000144481664,
+    "village_exposure": -6.909299913525581,
+    "burning_cells": -0.62804,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 66.14999999999999,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_chouf_01_02",
+   "return": -9.789939927973744,
+   "terms": {
+    "value_lost": -2.2526000144481664,
+    "village_exposure": -6.909299913525581,
+    "burning_cells": -0.62804,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 66.14999999999999,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_chouf_01_03",
+   "return": -13.265506874308585,
+   "terms": {
+    "value_lost": -3.2225,
+    "village_exposure": -0.02609999930858612,
+    "burning_cells": -1.29836,
+    "heli_flight_min": -0.25450000000000017,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -8.464046875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 248.85,
+   "minutes": 227,
+   "flight_min": 509.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_chouf_01_03",
+   "return": -13.58731933529377,
+   "terms": {
+    "value_lost": -3.1094999999999993,
+    "village_exposure": -0.024299999356269836,
+    "burning_cells": -1.2762,
+    "heli_flight_min": -0.25150000000000017,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -8.9258193359375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 243.35999999999999,
+   "minutes": 225,
+   "flight_min": 503.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_chouf_01_03",
+   "return": -13.828684569764135,
+   "terms": {
+    "value_lost": -3.359,
+    "village_exposure": -0.02069999945163727,
+    "burning_cells": -1.3627999999999998,
+    "heli_flight_min": -0.1610000000000001,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -8.9251845703125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 255.06,
+   "minutes": 224,
+   "flight_min": 322.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_chouf_01_03",
+   "return": -13.67376261663914,
+   "terms": {
+    "value_lost": -3.367,
+    "village_exposure": -0.02069999945163727,
+    "burning_cells": -1.3683800000000002,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -8.9176826171875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 254.97,
+   "minutes": 224,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_chouf_01_03",
+   "return": -13.943621952576637,
+   "terms": {
+    "value_lost": -3.3575000000000004,
+    "village_exposure": -0.02069999945163727,
+    "burning_cells": -1.3579199999999998,
+    "heli_flight_min": -0.15150000000000005,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -9.056001953125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 255.14999999999998,
+   "minutes": 224,
+   "flight_min": 303.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_chouf_01_03",
+   "return": -13.67376261663914,
+   "terms": {
+    "value_lost": -3.367,
+    "village_exposure": -0.02069999945163727,
+    "burning_cells": -1.3683800000000002,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -8.9176826171875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 254.97,
+   "minutes": 224,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_chouf_01_03",
+   "return": -13.557159999451638,
+   "terms": {
+    "value_lost": -10.574,
+    "village_exposure": -0.02069999945163727,
+    "burning_cells": -2.9624599999999996,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 465.93,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_chouf_01_04",
+   "return": -83.63242938620328,
+   "terms": {
+    "value_lost": -8.983950033962726,
+    "village_exposure": -18.00539976143837,
+    "burning_cells": -2.6228800000000003,
+    "heli_flight_min": -0.0415,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -53.978699590802194
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 379.97999999999996,
+   "minutes": 347,
+   "flight_min": 83.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_chouf_01_04",
+   "return": -62.80487955310821,
+   "terms": {
+    "value_lost": -6.44810003054142,
+    "village_exposure": -13.841099820494657,
+    "burning_cells": -1.8957800000000002,
+    "heli_flight_min": -0.0415,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -40.57839970207214
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 285.65999999999997,
+   "minutes": 277,
+   "flight_min": 83.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_chouf_01_04",
+   "return": -83.89720940830469,
+   "terms": {
+    "value_lost": -9.164600032687188,
+    "village_exposure": -17.904149770081045,
+    "burning_cells": -2.6699600000000006,
+    "heli_flight_min": -0.021,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -54.13749960553646
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 385.91999999999996,
+   "minutes": 347,
+   "flight_min": 42.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_chouf_01_04",
+   "return": -84.0121294032979,
+   "terms": {
+    "value_lost": -9.188100032687187,
+    "village_exposure": -17.922149768412112,
+    "burning_cells": -2.68138,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -54.2204996021986
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 387.9,
+   "minutes": 347,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_chouf_01_04",
+   "return": -84.29307939875603,
+   "terms": {
+    "value_lost": -9.209100032687186,
+    "village_exposure": -17.979299766898162,
+    "burning_cells": -2.6953800000000014,
+    "heli_flight_min": -0.0325,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -54.37679959917069
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 388.34999999999997,
+   "minutes": 347,
+   "flight_min": 65.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_chouf_01_04",
+   "return": -84.0121294032979,
+   "terms": {
+    "value_lost": -9.188100032687187,
+    "village_exposure": -17.922149768412112,
+    "burning_cells": -2.68138,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -54.2204996021986
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 387.9,
+   "minutes": 347,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_chouf_01_04",
+   "return": -30.612559802732473,
+   "terms": {
+    "value_lost": -9.476100032687189,
+    "village_exposure": -18.310499770045276,
+    "burning_cells": -2.82596,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 399.15,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_chouf_01_05",
+   "return": -5.852820000000001,
+   "terms": {
+    "value_lost": -3.9370000000000003,
+    "village_exposure": 0.0,
+    "burning_cells": -1.4818200000000001,
+    "heli_flight_min": -0.43400000000000033,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 168.75,
+   "minutes": 360,
+   "flight_min": 868.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_chouf_01_05",
+   "return": -6.275269999225139,
+   "terms": {
+    "value_lost": -4.184,
+    "village_exposure": -0.029249999225139618,
+    "burning_cells": -1.6280199999999996,
+    "heli_flight_min": -0.43400000000000033,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 194.4,
+   "minutes": 360,
+   "flight_min": 868.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_chouf_01_05",
+   "return": -7.221849999082089,
+   "terms": {
+    "value_lost": -4.900000000000001,
+    "village_exposure": -0.03464999908208847,
+    "burning_cells": -1.9752,
+    "heli_flight_min": -0.31200000000000017,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 218.16,
+   "minutes": 360,
+   "flight_min": 624.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_chouf_01_05",
+   "return": -6.925329999082089,
+   "terms": {
+    "value_lost": -4.911999999999999,
+    "village_exposure": -0.03464999908208847,
+    "burning_cells": -1.9786800000000002,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 218.51999999999998,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_chouf_01_05",
+   "return": -7.1877499990820874,
+   "terms": {
+    "value_lost": -4.884000000000001,
+    "village_exposure": -0.03464999908208847,
+    "burning_cells": -1.9581000000000004,
+    "heli_flight_min": -0.3110000000000002,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 217.26,
+   "minutes": 360,
+   "flight_min": 622.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_chouf_01_06",
+   "return": -15.904850147953033,
+   "terms": {
+    "value_lost": -0.45,
+    "village_exposure": -0.3131999917030335,
+    "burning_cells": -0.15624000000000002,
+    "heli_flight_min": -0.016,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -14.96941015625
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 62.91,
+   "minutes": 47,
+   "flight_min": 32.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_chouf_01_06",
+   "return": -15.541430929965973,
+   "terms": {
+    "value_lost": -0.44649999999999995,
+    "village_exposure": -0.2843999924659729,
+    "burning_cells": -0.15181999999999998,
+    "heli_flight_min": -0.016,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -14.6427109375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 60.839999999999996,
+   "minutes": 47,
+   "flight_min": 32.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_chouf_01_06",
+   "return": -15.974719288566112,
+   "terms": {
+    "value_lost": -0.455,
+    "village_exposure": -0.3136499916911125,
+    "burning_cells": -0.15654,
+    "heli_flight_min": -0.0135,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -15.036029296875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 63.809999999999995,
+   "minutes": 47,
+   "flight_min": 27.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_chouf_01_06",
+   "return": -15.961219288566113,
+   "terms": {
+    "value_lost": -0.455,
+    "village_exposure": -0.3136499916911125,
+    "burning_cells": -0.15654,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -15.036029296875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 63.809999999999995,
+   "minutes": 47,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_chouf_01_06",
+   "return": -15.975219288566114,
+   "terms": {
+    "value_lost": -0.455,
+    "village_exposure": -0.3136499916911125,
+    "burning_cells": -0.15654,
+    "heli_flight_min": -0.013999999999999999,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -15.036029296875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 63.809999999999995,
+   "minutes": 47,
+   "flight_min": 28.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_chouf_01_06",
+   "return": -15.961219288566113,
+   "terms": {
+    "value_lost": -0.455,
+    "village_exposure": -0.3136499916911125,
+    "burning_cells": -0.15654,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -15.036029296875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 63.809999999999995,
+   "minutes": 47,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_chouf_01_06",
+   "return": -35.81773979689122,
+   "terms": {
+    "value_lost": -15.676400024175642,
+    "village_exposure": -16.31969977271557,
+    "burning_cells": -3.821639999999998,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 566.4599999999999,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_chouf_01_07",
+   "return": -13.017364960806368,
+   "terms": {
+    "value_lost": -2.582,
+    "village_exposure": -0.004949999868869782,
+    "burning_cells": -0.44108,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -9.9893349609375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 199.98,
+   "minutes": 76,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_chouf_01_07",
+   "return": -12.84393164050579,
+   "terms": {
+    "value_lost": -2.592,
+    "village_exposure": -0.0044999998807907105,
+    "burning_cells": -0.4385,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -9.808931640625
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 199.07999999999998,
+   "minutes": 76,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_chouf_01_07",
+   "return": -13.01522820299387,
+   "terms": {
+    "value_lost": -2.58,
+    "village_exposure": -0.004949999868869782,
+    "burning_cells": -0.44362000000000007,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -9.986658203125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 200.34,
+   "minutes": 76,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_chouf_01_07",
+   "return": -13.01522820299387,
+   "terms": {
+    "value_lost": -2.58,
+    "village_exposure": -0.004949999868869782,
+    "burning_cells": -0.44362000000000007,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -9.986658203125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 200.34,
+   "minutes": 76,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_chouf_01_07",
+   "return": -13.01522820299387,
+   "terms": {
+    "value_lost": -2.58,
+    "village_exposure": -0.004949999868869782,
+    "burning_cells": -0.44362000000000007,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -9.986658203125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 200.34,
+   "minutes": 76,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_chouf_01_07",
+   "return": -13.01522820299387,
+   "terms": {
+    "value_lost": -2.58,
+    "village_exposure": -0.004949999868869782,
+    "burning_cells": -0.44362000000000007,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -9.986658203125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 200.34,
+   "minutes": 76,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_chouf_01_07",
+   "return": -27.28210995425939,
+   "terms": {
+    "value_lost": -21.865650000751014,
+    "village_exposure": -1.754999953508377,
+    "burning_cells": -3.66146,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 777.42,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_chouf_01_08",
+   "return": -2.130939995946884,
+   "terms": {
+    "value_lost": -1.5170000000000006,
+    "village_exposure": -0.2879999959468842,
+    "burning_cells": -0.32593999999999995,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 28.619999999999997,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_chouf_01_08",
+   "return": -2.0694299961495393,
+   "terms": {
+    "value_lost": -1.4745000000000006,
+    "village_exposure": -0.2803499961495399,
+    "burning_cells": -0.3145800000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 26.55,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_chouf_01_08",
+   "return": -2.104669996650219,
+   "terms": {
+    "value_lost": -1.5220000000000007,
+    "village_exposure": -0.261449996650219,
+    "burning_cells": -0.32121999999999995,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 26.369999999999997,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_chouf_01_08",
+   "return": -2.104669996650219,
+   "terms": {
+    "value_lost": -1.5220000000000007,
+    "village_exposure": -0.261449996650219,
+    "burning_cells": -0.32121999999999995,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 26.369999999999997,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_chouf_01_08",
+   "return": -2.104669996650219,
+   "terms": {
+    "value_lost": -1.5220000000000007,
+    "village_exposure": -0.261449996650219,
+    "burning_cells": -0.32121999999999995,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 26.369999999999997,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_chouf_01_09",
+   "return": -47.708204725101,
+   "terms": {
+    "value_lost": -8.083900001049043,
+    "village_exposure": -5.103449880301953,
+    "burning_cells": -2.21364,
+    "heli_flight_min": -0.4155000000000003,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -31.89171484375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 279.99,
+   "minutes": 359,
+   "flight_min": 831.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_chouf_01_09",
+   "return": -46.95506146074295,
+   "terms": {
+    "value_lost": -7.0089999999999995,
+    "village_exposure": -4.4711998982429515,
+    "burning_cells": -1.96876,
+    "heli_flight_min": -0.36750000000000027,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -33.1386015625
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 257.58,
+   "minutes": 327,
+   "flight_min": 735.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_chouf_01_09",
+   "return": -11.141229951970578,
+   "terms": {
+    "value_lost": -7.161,
+    "village_exposure": -1.8130499519705772,
+    "burning_cells": -1.8866800000000004,
+    "heli_flight_min": -0.2805000000000002,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 229.5,
+   "minutes": 360,
+   "flight_min": 561.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_chouf_01_09",
+   "return": -11.270659954295159,
+   "terms": {
+    "value_lost": -7.589,
+    "village_exposure": -1.7252999542951581,
+    "burning_cells": -1.9563599999999999,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 235.26,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_chouf_01_09",
+   "return": -13.287129914109707,
+   "terms": {
+    "value_lost": -7.685,
+    "village_exposure": -3.2422499141097068,
+    "burning_cells": -2.0523799999999994,
+    "heli_flight_min": -0.3075000000000002,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 254.97,
+   "minutes": 360,
+   "flight_min": 615.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_akkar_01_00",
+   "return": 0.03584,
+   "terms": {
+    "value_lost": -0.004,
+    "village_exposure": 0.0,
+    "burning_cells": -0.00015999999999999999,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 0.09,
+   "minutes": 9,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_akkar_01_00",
+   "return": 0.03584,
+   "terms": {
+    "value_lost": -0.004,
+    "village_exposure": 0.0,
+    "burning_cells": -0.00015999999999999999,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 0.09,
+   "minutes": 9,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_akkar_01_00",
+   "return": -1.2244799983310701,
+   "terms": {
+    "value_lost": -0.6520000000000001,
+    "village_exposure": -0.06299999833106994,
+    "burning_cells": -0.21997999999999998,
+    "heli_flight_min": -0.2895000000000002,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 18.54,
+   "minutes": 360,
+   "flight_min": 579.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_akkar_01_00",
+   "return": -0.9532199983310699,
+   "terms": {
+    "value_lost": -0.6680000000000001,
+    "village_exposure": -0.06299999833106994,
+    "burning_cells": -0.22222,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 18.72,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_akkar_01_00",
+   "return": -0.9265199983310701,
+   "terms": {
+    "value_lost": -0.5600000000000002,
+    "village_exposure": -0.06299999833106994,
+    "burning_cells": -0.18702000000000002,
+    "heli_flight_min": -0.11650000000000008,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 16.38,
+   "minutes": 360,
+   "flight_min": 233.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_akkar_01_01",
+   "return": -46.742429910986424,
+   "terms": {
+    "value_lost": -14.04210000014305,
+    "village_exposure": -1.1704499701857567,
+    "burning_cells": -1.1047799999999999,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -30.425099940657617
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 322.46999999999997,
+   "minutes": 112,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_akkar_01_01",
+   "return": -37.88365992461205,
+   "terms": {
+    "value_lost": -11.353000000000002,
+    "village_exposure": -0.9485999748706818,
+    "burning_cells": -0.9788600000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -24.603199949741363
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 304.56,
+   "minutes": 96,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_akkar_01_01",
+   "return": -49.90835988412857,
+   "terms": {
+    "value_lost": -14.69860000014305,
+    "village_exposure": -1.553399961233139,
+    "burning_cells": -1.15236,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -32.50399992275238
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 334.97999999999996,
+   "minutes": 109,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_akkar_01_01",
+   "return": -49.90835988412857,
+   "terms": {
+    "value_lost": -14.69860000014305,
+    "village_exposure": -1.553399961233139,
+    "burning_cells": -1.15236,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -32.50399992275238
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 334.97999999999996,
+   "minutes": 109,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_akkar_01_01",
+   "return": -49.90835988412857,
+   "terms": {
+    "value_lost": -14.69860000014305,
+    "village_exposure": -1.553399961233139,
+    "burning_cells": -1.15236,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -32.50399992275238
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 334.97999999999996,
+   "minutes": 109,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_akkar_01_01",
+   "return": -49.90835988412857,
+   "terms": {
+    "value_lost": -14.69860000014305,
+    "village_exposure": -1.553399961233139,
+    "burning_cells": -1.15236,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -32.50399992275238
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 334.97999999999996,
+   "minutes": 109,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_akkar_01_01",
+   "return": -33.75841994761944,
+   "terms": {
+    "value_lost": -22.88610002791881,
+    "village_exposure": -7.666199919700623,
+    "burning_cells": -3.2061200000000003,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 502.38,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_akkar_01_02",
+   "return": -110.61763494983674,
+   "terms": {
+    "value_lost": -9.743,
+    "village_exposure": -1.8935999498367309,
+    "burning_cells": -0.9621599999999999,
+    "heli_flight_min": -0.07050000000000001,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -97.948375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 414.9,
+   "minutes": 182,
+   "flight_min": 141.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_akkar_01_02",
+   "return": -110.89176026535273,
+   "terms": {
+    "value_lost": -10.126,
+    "village_exposure": -1.7797499528527259,
+    "burning_cells": -0.9904400000000001,
+    "heli_flight_min": -0.07200000000000001,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -97.9235703125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 441.9,
+   "minutes": 183,
+   "flight_min": 144.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_akkar_01_02",
+   "return": -89.48638777577162,
+   "terms": {
+    "value_lost": -8.656,
+    "village_exposure": -1.386449963271618,
+    "burning_cells": -0.8301800000000001,
+    "heli_flight_min": -0.043,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -78.5707578125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 362.15999999999997,
+   "minutes": 178,
+   "flight_min": 86.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_akkar_01_02",
+   "return": -111.23514995017051,
+   "terms": {
+    "value_lost": -9.959999999999999,
+    "village_exposure": -1.880999950170517,
+    "burning_cells": -0.9974000000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -98.39675
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 439.2,
+   "minutes": 182,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_akkar_01_02",
+   "return": -89.15194433952331,
+   "terms": {
+    "value_lost": -8.695,
+    "village_exposure": -1.3391999645233155,
+    "burning_cells": -0.8112600000000002,
+    "heli_flight_min": -0.056999999999999995,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -78.249484375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 347.21999999999997,
+   "minutes": 178,
+   "flight_min": 114.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_akkar_01_02",
+   "return": -111.23514995017051,
+   "terms": {
+    "value_lost": -9.959999999999999,
+    "village_exposure": -1.880999950170517,
+    "burning_cells": -0.9974000000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -98.39675
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 439.2,
+   "minutes": 182,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_akkar_01_02",
+   "return": -125.77476976743458,
+   "terms": {
+    "value_lost": -83.46050038349628,
+    "village_exposure": -35.27054938393831,
+    "burning_cells": -6.728719999999999,
+    "heli_flight_min": 0.0,
+    "crew_caught": -0.315,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 1479.06,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_akkar_01_03",
+   "return": -74.16318958611726,
+   "terms": {
+    "value_lost": -15.256200011014938,
+    "village_exposure": -8.818649851024151,
+    "burning_cells": -1.75764,
+    "heli_flight_min": -0.1810000000000001,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -48.149699724078175
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 345.78,
+   "minutes": 189,
+   "flight_min": 362.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_akkar_01_03",
+   "return": -51.899150379021165,
+   "terms": {
+    "value_lost": -10.569800007939339,
+    "village_exposure": -5.89184990233183,
+    "burning_cells": -1.4590200000000002,
+    "heli_flight_min": -0.1785000000000001,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -33.79998046875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 301.86,
+   "minutes": 172,
+   "flight_min": 357.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_akkar_01_03",
+   "return": -54.496294909043314,
+   "terms": {
+    "value_lost": -9.912150008499623,
+    "village_exposure": -6.45434990054369,
+    "burning_cells": -1.32242,
+    "heli_flight_min": -0.13900000000000007,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -36.668375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 282.87,
+   "minutes": 173,
+   "flight_min": 278.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_akkar_01_03",
+   "return": -65.4262996201992,
+   "terms": {
+    "value_lost": -13.41875000935793,
+    "village_exposure": -7.877249864041807,
+    "burning_cells": -1.5383,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -42.591999746799466
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 302.84999999999997,
+   "minutes": 187,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_akkar_01_03",
+   "return": -99.84919763657093,
+   "terms": {
+    "value_lost": -16.646650009334085,
+    "village_exposure": -11.22344981473684,
+    "burning_cells": -1.99184,
+    "heli_flight_min": -0.12900000000000006,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -69.8582578125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 418.32,
+   "minutes": 211,
+   "flight_min": 258.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_akkar_01_03",
+   "return": -65.4262996201992,
+   "terms": {
+    "value_lost": -13.41875000935793,
+    "village_exposure": -7.877249864041807,
+    "burning_cells": -1.5383,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -42.591999746799466
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 302.84999999999997,
+   "minutes": 187,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_akkar_01_03",
+   "return": -96.04113944074152,
+   "terms": {
+    "value_lost": -52.6338500432372,
+    "village_exposure": -38.44844939750434,
+    "burning_cells": -4.95884,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 923.9399999999999,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_akkar_01_04",
+   "return": -3.574099996113778,
+   "terms": {
+    "value_lost": -2.6339999999999986,
+    "village_exposure": -0.23669999611377715,
+    "burning_cells": -0.7034000000000002,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 65.97,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_akkar_01_04",
+   "return": -3.4228199960660937,
+   "terms": {
+    "value_lost": -2.543999999999999,
+    "village_exposure": -0.23849999606609337,
+    "burning_cells": -0.6403200000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 58.949999999999996,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_akkar_01_04",
+   "return": -6.446169988472462,
+   "terms": {
+    "value_lost": -4.002000000000001,
+    "village_exposure": -0.9751499884724618,
+    "burning_cells": -1.4690200000000002,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 143.54999999999998,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_akkar_01_04",
+   "return": -6.446169988472462,
+   "terms": {
+    "value_lost": -4.002000000000001,
+    "village_exposure": -0.9751499884724618,
+    "burning_cells": -1.4690200000000002,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 143.54999999999998,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_akkar_01_04",
+   "return": -6.446169988472462,
+   "terms": {
+    "value_lost": -4.002000000000001,
+    "village_exposure": -0.9751499884724618,
+    "burning_cells": -1.4690200000000002,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 143.54999999999998,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_akkar_01_05",
+   "return": 0.034780000000000005,
+   "terms": {
+    "value_lost": -0.005,
+    "village_exposure": 0.0,
+    "burning_cells": -0.00021999999999999998,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 0.18,
+   "minutes": 11,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_akkar_01_05",
+   "return": 0.03482,
+   "terms": {
+    "value_lost": -0.005,
+    "village_exposure": 0.0,
+    "burning_cells": -0.00017999999999999998,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.04,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": true,
+   "burned_ha": 0.18,
+   "minutes": 9,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_akkar_01_05",
+   "return": -1.4914499879717824,
+   "terms": {
+    "value_lost": -0.27600000000000013,
+    "village_exposure": -0.9490499879717823,
+    "burning_cells": -0.13090000000000002,
+    "heli_flight_min": -0.13550000000000004,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 17.46,
+   "minutes": 360,
+   "flight_min": 271.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_akkar_01_05",
+   "return": -1.3559499879717833,
+   "terms": {
+    "value_lost": -0.27600000000000013,
+    "village_exposure": -0.9490499879717823,
+    "burning_cells": -0.13090000000000002,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 17.46,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_akkar_01_05",
+   "return": -1.4254299879717827,
+   "terms": {
+    "value_lost": -0.26400000000000007,
+    "village_exposure": -0.9490499879717823,
+    "burning_cells": -0.12437999999999999,
+    "heli_flight_min": -0.08800000000000004,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 16.38,
+   "minutes": 360,
+   "flight_min": 176.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_akkar_01_06",
+   "return": -56.27333715465783,
+   "terms": {
+    "value_lost": -6.49,
+    "village_exposure": -1.2397499671578407,
+    "burning_cells": -0.7147199999999999,
+    "heli_flight_min": -0.07250000000000001,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -47.7563671875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 254.88,
+   "minutes": 85,
+   "flight_min": 145.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_akkar_01_06",
+   "return": -56.570430593290325,
+   "terms": {
+    "value_lost": -6.031,
+    "village_exposure": -1.196999968290329,
+    "burning_cells": -0.67954,
+    "heli_flight_min": -0.0695,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -48.593390625
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 250.10999999999999,
+   "minutes": 83,
+   "flight_min": 139.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_akkar_01_06",
+   "return": -54.636343718767165,
+   "terms": {
+    "value_lost": -5.409,
+    "village_exposure": -1.1789999687671662,
+    "burning_cells": -0.668,
+    "heli_flight_min": -0.0435,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -47.33684375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 256.32,
+   "minutes": 80,
+   "flight_min": 87.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_akkar_01_06",
+   "return": -55.85730137527943,
+   "terms": {
+    "value_lost": -5.708,
+    "village_exposure": -1.1690999690294266,
+    "burning_cells": -0.6802600000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -48.29994140625
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 259.11,
+   "minutes": 81,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_akkar_01_06",
+   "return": -54.398159818322654,
+   "terms": {
+    "value_lost": -4.247,
+    "village_exposure": -0.9598499745726585,
+    "burning_cells": -0.55022,
+    "heli_flight_min": -0.045000000000000005,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -48.59608984375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 225.17999999999998,
+   "minutes": 77,
+   "flight_min": 90.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_akkar_01_06",
+   "return": -55.85730137527943,
+   "terms": {
+    "value_lost": -5.708,
+    "village_exposure": -1.1690999690294266,
+    "burning_cells": -0.6802600000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -48.29994140625
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 259.11,
+   "minutes": 81,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_akkar_01_06",
+   "return": -183.341299660182,
+   "terms": {
+    "value_lost": -119.11680035853388,
+    "village_exposure": -55.16189930164814,
+    "burning_cells": -9.062599999999998,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 2072.88,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_akkar_01_07",
+   "return": -47.34385687027931,
+   "terms": {
+    "value_lost": -6.7410000000000005,
+    "village_exposure": -0.17819999527931213,
+    "burning_cells": -0.7353599999999999,
+    "heli_flight_min": -0.038,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -39.651296875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 263.07,
+   "minutes": 58,
+   "flight_min": 76.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_akkar_01_07",
+   "return": -46.714929215686325,
+   "terms": {
+    "value_lost": -4.943,
+    "village_exposure": -0.11564999693632126,
+    "burning_cells": -0.6195799999999999,
+    "heli_flight_min": -0.032,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -41.00469921875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 235.98,
+   "minutes": 54,
+   "flight_min": 64.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_akkar_01_07",
+   "return": -47.78879608930349,
+   "terms": {
+    "value_lost": -6.765,
+    "village_exposure": -0.1678499955534935,
+    "burning_cells": -0.7302,
+    "heli_flight_min": -0.0305,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -40.09524609375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 259.92,
+   "minutes": 58,
+   "flight_min": 61.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_akkar_01_07",
+   "return": -47.7582960893035,
+   "terms": {
+    "value_lost": -6.765,
+    "village_exposure": -0.1678499955534935,
+    "burning_cells": -0.7302,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -40.09524609375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 259.92,
+   "minutes": 58,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_akkar_01_07",
+   "return": -49.481122807374,
+   "terms": {
+    "value_lost": -7.8919999999999995,
+    "village_exposure": -0.19349999487400055,
+    "burning_cells": -0.7822399999999999,
+    "heli_flight_min": -0.036,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -40.5773828125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 265.14,
+   "minutes": 60,
+   "flight_min": 72.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_akkar_01_07",
+   "return": -47.7582960893035,
+   "terms": {
+    "value_lost": -6.765,
+    "village_exposure": -0.1678499955534935,
+    "burning_cells": -0.7302,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -40.09524609375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 259.92,
+   "minutes": 58,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_akkar_01_07",
+   "return": -69.75360999054668,
+   "terms": {
+    "value_lost": -59.23730009806154,
+    "village_exposure": -6.038549892485141,
+    "burning_cells": -4.477759999999999,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 851.31,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_akkar_01_08",
+   "return": -43.679009962842464,
+   "terms": {
+    "value_lost": -12.771200005292892,
+    "village_exposure": -1.0723499823212623,
+    "burning_cells": -2.1483600000000003,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -27.68709997522831
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 289.62,
+   "minutes": 331,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_akkar_01_08",
+   "return": -17.42824999166727,
+   "terms": {
+    "value_lost": -13.989600005626677,
+    "village_exposure": -1.2019499860405924,
+    "burning_cells": -2.2367000000000004,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 310.22999999999996,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_akkar_01_08",
+   "return": -43.679769962842464,
+   "terms": {
+    "value_lost": -12.771200005292892,
+    "village_exposure": -1.0723499823212623,
+    "burning_cells": -2.1491200000000004,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -27.68709997522831
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 289.62,
+   "minutes": 331,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_akkar_01_08",
+   "return": -43.679769962842464,
+   "terms": {
+    "value_lost": -12.771200005292892,
+    "village_exposure": -1.0723499823212623,
+    "burning_cells": -2.1491200000000004,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -27.68709997522831
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 289.62,
+   "minutes": 331,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_akkar_01_08",
+   "return": -43.679769962842464,
+   "terms": {
+    "value_lost": -12.771200005292892,
+    "village_exposure": -1.0723499823212623,
+    "burning_cells": -2.1491200000000004,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -27.68709997522831
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 289.62,
+   "minutes": 331,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_akkar_01_08",
+   "return": -43.679769962842464,
+   "terms": {
+    "value_lost": -12.771200005292892,
+    "village_exposure": -1.0723499823212623,
+    "burning_cells": -2.1491200000000004,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -27.68709997522831
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 289.62,
+   "minutes": 331,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_akkar_01_08",
+   "return": -18.787999989175795,
+   "terms": {
+    "value_lost": -15.132450006186962,
+    "village_exposure": -1.2271499829888344,
+    "burning_cells": -2.428400000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 338.76,
+   "minutes": 360,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "line_ahead",
+   "scenario": "val_akkar_01_09",
+   "return": -65.74525202793598,
+   "terms": {
+    "value_lost": -11.629999999999999,
+    "village_exposure": -0.12509999668598176,
+    "burning_cells": -0.9473199999999999,
+    "heli_flight_min": -0.064,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -52.97883203125
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 318.69,
+   "minutes": 73,
+   "flight_min": 128.0
+  },
+  {
+   "policy": "nearest",
+   "scenario": "val_akkar_01_09",
+   "return": -66.04224390224456,
+   "terms": {
+    "value_lost": -10.781,
+    "village_exposure": -0.15119999599456788,
+    "burning_cells": -0.8740399999999999,
+    "heli_flight_min": -0.0625,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -54.17350390625
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 296.55,
+   "minutes": 72,
+   "flight_min": 125.0
+  },
+  {
+   "policy": "random",
+   "scenario": "val_akkar_01_09",
+   "return": -66.64028687082768,
+   "terms": {
+    "value_lost": -11.766,
+    "village_exposure": -0.15749999582767488,
+    "burning_cells": -0.94074,
+    "heli_flight_min": -0.0485,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -53.727546875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 313.65,
+   "minutes": 74,
+   "flight_min": 97.0
+  },
+  {
+   "policy": "do_nothing",
+   "scenario": "val_akkar_01_09",
+   "return": -68.54766186974287,
+   "terms": {
+    "value_lost": -13.859,
+    "village_exposure": -0.19844999474287034,
+    "burning_cells": -1.05304,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -53.437171875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 346.05,
+   "minutes": 78,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "spam_heli",
+   "scenario": "val_akkar_01_09",
+   "return": -67.679039368968,
+   "terms": {
+    "value_lost": -12.951999999999998,
+    "village_exposure": -0.22769999396800994,
+    "burning_cells": -1.0429799999999998,
+    "heli_flight_min": -0.04750000000000001,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -53.408859375
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 343.89,
+   "minutes": 76,
+   "flight_min": 95.0
+  },
+  {
+   "policy": "escape_early",
+   "scenario": "val_akkar_01_09",
+   "return": -68.54766186974287,
+   "terms": {
+    "value_lost": -13.859,
+    "village_exposure": -0.19844999474287034,
+    "burning_cells": -1.05304,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": -53.437171875
+   },
+   "escaped": true,
+   "fire_out": false,
+   "burned_ha": 346.05,
+   "minutes": 78,
+   "flight_min": 0.0
+  },
+  {
+   "policy": "escape_free",
+   "scenario": "val_akkar_01_09",
+   "return": -118.4922098227477,
+   "terms": {
+    "value_lost": -96.00410012495519,
+    "village_exposure": -15.682949697792532,
+    "burning_cells": -6.805160000000001,
+    "heli_flight_min": 0.0,
+    "crew_caught": 0.0,
+    "fire_out_bonus": 0.0,
+    "escape": 0.0
+   },
+   "escaped": false,
+   "fire_out": false,
+   "burned_ha": 1408.59,
+   "minutes": 360,
+   "flight_min": 0.0
+  }
+ ]
+}

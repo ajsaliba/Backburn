@@ -182,3 +182,12 @@ All numbers with sources/confidence: [`knowledge/assumptions.md`](knowledge/assu
    fixes moderate wind shapes; each extra ring of directions costs speed (16 cost ~2× before optimisation) and
    still cannot follow the 7°-wide nose of an L/B 8 ellipse. We measured and report the remaining error.
 7. *Can the knight move cross a fire line?* No: it needs fuel in both cells it passes between (tested).
+
+## Phase 5 change: the wind adjustment factor uses the 20-ft wind (D215, 2026-11-24)
+
+The wind adjustment factor (WAF) turns the wind measured high above the ground into the wind the flames feel
+("midflame"). Published WAF tables (Andrews 2012, BehavePlus) are made for the wind at 20 ft (6.1 m). Our env holds the
+10-m wind, and before Phase 5 it went straight into the WAF, so surface fires ran 10–31 % faster than BehavePlus. Now
+`RosTable.waf` = WAF / 1.15 (`fire.wind_adjustment_reference.wind_10m_to_20ft`), i.e. midflame = WAF × (10-m wind / 1.15),
+the same conversion the crown proxy already used. Example: FM1 grass, 10-m wind 5 m/s → 20-ft wind 4.35 m/s → midflame
+0.36 × 4.35 = 1.57 m/s (was 1.80 m/s).

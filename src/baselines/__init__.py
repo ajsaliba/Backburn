@@ -7,4 +7,5 @@ The order of the imports is the order of the baselines in tables and menus, so t
 # isort: off
 from src.baselines import simple  # noqa: F401  baselines 1-3: do_nothing, random, nearest
 from src.baselines import line_ahead  # noqa: F401  baseline 4 (builds on the helpers of `simple`)
+from src.baselines import _strategies  # noqa: F401  abstract-MDP strategies nearest_air / nearest_ground (D224)
 # isort: on

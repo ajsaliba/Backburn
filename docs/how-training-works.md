@@ -92,11 +92,14 @@ What this shows:
   whatever is done. These fires add noise to learning. The `calm` curriculum stage keeps them rare early on. The
   escape penalty (10,000) is still the Phase 5 placeholder (open item).
 - **No shaping:** a bonus for drops or line length would teach activity, not outcomes ("outcomes only", §5.6).
-- **One fixed scale, nothing else** (`ppo.reward_scale: 0.05`, D208): the learner sees every reward × 0.05. Multiplying
-  all rewards by the same positive number changes no ranking between policies, so the best policy is the same one. It
-  only changes the critic's targets: the teacher's return-to-go on the train tiles had mean −17.5, worst −49 and
-  standard deviation 19.3 (2026-11-20), which × 0.05 is about ±1, the range PPO's value loss is tuned for. The
-  scale is a fixed number, not running statistics, so the saved model needs no statistics file. Logged rewards
+- **One scale, measured, nothing else** (`ppo.reward_scale: auto`, D223; was the fixed 0.05 of D208): the learner sees
+  every reward × one positive number. Multiplying all rewards by the same positive number changes no ranking between
+  policies, so the best policy is the same one; it only changes the critic's targets. The number is MEASURED at the
+  start of each run: the teacher's demonstrations on stage 1 give the spread (std) of the discounted return-to-go, and
+  scale = 1 / std, so the targets are about ±1, the range PPO's value loss is tuned for. Why it changed: D208's 0.05
+  was measured on the old reward (std 19.3); the Phase 5 reward is about 7 × smaller (val-v2 std 2.84), so 0.05
+  would have left targets of ±0.15. Example (smoke run): std 0.626 → scale 1.60. The scale is fixed for the whole run
+  (`reward_scale.json`), not running statistics, so the saved model needs no statistics file. Logged rewards
   (`ep_rew_mean`, the outcome terms) stay in env units, so they can be compared with the evaluation directly.
 
 ## 4. The recipe (`src/agents/train.py`)
@@ -159,6 +162,29 @@ every 500k decisions (45.6 MB each, ~1.8 GB over the run).
    outcome behind the return, per finished episode: `ep_value_lost_mean`, `ep_burned_ha_mean`, `ep_escaped_mean`,
    `ep_crews_caught_mean`, `ep_flight_min_mean`, `ep_fire_out_mean`. If the return improves, these show *why* (fewer
    crews caught? less value burned?). If it improves only because of flight minutes, that is worth knowing.
+
+## Phase 5 additions (2026-11-24, D223, D224)
+
+- **Entropy schedule:** the entropy bonus falls linearly from 0.002 to 0.0005 over the whole run (`_EntropySchedule`; D226, was 0.005 → 0.001).
+- **KL penalty towards the clone (D226):** right after behaviour cloning a frozen copy π_BC of the policy is kept, and the PPO loss gets `+ β · KL(π_θ ‖ π_BC)` (summed over the 26 action dimensions). β starts at 0.5 and falls linearly to 0 over the first 20 % of the planned decisions, so early PPO improves on nearest instead of drifting away from it; afterwards PPO is free. Code: `src/agents/_bc_kl.py` (MaskablePPO's update loop with that one term); TensorBoard `train/bc_kl` and `train/bc_kl_coef`. The copy is never saved: model.zip is a plain MaskablePPO model.
+- **Evaluation during training** (`_ValEval`): every 25,000 decisions the current model plays 12 fixed val-v2 entries
+  (deterministic, mask applied) and its mean return is written next to nearest and do-nothing on the SAME entries
+  (`eval.jsonl`, TensorBoard `eval/*`, train.log `VERDICT eval`). Never the test set.
+- **Health flags** (`_Health`, `health.json`, train.log `HEALTH FLAG`): critic not learning (explained variance < 0),
+  entropy collapse (< 25 % of its first value), policy not moving (KL < 1e-4) or moving too much (KL > 3 × target),
+  flat evaluation (no gain over the best in 3 evaluations), evaluation collapse (drop > half the nearest–do-nothing
+  gap). Each needs 5 updates in a row; each is raised once.
+- **Observations:** checked on 117 nearest decisions (2026-11-24): every grid channel in [0, 1], every vector entry in
+  [−2, 3] (unit x, y can leave the map), most in [0, 1]. No normaliser is added (it would also have to be saved and
+  applied by the loader). One weak input: the wind speed now uses 0.08–0.30 of its range (≤ 20 km/h days / 15 m/s).
+- **Contract check:** each run writes `model_meta.json` (contract version, reward scheme, spaces); `load_policy`
+  refuses a model without it (trained before contract v3) or with another version.
+- **Abstract MDP** (`src/agents/_mdp.py`, `scripts/train_commander.py --mdp`): 405 states = bands of the observation
+  (fire size, wind, fire-to-village distance, free units, day/dusk/night); 5 actions = rule strategies (nearest,
+  line_ahead, nearest_air, nearest_ground, do_nothing) that give the next decision's orders. Transitions and rewards
+  are counted from 480 random-strategy episodes → value iteration; tabular Q-learning (ε-greedy) plays the simulator in
+  10 rounds of 48 episodes. Both tables play as `mdp:<run>/mdp_vi.json` / `mdp_q.json` and are compared with the
+  baselines on val-v2 (`RESULTS.md`).
 
 ## Reading the training logs (D213)
 Every run writes `experiments/<run>/logs/`:

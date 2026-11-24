@@ -45,6 +45,17 @@ sends an impossible action (e.g. DROP with an empty bucket, or any flight at nig
 `nearest_flames` reads unit positions from `obs["vec"]` (x, y as fractions of the map) and falls back to
 `do_nothing` when no burning cell is visible. Stand-down modes ignore the sector, so `do_nothing` sends 0.
 
+**Abstract-MDP strategies (D224, `src/baselines/_strategies.py`).** The abstract MDP (`src/agents/_mdp.py`,
+[how-training-works](how-training-works.md)) does not choose sectors. Each decision it picks one of 5 rule
+**strategies**. Three are existing baselines (`do_nothing`, `nearest`, `line_ahead`). Two are registered for it here:
+- `nearest_air`: helicopters go to the nearest flames, engines and hand crews stand down ("air attack only");
+- `nearest_ground`: engines and hand crews go to the nearest flames, helicopters hold ("ground attack only").
+
+In both, drones always scout. Each one is `nearest_flames` for some unit types and `do_nothing` for the rest, chosen
+per action slot. They register after baselines 1–4, so the baseline numbering in tables stays the same. Their function
+names are private, so DOCTRINE's interface is unchanged. They are building blocks of the abstract MDP, not baselines
+in their own right.
+
 `run_episode(env, policy, seed)` plays one *sampled* scenario (used by scripts); the harness uses `run_one()`
 instead because it replays an *explicit* frozen spec.
 
@@ -57,6 +68,12 @@ start hour, wind (+ shift), moisture, fleet, helibase, station, alarm and turnou
 |---|---|---|---|
 | val | 60 | 40 on `bentael_01` (held-out tile) + 10 `chouf_01` + 10 `akkar_01` (training tiles) | tuning, early stopping, diagnostics |
 | test | 60 | `damour_test`, `horsh_ehden_test` (2 held-out regions) | final report only |
+| val-v2 | 60 | same scenarios as val, Phase 5 weather (D218) | Phase 5 tuning, eval during training |
+| test-v2 | 60 | same scenarios as test, Phase 5 weather (D218) | final report only |
+
+The v2 sets (`configs/val_v2_set.yaml`, `configs/test_v2_set.yaml`, tag `test-set-v2`) come from the v1 sets through
+`scripts/make_scenario_set_v2.py`. Each has one fire, a mean wind ≤ 20 km/h, no wind shift, and `very_dry` becomes
+`dry`. Details are in [how-maps-work](how-maps-work.md) §5. The v1 sets remain the "hard" sets.
 
 **Why explicit specs and not just seeds.** A seed only reproduces a scenario if the sampler code never
 changes. A written spec replays the same fire even after the sampler is edited.

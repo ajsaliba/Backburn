@@ -210,6 +210,11 @@ night drop does nothing (`test_drop_is_masked_at_night`, `test_drones_are_masked
 
 ## 6. Reward — `reward.py` (contract terms, numbers in `configs/reward.yaml`, `PROJECT.md` §5.6)
 
+> **Current reward = Phase 5 (D216, contract v3, D221).** This section describes the contract-v2 reward
+> (`scheme: contract_v2`, kept for comparison) with the land values of its time (village 100 · cedar 50 · farm 20 ·
+> forest 1 · shrub 0.5 · grass 0.3). The current values are village 45 · cedar 15 · farm 10 · forest 8 · shrub 2 ·
+> grass 1, and the Phase 5 terms are listed in [Phase 5 changes](#phase-5-changes-2026-11-24-reward-scenarios-evaluation-sets) below.
+
     r = −( Δvalue_lost + C_crew·Δcrews_caught + c_fly·Δheli_flight_min − B_out·[fire out] + C_escape·[escaped] ) / V_norm
 
 | Term | Config key | Value | Unit |
@@ -330,3 +335,24 @@ All flagged numbers, sources and confidence: [`knowledge/assumptions.md`](knowle
 4. *Can the agent farm reward?* No activity terms exist; only losses, flight cost, crew safety and the fire-out bonus.
 5. *How do you avoid overfitting to maps and weather?* Random tile, rotation/flip with the wind turned to match,
    fuel/terrain noise, wide weather draws; tested on held-out tiles in frozen explicit sets never used in training.
+
+## Phase 5 changes (2026-11-24): reward, scenarios, evaluation sets
+
+- **Reward (D216, `configs/reward.yaml` `scheme: phase5`).** Land values village 45 · cedar/reserve 15 · cropland 10 ·
+  pine/oak 8 · shrub 2 · grass 1 (`configs/tiles.yaml`; the tiles keep their build-time values and the value layer is
+  re-derived at load). Per decision: −(value of cells burned out + ½ the value of cells water put out + village exposure
+  (10 % of a village cell's value per 10 min while a neighbour burns) + 0.02 per burning cell-minute + 0.5 per
+  helicopter flight minute + 45 per crew caught − 40 if the fire is out + escape) / 1,000. Escape ends the episode with
+  −max(value in the fire's projected path = Σ value × threat over unburned cells, 2 × the value lost so far, 3 × the burn-on estimate = Σ value of the unburned cells the fire reaches before the 6 h limit, D225). The 6 h limit
+  is a truncation. `scheme: contract_v2` gives the old reward back. The bookkeeping is `WildfireEnv._p5_*`.
+- **Scenarios (D217).** Mean wind 0.8–4.44 m/s (≤ 20 km/h with the drift); curriculum stages ≤ 10 / ≤ 15 km/h in
+  `configs/training.yaml`; no hot-dry easterly, no single wind shift: the wind drifts (direction within ±30–45°, speed
+  from 40 % to 125 % of the mean). Stage 1 starts fires on grass / shrub 4× more often. Maps are drawn by group (forest
+  50 % · forest + villages 30 % · farmland + scrub 20 %), seasons 25 / 50 / 25 % set the dryness, bank_38 is out.
+- **Sets (D218).** `configs/val_v2_set.yaml` / `test_v2_set.yaml`: the v1 scenarios on "average days" (one fire, mean wind
+  ≤ 20 km/h, no shift, no very-dry day). The v1 sets stay frozen as the hard sets. `scripts/reward_ranking.py` checks that
+  the reward orders the baselines as expected (on val-v2).
+
+- **Contract v3 (D221, 2026-11-24).** The Phase 5 reward terms are now the contract: `REWARD_TERMS` in `src/contract.py`
+  (value_lost · village_exposure · burning_cells · heli_flight_min · crew_caught · fire_out_bonus · escape) and
+  `CONTRACT_VERSION = 3`, also in episode headers. `info["reward_terms"]` has exactly these keys. Nothing else changed.

@@ -23,8 +23,14 @@ The repository holds two version lines: the simulator and the viewer. Each has i
 | **Python simulator** (`src/`, `configs/`) | **[`python-sim-v2.0.0-alpha.5`](docs/releases/python-sim-v2.0.0-alpha.5.md)** ⭐ Latest tag | The only simulator used for training, testing and evaluation (team decision D59). alpha.3 = SIM-V2 Phases 1b, S, 2, the speed step, 384² tiles and Phase 4a–4c on `main` (contract v2 amended: real helibases, dip sites and roads; heli · engine · hand crew · drone in 13 slots; `config_hash 2d7e4bfa5d95`, W 192). alpha.4 adds roads and crews on foot, episode format v2 and the Batch 1 water, hose and speed fixes (`config_hash 57678750f604`). alpha.5 adds the engagement doctrine and hand crews on the roads (fleet 3 · 4 · 3 · 3, `config_hash b6fb7887086c`). sim-v2 is not frozen yet: `sim_version` is still 1, so results are identified by `config_hash` |
 | **Web viewer** (`web/`) | [`web-viewer-v2.1.0`](docs/releases/web-viewer-v2.1.0.md) | 2.5D React Three Fiber replay of recorded episodes: true size, continuous fire, real OpenStreetMap roads, a detailed world around the window, realistic water; also on the project website at `/simulator/`. Since 2026-10-30 `main` has the **v2 interface**: reads episode format v2 and any window size, decision log, ending card, episode identity (D109), and, since 2026-11-08, one design shared with the project website, night or day (D143, D144). Since 2026-11-03 it **draws only what the simulator recorded** (D122): every unit along its recorded per-minute path (trucks on the road cells they drove, aircraft through their recorded turning points), crews on foot along their recorded walk, one label per fire when there are several (D121); no routing or guessing in the browser. See [The web viewer](#the-web-viewer) |
 
-The last **frozen** physics is **sim-v1** (`python-sim-v1.0.0` = marker tag `sim-v1`, `config_hash 018aa74ef341`, notes
-[`docs/log/RELEASE-sim-v1.md`](docs/log/RELEASE-sim-v1.md)). The evaluation sets are frozen at tag `test-set-v1`.
+**Newest freeze (branch `phase5/rules`, 2026-11-24): sim-v3** (marker tag `sim-v3`, `configs/sim.yaml sim_version: 3`,
+notes [`docs/releases/python-sim-v3.0.0.md`](docs/releases/python-sim-v3.0.0.md)): the Phase 5 rules and reward
+(contract v3, D216/D221/D225), the training settings for the two 72 h runs (D223/D226) and the frozen v2 evaluation sets
+(tag `test-set-v2`, `configs/test_v2_set.yaml`, `val_v2_set.yaml`). Not merged into `main` yet. Report:
+[`docs/audit/simv3/PHASE5_REPORT.md`](docs/audit/simv3/PHASE5_REPORT.md).
+
+The first **frozen** physics was **sim-v1** (`python-sim-v1.0.0` = marker tag `sim-v1`, `config_hash 018aa74ef341`, notes
+[`docs/log/RELEASE-sim-v1.md`](docs/log/RELEASE-sim-v1.md)). The v1 evaluation sets are frozen at tag `test-set-v1`.
 
 **Where the project stands:**
 - SIM-V2 Phases 1, 1b, S and 2 are merged into `main` (PRs #18, #19, 2026-10-22): physics window W × W from config,
@@ -59,7 +65,8 @@ The last **frozen** physics is **sim-v1** (`python-sim-v1.0.0` = marker tag `sim
 | 2.5D replay viewer (React Three Fiber), interface in the website's design (D144) | `web/` | static, no backend needed; reads episode format v2 (and older files); draws only the recorded paths (D122) | [how-viewer-works](docs/how-viewer-works.md) |
 | GitHub Actions (tests, simulator ↔ viewer integration, team rules, PR format, weekly health, release notes) | `.github/` | runs on every PR into `main` | [how-ci-works](docs/how-ci-works.md) |
 | Project website (descriptive, not a simulator): one-page React + Tailwind site (night and day modes), the live viewer at `/simulator/`, Express API, Cloudflare Worker | `site/` | runs locally; Cloudflare deploy ready (needs the two secrets, D84) | [how-site-works](docs/how-site-works.md) · [site/README](site/README.md) |
-| Baselines 4–6, abstract MDP, PPO, FastAPI live mode | — | planned (`PROJECT.md` §13) | |
+| Abstract MDP (value iteration + Q-learning over 5 rule strategies, D224) | `src/agents/_mdp.py`, `src/baselines/_strategies.py` | built; on val-v2 still below `nearest` / `line_ahead` (`experiments/20261124-1310_abstract_mdp`) | [how-training-works](docs/how-training-works.md) |
+| Optimisation baseline, FastAPI live mode | — | planned (`PROJECT.md` §13) | |
 
 ### Baselines 1–3 on the frozen validation set (sim-v1, 60 scenarios)
 These come from `experiments/20261015-1034_eval_val`. Brackets show the 95 % bootstrap CI. They have not been re-run
@@ -133,7 +140,7 @@ NVIDIA driver that supports CUDA ≥ 13.0. To check:
 To use an older version, check out its tag, for example `git checkout python-sim-v1.0.0` for the frozen sim-v1.
 
 ## Run
-**One click (Windows, D201):** `scripts/launch/Replay.bat` · `Live.bat` · `Dev.bat` (or `python scripts/launch/launch.py
+**One click (Windows, D201):** `Replay.bat` · `Live.bat` · `Dev.bat` in the repo root (shortcuts to `scripts/launch/`) (or `python scripts/launch/launch.py
 replay|live|dev`): tools checked, dependencies updated (web dependencies only when the lock changed: `npm ci` first time, then `npm install`), viewer built only when its
 sources changed, servers started in order, browser opened; Ctrl+C or closing the window stops every process and frees
 the ports.
@@ -205,7 +212,7 @@ Every tracked directory, top to bottom.
 | `src/mapprep/` | `build_tile.py` (DEM + WorldCover → 30 m tile) · `catalog.py` (tile catalogue: `MAPS_DIR`, `load_tiles`, `tile_split`, D162) · `tilemap.py` (`TileMap`) · `synthetic.py` (generated maps) · `variation.py` (rotate/flip/perturb) · `preview.py` (figures) |
 | `src/units/` | `base.py` (shared movement, the per-minute `path` and `report` reason codes, D122) · `helicopter.py` · `engine.py` (trucks on roads, crews on foot, D119) · `crew.py` (v1 crew rules) · `handcrew.py` · `drone.py` · `roaddrive.py` + `roadgraph.py` (road routing) · `pathing.py` (terrain router, crews on foot) · `registry.py` (unit registry: type → script, `build_unit`, D163) |
 | `src/env/` | `wildfire_env.py` (Gymnasium env; calls the recorder's hooks only) · `scenario.py` (scenario sampling: one fire per map, D161; wind walk) · `fleet.py` (13 slots, fleet per episode) · `observation.py` · `reward.py` · `threat.py` (fire-arrival threat map) · `recorder.py` (episode files, format v2)· `debug_view.py` (matplotlib) · `logistics.py` (where staging, station, helibase, water and roads are placed, D166) |
-| `src/baselines/` | `simple.py`: do-nothing, random, nearest-flames (baselines 1–3) · `line_ahead.py` (baseline 4); each registers itself by name |
+| `src/baselines/` | `simple.py`: do-nothing, random, nearest-flames (baselines 1–3) · `line_ahead.py` (baseline 4) · `_strategies.py`: `nearest_air` / `nearest_ground` strategies for the abstract MDP (D224); each registers itself by name |
 | `src/policies.py` | the policy interface and registry (D164): `@register`, `get_policy("nearest")`; `LOADERS` turns a trained model into a policy (`get_policy("<loader>:<path>")`), empty until the training component adds its loader |
 | `src/eval/` | `run_set.py` (policies × frozen set → bootstrap CIs, paired differences) · `realism.py` (realism probes) |
 | `src/agents/` | COMMANDER (D207): `network.py` (SectorCNN), `bc.py` (behaviour cloning), `train.py` (BC → MaskablePPO curriculum, run checks), `loader.py` (`ppo:<run>/model` → policy) |

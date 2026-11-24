@@ -413,7 +413,7 @@ def test_every_direction_spreads_at_its_ellipse_rate(fuel, wind):
         ("FM1", 5.0),
         pytest.param("FM1", 10.0, marks=pytest.mark.xfail(strict=True, reason=GRID_TOO_NARROW)),
         ("FM4", 2.0),
-        pytest.param("FM4", 5.0, marks=pytest.mark.xfail(strict=True, reason=GRID_TOO_NARROW)),
+        ("FM4", 5.0),  # D215: with the WAF on the 20-ft wind its L/B is reachable on the 16-direction grid
         pytest.param("FM4", 10.0, marks=pytest.mark.xfail(strict=True, reason=GRID_TOO_NARROW)),
     ],
 )

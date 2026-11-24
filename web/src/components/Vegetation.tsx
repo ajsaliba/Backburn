@@ -47,6 +47,9 @@ import { setCrowns } from "../lib/crowns";
 import { markShadowsDirty } from "../lib/shadowCache";
 import { applyTreeLod, ChunkedInstances, type InstanceSink } from "../lib/treeChunks";
 
+/** Cedar / reserve land value in map files recorded since Phase 5 (configs/tiles.yaml value_weights.cedar, D216). */
+const CEDAR_VALUE_P5 = 15;
+
 // True size (REALISM_BRIEF Part C, 2026-10-16: trees and houses are never inflated). Was 1.7.
 // Real references: umbrella pine 10–20 m tall, crown 6–12 m · evergreen oak 3–8 m · maquis 1–3 m · houses 10–15 m.
 const SIZE = 1.0;
@@ -556,7 +559,8 @@ export function layout(patch: Patch, info: TerrainInfo, maxTrees: number, roads:
     const lc = patch.landcover[cell];
     const canopy = patch.canopy[cell];
     if (lc === TREE && treeCount < maxTrees) {
-      const cedarZone = patch.value[cell] === VALUE_WEIGHTS_V1.cedar || patch.heights[cell] > CEDAR_ABOVE_M;
+      // D216: episodes recorded after Phase 5 store the cedar value 15 (configs/tiles.yaml), older ones 50 (v1)
+      const cedarZone = patch.value[cell] === VALUE_WEIGHTS_V1.cedar || patch.value[cell] === CEDAR_VALUE_P5 || patch.heights[cell] > CEDAR_ABOVE_M;
       const count = Math.round(canopy * TREES_PER_FULL_CELL + rand() * 2);
       for (let k = 0; k < count; k++) {
         if (rand() >= keep) continue;

@@ -8,6 +8,10 @@
 Then judge it on the VALIDATION set with the baselines next to it (hard rule 2; the test set waits for --final):
     uv run python -m src.eval.run_set --set val --policies nearest line_ahead ppo:experiments/<run>/model
 
+Abstract MDP (D224): counted model + value iteration + tabular Q-learning over rule strategies, then a results table
+next to the baselines on val-v2 (settings: configs/training.yaml `mdp`):
+    uv run python scripts/train_commander.py --mdp --seed 0
+
 Commit before a real run: the run folder records the git commit (hard rule 3).
 """
 
@@ -24,15 +28,29 @@ from src.agents.train import train  # noqa: E402
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--seed", type=int, default=0, help="seed of the model, the envs and the demonstrations")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "--seed", type=int, default=0, help="seed of the model, the envs and the demonstrations"
+    )
     parser.add_argument("--name", default="commander", help="run folder name after the time stamp")
     parser.add_argument("--smoke", action="store_true", help="tiny sizes: check the pipeline end to end")
+    parser.add_argument(
+        "--mdp", action="store_true", help="abstract MDP: value iteration + Q-learning (D224)"
+    )
     args = parser.parse_args()
+    if args.mdp:
+        from src.agents._mdp import _run_mdp
+
+        print(f"\nrun folder: {_run_mdp(seed=args.seed)}")
+        return
     run_dir = train(seed=args.seed, name=args.name, smoke=args.smoke)
     model = (run_dir / "model").relative_to(ROOT).as_posix()
     print(f"\nrun folder: {run_dir}")
-    print(f"evaluate:   uv run python -m src.eval.run_set --set val --policies nearest line_ahead ppo:{model}")
+    print(
+        f"evaluate:   uv run python -m src.eval.run_set --set val --policies nearest line_ahead ppo:{model}"
+    )
 
 
 if __name__ == "__main__":  # required on Windows: worker processes re-import this file

@@ -96,7 +96,9 @@ class SectorCNN(BaseFeaturesExtractor):
         """[batch, N_SLOTS, 8, 8]: 1 at the sector each present unit is currently ordered to, 0 elsewhere."""
         sector, present = _current_orders(vec)
         one_hot = nn.functional.one_hot(sector, _N_SECTORS).to(vec.dtype) * present.unsqueeze(-1)
-        return one_hot.view(-1, N_SLOTS, SECTORS_PER_SIDE, SECTORS_PER_SIDE)  # sector id is row-major, like the map
+        return one_hot.view(
+            -1, N_SLOTS, SECTORS_PER_SIDE, SECTORS_PER_SIDE
+        )  # sector id is row-major, like the map
 
     def forward(self, observations: dict[str, torch.Tensor]) -> torch.Tensor:
         """[batch, grid_features + vec_features]."""
@@ -121,7 +123,9 @@ class _KeepOrderPolicy(MaskableActorCriticPolicy):
 
     def _build(self, lr_schedule) -> None:
         """Create the per-slot weights before SB3 builds the optimizer, so they are trained with everything else."""
-        self._keep_weight = nn.Parameter(torch.full((N_SLOTS,), self._keep_bonus_init))  # 0 = the plain policy
+        self._keep_weight = nn.Parameter(
+            torch.full((N_SLOTS,), self._keep_bonus_init)
+        )  # 0 = the plain policy
         nvec = [int(n) for n in self.action_space.nvec]
         if len(nvec) != 2 * N_SLOTS:
             raise ValueError(f"action has {len(nvec)} dims, expected (sector, mode) for {N_SLOTS} slots")

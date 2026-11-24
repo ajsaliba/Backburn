@@ -11,8 +11,16 @@ The pieces and why:
   for continuous actions.
 - Network: `SectorCNN` (src/agents/network.py), one cell per sector.
 - Reward: the env's own (configs/reward.yaml): training optimises exactly what the evaluation reports. The learner
-  sees it times ONE positive constant (`ppo.reward_scale`, D208): same best policy (a positive scale changes no
-  ranking), but the critic's targets are ~±1 instead of −49…0. Logged rewards stay in env units.
+  sees it times ONE positive constant (`ppo.reward_scale`): same best policy (a positive scale changes no ranking),
+  but the critic's targets are ~±1. D223: `auto` measures it from rollouts at the start of the run (the teacher's
+  return-to-go std on the first stage → `reward_target_std`); saved in reward_scale.json. Logged rewards: env units.
+- Entropy bonus: linear decay over the whole run, `ppo.ent_coef` → `ppo.ent_coef_final` (D223).
+- Evaluation during training (D223): every `evaluation.every_decisions` the model plays `evaluation.scenarios` entries
+  of the frozen val-v2 set next to nearest / do-nothing on the same entries (eval.jsonl, TensorBoard eval/*).
+- Health flags (D223): flat or collapsing runs (explained variance, entropy, KL, eval return) are warned about in
+  train.log and listed in health.json (configs/training.yaml `health`).
+- model_meta.json (D223): contract version, reward scheme and spaces of the run; the loader refuses a model without it
+  or from another contract version.
 - Actor and critic each have their own SectorCNN (`network.share_features_extractor: false`, D208): with one shared
   CNN the critic's gradient on it was ~1,000× the actor's, so the critic decided what the features meant.
 - Hidden layers of both heads use ReLU (`network.activation_fn`, D208): SB3's default tanh saturated on SectorCNN's
@@ -54,10 +62,11 @@ from stable_baselines3.common.logger import HumanOutputFormat, Logger, TensorBoa
 from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv, VecEnv, VecEnvWrapper, VecMonitor
 
 from src.agents import _runlog
+from src.agents._mdp import _spec_split
 from src.agents.bc import _fit, _split_holdout, collect_demonstrations
 from src.agents.network import SectorCNN, _KeepOrderPolicy
 from src.config import load_config, read_config_file
-from src.contract import GAMMA
+from src.contract import CONTRACT_VERSION, GAMMA
 from src.env.wildfire_env import WildfireEnv
 from src.experiments import new_run_dir
 from src.parallel import single_threaded_workers
@@ -138,12 +147,16 @@ class _ScaleReward(VecEnvWrapper):
     truncation bootstrap and the BC critic targets all work in the same scaled units."""
 
     def __init__(self, venv: VecEnv, scale: float):
-        if scale <= 0:
+        super().__init__(venv)
+        self._set_scale(scale)
+
+    def _set_scale(self, scale: float) -> None:
+        """Set (or, after the D223 measurement, replace) the scale; it must stay positive."""
+        if not scale > 0:
             raise ValueError(
                 f"ppo.reward_scale must be > 0 (a positive scale keeps the best policy), got {scale}"
             )
-        super().__init__(venv)
-        self._scale = scale
+        self._scale = float(scale)
 
     def reset(self):
         return self.venv.reset()
@@ -185,6 +198,7 @@ def _apply_smoke(tcfg: dict) -> dict:
     out["bc"].update(samples=smoke["bc_samples"], epochs=smoke["bc_epochs"])
     for stage in out["curriculum"]:
         stage["decisions"] = smoke["decisions_per_stage"]
+    out["evaluation"].update(scenarios=smoke["eval_scenarios"], every_decisions=smoke["eval_every_decisions"])
     return out
 
 
@@ -225,6 +239,236 @@ def _start_learning_rate(tcfg: dict) -> float:
     """Smaller start when PPO refines a cloned policy, so its first updates do not wipe what BC learned."""
     ppo = tcfg["ppo"]
     return ppo["learning_rate_after_bc"] if tcfg["bc"]["enabled"] else ppo["learning_rate"]
+
+
+def _initial_scale(tcfg: dict) -> float:
+    """The scale the first stage starts with: the configured number, or 1.0 until `auto` is measured (D223)."""
+    scale = tcfg["ppo"]["reward_scale"]
+    return 1.0 if scale == "auto" else float(scale)
+
+
+def _measured_scale(returns: np.ndarray, target_std: float) -> float:
+    """D223: one positive constant that brings the std of the discounted return-to-go to `target_std` (≈ ±1).
+
+    Measured once, on unscaled teacher rollouts of the first stage; a degenerate std (all returns equal) keeps 1.0."""
+    std = float(np.std(returns))
+    return target_std / std if std > 1e-9 else 1.0
+
+
+def _apply_scale(venv: VecEnv, demos: dict | None, scale: float, run_dir: Path, how: str, std: float) -> None:
+    """Switch the stage's reward wrapper (and the BC targets) to the measured scale and save it (reward_scale.json)."""
+    venv._set_scale(scale)
+    if demos is not None:
+        demos["ret"] = (demos["ret"] * scale).astype(np.float32)
+    info = {"reward_scale": scale, "how": how, "return_to_go_std_env_units": std}
+    (run_dir / "reward_scale.json").write_text(json.dumps(info, indent=1), encoding="utf-8")
+    _runlog._log("COMMANDER", "reward_scale",
+                 f"reward scale {scale:.4g} ({how}; teacher return-to-go std {std:.3f} env units)", **info)  # fmt: skip
+
+
+def _probe_scale(venv: VecEnv, tcfg: dict, seed: int, run_dir: Path) -> None:
+    """`reward_scale: auto` with BC off: the teacher plays `reward_probe_samples` decisions, nothing is trained."""
+    teacher = get_policy(tcfg["bc"]["teacher"])
+    probe = collect_demonstrations(venv, teacher, tcfg["ppo"]["reward_probe_samples"], seed)
+    std = float(np.std(probe["ret"]))
+    scale = _measured_scale(probe["ret"], tcfg["ppo"]["reward_target_std"])
+    _apply_scale(venv, None, scale, run_dir, "measured, teacher probe", std)
+
+
+def _write_model_meta(run_dir: Path, cfg: dict, venv: VecEnv) -> None:
+    """model_meta.json (D223): what the loader checks before it plays a model of this run (or its checkpoints)."""
+    meta = {
+        "contract_version": CONTRACT_VERSION,
+        "reward_scheme": cfg["reward"].get("scheme", "contract_v2"),
+        "grid_shape": list(venv.observation_space["grid"].shape),
+        "vec_size": int(venv.observation_space["vec"].shape[0]),
+        "action_nvec": [int(n) for n in venv.action_space.nvec],
+        "sim_version": cfg["sim"]["sim_version"],
+    }
+    (run_dir / "model_meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+
+
+class _EntropySchedule(BaseCallback):
+    """Entropy bonus decaying linearly over the WHOLE run, ent_coef → ent_coef_final (D223), like the learning rate."""
+
+    def __init__(self, start: float, final: float, run_total: int):
+        super().__init__()
+        self._start, self._final, self._total = start, final, max(run_total, 1)
+
+    def _on_step(self) -> bool:
+        return True
+
+    def _on_rollout_end(self) -> None:
+        done = min(self.model.num_timesteps / self._total, 1.0)
+        self.model.ent_coef = self._start + (self._final - self._start) * done
+        self.logger.record("train/ent_coef", self.model.ent_coef)
+
+
+def _eval_specs(ecfg: dict) -> list[dict]:
+    """`scenarios` entries spread evenly over the frozen set (read through ALMANAC). Never a test set (rule 2)."""
+    if "test" in ecfg["set"]:
+        raise ValueError("evaluation during training never uses a test set (hard rule 2)")
+    specs = read_config_file(f"{ecfg['set']}_set")["scenarios"]
+    picks = np.linspace(0, len(specs) - 1, min(ecfg["scenarios"], len(specs))).round().astype(int)
+    return [specs[i] for i in sorted(set(picks.tolist()))]
+
+
+def _play_spec(env: WildfireEnv, act, spec: dict) -> dict:
+    """One frozen scenario with `act(obs, mask) -> action`: return (env units), burned ha, escaped."""
+    obs, _ = env.reset(seed=spec["sim_seed"], options={"spec": spec})
+    total, done, info = 0.0, False, {}
+    while not done:
+        obs, r, te, tr, info = env.step(act(obs, env.action_masks()))
+        total, done = total + float(r), te or tr
+    return {"return": total, "burned_ha": float(info["burned_ha"]), "escaped": bool(info["escaped"])}
+
+
+class _ValEval(BaseCallback):
+    """Evaluation during training (D223): the model vs the baselines on the same entries of the frozen val-v2 set.
+
+    The baselines play once (at the first evaluation); the model plays deterministically with its mask, exactly as
+    `src.eval.run_set` would play it. One in-process env of the set's split."""
+
+    def __init__(self, ecfg: dict, run_dir: Path, map_source: str, seed: int):
+        super().__init__()
+        self._cfg, self._path, self._seed = ecfg, run_dir / "eval.jsonl", seed
+        self._every = int(ecfg["every_decisions"])
+        self._next = self._every
+        self._specs = _eval_specs(ecfg)
+        self._map_source = map_source
+        self._envs: dict[
+            str, WildfireEnv
+        ] = {}  # one per split, on first use (val entries also use train tiles)
+        self._base: dict[str, float] | None = None
+        self.history: list[dict] = []
+
+    def _on_step(self) -> bool:
+        return True
+
+    def _play(self, act, spec: dict) -> dict:
+        """One entry, in the env of its tile's split (`_mdp._spec_split`)."""
+        split = _spec_split(load_config(), spec["tile"])
+        if split not in self._envs:
+            self._envs[split] = WildfireEnv(split=split, map_source=self._map_source)
+        return _play_spec(self._envs[split], lambda o, m: act(o, m, self._envs[split].fleet), spec)
+
+    def _baselines(self) -> dict[str, float]:
+        out = {}
+        for name in self._cfg["baselines"]:
+            pol, rng = get_policy(name), np.random.default_rng(self._seed)
+
+            def act(obs: dict, mask: np.ndarray, fleet: list, pol=pol, rng=rng) -> np.ndarray:
+                return pol(obs, mask, fleet, rng)
+
+            rows = [self._play(act, s) for s in self._specs]
+            out[name] = float(np.mean([r["return"] for r in rows]))
+        return out
+
+    def _evaluate(self) -> dict:
+        if self._base is None:
+            self._base = self._baselines()
+        model = self.model
+
+        def act(obs: dict, mask: np.ndarray, fleet: list) -> np.ndarray:
+            return model.predict(obs, action_masks=mask, deterministic=True)[0]
+
+        rows = [self._play(act, s) for s in self._specs]
+        return {
+            "decisions": int(model.num_timesteps),
+            "return_mean": float(np.mean([r["return"] for r in rows])),
+            "burned_ha_mean": float(np.mean([r["burned_ha"] for r in rows])),
+            "escape_rate": float(np.mean([r["escaped"] for r in rows])),
+            "baselines": self._base,
+        }
+
+    def _on_rollout_end(self) -> None:
+        if self.model.num_timesteps < self._next:
+            return
+        self._next += self._every
+        row = self._evaluate()
+        self.history.append(row)
+        with self._path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row) + "\n")
+        self.logger.record("eval/return_mean", row["return_mean"])
+        self.logger.record("eval/burned_ha_mean", row["burned_ha_mean"])
+        for name, value in row["baselines"].items():
+            self.logger.record(f"eval/{name}_return_mean", value)
+        others = ", ".join(f"{k} {v:.3f}" for k, v in row["baselines"].items())
+        _runlog._log("VERDICT", "eval",
+                     f"val eval at {row['decisions']:,} decisions on {len(self._specs)} {self._cfg['set']} entries: "
+                     f"model {row['return_mean']:.3f}, {others} (burned {row['burned_ha_mean']:.1f} ha, "
+                     f"escaped {row['escape_rate']:.0%})", **row)  # fmt: skip
+
+
+class _Health(BaseCallback):
+    """Auto-flags for flat or collapsing runs (D223, configs/training.yaml `health`).
+
+    After every update SB3 records train/explained_variance, train/entropy_loss (= −entropy) and train/approx_kl; they
+    are read at the end of the NEXT rollout (before SB3 dumps them). Evaluation rows come from `_ValEval`."""
+
+    def __init__(self, hcfg: dict, target_kl: float | None, run_dir: Path, evaluator: _ValEval | None):
+        super().__init__()
+        self._h, self._kl, self._path, self._eval = hcfg, target_kl, run_dir / "health.json", evaluator
+        self._streak: dict[str, int] = {}
+        self._first_entropy: float | None = None
+        self._raised: set[str] = set()
+        self.flags: list[dict] = []
+
+    def _on_step(self) -> bool:
+        return True
+
+    def _check(self, name: str, bad: bool, message: str) -> None:
+        self._streak[name] = self._streak.get(name, 0) + 1 if bad else 0
+        if self._streak[name] >= self._h["patience_updates"]:
+            self._flag(name, message)
+
+    def _flag(self, name: str, message: str) -> None:
+        if name in self._raised:
+            return
+        self._raised.add(name)
+        row = {"flag": name, "decisions": int(self.model.num_timesteps), "text": message}
+        self.flags.append(row)
+        self._path.write_text(json.dumps(self.flags, indent=1), encoding="utf-8")
+        _runlog._log("COMMANDER", "health_flag", f"HEALTH FLAG {name}: {message}", logging.WARNING, **row)
+
+    def _on_rollout_end(self) -> None:
+        values, h = self.model.logger.name_to_value, self._h
+        k = h["patience_updates"]
+        if "train/explained_variance" in values:
+            ev = float(values["train/explained_variance"])
+            self._check("critic_not_learning", ev < h["explained_variance_min"],
+                        f"explained variance < {h['explained_variance_min']} for {k} updates (last {ev:.3f})")  # fmt: skip
+        if "train/entropy_loss" in values:
+            entropy = -float(values["train/entropy_loss"])
+            if self._first_entropy is None:
+                self._first_entropy = entropy
+            floor = h["entropy_floor_fraction"] * self._first_entropy
+            self._check("entropy_collapse", entropy < floor,
+                        f"entropy {entropy:.3f} below {h['entropy_floor_fraction']:.0%} of its first value "
+                        f"{self._first_entropy:.3f} for {k} updates")  # fmt: skip
+        if "train/approx_kl" in values:
+            kl = float(values["train/approx_kl"])
+            self._check("policy_not_moving", kl < h["kl_min"],
+                        f"approx KL < {h['kl_min']} for {k} updates (last {kl:.2e})")  # fmt: skip
+            if self._kl:
+                self._check("updates_too_large", kl > h["kl_max_factor"] * self._kl,
+                            f"approx KL > {h['kl_max_factor']} x target_kl for {k} updates (last {kl:.3f})")  # fmt: skip
+        self._check_evals()
+
+    def _check_evals(self) -> None:
+        if self._eval is None or not self._eval.history:
+            return
+        h, hist = self._h, [row["return_mean"] for row in self._eval.history]
+        n = h["flat_evals"]
+        if len(hist) > n and max(hist[-n:]) <= max(hist[:-n]) + h["flat_eps"]:
+            self._flag("flat_eval_return",
+                       f"no evaluation better than {max(hist[:-n]):.3f} + {h['flat_eps']} in the last {n}")  # fmt: skip
+        base = self._eval.history[-1]["baselines"]
+        gap = abs(base.get("nearest", 0.0) - base.get("do_nothing", 0.0))
+        if gap > 0 and max(hist) - hist[-1] > h["collapse_drop"] * gap:
+            self._flag("eval_return_collapse",
+                       f"evaluation return {hist[-1]:.3f} fell more than {h['collapse_drop']:.0%} of the nearest - "
+                       f"do-nothing gap ({gap:.3f}) below its best {max(hist):.3f}")  # fmt: skip
 
 
 # Hidden-layer activation of the actor and critic heads (configs/training.yaml network.activation_fn, D208).
@@ -330,7 +574,9 @@ def _log_startup(run_dir: Path, cfg: dict, tcfg: dict, n_envs: int, seed: int) -
                  hours=budget["hours"], decisions_per_s=budget["decisions_per_s"],
                  stages={s["name"]: s["decisions"] for s in stages})  # fmt: skip
     for s in stages:
-        _runlog._log("ALMANAC", "stage_overrides", f"  stage {s['name']} overrides {json.dumps(s['env_overrides'])}")
+        _runlog._log(
+            "ALMANAC", "stage_overrides", f"  stage {s['name']} overrides {json.dumps(s['env_overrides'])}"
+        )
     _runlog._log("ALMANAC", "sim_switches",
                  f"simulator: window {cfg['scenario']['window']['cells']} cells, obs_mode {cfg['scenario'].get('obs_mode')}, "
                  f"drones enabled {cfg['units']['drone']['enabled']} (off = drone slots masked, drones stay at base), "
@@ -417,11 +663,19 @@ def _run(
     every = max(tcfg["ppo"]["checkpoint_every"] // n_envs, 1)
     audit, episode_stats = _MaskAudit(), _EpisodeStats()
     budget = tcfg["budget"]
-    deadline = _Deadline(started + float(budget["hours"]) * 3600.0 if budget["stop_at_hours"] else float("inf"))
+    deadline = _Deadline(
+        started + float(budget["hours"]) * 3600.0 if budget["stop_at_hours"] else float("inf")
+    )
     run_total = sum(stage["decisions"] for stage in tcfg["curriculum"])
     seed_stride = tcfg["checks"]["stage_seed_stride"]
     model: MaskablePPO | None = None
     stages, learn_seconds, learn_decisions = [], 0.0, 0
+    scale = _initial_scale(tcfg)  # D223: replaced by the measured scale before the first PPO update (auto)
+    ppo = tcfg["ppo"]
+    entropy = _EntropySchedule(ppo["ent_coef"], ppo.get("ent_coef_final", ppo["ent_coef"]), run_total)
+    ecfg = tcfg.get("evaluation", {"enabled": False})
+    evaluator = _ValEval(ecfg, run_dir, map_source, seed) if ecfg.get("enabled") else None
+    health = _Health(tcfg["health"], ppo["target_kl"], run_dir, evaluator)
     for index, stage in enumerate(tcfg["curriculum"]):
         _runlog._set_stage(stage["name"])
         t_venv = time.perf_counter()
@@ -430,7 +684,7 @@ def _run(
             n_envs,
             map_source,
             seed + seed_stride * index,
-            tcfg["ppo"]["reward_scale"],
+            scale,
             log_cfg,
             log_dir,
             stage["name"],
@@ -443,14 +697,20 @@ def _run(
         if model is None:
             model = _build_model(venv, tcfg, seed, run_dir)
             _log_model(model)
+            _write_model_meta(run_dir, cfg, venv)
             if tcfg["bc"]["enabled"]:
                 _runlog._set_stage("bc")
-                _warm_start(model, venv, tcfg["bc"], seed, run_dir)
+                _warm_start(model, venv, tcfg, seed, run_dir)
                 _runlog._set_stage(stage["name"])
+            elif ppo["reward_scale"] == "auto":
+                _probe_scale(venv, tcfg, seed, run_dir)
+            scale = venv._scale
         else:
             model.set_env(venv)
         model.set_logger(_stage_logger(run_dir, stage["name"], tcfg["ppo"]["n_epochs"]))
-        runlog = _runlog._RunLogCallback(stage["name"], run_total, started, deadline._deadline, run_dir / "checkpoints")
+        runlog = _runlog._RunLogCallback(
+            stage["name"], run_total, started, deadline._deadline, run_dir / "checkpoints"
+        )
         checkpoints = CheckpointCallback(every, str(run_dir / "checkpoints"), name_prefix=stage["name"])
         start, before = time.perf_counter(), model.num_timesteps
         model.lr_schedule = _RunLinearSchedule(
@@ -460,7 +720,8 @@ def _run(
             run_total,
         )
         model.learn(
-            stage["decisions"], callback=CallbackList([checkpoints, audit, episode_stats, runlog, deadline]),
+            stage["decisions"], callback=CallbackList([checkpoints, audit, episode_stats, entropy, *([evaluator] if evaluator else []),
+                                   health, runlog, deadline]),
             tb_log_name=stage["name"],
             reset_num_timesteps=False,
         )  # fmt: skip
@@ -494,6 +755,9 @@ def _run(
         "stopped_at_budget_hours": deadline.hit,
         "masked_actions_taken": audit.violations,
         "actions_checked": audit.checked,
+        "reward_scale": scale,
+        "health_flags": [row["flag"] for row in health.flags],
+        "evaluations": len(evaluator.history) if evaluator else 0,
         **_reload_check(
             model,
             run_dir / "model.zip",
@@ -512,14 +776,22 @@ def _run(
     return run_dir
 
 
-def _warm_start(model: MaskablePPO, venv: VecEnv, bc_cfg: dict, seed: int, run_dir: Path) -> None:
-    """Behaviour cloning from `bc_cfg["teacher"]` on the first stage's envs; the losses go to <run>/bc.json."""
+def _warm_start(model: MaskablePPO, venv: VecEnv, tcfg: dict, seed: int, run_dir: Path) -> None:
+    """Behaviour cloning from `bc.teacher` on the first stage's envs; the losses go to <run>/bc.json.
+
+    With `ppo.reward_scale: auto` (D223) the demonstrations are collected unscaled; the scale is measured on their
+    return-to-go and applied to the BC critic targets and to the stage's reward wrapper before PPO starts."""
+    bc_cfg = tcfg["bc"]
     start = time.perf_counter()
     _runlog._log("DOCTRINE", "teacher", f"behaviour cloning: teacher '{bc_cfg['teacher']}' plays "
                  f"{bc_cfg['samples']:,} decisions on the first stage's workers", teacher=bc_cfg["teacher"])  # fmt: skip
     demos = collect_demonstrations(venv, get_policy(bc_cfg["teacher"]), bc_cfg["samples"], seed)
     collect_s = time.perf_counter() - start
-    # The returns came through the reward scale; bc.json reports them back in env units.
+    if tcfg["ppo"]["reward_scale"] == "auto":  # D223: measured on these (still unscaled) returns
+        std = float(np.std(demos["ret"]))
+        scale = _measured_scale(demos["ret"], tcfg["ppo"]["reward_target_std"])
+        _apply_scale(venv, demos, scale, run_dir, "measured, BC demonstrations", std)
+    # The returns are in the learner's (scaled) units; bc.json reports them back in env units.
     scale = venv._scale if isinstance(venv, _ScaleReward) else 1.0
     # Early stopping (D208): the last `holdout_fraction` of the samples (the last finished episodes) are held out, and
     # BC keeps the weights of the epoch with the lowest held-out actor loss; `epochs` is then the maximum.

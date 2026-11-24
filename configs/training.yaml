@@ -35,12 +35,15 @@ network:                       # src/agents/network.py SectorCNN
   keep_bonus_init: 4.0
 
 ppo:                           # sb3-contrib MaskablePPO
-  # Rewards are multiplied by this ONE positive constant before the learner sees them (PPO and the BC critic targets).
-  # A positive constant changes no ranking of policies (the best policy stays the same) and advantages are normalised
-  # anyway: it only brings the critic's targets to ~±1 (value loss and its gradient stay O(1), the usual PPO range).
-  # Measured 2026-11-20: return-to-go std 19.3 (mean −17.5, worst −49) under nearest on train tiles, so 1/20.
-  # TensorBoard ep_rew_mean / ep_value_lost_mean stay in env units (D208).                                     🟡
-  reward_scale: 0.05
+  # Rewards are multiplied by ONE positive constant before the learner sees them (PPO and the BC critic targets). A
+  # positive constant changes no ranking of policies; it only brings the critic's targets to ~±1 (value loss O(1)).
+  # D223 (Phase 5): "auto" = measured from rollouts at the start of each run: reward_target_std / std of the teacher's
+  # discounted return-to-go on the first stage (the BC demonstrations, or `reward_probe_samples` teacher decisions when
+  # BC is off). Replaces D208's fixed 0.05, which was measured on the old reward (std 19.3; Phase 5 val-v2 std 2.84).
+  # A number here is used as given. The scale used is saved in reward_scale.json; logged rewards stay in env units.
+  reward_scale: auto
+  reward_target_std: 1.0       # target std of the scaled return-to-go                                   🔴
+  reward_probe_samples: 2000   # teacher decisions measured when BC is off                              🔴
   learning_rate: 3.0e-4        # start value without BC                                                 🔴
   learning_rate_after_bc: 1.0e-4  # start value after BC: smaller steps, so PPO does not wipe the cloned policy 🔴
   lr_final_fraction: 0.1       # linear decay over the WHOLE run (all stages) to this fraction of the start 🔴
@@ -50,6 +53,9 @@ ppo:                           # sb3-contrib MaskablePPO
   gae_lambda: 0.95             # GAE λ (γ comes from the contract: GAMMA = 0.99)                        🔴
   clip_range: 0.2              # PPO clip ε                                                             🔴
   ent_coef: 0.005              # entropy bonus (summed over 26 action dims, so smaller than the usual 0.01) 🔴
+  # D223: the entropy bonus decays linearly over the WHOLE run (like the learning rate) from ent_coef to this value:
+  # explore early, commit late. Equal to ent_coef = constant.                                                  🔴
+  ent_coef_final: 0.001
   vf_coef: 0.5                 # value-loss weight                                                      🔴
   max_grad_norm: 0.5           # gradient clipping                                                      🔴
   # Stop an update early if the policy moves too far. SB3 compares it with the KL of the JOINT action, i.e. the SUM over
@@ -121,6 +127,53 @@ curriculum:
       scenario:
         fleet_sampler: {enabled: true}
 
+# Evaluation DURING training (D223): every `every_decisions` the current model (deterministic, mask applied) plays the
+# same `scenarios` entries of the frozen `set` (never test), next to the baselines on the same entries (played once at
+# the start). Results: TensorBoard eval/*, train.log, <run>/eval.jsonl. In-process, one env: ~1 min per evaluation.
+evaluation:
+  enabled: true
+  set: val_v2                  # configs/val_v2_set.yaml (average days, D218)
+  scenarios: 12                # evenly spread over the set's 60 entries                                🔴
+  every_decisions: 25000       # ~5.5 min at 75 decisions/s                                             🔴
+  baselines: [nearest, do_nothing]
+
+# Health flags (D223): warnings in train.log (component COMMANDER, event health_flag) + <run>/health.json when a run
+# looks flat or collapsing. Read from SB3's own train/* values after every update and from the evaluations above.
+health:
+  patience_updates: 5          # a condition must hold this many updates in a row                        🔴
+  explained_variance_min: 0.0  # critic explains nothing (or worse than a constant)                    🔴
+  entropy_floor_fraction: 0.25 # policy entropy below this share of its first measured value: collapsing 🔴
+  kl_min: 1.0e-4               # approx_kl below this: the policy is not moving (flat)                   🔴
+  kl_max_factor: 3.0           # approx_kl above factor × target_kl: updates too large                  🔴
+  flat_evals: 3                # evaluations without a better return than `flat_eps` over the best so far 🔴
+  flat_eps: 0.02               # reward units (env)                                                       🔴
+  collapse_drop: 0.5           # eval return fell by more than this share of the nearest − do_nothing gap below its best 🔴
+
+# Abstract MDP (D224, src/agents/_mdp.py; scripts/train_commander.py --mdp): states = bands of the observation, actions =
+# rule strategies (each plays the next decision), transitions and rewards COUNTED from simulator rollouts on train tiles,
+# then value iteration on the counted model and tabular Q-learning (ε-greedy) in the simulator; both compared with the
+# baselines on the evaluation set. Bands are upper edges (the last band is open).
+mdp:
+  strategies: [nearest, line_ahead, nearest_air, nearest_ground, do_nothing]
+  fire_ha_edges: [1, 5, 20, 80]        # burned + burning area bands (ha)                                  🔴
+  wind_obs_edges: [0.1333, 0.2333]     # wind bands in observation units (vec wind = 10-m wind / 15 m/s): 2.0, 3.5 m/s 🔴
+  village_m_edges: [300, 1000]         # nearest burning block to a village block (m); none in sight = last 🔴
+  village_value_min: 0.75              # VALUE channel (log1p value / log1p 100) above this = village block 🔴
+  block_ha: 0.36                       # one agent-grid block = 2 x 2 cells of 30 m (contract POOL) = 60 m x 60 m
+  block_m: 60.0                        # its side (m)
+  free_units_edges: [1, 4]             # units available and idle / waiting                              🔴
+  dusk_obs: 0.1667                     # vec min_to_dark (minutes / 720) below this = "dusk": 120 min; night from the vec 🔴
+  model_episodes: 480                  # rollouts for the counted model (uniform random strategy per decision) 🔴
+  q_rounds: 10                         # Q-learning: rounds of `q_episodes_per_round` episodes                 🔴
+  q_episodes_per_round: 48             #                                                                       🔴
+  q_alpha: 0.1                         # learning rate                                                         🔴
+  q_eps_start: 1.0                     # ε-greedy exploration, linear over the rounds                          🔴
+  q_eps_end: 0.05                      #                                                                       🔴
+  vi_tol: 1.0e-8                       # value iteration stops when the largest change is below this           🔴
+  workers: 12                          # simulator processes                                                  🔴
+  eval_set: val_v2
+  eval_baselines: [nearest, line_ahead, do_nothing]
+
 # Training logs (D213): experiments/<run>/logs/train.log (the learner) + worker_<k>.log (each simulator worker), each with
 # a .jsonl twin (one JSON record per line). Every line names its component (src/agents/_runlog.py). Volume at the
 # defaults: ~1 KB per episode block → ~40 MB per worker over 72 h; rotation caps every file at max_file_mb × backups.
@@ -145,3 +198,5 @@ smoke:
   bc_samples: 64
   bc_epochs: 1
   decisions_per_stage: 128
+  eval_scenarios: 2
+  eval_every_decisions: 64

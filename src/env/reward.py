@@ -54,7 +54,8 @@ def _phase5_reward(m: dict, reward_cfg: dict) -> tuple[float, dict]:
       crews_caught    crews caught by the fire
       fire_out        the fire went out before the limit
       escaped         the fire escaped the window (termination)
-      escape_value    max(value in the fire's projected path, escape_burned_factor × value lost so far)
+      escape_value    max(value in the fire's projected path, escape_burned_factor × value lost so far,
+                      escape_burn_on_factor × value the fire reaches before 6 h (D225))
     Same single divisor as the contract reward: r = −loss / V_norm. 6 h = truncation (no term here)."""
     v_norm, c = reward_cfg["value_norm"], reward_cfg["phase5"]
     terms = {

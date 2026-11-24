@@ -147,6 +147,10 @@ def test_fire_holding_the_window_border_escapes():
     # Phase 5 (D216): the escape penalty is at least 2 × the value lost so far (and the projected path's value)
     factor = env.cfg["reward"]["phase5"]["escape_burned_factor"]
     assert info["reward_terms"]["escape"] <= -factor * env._p5_lost / env.cfg["reward"]["value_norm"] + 1e-12
+    # D225: and at least 3 × the burn-on estimate (value the fire still reaches before the 6 h limit)
+    ahead = np.isin(env.fire.state, [CellState.UNBURNED, CellState.WET])
+    burn_on = env.cfg["reward"]["phase5"]["escape_burn_on_factor"] * env._burn_on_value(ahead)
+    assert info["reward_terms"]["escape"] <= -burn_on / env.cfg["reward"]["value_norm"] + 1e-12
     assert info["reward_terms"]["escape"] < 0.0
     assert info["reward_terms"]["fire_out_bonus"] == 0.0
     assert rule["hold_min"] <= env.t < rule["hold_min"] + 5

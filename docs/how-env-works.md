@@ -338,7 +338,7 @@ All flagged numbers, sources and confidence: [`knowledge/assumptions.md`](knowle
   re-derived at load). Per decision: −(value of cells burned out + ½ the value of cells water put out + village exposure
   (10 % of a village cell's value per 10 min while a neighbour burns) + 0.02 per burning cell-minute + 0.5 per
   helicopter flight minute + 45 per crew caught − 40 if the fire is out + escape) / 1,000. Escape ends the episode with
-  −max(value in the fire's projected path = Σ value × threat over unburned cells, 2 × the value lost so far). The 6 h limit
+  −max(value in the fire's projected path = Σ value × threat over unburned cells, 2 × the value lost so far, 3 × the burn-on estimate = Σ value of the unburned cells the fire reaches before the 6 h limit, D225). The 6 h limit
   is a truncation. `scheme: contract_v2` gives the old reward back. The bookkeeping is `WildfireEnv._p5_*`.
 - **Scenarios (D217).** Mean wind 0.8–4.44 m/s (≤ 20 km/h with the drift); curriculum stages ≤ 10 / ≤ 15 km/h in
   `configs/training.yaml`; no hot-dry easterly, no single wind shift: the wind drifts (direction within ±30–45°, speed

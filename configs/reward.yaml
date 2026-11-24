@@ -30,4 +30,6 @@ phase5:
   heli_flight_min_cost: 0.5     # a 15-min drop trip (7.5) costs less than one forest cell saved (8)          🔴
   fire_out_bonus: 40.0          # ≈ 5 pine/oak forest cells, once, when the fire is out before the limit     🔴
   escape_burned_factor: 2.0     # escape penalty ≥ 2 × the value lost so far (never a cheap exit)          🔴
-  # escape penalty = max(Σ value × threat over unburned cells of the window (its projected path), factor × lost) 🔴
+  escape_burn_on_factor: 3.0    # escape penalty ≥ 3 × the value the fire reaches before 6 h (D225)        🔴
+  # escape penalty = max(Σ value × threat over unburned cells of the window (its projected path), factor × lost,
+  #                      burn-on factor × Σ value of unburned cells with arrival ≤ minutes left)          🔴

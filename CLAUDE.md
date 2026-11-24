@@ -34,7 +34,7 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
 v1 window the viewer was built on; `scripts/check_contract_sync.py` compares them. **v3 changes only the reward terms**
 (Phase 5, D216, `configs/reward.yaml scheme: phase5`): value lost (+ ½ of water-put-out cells) · village exposure ·
 burning cell-minutes · helicopter flight minutes · crews caught · fire-out bonus · escape (−max(projected value in the
-fire's path, 2 × value lost)); v2's terms below remain as `scheme: contract_v2`. Everything else below is unchanged.
+fire's path, 2 × value lost, 3 × burn-on value before 6 h, D225)); v2's terms below remain as `scheme: contract_v2`. Everything else below is unchanged.
 - Cell 30 m · physics window W×W centred on the fire (W = `scenario.window.cells`, 128 or 192, multiple of 16) ·
   8×8 = 64 sectors of W/8 cells · units act on the full window
 - Physics step 1 sim-minute · decision every 5 sim-minutes · episode ≤ 72 decisions (6 h)

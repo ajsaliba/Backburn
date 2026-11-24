@@ -659,8 +659,9 @@ class WildfireEnv(gym.Env):
             self._p5["exposure"] += float(loss.sum())
 
     def _p5_reward(self, flight_min: float, crews_caught: int, terminated: bool) -> tuple[float, dict]:
-        """The decision's Phase 5 reward (`reward._phase5_reward`); the escape penalty is the larger of the value in
-        the fire's projected path (Σ value × threat over the cells it has not reached) and 2 × the value lost so far."""
+        """The decision's Phase 5 reward (`reward._phase5_reward`); the escape penalty is the largest of the value in
+        the fire's projected path (Σ value × threat over the cells it has not reached), 2 × the value lost so far and
+        3 × the burn-on estimate (D225: what the fire would still burn before the 6 h limit)."""
         m = dict(self._p5)
         self._p5_lost += m["burned"] + m["put_out"] + m["exposure"]
         c = self.cfg["reward"]["phase5"]
@@ -673,12 +674,25 @@ class WildfireEnv(gym.Env):
             state = self.fire.state
             ahead = (state == CellState.UNBURNED) | (state == CellState.WET)
             projected = float((self.window.value * threat)[ahead].sum())
-            escape_value = max(projected, float(c["escape_burned_factor"]) * self._p5_lost)
+            escape_value = max(
+                projected, float(c["escape_burned_factor"]) * self._p5_lost,
+                float(c["escape_burn_on_factor"]) * self._burn_on_value(ahead),
+            )  # fmt: skip
         m.update(
             flight_min=flight_min, crews_caught=crews_caught, fire_out=terminated and not self.escaped,
             escaped=self.escaped, escape_value=escape_value,
         )  # fmt: skip
         return _phase5_reward(m, self.cfg["reward"])
+
+    def _burn_on_value(self, ahead: np.ndarray) -> float:
+        """Burn-on estimate (D225): the value of the unburned cells the fire reaches before the episode limit (arrival
+        from the last threat map ≤ the minutes left), unweighted, so escaping early is never cheaper than burning on."""
+        arrival = self._arrival_now()
+        if arrival.shape != self.window.value.shape:
+            k = self.window.value.shape[0] // arrival.shape[0]
+            arrival = np.repeat(np.repeat(arrival, k, axis=0), k, axis=1)
+        reached = ahead & (arrival <= max(EPISODE_MAX_MIN - self.t, 0.0))
+        return float(self.window.value[reached].sum())
 
     def _info(self, reward_terms: dict) -> dict:
         state = self.fire.state

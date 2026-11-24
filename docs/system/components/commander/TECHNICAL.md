@@ -18,7 +18,9 @@ judge results (VERDICT), record episodes (CHRONICLE). It never reshapes the rewa
 | `src/agents/train.py` | `train(seed, name, smoke)`: override check → run folder → BC → one `SubprocVecEnv` per curriculum stage (run-wide linear lr decay, outcome logging, mask audit) → `model.zip` + checks |
 | `src/agents/_runlog.py` | training logs (D213): `_setup` (per-process `.log` + `.jsonl`, rotated), `_log(component, event, message, **fields)`, `_LoggedEnv` (worker-side episode blocks + `info["episode_log"]`, crash tracebacks), `_RunLogCallback` (per-rollout blocks), `_LogWriter` (SB3 dumps → update lines) |
 | `src/agents/loader.py` | `load_policy(path)` → `policy(obs, mask, fleet, rng)`, CPU, deterministic; `LOADERS["ppo"]` |
-| `scripts/train_commander.py` | entry script (`--seed`, `--name`, `--smoke`), `__main__` guard for Windows workers |
+| `src/agents/_bc_kl.py` | private `_BCAnchoredPPO` (D226): MaskablePPO whose update adds β · KL(π_θ ‖ π_BC), π_BC = frozen copy after BC, β 0.5 → 0 over the first 20 % of the planned decisions; `train` = sb3-contrib 2.9's loop + that term; the copy is excluded from model.zip |
+| `src/agents/_mdp.py` | private abstract MDP (D224): 405 states from 5 observation bands × 5 rule strategies, counted model → value iteration, batched ε-greedy Q-learning, tables saved as JSON and played through `LOADERS["mdp"]` (`train_commander.py --mdp`) |
+| `scripts/train_commander.py` | entry script (`--seed`, `--name`, `--smoke`, `--mdp`, `--learnability`), `__main__` guard for Windows workers |
 | `configs/training.yaml` | every hyper-parameter, the curriculum stages and the smoke sizes (read with `read_config_file`) |
 
 ## Interfaces
@@ -85,10 +87,10 @@ keeps float32 within memory); several envs per worker left fewer cores idle at t
 ## Configuration
 `configs/training.yaml`: `env` (n_envs auto = CPUs − reserve_cpus 2, at most max_envs 12, map_source tiles, device auto) · `network`
 (separate actor / critic SectorCNN `share_features_extractor: false`, head activation `relu`, D208; `keep_bonus_init` 4.0 🟡, D209) · `ppo`
-(reward_scale 0.05 applied by the private `_ScaleReward` wrapper outside `VecMonitor`, D208; lr 3e-4 / 1e-4 after BC, linear decay over the whole run to lr_final_fraction 0.1, n_steps 256, batch 512, 4 epochs,
-GAE 0.95, clip 0.2, entropy 0.005, vf 0.5, grad-norm 0.5, target KL 0.15 for the joint action, D211) · `bc` (teacher nearest, 12,000 samples, 8
+(reward_scale `auto`: measured as 1 / std of the teacher's return-to-go before PPO, applied by the private `_ScaleReward` wrapper outside `VecMonitor`, D223 (was 0.05, D208); lr 3e-4 / 1e-4 after BC, linear decay over the whole run to lr_final_fraction 0.1, n_steps 256, batch 512, 4 epochs,
+GAE 0.95, clip 0.2, entropy 0.002 → 0.0005 over the run (D226), KL penalty towards BC β 0.5 → 0 over 20 % (D226), vf 0.5, grad-norm 0.5, target KL 0.15 for the joint action, D211) · `bc` (teacher nearest, 12,000 samples, 8
 epochs, value weight 0.5) · `budget` (72 h × `decisions_per_s` 75 = 19.44 M decisions, stop at 72 h, D210) · `curriculum` (calm 10 % → windy 20 % → full 70 % of the budget, each with `env_overrides`) · `checks`
-(reload_decisions 5, stage_seed_stride 1000) · `logging` (levels, episode / decision cadence, rotation, D213) · `smoke`. No number is written in the code. All 🔴; values and reasons in `docs/knowledge/assumptions.md` (Learning).
+(reload_decisions 5, stage_seed_stride 1000) · `evaluation` (12 val-v2 fires every 25k decisions next to nearest / do-nothing, D223) · `health` (flags, D223) · `mdp` (D224) · `learnability` (30-min check) · `logging` (levels, episode / decision cadence, rotation, D213) · `smoke`. No number is written in the code. All 🔴; values and reasons in `docs/knowledge/assumptions.md` (Learning).
 
 ## Tests
 `tests/test_agents.py` (skipped without the `rl` extra): one feature cell per sector; discounted returns use `GAMMA`;

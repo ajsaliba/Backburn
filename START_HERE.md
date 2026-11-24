@@ -8,7 +8,9 @@ An RL **commander** learns to send helicopters, fire trucks (with their crews) a
 terrain. Python does all physics, unit behaviour, training and evaluation. The **web viewer** (TypeScript + three.js) only draws
 what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios Saliba · build done Nov 22, buffer to Nov 29.
 
-## 2. Where we are (2026-11-12)
+## 2. Where we are (2026-11-24)
+**Newest: Phase 5 done and sim-v3 frozen on `phase5/rules`** (pushed 2026-11-24, not merged): contract v3 reward (D216, D221), escape never cheaper than burning on (D225), frozen v2 sets (tag `test-set-v2`), training settings (measured reward scale, val-v2 evals + health flags D223, KL penalty towards the BC policy + entropy 0.002 → 0.0005 D226), abstract MDP (D224), tag `sim-v3`. Report `docs/audit/simv3/PHASE5_REPORT.md` §1–§3. 30-min learnability: the critic learns, PPO not yet better than nearest. Next: set `budget.decisions_per_s` from the slower PC (Antonios measures it), then the two 72 h runs (seeds 0 and 1). The table below is the state of 2026-11-12.
+
 **Now: simv3 Batch 1** (`docs/audit/simv3/`: plan `BATCH1_SIM_FIX.md`, report `batch1_report_2026-11-12.md`, **handoff `HANDOFF_2026-11-08.md`**). Steps 0, 1 and 2 final are on `main` (#48), tagged `python-sim-v2.0.0-alpha.4`; Step 2b (#49) is `python-sim-v2.0.0-alpha.5` (`fix/hose-reach` = archive, never merge).
 
 | Area | State |
@@ -36,8 +38,8 @@ what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios S
 | ~~Several fires in one episode~~ → **one fire per map** | ✅ multi-fire (D121) removed in #46 (2026-11-03, user decision); recorded as D161 (2026-11-11). Frozen two-fire specs still replay as stored |
 | **Phase 4g: episode format v2 written by Python** (per-minute `path`, crew walk, reasons, decision log, ending) | ✅ on `contract/v2-episode-format` (from `feat/sim-multi-fire`, D122 proposed), PR after the one above |
 | Phase 4f (drones follow the front), 4h (short audit) | ⬜ 4f after the freeze (handoff 2026-11-03 §5) |
-| Phase 5 rules (escape + penalty, seasonal weather, medium difficulty, loophole tests) | ⬜ direction decided |
-| Phase 6 freeze sim-v2 | ⬜ moved to ~Nov 15 (handoff 2026-11-08) |
+| Phase 5 rules (escape + penalty, seasonal weather, medium difficulty, loophole tests) | ✅ on `phase5/rules` (D216–D225 accepted 2026-11-24; report `docs/audit/simv3/PHASE5_REPORT.md`) |
+| Phase 6 freeze | ✅ **sim-v3** tagged 2026-11-24 on `phase5/rules` (sim-v2 was never tagged) |
 | Viewer v2 (read contract/episode v2, 192 window, draw only Python paths) + demo re-recorded on the real tiles | ✅ D108/D109 on `main`; **draws only the recorded paths since D122** (truck router + crew guess deleted, fire labels for several fires), demo re-recorded with the current simulator on 2026-11-08 (D145: fleet 3 · 4 · 3 · 3, daytime starts) |
 | Website and viewer design (D141–D144): large spacious layout, hero clip of a recorded fire, viewer in the same design | ✅ on `feat/site-ops-console`, D141–D145 proposed |
 | **System design pass (2026-11-11):** 18 named components + plain/technical docs (`docs/system/`, D160), exact route memo (D158, identical results, −6/−9 % per decision), RELAY batched workers + tile cache for training (D159, model +22 % at the same RAM; the RELAY transport was removed again by D168, the tile cache stays) | ✅ on `perf/system-design-pass` (D158–D160 proposed); D159 to confirm with `ppo_smoke.py --envs-per-worker` on the RTX laptop |
@@ -108,7 +110,8 @@ EU and ESA) · ESA WorldCover 2021 (CC BY 4.0). Full text: README "License and d
   real runs planned for 72 h each on other PCs from the training package (D211: `deploy/training/package.ps1`, then
   `docs/training-run/` (Markdown + PDF): two PCs, seeds 0 and 1, 72 h each, started 2026-11-20, D212; the installer
   measures `budget.decisions_per_s`) and `run_set --set val` with the baselines next to it; `docs/how-training-works.md`.
-- **Both:** owners for baselines 5–6 / abstract MDP.
+- **Training now (2026-11-24, `phase5/rules` at tag `sim-v3`):** Antonios measures his PC's speed (`install.cmd` calibration or `train_commander.py --learnability --seed 1`); `budget.decisions_per_s` = the slower PC × 0.95, committed, `sim-v3` moved to it; then both PCs train 72 h (seeds 0 and 1) from the same package with `install.cmd -SkipCalibration`, checks at 6 h and 12 h in `PHASE5_REPORT.md` §3.
+- **Both:** owners for baselines 5–6 (the abstract MDP is done: D224).
 
 ## 7. End of every session
 Update `docs/log/STATUS.md`, `WORKLOG.md`, `JOURNAL.md`, `REPORT_NOTES.md` if a result appeared, `PROJECT.md` §16 for every

@@ -23,8 +23,14 @@ The repository holds two version lines: the simulator and the viewer. Each has i
 | **Python simulator** (`src/`, `configs/`) | **[`python-sim-v2.0.0-alpha.5`](docs/releases/python-sim-v2.0.0-alpha.5.md)** ⭐ Latest tag | The only simulator used for training, testing and evaluation (team decision D59). alpha.3 = SIM-V2 Phases 1b, S, 2, the speed step, 384² tiles and Phase 4a–4c on `main` (contract v2 amended: real helibases, dip sites and roads; heli · engine · hand crew · drone in 13 slots; `config_hash 2d7e4bfa5d95`, W 192). alpha.4 adds roads and crews on foot, episode format v2 and the Batch 1 water, hose and speed fixes (`config_hash 57678750f604`). alpha.5 adds the engagement doctrine and hand crews on the roads (fleet 3 · 4 · 3 · 3, `config_hash b6fb7887086c`). sim-v2 is not frozen yet: `sim_version` is still 1, so results are identified by `config_hash` |
 | **Web viewer** (`web/`) | [`web-viewer-v2.1.0`](docs/releases/web-viewer-v2.1.0.md) | 2.5D React Three Fiber replay of recorded episodes: true size, continuous fire, real OpenStreetMap roads, a detailed world around the window, realistic water; also on the project website at `/simulator/`. Since 2026-10-30 `main` has the **v2 interface**: reads episode format v2 and any window size, decision log, ending card, episode identity (D109), and, since 2026-11-08, one design shared with the project website, night or day (D143, D144). Since 2026-11-03 it **draws only what the simulator recorded** (D122): every unit along its recorded per-minute path (trucks on the road cells they drove, aircraft through their recorded turning points), crews on foot along their recorded walk, one label per fire when there are several (D121); no routing or guessing in the browser. See [The web viewer](#the-web-viewer) |
 
-The last **frozen** physics is **sim-v1** (`python-sim-v1.0.0` = marker tag `sim-v1`, `config_hash 018aa74ef341`, notes
-[`docs/log/RELEASE-sim-v1.md`](docs/log/RELEASE-sim-v1.md)). The evaluation sets are frozen at tag `test-set-v1`.
+**Newest freeze (branch `phase5/rules`, 2026-11-24): sim-v3** (marker tag `sim-v3`, `configs/sim.yaml sim_version: 3`,
+notes [`docs/releases/python-sim-v3.0.0.md`](docs/releases/python-sim-v3.0.0.md)): the Phase 5 rules and reward
+(contract v3, D216/D221/D225), the training settings for the two 72 h runs (D223/D226) and the frozen v2 evaluation sets
+(tag `test-set-v2`, `configs/test_v2_set.yaml`, `val_v2_set.yaml`). Not merged into `main` yet. Report:
+[`docs/audit/simv3/PHASE5_REPORT.md`](docs/audit/simv3/PHASE5_REPORT.md).
+
+The first **frozen** physics was **sim-v1** (`python-sim-v1.0.0` = marker tag `sim-v1`, `config_hash 018aa74ef341`, notes
+[`docs/log/RELEASE-sim-v1.md`](docs/log/RELEASE-sim-v1.md)). The v1 evaluation sets are frozen at tag `test-set-v1`.
 
 **Where the project stands:**
 - SIM-V2 Phases 1, 1b, S and 2 are merged into `main` (PRs #18, #19, 2026-10-22): physics window W × W from config,

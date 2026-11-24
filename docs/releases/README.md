@@ -25,6 +25,7 @@ by [`.github/workflows/release-notes.yml`](../../.github/workflows/release-notes
 | 2026-11-03 | | [v2.0.0](web-viewer-v2.0.0.md) episode format v2, real-terrain demos, simulator console (tag pushed 2026-11-08) |
 | 2026-11-08 | [v2.0.0-alpha.4](python-sim-v2.0.0-alpha.4.md) roads and crews on foot, several fires, episode format v2, water and hose fixes | |
 | 2026-11-08 | [v2.0.0-alpha.5](python-sim-v2.0.0-alpha.5.md) engagement doctrine, flame length, hand crews on the roads | [v2.1.0](web-viewer-v2.1.0.md) new interface shared with the website, re-recorded demos, hand crews |
+| 2026-11-24 | [v3.0.0](python-sim-v3.0.0.md) **sim-v3 frozen** (marker tag `sim-v3` on `phase5/rules`; `python-sim-v3.0.0` tag not created yet): Phase 5 rules, contract v3 reward, v2 sets, training settings | |
 
 ## Rules
 - **Tag names:** `python-sim-vX.Y.Z`, `web-viewer-vX.Y.Z`

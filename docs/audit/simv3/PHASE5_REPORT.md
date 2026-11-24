@@ -144,9 +144,144 @@ What the numbers say (no change made):
 - **D208 reward scale.** The per-episode return spread is now std 2.84, min −13.1; it was std 19.3 when D208 chose ×0.05. At ×0.05 the critic would see targets around ±0.14, not ±1, so 0.05 is no longer justified; about 0.35 would restore ±1. I did not change it: it is a training number, and the ranking order comes first.
 
 ## 5. Not done / open
-- PPO or learnability run: not started, as the brief says.
-- The escape-loophole test needs a set with escaping fires.
-- Spread-check failure on the new Akkar do-nothing demo (120 m at T+4 h): not investigated.
+- PPO or learnability run: not started, as the brief says (follow-up: see §2 below).
+- The escape-loophole test needs a set with escaping fires (done on the v1 val set: §2.1 below).
+- Spread-check failure on the new Akkar do-nothing demo (120 m at T+4 h): a tie, explained and fixed in §2.2 below.
 - Single-env speed 11.9 decisions/s, below the W 192 budget (30); this was already failing before Phase 5.
 - The observation's value channel still divides by log(1 + 100); with the new values its range is 0–0.83 (no shape change).
-- The contract version bump and the CI frozen-file tag are for the team.
+- The contract version bump and the CI frozen-file tag are for the team (done in §2.3 below, tag local only).
+
+
+---
+
+# §2. Follow-up brief (2026-11-24 afternoon)
+
+Same branch `phase5/rules`, local only (no push, merge, rebase or reset). The ranking order of §4 is accepted as a
+finding (nearest > line_ahead; random ≈ do-nothing on average days). Decisions D221–D224 are 🟡 proposed in
+`PROJECT.md` §16 and in `docs/knowledge/implementation-decisions.md`; new numbers are 🔴 with an Origin in
+`docs/knowledge/assumptions.md`.
+
+**The 30-minute learnability run (item 5) was SKIPPED because we are short on time** (Charbel, 2026-11-24). Everything
+it needs is built and smoke-tested: `uv run python scripts/train_commander.py --learnability --seed 0` (BC from nearest,
+then PPO on stage 1 only for 30 min, a val-v2 evaluation against nearest / do-nothing every 20k decisions, health flags).
+No PPO result exists yet, so this report makes no claim about whether PPO learns.
+
+## 2.1 Escape loophole on the hard v1 val set (item 1)
+
+`scripts/reward_ranking.py --set val`, 60 fires, 23 escape under do-nothing
+(`experiments/20261124-1152_reward_ranking_val/RANKING.md`):
+
+| policy | n | return (95 % CI) | escape | burned ha |
+|---|---|---|---|---|
+| nearest | 60 | −28.44 (−39.38 … −18.68) | 38 % | 131.5 |
+| line_ahead | 60 | −29.39 (−39.56 … −19.77) | 40 % | 133.6 |
+| random | 60 | −29.48 (−39.40 … −20.40) | 38 % | 143.4 |
+| do_nothing | 60 | −30.12 (−40.25 … −20.65) | 38 % | 148.5 |
+| spam_heli | 60 | −30.44 (−40.65 … −20.92) | 38 % | 147.3 |
+| **escape_early** (do-nothing, escaped fires) | 23 | **−67.77** (−81.81 … −53.76) | 100 % | 291.0 |
+| escape_free (same 23 fires, escape off, 6 h) | 23 | −87.45 (−113.08 … −63.22) | 0 % | 904.3 |
+
+- **Your criterion holds: "escape early" scores below nearest (−67.8 vs −28.4, also on the same 23 fires) and below
+  do-nothing (−30.1).** So I did not stop.
+- On this hard set the other orders hold too: nearest > random > do-nothing, spam_heli < nearest. line_ahead < nearest
+  again (−29.39 vs −28.44, the CIs overlap almost entirely).
+- **One finding to know about (my extra check, it FAILS):** on 16 of the 23 escaped fires, the escape ends the episode
+  with a smaller loss than letting the same fire burn on for the rest of the 6 h with escape switched off (−67.8 vs
+  −87.5 on average; escape term −54.2 vs a value lost + exposure of −82.5 when it burns on). The escape penalty is
+  `max(value in the fire's projected path, 2 × value lost so far)`, where the path is the unburned value weighted by the
+  threat map (arrival within its 360-min horizon). On these lost fires that is less than what the fire actually burns,
+  plus village exposure, over the rest of the episode. In words: for a fire that is already lost, reaching the border
+  early is cheaper than burning on. A learner cannot easily steer a fire to the border (units only slow fires), but it
+  weakens the pressure to slow a lost fire. **No weight changed.** Options if you want it closed: a larger `escape_burned_factor` (not measured
+  which value is enough), or count the remaining episode time in the projection.
+- The bug that first crashed this run was mine (the `escape_early` rows took do-nothing's policy name); fixed in
+  0dfb696 before the run above.
+
+## 2.2 Small fixes (item 2)
+
+| Fix | Result |
+|---|---|
+| Phase 0 lean row with the wind drift off (`scripts/acceptance.py`, like the direction test) | **PASS**: expected 13.1°, measured 25.8°, error 12.7° ≤ 15° (was FAIL 34.6° with the drift on) |
+| Akkar do-nothing spread check (120 m at T+4 h) | **Explained, not a viewer bug:** at T+4 h two cells are EXACTLY as far from the ignition (134.16 m: (2775, 2835) and its mirror (2775, 2955), 120 m apart). The reference keeps the lowest index, the viewer the other. `web/scripts/spread-check.mjs` now accepts a head at the same distance (± 1 m) and lists it as a tie. Re-run: **PASS**, 10/10 runs, 0 console errors, "tie: T+4 h (120 m apart, both 134 m out)" |
+| Full test suite, once | **PASS**: 475 tests, 473 passed, 2 expected failures (xfail), 3 min 39 s (2026-11-24, i7-13650HX) |
+
+## 2.3 Contract v3, demos, frozen-set tag (item 3)
+
+- `CONTRACT_VERSION` 2 → 3 in `src/contract.py`, `web/src/contract.ts` (the TS mirror now follows the version number;
+  its v1 window values stay) and the episode header (`contract_version: 3`). `REWARD_TERMS` = the seven Phase 5 terms;
+  the v2 list stays (private) for `scheme: contract_v2`. A test checks that the env's `info["reward_terms"]` keys are
+  exactly the contract's list. The viewer reads v1, v2 and v3 episodes. `check_contract_sync.py`: PASS (D221).
+- Demo episodes re-recorded (10 runs, true north, 09:00): episode checker `--all --true-north` 10/10 PASS, all contract
+  v3. Viewer checks on the new demos: **truth PASS** (100 % of cells, 0 console errors), **draw PASS** (0 cells wrong,
+  drops and sprays on their recorded cells), **spread PASS** (see 2.2). Preview server stopped, port 4173 free.
+- Tag **`test-set-v2`** created **locally** (annotated, on 98ac588, the commit that froze the v2 sets; not pushed).
+  `scripts/ci_pr_checks.py` now checks each frozen set against its own tag (`FROZEN_SETS`: v1 files → `test-set-v1`,
+  v2 files → `test-set-v2`): `check_frozen_sets()` returns no error. **When you push, push the tag too**
+  (`git push origin test-set-v2`), or CI's frozen-set check fails with "tag test-set-v2 not found".
+
+## 2.4 Training code (`src/agents/`, item 4)
+
+| Item | What was done | Decision |
+|---|---|---|
+| a. reward scale | `ppo.reward_scale: auto`: at the start of each run the teacher's discounted return-to-go on stage 1 (the BC demonstrations; a 2,000-decision probe if BC is off) gives the std, scale = 1 / std, so the critic's targets are ≈ ±1. D208's fixed 0.05 is gone (it was measured on the old reward, std 19.3; the Phase 5 reward's spread is ~7 × smaller, so 0.05 would have left targets of ±0.15). Saved in `reward_scale.json` and `training_check.json`. Smoke run: std 0.626 → scale 1.60. I chose a measured fixed scale over running normalisation (VecNormalize) because the BC critic targets need the scale before PPO starts and the saved model then needs no statistics file. | D223 |
+| b. curriculum | Already the Phase 5 stages from D217 (`configs/training.yaml`): calm ≤ 10 km/h + grass/shrub starts ×4, windy ≤ 15 km/h, full ≤ 20 km/h; smooth drift, map mix 50/30/20, seasons, bank_38 out come from `configs/scenario.yaml`. Checked, unchanged. | D217 |
+| c. eval during training + flags | `_ValEval`: every 25k decisions the model plays 12 fixed val-v2 entries next to nearest / do-nothing on the same entries (`eval.jsonl`, TensorBoard `eval/*`, `train.log`). `_Health`: critic not learning (explained variance < 0), entropy collapse (< 25 % of its start), policy not moving (KL < 1e-4), updates too large (KL > 3 × target), flat eval return, eval collapse; each after 5 updates in a row, written as `HEALTH FLAG` in `train.log` and to `health.json`. In the smoke run the "flat" flag fired as it should (a 384-decision run cannot improve). | D223 |
+| d. BC / KL / entropy / observations | BC from nearest kept. `target_kl` 0.15 kept (≈ 0.006 per action dimension; D211's reason still holds). Entropy bonus now 0.005 → 0.001 linear over the whole run. Observations checked on 117 nearest decisions: every grid channel in [0, 1], every vector entry in [−2, 3], most in [0, 1]: no normaliser added. Weak input to know about: the wind speed now spans only 0.08–0.30 of its range (≤ 20 km/h days ÷ 15 m/s). | D223 |
+| e. loader on v3 | Each run writes `model_meta.json` (contract version, reward scheme, spaces, sim version). `load_policy` refuses a model without it (trained before v3) or with another version, with a message that says to retrain; checkpoints find it one folder up. | D223 |
+| f. abstract MDP | See 2.5. | D224 |
+
+Architecture: COMMANDER now also uses `src.contract:CONTRACT_VERSION` and `src.contract:Channel` (you approved;
+lock rewritten with `--decision D222`, the lock diff is exactly those two lines plus the decision id). Everything else
+is private inside its owner: the two new strategies are private registered rules in `src/baselines/_strategies.py`
+(after baselines 1–4, so their numbering stays). `check_architecture.py`: OK.
+
+Smoke run of the whole pipeline (`--smoke`): BC → scale measured → two stages → four evaluations → model saved,
+reload same weights and same actions, 0 masked actions taken.
+
+## 2.5 Abstract MDP: value iteration and Q-learning (item 4f)
+
+`uv run python scripts/train_commander.py --mdp --seed 0` → `experiments/20261124-1310_abstract_mdp/` (RESULTS.md,
+results.json, the two tables). 405 states (5 bands read from the observation), 5 strategies (nearest, line_ahead,
+nearest_air, nearest_ground, do_nothing). Model: 480 random-strategy episodes on train tiles, 25,037 counted
+transitions, 398 / 405 states and 1,849 / 2,025 (state, strategy) pairs seen; value iteration converged in 1,526
+sweeps. Q-learning: 10 rounds × 48 episodes, ε 1.0 → 0.05. Evaluation: val-v2, all 60 fires, same seeds for everyone
+(the baselines reproduce the reward-ranking numbers exactly).
+
+| policy | return (95 % CI) | burned ha | escape | fire out |
+|---|---|---|---|---|
+| nearest | −1.085 (−1.690 … −0.590) | 28.5 | 0 % | 68 % |
+| line_ahead | −1.177 (−1.848 … −0.626) | 30.2 | 0 % | 70 % |
+| **mdp_q** (Q-learning) | −1.549 (−2.281 … −0.941) | 34.5 | 0 % | 48 % |
+| **mdp_vi** (value iteration) | −1.906 (−2.653 … −1.251) | 40.9 | 0 % | 42 % |
+| do_nothing | −2.645 (−3.395 … −1.929) | 49.3 | 0 % | 3 % |
+
+Reading it honestly:
+- **Both tables score above do-nothing on the mean, but both lose to the plain rules** nearest and line_ahead. The
+  95 % intervals (unpaired) of both tables still overlap do-nothing's (VI −2.65 … −1.25, Q −2.28 … −0.94 vs
+  −3.40 … −1.93), so "better than do-nothing" is likely but not proven on 60 fires. Q-learning (−1.55) is better than value iteration (−1.91).
+- **Why the tables lose:** the five bands do not say where the fire is or where the units are, and the strategy is
+  re-chosen every 5 minutes, so the table switches between rules that send units to different places; nearest, which
+  keeps the same logic all the time, wastes no travel. The tables use every strategy (VI: nearest 82 states,
+  line_ahead 71, nearest_air 80, nearest_ground 73, do_nothing 99), including do-nothing in many states, a sign that
+  the counted model is noisy: 25k transitions over 2,025 pairs is ~12 per pair, and the reward of one decision varies
+  a lot from fire to fire.
+- **VI vs Q:** they pick the same strategy in only 24 % of the states, again a sign of a noisy model and of many
+  near-ties between strategies. Q-learning learns on-policy from where its own greedy policy goes, so it is less hurt
+  by rare, badly-estimated pairs.
+- What would help (not done): hold a strategy for several decisions (a macro step of 15–30 min), more rollouts per
+  pair, or bands for fire position relative to the units. The point for the report stands: a tabular method on an
+  abstraction is clearly better than doing nothing but not better than a good hand rule; the 405-state abstraction
+  throws away exactly the information that makes dispatch work.
+- Memory note: the first run with 12 workers ran out of memory (each worker holds every tile of its split); the
+  standard library's worker recycling then hung on Windows. Now 10 workers and a fresh pool every ~40 episodes per
+  worker: about 15 min for the whole run (13:10–13:25).
+
+## 2.6 Not done / open
+
+- **30-min learnability run: skipped, short on time** (see top). Ready to run with `--learnability`.
+- Escape loophole on hard fires (2.1): escaping beats burning on for 16 of 23 lost fires; your call on the weight.
+- line_ahead < nearest on both sets (−1.18 vs −1.09 on val-v2, −29.4 vs −28.4 on v1 val): accepted as a finding.
+- `.claude/hooks/guard.py` / `session_context.py` texts still name only tag `test-set-v1` (the v2 files ARE protected
+  by the guard since D218); left as is, hook files ask before edits.
+- Single-env speed 11.9 decisions/s vs the W 192 budget of 30 (Part 1, section 2 "Checks"): unchanged.
+- Push: nothing pushed. To publish later: the branch and the tag `test-set-v2`.

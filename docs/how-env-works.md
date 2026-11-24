@@ -347,3 +347,7 @@ All flagged numbers, sources and confidence: [`knowledge/assumptions.md`](knowle
 - **Sets (D218).** `configs/val_v2_set.yaml` / `test_v2_set.yaml`: the v1 scenarios on "average days" (one fire, mean wind
   ≤ 20 km/h, no shift, no very-dry day). The v1 sets stay frozen as the hard sets. `scripts/reward_ranking.py` checks that
   the reward orders the baselines as expected (on val-v2).
+
+- **Contract v3 (D221, 2026-11-24).** The Phase 5 reward terms are now the contract: `REWARD_TERMS` in `src/contract.py`
+  (value_lost · village_exposure · burning_cells · heli_flight_min · crew_caught · fire_out_bonus · escape) and
+  `CONTRACT_VERSION = 3`, also in episode headers. `info["reward_terms"]` has exactly these keys. Nothing else changed.

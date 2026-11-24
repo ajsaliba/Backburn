@@ -295,6 +295,7 @@ def _run_mdp(seed: int = 0) -> Path:
                     "pairs_seen": int((n_sa > 0).sum()), "pairs": n_s * n_a,
                     "transitions": int(n_sa.sum()), "vi_sweeps": sweeps}  # fmt: skip
         _save_table(run_dir / "mdp_vi.json", "value_iteration", m, q_vi, {"coverage": coverage})
+        print(f"[mdp] model counted, value iteration done: {coverage}", flush=True)
         # 2. Q-learning, ε-greedy, batched actors
         q, rounds = np.zeros((n_s, n_a)), []
         for k in range(m["q_rounds"]):
@@ -310,11 +311,13 @@ def _run_mdp(seed: int = 0) -> Path:
             rounds.append(
                 {"round": k, "eps": eps, "return_mean": float(np.mean([e["return"] for e in eps_out]))}
             )
+            print(f"[mdp] Q-learning round {k + 1}/{m['q_rounds']}: {rounds[-1]}", flush=True)
         (run_dir / "q_rounds.json").write_text(json.dumps(rounds, indent=1), encoding="utf-8")
         _save_table(run_dir / "mdp_q.json", "q_learning", m, q, {"rounds": rounds})
     finally:
         runner.close()
     # 3. evaluation next to the baselines
+    print("[mdp] evaluating the tables and the baselines", flush=True)
     table = _evaluate(run_dir, m, seed)
     agree = float(np.mean(np.array(_greedy(q_vi)) == np.array(_greedy(q))))
     results = {"coverage": coverage, "q_rounds": rounds, "vi_q_policy_agreement": agree, "eval": table,

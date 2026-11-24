@@ -1,8 +1,9 @@
-// Contract v1 — TypeScript mirror of src/contract.py (PROJECT.md §5 + §10).
-// FROZEN 2026-10-13. Change only together with src/contract.py, a PROJECT.md §16 row and
-// CONTRACT_VERSION + 1. `scripts/check_contract_sync.py` compares both files.
+// Contract v3 — TypeScript mirror of src/contract.py (PROJECT.md §5 + §10).
+// FROZEN 2026-10-13 (v1). The version number follows src/contract.py (v3, D221: reward terms only); the values below
+// stay the v1 window the viewer was built on (episodes carry their own window size). Change only together with
+// src/contract.py, a PROJECT.md §16 row and CONTRACT_VERSION + 1. `scripts/check_contract_sync.py` compares both files.
 
-export const CONTRACT_VERSION = 1;
+export const CONTRACT_VERSION = 3;
 
 // ---- space & time (§5.1)
 export const CELL_SIZE_M = 30.0;

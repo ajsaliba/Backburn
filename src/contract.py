@@ -1,4 +1,4 @@
-"""Contract v2 — the shared constants both teammates build against (PROJECT.md §5 + §10).
+"""Contract v3 — the shared constants both teammates build against (PROJECT.md §5 + §10).
 
 v1 FROZEN on 2026-10-13; v2 (SIM-V2 Phase 2, 2026-10-22) decouples the physics window from the agent's grid:
 the fire and the units run on a W × W window of 30 m cells (W = `scenario.window.cells` in configs, a multiple of
@@ -7,7 +7,10 @@ go to 8 × 8 sectors of the window (W / 8 cells each). v2 also defines ESCAPE (i
 cell on the window border ends the episode (terminated) with the escape penalty. Phase 4 (D100, accepted
 2026-10-29) amends v2 before the sim-v2 freeze: four unit types and 13 fixed slots (fleet max 3 · 4 · 3 · 3, D99);
 absent slots are masked to one no-op action.
-`web/src/contract.ts` (frozen web viewer) stays at v1.
+v3 (Phase 5, D221, 2026-11-24): the reward TERMS change (D216): + village exposure, + burning cell-minutes, the value
+lost also counts water-put-out cells at a fraction, the escape term is the projected value in the fire's path.
+Shapes, channels, slots, modes and the episode format are unchanged: a v3 episode reads exactly like a v2 one.
+`web/src/contract.ts` mirrors the version number (3) and keeps the v1 window values the viewer was built on.
 Changing anything here = PROJECT.md §16 row + CONTRACT_VERSION + 1 (see the `/contract-change` skill).
 Tunable *numbers* (speeds, ROS parameters, the window size...) are NOT here; they live in `configs/*.yaml`.
 """
@@ -16,7 +19,7 @@ from __future__ import annotations
 
 from enum import IntEnum
 
-CONTRACT_VERSION = 2
+CONTRACT_VERSION = 3
 
 # ---------------------------------------------------------------- space & time (§5.1)
 CELL_SIZE_M = 30.0  # one physics cell = 30 m x 30 m
@@ -229,7 +232,17 @@ ACTION_NVEC = action_nvec(FLEET_LAYOUT)  # v2: [64,3]×3 + [64,4]×4 + [64,3]×3
 # ---------------------------------------------------------------- reward (§5.6)
 # Terms are contract; their weights below are the v1 defaults (configs/reward.yaml may
 # override them for sensitivity analysis, but not add or remove terms).
-REWARD_TERMS = ["value_lost", "heli_flight_min", "crew_caught", "fire_out_bonus", "escape"]  # v2: + escape
+# v2 terms (configs/reward.yaml `scheme: contract_v2`); v3 (D221) = the Phase 5 terms (D216, `scheme: phase5`).
+_REWARD_TERMS_V2 = ["value_lost", "heli_flight_min", "crew_caught", "fire_out_bonus", "escape"]
+REWARD_TERMS = [
+    "value_lost",
+    "village_exposure",
+    "burning_cells",
+    "heli_flight_min",
+    "crew_caught",
+    "fire_out_bonus",
+    "escape",
+]
 GAMMA = 0.99
 
 # Value weights per protected class (§5.2, 🔴 draft — tune via configs/tiles.yaml).

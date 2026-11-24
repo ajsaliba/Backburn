@@ -94,7 +94,7 @@ export function openEpisode(raw: Record<string, unknown>, map: MapFile): Episode
   const [rows, cols] = map.size; // window_cells × window_cells (192 since D89)
   if (rows !== cols || map.layers.fuel.length !== rows * cols) throw new Error(`map ${map.id} is not square: ${rows}×${cols}, ${map.layers.fuel.length} cells`);
   const ep = normaliseEpisode(raw, rows, map.cell_m);
-  if (ep.contractVersion !== 1 && ep.contractVersion !== 2) throw new Error(`This episode uses contract v${ep.contractVersion}, the viewer reads v1 and v2.`);
+  if (ep.contractVersion !== 1 && ep.contractVersion !== 2 && ep.contractVersion !== 3) throw new Error(`This episode uses contract v${ep.contractVersion}, the viewer reads v1, v2 and v3.`);
   if (ep.formatVersion > 2) throw new Error(`This episode uses format v${ep.formatVersion}, the viewer reads up to v2.`);
   if (ep.header.windowCells !== null && ep.header.windowCells !== rows) throw new Error(`episode window ${ep.header.windowCells} cells, map file ${rows}`);
   return hideDisabledDrones(ep);

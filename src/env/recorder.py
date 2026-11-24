@@ -2,7 +2,7 @@
 file it needs.
 
 Episode file (gzipped JSON), format v2 since Phase 4g (D122):
-    {"format_version": 2, "contract_version": 2,
+    {"format_version": 2, "contract_version": 3,
      "header": {run_id, policy, seed, sim_version, config_hash, git_commit, map {...}, start_hour, frame_min,
                 decision_every_min, max_min, weather, fleet, places, statuses, + map_id and config (v1 keys)},
      "frames": [{"t", "fire": [[cell_index, STATE], ...only changes], "units", "events", "wind", "metrics",

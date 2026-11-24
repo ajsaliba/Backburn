@@ -1,4 +1,4 @@
-"""Contract v2 checks: values from PROJECT.md §5/§10, pooling geometry, and the frozen v1 TypeScript mirror."""
+"""Contract v3 checks: values from PROJECT.md §5/§10, pooling geometry, and the frozen v1 TypeScript mirror."""
 
 from scripts.check_contract_sync import compare
 from src import contract as C
@@ -6,7 +6,7 @@ from src.config import load_config
 
 
 def test_contract_values():
-    assert C.CONTRACT_VERSION == 2
+    assert C.CONTRACT_VERSION == 3
     assert C.POOL == 2 and C.WINDOW_CELLS_V1 == 128
     assert C.obs_cells(128) == 64 and C.obs_cells(192) == 96
     assert "escape" in C.REWARD_TERMS and "escaped" in C.INFO_KEYS and "escape" in C.EVENT_TYPES

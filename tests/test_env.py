@@ -17,6 +17,7 @@ from src.contract import (
     EPISODE_MAX_DECISIONS,
     N_CHANNELS,
     N_SLOTS,
+    REWARD_TERMS,
     CellState,
     Channel,
     HeliMode,
@@ -89,6 +90,7 @@ def test_reward_value_term_adds_up_to_value_lost():
     while not done:
         obs, r, te, tr, info = env.step(get_policy("do_nothing")(obs, env.action_masks(), env.fleet, None))
         terms = info["reward_terms"]
+        assert list(terms) == list(REWARD_TERMS)  # contract v3 (D221): exactly the contract's terms
         assert r == pytest.approx(sum(terms.values()))
         assert terms["heli_flight_min"] == 0.0 and terms["crew_caught"] == 0.0
         charged += -(terms["value_lost"] + terms["village_exposure"]) * v_norm
@@ -376,7 +378,9 @@ def test_graph_weights_are_never_nan(monkeypatch):
     monkeypatch.setattr(threat, "csr_matrix", spy)
     monkeypatch.setattr(pathing, "csr_matrix", spy)
     # D217: the default winds are gentle now; the strongest training wind keeps the fire (and the graphs) going
-    env = WildfireEnv(map_source="synthetic", config_overrides={"scenario": {"wind": {"speed_mps": [4.0, 4.44]}}})
+    env = WildfireEnv(
+        map_source="synthetic", config_overrides={"scenario": {"wind": {"speed_mps": [4.0, 4.44]}}}
+    )
     obs, _ = env.reset(seed=1)
     rng = np.random.default_rng(1)
     for _ in range(30):
@@ -410,4 +414,6 @@ def test_obs_mode_switch():
     drone = WildfireEnv(map_source="synthetic", config_overrides={"scenario": {"obs_mode": "drone"}})
     assert full.reset(seed=2)[0]["grid"].shape == drone.reset(seed=2)[0]["grid"].shape
     with pytest.raises(ValueError, match="obs_mode"):
-        WildfireEnv(map_source="synthetic", config_overrides={"scenario": {"obs_mode": "sensed"}}).reset(seed=0)
+        WildfireEnv(map_source="synthetic", config_overrides={"scenario": {"obs_mode": "sensed"}}).reset(
+            seed=0
+        )

@@ -93,7 +93,7 @@ export async function startLive(opts: LiveOptions, onUpdate: (episode: LiveEpiso
   if (!res.ok) throw new Error(`live map: HTTP ${res.status}`);
   const map = (await res.json()) as MapFile;
 
-  const episode: LiveEpisode = { format_version: 2, contract_version: 2, header: {}, frames: [], ending: null };
+  const episode: LiveEpisode = { format_version: 2, contract_version: 3, header: {}, frames: [], ending: null };
   let done = false;
   let closed = false;
   let attempt = 0;

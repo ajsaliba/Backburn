@@ -15,8 +15,9 @@ D162 (one responsibility per component) · checked against `perf/system-design-p
 | `simple.py` `random_policy` | uniform over allowed choices (mask) |
 | `simple.py` `nearest_flames` | each unit → nearest burning sector; per-type mode |
 | `line_ahead.py` `line_ahead` | head from the threat channel; hand crews LINE across the head; engines ATTACK flanks; helis DROP head/hot spot; drones SCAN |
-| `__init__.py` | imports `simple` then `line_ahead`: the registry is complete and in table order whichever module is imported first |
-| registered names | `do_nothing`, `random`, `nearest`, `line_ahead`: look them up with `get_policy(name)` (`src/policies.py`); nothing imports a baseline function by name |
+| `_strategies.py` (D224) | private `nearest_air` (helicopters on the nearest flames, ground units stand down) and `nearest_ground` (engines + hand crews on the nearest flames, helicopters hold); drones scout in both. Strategies for COMMANDER's abstract MDP, not numbered baselines |
+| `__init__.py` | imports `simple`, then `line_ahead`, then `_strategies`: the registry is complete and in table order whichever module is imported first |
+| registered names | `do_nothing`, `random`, `nearest`, `line_ahead`, plus `nearest_air`, `nearest_ground` (D224): look them up with `get_policy(name)` (`src/policies.py`); nothing imports a baseline function by name |
 
 ## Interfaces
 `policy(obs: dict, mask: bool[875], fleet: list[UnitType], rng: np.random.Generator) -> int[26]`. Used by VERDICT
@@ -70,4 +71,6 @@ New baseline → `@register("name")` on its function + one import line in `src/b
 to the existing baselines.
 
 ## Known limits and next steps
-Baselines 5–6 (optimisation baseline, abstract MDP value iteration / Q-learning) are planned (`PROJECT.md` §7).
+The abstract MDP (value iteration / Q-learning, D224) is built in COMMANDER (`src/agents/_mdp.py`) on top of five
+DOCTRINE strategies. On val-v2 (`experiments/20261124-1310_abstract_mdp`) it is still below `nearest` and
+`line_ahead`. The optimisation baseline is planned (`PROJECT.md` §7).

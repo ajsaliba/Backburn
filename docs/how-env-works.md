@@ -210,6 +210,11 @@ night drop does nothing (`test_drop_is_masked_at_night`, `test_drones_are_masked
 
 ## 6. Reward — `reward.py` (contract terms, numbers in `configs/reward.yaml`, `PROJECT.md` §5.6)
 
+> **Current reward = Phase 5 (D216, contract v3, D221).** This section describes the contract-v2 reward
+> (`scheme: contract_v2`, kept for comparison) with the land values of its time (village 100 · cedar 50 · farm 20 ·
+> forest 1 · shrub 0.5 · grass 0.3). The current values are village 45 · cedar 15 · farm 10 · forest 8 · shrub 2 ·
+> grass 1, and the Phase 5 terms are listed in [Phase 5 changes](#phase-5-changes-2026-11-24-reward-scenarios-evaluation-sets) below.
+
     r = −( Δvalue_lost + C_crew·Δcrews_caught + c_fly·Δheli_flight_min − B_out·[fire out] + C_escape·[escaped] ) / V_norm
 
 | Term | Config key | Value | Unit |

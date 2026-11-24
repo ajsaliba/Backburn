@@ -58,7 +58,8 @@ fire's path, 2 × value lost, 3 × burn-on value before 6 h, D225)); v2's terms 
   v2 adds `+ C_escape·escaped` (C_escape 10,000 placeholder). **Outcomes only.** 6 h limit → `truncated=True` (never
   `terminated`), so PPO bootstraps future losses; `terminated=True` when no cell is burning OR the fire ESCAPED (a burning
   window-border cell = initial attack failed, `info["escaped"]`).
-- Value weights (config): village 100 · cedar reserve 50 · farm 20 · forest 1 · shrub 0.5 · grass 0.3.
+- Value weights (config, Phase 5 D216): village 45 · cedar reserve 15 · farm 10 · forest 8 · shrub 2 · grass 1
+  (tiles built with 100 · 50 · 20 · 1 · 0.5 · 0.3, `value_weights_built`; ATLAS re-derives the value layer at load).
   Villages are **burnable** (low-spread urban-interface fuel, D6); non-fuel = water, rock, road, bare.
 - "Frozen" = shapes, channel order, slots, modes, reward terms, episode format. Numbers live in
   `configs/*.yaml`: tune freely, but log every change in `PROJECT.md` §16.

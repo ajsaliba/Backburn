@@ -65,7 +65,8 @@ The first **frozen** physics was **sim-v1** (`python-sim-v1.0.0` = marker tag `s
 | 2.5D replay viewer (React Three Fiber), interface in the website's design (D144) | `web/` | static, no backend needed; reads episode format v2 (and older files); draws only the recorded paths (D122) | [how-viewer-works](docs/how-viewer-works.md) |
 | GitHub Actions (tests, simulator ↔ viewer integration, team rules, PR format, weekly health, release notes) | `.github/` | runs on every PR into `main` | [how-ci-works](docs/how-ci-works.md) |
 | Project website (descriptive, not a simulator): one-page React + Tailwind site (night and day modes), the live viewer at `/simulator/`, Express API, Cloudflare Worker | `site/` | runs locally; Cloudflare deploy ready (needs the two secrets, D84) | [how-site-works](docs/how-site-works.md) · [site/README](site/README.md) |
-| Baselines 4–6, abstract MDP, PPO, FastAPI live mode | — | planned (`PROJECT.md` §13) | |
+| Abstract MDP (value iteration + Q-learning over 5 rule strategies, D224) | `src/agents/_mdp.py`, `src/baselines/_strategies.py` | built; on val-v2 still below `nearest` / `line_ahead` (`experiments/20261124-1310_abstract_mdp`) | [how-training-works](docs/how-training-works.md) |
+| Optimisation baseline, FastAPI live mode | — | planned (`PROJECT.md` §13) | |
 
 ### Baselines 1–3 on the frozen validation set (sim-v1, 60 scenarios)
 These come from `experiments/20261015-1034_eval_val`. Brackets show the 95 % bootstrap CI. They have not been re-run
@@ -211,7 +212,7 @@ Every tracked directory, top to bottom.
 | `src/mapprep/` | `build_tile.py` (DEM + WorldCover → 30 m tile) · `catalog.py` (tile catalogue: `MAPS_DIR`, `load_tiles`, `tile_split`, D162) · `tilemap.py` (`TileMap`) · `synthetic.py` (generated maps) · `variation.py` (rotate/flip/perturb) · `preview.py` (figures) |
 | `src/units/` | `base.py` (shared movement, the per-minute `path` and `report` reason codes, D122) · `helicopter.py` · `engine.py` (trucks on roads, crews on foot, D119) · `crew.py` (v1 crew rules) · `handcrew.py` · `drone.py` · `roaddrive.py` + `roadgraph.py` (road routing) · `pathing.py` (terrain router, crews on foot) · `registry.py` (unit registry: type → script, `build_unit`, D163) |
 | `src/env/` | `wildfire_env.py` (Gymnasium env; calls the recorder's hooks only) · `scenario.py` (scenario sampling: one fire per map, D161; wind walk) · `fleet.py` (13 slots, fleet per episode) · `observation.py` · `reward.py` · `threat.py` (fire-arrival threat map) · `recorder.py` (episode files, format v2)· `debug_view.py` (matplotlib) · `logistics.py` (where staging, station, helibase, water and roads are placed, D166) |
-| `src/baselines/` | `simple.py`: do-nothing, random, nearest-flames (baselines 1–3) · `line_ahead.py` (baseline 4); each registers itself by name |
+| `src/baselines/` | `simple.py`: do-nothing, random, nearest-flames (baselines 1–3) · `line_ahead.py` (baseline 4) · `_strategies.py`: `nearest_air` / `nearest_ground` strategies for the abstract MDP (D224); each registers itself by name |
 | `src/policies.py` | the policy interface and registry (D164): `@register`, `get_policy("nearest")`; `LOADERS` turns a trained model into a policy (`get_policy("<loader>:<path>")`), empty until the training component adds its loader |
 | `src/eval/` | `run_set.py` (policies × frozen set → bootstrap CIs, paired differences) · `realism.py` (realism probes) |
 | `src/agents/` | COMMANDER (D207): `network.py` (SectorCNN), `bc.py` (behaviour cloning), `train.py` (BC → MaskablePPO curriculum, run checks), `loader.py` (`ppo:<run>/model` → policy) |

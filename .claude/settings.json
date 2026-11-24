@@ -33,7 +33,11 @@
       "Edit(./configs/test_set.yaml)",
       "Write(./configs/test_set.yaml)",
       "Edit(./configs/val_set.yaml)",
-      "Write(./configs/val_set.yaml)"
+      "Write(./configs/val_set.yaml)",
+      "Edit(./configs/test_v2_set.yaml)",
+      "Write(./configs/test_v2_set.yaml)",
+      "Edit(./configs/val_v2_set.yaml)",
+      "Write(./configs/val_v2_set.yaml)"
     ]
   },
   "hooks": {

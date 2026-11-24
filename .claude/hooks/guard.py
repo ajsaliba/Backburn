@@ -46,9 +46,15 @@ ARCHITECTURE_MSG = (
     "(PROJECT.md §16 row, `check_architecture.py --write-lock --decision Dnnn`, PR label architecture-change "
     "applied by a human). Approve only if the team agreed."
 )
-FROZEN_SETS = ("configs/test_set.yaml", "configs/val_set.yaml")
+FROZEN_SETS = (
+    "configs/test_set.yaml",
+    "configs/val_set.yaml",
+    "configs/test_v2_set.yaml",  # D218 (Phase 5 average-days sets)
+    "configs/val_v2_set.yaml",
+)
 FROZEN_MSG = (
     "The test and validation sets are FROZEN (configs/test_set.yaml, configs/val_set.yaml, tag test-set-v1; "
+    "configs/test_v2_set.yaml, configs/val_v2_set.yaml, D218; "
     "PROJECT.md §7, CLAUDE.md rule 2). Never edit them; make a new versioned set if the team decides so."
 )
 INSPECT_HINT = (

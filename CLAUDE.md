@@ -19,8 +19,14 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
   stack/API/episode file §10 · sync rules §11 · roles §12 · roadmap §13 · sanity tests §15 · decisions §16
 - Code knowledge: `docs/knowledge/README.md` (module map) → `docs/how-<module>-works.md`.
   Every flagged number: `docs/knowledge/assumptions.md`.
-- Versions: two tracks (Python simulator, web viewer), tags + notes in
-  `docs/releases/` (table of current versions, tag rules). `README.md` describes the current version and every directory.
+- Versions (D227): three live tracks, each with tags and notes in `docs/releases/` (the index lists every version and
+  the tag rules):
+  - **project** `project-vX.Y.Z` = the whole repo (MAJOR = contract version), listed in `CHANGELOG.md`;
+  - **Python simulator** `python-sim-v*`;
+  - **web viewer** `web-viewer-v*`.
+
+  Unreal is retired (`docs/releases/retired/`). Changes not released yet go in `docs/releases/UNRELEASED.md`.
+  `README.md` describes the current version and every directory.
 - Shared tracker (tasks + work log): https://claude.ai/artifact/AdnwnqpiFXV5EaT57Heu6G
 
 ## Roles
@@ -90,6 +96,17 @@ fire's path, 2 × value lost, 3 × burn-on value before 6 h, D225)); v2's terms 
    (`scripts/check_architecture.py`, one CI check per component). Never edit the registry or the lock, or apply the
    `architecture-change` label, to make a check pass: if the change cannot fit, stop and tell the humans
    (`/architecture-change` is their decision).
+11. **History is append-only** (D227, `/project-history`). Never delete, move or rewrite:
+   - tags or GitHub Releases;
+   - `main`'s commits (no rebase, reset, amend or force push; undo with `git revert`);
+   - released notes `docs/releases/<tag>.md`;
+   - `docs/JOURNAL.md` and `docs/log/WORKLOG.md`;
+   - `docs/audit/` and `experiments/` records;
+   - old `PROJECT.md` §16 rows (only their status cell may change).
+
+   Add on top instead: a new version, an `## Update YYYY-MM-DD` section, a new log line, a superseding §16 row. Every
+   PR adds its change to `docs/releases/UNRELEASED.md`, and versions are cut with `/release-notes`. The guard hook and
+   the PR check enforce this. A real correction needs the team and the human-applied label `history-correction`.
 
 ## Fixed numbers you must not re-invent
 - Performance budget (`PROJECT.md` §15): fire only ≥ 1,000 physics steps/s · full env ≥ 50 decisions/s
@@ -140,6 +157,8 @@ fire's path, 2 × value lost, 3 × burn-on value before 6 h, D225)); v2's terms 
   `/system-design` (components, communication, measure-then-optimise) `/component-docs` (a component's plain + technical docs)
   **`/architecture-guard`** (before any code change: fit it into the locked architecture) `/architecture-change` (the
   governed path when the team decides the architecture must change, D169)
+  **`/project-history`** (before touching tags, `main`, notes or logs: append-only, D227) `/release-notes` (cut a
+  version on any track, notes + tag + tables) `/docs-audit` (whole-repo documentation check, before a release or weekly)
   · vendored (D134, `.claude/skills/VENDORED.md`): viewer UI/motion `/impeccable` `/emil-design-eng` `/review-animations`
   `/animation-performance` `/improve-animations` `/choreograph` `/break-ui` `/pick-ui-library` `/animation-vocabulary`
   `/find-animation-opportunities` `/frontend-design`, viewer checks `/webapp-testing`, website only `/taste-skill`

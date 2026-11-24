@@ -21,11 +21,13 @@
 | Every decision and its status | `PROJECT.md` §16 ✅ decisions |
 | Every assumed number (🔴) and its source | [`knowledge/assumptions.md`](knowledge/assumptions.md) ✅ numbers |
 | Implementation choices D1–D29 in detail | [`knowledge/implementation-decisions.md`](knowledge/implementation-decisions.md) |
-| How a module works inside | `how-fire-works.md` · `how-units-work.md` · `how-env-works.md` · `how-maps-work.md` · `how-eval-works.md` · `how-viewer-works.md` · `how-site-works.md` · `how-ci-works.md` |
+| How a module works inside | `how-fire-works.md` · `how-units-work.md` · `how-env-works.md` · `how-maps-work.md` · `how-eval-works.md` · `how-viewer-works.md` · `how-site-works.md` · `how-ci-works.md` · `how-training-works.md` · `how-containers-work.md` |
 | The rules for Claude Code | [`../CLAUDE.md`](../CLAUDE.md) ✅ AI rules |
 | Where the last session stopped | [`log/STATUS.md`](log/STATUS.md) |
 | Commit-level history | [`log/WORKLOG.md`](log/WORKLOG.md) · [`log/RELEASE-sim-v1.md`](log/RELEASE-sim-v1.md) |
-| Which version is current, what each version changed, how to tag one | [`releases/README.md`](releases/README.md) ✅ versions · repo [`README.md`](../README.md) (current version + every directory) |
+| Which version is current, what each version changed, how to tag one | [`releases/README.md`](releases/README.md) ✅ versions (every track, rules) · [`../CHANGELOG.md`](../CHANGELOG.md) (project versions) · [`releases/UNRELEASED.md`](releases/UNRELEASED.md) (not released yet) · skill `/release-notes` |
+| The rules that protect the history (append-only tags, notes, logs, records) | skill `/project-history` (D227) · [`../CLAUDE.md`](../CLAUDE.md) hard rule 11 |
+| A check of every doc in the repo | skill `/docs-audit` (one change: `/docs-sync`) |
 | Audits, briefs, reviews | [`audit/`](audit/) (latest: `2026-10-17-repo-audit.md`) |
 
 ## Who writes what, and when

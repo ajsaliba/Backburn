@@ -348,16 +348,22 @@ export const content: SiteContent = {
   },
   tracks: [
     {
+      name: "Project",
+      version: "project-v3.0.1",
+      path: "the whole repository",
+      body: "Every version since the first plan on 2026-10-13 is in CHANGELOG.md. The major version follows the contract.",
+    },
+    {
       name: "Python simulator",
-      version: "python-sim-v2.0.0-alpha.5",
+      version: "python-sim-v3.0.0",
       path: "src/ · configs/",
-      body: "The only simulator used for training, testing and evaluation. A Gymnasium environment.",
+      body: "sim-v3, frozen 2026-11-24. The only simulator used for training, testing and evaluation. A Gymnasium environment.",
     },
     {
       name: "Web viewer",
-      version: "web-viewer-v2.1.0",
+      version: "web-viewer-v2.4.0",
       path: "web/",
-      body: "A 2.5D React Three Fiber replay of recorded episodes at true size.",
+      body: "A 2.5D React Three Fiber replay that draws exactly what the simulator recorded, with a live mode.",
     },
   ],
   stack: [

@@ -38,3 +38,9 @@ its pre-releases). Full report: [`docs/audit/simv3/PHASE5_REPORT.md`](../audit/s
   slower training PC × 0.95 before the 72 h runs, in **sim-v3.1** (`python-sim-v3.1.0`); the tags of v3.0.0 stay.
 - line_ahead scores below nearest on both evaluation sets (accepted as a finding).
 - Tests: 474 passed, 2 expected failures (2026-11-24, i7-13650HX).
+
+## Update 2026-11-25 (appended, D227)
+- The tags have not moved. `phase5/rules` was merged into `main` by #60 (merge commit 09f0298), so 2e1cadb is now on
+  `main`. The line above that says "not merged into `main`" was true when it was written.
+- The project version that contains this release is [`project-v3.0.0`](project-v3.0.0.md). The docs that followed it
+  are in [`project-v3.0.1`](project-v3.0.1.md), and the viewer side is in [`web-viewer-v2.4.0`](web-viewer-v2.4.0.md).

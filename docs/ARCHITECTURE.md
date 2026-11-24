@@ -1,6 +1,6 @@
 # 🏗️ Architecture: how the code is built, layer by layer
 
-> **Main architecture document:** [`system/`](system/README.md). It names the 18 components (ATLAS … HANGAR), says how
+> **Main architecture document:** [`system/`](system/README.md). It names the 17 components (ATLAS … HANGAR), says how
 > they work together from start to finish ([`END_TO_END.md`](system/END_TO_END.md)), what each one is responsible for and
 > what each boundary costs ([`SYSTEM_DESIGN.md`](system/SYSTEM_DESIGN.md)), with one plain and one technical page per
 > component. **This file is the code reference underneath it:** the layers, languages, libraries, interfaces and change

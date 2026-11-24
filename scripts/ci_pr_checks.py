@@ -11,12 +11,18 @@ ERRORS (exit code 1, the PR check turns red) — rules we never want broken by a
 - the architecture (docs/system/components.yaml or docs/system/architecture.lock.json) changed without a PROJECT.md
   row naming the lock's newest decision, or without the PR label `architecture-change` that a human applies (D169).
   The code itself is compared with the lock by .github/workflows/architecture.yml (scripts/check_architecture.py).
+- the project history was rewritten (D227, skill /project-history): a history file was deleted or renamed, or lines
+  were removed from a released notes file (`docs/releases/<tag>.md` whose tag exists, `docs/releases/retired/`),
+  `docs/JOURNAL.md` or `docs/log/WORKLOG.md`. Adding lines is always fine. A real correction needs the PR label
+  `history-correction`, applied by a human.
 
 WARNINGS (shown on the PR, never blocking) — reminders a human may have a good reason to ignore:
 - branch name does not start with feat/ fix/ chore/ contract/ exp/ (feature-branch skill)
 - PR bigger than ~400 changed lines, lockfiles / experiments / data / figures not counted
 - a configs/*.yaml number changed but PROJECT.md did not (hard rule 7: no silent decisions)
 - a module changed but its docs/how-<module>-works.md did not (feature-branch skill, step 7)
+- lines were removed from an existing audit report or experiment file (D227: records are added to, not rewritten)
+- code changed but docs/releases/UNRELEASED.md did not (D227: every PR lists its change for the next release)
 """
 
 from __future__ import annotations
@@ -41,6 +47,16 @@ CONTRACT_FILES = ["src/contract.py", "web/src/contract.ts"]
 EXPERIMENT_FILES = ["config.yaml", "seed.txt", "commit.txt"]
 ARCHITECTURE_FILES = ["docs/system/components.yaml", "docs/system/architecture.lock.json"]
 ARCHITECTURE_LABEL = "architecture-change"
+# D227: the project history is append-only. Released notes = docs/releases/<tag>.md whose tag exists.
+HISTORY_LABEL = "history-correction"
+HISTORY_LOGS = ("docs/JOURNAL.md", "docs/log/WORKLOG.md")
+HISTORY_RECORDS = ("docs/audit/", "experiments/")  # deleting a file is an error, removing lines a warning
+RELEASE_INDEX_FILES = (
+    "README.md",
+    "UNRELEASED.md",
+)  # docs/releases/ files that are living indexes, not history
+UNRELEASED = "docs/releases/UNRELEASED.md"
+CODE_PREFIXES = ("src/", "configs/", "web/src/", "site/client/", "site/server/", "site/shared/", "scripts/")
 BRANCH_TYPES = ("feat/", "fix/", "chore/", "contract/", "exp/", "dependabot/")
 MAX_PR_LINES = 400
 # Not counted in the PR size: generated, recorded or copied files nobody reviews line by line.
@@ -93,10 +109,14 @@ def check_frozen_sets() -> list[str]:
         try:
             git("rev-parse", "--verify", "--quiet", f"refs/tags/{tag}")
         except subprocess.CalledProcessError:
-            errors.append(f"tag {tag} not found (fetch tags: git fetch --tags) — cannot verify {', '.join(files)}")
+            errors.append(
+                f"tag {tag} not found (fetch tags: git fetch --tags) — cannot verify {', '.join(files)}"
+            )
             continue
         diff = git("diff", "--name-only", tag, "HEAD", "--", *files).split()
-        errors += [f"{path} differs from tag {tag}: the frozen sets must never change (rule 2)" for path in diff]
+        errors += [
+            f"{path} differs from tag {tag}: the frozen sets must never change (rule 2)" for path in diff
+        ]
     return errors
 
 
@@ -157,6 +177,84 @@ def check_architecture_change(files: list[str], labels: list[str] | None) -> lis
     return errors
 
 
+def numstat(base: str) -> list[tuple[int, int, str]]:
+    """(added, deleted, path) per changed text file, renames split into delete + add so a move counts as a delete."""
+    rows = []
+    for line in git("diff", "--numstat", "--no-renames", f"{base}...HEAD").splitlines():
+        added, deleted, path = line.split("\t", 2)
+        if added != "-":  # "-" = binary file
+            rows.append((int(added), int(deleted), path))
+    return rows
+
+
+def deleted_files(base: str) -> list[str]:
+    """Files that exist on `base` and are gone (or moved away) on this branch."""
+    return [
+        p
+        for p in git("diff", "--name-only", "--no-renames", "--diff-filter=D", f"{base}...HEAD").splitlines()
+        if p
+    ]
+
+
+def tag_names() -> set[str]:
+    """Every tag in the local clone (CI fetches all tags)."""
+    return set(git("tag", "--list").split())
+
+
+def is_released_notes(path: str, tags: set[str]) -> bool:
+    """A notes file is history once its version is tagged; the folder's living indexes never are."""
+    if path.startswith("docs/releases/retired/"):
+        return True
+    if not path.startswith("docs/releases/") or path.count("/") != 2 or not path.endswith(".md"):
+        return False
+    name = path.rsplit("/", 1)[1]
+    return name not in RELEASE_INDEX_FILES and name[:-3] in tags
+
+
+def is_history(path: str, tags: set[str]) -> bool:
+    """Files whose existing lines are the project's record (D227)."""
+    return path in HISTORY_LOGS or path.startswith(HISTORY_RECORDS) or is_released_notes(path, tags)
+
+
+def check_history(
+    rows: list[tuple[int, int, str]], deleted: list[str], tags: set[str], labels: list[str] | None
+) -> tuple[list[str], list[str]]:
+    """D227: history is only ever added to. Returns (errors, warnings).
+
+    Errors: a history file deleted or moved; lines removed from released notes, JOURNAL or WORKLOG. A human-applied
+    `history-correction` label turns them into warnings (an agreed correction). Removing lines from an audit report or
+    an experiment file is a warning only: reports are still edited while their batch is open."""
+    errors: list[str] = []
+    warnings: list[str] = []
+    for path in deleted:
+        if is_history(path, tags):
+            errors.append(
+                f"{path} was deleted or moved: the project history is append-only (D227, /project-history)"
+            )
+    gone = set(deleted)
+    for _added, removed, path in rows:
+        if removed == 0 or path in gone or not is_history(path, tags):
+            continue
+        if path.startswith(HISTORY_RECORDS):
+            warnings.append(
+                f"{path}: {removed} line(s) removed from a record; append a dated update instead (D227)"
+            )
+        else:
+            errors.append(
+                f"{path}: {removed} line(s) removed or rewritten. History is append-only: add an "
+                "'Update <date>' section instead (D227, /project-history)"
+            )
+    if errors and labels is not None and HISTORY_LABEL in labels:
+        return [], warnings + [
+            f"history correction approved by the '{HISTORY_LABEL}' label: {e}" for e in errors
+        ]
+    if errors and labels is None:
+        warnings.append(
+            f"a human can approve a real correction with the PR label '{HISTORY_LABEL}' (checked on GitHub)"
+        )
+    return errors, warnings
+
+
 def warnings_for(files: list[str], branch: str, n_lines: int) -> list[str]:
     """The non-blocking reminders listed in the module docstring."""
     warnings = []
@@ -174,6 +272,10 @@ def warnings_for(files: list[str], branch: str, n_lines: int) -> list[str]:
     for folder, doc in MODULE_DOCS.items():
         if any(f.startswith(folder) for f in files) and doc not in files:
             warnings.append(f"{folder} changed but {doc} did not — update it if the behaviour changed")
+    if any(f.startswith(CODE_PREFIXES) for f in files) and UNRELEASED not in files:
+        warnings.append(
+            f"code changed but {UNRELEASED} did not — list the change for the next release (D227)"
+        )
     return warnings
 
 
@@ -211,7 +313,11 @@ def main() -> int:
     files = changed_files(args.base)
     errors = check_frozen_sets() + check_contract(files) + check_experiments(files)
     errors += check_architecture_change(files, labels)
-    warnings = warnings_for(files, branch, changed_lines(args.base))
+    history_errors, history_warnings = check_history(
+        numstat(args.base), deleted_files(args.base), tag_names(), labels
+    )
+    errors += history_errors
+    warnings = warnings_for(files, branch, changed_lines(args.base)) + history_warnings
     if labels is None and any(f in ARCHITECTURE_FILES for f in files):
         warnings.append(
             f"architecture files changed: the '{ARCHITECTURE_LABEL}' PR label is checked on GitHub only"

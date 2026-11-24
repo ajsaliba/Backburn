@@ -26,7 +26,9 @@ def test_experiment_folder_needs_config_seed_and_commit(tmp_path, monkeypatch):
 
 
 def test_reminders_are_warnings_only_when_relevant():
-    clean = checks.warnings_for(["src/fire/grid.py", "docs/how-fire-works.md"], "feat/spread", 120)
+    clean = checks.warnings_for(
+        ["src/fire/grid.py", "docs/how-fire-works.md", "docs/releases/UNRELEASED.md"], "feat/spread", 120
+    )
     assert clean == []
     noisy = checks.warnings_for(["src/fire/grid.py", "configs/fire.yaml"], "my-branch", 900)
     text = " ".join(noisy)
@@ -47,3 +49,49 @@ def test_architecture_change_needs_a_decision_and_the_human_label():
     assert checks.check_architecture_change([lock, "PROJECT.md"], label) == []  # D169 is in PROJECT.md
     assert any("regenerate" in e for e in checks.check_architecture_change([registry, "PROJECT.md"], label))
     assert checks.check_architecture_change([lock, "PROJECT.md"], None) == []  # labels unknown locally
+
+
+def test_history_is_append_only():
+    """D227: deleting history or removing lines from released notes / the logs fails; adding lines never does."""
+    tags = {"python-sim-v1.0.0", "project-v3.0.1"}
+    released = "docs/releases/python-sim-v1.0.0.md"
+    added_only = [(12, 0, released), (3, 0, "docs/log/WORKLOG.md"), (40, 0, "docs/releases/UNRELEASED.md")]
+    assert checks.check_history(added_only, [], tags, []) == ([], [])
+    errors, _ = checks.check_history([(1, 2, released)], [], tags, [])
+    assert errors and "append-only" in errors[0]
+    errors, _ = checks.check_history([(0, 1, "docs/JOURNAL.md")], [], tags, [])
+    assert errors
+    errors, _ = checks.check_history([], ["docs/audit/simv3/PHASE5_REPORT.md"], tags, [])
+    assert errors and "deleted" in errors[0]
+    errors, _ = checks.check_history([], ["docs/releases/retired/unreal-wildfire-v1.0.0.md"], tags, [])
+    assert errors
+
+
+def test_living_files_and_unreleased_notes_are_free():
+    """Indexes, notes of a version not tagged yet, and ordinary docs may be edited freely."""
+    tags = {"python-sim-v1.0.0"}
+    rows = [
+        (5, 9, "docs/releases/README.md"),
+        (2, 4, "docs/releases/UNRELEASED.md"),
+        (1, 1, "docs/releases/python-sim-v9.0.0.md"),  # not tagged yet: still a draft
+        (3, 3, "docs/how-fire-works.md"),
+    ]
+    assert checks.check_history(rows, [], tags, []) == ([], [])
+
+
+def test_records_warn_and_the_label_approves_a_correction():
+    tags = {"python-sim-v1.0.0"}
+    errors, warnings = checks.check_history([(1, 3, "docs/audit/simv3/PHASE5_REPORT.md")], [], tags, [])
+    assert errors == [] and any("record" in w for w in warnings)
+    rows = [(1, 1, "docs/releases/python-sim-v1.0.0.md")]
+    errors, warnings = checks.check_history(rows, [], tags, ["history-correction"])
+    assert errors == [] and any("approved" in w for w in warnings)
+
+
+def test_code_change_reminds_to_list_it_for_the_next_release():
+    text = " ".join(checks.warnings_for(["src/fire/grid.py", "docs/how-fire-works.md"], "feat/x", 10))
+    assert "UNRELEASED.md" in text
+    ok = checks.warnings_for(
+        ["src/fire/grid.py", "docs/how-fire-works.md", "docs/releases/UNRELEASED.md"], "feat/x", 10
+    )
+    assert ok == []

@@ -36,7 +36,8 @@ Then walk this map: change in → files to check.
 | any code under a component's `paths` | that component's `docs/system/components/<id>/README.md` + `TECHNICAL.md` (`/component-docs`); communication or process changes → `docs/system/SYSTEM_DESIGN.md` (`/system-design`); run `scripts/check_component_docs.py` |
 | a new command or workflow | `docs/USER_GUIDE.md` Part B |
 | a decision / changed number | `PROJECT.md` §16 row (`proposed`) · `docs/knowledge/implementation-decisions.md` · `docs/knowledge/assumptions.md` |
-| a version / tag | `docs/releases/` notes + table · `README.md` current version · `site/shared/content.ts` |
+| a version / tag | `/release-notes`: `docs/releases/<tag>.md` + both tables in `docs/releases/README.md` · `CHANGELOG.md` (project versions) · `LATEST` · `README.md` current version · `site/shared/content.ts` |
+| **every PR** | `docs/releases/UNRELEASED.md`: one bullet under its track (step 5 below) |
 | a skill, agent or hook | `CLAUDE.md` tooling list · `README.md` `.claude/` row · `.claude/skills/session-ritual/SKILL.md` if it changes the ritual |
 | screenshots | every file that embeds them (search the image name) and their captions: the picture and its words must agree |
 
@@ -44,8 +45,10 @@ Then walk this map: change in → files to check.
 - Fix the fact where it is stated; don't add a second copy. If a file says "checked against `main` @ <commit> on
   <date>", refresh that line only when you really re-checked the whole file.
 - Captions, alt text and dates must match the new screenshots (wind, time, tile, seed).
-- Never edit history: old `PROJECT.md` §16 rows, `docs/JOURNAL.md` entries, `docs/log/WORKLOG.md` lines, `docs/audit/`
-  reports and old `docs/releases/*.md` notes stay as written. Append instead.
+- Never edit history (D227, `/project-history`): old `PROJECT.md` §16 rows (only their status cell may change),
+  `docs/JOURNAL.md` entries, `docs/log/WORKLOG.md` lines, `docs/audit/` reports, `experiments/` and released
+  `docs/releases/<tag>.md` notes stay as written. Append instead, for example an `## Update YYYY-MM-DD` section. The
+  guard hook and the PR check enforce this.
 - Frozen things stay frozen (test sets, the contract v1 mirror).
 - `docs/log/WORKLOG.md`: append one line for the change (date · who · type · what · result).
 
@@ -53,3 +56,9 @@ Then walk this map: change in → files to check.
 1. Re-run the search from step 2 for every *old* fact: no hits left outside history files.
 2. Links: every `](path)` you added points to a file that exists.
 3. List the Markdown files you updated in the commit message body and in the PR's "How it was tested" section.
+
+## 5. Add the change to the next release
+Append one bullet to `docs/releases/UNRELEASED.md` under its track (Project / Python simulator / Web viewer):
+`- **<what changed>** (#PR, Dnnn): <one line on the effect>`. The PR check warns when code changed without it.
+`/release-notes` turns these bullets into the next version's notes. For a check of the whole repo rather than one
+change, use `/docs-audit`.

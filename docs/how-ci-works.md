@@ -22,7 +22,7 @@ hold no matter who pushes.
 | `pr-format.yml` | every PR, again when its title or description is edited | runs `scripts/ci_pr_format.py`: title `type(scope): summary` (it becomes the squash commit on `main`), description fills **What / Why / How it was tested** from `.github/pull_request_template.md` | fix the title or description on GitHub; the check re-runs by itself |
 | `label.yml` + `.github/labeler.yml` | every PR (`pull_request_target`, so Dependabot PRs get labels too; it never runs PR code) | adds area labels (`area: fire`, `area: viewer`, `contract`, …) from the changed paths | — |
 | `weekly.yml` | Mondays 07:00 Beirut, or by hand (Actions → Weekly health → Run workflow) | speed benchmark + baselines 1–3 on the **validation** set; numbers go into the run summary, the run folder into an artifact | the simulator crashed or got very slow |
-| `release-notes.yml` | a change under `docs/releases/` pushed to `main` or a `chore/release*` branch, or by hand | creates or updates one GitHub Release per `docs/releases/<tag>.md` whose tag exists (title = the file's first line); `docs/releases/LATEST` names the "Latest" one | `gh` refused a release (the log names the tag) |
+| `release-notes.yml` | a change under `docs/releases/` pushed to `main` or a `chore/release*` branch, or by hand | creates or updates one GitHub Release per `docs/releases/<tag>.md` whose tag exists, for every track (`project-v*`, `python-sim-v*`, `web-viewer-v*`; title = the file's first line). It skips `README.md`, `UNRELEASED.md` and the `retired/` folder. `docs/releases/LATEST` names the "Latest" one (`/release-notes`, D227) | `gh` refused a release (the log names the tag) |
 | `site.yml` | PRs/pushes touching `site/` or the workflow; by hand | the project website (D83): `npm ci` → `npm run typecheck` → `npm test` (API + content tests) → `npm run build` → starts the built server and calls `/api/health`, `/api/content`, `/` → `npm run cf:check` (the Cloudflare Worker bundles; dry run, no account needed); uploads **`site-build`** | the log names the step; run the same `npm` script in `site/` (`docs/how-site-works.md`) |
 | `deploy-site.yml` | PRs into `main` touching `site/` (opened, updated, reopened); merges into `main` touching `site/`; by hand | Cloudflare Workers (D84). **preview** (PRs): tests → `npm run cf:preview -- pr-<n>` → the PR gets a comment with its own preview URL (edited on each push). **production** (merge/manual): tests → `npm run cf:deploy`, URL in the run summary and the `production` environment. Needs repository secrets `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`; without them (or on fork PRs) it prints a notice and passes | Cloudflare refused the upload: token expired, missing "Workers Scripts: Edit", or wrong account id. Fix the secret, re-run |
 | `security.yml` | PRs/pushes changing `uv.lock`, `pyproject.toml` or the viewer's or site's `package*.json`; Mondays 08:00 Beirut; by hand | `pip-audit` on the Python packages pinned in `uv.lock` (core deps, as CI installs them) and `npm audit --audit-level=high` on `web/package-lock.json` (D81) and `site/package-lock.json` (D83) | a pinned package has a known vulnerability: the log names package, version, advisory and the first fixed version. Bump that package, run the tests, add a §16 row |
@@ -43,10 +43,20 @@ It compares the PR branch with `main` (`git diff main...HEAD`, three dots = only
    the lock's newest decision, the registry changed without the lock being regenerated, or the PR lacks the label
    **`architecture-change`** (added by a human after the team agreed; D169, `/architecture-change`). Adding or removing
    a label re-runs the check.
+5. **The history was rewritten (D227, `/project-history`).** This is an error when a history file was deleted or moved,
+   or when lines were removed from:
+   - a released notes file (`docs/releases/<tag>.md` whose tag exists, or `docs/releases/retired/`);
+   - `docs/JOURNAL.md` or `docs/log/WORKLOG.md`.
+
+   Adding lines is always fine; corrections go in an appended `## Update YYYY-MM-DD` section. A real correction needs
+   the label **`history-correction`**, added by a human after the team agreed. The label turns these errors into
+   warnings.
 
 **Warnings** (yellow notes, never blocking): branch name not `feat/ fix/ chore/ contract/ exp/`; more than ~400
 changed lines (lockfiles, experiments, data and figures not counted); a `configs/*.yaml` change without a
-`PROJECT.md` §16 row (rule 7); a module changed without its `docs/how-<module>-works.md`.
+`PROJECT.md` §16 row (rule 7); a module changed without its `docs/how-<module>-works.md`; lines removed from an
+existing `docs/audit/` report or `experiments/` file (D227: records grow by dated updates); code changed without a line
+in `docs/releases/UNRELEASED.md` (D227: every PR lists its change for the next release).
 
 Run it yourself before pushing:
 
@@ -122,6 +132,28 @@ the contract mirror (`check_contract_sync.py`) and the episode check (`integrati
 
 The label must exist once in the repository: `gh label create architecture-change --description "Approved change to the
 locked system architecture (D169)"`.
+
+## History protection (D227)
+
+The project history is append-only (`/project-history`, `CLAUDE.md` hard rule 11). Three layers protect it:
+
+| Layer | What it stops | Who it binds |
+|---|---|---|
+| `.claude/hooks/guard.py` rule 5 | Claude deleting or moving tags, force-pushing `main` or tags, deleting Releases, rewriting history files | Claude Code sessions |
+| `scripts/ci_pr_checks.py` error 5 (**Team rules**, a required check) | a PR that deletes history files or removes lines from released notes / logs, unless labelled `history-correction` | every PR |
+| GitHub branch protection on `main` (below) | direct pushes to `main` | everyone |
+
+**Not yet applied (repo owner's call): a tag ruleset.** It stops anyone deleting or moving a tag, even outside Claude
+and outside PRs:
+```sh
+gh api -X POST repos/ajsaliba/Wildfire-Multi-Agent/rulesets --input - <<'JSON'
+{"name": "Protect tags", "target": "tag", "enforcement": "active",
+ "conditions": {"ref_name": {"include": ["~ALL"], "exclude": []}},
+ "rules": [{"type": "deletion"}, {"type": "update"}, {"type": "non_fast_forward"}]}
+JSON
+```
+After this, a tag can still be created but not changed or deleted. Branch protection on `main` already blocks force
+pushes for everyone except admins.
 
 ## GitHub settings: branch protection on `main` (applied 2026-11-12, D169)
 

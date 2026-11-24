@@ -7,27 +7,25 @@ dispatch rules and an optimization baseline on maps, fires and winds it never tr
 - Full spec, plan and decision log: [`PROJECT.md`](PROJECT.md)
 - Documentation map (one file per question): [`docs/README.md`](docs/README.md)
 - Knowledge base (module map, assumptions, decisions): [`docs/knowledge/`](docs/knowledge/README.md)
-- System design (18 named components, how they talk, measured costs): [`docs/system/`](docs/system/README.md) · start to finish: [`END_TO_END.md`](docs/system/END_TO_END.md)
-- Versions and release notes: [`docs/releases/`](docs/releases/README.md) and the repository's GitHub Releases
+- System design (17 named components, how they talk, measured costs): [`docs/system/`](docs/system/README.md) · start to finish: [`END_TO_END.md`](docs/system/END_TO_END.md)
+- Versions and release notes: [`CHANGELOG.md`](CHANGELOG.md) (project versions) · [`docs/releases/`](docs/releases/README.md) (every track, rules, `UNRELEASED.md`) · the repository's GitHub Releases
 
 ![Viewer overview: nearest-flames baseline at Talya, Baalbek, T+2:30](docs/figures/screens/viewer-overview.jpg)
 
 > **New here? Read [`START_HERE.md`](START_HERE.md) first** (state of the project, reading order, where to continue).
 
-## Current version (main, 2026-11-08)
-The repository holds two version lines: the simulator and the viewer. Each has its own tags and release notes
-([rules](docs/releases/README.md#rules)).
+## Current version (main, 2026-11-25)
+The repository has three version lines, each with tags and release notes: the **project** as a whole, the **Python
+simulator** and the **web viewer**. The full history, from v0.1.0 (2026-10-13) to today, is in
+[`CHANGELOG.md`](CHANGELOG.md) and [`docs/releases/`](docs/releases/README.md). The history is append-only (D227).
 
 | Track | Current version | What it is |
 |---|---|---|
-| **Python simulator** (`src/`, `configs/`) | **[`python-sim-v2.0.0-alpha.5`](docs/releases/python-sim-v2.0.0-alpha.5.md)** ⭐ Latest tag | The only simulator used for training, testing and evaluation (team decision D59). alpha.3 = SIM-V2 Phases 1b, S, 2, the speed step, 384² tiles and Phase 4a–4c on `main` (contract v2 amended: real helibases, dip sites and roads; heli · engine · hand crew · drone in 13 slots; `config_hash 2d7e4bfa5d95`, W 192). alpha.4 adds roads and crews on foot, episode format v2 and the Batch 1 water, hose and speed fixes (`config_hash 57678750f604`). alpha.5 adds the engagement doctrine and hand crews on the roads (fleet 3 · 4 · 3 · 3, `config_hash b6fb7887086c`). sim-v2 is not frozen yet: `sim_version` is still 1, so results are identified by `config_hash` |
-| **Web viewer** (`web/`) | [`web-viewer-v2.1.0`](docs/releases/web-viewer-v2.1.0.md) | 2.5D React Three Fiber replay of recorded episodes: true size, continuous fire, real OpenStreetMap roads, a detailed world around the window, realistic water; also on the project website at `/simulator/`. Since 2026-10-30 `main` has the **v2 interface**: reads episode format v2 and any window size, decision log, ending card, episode identity (D109), and, since 2026-11-08, one design shared with the project website, night or day (D143, D144). Since 2026-11-03 it **draws only what the simulator recorded** (D122): every unit along its recorded per-minute path (trucks on the road cells they drove, aircraft through their recorded turning points), crews on foot along their recorded walk, one label per fire when there are several (D121); no routing or guessing in the browser. See [The web viewer](#the-web-viewer) |
+| **Project** (the whole repo) | **[`project-v3.0.1`](docs/releases/project-v3.0.1.md)** ⭐ Latest | contract v3 · sim-v3 · Phase 5 documentation on `main`. The major version follows the contract version |
+| **Python simulator** (`src/`, `configs/`) | [`python-sim-v3.0.0`](docs/releases/python-sim-v3.0.0.md) = marker tag `sim-v3` | Frozen 2026-11-24 (`sim_version` 3, `config_hash ed3679a7f49d`, W 192): the Phase 5 rules and reward (contract v3, D216/D221/D225), the training settings for the two 72 h runs (D223/D226), and the frozen v2 evaluation sets (tag `test-set-v2`). The only simulator used for training, testing and evaluation (D59). Report: [`PHASE5_REPORT.md`](docs/audit/simv3/PHASE5_REPORT.md) |
+| **Web viewer** (`web/`) | [`web-viewer-v2.4.0`](docs/releases/web-viewer-v2.4.0.md) | 2.5D React Three Fiber replay that **draws only what the simulator recorded** (D122) and proves it with a truth check (D174, D193). Live mode (D197), the "Fireline" incident-tool look (D205), and episodes of contract v1–v3. Also on the project website at `/simulator/`. See [The web viewer](#the-web-viewer) |
 
-**Newest freeze (branch `phase5/rules`, 2026-11-24): sim-v3** (marker tag `sim-v3`, `configs/sim.yaml sim_version: 3`,
-notes [`docs/releases/python-sim-v3.0.0.md`](docs/releases/python-sim-v3.0.0.md)): the Phase 5 rules and reward
-(contract v3, D216/D221/D225), the training settings for the two 72 h runs (D223/D226) and the frozen v2 evaluation sets
-(tag `test-set-v2`, `configs/test_v2_set.yaml`, `val_v2_set.yaml`). Not merged into `main` yet. Report:
-[`docs/audit/simv3/PHASE5_REPORT.md`](docs/audit/simv3/PHASE5_REPORT.md).
+Changes merged since the newest version are listed in [`docs/releases/UNRELEASED.md`](docs/releases/UNRELEASED.md).
 
 The first **frozen** physics was **sim-v1** (`python-sim-v1.0.0` = marker tag `sim-v1`, `config_hash 018aa74ef341`, notes
 [`docs/log/RELEASE-sim-v1.md`](docs/log/RELEASE-sim-v1.md)). The v1 evaluation sets are frozen at tag `test-set-v1`.
@@ -194,6 +192,7 @@ Every tracked directory, top to bottom.
 | `PROJECT.md` | spec, plan, roadmap, sanity tests (§15) and the decision log (§16), the source of truth |
 | `CLAUDE.md` | rules and code map for Claude Code sessions (loaded automatically) |
 | `README.md` | this file |
+| `CHANGELOG.md` | every project version, newest first, linking to its notes (D227) |
 | `LICENSE` | MIT (code only; map data keeps its own licence, below) |
 | `CODE_OF_CONDUCT.md` | Code of Conduct (Contributor Covenant 2.1, adapted): expected behaviour, how to report a problem privately, enforcement steps |
 | `CONTRIBUTING.md` | how to contribute: architecture overview, setup, one change from start to PR, which checks per change, CI workflows, PR rules, AI-assisted development, coding standards, contract, generated files, adding tiles or baselines, bug reports |
@@ -296,8 +295,8 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 | `docs/README.md` | documentation map: which file answers which question |
 | `docs/USER_GUIDE.md` · `ARCHITECTURE.md` · `JOURNAL.md` · `REPORT_NOTES.md` | how to use it · all layers and interfaces · the project story · notes for the report and defence |
 | `docs/how-*-works.md` | one per module: fire, maps, units, env, eval, viewer, site, ci, containers |
-| `docs/system/` | **system design** (D160): 18 named components (`components.yaml`), `SYSTEM_DESIGN.md` (how they communicate, measured costs, deployment), `README.md` (plain language), `components/<id>/README.md` + `TECHNICAL.md` · `EXTENDING.md` (one place per kind of change, the tested dependency rule, training design; D163–D166) |
-| `docs/releases/` | **one notes file per version**, the version table and the release rules |
+| `docs/system/` | **system design** (D160): 17 named components (`components.yaml`), `SYSTEM_DESIGN.md` (how they communicate, measured costs, deployment), `README.md` (plain language), `components/<id>/README.md` + `TECHNICAL.md` · `EXTENDING.md` (one place per kind of change, the tested dependency rule, training design; D163–D166) |
+| `docs/releases/` | **one notes file per version** of every track (`project-v*`, `python-sim-v*`, `web-viewer-v*`), the version index and rules (`README.md`), `UNRELEASED.md` (changes not in a version yet), `LATEST`, `retired/` (Unreal notes, D157). Append-only (D227) |
 | `docs/knowledge/` | `README.md` (module map) · `assumptions.md` (every assumed number) · `implementation-decisions.md` (D1–D160) |
 | `docs/log/` | `STATUS.md` (where the last session stopped) · `WORKLOG.md` (commit-level log) · `RELEASE-sim-v1.md` |
 | `docs/audit/` | audits, briefs and reviews (FIX, REALISM, VIEWER, SIMV2), `realism/`, `simv2/` reports, `screens/` |

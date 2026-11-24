@@ -1,7 +1,7 @@
 # Python simulator v3.0.0: sim-v3 frozen (Phase 5 rules, contract v3 reward, training settings)
 
-**Tag:** marker tag `sim-v3` on branch `phase5/rules` (pushed 2026-11-24, not merged into `main`; the
-`python-sim-v3.0.0` tag is not created yet) · **Date:** 2026-11-24 · **Track:** Python simulator ·
+**Tag:** `python-sim-v3.0.0` = marker tag `sim-v3`, both on commit 2e1cadb of branch `phase5/rules` (not merged into
+`main`) · **Date:** 2026-11-24 · **Track:** Python simulator ·
 **`sim_version`:** 3 · **`config_hash`:** `ed3679a7f49d` (W 192)
 
 The simulator, reward and training settings the two 72 h training runs (seeds 0 and 1) start from. `sim_version` goes
@@ -35,6 +35,6 @@ its pre-releases). Full report: [`docs/audit/simv3/PHASE5_REPORT.md`](../audit/s
 
 ## Known limits
 - `budget.decisions_per_s` is still the plan value 75; this PC measured 33.1 with learning. It is to be set from the
-  slower training PC × 0.95 before the 72 h runs (then `sim-v3` moves to that commit).
+  slower training PC × 0.95 before the 72 h runs, in **sim-v3.1** (`python-sim-v3.1.0`); the tags of v3.0.0 stay.
 - line_ahead scores below nearest on both evaluation sets (accepted as a finding).
 - Tests: 474 passed, 2 expected failures (2026-11-24, i7-13650HX).

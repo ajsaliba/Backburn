@@ -110,7 +110,7 @@ EU and ESA) · ESA WorldCover 2021 (CC BY 4.0). Full text: README "License and d
   real runs planned for 72 h each on other PCs from the training package (D211: `deploy/training/package.ps1`, then
   `docs/training-run/` (Markdown + PDF): two PCs, seeds 0 and 1, 72 h each, started 2026-11-20, D212; the installer
   measures `budget.decisions_per_s`) and `run_set --set val` with the baselines next to it; `docs/how-training-works.md`.
-- **Training now (2026-11-24, `phase5/rules` at tag `sim-v3`):** Antonios measures his PC's speed (`install.cmd` calibration or `train_commander.py --learnability --seed 1`); `budget.decisions_per_s` = the slower PC × 0.95, committed, `sim-v3` moved to it; then both PCs train 72 h (seeds 0 and 1) from the same package with `install.cmd -SkipCalibration`, checks at 6 h and 12 h in `PHASE5_REPORT.md` §3.
+- **Training now (2026-11-24, `phase5/rules` at tag `sim-v3`):** Antonios measures his PC's speed (`install.cmd` calibration or `train_commander.py --learnability --seed 1`); `budget.decisions_per_s` = the slower PC × 0.95, committed and tagged `sim-v3.1` / `python-sim-v3.1.0` (`sim-v3` stays at 2e1cadb), package built from it; then both PCs train 72 h (seeds 0 and 1) from the same package with `install.cmd -SkipCalibration`, checks at 6 h and 12 h in `PHASE5_REPORT.md` §3.
 - **Both:** owners for baselines 5–6 (the abstract MDP is done: D224).
 
 ## 7. End of every session

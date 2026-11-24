@@ -4,12 +4,12 @@
 to install a PC: [SETUP_TRAINING_PC.md](SETUP_TRAINING_PC.md). Why the training is designed this way:
 [../how-training-works.md](../how-training-works.md).
 
-> **Update 2026-11-24: the sim-v3 runs.** The 20 Nov plan below is superseded by a new start from tag **`sim-v3`**
+> **Update 2026-11-24: the sim-v3 runs.** The 20 Nov plan below is superseded by a new start from tag **`sim-v3.1`** (sim-v3 + the speed)
 > (branch `phase5/rules`, Phase 5 rules and reward, contract v3, training settings D223/D226;
 > [`../audit/simv3/PHASE5_REPORT.md`](../audit/simv3/PHASE5_REPORT.md) §3). Changed for these runs:
 > 1. **One speed for both PCs.** PC 2 (Antonios) first measures its speed: `install.cmd` (its 30-min calibration
->    prints `budget.decisions_per_s`). Then `budget.decisions_per_s` = the slower PC's value × 0.95 is committed,
->    `sim-v3` moves to that commit, and the package is built from it (`deploy\training\package.ps1`).
+>    prints `budget.decisions_per_s`). Then `budget.decisions_per_s` = the slower PC's value × 0.95 is committed and
+>    tagged **`sim-v3.1`** (= `python-sim-v3.1.0`; `sim-v3` stays), and the package is built from it (`deploy\training\package.ps1`).
 > 2. **Install with `install.cmd -SkipCalibration` on both PCs,** so the committed value stays and both seeds follow
 >    the same plan (stages, learning-rate and KL schedules end inside 72 h).
 > 3. Then `train.cmd -Seed 0` (PC 1) and `train.cmd -Seed 1` (PC 2). What to check at 6 h and 12 h: report §3.

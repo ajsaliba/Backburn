@@ -591,3 +591,11 @@ reads its place from `PIP.right` (`lib/selection.ts`), which `App.tsx` sets from
 All sizes, the type scale and the motion times are in `web/src/tokens.css`. Motion happens only when a state changes
 (a panel opens, a button is pressed). Deep links: `?panel=command|incident|layers|live|0`, `?charts=1`, `?legend=1`.
 Critique, spec and checks: `docs/audit/viewer/v1.5/REPORT.md`.
+
+## Phase 5 (2026-11-24): slow motion and a zoomable timeline (D220)
+
+Playback speeds now include ¼× and ½× (0.25 and 0.5 sim-minutes per second). On the timeline, the mouse wheel zooms in
+around the pointer (down to a 10-minute span), Shift + wheel, a sideways wheel or a right / middle-button drag pans, and a
+double click shows the whole episode again. Zoomed in, the timeline draws minute ticks with labels (every 5, 10, 30 or 60
+min, depending on the span) and shows the visible span at the right. Map files recorded since Phase 5 store the cedar
+value 15 (was 50); `Vegetation.tsx` accepts both.

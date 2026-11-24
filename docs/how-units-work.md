@@ -145,3 +145,19 @@ Helicopters at night → only HOLD. Caught crews → only RETREAT. Disabled dron
    *which* crew to send, not only where.
 4. *Can a crew be trapped?* Yes, by fast wind-driven spread or spotting: the safety rule can be outrun, and that
    costs −10.
+
+## Phase 5 (2026-11-24): units that stop making progress (D214), helicopter speeds (D219)
+
+The 2026-11-24 audit found engines parked for hours: waiting for a creeping fire that never arrived, or "driving" to a
+water point no open road reached. Rules added (all numbers in `configs/units.yaml` `crew.progress`, shared by hand crews):
+- an interception wait ends after 20 min, or at once if the fire is due at the target more than 30 min later; the engine
+  then works the nearest flames it can reach (interception off for 30 min);
+- a target or water point no road reaches is given up for 30 min and the next one is tried; three failures in a row,
+  or every water point given up → wait at staging (reasons `to_staging` / `staging`);
+- a unit with a work order that does not move and does not work: 3 min next to the fire → it retreats (the normal safety
+  rules take it out through the black / by road); 15 min anywhere → it re-plans; a second time → staging;
+- boarding takes the rest of the minute (stowing the hose / tools) unless the crew is escaping, so the recorded crew path
+  of that minute is a walk (before, it included the ride and the viewer showed people running at truck speed); a truck
+  that drove to fetch its crew only has the rest of its own minute (it used to get a full second minute).
+Helicopters fly 150 km/h with the bucket slung (to the fire, between fire and dip) and 185 km/h on legs back to the
+helibase (was one 120 km/h).

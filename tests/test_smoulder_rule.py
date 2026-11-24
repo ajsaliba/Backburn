@@ -75,7 +75,8 @@ def test_no_cell_burns_longer_than_flaming_time_plus_wait(wait):
     blocks = rng.integers(0, len(keys), size=(size[0] // 4, size[1] // 4))
     fuel = np.array([table.fuel_index(k) for k in keys], dtype=np.int8)[np.kron(blocks, np.ones((4, 4), int))]
     flat = np.zeros(size, dtype=np.float32)
-    ros = directional_ros(table, fuel, np.ones(size), 3, 2.0, 270.0, flat, flat)
+    # D215: 2.0 × 1.15 m/s 10-m wind = the same midflame wind as the 2.0 m/s of this test before the 20-ft conversion
+    ros = directional_ros(table, fuel, np.ones(size), 3, 2.0 * 1.15, 270.0, flat, flat)
     grid = FireGrid(
         fuel >= 0, table.burn_minutes[fuel], np.zeros(size, bool), cfg["fire"], rng,
         edge_burn_cap=table.max_edge_burn[fuel],

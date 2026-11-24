@@ -147,7 +147,10 @@ def _episode(job: dict) -> dict:
 
 
 def _pool(split: str, m: dict) -> ProcessPoolExecutor:
-    return ProcessPoolExecutor(max_workers=m["workers"], initializer=_worker_init, initargs=(split,))
+    """Worker processes, each replaced after `max_tasks_per_child` episodes: a worker holds every tile of its split and
+    the route memo grows with every episode, so 12 long-lived workers ran a 16 GB laptop out of memory (2026-11-24)."""
+    return ProcessPoolExecutor(max_workers=m["workers"], initializer=_worker_init, initargs=(split,),
+                               max_tasks_per_child=m["max_tasks_per_child"])  # fmt: skip
 
 
 # ---------------------------------------------------------------- model + value iteration

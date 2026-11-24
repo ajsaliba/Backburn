@@ -170,7 +170,8 @@ mdp:
   q_eps_start: 1.0                     # ε-greedy exploration, linear over the rounds                          🔴
   q_eps_end: 0.05                      #                                                                       🔴
   vi_tol: 1.0e-8                       # value iteration stops when the largest change is below this           🔴
-  workers: 12                          # simulator processes                                                  🔴
+  workers: 10                          # simulator processes (12 ran out of memory on 16 GB, 2026-11-24)     🔴
+  max_tasks_per_child: 40              # episodes per worker before it is replaced (frees tile + route memory) 🔴
   eval_set: val_v2
   eval_baselines: [nearest, line_ahead, do_nothing]
 
@@ -189,6 +190,13 @@ logging:
 checks:                        # run bookkeeping (training_check.json, seeding)
   reload_decisions: 5          # real decisions compared between the saved and the reloaded model
   stage_seed_stride: 1000      # stage k's worker envs are seeded with seed + k · stride (no overlap between stages)
+
+# Learnability check (D223, scripts/train_commander.py --learnability): BC + PPO on the FIRST stage only, for a short wall
+# clock, with the val-v2 evaluation more often. Answers "does the return go up, does PPO beat do-nothing?" before a
+# long run; it is not a result.
+learnability:
+  hours: 0.5                   # 30 min wall clock, BC included                                        🔴
+  eval_every_decisions: 20000  #                                                                        🔴
 
 # A quick end-to-end run (scripts/train_commander.py --smoke): every stage shrunk, to check the pipeline.
 smoke:

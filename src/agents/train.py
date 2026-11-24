@@ -629,18 +629,30 @@ def _stage_logger(run_dir: Path, stage: str, n_epochs: int) -> Logger:
                                 _runlog._LogWriter(n_epochs)])  # fmt: skip
 
 
+def _apply_learnability(tcfg: dict) -> dict:
+    """The learnability check (D223, configs/training.yaml `learnability`): only the first stage, a short wall clock."""
+    out, lc = copy.deepcopy(tcfg), tcfg["learnability"]
+    out["curriculum"] = [dict(out["curriculum"][0], share=1.0)]
+    out["budget"].update(hours=lc["hours"], stop_at_hours=True)
+    out["evaluation"]["every_decisions"] = lc["eval_every_decisions"]
+    return out
+
+
 def train(seed: int, name: str = "commander", smoke: bool = False) -> Path:
     """Run the whole recipe and return the run folder (model at <run>/model.zip). See the module docstring."""
+    return _train(seed, name, _apply_smoke(read_config_file("training")) if smoke else read_config_file("training"),
+                  "_smoke" if smoke else "")  # fmt: skip
+
+
+def _train(seed: int, name: str, tcfg: dict, suffix: str = "") -> Path:
+    """`train` with a given training config (the smoke run, the learnability check)."""
     started = time.monotonic()  # the budget counts the whole run, BC included
-    tcfg = read_config_file("training")
-    if smoke:
-        tcfg = _apply_smoke(tcfg)
     tcfg["curriculum"] = _plan_stages(tcfg)  # each stage now has its `decisions` (saved with the run)
     cfg = load_config()
     for stage in tcfg["curriculum"]:
         _check_overrides(cfg, stage["env_overrides"])
     cfg["training"] = tcfg  # saved with the run (the sim config hash covers the simulator sections only)
-    run_dir = new_run_dir(name + ("_smoke" if smoke else ""), cfg, seed)
+    run_dir = new_run_dir(name + suffix, cfg, seed)
     log_cfg, log_dir = tcfg["logging"], run_dir / "logs"
     _runlog._setup(log_dir, "train", log_cfg, "main", console=True)
     _runlog._set_stage("setup")

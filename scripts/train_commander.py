@@ -12,6 +12,9 @@ Abstract MDP (D224): counted model + value iteration + tabular Q-learning over r
 next to the baselines on val-v2 (settings: configs/training.yaml `mdp`):
     uv run python scripts/train_commander.py --mdp --seed 0
 
+Learnability check (D223): BC + PPO on stage 1 only for 30 min, val-v2 evaluations every 20k decisions:
+    uv run python scripts/train_commander.py --learnability --seed 0
+
 Commit before a real run: the run folder records the git commit (hard rule 3).
 """
 
@@ -39,13 +42,23 @@ def main() -> None:
     parser.add_argument(
         "--mdp", action="store_true", help="abstract MDP: value iteration + Q-learning (D224)"
     )
+    parser.add_argument(
+        "--learnability", action="store_true", help="30-min check: stage 1 only, val-v2 evaluations (D223)"
+    )
     args = parser.parse_args()
     if args.mdp:
         from src.agents._mdp import _run_mdp
 
         print(f"\nrun folder: {_run_mdp(seed=args.seed)}")
         return
-    run_dir = train(seed=args.seed, name=args.name, smoke=args.smoke)
+    if args.learnability:
+        from src.agents.train import _apply_learnability, _train
+        from src.config import read_config_file
+
+        tcfg = _apply_learnability(read_config_file("training"))
+        run_dir = _train(args.seed, args.name, tcfg, "_learnability")
+    else:
+        run_dir = train(seed=args.seed, name=args.name, smoke=args.smoke)
     model = (run_dir / "model").relative_to(ROOT).as_posix()
     print(f"\nrun folder: {run_dir}")
     print(

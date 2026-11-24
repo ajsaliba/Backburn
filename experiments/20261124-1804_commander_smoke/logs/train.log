@@ -1,0 +1,38 @@
+2026-11-24 18:04:31 | INFO  | main     | setup  | LOGBOOK     | run folder 20261124-1804_commander_smoke; commit 1435e752ec02601a6c1b80498fb61f4d34861a3d+dirty; sim_version: 1; config_hash: ed3679a7f49d
+2026-11-24 18:04:31 | INFO  | main     | setup  | ALMANAC     | budget 72 h x 75 decisions/s = 384 decisions; stages calm 128, windy 128, full 128; stop at budget hours: True
+2026-11-24 18:04:31 | INFO  | main     | setup  | ALMANAC     |   stage calm overrides {"scenario": {"wind": {"speed_mps": [0.8, 2.22]}, "ignition": {"fuel_bias": {"grass": 4.0, "shrub": 4.0}}, "start_hour": {"day_prob": 1.0}}}
+2026-11-24 18:04:31 | INFO  | main     | setup  | ALMANAC     |   stage windy overrides {"scenario": {"wind": {"speed_mps": [0.8, 3.33]}, "start_hour": {"day_prob": 0.6}, "fleet_sampler": {"enabled": true}}}
+2026-11-24 18:04:31 | INFO  | main     | setup  | ALMANAC     |   stage full overrides {"scenario": {"fleet_sampler": {"enabled": true}}}
+2026-11-24 18:04:31 | INFO  | main     | setup  | ALMANAC     | simulator: window 192 cells, obs_mode full, drones enabled False (off = drone slots masked, drones stay at base), fleet sampler False (stages may switch it on)
+2026-11-24 18:04:31 | INFO  | main     | setup  | ALMANAC     | PPO n_steps 32 x 2 envs, batch 32, epochs 4, lr 0.0001 -> x0.1, clip 0.2, target_kl 0.15, entropy 0.002, reward scale auto; network 32/64 channels, relu heads, separate CNNs True, keep bonus start 4.0; BC 64 samples from nearest (enabled True)
+2026-11-24 18:04:31 | INFO  | main     | setup  | AFTERBURNER | Windows-10-10.0.26200-SP0, Python 3.11.17, 20 logical CPUs, 2 simulator workers (1 BLAS thread each), RAM 12.0 / 15.7 GB used
+2026-11-24 18:04:31 | INFO  | main     | setup  | COMMANDER   | torch 2.14.1+cu130 (CUDA 13.0, GPU NVIDIA GeForce RTX 4050 Laptop GPU, device setting auto), stable-baselines3 2.9.0, sb3-contrib 2.9.0, numpy 2.4.6
+2026-11-24 18:04:39 | INFO  | main     | calm   | ARENA       | stage calm (1/3): 2 simulator workers started in 7.9 s, seed 0, 128 decisions planned
+2026-11-24 18:04:43 | INFO  | main     | calm   | COMMANDER   | model on cuda: actor CNN 1,574,240 params, critic CNN 1,574,240, heads 389,484, total 3,537,977
+2026-11-24 18:04:43 | INFO  | main     | calm   | PACT        | observation grid (14, 96, 96), vec 208; action 26 dims (sector, mode per slot), 875 logits
+2026-11-24 18:04:43 | INFO  | main     | bc     | DOCTRINE    | behaviour cloning: teacher 'nearest' plays 64 decisions on the first stage's workers
+2026-11-24 18:04:46 | INFO  | main     | bc     | COMMANDER   | BC demonstrations: 21 / 64 samples from 1 finished episodes, teacher refused by the mask 0, 2 s
+2026-11-24 18:04:52 | INFO  | main     | bc     | COMMANDER   | BC demonstrations: 64 / 64 samples from 2 finished episodes, teacher refused by the mask 0, 8 s
+2026-11-24 18:04:52 | INFO  | main     | bc     | COMMANDER   | reward scale 1.597 (measured, BC demonstrations; teacher return-to-go std 0.626 env units)
+2026-11-24 18:04:53 | INFO  | main     | bc     | COMMANDER   | BC epoch 1/1: actor loss 28.108, value loss 3.3728, per-order agreement 0.690, held-out actor loss 25.539
+2026-11-24 18:04:53 | INFO  | main     | bc     | COMMANDER   | behaviour cloning done in 0.2 min: kept epoch 1 of 1, per-order agreement 0.690, actor loss 28.11, held-out 25.54, value loss 3.373
+2026-11-24 18:04:53 | INFO  | main     | bc     | COMMANDER   | KL penalty towards the BC policy: β 0.5 → 0 over the first 77 decisions (20% of 384 planned)
+2026-11-24 18:05:17 | INFO  | main     | calm   | VERDICT     | val eval at 64 decisions on 2 val_v2 entries: model -1.908, nearest 0.018, do_nothing -1.898 (burned 27.2 ha, escaped 0%)
+2026-11-24 18:05:17 | INFO  | main     | calm   | COMMANDER   | rollout 1 of stage calm: 64 / 384 decisions (16.67 %), 3 decisions/s, elapsed 0.01 h, ETA 0.0 h, deadline in 72.0 h
+2026-11-24 18:05:17 | INFO  | main     | calm   | AFTERBURNER |   RAM 15.2 / 15.7 GB; GPU peak 0.36 GB; keep-order bonus mean 4.00 (min 4.00, max 4.00)
+2026-11-24 18:05:17 | CRITICAL | main     | calm   | COMMANDER   | training stopped by an error (traceback below)
+Traceback (most recent call last):
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\src\agents\train.py", line 664, in _train
+    return _run(run_dir, cfg, tcfg, n_envs, map_source, seed, started, log_cfg, log_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\src\agents\train.py", line 736, in _run
+    model.learn(
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\.venv\Lib\site-packages\sb3_contrib\ppo_mask\ppo_mask.py", line 465, in learn
+    self.train()
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\src\agents\_bc_kl.py", line 108, in train
+    bc_kl = self._bc_kl(distribution, obs, masks)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\src\agents\_bc_kl.py", line 60, in _bc_kl
+    kl_divergence(p, q) for p, q in zip(distribution.distribution, ref.distribution, strict=True)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'MaskableMultiCategoricalDistribution' object has no attribute 'distribution'

@@ -285,3 +285,77 @@ Reading it honestly:
   by the guard since D218); left as is, hook files ask before edits.
 - Single-env speed 11.9 decisions/s vs the W 192 budget of 30 (Part 1, section 2 "Checks"): unchanged.
 - Push: nothing pushed. To publish later: the branch and the tag `test-set-v2`.
+
+---
+
+# §3. Escape weight, learnability, training settings, freeze sim-v3 (2026-11-24 evening)
+
+Decisions D221–D225 accepted by Charbel (✅ in `PROJECT.md` §16). Local only, nothing pushed.
+
+## 3.1 Escape weight (D225)
+
+Raising `escape_burned_factor` alone could not close the loophole: the fires that escape early have lost little, so
+the factor each fire needs runs up to 61× (computed per fire from the 2.1 results). Instead the escape penalty is
+now `max(projected path value, 2 × value lost so far, 3 × burn-on estimate)`, burn-on = Σ value of the unburned window
+cells the fire reaches before the 6 h limit (arrival from the last threat map ≤ minutes left), unweighted
+(`configs/reward.yaml phase5.escape_burn_on_factor: 3.0` 🔴).
+
+| Hard v1 val set (60 fires, 23 escape under do-nothing) | before | burn-on × 1.5 | **burn-on × 3** |
+|---|---|---|---|
+| fires where escaping is cheaper than burning on | 16 / 23 | 4 / 23 | **0 / 23** |
+| escape_early (same 23 fires) | −67.8 | | −205.7 |
+| escape_free (same 23 fires, 6 h, escape off) | −87.5 | −87.5 | −87.5 |
+
+- 1.5 × left 4 fires cheaper, mostly village exposure that the burn-on estimate does not count; 3 × closes all 23.
+- escape_early stays below nearest (−205.7 vs −75.2) and do-nothing (−83.0). v1 val order unchanged: nearest −75.2 >
+  line_ahead −81.0 > random −81.4 > do_nothing −83.0 > spam_heli −83.6 (`experiments/20261124-1609_reward_ranking_val`).
+- val-v2 identical to 2.x (no fire escapes there): nearest −1.085, line_ahead −1.177, do_nothing −2.645, random −2.742,
+  spam_heli −2.657 (`experiments/20261124-1614_reward_ranking_val_v2`).
+- The factor was chosen on the v1 val set (Charbel's brief); now an escape costs more than burning on (−205.7 vs
+  −87.5 on average), as intended: "never a cheap exit".
+
+## 3.2 Learnability run, 30 min (D223): the critic learns, the policy does not beat its teacher
+
+`train_commander.py --learnability --seed 0` (`experiments/20261124-1620_commander_learnability/`, commit 1435e75):
+BC from nearest (12,000 samples, 94.4 % per-order agreement), measured reward scale 0.467 (teacher return-to-go std
+2.14), then PPO on stage 1 (calm) for 30 min: 49,164 decisions at 33.1 decisions/s (12 envs, RTX 4050), 0 masked
+actions, reload same weights / actions, no health flag.
+
+| decisions | 6k | 12k | 25k | 37k | 49k |
+|---|---|---|---|---|---|
+| training return (episode mean) | −3.34 (3k) | −3.47 | −3.09 | −3.78 | −3.46 |
+| explained variance | 0.65 | 0.81 | 0.89 | 0.89 | 0.93 |
+| entropy | 4.62 | 4.50 | 5.05 | 5.30 | 5.19 |
+| approx KL (target 0.15) | 0.027 | 0.031 | 0.028 | 0.024 | 0.018 |
+| clip fraction | 0.21 | 0.18 | 0.16 | 0.15 | 0.13 |
+
+| 12 val-v2 eval fires | at 21.5k | at 43k |
+|---|---|---|
+| PPO | −0.573 | −0.513 |
+| nearest | −0.451 | −0.451 |
+| do_nothing | −1.631 | −1.631 |
+
+Verdict: **not shown to learn in 30 min.** The critic learns (explained variance 0.65 → 0.93) and the updates are
+healthy, but the training return is flat, the eval gain (+0.06 on 12 fires, 2 points) is within noise and PPO stays
+below its own teacher. Entropy (4.6 → 5.2) and the order-change rate (6 → 9 %) rise: the policy spreads away from the
+clone. The "flat eval" flag needs 5 evaluations, so it could not fire in 30 min.
+
+## 3.3 Training settings after the run (D226, Charbel's brief)
+
+- KL penalty towards the BC policy: PPO loss + β · KL(π_θ ‖ π_BC), π_BC = frozen copy after BC, β 0.5 → 0 linearly
+  over the first 20 % of the planned decisions (`src/agents/_bc_kl.py`; model.zip stays a plain MaskablePPO).
+- Entropy bonus 0.002 → 0.0005 (was 0.005 → 0.001).
+- Smoke run (`--smoke`, 2 min 19 s): `KL penalty towards the BC policy: β 0.5 → 0 over the first 77 decisions (20 % of
+  384 planned)`; TensorBoard `train/bc_kl_coef` 0.084 at the first update then 0, `train/bc_kl` 0.0024; `train/ent_coef`
+  0.00175 → 0.0005; 0 masked actions, reload same weights and actions. New test: KL = 0 at the clone, β linear to 0, the
+  reference is not saved.
+
+## 3.4 Freeze
+
+`configs/sim.yaml sim_version: 3` (was still 1: the version was never bumped after sim-v1), git tag **`sim-v3`**
+(local). Nothing else changed.
+
+To know before the 72 h runs: `budget.decisions_per_s` is still the plan value 75, but this PC measured 33.1 with
+learning. The stages and the β / learning-rate schedules are fixed in decisions from that plan (19.44 M), so at 33 / s
+a 72 h run reaches ≈ 8.6 M: calm ends ≈ 16 h, windy ≈ 49 h, `full` gets ≈ 23 h instead of 50 h; β reaches 0 at
+3.9 M ≈ 33 h. Not changed (brief: no other changes).

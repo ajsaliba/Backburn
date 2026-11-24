@@ -4,4 +4,6 @@
 # RULE (CLAUDE.md): any change to physics or to a number in fire/units/scenario/reward/tiles configs
 # = sim_version + 1, re-run the baselines, and a PROJECT.md §16 row. Every episode header and every
 # experiment folder records sim_version + config_hash, so results from different simulators never mix.
-sim_version: 1
+# sim-v3 (2026-11-24, git tag `sim-v3`, local): the Phase 5 simulator + reward (contract v3, D216/D221/D225) and the
+# training settings (D223/D226) frozen before the 72 h runs. sim-v2 was never tagged (the version stayed 1 by mistake).
+sim_version: 3

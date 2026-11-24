@@ -294,3 +294,31 @@ def test_abstract_mdp_bands_value_iteration_and_table_policy(tmp_path):
     policy = load_policy(str(tmp_path / "t.json"))
     mask, rng = env.action_masks(), np.random.default_rng(0)
     assert np.array_equal(policy(obs, mask, env.fleet, rng), get_policy("do_nothing")(obs, mask, env.fleet, rng))
+
+
+def test_bc_kl_penalty_is_zero_at_the_clone_anneals_to_zero_and_is_not_saved(tmp_path):
+    """D226: β · KL(π_θ ‖ π_BC); KL = 0 for the policy's own copy, β falls linearly to 0, model.zip stays plain."""
+    tcfg = _tiny_config()
+    stage = tcfg["curriculum"][0]
+    venv = train_module._make_venv(stage["env_overrides"], 1, "synthetic", seed=0)
+    model = train_module._build_model(venv, tcfg, seed=0, run_dir=tmp_path)
+    model._set_bc_anchor(0.5, until_decisions=100)
+    assert all(not p.requires_grad for p in model._bc_ref.parameters())  # π_BC is frozen
+    obs = venv.reset()
+    obs_t, _ = model.policy.obs_to_tensor(obs)
+    masks = torch.as_tensor(np.stack(venv.env_method("action_masks")))
+    dist = model.policy.get_distribution(obs_t, action_masks=masks)
+    assert float(model._bc_kl(dist, obs_t, masks).detach()) == pytest.approx(0.0, abs=1e-6)
+    assert model._bc_kl_coef() == pytest.approx(0.5)
+    model.num_timesteps = 50
+    assert model._bc_kl_coef() == pytest.approx(0.25)
+    model.num_timesteps = 150
+    assert model._bc_kl_coef() == 0.0
+    model.num_timesteps = 0
+    model.learn(16)  # an update with the KL term in the loss runs
+    model.save(tmp_path / "model")
+    venv.close()
+    from sb3_contrib import MaskablePPO
+
+    reloaded = MaskablePPO.load(tmp_path / "model.zip", device="cpu")
+    assert getattr(reloaded, "_bc_ref", None) is None  # the frozen reference never goes into model.zip

@@ -1,0 +1,624 @@
+2026-11-24 16:20:44 | INFO  | worker03 | calm   | ARENA       | worker 03: env ready in 7.5 s (61 train tiles loaded by ATLAS, window 192 cells)
+2026-11-24 16:21:10 | INFO  | worker03 | calm   | ARENA       | episode 1 ended: time_limit after 72 decisions (6.0 h of fire), return -2.98
+2026-11-24 16:21:10 | INFO  | worker03 | calm   | ATLAS       |   tile bank_14, rotation 0 deg, flipped, window origin (125, 23), ignition (96, 95)
+2026-11-24 16:21:10 | INFO  | worker03 | calm   | ARENA       |   start 13.27 h, wind 1.4 m/s from 171 deg, moisture very_dry, alarm 13 min; reset 2401 ms, step 134 ms avg; reward terms value_lost -1.75, village_exposure -0.02, burning_cells -0.88, heli_flight_min -0.33, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:21:10 | INFO  | worker03 | calm   | EMBER       |   burned 126.1 ha, value lost 1711, crown cells 0, peak intensity 9773 kW/m, flame 5.3 m, burning at cutoff 27.9 ha
+2026-11-24 16:21:10 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 663 min; water 60,200 L; crew busy 2354 min; order changes 114 (12.4% of unit-decisions)
+2026-11-24 16:21:10 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 58%, grounded 18%, refueling 11%, idle 10%, refilling 3%, working 0%; engine: working 45%, traveling 36%, waiting 10%, idle 6%, refilling 4%; handcrew: working 81%, traveling 12%, idle 7%; drone: idle 100%
+2026-11-24 16:21:10 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:21:14 | INFO  | worker03 | calm   | ARENA       | episode 2 ended: fire_out after 10 decisions (0.8 h of fire), return +0.00
+2026-11-24 16:21:14 | INFO  | worker03 | calm   | ATLAS       |   tile bank_41, rotation 90 deg, window origin (89, 107), ignition (95, 96)
+2026-11-24 16:21:14 | INFO  | worker03 | calm   | ARENA       |   start 10.35 h, wind 2.2 m/s from 32 deg, moisture dry, alarm 17 min; reset 603 ms, step 63 ms avg; reward terms value_lost -0.02, village_exposure -0.01, burning_cells -0.00, heli_flight_min -0.00, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:21:14 | INFO  | worker03 | calm   | EMBER       |   burned 1.7 ha, value lost 10, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:21:14 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 2 min; water 6,800 L; crew busy 273 min; order changes 0 (0.0% of unit-decisions)
+2026-11-24 16:21:14 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: idle 93%, traveling 7%; engine: working 60%, traveling 25%, idle 10%, waiting 2%, refilling 2%; handcrew: working 57%, traveling 33%, idle 10%; drone: idle 100%
+2026-11-24 16:21:14 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:21:16 | INFO  | worker03 | calm   | ARENA       | episode 3 ended: fire_out after 6 decisions (0.5 h of fire), return +0.04
+2026-11-24 16:21:16 | INFO  | worker03 | calm   | ATLAS       |   tile bank_31, rotation 90 deg, window origin (92, 79), ignition (95, 96)
+2026-11-24 16:21:16 | INFO  | worker03 | calm   | ARENA       |   start 12.64 h, wind 1.0 m/s from 157 deg, moisture dry, alarm 15 min; reset 613 ms, step 50 ms avg; reward terms value_lost -0.00, village_exposure +0.00, burning_cells -0.00, heli_flight_min +0.00, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:21:16 | INFO  | worker03 | calm   | EMBER       |   burned 0.1 ha, value lost 0, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:21:16 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 0 min; water 1,200 L; crew busy 39 min; order changes 0 (0.0% of unit-decisions)
+2026-11-24 16:21:16 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: idle 100%; engine: idle 67%, working 17%, traveling 12%, waiting 4%; handcrew: idle 89%, traveling 11%; drone: idle 100%
+2026-11-24 16:21:16 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:21:32 | INFO  | worker03 | calm   | ARENA       | episode 4 ended: time_limit after 72 decisions (6.0 h of fire), return -8.31
+2026-11-24 16:21:32 | INFO  | worker03 | calm   | ATLAS       |   tile bank_14, rotation 270 deg, window origin (127, 75), ignition (96, 95)
+2026-11-24 16:21:32 | INFO  | worker03 | calm   | ARENA       |   start 15.08 h, wind 0.8 m/s from 128 deg, moisture dry, alarm 19 min; reset 169 ms, step 121 ms avg; reward terms value_lost -5.04, village_exposure -0.13, burning_cells -2.90, heli_flight_min -0.18, crew_caught -0.04, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:21:32 | INFO  | worker03 | calm   | EMBER       |   burned 381.4 ha, value lost 5025, crown cells 0, peak intensity 5170 kW/m, flame 4.0 m, burning at cutoff 61.0 ha
+2026-11-24 16:21:32 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 1; heli flight 367 min; water 34,500 L; crew busy 2065 min; order changes 105 (11.4% of unit-decisions)
+2026-11-24 16:21:32 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: grounded 45%, traveling 30%, refueling 11%, idle 10%, refilling 2%, working 2%; engine: traveling 51%, working 31%, waiting 9%, idle 7%, refilling 3%; handcrew: working 51%, caught 24%, traveling 17%, idle 9%; drone: idle 100%
+2026-11-24 16:21:32 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:21:37 | INFO  | worker03 | calm   | ARENA       | episode 5 ended: fire_out after 24 decisions (2.0 h of fire), return -0.15
+2026-11-24 16:21:37 | INFO  | worker03 | calm   | ATLAS       |   tile akkar_01, rotation 180 deg, flipped, window origin (145, 100), ignition (95, 96)
+2026-11-24 16:21:37 | INFO  | worker03 | calm   | ARENA       |   start 07.68 h, wind 1.0 m/s from 127 deg, moisture dry, alarm 15 min; reset 304 ms, step 74 ms avg; reward terms value_lost -0.06, village_exposure +0.00, burning_cells -0.01, heli_flight_min -0.12, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:21:37 | INFO  | worker03 | calm   | EMBER       |   burned 1.3 ha, value lost 30, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:21:37 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 241 min; water 29,800 L; crew busy 649 min; order changes 52 (17.4% of unit-decisions)
+2026-11-24 16:21:37 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 53%, idle 32%, refilling 10%, working 6%; engine: working 42%, traveling 38%, idle 17%, refilling 3%; handcrew: traveling 50%, idle 26%, working 24%; drone: idle 100%
+2026-11-24 16:21:37 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:21:54 | INFO  | worker03 | calm   | ARENA       | episode 6 ended: time_limit after 72 decisions (6.0 h of fire), return -1.80
+2026-11-24 16:21:54 | INFO  | worker03 | calm   | ATLAS       |   tile bank_52, rotation 0 deg, flipped, window origin (64, 144), ignition (96, 95)
+2026-11-24 16:21:54 | INFO  | worker03 | calm   | ARENA       |   start 09.61 h, wind 1.8 m/s from 131 deg, moisture moderate, alarm 18 min; reset 323 ms, step 85 ms avg; reward terms value_lost -0.56, village_exposure -0.46, burning_cells -0.35, heli_flight_min -0.42, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:21:54 | INFO  | worker03 | calm   | EMBER       |   burned 49.9 ha, value lost 548, crown cells 0, peak intensity 6943 kW/m, flame 4.5 m, burning at cutoff 12.4 ha
+2026-11-24 16:21:54 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 840 min; water 60,700 L; crew busy 2216 min; order changes 86 (9.3% of unit-decisions)
+2026-11-24 16:21:54 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 66%, refueling 11%, idle 10%, refilling 10%, working 3%; engine: waiting 45%, working 23%, traveling 22%, idle 7%, refilling 3%; handcrew: working 84%, idle 9%, traveling 7%; drone: idle 100%
+2026-11-24 16:21:54 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:22:08 | INFO  | worker03 | calm   | ARENA       | episode 7 ended: time_limit after 72 decisions (6.0 h of fire), return -2.55
+2026-11-24 16:22:08 | INFO  | worker03 | calm   | ATLAS       |   tile bank_58, rotation 180 deg, flipped, window origin (129, 107), ignition (95, 96)
+2026-11-24 16:22:08 | INFO  | worker03 | calm   | ARENA       |   start 10.44 h, wind 2.0 m/s from 290 deg, moisture moderate, alarm 17 min; reset 262 ms, step 87 ms avg; reward terms value_lost -0.98, village_exposure -0.58, burning_cells -0.57, heli_flight_min -0.42, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:22:08 | INFO  | worker03 | calm   | EMBER       |   burned 71.0 ha, value lost 927, crown cells 0, peak intensity 7550 kW/m, flame 4.7 m, burning at cutoff 17.7 ha
+2026-11-24 16:22:08 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 838 min; water 73,100 L; crew busy 2291 min; order changes 78 (8.5% of unit-decisions)
+2026-11-24 16:22:08 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 68%, idle 11%, refueling 11%, refilling 7%, working 2%; engine: working 44%, waiting 22%, traveling 19%, refilling 9%, idle 6%; handcrew: working 77%, traveling 14%, idle 9%; drone: idle 100%
+2026-11-24 16:22:08 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:22:10 | INFO  | worker03 | calm   | ARENA       | episode 8 ended: fire_out after 7 decisions (0.6 h of fire), return +0.03
+2026-11-24 16:22:10 | INFO  | worker03 | calm   | ATLAS       |   tile bank_57, rotation 270 deg, flipped, window origin (191, 55), ignition (96, 96)
+2026-11-24 16:22:10 | INFO  | worker03 | calm   | ARENA       |   start 13.12 h, wind 1.1 m/s from 32 deg, moisture dry, alarm 13 min; reset 277 ms, step 57 ms avg; reward terms value_lost -0.00, village_exposure +0.00, burning_cells -0.00, heli_flight_min -0.00, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:22:10 | INFO  | worker03 | calm   | EMBER       |   burned 0.1 ha, value lost 0, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:22:10 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 8 min; water 1,000 L; crew busy 70 min; order changes 0 (0.0% of unit-decisions)
+2026-11-24 16:22:10 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: idle 86%, traveling 14%; engine: idle 54%, traveling 29%, working 14%, waiting 4%; handcrew: idle 71%, traveling 29%; drone: idle 100%
+2026-11-24 16:22:10 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:22:11 | INFO  | worker03 | calm   | ARENA       | episode 9 ended: fire_out after 3 decisions (0.2 h of fire), return +0.03
+2026-11-24 16:22:11 | INFO  | worker03 | calm   | ATLAS       |   tile bank_02, rotation 0 deg, window origin (58, 192), ignition (96, 96)
+2026-11-24 16:22:11 | INFO  | worker03 | calm   | ARENA       |   start 08.54 h, wind 1.6 m/s from 220 deg, moisture dry, alarm 18 min; reset 335 ms, step 71 ms avg; reward terms value_lost -0.00, village_exposure -0.00, burning_cells -0.00, heli_flight_min +0.00, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:22:11 | INFO  | worker03 | calm   | EMBER       |   burned 0.1 ha, value lost 0, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:22:11 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 0 min; water 1,000 L; crew busy 63 min; order changes 0 (0.0% of unit-decisions)
+2026-11-24 16:22:11 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: idle 100%; engine: working 50%, traveling 33%, waiting 17%; handcrew: working 56%, traveling 44%; drone: idle 100%
+2026-11-24 16:22:11 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:22:25 | INFO  | worker03 | calm   | ARENA       | episode 10 ended: time_limit after 72 decisions (6.0 h of fire), return -3.35
+2026-11-24 16:22:25 | INFO  | worker03 | calm   | ATLAS       |   tile bank_04, rotation 180 deg, window origin (6, 52), ignition (95, 95)
+2026-11-24 16:22:25 | INFO  | worker03 | calm   | ARENA       |   start 15.76 h, wind 2.2 m/s from 88 deg, moisture moderate, alarm 13 min; reset 317 ms, step 105 ms avg; reward terms value_lost -1.76, village_exposure -0.52, burning_cells -0.90, heli_flight_min -0.16, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:22:25 | INFO  | worker03 | calm   | EMBER       |   burned 123.8 ha, value lost 1751, crown cells 0, peak intensity 2195 kW/m, flame 2.7 m, burning at cutoff 4.0 ha
+2026-11-24 16:22:25 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 327 min; water 61,000 L; crew busy 2312 min; order changes 92 (10.0% of unit-decisions)
+2026-11-24 16:22:25 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: grounded 56%, traveling 18%, refilling 12%, idle 8%, refueling 6%; engine: traveling 62%, working 22%, waiting 8%, idle 6%, refilling 4%; handcrew: working 76%, traveling 16%, idle 8%; drone: idle 100%
+2026-11-24 16:22:25 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:22:41 | INFO  | worker03 | calm   | ARENA       | episode 11 ended: time_limit after 72 decisions (6.0 h of fire), return -9.96
+2026-11-24 16:22:41 | INFO  | worker03 | calm   | ATLAS       |   tile bank_41, rotation 0 deg, flipped, window origin (99, 161), ignition (96, 95)
+2026-11-24 16:22:41 | INFO  | worker03 | calm   | ARENA       |   start 08.79 h, wind 1.3 m/s from 252 deg, moisture very_dry, alarm 18 min; reset 189 ms, step 113 ms avg; reward terms value_lost -7.14, village_exposure -0.04, burning_cells -2.36, heli_flight_min -0.42, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:22:41 | INFO  | worker03 | calm   | EMBER       |   burned 357.9 ha, value lost 7110, crown cells 0, peak intensity 26467 kW/m, flame 8.4 m, burning at cutoff 57.3 ha
+2026-11-24 16:22:41 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 836 min; water 96,800 L; crew busy 2284 min; order changes 112 (12.1% of unit-decisions)
+2026-11-24 16:22:41 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 63%, idle 11%, refueling 11%, refilling 8%, working 6%; engine: working 35%, traveling 30%, waiting 25%, idle 6%, refilling 5%; handcrew: working 76%, traveling 17%, idle 8%; drone: idle 100%
+2026-11-24 16:22:41 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:22:57 | INFO  | worker03 | calm   | ARENA       | episode 12 ended: time_limit after 72 decisions (6.0 h of fire), return -7.46
+2026-11-24 16:22:57 | INFO  | worker03 | calm   | ATLAS       |   tile bank_41, rotation 270 deg, flipped, window origin (93, 172), ignition (96, 96)
+2026-11-24 16:22:57 | INFO  | worker03 | calm   | ARENA       |   start 11.88 h, wind 2.0 m/s from 70 deg, moisture dry, alarm 15 min; reset 173 ms, step 112 ms avg; reward terms value_lost -5.10, village_exposure +0.00, burning_cells -1.89, heli_flight_min -0.43, crew_caught -0.04, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:22:57 | INFO  | worker03 | calm   | EMBER       |   burned 291.1 ha, value lost 5087, crown cells 0, peak intensity 21986 kW/m, flame 7.7 m, burning at cutoff 48.8 ha
+2026-11-24 16:22:57 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 1; heli flight 852 min; water 88,100 L; crew busy 2183 min; order changes 114 (12.4% of unit-decisions)
+2026-11-24 16:22:57 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 62%, refilling 12%, refueling 11%, idle 10%, working 4%; engine: traveling 48%, working 23%, waiting 15%, caught 7%, idle 6%, refilling 1%; handcrew: working 55%, traveling 38%, idle 7%; drone: idle 100%
+2026-11-24 16:22:57 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:23:12 | INFO  | worker03 | calm   | ARENA       | episode 13 ended: time_limit after 72 decisions (6.0 h of fire), return -4.24
+2026-11-24 16:23:12 | INFO  | worker03 | calm   | ATLAS       |   tile bank_26, rotation 90 deg, flipped, window origin (109, 168), ignition (95, 95)
+2026-11-24 16:23:12 | INFO  | worker03 | calm   | ARENA       |   start 10.30 h, wind 1.1 m/s from 214 deg, moisture very_dry, alarm 19 min; reset 291 ms, step 105 ms avg; reward terms value_lost -2.37, village_exposure -0.52, burning_cells -0.93, heli_flight_min -0.42, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:23:12 | INFO  | worker03 | calm   | EMBER       |   burned 192.4 ha, value lost 2378, crown cells 0, peak intensity 3778 kW/m, flame 3.4 m, burning at cutoff 32.2 ha
+2026-11-24 16:23:12 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 839 min; water 145,700 L; crew busy 2298 min; order changes 131 (14.2% of unit-decisions)
+2026-11-24 16:23:12 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 46%, refilling 24%, refueling 11%, idle 11%, working 8%; engine: traveling 46%, working 38%, idle 7%, waiting 6%, refilling 4%; handcrew: working 77%, traveling 12%, idle 11%; drone: idle 100%
+2026-11-24 16:23:12 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:23:29 | INFO  | worker03 | calm   | ARENA       | episode 14 ended: time_limit after 72 decisions (6.0 h of fire), return -3.59
+2026-11-24 16:23:29 | INFO  | worker03 | calm   | ATLAS       |   tile bank_05, rotation 270 deg, window origin (172, 51), ignition (96, 95)
+2026-11-24 16:23:29 | INFO  | worker03 | calm   | ARENA       |   start 08.60 h, wind 1.1 m/s from 129 deg, moisture moderate, alarm 16 min; reset 323 ms, step 107 ms avg; reward terms value_lost -2.02, village_exposure -0.04, burning_cells -1.10, heli_flight_min -0.43, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:23:29 | INFO  | worker03 | calm   | EMBER       |   burned 167.6 ha, value lost 2016, crown cells 0, peak intensity 13049 kW/m, flame 6.1 m, burning at cutoff 30.1 ha
+2026-11-24 16:23:29 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 856 min; water 65,300 L; crew busy 2202 min; order changes 87 (9.4% of unit-decisions)
+2026-11-24 16:23:29 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 65%, refueling 11%, refilling 11%, idle 9%, working 4%; engine: traveling 41%, waiting 35%, working 17%, idle 6%, refilling 1%; handcrew: working 49%, traveling 34%, idle 17%; drone: idle 100%
+2026-11-24 16:23:29 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:23:30 | INFO  | worker03 | calm   | ARENA       | episode 15 ended: fire_out after 7 decisions (0.6 h of fire), return +0.02
+2026-11-24 16:23:30 | INFO  | worker03 | calm   | ATLAS       |   tile bank_48, rotation 180 deg, flipped, window origin (140, 64), ignition (95, 96)
+2026-11-24 16:23:30 | INFO  | worker03 | calm   | ARENA       |   start 14.97 h, wind 0.8 m/s from 272 deg, moisture dry, alarm 14 min; reset 261 ms, step 81 ms avg; reward terms value_lost -0.01, village_exposure -0.01, burning_cells -0.00, heli_flight_min -0.00, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:23:30 | INFO  | worker03 | calm   | EMBER       |   burned 0.3 ha, value lost 0, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:23:30 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 2 min; water 3,000 L; crew busy 217 min; order changes 0 (0.0% of unit-decisions)
+2026-11-24 16:23:30 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: idle 90%, traveling 10%; engine: working 50%, traveling 39%, waiting 11%; handcrew: working 71%, traveling 29%; drone: idle 100%
+2026-11-24 16:23:30 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:23:50 | INFO  | worker03 | calm   | ARENA       | episode 16 ended: time_limit after 72 decisions (6.0 h of fire), return -5.49
+2026-11-24 16:23:50 | INFO  | worker03 | calm   | ATLAS       |   tile bank_14, rotation 90 deg, window origin (144, 95), ignition (95, 96)
+2026-11-24 16:23:50 | INFO  | worker03 | calm   | ARENA       |   start 12.57 h, wind 0.9 m/s from 130 deg, moisture dry, alarm 18 min; reset 878 ms, step 112 ms avg; reward terms value_lost -3.32, village_exposure -0.07, burning_cells -1.72, heli_flight_min -0.38, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:23:50 | INFO  | worker03 | calm   | EMBER       |   burned 277.5 ha, value lost 3296, crown cells 0, peak intensity 433 kW/m, flame 1.3 m, burning at cutoff 36.4 ha
+2026-11-24 16:23:50 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 759 min; water 58,400 L; crew busy 2233 min; order changes 142 (15.4% of unit-decisions)
+2026-11-24 16:23:50 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 63%, refueling 17%, idle 10%, refilling 6%, grounded 3%, working 2%; engine: working 38%, traveling 33%, waiting 18%, idle 6%, refilling 5%; handcrew: working 69%, idle 15%, traveling 15%; drone: idle 100%
+2026-11-24 16:23:50 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:23:50 | INFO  | worker03 | calm   | ARENA       | episode 17 ended: fire_out after 2 decisions (0.2 h of fire), return +0.04
+2026-11-24 16:23:50 | INFO  | worker03 | calm   | ATLAS       |   tile bank_34, rotation 270 deg, flipped, window origin (71, 3), ignition (96, 96)
+2026-11-24 16:23:50 | INFO  | worker03 | calm   | ARENA       |   start 14.17 h, wind 1.5 m/s from 335 deg, moisture moderate, alarm 14 min; reset 295 ms, step 107 ms avg; reward terms value_lost -0.00, village_exposure +0.00, burning_cells -0.00, heli_flight_min +0.00, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:23:50 | INFO  | worker03 | calm   | EMBER       |   burned 0.2 ha, value lost 0, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:23:50 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 0 min; water 1,200 L; crew busy 56 min; order changes 0 (0.0% of unit-decisions)
+2026-11-24 16:23:50 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: idle 100%; engine: working 75%, waiting 12%, traveling 12%; handcrew: traveling 83%, working 17%; drone: idle 100%
+2026-11-24 16:23:50 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:24:06 | INFO  | worker03 | calm   | ARENA       | episode 18 ended: time_limit after 72 decisions (6.0 h of fire), return -3.94
+2026-11-24 16:24:06 | INFO  | worker03 | calm   | ATLAS       |   tile bank_41, rotation 0 deg, window origin (140, 65), ignition (96, 96)
+2026-11-24 16:24:06 | INFO  | worker03 | calm   | ARENA       |   start 12.17 h, wind 1.6 m/s from 268 deg, moisture dry, alarm 17 min; reset 198 ms, step 107 ms avg; reward terms value_lost -1.21, village_exposure -1.36, burning_cells -0.90, heli_flight_min -0.42, crew_caught -0.04, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:24:06 | INFO  | worker03 | calm   | EMBER       |   burned 130.4 ha, value lost 1185, crown cells 0, peak intensity 5647 kW/m, flame 4.1 m, burning at cutoff 25.2 ha
+2026-11-24 16:24:06 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 1; heli flight 842 min; water 90,600 L; crew busy 2037 min; order changes 81 (8.8% of unit-decisions)
+2026-11-24 16:24:06 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 63%, refueling 12%, idle 11%, refilling 8%, working 6%; engine: working 38%, traveling 20%, caught 17%, waiting 14%, idle 7%, refilling 5%; handcrew: working 67%, traveling 19%, idle 13%; drone: idle 100%
+2026-11-24 16:24:06 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:24:07 | INFO  | worker03 | calm   | ARENA       | episode 19 ended: fire_out after 8 decisions (0.7 h of fire), return +0.03
+2026-11-24 16:24:07 | INFO  | worker03 | calm   | ATLAS       |   tile bank_02, rotation 90 deg, window origin (7, 156), ignition (95, 96)
+2026-11-24 16:24:07 | INFO  | worker03 | calm   | ARENA       |   start 15.00 h, wind 1.5 m/s from 357 deg, moisture dry, alarm 17 min; reset 230 ms, step 42 ms avg; reward terms value_lost -0.00, village_exposure +0.00, burning_cells -0.00, heli_flight_min -0.00, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:24:07 | INFO  | worker03 | calm   | EMBER       |   burned 0.1 ha, value lost 0, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:24:07 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 2 min; water 800 L; crew busy 47 min; order changes 0 (0.0% of unit-decisions)
+2026-11-24 16:24:07 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: idle 92%, traveling 8%; engine: idle 62%, working 19%, traveling 12%, waiting 6%; handcrew: idle 83%, traveling 8%, working 8%; drone: idle 100%
+2026-11-24 16:24:07 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:24:09 | INFO  | worker03 | calm   | ARENA       | episode 20 ended: fire_out after 12 decisions (1.0 h of fire), return -0.00
+2026-11-24 16:24:09 | INFO  | worker03 | calm   | ATLAS       |   tile bank_57, rotation 180 deg, window origin (126, 172), ignition (95, 95)
+2026-11-24 16:24:09 | INFO  | worker03 | calm   | ARENA       |   start 11.31 h, wind 2.1 m/s from 16 deg, moisture moderate, alarm 14 min; reset 189 ms, step 70 ms avg; reward terms value_lost -0.00, village_exposure +0.00, burning_cells -0.00, heli_flight_min -0.04, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:24:09 | INFO  | worker03 | calm   | EMBER       |   burned 0.6 ha, value lost 0, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:24:09 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 75 min; water 3,400 L; crew busy 243 min; order changes 22 (15.4% of unit-decisions)
+2026-11-24 16:24:09 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: idle 56%, traveling 44%; engine: idle 33%, working 25%, traveling 23%, waiting 19%; handcrew: idle 44%, working 44%, traveling 11%; drone: idle 100%
+2026-11-24 16:24:09 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:24:17 | INFO  | worker03 | calm   | ARENA       | episode 21 ended: fire_out after 38 decisions (3.2 h of fire), return -0.23
+2026-11-24 16:24:17 | INFO  | worker03 | calm   | ATLAS       |   tile bank_26, rotation 180 deg, flipped, window origin (139, 127), ignition (95, 96)
+2026-11-24 16:24:17 | INFO  | worker03 | calm   | ARENA       |   start 07.77 h, wind 1.0 m/s from 289 deg, moisture moderate, alarm 20 min; reset 200 ms, step 80 ms avg; reward terms value_lost -0.05, village_exposure +0.00, burning_cells -0.05, heli_flight_min -0.18, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:24:17 | INFO  | worker03 | calm   | EMBER       |   burned 5.0 ha, value lost 31, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:24:17 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 358 min; water 87,300 L; crew busy 1090 min; order changes 55 (11.4% of unit-decisions)
+2026-11-24 16:24:17 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 38%, idle 24%, refilling 22%, refueling 10%, working 6%; engine: working 41%, traveling 36%, idle 13%, waiting 5%, refilling 5%; handcrew: working 66%, idle 18%, traveling 17%; drone: idle 100%
+2026-11-24 16:24:17 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:24:19 | INFO  | worker03 | calm   | ARENA       | episode 22 ended: fire_out after 8 decisions (0.7 h of fire), return +0.03
+2026-11-24 16:24:19 | INFO  | worker03 | calm   | ATLAS       |   tile bank_32, rotation 90 deg, window origin (115, 93), ignition (95, 96)
+2026-11-24 16:24:19 | INFO  | worker03 | calm   | ARENA       |   start 08.92 h, wind 2.2 m/s from 292 deg, moisture dry, alarm 18 min; reset 355 ms, step 44 ms avg; reward terms value_lost -0.00, village_exposure +0.00, burning_cells -0.00, heli_flight_min -0.01, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:24:19 | INFO  | worker03 | calm   | EMBER       |   burned 0.1 ha, value lost 0, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:24:19 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 11 min; water 1,000 L; crew busy 64 min; order changes 0 (0.0% of unit-decisions)
+2026-11-24 16:24:19 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: idle 79%, traveling 21%; engine: idle 56%, traveling 19%, waiting 12%, working 12%; handcrew: idle 79%, traveling 21%; drone: idle 100%
+2026-11-24 16:24:19 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:24:21 | INFO  | worker03 | calm   | ARENA       | episode 23 ended: fire_out after 6 decisions (0.5 h of fire), return +0.03
+2026-11-24 16:24:21 | INFO  | worker03 | calm   | ATLAS       |   tile bank_46, rotation 180 deg, flipped, window origin (65, 29), ignition (95, 96)
+2026-11-24 16:24:21 | INFO  | worker03 | calm   | ARENA       |   start 07.46 h, wind 1.9 m/s from 114 deg, moisture moderate, alarm 11 min; reset 309 ms, step 44 ms avg; reward terms value_lost -0.00, village_exposure +0.00, burning_cells -0.00, heli_flight_min -0.00, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:24:21 | INFO  | worker03 | calm   | EMBER       |   burned 0.1 ha, value lost 0, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:24:21 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 2 min; water 800 L; crew busy 41 min; order changes 0 (0.0% of unit-decisions)
+2026-11-24 16:24:21 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: idle 94%, traveling 6%; engine: idle 62%, working 17%, traveling 12%, waiting 8%; handcrew: idle 83%, traveling 17%; drone: idle 100%
+2026-11-24 16:24:21 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:24:21 | INFO  | worker03 | calm   | ARENA       | episode 24 ended: fire_out after 2 decisions (0.2 h of fire), return +0.03
+2026-11-24 16:24:21 | INFO  | worker03 | calm   | ATLAS       |   tile bank_56, rotation 90 deg, flipped, window origin (99, 8), ignition (95, 95)
+2026-11-24 16:24:21 | INFO  | worker03 | calm   | ARENA       |   start 12.52 h, wind 1.6 m/s from 320 deg, moisture moderate, alarm 19 min; reset 312 ms, step 104 ms avg; reward terms value_lost -0.00, village_exposure -0.01, burning_cells -0.00, heli_flight_min +0.00, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:24:21 | INFO  | worker03 | calm   | EMBER       |   burned 0.1 ha, value lost 0, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:24:21 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 0 min; water 600 L; crew busy 40 min; order changes 0 (0.0% of unit-decisions)
+2026-11-24 16:24:21 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: idle 100%; engine: working 50%, traveling 38%, waiting 12%; handcrew: traveling 83%, idle 17%; drone: idle 100%
+2026-11-24 16:24:21 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:24:22 | INFO  | worker03 | calm   | ARENA       | episode 25 ended: fire_out after 2 decisions (0.2 h of fire), return +0.04
+2026-11-24 16:24:22 | INFO  | worker03 | calm   | ATLAS       |   tile bank_00, rotation 0 deg, flipped, window origin (58, 78), ignition (96, 95)
+2026-11-24 16:24:22 | INFO  | worker03 | calm   | ARENA       |   start 13.65 h, wind 2.1 m/s from 310 deg, moisture dry, alarm 11 min; reset 270 ms, step 72 ms avg; reward terms value_lost -0.00, village_exposure +0.00, burning_cells -0.00, heli_flight_min +0.00, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:24:22 | INFO  | worker03 | calm   | EMBER       |   burned 0.1 ha, value lost 0, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:24:22 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 0 min; water 1,200 L; crew busy 56 min; order changes 0 (0.0% of unit-decisions)
+2026-11-24 16:24:22 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: idle 100%; engine: working 50%, traveling 38%, waiting 12%; handcrew: working 100%; drone: idle 100%
+2026-11-24 16:24:22 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:24:39 | INFO  | worker03 | calm   | ARENA       | episode 26 ended: time_limit after 72 decisions (6.0 h of fire), return -2.95
+2026-11-24 16:24:39 | INFO  | worker03 | calm   | ATLAS       |   tile bank_28, rotation 90 deg, flipped, window origin (118, 32), ignition (95, 95)
+2026-11-24 16:24:39 | INFO  | worker03 | calm   | ARENA       |   start 13.48 h, wind 1.4 m/s from 206 deg, moisture moderate, alarm 13 min; reset 270 ms, step 100 ms avg; reward terms value_lost -2.10, village_exposure -0.05, burning_cells -0.47, heli_flight_min -0.33, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:24:39 | INFO  | worker03 | calm   | EMBER       |   burned 40.9 ha, value lost 1966, crown cells 0, peak intensity 1439 kW/m, flame 2.2 m, burning at cutoff 7.8 ha
+2026-11-24 16:24:39 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 665 min; water 58,800 L; crew busy 2347 min; order changes 55 (6.0% of unit-decisions)
+2026-11-24 16:24:39 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 56%, grounded 19%, refueling 11%, idle 8%, refilling 3%, working 2%; engine: working 45%, traveling 23%, waiting 18%, refilling 8%, idle 5%; handcrew: working 74%, traveling 17%, idle 8%; drone: idle 100%
+2026-11-24 16:24:39 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:26:09 | INFO  | worker03 | calm   | ARENA       | episode 27 ended: time_limit after 72 decisions (6.0 h of fire), return -3.03
+2026-11-24 16:26:09 | INFO  | worker03 | calm   | ATLAS       |   tile bank_13, rotation 270 deg, window origin (148, 41), ignition (96, 95)
+2026-11-24 16:26:09 | INFO  | worker03 | calm   | ARENA       |   start 11.48 h, wind 1.8 m/s from 224 deg, moisture dry, alarm 11 min; reset 1261 ms, step 109 ms avg; reward terms value_lost -2.05, village_exposure -0.01, burning_cells -0.53, heli_flight_min -0.43, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:26:09 | INFO  | worker03 | calm   | EMBER       |   burned 93.8 ha, value lost 2050, crown cells 0, peak intensity 166 kW/m, flame 0.8 m, burning at cutoff 7.9 ha
+2026-11-24 16:26:09 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 869 min; water 13,400 L; crew busy 2134 min; order changes 77 (8.3% of unit-decisions)
+2026-11-24 16:26:09 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 78%, refueling 11%, idle 8%, refilling 2%, working 1%; engine: waiting 81%, traveling 14%, idle 4%, working 1%; handcrew: working 49%, traveling 34%, idle 12%, waiting 6%; drone: idle 100%
+2026-11-24 16:26:09 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:26:28 | INFO  | worker03 | calm   | ARENA       | episode 28 ended: time_limit after 72 decisions (6.0 h of fire), return -8.84
+2026-11-24 16:26:28 | INFO  | worker03 | calm   | ATLAS       |   tile bank_45, rotation 270 deg, flipped, window origin (116, 189), ignition (96, 96)
+2026-11-24 16:26:28 | INFO  | worker03 | calm   | ARENA       |   start 10.50 h, wind 1.7 m/s from 25 deg, moisture dry, alarm 12 min; reset 550 ms, step 118 ms avg; reward terms value_lost -3.40, village_exposure -3.60, burning_cells -1.41, heli_flight_min -0.43, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:26:28 | INFO  | worker03 | calm   | EMBER       |   burned 183.3 ha, value lost 3436, crown cells 0, peak intensity 28492 kW/m, flame 8.7 m, burning at cutoff 35.9 ha
+2026-11-24 16:26:28 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 869 min; water 88,700 L; crew busy 2478 min; order changes 70 (7.6% of unit-decisions)
+2026-11-24 16:26:28 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 64%, refueling 11%, refilling 11%, idle 8%, working 6%; engine: traveling 38%, working 37%, waiting 19%, refilling 6%; handcrew: working 68%, traveling 32%; drone: idle 100%
+2026-11-24 16:26:28 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:26:47 | INFO  | worker03 | calm   | ARENA       | episode 29 ended: time_limit after 72 decisions (6.0 h of fire), return -8.88
+2026-11-24 16:26:47 | INFO  | worker03 | calm   | ATLAS       |   tile bank_06, rotation 90 deg, window origin (42, 38), ignition (95, 96)
+2026-11-24 16:26:47 | INFO  | worker03 | calm   | ARENA       |   start 11.53 h, wind 1.1 m/s from 95 deg, moisture dry, alarm 20 min; reset 399 ms, step 92 ms avg; reward terms value_lost -7.63, village_exposure -0.08, burning_cells -0.76, heli_flight_min -0.41, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:26:47 | INFO  | worker03 | calm   | EMBER       |   burned 95.2 ha, value lost 7522, crown cells 0, peak intensity 71 kW/m, flame 0.6 m, burning at cutoff 22.6 ha
+2026-11-24 16:26:47 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 820 min; water 32,100 L; crew busy 2209 min; order changes 57 (6.2% of unit-decisions)
+2026-11-24 16:26:47 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 62%, idle 13%, refueling 11%, refilling 9%, working 5%; engine: waiting 48%, traveling 26%, working 17%, idle 7%, refilling 2%; handcrew: working 68%, traveling 22%, idle 9%; drone: idle 100%
+2026-11-24 16:26:47 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:27:14 | INFO  | worker03 | calm   | ARENA       | episode 30 ended: time_limit after 72 decisions (6.0 h of fire), return -6.04
+2026-11-24 16:27:14 | INFO  | worker03 | calm   | ATLAS       |   tile bank_42, rotation 90 deg, window origin (127, 184), ignition (95, 96)
+2026-11-24 16:27:14 | INFO  | worker03 | calm   | ARENA       |   start 11.80 h, wind 1.0 m/s from 142 deg, moisture dry, alarm 13 min; reset 696 ms, step 100 ms avg; reward terms value_lost -4.33, village_exposure -0.67, burning_cells -0.61, heli_flight_min -0.43, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:27:14 | INFO  | worker03 | calm   | EMBER       |   burned 103.3 ha, value lost 4279, crown cells 0, peak intensity 3642 kW/m, flame 3.4 m, burning at cutoff 20.3 ha
+2026-11-24 16:27:14 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 864 min; water 165,000 L; crew busy 2453 min; order changes 60 (6.5% of unit-decisions)
+2026-11-24 16:27:14 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 40%, refilling 31%, refueling 11%, working 10%, idle 8%; engine: traveling 61%, waiting 24%, working 14%, refilling 1%; handcrew: working 71%, traveling 29%, idle 0%; drone: idle 100%
+2026-11-24 16:27:14 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:27:36 | INFO  | worker03 | calm   | ARENA       | episode 31 ended: time_limit after 72 decisions (6.0 h of fire), return -2.00
+2026-11-24 16:27:36 | INFO  | worker03 | calm   | ATLAS       |   tile bank_32, rotation 90 deg, window origin (41, 103), ignition (95, 96)
+2026-11-24 16:27:36 | INFO  | worker03 | calm   | ARENA       |   start 13.19 h, wind 1.4 m/s from 354 deg, moisture dry, alarm 19 min; reset 311 ms, step 105 ms avg; reward terms value_lost -1.07, village_exposure -0.28, burning_cells -0.32, heli_flight_min -0.33, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:27:36 | INFO  | worker03 | calm   | EMBER       |   burned 25.1 ha, value lost 1051, crown cells 0, peak intensity 12261 kW/m, flame 5.9 m, burning at cutoff 3.7 ha
+2026-11-24 16:27:36 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 661 min; water 82,100 L; crew busy 2236 min; order changes 44 (4.8% of unit-decisions)
+2026-11-24 16:27:36 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 43%, grounded 16%, refilling 13%, idle 11%, refueling 11%, working 6%; engine: working 40%, waiting 29%, traveling 22%, idle 7%, refilling 3%; handcrew: working 62%, traveling 30%, idle 8%; drone: idle 100%
+2026-11-24 16:27:36 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:27:59 | INFO  | worker03 | calm   | ARENA       | episode 32 ended: time_limit after 72 decisions (6.0 h of fire), return -1.99
+2026-11-24 16:27:59 | INFO  | worker03 | calm   | ATLAS       |   tile bank_32, rotation 90 deg, flipped, window origin (171, 88), ignition (95, 95)
+2026-11-24 16:27:59 | INFO  | worker03 | calm   | ARENA       |   start 13.19 h, wind 2.1 m/s from 196 deg, moisture moderate, alarm 18 min; reset 379 ms, step 98 ms avg; reward terms value_lost -0.88, village_exposure -0.45, burning_cells -0.33, heli_flight_min -0.33, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:27:59 | INFO  | worker03 | calm   | EMBER       |   burned 28.9 ha, value lost 817, crown cells 0, peak intensity 285 kW/m, flame 1.0 m, burning at cutoff 6.8 ha
+2026-11-24 16:27:59 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 663 min; water 64,500 L; crew busy 2189 min; order changes 47 (5.1% of unit-decisions)
+2026-11-24 16:27:59 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 47%, grounded 18%, refueling 11%, refilling 10%, idle 10%, working 4%; engine: traveling 50%, waiting 24%, working 17%, idle 7%, refilling 2%; handcrew: working 62%, traveling 30%, idle 9%; drone: idle 100%
+2026-11-24 16:27:59 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:28:21 | INFO  | worker03 | calm   | ARENA       | episode 33 ended: time_limit after 72 decisions (6.0 h of fire), return -5.73
+2026-11-24 16:28:21 | INFO  | worker03 | calm   | ATLAS       |   tile bank_54, rotation 90 deg, flipped, window origin (179, 47), ignition (95, 95)
+2026-11-24 16:28:21 | INFO  | worker03 | calm   | ARENA       |   start 09.02 h, wind 1.3 m/s from 308 deg, moisture very_dry, alarm 20 min; reset 664 ms, step 104 ms avg; reward terms value_lost -3.13, village_exposure -1.27, burning_cells -0.91, heli_flight_min -0.42, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:28:21 | INFO  | worker03 | calm   | EMBER       |   burned 90.5 ha, value lost 3079, crown cells 0, peak intensity 16554 kW/m, flame 6.8 m, burning at cutoff 17.9 ha
+2026-11-24 16:28:21 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 838 min; water 103,300 L; crew busy 2422 min; order changes 53 (5.7% of unit-decisions)
+2026-11-24 16:28:21 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 59%, refilling 14%, idle 11%, refueling 11%, working 4%; engine: traveling 40%, working 38%, waiting 15%, refilling 4%, idle 3%; handcrew: traveling 51%, working 46%, idle 3%; drone: idle 100%
+2026-11-24 16:28:21 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:28:50 | INFO  | worker03 | calm   | ARENA       | episode 34 ended: time_limit after 72 decisions (6.0 h of fire), return -2.18
+2026-11-24 16:28:50 | INFO  | worker03 | calm   | ATLAS       |   tile bank_37, rotation 90 deg, window origin (17, 188), ignition (95, 96)
+2026-11-24 16:28:50 | INFO  | worker03 | calm   | ARENA       |   start 08.48 h, wind 1.1 m/s from 143 deg, moisture moderate, alarm 17 min; reset 279 ms, step 82 ms avg; reward terms value_lost -1.57, village_exposure +0.00, burning_cells -0.20, heli_flight_min -0.41, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:28:50 | INFO  | worker03 | calm   | EMBER       |   burned 20.3 ha, value lost 1530, crown cells 0, peak intensity 38 kW/m, flame 0.4 m, burning at cutoff 5.8 ha
+2026-11-24 16:28:50 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 829 min; water 140,200 L; crew busy 2152 min; order changes 46 (5.0% of unit-decisions)
+2026-11-24 16:28:50 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 38%, refilling 28%, idle 11%, working 11%, refueling 11%, waiting 0%; engine: waiting 60%, traveling 27%, idle 6%, working 6%, refilling 1%; handcrew: working 78%, traveling 14%, idle 8%; drone: idle 100%
+2026-11-24 16:28:50 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:29:10 | INFO  | worker03 | calm   | ARENA       | episode 35 ended: time_limit after 72 decisions (6.0 h of fire), return -1.28
+2026-11-24 16:29:10 | INFO  | worker03 | calm   | ATLAS       |   tile bank_50, rotation 0 deg, window origin (80, 148), ignition (96, 96)
+2026-11-24 16:29:10 | INFO  | worker03 | calm   | ARENA       |   start 10.82 h, wind 1.4 m/s from 290 deg, moisture very_dry, alarm 15 min; reset 250 ms, step 89 ms avg; reward terms value_lost -0.62, village_exposure -0.06, burning_cells -0.17, heli_flight_min -0.43, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:29:10 | INFO  | worker03 | calm   | EMBER       |   burned 12.6 ha, value lost 564, crown cells 0, peak intensity 7413 kW/m, flame 4.7 m, burning at cutoff 4.0 ha
+2026-11-24 16:29:10 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 854 min; water 63,400 L; crew busy 2130 min; order changes 37 (4.0% of unit-decisions)
+2026-11-24 16:29:10 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 70%, refueling 11%, idle 10%, refilling 6%, working 4%; engine: traveling 62%, working 24%, waiting 6%, idle 6%, refilling 1%; handcrew: working 61%, traveling 29%, idle 11%; drone: idle 100%
+2026-11-24 16:29:10 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:29:29 | INFO  | worker03 | calm   | ARENA       | episode 36 ended: time_limit after 72 decisions (6.0 h of fire), return -3.14
+2026-11-24 16:29:29 | INFO  | worker03 | calm   | ATLAS       |   tile bank_32, rotation 180 deg, window origin (146, 178), ignition (95, 95)
+2026-11-24 16:29:29 | INFO  | worker03 | calm   | ARENA       |   start 13.19 h, wind 1.8 m/s from 88 deg, moisture moderate, alarm 19 min; reset 232 ms, step 106 ms avg; reward terms value_lost -1.62, village_exposure +0.00, burning_cells -1.18, heli_flight_min -0.33, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:29:29 | INFO  | worker03 | calm   | EMBER       |   burned 175.4 ha, value lost 1610, crown cells 0, peak intensity 338 kW/m, flame 1.1 m, burning at cutoff 30.1 ha
+2026-11-24 16:29:29 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 661 min; water 65,900 L; crew busy 2170 min; order changes 61 (6.6% of unit-decisions)
+2026-11-24 16:29:29 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 48%, grounded 16%, idle 12%, refueling 11%, refilling 10%, working 4%; engine: traveling 55%, working 24%, waiting 14%, idle 7%, refilling 1%; handcrew: working 61%, traveling 29%, idle 10%; drone: idle 100%
+2026-11-24 16:29:29 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:30:01 | INFO  | worker03 | calm   | ARENA       | episode 37 ended: time_limit after 72 decisions (6.0 h of fire), return -4.78
+2026-11-24 16:30:01 | INFO  | worker03 | calm   | ATLAS       |   tile bank_14, rotation 270 deg, window origin (32, 53), ignition (96, 95)
+2026-11-24 16:30:01 | INFO  | worker03 | calm   | ARENA       |   start 11.07 h, wind 1.7 m/s from 43 deg, moisture very_dry, alarm 12 min; reset 167 ms, step 116 ms avg; reward terms value_lost -3.07, village_exposure +0.00, burning_cells -1.28, heli_flight_min -0.43, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:30:01 | INFO  | worker03 | calm   | EMBER       |   burned 204.1 ha, value lost 3066, crown cells 0, peak intensity 27465 kW/m, flame 8.5 m, burning at cutoff 32.7 ha
+2026-11-24 16:30:01 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 859 min; water 52,600 L; crew busy 2298 min; order changes 83 (9.0% of unit-decisions)
+2026-11-24 16:30:01 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 71%, refueling 11%, idle 8%, refilling 6%, working 3%, waiting 1%; engine: traveling 43%, working 26%, waiting 25%, idle 5%, refilling 1%; handcrew: traveling 65%, working 28%, idle 7%; drone: idle 100%
+2026-11-24 16:30:01 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:30:22 | INFO  | worker03 | calm   | ARENA       | episode 38 ended: time_limit after 72 decisions (6.0 h of fire), return -3.23
+2026-11-24 16:30:22 | INFO  | worker03 | calm   | ATLAS       |   tile bank_36, rotation 0 deg, window origin (170, 93), ignition (96, 96)
+2026-11-24 16:30:22 | INFO  | worker03 | calm   | ARENA       |   start 14.33 h, wind 1.8 m/s from 276 deg, moisture very_dry, alarm 13 min; reset 292 ms, step 117 ms avg; reward terms value_lost -1.71, village_exposure -0.02, burning_cells -1.24, heli_flight_min -0.26, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:30:22 | INFO  | worker03 | calm   | EMBER       |   burned 176.8 ha, value lost 1706, crown cells 0, peak intensity 6263 kW/m, flame 4.3 m, burning at cutoff 28.8 ha
+2026-11-24 16:30:22 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 511 min; water 45,400 L; crew busy 2246 min; order changes 76 (8.2% of unit-decisions)
+2026-11-24 16:30:22 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 41%, grounded 32%, refueling 11%, idle 9%, refilling 4%, working 3%; engine: traveling 50%, waiting 22%, working 21%, idle 5%, refilling 1%; handcrew: working 71%, traveling 23%, idle 6%; drone: idle 100%
+2026-11-24 16:30:22 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:30:41 | INFO  | worker03 | calm   | ARENA       | episode 39 ended: time_limit after 72 decisions (6.0 h of fire), return -1.77
+2026-11-24 16:30:41 | INFO  | worker03 | calm   | ATLAS       |   tile bank_56, rotation 0 deg, flipped, window origin (95, 133), ignition (96, 95)
+2026-11-24 16:30:41 | INFO  | worker03 | calm   | ARENA       |   start 08.20 h, wind 1.1 m/s from 262 deg, moisture dry, alarm 19 min; reset 255 ms, step 92 ms avg; reward terms value_lost -0.69, village_exposure +0.00, burning_cells -0.66, heli_flight_min -0.42, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:30:41 | INFO  | worker03 | calm   | EMBER       |   burned 83.0 ha, value lost 690, crown cells 0, peak intensity 8164 kW/m, flame 4.9 m, burning at cutoff 24.3 ha
+2026-11-24 16:30:41 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 832 min; water 24,600 L; crew busy 2272 min; order changes 52 (5.6% of unit-decisions)
+2026-11-24 16:30:41 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 71%, idle 12%, refueling 11%, refilling 6%; engine: waiting 62%, traveling 26%, idle 7%, working 6%; handcrew: working 64%, traveling 27%, idle 9%; drone: idle 100%
+2026-11-24 16:30:41 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:31:04 | INFO  | worker03 | calm   | ARENA       | episode 40 ended: time_limit after 72 decisions (6.0 h of fire), return -1.91
+2026-11-24 16:31:04 | INFO  | worker03 | calm   | ATLAS       |   tile bank_01, rotation 0 deg, flipped, window origin (20, 125), ignition (96, 95)
+2026-11-24 16:31:04 | INFO  | worker03 | calm   | ARENA       |   start 10.89 h, wind 1.9 m/s from 105 deg, moisture moderate, alarm 12 min; reset 1518 ms, step 108 ms avg; reward terms value_lost -1.22, village_exposure -0.01, burning_cells -0.25, heli_flight_min -0.43, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:31:04 | INFO  | worker03 | calm   | EMBER       |   burned 24.0 ha, value lost 1116, crown cells 0, peak intensity 140 kW/m, flame 0.8 m, burning at cutoff 5.8 ha
+2026-11-24 16:31:04 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 853 min; water 99,900 L; crew busy 2324 min; order changes 59 (6.4% of unit-decisions)
+2026-11-24 16:31:04 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 59%, refilling 17%, refueling 11%, idle 9%, working 4%; engine: traveling 41%, waiting 32%, working 19%, idle 5%, refilling 3%; handcrew: working 70%, traveling 23%, idle 6%; drone: idle 100%
+2026-11-24 16:31:04 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:31:04 | INFO  | worker03 | calm   | ARENA       | episode 41 ended: fire_out after 2 decisions (0.2 h of fire), return +0.04
+2026-11-24 16:31:04 | INFO  | worker03 | calm   | ATLAS       |   tile bank_02, rotation 0 deg, window origin (26, 173), ignition (96, 96)
+2026-11-24 16:31:04 | INFO  | worker03 | calm   | ARENA       |   start 09.49 h, wind 2.0 m/s from 299 deg, moisture moderate, alarm 17 min; reset 245 ms, step 87 ms avg; reward terms value_lost -0.00, village_exposure +0.00, burning_cells -0.00, heli_flight_min +0.00, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:31:04 | INFO  | worker03 | calm   | EMBER       |   burned 0.1 ha, value lost 0, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:31:04 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 0 min; water 800 L; crew busy 53 min; order changes 2 (15.4% of unit-decisions)
+2026-11-24 16:31:04 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: idle 100%; engine: waiting 38%, traveling 38%, working 25%; handcrew: working 50%, traveling 33%, idle 17%; drone: idle 100%
+2026-11-24 16:31:04 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:31:34 | INFO  | worker03 | calm   | ARENA       | episode 42 ended: time_limit after 72 decisions (6.0 h of fire), return -4.50
+2026-11-24 16:31:34 | INFO  | worker03 | calm   | ATLAS       |   tile bank_57, rotation 270 deg, window origin (154, 120), ignition (96, 95)
+2026-11-24 16:31:34 | INFO  | worker03 | calm   | ARENA       |   start 13.95 h, wind 1.5 m/s from 15 deg, moisture very_dry, alarm 14 min; reset 183 ms, step 99 ms avg; reward terms value_lost -2.94, village_exposure -0.16, burning_cells -1.09, heli_flight_min -0.32, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:31:34 | INFO  | worker03 | calm   | EMBER       |   burned 129.8 ha, value lost 2913, crown cells 0, peak intensity 23621 kW/m, flame 8.0 m, burning at cutoff 31.3 ha
+2026-11-24 16:31:34 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 635 min; water 70,600 L; crew busy 2293 min; order changes 87 (9.4% of unit-decisions)
+2026-11-24 16:31:34 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 50%, grounded 20%, refueling 11%, idle 9%, refilling 7%, working 2%, waiting 0%; engine: working 42%, traveling 31%, waiting 14%, refilling 7%, idle 6%; handcrew: working 72%, traveling 19%, idle 9%; drone: idle 100%
+2026-11-24 16:31:34 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:31:41 | INFO  | worker03 | calm   | ARENA       | episode 43 ended: fire_out after 23 decisions (1.9 h of fire), return +0.01
+2026-11-24 16:31:41 | INFO  | worker03 | calm   | ATLAS       |   tile bank_22, rotation 0 deg, flipped, window origin (47, 11), ignition (96, 95)
+2026-11-24 16:31:41 | INFO  | worker03 | calm   | ARENA       |   start 09.67 h, wind 2.2 m/s from 288 deg, moisture moderate, alarm 11 min; reset 297 ms, step 80 ms avg; reward terms value_lost -0.02, village_exposure +0.00, burning_cells -0.00, heli_flight_min -0.02, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:31:41 | INFO  | worker03 | calm   | EMBER       |   burned 0.3 ha, value lost 8, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:31:41 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 30 min; water 2,400 L; crew busy 365 min; order changes 9 (3.1% of unit-decisions)
+2026-11-24 16:31:41 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: waiting 68%, idle 23%, traveling 9%; engine: waiting 56%, traveling 18%, idle 15%, working 10%; handcrew: idle 46%, waiting 23%, traveling 22%, working 9%; drone: idle 100%
+2026-11-24 16:31:41 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:32:03 | INFO  | worker03 | calm   | ARENA       | episode 44 ended: time_limit after 72 decisions (6.0 h of fire), return -4.33
+2026-11-24 16:32:03 | INFO  | worker03 | calm   | ATLAS       |   tile bank_19, rotation 180 deg, flipped, window origin (133, 156), ignition (95, 96)
+2026-11-24 16:32:03 | INFO  | worker03 | calm   | ARENA       |   start 09.46 h, wind 1.7 m/s from 67 deg, moisture moderate, alarm 11 min; reset 287 ms, step 137 ms avg; reward terms value_lost -2.78, village_exposure -0.01, burning_cells -1.11, heli_flight_min -0.44, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:32:03 | INFO  | worker03 | calm   | EMBER       |   burned 206.9 ha, value lost 2771, crown cells 0, peak intensity 9411 kW/m, flame 5.2 m, burning at cutoff 39.6 ha
+2026-11-24 16:32:03 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 878 min; water 152,800 L; crew busy 1830 min; order changes 60 (6.5% of unit-decisions)
+2026-11-24 16:32:03 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 44%, refilling 28%, refueling 11%, working 10%, idle 7%; engine: traveling 52%, working 29%, waiting 12%, idle 5%, refilling 2%; handcrew: traveling 39%, idle 36%, working 18%, waiting 7%; drone: idle 100%
+2026-11-24 16:32:03 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:32:29 | INFO  | worker03 | calm   | ARENA       | episode 45 ended: time_limit after 72 decisions (6.0 h of fire), return -0.96
+2026-11-24 16:32:29 | INFO  | worker03 | calm   | ATLAS       |   tile bank_54, rotation 270 deg, window origin (133, 58), ignition (96, 95)
+2026-11-24 16:32:29 | INFO  | worker03 | calm   | ARENA       |   start 12.47 h, wind 1.3 m/s from 331 deg, moisture dry, alarm 18 min; reset 611 ms, step 93 ms avg; reward terms value_lost -0.39, village_exposure +0.00, burning_cells -0.17, heli_flight_min -0.41, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:32:29 | INFO  | worker03 | calm   | EMBER       |   burned 11.3 ha, value lost 332, crown cells 0, peak intensity 299 kW/m, flame 1.1 m, burning at cutoff 4.4 ha
+2026-11-24 16:32:29 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 813 min; water 84,600 L; crew busy 2235 min; order changes 40 (4.3% of unit-decisions)
+2026-11-24 16:32:29 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 57%, refilling 14%, refueling 13%, idle 11%, working 5%; engine: traveling 56%, working 18%, waiting 16%, idle 7%, refilling 3%; handcrew: working 82%, traveling 10%, idle 7%; drone: idle 100%
+2026-11-24 16:32:29 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:33:00 | INFO  | worker03 | calm   | ARENA       | episode 46 ended: time_limit after 72 decisions (6.0 h of fire), return -2.28
+2026-11-24 16:33:00 | INFO  | worker03 | calm   | ATLAS       |   tile bank_35, rotation 90 deg, window origin (184, 91), ignition (95, 96)
+2026-11-24 16:33:00 | INFO  | worker03 | calm   | ARENA       |   start 07.97 h, wind 1.9 m/s from 132 deg, moisture moderate, alarm 18 min; reset 315 ms, step 102 ms avg; reward terms value_lost -1.14, village_exposure -0.05, burning_cells -0.66, heli_flight_min -0.43, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:33:00 | INFO  | worker03 | calm   | EMBER       |   burned 94.7 ha, value lost 1110, crown cells 0, peak intensity 10328 kW/m, flame 5.4 m, burning at cutoff 22.8 ha
+2026-11-24 16:33:00 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 853 min; water 99,300 L; crew busy 2201 min; order changes 54 (5.9% of unit-decisions)
+2026-11-24 16:33:00 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 58%, refilling 18%, refueling 11%, idle 9%, working 4%; engine: traveling 56%, working 30%, idle 7%, waiting 5%, refilling 2%; handcrew: working 50%, traveling 39%, idle 11%; drone: idle 100%
+2026-11-24 16:33:00 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:33:18 | INFO  | worker03 | calm   | ARENA       | episode 47 ended: time_limit after 72 decisions (6.0 h of fire), return -2.40
+2026-11-24 16:33:18 | INFO  | worker03 | calm   | ATLAS       |   tile bank_41, rotation 90 deg, window origin (82, 162), ignition (95, 96)
+2026-11-24 16:33:18 | INFO  | worker03 | calm   | ARENA       |   start 15.69 h, wind 1.8 m/s from 46 deg, moisture dry, alarm 20 min; reset 187 ms, step 100 ms avg; reward terms value_lost -1.26, village_exposure +0.00, burning_cells -0.98, heli_flight_min -0.16, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:33:18 | INFO  | worker03 | calm   | EMBER       |   burned 111.5 ha, value lost 1249, crown cells 0, peak intensity 4802 kW/m, flame 3.8 m, burning at cutoff 18.6 ha
+2026-11-24 16:33:18 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 320 min; water 33,700 L; crew busy 1831 min; order changes 69 (7.5% of unit-decisions)
+2026-11-24 16:33:18 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: grounded 54%, traveling 24%, idle 11%, refueling 6%, refilling 4%, working 1%; engine: traveling 46%, waiting 34%, working 12%, idle 7%; handcrew: traveling 62%, working 27%, idle 9%, waiting 2%; drone: idle 100%
+2026-11-24 16:33:18 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:33:19 | INFO  | worker03 | calm   | ARENA       | episode 48 ended: fire_out after 2 decisions (0.2 h of fire), return +0.04
+2026-11-24 16:33:19 | INFO  | worker03 | calm   | ATLAS       |   tile bank_49, rotation 0 deg, window origin (56, 146), ignition (96, 96)
+2026-11-24 16:33:19 | INFO  | worker03 | calm   | ARENA       |   start 08.12 h, wind 0.8 m/s from 244 deg, moisture dry, alarm 20 min; reset 338 ms, step 89 ms avg; reward terms value_lost -0.00, village_exposure -0.00, burning_cells -0.00, heli_flight_min +0.00, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:33:19 | INFO  | worker03 | calm   | EMBER       |   burned 0.1 ha, value lost 0, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:33:19 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 0 min; water 800 L; crew busy 56 min; order changes 0 (0.0% of unit-decisions)
+2026-11-24 16:33:19 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: idle 100%; engine: working 50%, waiting 25%, traveling 25%; handcrew: traveling 50%, working 50%; drone: idle 100%
+2026-11-24 16:33:19 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:33:40 | INFO  | worker03 | calm   | ARENA       | episode 49 ended: time_limit after 72 decisions (6.0 h of fire), return -5.76
+2026-11-24 16:33:40 | INFO  | worker03 | calm   | ATLAS       |   tile bank_04, rotation 180 deg, flipped, window origin (14, 28), ignition (95, 96)
+2026-11-24 16:33:40 | INFO  | worker03 | calm   | ARENA       |   start 11.99 h, wind 1.3 m/s from 41 deg, moisture dry, alarm 18 min; reset 255 ms, step 116 ms avg; reward terms value_lost -2.88, village_exposure -0.56, burning_cells -1.90, heli_flight_min -0.42, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:33:40 | INFO  | worker03 | calm   | EMBER       |   burned 271.3 ha, value lost 2914, crown cells 0, peak intensity 12205 kW/m, flame 5.9 m, burning at cutoff 43.9 ha
+2026-11-24 16:33:40 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 837 min; water 122,000 L; crew busy 2042 min; order changes 116 (12.6% of unit-decisions)
+2026-11-24 16:33:40 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 49%, refilling 21%, refueling 11%, idle 11%, working 8%, waiting 0%; engine: traveling 58%, waiting 20%, working 13%, idle 7%, refilling 1%; handcrew: traveling 58%, working 28%, idle 14%; drone: idle 100%
+2026-11-24 16:33:40 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:34:07 | INFO  | worker03 | calm   | ARENA       | episode 50 ended: time_limit after 72 decisions (6.0 h of fire), return -3.49
+2026-11-24 16:34:07 | INFO  | worker03 | calm   | ATLAS       |   tile bank_33, rotation 0 deg, window origin (164, 149), ignition (96, 96)
+2026-11-24 16:34:07 | INFO  | worker03 | calm   | ARENA       |   start 12.75 h, wind 1.9 m/s from 60 deg, moisture moderate, alarm 10 min; reset 218 ms, step 122 ms avg; reward terms value_lost -1.79, village_exposure +0.00, burning_cells -1.35, heli_flight_min -0.35, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:34:07 | INFO  | worker03 | calm   | EMBER       |   burned 150.8 ha, value lost 1781, crown cells 0, peak intensity 2986 kW/m, flame 3.1 m, burning at cutoff 24.8 ha
+2026-11-24 16:34:07 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 700 min; water 24,600 L; crew busy 2057 min; order changes 89 (9.6% of unit-decisions)
+2026-11-24 16:34:07 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 58%, refueling 15%, idle 9%, grounded 7%, waiting 5%, refilling 4%, working 2%; engine: waiting 57%, working 21%, traveling 17%, idle 5%; handcrew: working 41%, traveling 28%, idle 17%, waiting 14%; drone: idle 100%
+2026-11-24 16:34:07 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:34:27 | INFO  | worker03 | calm   | ARENA       | episode 51 ended: time_limit after 72 decisions (6.0 h of fire), return -8.69
+2026-11-24 16:34:27 | INFO  | worker03 | calm   | ATLAS       |   tile bank_00, rotation 270 deg, flipped, window origin (24, 57), ignition (96, 96)
+2026-11-24 16:34:27 | INFO  | worker03 | calm   | ARENA       |   start 13.61 h, wind 0.9 m/s from 22 deg, moisture dry, alarm 11 min; reset 218 ms, step 107 ms avg; reward terms value_lost -5.76, village_exposure -1.23, burning_cells -1.38, heli_flight_min -0.32, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:34:27 | INFO  | worker03 | calm   | EMBER       |   burned 177.1 ha, value lost 5750, crown cells 0, peak intensity 4242 kW/m, flame 3.6 m, burning at cutoff 28.2 ha
+2026-11-24 16:34:27 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 646 min; water 58,800 L; crew busy 1989 min; order changes 106 (11.5% of unit-decisions)
+2026-11-24 16:34:27 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 44%, grounded 19%, refilling 12%, refueling 11%, idle 9%, working 4%, waiting 0%; engine: waiting 74%, traveling 20%, idle 6%; handcrew: working 45%, traveling 39%, idle 11%, waiting 5%; drone: idle 100%
+2026-11-24 16:34:27 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:34:48 | INFO  | worker03 | calm   | ARENA       | episode 52 ended: time_limit after 72 decisions (6.0 h of fire), return -6.40
+2026-11-24 16:34:48 | INFO  | worker03 | calm   | ATLAS       |   tile bank_32, rotation 180 deg, flipped, window origin (177, 157), ignition (95, 96)
+2026-11-24 16:34:48 | INFO  | worker03 | calm   | ARENA       |   start 08.30 h, wind 1.6 m/s from 277 deg, moisture very_dry, alarm 12 min; reset 234 ms, step 139 ms avg; reward terms value_lost -3.90, village_exposure +0.00, burning_cells -2.08, heli_flight_min -0.42, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:34:48 | INFO  | worker03 | calm   | EMBER       |   burned 384.6 ha, value lost 3881, crown cells 0, peak intensity 11185 kW/m, flame 5.6 m, burning at cutoff 45.4 ha
+2026-11-24 16:34:48 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 838 min; water 124,800 L; crew busy 2059 min; order changes 102 (11.1% of unit-decisions)
+2026-11-24 16:34:48 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 47%, refilling 23%, refueling 11%, idle 9%, working 7%, waiting 2%; engine: traveling 58%, working 22%, waiting 14%, idle 4%, refilling 1%; handcrew: working 44%, traveling 36%, idle 20%; drone: idle 100%
+2026-11-24 16:34:48 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:35:13 | INFO  | worker03 | calm   | ARENA       | episode 53 ended: time_limit after 72 decisions (6.0 h of fire), return -9.66
+2026-11-24 16:35:13 | INFO  | worker03 | calm   | ATLAS       |   tile bank_45, rotation 0 deg, flipped, window origin (50, 107), ignition (96, 95)
+2026-11-24 16:35:13 | INFO  | worker03 | calm   | ARENA       |   start 13.13 h, wind 1.5 m/s from 274 deg, moisture dry, alarm 13 min; reset 1356 ms, step 134 ms avg; reward terms value_lost -5.23, village_exposure -2.18, burning_cells -1.92, heli_flight_min -0.33, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:35:13 | INFO  | worker03 | calm   | EMBER       |   burned 207.8 ha, value lost 5221, crown cells 0, peak intensity 14915 kW/m, flame 6.4 m, burning at cutoff 36.8 ha
+2026-11-24 16:35:13 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 658 min; water 73,100 L; crew busy 2079 min; order changes 99 (10.7% of unit-decisions)
+2026-11-24 16:35:13 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 40%, refilling 15%, grounded 15%, refueling 13%, idle 9%, working 5%, waiting 3%; engine: traveling 48%, waiting 32%, working 14%, idle 5%, refilling 2%; handcrew: traveling 51%, working 39%, idle 8%, waiting 2%; drone: idle 100%
+2026-11-24 16:35:13 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:35:21 | INFO  | worker03 | calm   | ARENA       | episode 54 ended: fire_out after 30 decisions (2.5 h of fire), return -0.16
+2026-11-24 16:35:21 | INFO  | worker03 | calm   | ATLAS       |   tile bank_07, rotation 270 deg, flipped, window origin (115, 101), ignition (96, 96)
+2026-11-24 16:35:21 | INFO  | worker03 | calm   | ARENA       |   start 09.58 h, wind 1.5 m/s from 33 deg, moisture dry, alarm 14 min; reset 246 ms, step 79 ms avg; reward terms value_lost -0.03, village_exposure -0.09, burning_cells -0.01, heli_flight_min -0.07, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:35:21 | INFO  | worker03 | calm   | EMBER       |   burned 1.1 ha, value lost 24, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:35:21 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 148 min; water 24,200 L; crew busy 935 min; order changes 23 (6.1% of unit-decisions)
+2026-11-24 16:35:21 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: waiting 46%, traveling 23%, idle 22%, refilling 9%; engine: waiting 52%, working 29%, traveling 17%, refilling 2%; handcrew: working 92%, traveling 8%; drone: idle 100%
+2026-11-24 16:35:21 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:35:21 | INFO  | worker03 | calm   | ARENA       | episode 55 ended: fire_out after 2 decisions (0.2 h of fire), return +0.04
+2026-11-24 16:35:21 | INFO  | worker03 | calm   | ATLAS       |   tile akkar_01, rotation 0 deg, window origin (99, 38), ignition (96, 96)
+2026-11-24 16:35:21 | INFO  | worker03 | calm   | ARENA       |   start 08.32 h, wind 0.9 m/s from 108 deg, moisture very_dry, alarm 17 min; reset 237 ms, step 77 ms avg; reward terms value_lost -0.00, village_exposure +0.00, burning_cells -0.00, heli_flight_min +0.00, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:35:21 | INFO  | worker03 | calm   | EMBER       |   burned 0.1 ha, value lost 0, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:35:21 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 0 min; water 800 L; crew busy 49 min; order changes 0 (0.0% of unit-decisions)
+2026-11-24 16:35:21 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: idle 100%; engine: working 75%, traveling 25%; handcrew: traveling 50%, working 50%; drone: idle 100%
+2026-11-24 16:35:21 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:37:07 | INFO  | worker03 | calm   | ARENA       | episode 56 ended: time_limit after 72 decisions (6.0 h of fire), return -1.66
+2026-11-24 16:37:07 | INFO  | worker03 | calm   | ATLAS       |   tile bank_25, rotation 270 deg, window origin (36, 151), ignition (96, 95)
+2026-11-24 16:37:07 | INFO  | worker03 | calm   | ARENA       |   start 14.39 h, wind 1.8 m/s from 50 deg, moisture moderate, alarm 17 min; reset 380 ms, step 98 ms avg; reward terms value_lost -1.16, village_exposure +0.00, burning_cells -0.26, heli_flight_min -0.24, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:37:07 | INFO  | worker03 | calm   | EMBER       |   burned 20.5 ha, value lost 1122, crown cells 0, peak intensity 271 kW/m, flame 1.0 m, burning at cutoff 3.0 ha
+2026-11-24 16:37:07 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 489 min; water 56,500 L; crew busy 2304 min; order changes 52 (5.6% of unit-decisions)
+2026-11-24 16:37:07 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 38%, grounded 33%, refueling 11%, idle 10%, refilling 6%, working 1%; engine: working 35%, traveling 32%, waiting 24%, idle 6%, refilling 3%; handcrew: working 67%, traveling 25%, idle 8%; drone: idle 100%
+2026-11-24 16:37:07 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:37:30 | INFO  | worker03 | calm   | ARENA       | episode 57 ended: time_limit after 72 decisions (6.0 h of fire), return -2.25
+2026-11-24 16:37:30 | INFO  | worker03 | calm   | ATLAS       |   tile bank_14, rotation 270 deg, window origin (102, 118), ignition (96, 95)
+2026-11-24 16:37:30 | INFO  | worker03 | calm   | ARENA       |   start 15.93 h, wind 1.5 m/s from 236 deg, moisture dry, alarm 14 min; reset 195 ms, step 183 ms avg; reward terms value_lost -0.99, village_exposure +0.00, burning_cells -1.13, heli_flight_min -0.13, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:37:30 | INFO  | worker03 | calm   | EMBER       |   burned 106.9 ha, value lost 978, crown cells 0, peak intensity 130 kW/m, flame 0.7 m, burning at cutoff 22.1 ha
+2026-11-24 16:37:30 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 268 min; water 18,700 L; crew busy 1749 min; order changes 46 (5.0% of unit-decisions)
+2026-11-24 16:37:30 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: grounded 58%, traveling 23%, idle 11%, refueling 6%, refilling 2%, working 1%; engine: traveling 47%, waiting 36%, working 12%, idle 6%; handcrew: working 34%, traveling 27%, idle 23%, waiting 16%; drone: idle 100%
+2026-11-24 16:37:30 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:37:31 | INFO  | worker03 | calm   | ARENA       | episode 58 ended: fire_out after 2 decisions (0.2 h of fire), return +0.04
+2026-11-24 16:37:31 | INFO  | worker03 | calm   | ATLAS       |   tile bank_01, rotation 270 deg, flipped, window origin (102, 55), ignition (96, 96)
+2026-11-24 16:37:31 | INFO  | worker03 | calm   | ARENA       |   start 10.90 h, wind 1.0 m/s from 198 deg, moisture dry, alarm 11 min; reset 242 ms, step 87 ms avg; reward terms value_lost -0.00, village_exposure +0.00, burning_cells -0.00, heli_flight_min +0.00, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:37:31 | INFO  | worker03 | calm   | EMBER       |   burned 0.1 ha, value lost 0, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:37:31 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 0 min; water 600 L; crew busy 56 min; order changes 2 (15.4% of unit-decisions)
+2026-11-24 16:37:31 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: idle 100%; engine: traveling 50%, working 38%, waiting 12%; handcrew: working 83%, traveling 17%; drone: idle 100%
+2026-11-24 16:37:31 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:37:52 | INFO  | worker03 | calm   | ARENA       | episode 59 ended: time_limit after 72 decisions (6.0 h of fire), return -1.48
+2026-11-24 16:37:52 | INFO  | worker03 | calm   | ATLAS       |   tile bank_09, rotation 0 deg, window origin (34, 134), ignition (96, 96)
+2026-11-24 16:37:52 | INFO  | worker03 | calm   | ARENA       |   start 07.74 h, wind 1.6 m/s from 30 deg, moisture very_dry, alarm 15 min; reset 289 ms, step 97 ms avg; reward terms value_lost -0.58, village_exposure -0.27, burning_cells -0.22, heli_flight_min -0.42, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:37:52 | INFO  | worker03 | calm   | EMBER       |   burned 25.9 ha, value lost 537, crown cells 0, peak intensity 9943 kW/m, flame 5.3 m, burning at cutoff 10.2 ha
+2026-11-24 16:37:52 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 837 min; water 103,900 L; crew busy 2506 min; order changes 60 (6.5% of unit-decisions)
+2026-11-24 16:37:52 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 55%, refilling 18%, refueling 11%, idle 11%, working 6%; engine: waiting 36%, traveling 33%, working 26%, refilling 4%; handcrew: working 79%, traveling 21%; drone: idle 100%
+2026-11-24 16:37:52 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:38:21 | INFO  | worker03 | calm   | ARENA       | episode 60 ended: time_limit after 72 decisions (6.0 h of fire), return -7.91
+2026-11-24 16:38:21 | INFO  | worker03 | calm   | ATLAS       |   tile bank_27, rotation 90 deg, flipped, window origin (97, 88), ignition (95, 95)
+2026-11-24 16:38:21 | INFO  | worker03 | calm   | ARENA       |   start 11.91 h, wind 1.4 m/s from 54 deg, moisture very_dry, alarm 15 min; reset 314 ms, step 122 ms avg; reward terms value_lost -4.66, village_exposure -0.81, burning_cells -2.02, heli_flight_min -0.42, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:38:21 | INFO  | worker03 | calm   | EMBER       |   burned 415.9 ha, value lost 4653, crown cells 0, peak intensity 28992 kW/m, flame 8.7 m, burning at cutoff 54.4 ha
+2026-11-24 16:38:21 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 847 min; water 50,700 L; crew busy 2306 min; order changes 95 (10.3% of unit-decisions)
+2026-11-24 16:38:21 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 70%, refueling 11%, idle 9%, refilling 6%, working 2%, waiting 1%; engine: traveling 34%, waiting 31%, working 28%, idle 4%, refilling 3%; handcrew: working 65%, traveling 31%, idle 4%; drone: idle 100%
+2026-11-24 16:38:21 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:38:43 | INFO  | worker03 | calm   | ARENA       | episode 61 ended: time_limit after 72 decisions (6.0 h of fire), return -6.76
+2026-11-24 16:38:43 | INFO  | worker03 | calm   | ATLAS       |   tile bank_14, rotation 180 deg, flipped, window origin (79, 86), ignition (95, 96)
+2026-11-24 16:38:43 | INFO  | worker03 | calm   | ARENA       |   start 12.11 h, wind 0.9 m/s from 246 deg, moisture dry, alarm 10 min; reset 179 ms, step 123 ms avg; reward terms value_lost -4.12, village_exposure -0.23, burning_cells -2.06, heli_flight_min -0.36, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:38:43 | INFO  | worker03 | calm   | EMBER       |   burned 364.1 ha, value lost 4110, crown cells 0, peak intensity 5597 kW/m, flame 4.1 m, burning at cutoff 49.3 ha
+2026-11-24 16:38:43 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 716 min; water 36,400 L; crew busy 1883 min; order changes 100 (10.8% of unit-decisions)
+2026-11-24 16:38:43 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 60%, waiting 13%, refueling 11%, idle 10%, refilling 3%, working 3%; engine: traveling 57%, waiting 30%, working 9%, idle 4%; handcrew: working 45%, traveling 37%, idle 13%, waiting 5%; drone: idle 100%
+2026-11-24 16:38:43 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:39:06 | INFO  | worker03 | calm   | ARENA       | episode 62 ended: time_limit after 72 decisions (6.0 h of fire), return -2.80
+2026-11-24 16:39:06 | INFO  | worker03 | calm   | ATLAS       |   tile bank_06, rotation 270 deg, window origin (176, 145), ignition (96, 95)
+2026-11-24 16:39:06 | INFO  | worker03 | calm   | ARENA       |   start 12.10 h, wind 1.1 m/s from 202 deg, moisture dry, alarm 18 min; reset 204 ms, step 94 ms avg; reward terms value_lost -1.50, village_exposure +0.00, burning_cells -0.89, heli_flight_min -0.41, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:39:06 | INFO  | worker03 | calm   | EMBER       |   burned 119.0 ha, value lost 1476, crown cells 0, peak intensity 2254 kW/m, flame 2.7 m, burning at cutoff 25.1 ha
+2026-11-24 16:39:06 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 825 min; water 39,000 L; crew busy 2267 min; order changes 62 (6.7% of unit-decisions)
+2026-11-24 16:39:06 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 72%, refueling 11%, idle 11%, refilling 4%, waiting 1%, working 1%; engine: traveling 48%, working 24%, waiting 17%, idle 6%, refilling 4%; handcrew: working 74%, traveling 18%, idle 8%; drone: idle 100%
+2026-11-24 16:39:06 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:39:26 | INFO  | worker03 | calm   | ARENA       | episode 63 ended: time_limit after 72 decisions (6.0 h of fire), return -6.21
+2026-11-24 16:39:26 | INFO  | worker03 | calm   | ATLAS       |   tile bank_00, rotation 180 deg, flipped, window origin (30, 180), ignition (95, 96)
+2026-11-24 16:39:26 | INFO  | worker03 | calm   | ARENA       |   start 10.35 h, wind 1.4 m/s from 99 deg, moisture very_dry, alarm 17 min; reset 239 ms, step 110 ms avg; reward terms value_lost -4.27, village_exposure -0.32, burning_cells -1.21, heli_flight_min -0.41, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:39:26 | INFO  | worker03 | calm   | EMBER       |   burned 159.8 ha, value lost 4248, crown cells 0, peak intensity 8881 kW/m, flame 5.1 m, burning at cutoff 37.8 ha
+2026-11-24 16:39:26 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 827 min; water 62,400 L; crew busy 1763 min; order changes 98 (10.6% of unit-decisions)
+2026-11-24 16:39:26 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 63%, idle 12%, refilling 11%, refueling 11%, working 2%, waiting 0%; engine: traveling 63%, waiting 23%, working 7%, idle 7%; handcrew: traveling 58%, idle 20%, waiting 11%, working 11%; drone: idle 100%
+2026-11-24 16:39:26 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:40:00 | INFO  | worker03 | calm   | ARENA       | episode 64 ended: time_limit after 72 decisions (6.0 h of fire), return -7.77
+2026-11-24 16:40:00 | INFO  | worker03 | calm   | ATLAS       |   tile bank_50, rotation 0 deg, flipped, window origin (47, 37), ignition (96, 95)
+2026-11-24 16:40:00 | INFO  | worker03 | calm   | ARENA       |   start 13.05 h, wind 1.9 m/s from 341 deg, moisture very_dry, alarm 20 min; reset 1288 ms, step 132 ms avg; reward terms value_lost -4.59, village_exposure -0.95, burning_cells -1.93, heli_flight_min -0.31, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:40:00 | INFO  | worker03 | calm   | EMBER       |   burned 318.1 ha, value lost 4570, crown cells 0, peak intensity 11450 kW/m, flame 5.7 m, burning at cutoff 45.8 ha
+2026-11-24 16:40:00 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 611 min; water 60,200 L; crew busy 1971 min; order changes 128 (13.9% of unit-decisions)
+2026-11-24 16:40:00 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 47%, idle 12%, grounded 12%, refueling 11%, waiting 9%, refilling 7%, working 2%; engine: traveling 41%, working 29%, waiting 18%, idle 7%, refilling 4%; handcrew: traveling 60%, working 19%, idle 18%, waiting 2%; drone: idle 100%
+2026-11-24 16:40:00 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:40:21 | INFO  | worker03 | calm   | ARENA       | episode 65 ended: time_limit after 72 decisions (6.0 h of fire), return -17.23
+2026-11-24 16:40:21 | INFO  | worker03 | calm   | ATLAS       |   tile bank_48, rotation 0 deg, flipped, window origin (74, 126), ignition (96, 95)
+2026-11-24 16:40:21 | INFO  | worker03 | calm   | ARENA       |   start 10.52 h, wind 1.8 m/s from 99 deg, moisture very_dry, alarm 18 min; reset 170 ms, step 133 ms avg; reward terms value_lost -12.43, village_exposure -0.68, burning_cells -3.70, heli_flight_min -0.42, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:40:21 | INFO  | worker03 | calm   | EMBER       |   burned 622.6 ha, value lost 12426, crown cells 0, peak intensity 26370 kW/m, flame 8.4 m, burning at cutoff 111.0 ha
+2026-11-24 16:40:21 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 842 min; water 47,400 L; crew busy 2287 min; order changes 103 (11.2% of unit-decisions)
+2026-11-24 16:40:21 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 71%, idle 11%, refueling 11%, refilling 6%, working 0%; engine: traveling 52%, working 32%, waiting 8%, idle 7%, refilling 1%; handcrew: traveling 50%, working 41%, idle 9%; drone: idle 100%
+2026-11-24 16:40:21 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:40:47 | INFO  | worker03 | calm   | ARENA       | episode 66 ended: time_limit after 72 decisions (6.0 h of fire), return -9.01
+2026-11-24 16:40:47 | INFO  | worker03 | calm   | ATLAS       |   tile bank_04, rotation 270 deg, flipped, window origin (17, 109), ignition (96, 96)
+2026-11-24 16:40:47 | INFO  | worker03 | calm   | ARENA       |   start 10.39 h, wind 1.5 m/s from 316 deg, moisture dry, alarm 12 min; reset 215 ms, step 137 ms avg; reward terms value_lost -3.76, village_exposure -3.43, burning_cells -1.34, heli_flight_min -0.43, crew_caught -0.04, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:40:47 | INFO  | worker03 | calm   | EMBER       |   burned 151.9 ha, value lost 3734, crown cells 0, peak intensity 20143 kW/m, flame 7.4 m, burning at cutoff 53.9 ha
+2026-11-24 16:40:47 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 1; heli flight 853 min; water 147,700 L; crew busy 2074 min; order changes 72 (7.8% of unit-decisions)
+2026-11-24 16:40:47 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 47%, refilling 26%, refueling 11%, idle 7%, working 6%, waiting 2%; engine: traveling 42%, working 27%, caught 21%, idle 5%, refilling 3%, waiting 2%; handcrew: working 70%, traveling 24%, idle 6%; drone: idle 100%
+2026-11-24 16:40:47 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:41:18 | INFO  | worker03 | calm   | ARENA       | episode 67 ended: time_limit after 72 decisions (6.0 h of fire), return -13.98
+2026-11-24 16:41:18 | INFO  | worker03 | calm   | ATLAS       |   tile bank_48, rotation 0 deg, flipped, window origin (38, 177), ignition (96, 95)
+2026-11-24 16:41:18 | INFO  | worker03 | calm   | ARENA       |   start 10.83 h, wind 1.1 m/s from 331 deg, moisture dry, alarm 15 min; reset 172 ms, step 164 ms avg; reward terms value_lost -9.47, village_exposure -1.01, burning_cells -3.09, heli_flight_min -0.42, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:41:18 | INFO  | worker03 | calm   | EMBER       |   burned 490.0 ha, value lost 9503, crown cells 0, peak intensity 10029 kW/m, flame 5.4 m, burning at cutoff 70.4 ha
+2026-11-24 16:41:18 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 836 min; water 54,400 L; crew busy 1528 min; order changes 82 (8.9% of unit-decisions)
+2026-11-24 16:41:18 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 69%, refueling 11%, idle 9%, refilling 6%, working 3%, waiting 2%; engine: traveling 46%, working 34%, waiting 11%, idle 6%, refilling 4%; handcrew: idle 38%, traveling 34%, working 21%, waiting 7%; drone: idle 100%
+2026-11-24 16:41:18 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:41:36 | INFO  | worker03 | calm   | ARENA       | episode 68 ended: fire_out after 58 decisions (4.8 h of fire), return -2.59
+2026-11-24 16:41:36 | INFO  | worker03 | calm   | ATLAS       |   tile bank_26, rotation 270 deg, window origin (179, 192), ignition (96, 95)
+2026-11-24 16:41:36 | INFO  | worker03 | calm   | ARENA       |   start 15.26 h, wind 1.4 m/s from 22 deg, moisture moderate, alarm 16 min; reset 213 ms, step 109 ms avg; reward terms value_lost -1.53, village_exposure -0.01, burning_cells -0.92, heli_flight_min -0.17, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:41:36 | INFO  | worker03 | calm   | EMBER       |   burned 139.0 ha, value lost 1519, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:41:36 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 333 min; water 56,700 L; crew busy 1678 min; order changes 64 (8.6% of unit-decisions)
+2026-11-24 16:41:36 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: grounded 39%, traveling 25%, idle 13%, refilling 12%, refueling 9%, working 3%; engine: traveling 58%, waiting 19%, working 15%, idle 8%; handcrew: traveling 59%, working 30%, idle 11%; drone: idle 100%
+2026-11-24 16:41:36 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:41:36 | INFO  | worker03 | calm   | ARENA       | episode 69 ended: fire_out after 2 decisions (0.2 h of fire), return +0.04
+2026-11-24 16:41:36 | INFO  | worker03 | calm   | ATLAS       |   tile chouf_01, rotation 0 deg, window origin (113, 72), ignition (96, 96)
+2026-11-24 16:41:36 | INFO  | worker03 | calm   | ARENA       |   start 11.11 h, wind 1.2 m/s from 275 deg, moisture moderate, alarm 15 min; reset 354 ms, step 89 ms avg; reward terms value_lost -0.00, village_exposure +0.00, burning_cells -0.00, heli_flight_min +0.00, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:41:36 | INFO  | worker03 | calm   | EMBER       |   burned 0.1 ha, value lost 0, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:41:36 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 0 min; water 400 L; crew busy 42 min; order changes 1 (7.7% of unit-decisions)
+2026-11-24 16:41:36 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: idle 100%; engine: traveling 38%, working 38%, waiting 25%; handcrew: traveling 50%, working 50%; drone: idle 100%
+2026-11-24 16:41:36 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:41:59 | INFO  | worker03 | calm   | ARENA       | episode 70 ended: time_limit after 72 decisions (6.0 h of fire), return -6.26
+2026-11-24 16:41:59 | INFO  | worker03 | calm   | ATLAS       |   tile bank_56, rotation 180 deg, flipped, window origin (57, 8), ignition (95, 96)
+2026-11-24 16:41:59 | INFO  | worker03 | calm   | ARENA       |   start 12.21 h, wind 1.9 m/s from 56 deg, moisture moderate, alarm 16 min; reset 259 ms, step 122 ms avg; reward terms value_lost -2.61, village_exposure -2.15, burning_cells -1.08, heli_flight_min -0.42, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:41:59 | INFO  | worker03 | calm   | EMBER       |   burned 122.4 ha, value lost 2598, crown cells 0, peak intensity 7976 kW/m, flame 4.8 m, burning at cutoff 35.7 ha
+2026-11-24 16:41:59 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 834 min; water 61,000 L; crew busy 2462 min; order changes 88 (9.5% of unit-decisions)
+2026-11-24 16:41:59 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 71%, idle 11%, refueling 11%, refilling 6%, working 0%; engine: traveling 46%, working 36%, waiting 10%, refilling 8%; handcrew: working 69%, traveling 31%; drone: idle 100%
+2026-11-24 16:41:59 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:42:20 | INFO  | worker03 | calm   | ARENA       | episode 71 ended: time_limit after 72 decisions (6.0 h of fire), return -3.67
+2026-11-24 16:42:20 | INFO  | worker03 | calm   | ATLAS       |   tile bank_05, rotation 0 deg, flipped, window origin (90, 33), ignition (96, 95)
+2026-11-24 16:42:20 | INFO  | worker03 | calm   | ARENA       |   start 07.85 h, wind 1.1 m/s from 69 deg, moisture dry, alarm 15 min; reset 186 ms, step 109 ms avg; reward terms value_lost -2.01, village_exposure +0.00, burning_cells -1.23, heli_flight_min -0.42, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:42:20 | INFO  | worker03 | calm   | EMBER       |   burned 193.8 ha, value lost 1995, crown cells 0, peak intensity 444 kW/m, flame 1.3 m, burning at cutoff 33.9 ha
+2026-11-24 16:42:20 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 843 min; water 66,900 L; crew busy 2254 min; order changes 89 (9.6% of unit-decisions)
+2026-11-24 16:42:20 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 65%, refueling 11%, idle 11%, refilling 10%, working 3%; engine: traveling 60%, working 22%, waiting 10%, idle 6%, refilling 3%; handcrew: working 58%, traveling 34%, idle 8%; drone: idle 100%
+2026-11-24 16:42:20 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:42:48 | INFO  | worker03 | calm   | ARENA       | episode 72 ended: time_limit after 72 decisions (6.0 h of fire), return -12.25
+2026-11-24 16:42:48 | INFO  | worker03 | calm   | ATLAS       |   tile bank_28, rotation 180 deg, flipped, window origin (117, 38), ignition (95, 96)
+2026-11-24 16:42:48 | INFO  | worker03 | calm   | ARENA       |   start 14.14 h, wind 2.1 m/s from 294 deg, moisture dry, alarm 15 min; reset 176 ms, step 122 ms avg; reward terms value_lost -7.26, village_exposure -3.72, burning_cells -1.01, heli_flight_min -0.26, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:42:48 | INFO  | worker03 | calm   | EMBER       |   burned 111.5 ha, value lost 7147, crown cells 0, peak intensity 5681 kW/m, flame 4.1 m, burning at cutoff 17.0 ha
+2026-11-24 16:42:48 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 525 min; water 53,100 L; crew busy 2342 min; order changes 111 (12.0% of unit-decisions)
+2026-11-24 16:42:48 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 45%, grounded 30%, refueling 11%, idle 10%, refilling 2%, working 1%; engine: working 45%, traveling 35%, waiting 8%, refilling 6%, idle 6%; handcrew: working 57%, traveling 36%, idle 6%; drone: idle 100%
+2026-11-24 16:42:48 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:43:11 | INFO  | worker03 | calm   | ARENA       | episode 73 ended: time_limit after 72 decisions (6.0 h of fire), return -1.76
+2026-11-24 16:43:11 | INFO  | worker03 | calm   | ATLAS       |   tile chouf_01, rotation 90 deg, flipped, window origin (99, 125), ignition (95, 95)
+2026-11-24 16:43:11 | INFO  | worker03 | calm   | ARENA       |   start 15.77 h, wind 0.9 m/s from 217 deg, moisture dry, alarm 18 min; reset 268 ms, step 111 ms avg; reward terms value_lost -0.76, village_exposure -0.57, burning_cells -0.28, heli_flight_min -0.15, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:43:11 | INFO  | worker03 | calm   | EMBER       |   burned 31.0 ha, value lost 711, crown cells 0, peak intensity 9170 kW/m, flame 5.2 m, burning at cutoff 3.8 ha
+2026-11-24 16:43:11 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 309 min; water 49,000 L; crew busy 2465 min; order changes 45 (4.9% of unit-decisions)
+2026-11-24 16:43:11 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: grounded 56%, traveling 26%, idle 10%, refueling 6%, refilling 3%; engine: working 44%, traveling 35%, waiting 15%, refilling 6%; handcrew: working 83%, traveling 17%; drone: idle 100%
+2026-11-24 16:43:11 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:43:17 | INFO  | worker03 | calm   | ARENA       | episode 74 ended: fire_out after 20 decisions (1.7 h of fire), return -0.08
+2026-11-24 16:43:17 | INFO  | worker03 | calm   | ATLAS       |   tile bank_57, rotation 90 deg, flipped, window origin (6, 156), ignition (95, 95)
+2026-11-24 16:43:17 | INFO  | worker03 | calm   | ARENA       |   start 12.47 h, wind 1.1 m/s from 35 deg, moisture dry, alarm 14 min; reset 295 ms, step 86 ms avg; reward terms value_lost -0.01, village_exposure -0.01, burning_cells -0.01, heli_flight_min -0.09, crew_caught +0.00, fire_out_bonus +0.04, escape +0.00
+2026-11-24 16:43:17 | INFO  | worker03 | calm   | EMBER       |   burned 1.5 ha, value lost 1, crown cells 0, peak intensity 0 kW/m, flame 0.0 m, burning at cutoff 0.0 ha
+2026-11-24 16:43:17 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 181 min; water 25,400 L; crew busy 638 min; order changes 13 (5.3% of unit-decisions)
+2026-11-24 16:43:17 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 50%, idle 33%, refilling 13%, working 3%; engine: working 52%, traveling 32%, waiting 9%, refilling 6%; handcrew: working 82%, traveling 12%, idle 7%; drone: idle 100%
+2026-11-24 16:43:17 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:43:42 | INFO  | worker03 | calm   | ARENA       | episode 75 ended: time_limit after 72 decisions (6.0 h of fire), return -2.36
+2026-11-24 16:43:42 | INFO  | worker03 | calm   | ATLAS       |   tile bank_52, rotation 90 deg, window origin (123, 123), ignition (95, 96)
+2026-11-24 16:43:42 | INFO  | worker03 | calm   | ARENA       |   start 12.89 h, wind 1.8 m/s from 183 deg, moisture moderate, alarm 17 min; reset 324 ms, step 103 ms avg; reward terms value_lost -0.59, village_exposure -1.09, burning_cells -0.34, heli_flight_min -0.35, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:43:42 | INFO  | worker03 | calm   | EMBER       |   burned 44.4 ha, value lost 561, crown cells 0, peak intensity 6039 kW/m, flame 4.3 m, burning at cutoff 15.5 ha
+2026-11-24 16:43:42 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 696 min; water 68,800 L; crew busy 2393 min; order changes 60 (6.5% of unit-decisions)
+2026-11-24 16:43:42 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 55%, refueling 17%, idle 11%, grounded 8%, refilling 7%, working 2%; engine: working 45%, traveling 40%, waiting 6%, refilling 5%, idle 4%; handcrew: working 82%, traveling 14%, idle 4%; drone: idle 100%
+2026-11-24 16:43:42 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:44:14 | INFO  | worker03 | calm   | ARENA       | episode 76 ended: time_limit after 72 decisions (6.0 h of fire), return -1.60
+2026-11-24 16:44:14 | INFO  | worker03 | calm   | ATLAS       |   tile bank_07, rotation 90 deg, flipped, window origin (54, 10), ignition (95, 95)
+2026-11-24 16:44:14 | INFO  | worker03 | calm   | ARENA       |   start 14.04 h, wind 1.1 m/s from 356 deg, moisture very_dry, alarm 13 min; reset 1650 ms, step 105 ms avg; reward terms value_lost -0.91, village_exposure -0.07, burning_cells -0.35, heli_flight_min -0.28, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:44:14 | INFO  | worker03 | calm   | EMBER       |   burned 28.1 ha, value lost 883, crown cells 0, peak intensity 4376 kW/m, flame 3.7 m, burning at cutoff 9.0 ha
+2026-11-24 16:44:14 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 561 min; water 111,500 L; crew busy 2465 min; order changes 43 (4.7% of unit-decisions)
+2026-11-24 16:44:14 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: grounded 28%, traveling 24%, refilling 21%, refueling 11%, idle 8%, working 7%, waiting 1%; engine: waiting 58%, traveling 22%, working 17%, refilling 2%; handcrew: working 92%, traveling 8%; drone: idle 100%
+2026-11-24 16:44:14 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:44:39 | INFO  | worker03 | calm   | ARENA       | episode 77 ended: time_limit after 72 decisions (6.0 h of fire), return -2.01
+2026-11-24 16:44:39 | INFO  | worker03 | calm   | ATLAS       |   tile bank_32, rotation 270 deg, window origin (49, 26), ignition (96, 95)
+2026-11-24 16:44:39 | INFO  | worker03 | calm   | ARENA       |   start 15.97 h, wind 1.2 m/s from 345 deg, moisture dry, alarm 14 min; reset 251 ms, step 119 ms avg; reward terms value_lost -1.09, village_exposure -0.43, burning_cells -0.38, heli_flight_min -0.12, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:44:39 | INFO  | worker03 | calm   | EMBER       |   burned 34.3 ha, value lost 1057, crown cells 0, peak intensity 8165 kW/m, flame 4.9 m, burning at cutoff 7.6 ha
+2026-11-24 16:44:39 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 237 min; water 49,600 L; crew busy 2323 min; order changes 73 (7.9% of unit-decisions)
+2026-11-24 16:44:39 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: grounded 60%, traveling 18%, idle 8%, refueling 6%, waiting 5%, refilling 3%, working 1%; engine: traveling 42%, working 37%, waiting 16%, refilling 5%; handcrew: working 54%, traveling 46%; drone: idle 100%
+2026-11-24 16:44:39 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:45:01 | INFO  | worker03 | calm   | ARENA       | episode 78 ended: time_limit after 72 decisions (6.0 h of fire), return -0.30
+2026-11-24 16:45:01 | INFO  | worker03 | calm   | ATLAS       |   tile bank_32, rotation 270 deg, flipped, window origin (105, 31), ignition (96, 96)
+2026-11-24 16:45:01 | INFO  | worker03 | calm   | ARENA       |   start 07.10 h, wind 1.2 m/s from 74 deg, moisture moderate, alarm 12 min; reset 278 ms, step 89 ms avg; reward terms value_lost -0.13, village_exposure +0.00, burning_cells -0.02, heli_flight_min -0.15, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:45:01 | INFO  | worker03 | calm   | EMBER       |   burned 1.5 ha, value lost 128, crown cells 0, peak intensity 677 kW/m, flame 1.6 m, burning at cutoff 0.1 ha
+2026-11-24 16:45:01 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 304 min; water 20,300 L; crew busy 1619 min; order changes 44 (4.8% of unit-decisions)
+2026-11-24 16:45:01 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: waiting 57%, traveling 21%, idle 11%, refilling 5%, refueling 4%, working 2%; engine: traveling 64%, waiting 32%, idle 4%; handcrew: traveling 33%, idle 31%, working 29%, waiting 8%; drone: idle 100%
+2026-11-24 16:45:01 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:45:25 | INFO  | worker03 | calm   | ARENA       | episode 79 ended: time_limit after 72 decisions (6.0 h of fire), return -3.08
+2026-11-24 16:45:25 | INFO  | worker03 | calm   | ATLAS       |   tile bank_42, rotation 90 deg, flipped, window origin (161, 99), ignition (95, 95)
+2026-11-24 16:45:25 | INFO  | worker03 | calm   | ARENA       |   start 14.59 h, wind 1.2 m/s from 256 deg, moisture dry, alarm 12 min; reset 321 ms, step 105 ms avg; reward terms value_lost -1.50, village_exposure -0.12, burning_cells -1.22, heli_flight_min -0.24, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:45:25 | INFO  | worker03 | calm   | EMBER       |   burned 131.8 ha, value lost 1487, crown cells 0, peak intensity 2284 kW/m, flame 2.7 m, burning at cutoff 20.7 ha
+2026-11-24 16:45:25 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 487 min; water 63,000 L; crew busy 2328 min; order changes 84 (9.1% of unit-decisions)
+2026-11-24 16:45:25 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: grounded 35%, traveling 29%, refilling 12%, refueling 11%, idle 9%, working 5%; engine: waiting 57%, traveling 26%, working 12%, idle 5%; handcrew: working 63%, traveling 29%, idle 7%; drone: idle 100%
+2026-11-24 16:45:25 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:45:56 | INFO  | worker03 | calm   | ARENA       | episode 80 ended: time_limit after 72 decisions (6.0 h of fire), return -2.96
+2026-11-24 16:45:56 | INFO  | worker03 | calm   | ATLAS       |   tile bank_04, rotation 270 deg, window origin (139, 115), ignition (96, 95)
+2026-11-24 16:45:56 | INFO  | worker03 | calm   | ARENA       |   start 08.96 h, wind 1.5 m/s from 342 deg, moisture moderate, alarm 18 min; reset 205 ms, step 108 ms avg; reward terms value_lost -0.57, village_exposure -1.61, burning_cells -0.37, heli_flight_min -0.42, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:45:56 | INFO  | worker03 | calm   | EMBER       |   burned 47.2 ha, value lost 539, crown cells 0, peak intensity 4115 kW/m, flame 3.6 m, burning at cutoff 11.4 ha
+2026-11-24 16:45:56 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 845 min; water 132,000 L; crew busy 2506 min; order changes 51 (5.5% of unit-decisions)
+2026-11-24 16:45:56 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 53%, refilling 18%, refueling 11%, idle 10%, working 7%, waiting 0%; engine: traveling 42%, working 36%, waiting 16%, refilling 5%; handcrew: working 68%, traveling 32%; drone: idle 100%
+2026-11-24 16:45:56 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:46:17 | INFO  | worker03 | calm   | ARENA       | episode 81 ended: time_limit after 72 decisions (6.0 h of fire), return -2.50
+2026-11-24 16:46:17 | INFO  | worker03 | calm   | ATLAS       |   tile bank_02, rotation 90 deg, flipped, window origin (151, 67), ignition (95, 95)
+2026-11-24 16:46:17 | INFO  | worker03 | calm   | ARENA       |   start 07.11 h, wind 1.4 m/s from 191 deg, moisture very_dry, alarm 18 min; reset 235 ms, step 95 ms avg; reward terms value_lost -1.07, village_exposure -0.72, burning_cells -0.28, heli_flight_min -0.42, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:46:17 | INFO  | worker03 | calm   | EMBER       |   burned 26.6 ha, value lost 1088, crown cells 0, peak intensity 14259 kW/m, flame 6.3 m, burning at cutoff 7.9 ha
+2026-11-24 16:46:17 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 849 min; water 64,600 L; crew busy 2453 min; order changes 42 (4.6% of unit-decisions)
+2026-11-24 16:46:17 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 64%, refilling 11%, refueling 11%, idle 10%, working 4%, waiting 0%; engine: traveling 76%, working 18%, waiting 5%, refilling 1%; handcrew: working 80%, traveling 18%, idle 2%; drone: idle 100%
+2026-11-24 16:46:17 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:46:40 | INFO  | worker03 | calm   | ARENA       | episode 82 ended: time_limit after 72 decisions (6.0 h of fire), return -2.31
+2026-11-24 16:46:40 | INFO  | worker03 | calm   | ATLAS       |   tile bank_21, rotation 180 deg, window origin (82, 103), ignition (95, 95)
+2026-11-24 16:46:40 | INFO  | worker03 | calm   | ARENA       |   start 15.81 h, wind 1.9 m/s from 258 deg, moisture moderate, alarm 16 min; reset 251 ms, step 88 ms avg; reward terms value_lost -1.75, village_exposure +0.00, burning_cells -0.40, heli_flight_min -0.16, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:46:40 | INFO  | worker03 | calm   | EMBER       |   burned 48.1 ha, value lost 1690, crown cells 0, peak intensity 1612 kW/m, flame 2.3 m, burning at cutoff 0.5 ha
+2026-11-24 16:46:40 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 323 min; water 17,100 L; crew busy 2140 min; order changes 46 (5.0% of unit-decisions)
+2026-11-24 16:46:40 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: grounded 54%, traveling 26%, idle 11%, refueling 6%, refilling 2%, working 1%; engine: waiting 55%, traveling 25%, working 13%, idle 6%, refilling 1%; handcrew: working 77%, traveling 14%, idle 9%; drone: idle 100%
+2026-11-24 16:46:40 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:47:39 | INFO  | worker03 | calm   | ARENA       | episode 83 ended: time_limit after 72 decisions (6.0 h of fire), return -7.96
+2026-11-24 16:47:39 | INFO  | worker03 | calm   | ATLAS       |   tile bank_02, rotation 270 deg, window origin (110, 32), ignition (96, 95)
+2026-11-24 16:47:39 | INFO  | worker03 | calm   | ARENA       |   start 10.17 h, wind 2.2 m/s from 16 deg, moisture dry, alarm 15 min; reset 250 ms, step 124 ms avg; reward terms value_lost -5.01, village_exposure -0.85, burning_cells -1.71, heli_flight_min -0.38, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:47:39 | INFO  | worker03 | calm   | EMBER       |   burned 186.6 ha, value lost 4985, crown cells 0, peak intensity 16109 kW/m, flame 6.7 m, burning at cutoff 37.7 ha
+2026-11-24 16:47:39 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 765 min; water 57,000 L; crew busy 2209 min; order changes 161 (17.4% of unit-decisions)
+2026-11-24 16:47:39 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 61%, idle 12%, refueling 11%, refilling 8%, waiting 6%, working 1%; engine: traveling 45%, waiting 27%, working 20%, idle 6%, refilling 2%; handcrew: traveling 58%, working 32%, idle 10%; drone: idle 100%
+2026-11-24 16:47:39 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:48:01 | INFO  | worker03 | calm   | ARENA       | episode 84 ended: time_limit after 72 decisions (6.0 h of fire), return -10.15
+2026-11-24 16:48:01 | INFO  | worker03 | calm   | ATLAS       |   tile akkar_01, rotation 270 deg, window origin (43, 31), ignition (96, 95)
+2026-11-24 16:48:01 | INFO  | worker03 | calm   | ARENA       |   start 11.18 h, wind 1.7 m/s from 349 deg, moisture dry, alarm 15 min; reset 265 ms, step 125 ms avg; reward terms value_lost -4.51, village_exposure -3.61, burning_cells -1.62, heli_flight_min -0.42, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:48:01 | INFO  | worker03 | calm   | EMBER       |   burned 170.3 ha, value lost 4577, crown cells 0, peak intensity 9070 kW/m, flame 5.1 m, burning at cutoff 32.9 ha
+2026-11-24 16:48:01 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 830 min; water 108,800 L; crew busy 2193 min; order changes 108 (11.7% of unit-decisions)
+2026-11-24 16:48:01 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 55%, refilling 18%, refueling 11%, idle 11%, working 4%, waiting 1%; engine: traveling 50%, working 31%, waiting 11%, idle 6%, refilling 3%; handcrew: traveling 53%, working 39%, idle 8%; drone: idle 100%
+2026-11-24 16:48:01 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:48:23 | INFO  | worker03 | calm   | ARENA       | episode 85 ended: time_limit after 72 decisions (6.0 h of fire), return -6.43
+2026-11-24 16:48:23 | INFO  | worker03 | calm   | ATLAS       |   tile bank_46, rotation 180 deg, window origin (39, 75), ignition (95, 95)
+2026-11-24 16:48:23 | INFO  | worker03 | calm   | ARENA       |   start 15.45 h, wind 1.3 m/s from 42 deg, moisture very_dry, alarm 14 min; reset 192 ms, step 123 ms avg; reward terms value_lost -4.46, village_exposure -0.39, burning_cells -1.42, heli_flight_min -0.17, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:48:23 | INFO  | worker03 | calm   | EMBER       |   burned 161.9 ha, value lost 4452, crown cells 0, peak intensity 10589 kW/m, flame 5.5 m, burning at cutoff 29.6 ha
+2026-11-24 16:48:23 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 331 min; water 56,500 L; crew busy 2311 min; order changes 129 (14.0% of unit-decisions)
+2026-11-24 16:48:23 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: grounded 55%, traveling 20%, idle 9%, refilling 6%, refueling 6%, working 4%; engine: traveling 44%, working 39%, waiting 8%, idle 5%, refilling 4%; handcrew: traveling 53%, working 37%, idle 10%; drone: idle 100%
+2026-11-24 16:48:23 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:48:41 | INFO  | worker03 | calm   | ARENA       | episode 86 ended: time_limit after 72 decisions (6.0 h of fire), return -3.23
+2026-11-24 16:48:41 | INFO  | worker03 | calm   | ATLAS       |   tile bank_09, rotation 0 deg, flipped, window origin (24, 129), ignition (96, 95)
+2026-11-24 16:48:41 | INFO  | worker03 | calm   | ARENA       |   start 12.52 h, wind 0.9 m/s from 128 deg, moisture dry, alarm 20 min; reset 248 ms, step 102 ms avg; reward terms value_lost -1.58, village_exposure -0.82, burning_cells -0.46, heli_flight_min -0.37, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:48:41 | INFO  | worker03 | calm   | EMBER       |   burned 37.4 ha, value lost 1506, crown cells 0, peak intensity 3221 kW/m, flame 3.2 m, burning at cutoff 8.6 ha
+2026-11-24 16:48:41 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 740 min; water 102,000 L; crew busy 2490 min; order changes 68 (7.4% of unit-decisions)
+2026-11-24 16:48:41 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 48%, refueling 17%, refilling 14%, idle 12%, working 6%, grounded 3%; engine: traveling 42%, working 33%, waiting 19%, refilling 5%, idle 0%; handcrew: working 82%, traveling 18%; drone: idle 100%
+2026-11-24 16:48:41 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:49:15 | INFO  | worker03 | calm   | ARENA       | episode 87 ended: time_limit after 72 decisions (6.0 h of fire), return -1.83
+2026-11-24 16:49:15 | INFO  | worker03 | calm   | ATLAS       |   tile bank_17, rotation 270 deg, flipped, window origin (83, 148), ignition (96, 96)
+2026-11-24 16:49:15 | INFO  | worker03 | calm   | ARENA       |   start 11.80 h, wind 1.3 m/s from 47 deg, moisture dry, alarm 15 min; reset 865 ms, step 100 ms avg; reward terms value_lost -0.76, village_exposure -0.05, burning_cells -0.60, heli_flight_min -0.42, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:49:15 | INFO  | worker03 | calm   | EMBER       |   burned 80.7 ha, value lost 742, crown cells 0, peak intensity 280 kW/m, flame 1.0 m, burning at cutoff 11.1 ha
+2026-11-24 16:49:15 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 838 min; water 34,100 L; crew busy 2346 min; order changes 68 (7.4% of unit-decisions)
+2026-11-24 16:49:15 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 74%, refueling 11%, idle 11%, refilling 4%, working 1%; engine: traveling 54%, working 23%, waiting 14%, idle 6%, refilling 4%; handcrew: working 69%, traveling 24%, idle 7%; drone: idle 100%
+2026-11-24 16:49:15 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:49:39 | INFO  | worker03 | calm   | ARENA       | episode 88 ended: time_limit after 72 decisions (6.0 h of fire), return -0.29
+2026-11-24 16:49:39 | INFO  | worker03 | calm   | ATLAS       |   tile bank_48, rotation 180 deg, window origin (154, 7), ignition (95, 95)
+2026-11-24 16:49:39 | INFO  | worker03 | calm   | ARENA       |   start 15.81 h, wind 1.5 m/s from 320 deg, moisture dry, alarm 11 min; reset 204 ms, step 78 ms avg; reward terms value_lost -0.10, village_exposure +0.00, burning_cells -0.03, heli_flight_min -0.16, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:49:39 | INFO  | worker03 | calm   | EMBER       |   burned 2.8 ha, value lost 81, crown cells 0, peak intensity 92 kW/m, flame 0.6 m, burning at cutoff 0.7 ha
+2026-11-24 16:49:39 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 329 min; water 29,100 L; crew busy 2401 min; order changes 31 (3.4% of unit-decisions)
+2026-11-24 16:49:39 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: grounded 56%, traveling 28%, idle 8%, refueling 6%, refilling 3%; engine: traveling 69%, working 20%, waiting 9%, refilling 2%; handcrew: working 78%, traveling 22%; drone: idle 100%
+2026-11-24 16:49:39 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset
+2026-11-24 16:50:02 | INFO  | worker03 | calm   | ARENA       | episode 89 ended: time_limit after 72 decisions (6.0 h of fire), return -3.81
+2026-11-24 16:50:02 | INFO  | worker03 | calm   | ATLAS       |   tile bank_06, rotation 90 deg, flipped, window origin (148, 190), ignition (95, 95)
+2026-11-24 16:50:02 | INFO  | worker03 | calm   | ARENA       |   start 12.61 h, wind 1.7 m/s from 187 deg, moisture moderate, alarm 13 min; reset 214 ms, step 103 ms avg; reward terms value_lost -2.64, village_exposure +0.00, burning_cells -0.78, heli_flight_min -0.39, crew_caught +0.00, fire_out_bonus +0.00, escape +0.00
+2026-11-24 16:50:02 | INFO  | worker03 | calm   | EMBER       |   burned 82.9 ha, value lost 2622, crown cells 0, peak intensity 25 kW/m, flame 0.3 m, burning at cutoff 20.7 ha
+2026-11-24 16:50:02 | INFO  | worker03 | calm   | VANGUARD    |   fleet 3,4,3,3; crews caught 0; heli flight 789 min; water 22,000 L; crew busy 1878 min; order changes 29 (3.1% of unit-decisions)
+2026-11-24 16:50:02 | INFO  | worker03 | calm   | VANGUARD    |   time in each status: heli: traveling 70%, refueling 17%, idle 8%, refilling 3%, grounded 1%, working 0%; engine: traveling 51%, waiting 32%, working 10%, idle 5%, refilling 2%; handcrew: working 48%, traveling 46%, idle 6%; drone: idle 100%
+2026-11-24 16:50:02 | INFO  | worker03 | calm   | PACT        |   mask allowed 99% of the 875 logits at reset

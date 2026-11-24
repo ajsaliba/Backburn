@@ -62,6 +62,7 @@ from stable_baselines3.common.logger import HumanOutputFormat, Logger, TensorBoa
 from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv, VecEnv, VecEnvWrapper, VecMonitor
 
 from src.agents import _runlog
+from src.agents._bc_kl import _BCAnchoredPPO
 from src.agents._mdp import _spec_split
 from src.agents.bc import _fit, _split_holdout, collect_demonstrations
 from src.agents.network import SectorCNN, _KeepOrderPolicy
@@ -489,7 +490,7 @@ def _build_model(venv: VecEnv, tcfg: dict, seed: int, run_dir: Path) -> Maskable
         "activation_fn": _ACTIVATIONS[net["activation_fn"]],
         "keep_bonus_init": float(net["keep_bonus_init"]),  # D209
     }
-    return MaskablePPO(
+    return _BCAnchoredPPO(  # MaskablePPO + KL penalty towards the BC policy (D226); model.zip stays a MaskablePPO
         _KeepOrderPolicy,  # MultiInputPolicy + per-slot "keep the current sector" bonus (D209)
         venv,
         learning_rate=learning_rate,
@@ -713,6 +714,7 @@ def _run(
             if tcfg["bc"]["enabled"]:
                 _runlog._set_stage("bc")
                 _warm_start(model, venv, tcfg, seed, run_dir)
+                _anchor_to_bc(model, ppo, run_total)
                 _runlog._set_stage(stage["name"])
             elif ppo["reward_scale"] == "auto":
                 _probe_scale(venv, tcfg, seed, run_dir)
@@ -786,6 +788,17 @@ def _run(
                  f"{check['masked_actions_taken']} of {check['actions_checked']:,}, reload same weights "
                  f"{check['same_weights']} / same actions {check['same_actions']}", **check)  # fmt: skip
     return run_dir
+
+
+def _anchor_to_bc(model: _BCAnchoredPPO, ppo: dict, run_total: int) -> None:
+    """D226: freeze the cloned policy as π_BC; the KL penalty β falls linearly from `bc_kl_coef` to 0 over the first
+    `bc_kl_anneal_fraction` of the run's planned decisions (the same planned total the learning rate decays over)."""
+    until = int(round(float(ppo["bc_kl_anneal_fraction"]) * run_total))
+    model._set_bc_anchor(float(ppo["bc_kl_coef"]), until)
+    _runlog._log("COMMANDER", "bc_kl",
+                 f"KL penalty towards the BC policy: β {ppo['bc_kl_coef']} → 0 over the first {until:,} decisions "
+                 f"({ppo['bc_kl_anneal_fraction']:.0%} of {run_total:,} planned)",
+                 bc_kl_coef=ppo["bc_kl_coef"], bc_kl_until=until)  # fmt: skip
 
 
 def _warm_start(model: MaskablePPO, venv: VecEnv, tcfg: dict, seed: int, run_dir: Path) -> None:

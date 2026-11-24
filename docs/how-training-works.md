@@ -165,7 +165,8 @@ every 500k decisions (45.6 MB each, ~1.8 GB over the run).
 
 ## Phase 5 additions (2026-11-24, D223, D224)
 
-- **Entropy schedule:** the entropy bonus falls linearly from 0.005 to 0.001 over the whole run (`_EntropySchedule`).
+- **Entropy schedule:** the entropy bonus falls linearly from 0.002 to 0.0005 over the whole run (`_EntropySchedule`; D226, was 0.005 → 0.001).
+- **KL penalty towards the clone (D226):** right after behaviour cloning a frozen copy π_BC of the policy is kept, and the PPO loss gets `+ β · KL(π_θ ‖ π_BC)` (summed over the 26 action dimensions). β starts at 0.5 and falls linearly to 0 over the first 20 % of the planned decisions, so early PPO improves on nearest instead of drifting away from it; afterwards PPO is free. Code: `src/agents/_bc_kl.py` (MaskablePPO's update loop with that one term); TensorBoard `train/bc_kl` and `train/bc_kl_coef`. The copy is never saved: model.zip is a plain MaskablePPO model.
 - **Evaluation during training** (`_ValEval`): every 25,000 decisions the current model plays 12 fixed val-v2 entries
   (deterministic, mask applied) and its mean return is written next to nearest and do-nothing on the SAME entries
   (`eval.jsonl`, TensorBoard `eval/*`, train.log `VERDICT eval`). Never the test set.

@@ -1,0 +1,10 @@
+[
+ {
+  "name": "calm",
+  "decisions": 49164,
+  "planned": 135000,
+  "seconds": 1484.7,
+  "decisions_per_s": 33.1,
+  "stopped_at_budget_hours": true
+ }
+]

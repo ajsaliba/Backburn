@@ -52,10 +52,14 @@ ppo:                           # sb3-contrib MaskablePPO
   n_epochs: 4                  # passes over each rollout                                               🔴
   gae_lambda: 0.95             # GAE λ (γ comes from the contract: GAMMA = 0.99)                        🔴
   clip_range: 0.2              # PPO clip ε                                                             🔴
-  ent_coef: 0.005              # entropy bonus (summed over 26 action dims, so smaller than the usual 0.01) 🔴
+  ent_coef: 0.002              # entropy bonus (summed over 26 action dims; D226: was 0.005, entropy rose in the 30-min run) 🔴
   # D223: the entropy bonus decays linearly over the WHOLE run (like the learning rate) from ent_coef to this value:
   # explore early, commit late. Equal to ent_coef = constant.                                                  🔴
-  ent_coef_final: 0.001
+  ent_coef_final: 0.0005       # D226: was 0.001                                                        🔴
+  # D226: KL penalty towards the behaviour-cloned policy, β · KL(π_θ ‖ π_BC) (src/agents/_bc_kl.py), β falling
+  # linearly to 0 over the first `bc_kl_anneal_fraction` of the planned decisions; only with bc.enabled.
+  bc_kl_coef: 0.5              # β0                                                                     🔴
+  bc_kl_anneal_fraction: 0.2   # share of the planned decisions                                         🔴
   vf_coef: 0.5                 # value-loss weight                                                      🔴
   max_grad_norm: 0.5           # gradient clipping                                                      🔴
   # Stop an update early if the policy moves too far. SB3 compares it with the KL of the JOINT action, i.e. the SUM over

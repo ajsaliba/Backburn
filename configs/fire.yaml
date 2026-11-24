@@ -109,6 +109,10 @@ wind_adjustment:
   FM8: 0.2                    # houses + gardens shelter the surface like a canopy  🔴
   FM9: 0.2
   FM10: 0.2
+# D215 (Phase 5): the WAF above applies to the 20-ft wind (BehavePlus convention, as the crown proxy below already did);
+# the env's 10-m wind is first divided by this. Before D215 the 10-m wind went straight into the WAF (10–31 % faster).
+wind_adjustment_reference:
+  wind_10m_to_20ft: 1.15      # 20-ft (6.1 m) wind = 10-m wind / 1.15 (Lawson & Armitage 2008) 🟡 (= crown.wind_10m_to_20ft)
 
 # Minutes a cell keeps burning before it becomes BURNED (PROJECT.md §5.8).        🔴
 burn_minutes:

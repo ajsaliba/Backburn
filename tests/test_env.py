@@ -80,20 +80,25 @@ def test_same_seed_gives_identical_episode():
 
 
 def test_reward_value_term_adds_up_to_value_lost():
+    """Phase 5 reward (D216), do-nothing: the step rewards are the sum of their terms, no flights, and the value terms
+    charge at least the value of every burned-out cell (villages also lose value to exposure before they burn)."""
     env = WildfireEnv(map_source="synthetic")
-    info = run_episode(env, get_policy("do_nothing"), seed=3)
-    # do-nothing: no flights, no crews caught; reward = −(value_lost − B_out·[fire out] + C_escape·[escaped]) / V_norm
-    rcfg = env.cfg["reward"]
-    bonus = rcfg["fire_out_bonus"] if info["fire_out"] and not info["escaped"] else 0.0
-    escape = rcfg["escape_penalty"] if info["escaped"] else 0.0
-    assert info["episode_return"] == pytest.approx(
-        -(info["value_lost"] - bonus + escape) / rcfg["value_norm"]
-    )
+    obs, _ = env.reset(seed=3)
+    v_norm = env.cfg["reward"]["value_norm"]
+    charged, done, info = 0.0, False, {}
+    while not done:
+        obs, r, te, tr, info = env.step(get_policy("do_nothing")(obs, env.action_masks(), env.fleet, None))
+        terms = info["reward_terms"]
+        assert r == pytest.approx(sum(terms.values()))
+        assert terms["heli_flight_min"] == 0.0 and terms["crew_caught"] == 0.0
+        charged += -(terms["value_lost"] + terms["village_exposure"]) * v_norm
+        done = te or tr
+    assert charged >= info["value_lost"] - 1e-6
     assert info["flight_min"] == 0.0
 
 
 def test_reward_single_divisor_matches_project_examples():
-    """§5.6 worked examples: one village cell −0.1, one trapped crew −5, fire out +0.5, 10 flight-min −0.01."""
+    """contract_v2 scheme (kept for comparison, D216): §5.6 worked examples: one village cell −0.1, one trapped crew −5, fire out +0.5, 10 flight-min −0.01."""
     from src.config import load_config
     from src.env.reward import decision_reward
 
@@ -137,9 +142,10 @@ def test_fire_holding_the_window_border_escapes():
             get_policy("do_nothing")(obs, env.action_masks(), env.fleet, None)
         )
     assert term and not trunc and info["escaped"]
-    assert info["reward_terms"]["escape"] == pytest.approx(
-        -env.cfg["reward"]["escape_penalty"] / env.cfg["reward"]["value_norm"]
-    )
+    # Phase 5 (D216): the escape penalty is at least 2 × the value lost so far (and the projected path's value)
+    factor = env.cfg["reward"]["phase5"]["escape_burned_factor"]
+    assert info["reward_terms"]["escape"] <= -factor * env._p5_lost / env.cfg["reward"]["value_norm"] + 1e-12
+    assert info["reward_terms"]["escape"] < 0.0
     assert info["reward_terms"]["fire_out_bonus"] == 0.0
     assert rule["hold_min"] <= env.t < rule["hold_min"] + 5
     assert any(e["type"] == "escape" for f in env.recorder.frames for e in f["events"])

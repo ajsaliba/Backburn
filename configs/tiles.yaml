@@ -22,7 +22,11 @@ landcover:
   95: {name: mangrove,  fuel: null, value_class: null,   canopy: 0.0}
   100: {name: moss,     fuel: null, value_class: null,   canopy: 0.0}
 
-value_weights: {village: 100.0, cedar: 50.0, farm: 20.0, forest: 1.0, shrub: 0.5, grass: 0.3}  # 🔴 draft
+# D216 (Phase 5, PHASE5_DECISIONS.md): village 45 · cropland/orchards 10 · cedar/protected reserve 15 · pine/oak 8 ·
+# shrub/maquis 2 · grass 1 (bare is non-fuel). The tiles store the values they were built with (`value_weights_built`);
+# ATLAS re-derives the value layer from land cover at load time (refresh_fuel), as it does the fuel.            🔴
+value_weights: {village: 45.0, cedar: 15.0, farm: 10.0, forest: 8.0, shrub: 2.0, grass: 1.0}
+value_weights_built: {village: 100.0, cedar: 50.0, farm: 20.0, forest: 1.0, shrub: 0.5, grass: 0.3}  # 2026-10 builds
 village_min_cells: 6            # villages this big get a hydrant / tanker point 🔴
 water_point_min_cells: 2        # water bodies at least this big are crew water points
 dip_site_min_cells: 30          # sea / large reservoir (≥ 2.7 ha) → helicopter dip site 🔴

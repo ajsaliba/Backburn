@@ -51,7 +51,7 @@ from src.env.fleet import fleet_label, fleet_types, parse_fleet
 from src.env.logistics import place_logistics
 from src.env.observation import Pooler, build_grid, build_vec, static_channels
 from src.env.recorder import EpisodeRecorder, episode_ending, record_minute, start_recording
-from src.env.reward import decision_reward
+from src.env.reward import _phase5_reward, decision_reward
 from src.env.scenario import (
     Scenario,
     WindWalk,
@@ -258,6 +258,7 @@ class WildfireEnv(gym.Env):
         self.escaped = False
         self.border_first_min: int | None = None  # G5: first minute the fire reached the window border
         self.terminal_value_counted = False
+        self._p5_reset_episode()
         self.cutoff = {"burning_at_cutoff_ha": 0.0, "value_at_risk_at_cutoff": 0.0}
         self.threat = self._threat(self.fire.state)
         self.threat_t = self.t
@@ -350,6 +351,7 @@ class WildfireEnv(gym.Env):
 
         flight_before = self.flight_min()
         value_before, caught_before = self.value_lost, self.crews_caught
+        self._p5 = {"burned": 0.0, "put_out": 0.0, "exposure": 0.0, "burning_min": 0.0}
         terminated = False
         for minute in range(DECISION_EVERY_MIN):
             terminated = self._physics_minute()
@@ -376,14 +378,19 @@ class WildfireEnv(gym.Env):
         self.threat = self._threat(self._known_state())
         self.threat_t = self.t
         self.forecast = self._forecast()
-        reward, terms = decision_reward(
-            self.value_lost - value_before,
-            self.flight_min() - flight_before,
-            self.crews_caught - caught_before,
-            terminated and not self.escaped,  # fire out (an escape also terminates, without the bonus)
-            self.cfg["reward"],
-            escaped=self.escaped,
-        )
+        if self.cfg["reward"].get("scheme", "contract_v2") == "phase5":
+            reward, terms = self._p5_reward(
+                self.flight_min() - flight_before, self.crews_caught - caught_before, terminated
+            )
+        else:
+            reward, terms = decision_reward(
+                self.value_lost - value_before,
+                self.flight_min() - flight_before,
+                self.crews_caught - caught_before,
+                terminated and not self.escaped,  # fire out (an escape also terminates, without the bonus)
+                self.cfg["reward"],
+                escaped=self.escaped,
+            )
         info = self._info(terms)
         if self.record and (terminated or truncated):
             self.recorder.finish(episode_ending(self, truncated))
@@ -408,6 +415,7 @@ class WildfireEnv(gym.Env):
             c,
             uid,
         ) in self.fire.take_extinguished():  # D135: water put these BURNING cells out (BURNED for good)
+            self._p5_put_out(r, c)
             ctx.events.append(
                 {"type": "extinguish", "x": (c + 0.5) * CELL_SIZE_M, "y": (r + 0.5) * CELL_SIZE_M,
                  "cell": r * self.n_cells + c, "unit": uid}
@@ -420,6 +428,7 @@ class WildfireEnv(gym.Env):
             if unit.check_caught(ctx):  # only people on the ground can be caught (Unit.check_caught)
                 self.crews_caught += 1
         self.value_lost += float(self.window.value.ravel()[result.newly_burned].sum())
+        self._p5_minute(result.newly_burned)
         self.water_used += ctx.water_used_L
         self.t += 1
         # A delayed ignition (e.g. the second fire of a test scenario) is lit once t0 minutes have passed,
@@ -608,6 +617,68 @@ class WildfireEnv(gym.Env):
         peak = float(self.fire.fireline_intensity(rows, cols).max()) if rows.size else 0.0
         line = self.cfg["fire"]["fireline"]
         return peak, line["byram_coefficient"] * peak ** line["byram_exponent"]
+
+    # ================================================================ Phase 5 reward bookkeeping (D216)
+    def _p5_reset_episode(self) -> None:
+        """Per-episode state of the Phase 5 reward: village cells, exposure already charged per cell, value lost."""
+        village = float(self.cfg["tiles"]["value_weights"]["village"])
+        self._village = np.isclose(self.window.value, village) & self.window.burnable
+        self._charged = np.zeros(self.window.value.shape, dtype=np.float64)  # exposure value already lost per cell
+        self._p5_lost = 0.0  # episode total of burned + put out + exposure (value units)
+        self._p5 = {"burned": 0.0, "put_out": 0.0, "exposure": 0.0, "burning_min": 0.0}
+
+    def _p5_put_out(self, r: int, c: int) -> None:
+        """A cell water put out: `put_out_fraction` of its value is lost (less what exposure already took)."""
+        frac = float(self.cfg["reward"]["phase5"]["put_out_fraction"])
+        lost = max(frac * float(self.window.value[r, c]) - self._charged[r, c], 0.0)
+        self._charged[r, c] += lost
+        self._p5["put_out"] += lost
+
+    def _p5_minute(self, newly_burned: np.ndarray) -> None:
+        """After the fire's minute: burned-out cells lose the rest of their value; unburned village cells next to a
+        burning cell lose `village_exposure_per_10min` / 10 of their value per minute (never more than the value)."""
+        value, charged = self.window.value, self._charged
+        rows, cols = np.unravel_index(newly_burned, value.shape)
+        rest = np.maximum(value[rows, cols] - charged[rows, cols], 0.0)
+        charged[rows, cols] += rest
+        self._p5["burned"] += float(rest.sum())
+        state = self.fire.state
+        burning = state == CellState.BURNING
+        self._p5["burning_min"] += float(burning.sum())
+        near = burning.copy()  # a burning cell in the 8-neighbourhood
+        near[1:, :] |= burning[:-1, :]
+        near[:-1, :] |= burning[1:, :]
+        near2 = near.copy()
+        near2[:, 1:] |= near[:, :-1]
+        near2[:, :-1] |= near[:, 1:]
+        exposed = self._village & near2 & ((state == CellState.UNBURNED) | (state == CellState.WET))
+        if exposed.any():
+            rate = float(self.cfg["reward"]["phase5"]["village_exposure_per_10min"]) / 10.0
+            loss = np.minimum(rate * value[exposed], np.maximum(value[exposed] - charged[exposed], 0.0))
+            charged[exposed] += loss
+            self._p5["exposure"] += float(loss.sum())
+
+    def _p5_reward(self, flight_min: float, crews_caught: int, terminated: bool) -> tuple[float, dict]:
+        """The decision's Phase 5 reward (`reward._phase5_reward`); the escape penalty is the larger of the value in
+        the fire's projected path (Σ value × threat over the cells it has not reached) and 2 × the value lost so far."""
+        m = dict(self._p5)
+        self._p5_lost += m["burned"] + m["put_out"] + m["exposure"]
+        c = self.cfg["reward"]["phase5"]
+        escape_value = 0.0
+        if self.escaped:
+            threat = self.threat
+            if threat.shape != self.window.value.shape:
+                k = self.window.value.shape[0] // threat.shape[0]
+                threat = np.repeat(np.repeat(threat, k, axis=0), k, axis=1)
+            state = self.fire.state
+            ahead = (state == CellState.UNBURNED) | (state == CellState.WET)
+            projected = float((self.window.value * threat)[ahead].sum())
+            escape_value = max(projected, float(c["escape_burned_factor"]) * self._p5_lost)
+        m.update(
+            flight_min=flight_min, crews_caught=crews_caught, fire_out=terminated and not self.escaped,
+            escaped=self.escaped, escape_value=escape_value,
+        )  # fmt: skip
+        return _phase5_reward(m, self.cfg["reward"])
 
     def _info(self, reward_terms: dict) -> dict:
         state = self.fire.state

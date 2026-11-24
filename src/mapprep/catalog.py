@@ -16,6 +16,8 @@ import json
 from collections import OrderedDict
 from pathlib import Path
 
+import numpy as np
+
 from src.mapprep.roads import attach_roads
 from src.mapprep.synthetic import landcover_to_layers, procedural_map
 from src.mapprep.tilemap import TileMap
@@ -89,8 +91,17 @@ def refresh_fuel(tile: TileMap, cfg: dict) -> None:
     indices. Land cover is the raw data, so the fuel is always rebuilt from it at load time.
     """
     fuel_keys = list(cfg["fire"]["fuel_models"])
-    tile.fuel = landcover_to_layers(tile.landcover, cfg["tiles"], fuel_keys)["fuel"]
+    layers = landcover_to_layers(tile.landcover, cfg["tiles"], fuel_keys)
+    tile.fuel = layers["fuel"]
     tile.fuel_keys = fuel_keys
+    # D216: the value layer too (the land values changed in Phase 5). Cedar cells are not a land-cover class: they are
+    # the cells the build gave the cedar value of its time (`value_weights_built`, configs/tiles.yaml).
+    built = cfg["tiles"].get("value_weights_built")
+    if built is not None:
+        now = float(cfg["tiles"]["value_weights"]["cedar"])
+        cedar = np.isclose(tile.value, float(built["cedar"])) | np.isclose(tile.value, now)  # idempotent
+        tile.value = layers["value"].astype(np.float32)
+        tile.value[cedar] = now
 
 
 def load_tile(tile_id: str, cfg: dict) -> TileMap:

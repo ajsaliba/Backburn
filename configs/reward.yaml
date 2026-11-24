@@ -2,6 +2,9 @@
 # All weights are in VALUE UNITS (1 = one forest cell); the reward divides the whole loss by value_norm once:
 #   r = −(value_lost + crew_caught_penalty·crews + heli_flight_min_cost·flight_min − fire_out_bonus·[out]) / value_norm
 # Outcomes only — never reward activity (drops, line length).
+# D216 (Phase 5): which reward the env pays. phase5 = the terms below (docs/audit/simv3/PHASE5_DECISIONS.md);
+# contract_v2 = the 2026-10-14 terms (value_norm + the four numbers after it), kept for comparison.
+scheme: phase5
 value_norm: 1000.0            # V_norm                                                   🔴
 heli_flight_min_cost: 1.0     # c_fly, value units per helicopter flight minute          🔴
 crew_caught_penalty: 5000.0   # C_crew, value units per crew caught by fire (= 50 village cells) 🔴
@@ -16,3 +19,15 @@ escape_penalty: 10000.0       # C_escape, value units, once, when the fire reach
 # reward (SB3 bootstraps the critic's value there instead). They are reported as evaluation metrics
 # (info: burning_at_cutoff_ha, value_at_risk_at_cutoff).
 count_burning_at_truncation: false
+
+# Phase 5 reward (D216, Charbel + planner 2026-11-16, PHASE5_DECISIONS.md). Value units = the land values of
+# configs/tiles.yaml value_weights (village 45 · cedar/reserve 15 · cropland 10 · pine/oak forest 8 · shrub 2 · grass 1).
+phase5:
+  crew_caught_penalty: 45.0     # ≈ one village cell (PHASE5_DECISIONS)                                    🔴
+  put_out_fraction: 0.5         # a cell water puts out counts half its value as lost (burned out = 1)       🔴
+  village_exposure_per_10min: 0.10 # a village cell with a burning neighbour loses 10 % of its value per 10 min 🔴
+  burning_cell_min_cost: 0.02   # per burning cell per minute (a 200-cell front ≈ 4 / min ≪ the value it burns) 🔴
+  heli_flight_min_cost: 0.5     # a 15-min drop trip (7.5) costs less than one forest cell saved (8)          🔴
+  fire_out_bonus: 40.0          # ≈ 5 pine/oak forest cells, once, when the fire is out before the limit     🔴
+  escape_burned_factor: 2.0     # escape penalty ≥ 2 × the value lost so far (never a cheap exit)          🔴
+  # escape penalty = max(Σ value × threat over unburned cells of the window (its projected path), factor × lost) 🔴

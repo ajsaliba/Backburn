@@ -40,3 +40,30 @@ def decision_reward(
         "escape": -reward_cfg["escape_penalty"] / v_norm if escaped else 0.0,
     }
     return float(sum(terms.values())), terms
+
+
+def _phase5_reward(m: dict, reward_cfg: dict) -> tuple[float, dict]:
+    """Phase 5 reward (D216, docs/audit/simv3/PHASE5_DECISIONS.md): outcomes only, mostly negative, in value units.
+
+    `m` holds what happened during the decision (measured by the env, all in value units or counts):
+      burned          value of cells that burned out (less the exposure already charged on them)
+      put_out         value of cells water put out (charged at `put_out_fraction`, less the exposure already charged)
+      exposure        village value lost to burning neighbours (`village_exposure` per 10 min, capped at the value)
+      burning_min     burning cell-minutes (keeps "end the fire" pressure; far below the value lost)
+      flight_min      helicopter flight minutes
+      crews_caught    crews caught by the fire
+      fire_out        the fire went out before the limit
+      escaped         the fire escaped the window (termination)
+      escape_value    max(value in the fire's projected path, escape_burned_factor × value lost so far)
+    Same single divisor as the contract reward: r = −loss / V_norm. 6 h = truncation (no term here)."""
+    v_norm, c = reward_cfg["value_norm"], reward_cfg["phase5"]
+    terms = {
+        "value_lost": -(m["burned"] + m["put_out"]) / v_norm,
+        "village_exposure": -m["exposure"] / v_norm,
+        "burning_cells": -c["burning_cell_min_cost"] * m["burning_min"] / v_norm,
+        "heli_flight_min": -c["heli_flight_min_cost"] * m["flight_min"] / v_norm,
+        "crew_caught": -c["crew_caught_penalty"] * m["crews_caught"] / v_norm,
+        "fire_out_bonus": c["fire_out_bonus"] / v_norm if m["fire_out"] else 0.0,
+        "escape": -m["escape_value"] / v_norm if m["escaped"] else 0.0,
+    }
+    return float(sum(terms.values())), terms

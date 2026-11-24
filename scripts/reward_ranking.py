@@ -94,10 +94,8 @@ def run_spec(spec: dict) -> list[dict]:
     dn = next(r for r in rows if r["policy"] == "do_nothing")
     if dn["escaped"]:  # the escape loophole: the same fire played on with escape off
         free = WildfireEnv(split=split, map_source="tiles", config_overrides=NO_ESCAPE)
-        rows.append({"policy": "escape_early", "scenario": spec["id"], **dn})
-        rows.append(
-            {"policy": "escape_free", "scenario": spec["id"], **play(free, get_policy("do_nothing"), spec)}
-        )
+        rows.append({**dn, "policy": "escape_early"})
+        rows.append({"policy": "escape_free", "scenario": spec["id"], **play(free, get_policy("do_nothing"), spec)})
     return rows
 
 
@@ -136,6 +134,12 @@ def verdict(s: dict, rows: list[dict]) -> list[tuple[str, bool]]:
     if pairs:
         cheaper = [sid for sid, p in pairs.items() if p["escape_early"] > p["escape_free"]]
         checks.append(("escape_early < nearest (mean)", m["escape_early"] < m["nearest"]))
+        same = {r["scenario"]: r["return"] for r in rows if r["policy"] == "nearest" and r["scenario"] in pairs}
+        checks.append(
+            ("escape_early < nearest on the same escaped fires",
+             float(np.mean([p["escape_early"] for p in pairs.values()])) < float(np.mean(list(same.values()))))
+        )  # fmt: skip
+        checks.append(("escape_early ≤ do_nothing (mean)", m["escape_early"] <= m["do_nothing"]))
         checks.append(
             (f"escaping never cheaper than burning on ({len(cheaper)}/{len(pairs)} cheaper)", not cheaper)
         )

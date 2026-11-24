@@ -84,7 +84,8 @@ def physics_rows() -> list[dict]:
             accepted=worst["min_ratio"] >= ACCEPTED_MIN_DIRECTION_RATIO,
         )
     )
-    lean = phase0_lean()
+    # D217: wind drift off, like the direction test: this row checks the lean against a FIXED wind + slope vector
+    lean = phase0_lean({"scenario": {"wind": {"walk": {"enabled": False}}}})
     err = lean["at_min"][60]["lean_minus_expected"]
     rows.append(
         row(

@@ -66,7 +66,10 @@ def test_python_and_typescript_contract_in_sync():
 
 def test_config_value_weights_match_contract_defaults():
     cfg = load_config()
-    assert cfg["tiles"]["value_weights"] == C.VALUE_WEIGHTS_V1
+    # D216 (Phase 5): the land values are config numbers (CLAUDE.md "Numbers live in configs") and changed; the contract's
+    # v1 constant is what the frozen viewer and the built tiles hold (= `value_weights_built`). Same value classes.
+    assert set(cfg["tiles"]["value_weights"]) == set(C.VALUE_WEIGHTS_V1)
+    assert cfg["tiles"]["value_weights_built"] == C.VALUE_WEIGHTS_V1
     # default fleet = the fixed D103 fleet 3 · 4 · 0 · 3 (no hand crews), also the override of every episode (4d)
     assert cfg["units"]["fleet"] == {"heli": 3, "engine": 4, "handcrew": 3, "drone": 3}
     assert cfg["units"]["fleet_override"] == "3,4,3,3"

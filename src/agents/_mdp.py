@@ -146,11 +146,37 @@ def _episode(job: dict) -> dict:
             "escaped": bool(info["escaped"]), "fire_out": bool(info["fire_out"])}  # fmt: skip
 
 
-def _pool(split: str, m: dict) -> ProcessPoolExecutor:
-    """Worker processes, each replaced after `max_tasks_per_child` episodes: a worker holds every tile of its split and
-    the route memo grows with every episode, so 12 long-lived workers ran a 16 GB laptop out of memory (2026-11-24)."""
-    return ProcessPoolExecutor(max_workers=m["workers"], initializer=_worker_init, initargs=(split,),
-                               max_tasks_per_child=m["max_tasks_per_child"])  # fmt: skip
+class _Runner:
+    """Episodes in worker processes, with a FRESH pool after about `max_tasks_per_child` episodes per worker.
+
+    Why: a worker holds every tile of its split and the route memo grows with every episode; 12 long-lived workers ran
+    a 16 GB laptop out of memory (2026-11-24). The standard library's own `max_tasks_per_child` hung on Windows
+    (Python 3.11, the pool stopped after replacing workers), so the whole pool is replaced between batches instead."""
+
+    def __init__(self, split: str, m: dict):
+        self._split, self._m = split, m
+        self._limit = m["workers"] * m["max_tasks_per_child"]
+        self._ex: ProcessPoolExecutor | None = None
+        self._used = 0
+
+    def run(self, jobs: list[dict]) -> list[dict]:
+        out: list[dict] = []
+        for start in range(0, len(jobs), self._limit):
+            batch = jobs[start : start + self._limit]
+            if self._ex is None or self._used + len(batch) > self._limit:
+                self.close()
+                self._ex = ProcessPoolExecutor(
+                    self._m["workers"], initializer=_worker_init, initargs=(self._split,)
+                )
+                self._used = 0
+            out += list(self._ex.map(_episode, batch, chunksize=2))
+            self._used += len(batch)
+        return out
+
+    def close(self) -> None:
+        if self._ex is not None:
+            self._ex.shutdown(wait=True)
+            self._ex = None
 
 
 # ---------------------------------------------------------------- model + value iteration
@@ -231,8 +257,11 @@ def _evaluate(run_dir: Path, m: dict, seed: int) -> dict:
             job = {"seed": spec["sim_seed"], "spec": spec, "name": name, "how": "rule"}
             job["rule"] = f"mdp:{players[name].as_posix()}" if name in players else name
             jobs.append(job)
-    with _pool("val", m) as ex:
-        outs = list(ex.map(_episode, jobs, chunksize=2))
+    runner = _Runner("val", m)
+    try:
+        outs = runner.run(jobs)
+    finally:
+        runner.close()
     rows = {}
     for job, out in zip(jobs, outs, strict=True):
         rows.setdefault(job["name"], []).append(out)
@@ -254,10 +283,11 @@ def _run_mdp(seed: int = 0) -> Path:
     run_dir = new_run_dir("abstract_mdp", cfg, seed)
     n_s, n_a = _n_states(m), len(m["strategies"])
     rng = np.random.default_rng(seed)
-    with _pool("train", m) as ex:
+    runner = _Runner("train", m)
+    try:
         # 1. the counted model (uniform random strategy at every decision)
         jobs = [{"seed": int(s), "how": "random"} for s in rng.integers(2**31, size=m["model_episodes"])]
-        model_eps = list(ex.map(_episode, jobs, chunksize=2))
+        model_eps = runner.run(jobs)
         counts, rsum = _count(model_eps, n_s, n_a)
         v, q_vi, sweeps = _value_iteration(counts, rsum, GAMMA, m["vi_tol"])
         n_sa = counts.sum(axis=2)
@@ -272,7 +302,7 @@ def _run_mdp(seed: int = 0) -> Path:
             eps = m["q_eps_start"] + (m["q_eps_end"] - m["q_eps_start"]) * frac
             jobs = [{"seed": int(s), "how": "eps", "eps": eps, "q": q.tolist()}
                     for s in rng.integers(2**31, size=m["q_episodes_per_round"])]  # fmt: skip
-            eps_out = list(ex.map(_episode, jobs, chunksize=2))
+            eps_out = runner.run(jobs)
             for ep in eps_out:
                 for s, a, r, s2, term in ep["trans"]:
                     target = r + (0.0 if term else GAMMA * q[s2].max())
@@ -282,6 +312,8 @@ def _run_mdp(seed: int = 0) -> Path:
             )
         (run_dir / "q_rounds.json").write_text(json.dumps(rounds, indent=1), encoding="utf-8")
         _save_table(run_dir / "mdp_q.json", "q_learning", m, q, {"rounds": rounds})
+    finally:
+        runner.close()
     # 3. evaluation next to the baselines
     table = _evaluate(run_dir, m, seed)
     agree = float(np.mean(np.array(_greedy(q_vi)) == np.array(_greedy(q))))

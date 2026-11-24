@@ -171,7 +171,7 @@ mdp:
   q_eps_end: 0.05                      #                                                                       🔴
   vi_tol: 1.0e-8                       # value iteration stops when the largest change is below this           🔴
   workers: 10                          # simulator processes (12 ran out of memory on 16 GB, 2026-11-24)     🔴
-  max_tasks_per_child: 40              # episodes per worker before it is replaced (frees tile + route memory) 🔴
+  max_tasks_per_child: 40              # ~episodes per worker before the pool is replaced (frees tile + route memory) 🔴
   eval_set: val_v2
   eval_baselines: [nearest, line_ahead, do_nothing]
 

@@ -22,7 +22,7 @@ release notes.
 | `weekly.yml` · `security.yml` · `workflow-lint.yml` · `label.yml` | health benchmark + baselines on val · pip-audit / npm audit · actionlint · area labels |
 | `site.yml` · `deploy-site.yml` | SHOWCASE CI · Cloudflare preview / production |
 | `containers.yml` + `docker/*.Dockerfile` + `deploy/k8s/` + `compose.yaml` | `wildfire-sim` / `wildfire-viewer` / `wildfire-site` images, kind test, GHCR |
-| `release-notes.yml` + `docs/releases/` | GitHub Releases per tag notes file |
+| `release-notes.yml` + `docs/releases/` | GitHub Releases per tag notes file, three live tracks (`project-v*`, `python-sim-v*`, `web-viewer-v*`), `UNRELEASED.md` (skipped), `retired/` (not published); append-only history (D227, `/release-notes`, `/project-history`) |
 | `deploy/training/` (D211) | training package: `package.ps1` → `dist/*.zip` (git file list ∩ training paths, `BUILD_INFO.json` commit + dirty + manifest SHA-256, forward-slash zip entries); `install` / `train` / `collect` (`.ps1` + `.cmd` launchers, `.sh` for Linux), `tensorboard.cmd`, `build_docs.py` (the guides in `docs/training-run/` → PDF via headless Edge/Chrome), `README.md`. Not in `components.yaml` paths yet (registry change = team decision); non-Python, so no check depends on it |
 
 ## Interfaces

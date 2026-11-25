@@ -1,0 +1,23 @@
+# Unreleased changes
+
+Merged into `main` (or about to be) and not in any tagged version yet. **Every PR adds its lines here** (skill
+`/docs-sync` step 5). At the next release, `/release-notes` moves them into the new notes file, and this list starts
+again. Not a release: the publish workflow skips this file.
+
+Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` · newest at the bottom.
+
+## Project
+- **Version history rebuilt and protected (D227):**
+  - a new `project-v*` track (16 versions, v0.1.0 … v3.0.1, tagged on their historical commits);
+  - the gap versions `python-sim-v2.0.0-alpha.6`–`alpha.8` and `web-viewer-v2.2.0`–`v2.4.0`;
+  - the Unreal notes restored in `docs/releases/retired/`;
+  - `CHANGELOG.md`;
+  - skills `/release-notes`, `/project-history` and `/docs-audit`;
+  - an append-only history rule in `ci_pr_checks.py` and the guard hook.
+
+## Python simulator
+- *(nothing yet)*
+
+## Web viewer
+- **Website version list brought up to date** (D227): it now shows `project-v3.0.1`, `python-sim-v3.0.0` and
+  `web-viewer-v2.4.0` (`site/shared/content.ts`, the "Project" section).

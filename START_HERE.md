@@ -1,6 +1,6 @@
 # START HERE
 
-**Last updated:** 2026-11-14 · **Read this first** (people and AI assistants). It says where the project stands, what to read,
+**Last updated:** 2026-11-25 · **Read this first** (people and AI assistants). It says where the project stands, what to read,
 and where to continue. Keep it short and current: update it at the end of every work session.
 
 ## 1. The project in three lines
@@ -8,8 +8,10 @@ An RL **commander** learns to send helicopters, fire trucks (with their crews) a
 terrain. Python does all physics, unit behaviour, training and evaluation. The **web viewer** (TypeScript + three.js) only draws
 what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios Saliba · build done Nov 22, buffer to Nov 29.
 
-## 2. Where we are (2026-11-24)
-**Newest: Phase 5 done and sim-v3 frozen on `phase5/rules`** (pushed 2026-11-24, not merged): contract v3 reward (D216, D221), escape never cheaper than burning on (D225), frozen v2 sets (tag `test-set-v2`), training settings (measured reward scale, val-v2 evals + health flags D223, KL penalty towards the BC policy + entropy 0.002 → 0.0005 D226), abstract MDP (D224), tag `sim-v3`. Report `docs/audit/simv3/PHASE5_REPORT.md` §1–§3. 30-min learnability: the critic learns, PPO not yet better than nearest. Next: set `budget.decisions_per_s` from the slower PC (Antonios measures it), then the two 72 h runs (seeds 0 and 1). The table below is the state of 2026-11-12.
+## 2. Where we are (2026-11-25)
+**Versions (D227):** the project is at [`project-v3.0.1`](docs/releases/project-v3.0.1.md). Every version since v0.1.0 is in [`CHANGELOG.md`](CHANGELOG.md), and per track in [`docs/releases/`](docs/releases/README.md). New changes go in `docs/releases/UNRELEASED.md`, versions are cut with `/release-notes`, and history is append-only (`/project-history`).
+
+**Newest: Phase 5 done and sim-v3 frozen**, merged into `main` by #60 (09f0298, 2026-11-24; `python-sim-v3.0.0`, `web-viewer-v2.4.0`): contract v3 reward (D216, D221), escape never cheaper than burning on (D225), frozen v2 sets (tag `test-set-v2`), training settings (measured reward scale, val-v2 evals + health flags D223, KL penalty towards the BC policy + entropy 0.002 → 0.0005 D226), abstract MDP (D224), tag `sim-v3`. Report `docs/audit/simv3/PHASE5_REPORT.md` §1–§3. 30-min learnability: the critic learns, PPO not yet better than nearest. Next: set `budget.decisions_per_s` from the slower PC (Antonios measures it), then the two 72 h runs (seeds 0 and 1). The table below is the state of 2026-11-12.
 
 **Now: simv3 Batch 1** (`docs/audit/simv3/`: plan `BATCH1_SIM_FIX.md`, report `batch1_report_2026-11-12.md`, **handoff `HANDOFF_2026-11-08.md`**). Steps 0, 1 and 2 final are on `main` (#48), tagged `python-sim-v2.0.0-alpha.4`; Step 2b (#49) is `python-sim-v2.0.0-alpha.5` (`fix/hose-reach` = archive, never merge).
 

@@ -39,6 +39,8 @@ Last release: `sim-v1` (2026-10-15, `config_hash 018aa74ef341`, notes `docs/log/
 7. PR `chore/release-sim-vN` (also add `docs/releases/python-sim-vN.0.0.md`, update the table in `docs/releases/README.md`,
    `docs/releases/LATEST` and the README "Current version") → merge → tag the merge commit: `git tag sim-vN` +
    `git tag -a python-sim-vN.0.0 -m "<title>"` (+ `test-set-vN` if regenerated); `release-notes.yml` publishes the Release.
+   Follow `/release-notes` for the notes template, the version tables, `CHANGELOG.md` and the matching **project**
+   version (`project-v<contract>.0.0` when the contract changed, else the next MINOR). History is append-only (`/project-history`).
    **Ask before** `git push origin sim-vN test-set-vN`.
 
 ## Never

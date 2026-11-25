@@ -57,7 +57,8 @@ jobs:
 
           for file in docs/releases/*.md; do
             tag="$(basename "$file" .md)"
-            if [ "$tag" != README ] && [ "$tag" != "$latest" ]; then
+            # README = the index, UNRELEASED = changes not in a version yet (D227); retired/ is not globbed
+            if [ "$tag" != README ] && [ "$tag" != UNRELEASED ] && [ "$tag" != "$latest" ]; then
               publish "$tag" false
             fi
           done

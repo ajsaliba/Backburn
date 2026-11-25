@@ -145,8 +145,13 @@ class Link:
 def client_handshake(
     sock: socket.socket, token: str, name: str, max_frame: int = _DEFAULT_MAX_FRAME
 ) -> tuple[Link, dict[str, Any]]:
-    """SENTRY's side of the handshake on a connected socket. Returns the Link and the hub's welcome body."""
-    reader = sock.makefile("rb")
+    """SENTRY's side of the handshake on a connected socket. Returns the Link and the hub's welcome body.
+
+    On any failure the socket is closed before the error is raised (see `_closing_on_error`)."""
+    return _closing_on_error(sock, lambda reader: _client_steps(sock, reader, token, name, max_frame))
+
+
+def _client_steps(sock, reader, token: str, name: str, max_frame: int) -> tuple[Link, dict[str, Any]]:
     nonce_s = secrets.token_hex(_NONCE_BYTES)
     _write_line(
         sock, {"type": "hello", "proto": PROTOCOL_VERSION, "role": "sentry", "name": name, "nonce": nonce_s}
@@ -172,8 +177,11 @@ def server_handshake(
     """WATCHTOWER's side of the handshake. Returns the Link and the SENTRY's hello (its name).
 
     The welcome is NOT sent here: the hub sends it once it has registered the PC (so the PC's first status is never
-    lost)."""
-    reader = sock.makefile("rb")
+    lost). On any failure the socket is closed before the error is raised."""
+    return _closing_on_error(sock, lambda reader: _server_steps(sock, reader, token, hub_name, max_frame))
+
+
+def _server_steps(sock, reader, token: str, hub_name: str, max_frame: int) -> tuple[Link, dict[str, Any]]:
     hello = _expect(reader, "hello", max_frame)
     if hello.get("proto") != PROTOCOL_VERSION:
         _write_line(sock, {"type": "error", "message": f"protocol {PROTOCOL_VERSION} required"})
@@ -199,6 +207,20 @@ def server_handshake(
         raise HandshakeError(f"{name} at {_peer_ip(sock)} does not know the fleet token")
     key = _session_key(token, nonce_s, nonce_h)
     return Link(sock, reader, key, outgoing="hub", incoming="sentry", max_frame=max_frame), hello
+
+
+def _closing_on_error(sock: socket.socket, steps):
+    """Run the handshake steps with a buffered reader on the socket; if they fail, close both, then re-raise.
+
+    Why: the reader holds its own reference to the socket, so closing only the socket would leave the connection
+    open; the peer would then wait for its whole handshake timeout, and a retrying SENTRY would leak a socket."""
+    reader = sock.makefile("rb")
+    try:
+        return steps(reader)
+    except BaseException:
+        reader.close()
+        sock.close()
+        raise
 
 
 def _session_key(token: str, nonce_s: str, nonce_h: str) -> bytes:

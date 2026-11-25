@@ -215,3 +215,47 @@ def test_event_stream_and_static_page(make_hub, make_sentry, tmp_path):
                 break
     conn.close()
     assert names == ["pc-a"]
+
+
+def _free_port():
+    import socket
+
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def test_command_lines_as_separate_processes(tmp_path):
+    """What the launchers run (deploy/fleet/watchtower.*, deploy/training/sentry.*): two processes, token from the
+    environment, the hub's LOOKOUT API pauses the training started by SENTRY's command line."""
+    import os
+    import subprocess
+
+    from src.config import ROOT
+
+    link, ui = _free_port(), _free_port()
+    env = {**os.environ, "WILDFIRE_FLEET_TOKEN": TOKEN, "PYTHONUTF8": "1"}
+    hub = subprocess.Popen([sys.executable, "-m", "src.fleet.watchtower", "--name", "cli-hub", "--port", str(link),
+                            "--ui-port", str(ui)], cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)  # fmt: skip
+    sentry = subprocess.Popen([sys.executable, "-m", "src.fleet.sentry", "--hub", f"127.0.0.1:{link}", "--name", "cli-pc",
+                               "--", *TICKER], cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)  # fmt: skip
+    fake_hub = type("H", (), {"ui_address": ("127.0.0.1", ui)})()
+    try:
+
+        def cli_state():
+            try:
+                pcs = _request(fake_hub, "GET", "/api/state")[1]["pcs"]
+            except (OSError, TypeError, KeyError):
+                return None
+            return pcs and pcs[0]["status"] and pcs[0]["status"]["state"]
+
+        assert _wait_for(lambda: cli_state() == "running", timeout=30), "hub never saw the SENTRY process"
+        status, reply = _command(fake_hub, "pause", pc="cli-pc")
+        assert status == 200 and reply["ok"], reply
+        assert _wait_for(lambda: cli_state() == "paused", timeout=10)
+        assert _command(fake_hub, "stop", pc="cli-pc")[1]["ok"]  # the training child has its own process group:
+        assert _wait_for(lambda: cli_state() == "stopped", timeout=15)  # killing SENTRY alone would orphan it
+    finally:
+        for proc in (sentry, hub):
+            proc.kill()
+            proc.wait(10)

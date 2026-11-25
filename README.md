@@ -111,6 +111,14 @@ The project website ([`site/`](site/README.md)), day mode (first section) and ni
 |---|---|
 | ![Website, light](docs/figures/screens/site-hero-light.jpg) | ![Website, dark](docs/figures/screens/site-hero-dark.jpg) |
 
+LOOKOUT, the admins' console of FLEETWATCH (D228, D229), with three demo PCs; every screen in the
+[FLEETWATCH guide](docs/FLEETWATCH_GUIDE.md):
+
+| | |
+|---|---|
+| ![LOOKOUT overview](docs/figures/fleet/01-overview-dark.png) | ![A paused run](docs/figures/fleet/03-paused.png) |
+| The fleet and the selected PC: 72-hour budget strip, curriculum, evaluation next to the nearest rule, machine load | A paused run: every process suspended and the budget clock stopped, so the pause costs no training time |
+
 | Chouf training tile (hillshade · land cover · value) | Matplotlib debug view (nearest flames) |
 |---|---|
 | ![Chouf tile](docs/figures/tile_chouf_01.png) | ![Debug view](docs/figures/debug_nearest_s3.gif) |
@@ -216,6 +224,7 @@ Every tracked directory, top to bottom.
 | `src/eval/` | `run_set.py` (policies × frozen set → bootstrap CIs, paired differences) · `realism.py` (realism probes) |
 | `src/agents/` | COMMANDER (D207): `network.py` (SectorCNN), `bc.py` (behaviour cloning), `train.py` (BC → MaskablePPO curriculum, run checks), `loader.py` (`ppo:<run>/model` → policy) |
 | `src/experiments.py` · `src/parallel.py` | reproducible `experiments/<run_id>/` folders (config + seed + commit + hash) · worker pools with single-threaded BLAS |
+| `src/fleet/` | **FLEETWATCH** (D228): `signal.py` (SIGNAL: handshake + signed messages) · `sentry/` (SENTRY: agent on each training PC, runs and reports the training, pause / resume / stop) · `watchtower/` (WATCHTOWER: hub on each admin PC + LOOKOUT's API). Standard library only; `docs/how-fleet-works.md` |
 
 Nested `CLAUDE.md` files in `src/fire/`, `src/units/`, `src/env/` hold the rules for working in that module.
 
@@ -279,6 +288,14 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 | `site/scripts/check-viewer.mjs` · `site/build/client/simulator/` (built) | checks the viewer copy built into the site (no course words, no external files) · the live viewer at `/simulator/` (D97) |
 | `site/README.md` · `site/CLAUDE.md` | quick start · rules for site work (skill `/site-dev`, full doc `docs/how-site-works.md`) |
 
+### `fleet-ui/`: LOOKOUT, the admins' page (FLEETWATCH, D228)
+| Path | What |
+|---|---|
+| `fleet-ui/src/lib/` | `fleet.ts` (pure helpers, tested by `fleet.test.ts` with `tsx --test`) · `api.ts` (event stream + commands) · `types.ts` (the hub's shapes) |
+| `fleet-ui/src/lib/budget.ts` · `history.ts` | the 72-hour budget view (used, paused, left, plan fit) · sparkline history |
+| `fleet-ui/src/components/` | `TopBar`, `FleetList`, `PcDetail`, `BudgetStrip`, `Metrics`, `LogView`, `EventList`, `StopDialog`, `icons` |
+| `fleet-ui/CLAUDE.md` | rules for working on the page (skill `/fleet-dev`) |
+
 ### `docker/` and `deploy/k8s/`: containers (D113)
 | Path | What |
 |---|---|
@@ -288,14 +305,15 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 | `deploy/k8s/overlays/local/` | the same with self-built `wildfire-*:local` images (kind, Docker Desktop, CI) |
 | `deploy/training/` | **training package for other PCs** (D211): `package.ps1` builds `dist/wildfire-training-<release>-<commit>.zip` (code, 65 tiles, `uv.lock`, scripts); on the training PC `install.cmd` (uv + Python 3.11 + locked packages, GPU check, tests, smoke run, speed calibration), `train.cmd -Seed N` (72 h, keeps the PC awake, log), `collect.cmd` (results zip), `tensorboard.cmd`; Linux `install.sh` / `train.sh` / `collect.sh`; `build_docs.py` (Markdown → PDF); guides in `docs/training-run/` |
 | `docs/training-run/` | **how to run the training** (D212), Markdown + PDF: `SETUP_TRAINING_PC.md` (install and run one PC) · `TRAINING_RUN_PLAN.md` (two PCs, seeds 0 and 1, timeline, checks, what to do if a run stops) |
+| `deploy/training/sentry.{cmd,ps1,sh}` · `deploy/fleet/` | **FLEETWATCH launchers** (D228): on a training PC `sentry.cmd -Hub <admin IP> -Seed N` trains under SENTRY; on an admin PC `deploy/fleet/watchtower.cmd` runs the hub (`--new-token` once) and LOOKOUT at http://127.0.0.1:8791 |
 
 ### `docs/`: documentation
 | Path | What |
 |---|---|
 | `docs/README.md` | documentation map: which file answers which question |
 | `docs/USER_GUIDE.md` · `ARCHITECTURE.md` · `JOURNAL.md` · `REPORT_NOTES.md` | how to use it · all layers and interfaces · the project story · notes for the report and defence |
-| `docs/how-*-works.md` | one per module: fire, maps, units, env, eval, viewer, site, ci, containers |
-| `docs/system/` | **system design** (D160): 17 named components (`components.yaml`), `SYSTEM_DESIGN.md` (how they communicate, measured costs, deployment), `README.md` (plain language), `components/<id>/README.md` + `TECHNICAL.md` · `EXTENDING.md` (one place per kind of change, the tested dependency rule, training design; D163–D166) |
+| `docs/how-*-works.md` | one per module: fire, maps, units, env, eval, viewer, site, ci, containers, fleet |
+| `docs/system/` | **system design** (D160): 21 named components (`components.yaml`), `SYSTEM_DESIGN.md` (how they communicate, measured costs, deployment), `README.md` (plain language), `components/<id>/README.md` + `TECHNICAL.md` · `EXTENDING.md` (one place per kind of change, the tested dependency rule, training design; D163–D166) |
 | `docs/releases/` | **one notes file per version** of every track (`project-v*`, `python-sim-v*`, `web-viewer-v*`), the version index and rules (`README.md`), `UNRELEASED.md` (changes not in a version yet), `LATEST`, `retired/` (Unreal notes, D157). Append-only (D227) |
 | `docs/knowledge/` | `README.md` (module map) · `assumptions.md` (every assumed number) · `implementation-decisions.md` (D1–D160) |
 | `docs/log/` | `STATUS.md` (where the last session stopped) · `WORKLOG.md` (commit-level log) · `RELEASE-sim-v1.md` |

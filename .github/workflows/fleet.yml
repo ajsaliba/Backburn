@@ -1,0 +1,179 @@
+# FLEETWATCH (D228): SIGNAL, SENTRY, WATCHTOWER (Python) and LOOKOUT (fleet-ui/), the system that lets the admin PCs
+# watch and command the training PCs. Runs only when that code changes, on every PR into main and push to main.
+#
+# What a red check means (run the same step locally):
+#   "Python (ubuntu / windows)" → `uv run pytest tests/test_fleet_signal.py tests/test_fleet_sentry.py
+#                                  tests/test_fleet_watchtower.py`: the handshake, the process-tree pause / stop
+#                                  (ctypes on Windows, process groups on Linux: both are tested), the hub's API,
+#                                  or the pause-aware budget clock (tests/test_run_clock.py, D229).
+#   "LOOKOUT"                   → in fleet-ui/: `npm run typecheck`, `npm test` (tsx --test) or `npm run build`.
+#   "End-to-end smoke"          → `scripts/fleet_demo.py` (a hub + 3 SENTRYs with fake trainers) did not show 3
+#                                  online PCs, serve the built page, or pause / resume a PC through the HTTP API.
+#
+# Artifact `lookout-dist`: the built LOOKOUT page (what WATCHTOWER serves from fleet-ui/dist).
+name: Fleet
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/fleet/**"
+      - "fleet-ui/**"
+      - "configs/fleet.yaml"
+      - "src/config.py"
+      - "tests/test_fleet_*.py"
+      - "src/agents/_clock.py"
+      - "tests/test_run_clock.py"
+      - "configs/training.yaml"
+      - "scripts/fleet_demo.py"
+      - "deploy/training/sentry.*"
+      - "deploy/fleet/**"
+      - ".github/workflows/fleet.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/fleet/**"
+      - "fleet-ui/**"
+      - "configs/fleet.yaml"
+      - "src/config.py"
+      - "tests/test_fleet_*.py"
+      - "src/agents/_clock.py"
+      - "tests/test_run_clock.py"
+      - "configs/training.yaml"
+      - "scripts/fleet_demo.py"
+      - "deploy/training/sentry.*"
+      - "deploy/fleet/**"
+      - ".github/workflows/fleet.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: fleet-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows matters: the training PCs run Windows, and pause / stop use the Windows process API there.
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.11"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      # Core + dev only: FLEETWATCH needs nothing beyond the standard library and PyYAML.
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check src/fleet tests/test_fleet_signal.py tests/test_fleet_sentry.py tests/test_fleet_watchtower.py scripts/fleet_demo.py --output-format=github
+
+      - name: Tests
+        run: uv run pytest tests/test_fleet_signal.py tests/test_fleet_sentry.py tests/test_fleet_watchtower.py tests/test_run_clock.py -q -rs
+
+  lookout:
+    name: LOOKOUT
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: fleet-ui
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: fleet-ui/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-fund --no-audit
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Upload the built page
+        uses: actions/upload-artifact@v7
+        with:
+          name: lookout-dist
+          path: fleet-ui/dist
+          retention-days: 14
+
+  smoke:
+    name: End-to-end smoke
+    needs: [python, lookout]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.11"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Download the built page
+        uses: actions/download-artifact@v7
+        with:
+          name: lookout-dist
+          path: fleet-ui/dist
+
+      # A hub and three SENTRYs with fake trainers, over real TCP with the real handshake.
+      - name: Start the demo fleet
+        run: |
+          uv run python scripts/fleet_demo.py > demo.log 2>&1 &
+          echo "DEMO_PID=$!" >> "$GITHUB_ENV"
+
+      - name: Three PCs online, page served, pause and resume work
+        run: |
+          for _ in $(seq 1 60); do
+            online=$(curl -sf http://127.0.0.1:8791/api/state | jq '[.pcs[] | select(.connection == "online" and .status.state == "running")] | length' || echo 0)
+            [ "$online" = "3" ] && break
+            sleep 1
+          done
+          echo "running PCs: $online"
+          test "$online" = "3"
+          curl -sf http://127.0.0.1:8791/ | grep -q "LOOKOUT"
+          post() {
+            curl -s -X POST -H "Content-Type: application/json" -H "X-Fleet-UI: 1" \
+              -d "{\"cmd\": \"$1\"}" http://127.0.0.1:8791/api/pcs/chouf/command
+          }
+          post pause | jq -e '.ok == true'
+          sleep 1
+          curl -sf http://127.0.0.1:8791/api/state | jq -e '.pcs[] | select(.name == "chouf") | .status.state == "paused"'
+          post resume | jq -e '.ok == true'
+          # The CSRF guard: the same request without the header is refused.
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" \
+            -d '{"cmd": "stop"}' http://127.0.0.1:8791/api/pcs/chouf/command)
+          echo "without X-Fleet-UI: HTTP $code"
+          test "$code" = "403"
+
+      - name: Demo log
+        if: always()
+        run: |
+          kill "$DEMO_PID" || true
+          cat demo.log

@@ -15,6 +15,14 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   - skills `/release-notes`, `/project-history` and `/docs-audit`;
   - an append-only history rule in `ci_pr_checks.py` and the guard hook.
 
+- **FLEETWATCH (D228):** the admin PCs watch the training PCs and pause / resume / stop them by IP address. Four new components: SIGNAL (signed protocol), SENTRY (training-PC agent, `sentry.cmd`), WATCHTOWER (admin-PC hub, `deploy/fleet/watchtower.cmd`), LOOKOUT (`fleet-ui/` page); `configs/fleet.yaml`, workflow `fleet.yml`, skills `/fleet-ops` `/fleet-dev`, `docs/how-fleet-works.md`, `scripts/fleet_demo.py`. Architecture lock rewritten (D228).
+- **Pause = pause the 72-hour budget (D229):** SENTRY writes `pause_ledger.json` into the run folder before resuming;
+  COMMANDER's run clock (`src/agents/_clock.py`) leaves paused time out of the deadline, elapsed time, speed and ETA
+  (`training_check.json` adds `paused_hours`). `configs/training.yaml` `budget.pause_file`, `pause_recheck_s`.
+- **LOOKOUT redesigned:** master-detail console with a 72-hour budget strip (used, paused not counted, left, plan-fit
+  warning), curriculum bar, sparklines, live log, Stop by typing the PC's name, light / dark theme, phone layout;
+  illustrated guide `docs/FLEETWATCH_GUIDE.md` (9 screenshots in `docs/figures/fleet/`).
+
 ## Python simulator
 - *(nothing yet)*
 

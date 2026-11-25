@@ -67,7 +67,9 @@ def test_helicopter_refill_cycle_time(units_cfg):
         if any(e["type"] == "drop" for e in ctx.events[n_before:]):
             drop_minutes.append(minute)
     cfg = units_cfg["helicopter"]
-    expected = 2 * 6000.0 / (cfg["speed_bucket_kmh"] * 1000 / 60) + cfg["fill_min"] + cfg["drop_min"]  # ≈ 6.8 min
+    expected = (
+        2 * 6000.0 / (cfg["speed_bucket_kmh"] * 1000 / 60) + cfg["fill_min"] + cfg["drop_min"]
+    )  # ≈ 6.8 min
     assert len(drop_minutes) >= 5
     assert np.mean(np.diff(drop_minutes)) == pytest.approx(expected, abs=0.6)
     assert heli.airborne_min > 50  # flew the whole time (a cost in the reward)

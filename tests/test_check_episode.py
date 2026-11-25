@@ -117,19 +117,13 @@ def test_step6_fire_diffs_follow_the_simulator():
     assert "is not a change" in check_episode(revive, rows=4, cols=4)[0]
     wet = _frames({}, {"fire": [[0, "WET"]]})  # no drop or spray that minute
     assert "turned WET" in check_episode(wet, rows=4, cols=4)[0]
-    dropped = _frames(
-        {}, {"fire": [[0, "WET"], [1, "WET"]], "events": [{"type": "drop", "x": 20.0, "y": 10.0}]}
-    )
+    dropped = _frames({}, {"fire": [[0, "WET"], [1, "WET"]], "events": [{"type": "drop", "x": 20.0, "y": 10.0}]})
     assert check_episode(dropped, rows=4, cols=4) == []
     cut = _frames({}, {"fire": [[2, "FIREBREAK"]]})
     assert "firebreak events" in check_episode(cut, rows=4, cols=4)[0]
-    cut_ok = _frames(
-        {}, {"fire": [[2, "FIREBREAK"]], "events": [{"type": "firebreak", "x": 75.0, "y": 15.0}]}
-    )
+    cut_ok = _frames({}, {"fire": [[2, "FIREBREAK"]], "events": [{"type": "firebreak", "x": 75.0, "y": 15.0}]})
     assert check_episode(cut_ok, rows=4, cols=4) == []
-    put_out = _frames(
-        {"fire": [[5, "BURNING"]]}, {"events": [{"type": "extinguish", "x": 45.0, "y": 45.0, "cell": 5}]}
-    )
+    put_out = _frames({"fire": [[5, "BURNING"]]}, {"events": [{"type": "extinguish", "x": 45.0, "y": 45.0, "cell": 5}]})
     assert "extinguish" in check_episode(put_out, rows=4, cols=4)[0]
 
 

@@ -174,6 +174,8 @@ class Sentry:
         elif cmd == "resume":
             # Write the total BEFORE waking the processes: the training then reads it first thing (D229).
             note = self._write_ledger() if self._supervisor.state == "paused" else ""
+            if note.endswith("paused too"):  # written: the pause just ended is left out of the budget
+                note = "; the pause is left out of the 72-h budget"
             (ok, message), data = self._supervisor.resume(), {}
             if ok:
                 message += note

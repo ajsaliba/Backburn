@@ -51,7 +51,7 @@ export function available(pc: Pc): Record<Command, boolean> {
 
 export type Tone = "ok" | "warn" | "bad" | "idle";
 
-/** The colour family for a PC's badge: what an admin must notice first. */
+/** The colour family for a PC: what an admin must notice first. */
 export function tone(pc: Pc): Tone {
   if (pc.connection !== "online") return "bad";
   const st = pc.status;
@@ -62,15 +62,17 @@ export function tone(pc: Pc): Tone {
   return "idle";
 }
 
-/** One line for the badge: connection problems win over the training state. */
+/** One short phrase for the PC's state: connection problems win over the training state. */
 export function label(pc: Pc): string {
-  if (pc.connection === "disconnected") return "disconnected";
-  if (pc.connection === "offline") return "no heartbeat";
+  if (pc.connection === "disconnected") return "Disconnected";
+  if (pc.connection === "offline") return "No heartbeat";
   const st = pc.status;
-  if (!st) return "connecting";
-  if (st.run.crashed) return "crashed";
-  if (st.state === "exited") return st.exit_code === 0 ? "finished" : `exited ${st.exit_code}`;
-  return st.state.replace("_", " ");
+  if (!st) return "Connecting";
+  if (st.run.crashed) return "Crashed";
+  if (st.state === "exited") return st.exit_code === 0 ? "Finished" : `Exited with code ${st.exit_code}`;
+  const text = { not_started: "Not started", running: "Training", paused: "Paused", stopping: "Stopping",
+    stopped: "Stopped", watching: "Watching" } as const;  // prettier-ignore
+  return text[st.state];
 }
 
 /** Every PC's events in one list, newest first, each tagged with its PC. */
@@ -82,13 +84,15 @@ export function feed(snap: Snapshot | null, limit = 60): (FleetEvent & { pc: str
     .slice(0, limit);
 }
 
-/** Counts for the header. */
-export function summary(snap: Snapshot | null): { total: number; online: number; running: number; attention: number } {
+/** Counts for the top bar. */
+export function summary(snap: Snapshot | null): { total: number; online: number; running: number; paused: number; attention: number } {
   const pcs = snap?.pcs ?? [];
+  const online = pcs.filter((p) => p.connection === "online");
   return {
     total: pcs.length,
-    online: pcs.filter((p) => p.connection === "online").length,
-    running: pcs.filter((p) => p.connection === "online" && p.status?.state === "running").length,
+    online: online.length,
+    running: online.filter((p) => p.status?.state === "running").length,
+    paused: online.filter((p) => p.status?.state === "paused").length,
     attention: pcs.filter((p) => tone(p) === "bad").length,
   };
 }
@@ -96,4 +100,13 @@ export function summary(snap: Snapshot | null): { total: number; online: number;
 /** A percentage clipped to [0, 100] for a bar width; null → 0. */
 export function pct(value: number | null | undefined): number {
   return value == null || !Number.isFinite(value) ? 0 : Math.min(100, Math.max(0, value));
+}
+
+/** The model's last validation return next to the `nearest` rule: hard rule 2, never a result without its baseline.
+ * Positive delta = the model does better than the rule (returns are negative costs, higher is better). */
+export function evalVsNearest(e: { return_mean?: number; baselines?: Record<string, number> } | undefined):
+  { model: number; nearest: number | null; delta: number | null } | null {
+  if (!e || e.return_mean == null) return null;
+  const nearest = e.baselines?.nearest ?? null;
+  return { model: e.return_mean, nearest, delta: nearest == null ? null : e.return_mean - nearest };
 }

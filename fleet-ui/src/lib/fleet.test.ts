@@ -1,7 +1,9 @@
 // `npm test` (tsx --test, like site/): the pure helpers decide what an admin sees and which buttons work.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ago, available, count, duration, feed, hours, label, pct, summary, tone } from "./fleet.ts";
+import { budgetView } from "./budget.ts";
+import { ago, available, count, duration, evalVsNearest, feed, hours, label, pct, summary, tone } from "./fleet.ts";
+import { addSnapshot, sparkPoints } from "./history.ts";
 import type { Pc, PcStatus, Snapshot } from "./types.ts";
 
 function status(over: Partial<PcStatus> = {}): PcStatus {
@@ -59,15 +61,15 @@ test("only the commands that make sense are enabled", () => {
 
 test("the badge shows the most important problem first", () => {
   assert.equal(tone(pc()), "ok");
-  assert.equal(label(pc()), "running");
+  assert.equal(label(pc()), "Training");
   assert.equal(tone(pc({}, { state: "paused" })), "warn");
-  assert.equal(label(pc({ connection: "disconnected" })), "disconnected");
+  assert.equal(label(pc({ connection: "disconnected" })), "Disconnected");
   assert.equal(tone(pc({ connection: "offline" })), "bad");
-  assert.equal(label(pc({}, { run: { crashed: true } })), "crashed");
-  assert.equal(label(pc({}, { state: "exited", exit_code: 0 })), "finished");
+  assert.equal(label(pc({}, { run: { crashed: true } })), "Crashed");
+  assert.equal(label(pc({}, { state: "exited", exit_code: 0 })), "Finished");
   assert.equal(tone(pc({}, { state: "exited", exit_code: 3 })), "bad");
-  assert.equal(label(pc({}, null)), "connecting");
-  assert.equal(label(pc({}, { state: "not_started" })), "not started");
+  assert.equal(label(pc({}, null)), "Connecting");
+  assert.equal(label(pc({}, { state: "not_started" })), "Not started");
 });
 
 test("feed merges every PC's events, newest first", () => {
@@ -80,6 +82,48 @@ test("feed merges every PC's events, newest first", () => {
   };
   assert.deepEqual(feed(snap).map((e) => `${e.pc}:${e.message}`), ["a:a5", "b:b3", "a:a1"]);
   assert.deepEqual(feed(snap, 1).length, 1);
-  assert.deepEqual(summary(snap), { total: 2, online: 2, running: 2, attention: 0 });
+  assert.deepEqual(summary(snap), { total: 2, online: 2, running: 2, paused: 0, attention: 0 });
   assert.deepEqual(feed(null), []);
+});
+
+test("the budget strip leaves paused time out and warns when the plan does not fit (D229)", () => {
+  const st = status({
+    state: "paused", paused_s: 2 * 3600,
+    run: { budget_h: 72, elapsed_h: 30, deadline_h: 42, planned: 19_440_000, decisions: 8_000_000, decisions_per_s: 60 },
+  });
+  const b = budgetView(st)!;
+  assert.equal(b.activeH, 30);
+  assert.equal(b.pausedH, 2);
+  assert.equal(b.leftH, 42);
+  assert.equal(Math.round(b.usedPct), 42);
+  assert.equal(b.clockStopped, true);
+  // 11.44 M decisions left at 60/s = 53 h > 42 h left: only part of the plan is reached
+  assert.equal(Math.round(b.runLeftH!), 53);
+  assert.equal(Math.round(b.coverPct!), 88);
+  assert.equal(budgetView(status({ run: {} })), null, "no plan yet: nothing to draw");
+  const fits = budgetView(status({ run: { budget_h: 72, elapsed_h: 70, deadline_h: 2, planned: 1000, decisions: 990, decisions_per_s: 75 } }))!;
+  assert.equal(fits.coverPct, 100);
+  assert.equal(fits.clockStopped, false);
+});
+
+test("history keeps one sample per new heartbeat, capped", () => {
+  const snapAt = (t: number, dps: number): Snapshot => ({
+    version: t, time: t, pcs: [pc({}, { time: t, run: { decisions_per_s: dps } })],
+    hub: { name: "h", link_port: 8790, addresses: [], started_at: 0, commands: [], offline_after_s: 20 },
+  });
+  let h = addSnapshot({}, snapAt(10, 50));
+  h = addSnapshot(h, snapAt(10, 99)); // same heartbeat pushed again (an event or a reply): no new sample
+  assert.equal(h["pc-a"].length, 1);
+  for (let t = 11; t < 20; t++) h = addSnapshot(h, snapAt(t, t), 5);
+  assert.deepEqual(h["pc-a"].map((s) => s.speed), [15, 16, 17, 18, 19]);
+  const same = addSnapshot(h, snapAt(19, 1));
+  assert.equal(same, h, "unchanged history is the same object (no re-render)");
+  assert.equal(sparkPoints([0, 50, 100], 100, 10, 100), "0.0,10.0 50.0,5.0 100.0,0.0");
+  assert.equal(sparkPoints([5], 100, 10), "");
+});
+
+test("an evaluation is always shown next to the nearest rule", () => {
+  assert.deepEqual(evalVsNearest({ return_mean: -0.5, baselines: { nearest: -0.45 } })?.delta?.toFixed(2), "-0.05");
+  assert.equal(evalVsNearest({ return_mean: -0.5 })?.nearest, null);
+  assert.equal(evalVsNearest(undefined), null);
 });

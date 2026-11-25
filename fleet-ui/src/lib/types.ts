@@ -1,5 +1,5 @@
 // The shapes WATCHTOWER sends (src/fleet/watchtower/hub.py `snapshot`, src/fleet/sentry/agent.py `status`, D228).
-// Optional fields are missing until the first heartbeat / the first record of a run.
+// Optional fields are missing until the first heartbeat / the first record of a run, or from an older SENTRY.
 
 export type Connection = "online" | "offline" | "disconnected";
 export type TrainingState = "not_started" | "running" | "paused" | "stopping" | "stopped" | "exited" | "watching";
@@ -27,8 +27,25 @@ export interface Gpu {
   temp_c: number | null;
 }
 
+export interface StageProgress {
+  name: string;
+  planned: number;
+  done: number;
+  finished: boolean;
+}
+
+export interface EvalSummary {
+  decisions?: number;
+  return_mean?: number;
+  burned_ha_mean?: number;
+  escape_rate?: number;
+  baselines?: Record<string, number>;
+}
+
 export interface RunSummary {
   dir?: string;
+  budget_h?: number; // the run's budget (configs/training.yaml budget.hours), from the plan record
+  stages?: StageProgress[];
   stage?: string;
   stage_decisions?: number;
   stage_planned?: number;
@@ -36,14 +53,15 @@ export interface RunSummary {
   planned?: number;
   percent?: number | null;
   decisions_per_s?: number;
-  elapsed_h?: number;
-  eta_h?: number;
-  deadline_h?: number;
+  elapsed_h?: number; // ACTIVE hours: COMMANDER leaves paused time out (D229)
+  eta_h?: number; // time left in the current stage
+  deadline_h?: number; // budget left
+  paused_h?: number;
   last_time?: string;
   message?: string;
   finished?: boolean;
   crashed?: boolean;
-  eval?: { decisions?: number; return_mean?: number; burned_ha_mean?: number; escape_rate?: number; baselines?: Record<string, number> };
+  eval?: EvalSummary;
 }
 
 export interface PcStatus {
@@ -57,6 +75,8 @@ export interface PcStatus {
   started_at: number | null;
   uptime_s: number | null;
   paused_s: number;
+  paused_since?: number | null;
+  budget_paused?: boolean; // SENTRY has told the run's budget clock about the pauses (D229)
   run: RunSummary;
   machine: { cpu_pct: number | null; ram_used_gb: number | null; ram_total_gb: number | null; gpus: Gpu[] };
   allowed: Command[];

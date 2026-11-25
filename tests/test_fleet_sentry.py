@@ -247,7 +247,8 @@ def test_pause_also_pauses_the_training_budget_clock(tmp_path):
         ledger = next((tmp_path / "experiments").glob("*/pause_ledger.json"))
         assert json.loads(ledger.read_text())["paused"] is True
         time.sleep(1.5)
-        assert sentry.handle("resume")["ok"]
+        resumed = sentry.handle("resume")
+        assert resumed["ok"] and "left out of the 72-h budget" in resumed["message"], resumed
         assert _wait_for(lambda: (c := clock()) and c["wall"] > 3.0, timeout=15)
         c = clock()
         lost = c["wall"] - c["active"]

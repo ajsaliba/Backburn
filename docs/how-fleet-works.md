@@ -14,7 +14,7 @@ every run is visible from the admin's desk, and it can be paused and resumed.
 |---|---|---|---|
 | **SENTRY** | each training PC, in a terminal | `src/fleet/sentry/`, `deploy/training/sentry.*` | runs the training, reports it, obeys commands |
 | **WATCHTOWER** | each admin PC | `src/fleet/watchtower/`, `deploy/fleet/` | accepts training PCs, keeps their status, forwards commands |
-| **LOOKOUT** | the admin's browser | `fleet-ui/` | the page: cards, events, buttons |
+| **LOOKOUT** | the admin's browser | `fleet-ui/` | the console: fleet list, selected PC, budget strip, commands |
 | **SIGNAL** | inside both | `src/fleet/signal.py` | the protocol: handshake, signed messages, command list |
 
 ```
@@ -26,14 +26,18 @@ every run is visible from the admin's desk, and it can be paused and resumed.
 ```
 Each component has a plain and a technical page in `docs/system/components/<id>/`.
 
+![LOOKOUT: the fleet on the left, the selected training PC with its 72-hour budget strip on the right](figures/fleet/01-overview-dark.png)
+
+*LOOKOUT with three demo PCs (`scripts/fleet_demo.py`). Every screen, step by step and with screenshots: [FLEETWATCH guide](FLEETWATCH_GUIDE.md).*
+
 ## 3. Setting it up (once)
 1. **Token.** On an admin PC, in the repo: `deploy\fleet\watchtower.cmd --new-token`. This writes `.fleet-token` (a
    random 43-character secret, gitignored). Copy that file into the package folder of each training PC.
 2. **Admin PC.** `deploy\fleet\watchtower.cmd`. On the first run it builds LOOKOUT (needs Node.js) and asks once, in
    an administrator prompt, to let TCP 8790 in through the Windows firewall. It prints the addresses to use, for
-   example `training PCs dial: 10.31.202.13:8790`.
-3. **Training PC.** In the package folder: `sentry.cmd -Hub 10.31.202.13 -Seed 0` (instead of `train.cmd -Seed 0`).
-   With two admin PCs: `-Hub 10.31.202.13,10.31.202.40`. On Linux: `./sentry.sh --hub 10.31.202.13 --seed 0`.
+   example `training PCs dial: 192.168.1.20:8790`.
+3. **Training PC.** In the package folder: `sentry.cmd -Hub 192.168.1.20 -Seed 0` (instead of `train.cmd -Seed 0`).
+   With two admin PCs: `-Hub 192.168.1.20,192.168.1.21`. On Linux: `./sentry.sh --hub 192.168.1.20 --seed 0`.
 4. **Watch.** Open http://127.0.0.1:8791 on the admin PC.
 
 Rehearse on one PC without any training: `uv run --no-sync python scripts/fleet_demo.py` starts a hub and three
@@ -110,6 +114,13 @@ people, `experiments/<run>/logs/train.jsonl` (D213), and only reads the bytes ad
 - `crash`, `model_saved` and any WARNING line become events in LOOKOUT.
 
 ## 8. LOOKOUT and its safety checks
+LOOKOUT is a master-detail console: the fleet on the left (one row per PC, keyboard navigable, fleet events under
+it), the selected PC on the right (Pause / Resume, Stop, Ping; tabs Overview, Training log, Events). Its centre is the
+**72-hour budget strip**: used time, paused time hatched as not counted, what is left, and a warning when the budget
+will end before the plan. The page keeps the last 10 minutes of each PC's numbers for sparklines (in the browser
+only), refreshes the log every 5 s while it is open, and asks for the PC's name before a stop. Screens:
+[FLEETWATCH guide](FLEETWATCH_GUIDE.md).
+
 WATCHTOWER serves LOOKOUT on 127.0.0.1 only: anyone who can open the page can stop a run, so other PCs on the LAN
 cannot reach it. Even on the admin PC, a web page from another site open in the same browser could try to send a
 command (cross-site request forgery), or reach the hub through a DNS name pointing to 127.0.0.1 (DNS rebinding). So a
@@ -131,11 +142,13 @@ The training does not notice: SENTRY's threads only read a file and send a kilob
 All in `configs/fleet.yaml` (🟡: operating choices, not physics; listed in `docs/knowledge/assumptions.md`).
 
 ## 11. Tests and CI
-`tests/test_fleet_signal.py`, `tests/test_fleet_sentry.py`, `tests/test_fleet_watchtower.py` (28 tests: handshake and
-tampering, tree pause with a grandchild, stop, `train.jsonl` parsing, the HTTP API with its refusals, two hubs,
-reconnect, both command lines as separate processes); `fleet-ui` `npm test`. `.github/workflows/fleet.yml` runs the
-Python tests on Ubuntu and Windows, builds and tests LOOKOUT, and runs the demo fleet as an end-to-end smoke test.
-Skills: `/fleet-ops` (operating), `/fleet-dev` (changing the code).
+`tests/test_fleet_signal.py`, `tests/test_fleet_sentry.py`, `tests/test_fleet_watchtower.py`, `tests/test_run_clock.py`
+(34 tests: handshake and tampering, tree pause with a grandchild, stop, `train.jsonl` parsing, the HTTP API with its
+refusals, two hubs, reconnect, both command lines as separate processes, the pause-aware budget clock and a real
+child whose budget must not lose a paused 1.5 s); `fleet-ui` `npm test` (8 tests: formatting, button rules, the
+budget view, the sparkline history, evaluation next to the rule). `.github/workflows/fleet.yml` runs the Python tests
+on Ubuntu and Windows, builds and tests LOOKOUT, and runs the demo fleet as an end-to-end smoke test. Skills:
+`/fleet-ops` (operating), `/fleet-dev` (changing the code).
 
 ## 12. Known limits
 - One shared token for the whole fleet; a leaked token means `--new-token --force` and copying it again.

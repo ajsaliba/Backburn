@@ -111,6 +111,14 @@ The project website ([`site/`](site/README.md)), day mode (first section) and ni
 |---|---|
 | ![Website, light](docs/figures/screens/site-hero-light.jpg) | ![Website, dark](docs/figures/screens/site-hero-dark.jpg) |
 
+LOOKOUT, the admins' console of FLEETWATCH (D228, D229), with three demo PCs; every screen in the
+[FLEETWATCH guide](docs/FLEETWATCH_GUIDE.md):
+
+| | |
+|---|---|
+| ![LOOKOUT overview](docs/figures/fleet/01-overview-dark.png) | ![A paused run](docs/figures/fleet/03-paused.png) |
+| The fleet and the selected PC: 72-hour budget strip, curriculum, evaluation next to the nearest rule, machine load | A paused run: every process suspended and the budget clock stopped, so the pause costs no training time |
+
 | Chouf training tile (hillshade · land cover · value) | Matplotlib debug view (nearest flames) |
 |---|---|
 | ![Chouf tile](docs/figures/tile_chouf_01.png) | ![Debug view](docs/figures/debug_nearest_s3.gif) |
@@ -284,7 +292,8 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 | Path | What |
 |---|---|
 | `fleet-ui/src/lib/` | `fleet.ts` (pure helpers, tested by `fleet.test.ts` with `tsx --test`) · `api.ts` (event stream + commands) · `types.ts` (the hub's shapes) |
-| `fleet-ui/src/components/` | `HubBar`, `PcCard`, `EventFeed`, `ConfirmDialog`, `LogDrawer` |
+| `fleet-ui/src/lib/budget.ts` · `history.ts` | the 72-hour budget view (used, paused, left, plan fit) · sparkline history |
+| `fleet-ui/src/components/` | `TopBar`, `FleetList`, `PcDetail`, `BudgetStrip`, `Metrics`, `LogView`, `EventList`, `StopDialog`, `icons` |
 | `fleet-ui/CLAUDE.md` | rules for working on the page (skill `/fleet-dev`) |
 
 ### `docker/` and `deploy/k8s/`: containers (D113)

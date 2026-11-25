@@ -186,3 +186,10 @@ The tiles in `data/maps/` are derived from Copernicus DEM + WorldCover; `data/ro
 **Episode** one fire, ≤ 6 h = 72 decisions · **Sector** one of 8 × 8 = 64 squares of the window (480 m at W 128) · **Escape** the fire reached the window border: initial attack failed, the episode ends · **ROS** rate of spread (m/min) · **WET** recently
 watered cell (delays the fire ~30 min) · **FIREBREAK** cut line (holds; embers can jump it) · **Truncated** time limit reached (the agent
 estimates the rest) vs **terminated** (fire out) · **Baseline** hand-written rule · **sim-v1** frozen simulator.
+
+## Watching the training PCs from an admin PC (FLEETWATCH, D228)
+
+Start each training run with `sentry.cmd -Hub <admin IP> -Seed N` (instead of `train.cmd`), run
+`deploy\fleet\watchtower.cmd` on the admin PC and open http://127.0.0.1:8791. LOOKOUT shows every run's progress
+and 72-hour budget and can pause, resume or stop it; a pause pauses the budget too (D229). Step by step, with
+screenshots: [FLEETWATCH guide](FLEETWATCH_GUIDE.md).

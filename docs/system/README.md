@@ -71,7 +71,7 @@ flowchart LR
 | HANGAR | Automatic checks, packaging and releases | [HANGAR](components/hangar/README.md) |
 | SENTRY | Runs the training on a training PC, reports how far it is, pauses or stops it when an admin asks (D228) | [SENTRY](components/sentry/README.md) |
 | WATCHTOWER | The hub on an admin PC that every training PC reports to, by IP address | [WATCHTOWER](components/watchtower/README.md) |
-| LOOKOUT | The admins' web page: one card per training PC and the pause / resume / stop buttons | [LOOKOUT](components/lookout/README.md) |
+| LOOKOUT | The admins' console: the fleet, the selected PC's 72-hour budget, pause / resume / stop | [LOOKOUT](components/lookout/README.md) |
 | SIGNAL | How a training PC and an admin PC prove they belong together and sign every message | [SIGNAL](components/signal/README.md) |
 
 ## How one practice decision happens (once the COMMANDER exists)

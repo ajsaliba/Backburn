@@ -5,7 +5,8 @@ description: Run FLEETWATCH during a training run (D228) — set up the shared t
 
 # Operating FLEETWATCH (D228)
 
-Read `docs/how-fleet-works.md` for the why. Numbers: `configs/fleet.yaml`.
+Read `docs/how-fleet-works.md` for the why and `docs/FLEETWATCH_GUIDE.md` for every screen (with screenshots).
+Numbers: `configs/fleet.yaml`.
 
 ## Set up once
 1. **Token** (admin PC, repo root): `deploy\fleet\watchtower.cmd --new-token` → `.fleet-token`. Copy that file into

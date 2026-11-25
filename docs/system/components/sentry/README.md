@@ -28,7 +28,7 @@ A 72-hour run on two PCs (D212) used to need someone walking to each PC to check
 both from their own desk, and can pause a run (for example to free the GPU for a demo) without touching the PC.
 
 ## A day in its life
-Saturday 08:00, on "chouf": `sentry.cmd -Hub 10.31.202.13 -Seed 0`. SENTRY connects to the admin PC and starts the
+Saturday 08:00, on "chouf": `sentry.cmd -Hub 192.168.1.20 -Seed 0`. SENTRY connects to the admin PC and starts the
 training. At 14:10 an admin pauses it for a lecture demo; SENTRY prints "admin-1: pause → paused (14 processes
 suspended)". At 15:00 it resumes. Monday 08:00 the training finishes; SENTRY tells the admins and keeps reporting
 until someone closes the window.

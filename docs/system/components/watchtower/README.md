@@ -29,7 +29,7 @@ It is the one place that knows the whole fleet. Each admin PC can run its own WA
 two admin PCs reports to both.
 
 ## A day in its life
-08:00 the admin runs `watchtower.cmd`; it prints "training PCs dial 10.31.202.13:8790". Two minutes later chouf and
+08:00 the admin runs `watchtower.cmd`; it prints "training PCs dial 192.168.1.20:8790". Two minutes later chouf and
 barouk connect. At 14:10 the admin presses Pause on chouf in LOOKOUT; WATCHTOWER sends it, chouf answers "paused" in
 22 ms, and the card turns yellow.
 

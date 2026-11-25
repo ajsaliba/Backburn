@@ -21,7 +21,7 @@ Standard library only on the Python side: a training PC installs nothing new (no
 ## Recipes
 - **New command** (e.g. `checkpoint`): add it to `signal.COMMANDS` (interface change: `/architecture-change`) →
   handle it in `Sentry.handle` (private helper) → add it to `sentry.allowed_commands` in `configs/fleet.yaml` →
-  button + `available()` rule in `fleet-ui/src/lib/fleet.ts` + test → `docs/how-fleet-works.md` + `/fleet-ops` table.
+  button in `fleet-ui/src/components/PcDetail.tsx` + `available()` rule in `fleet-ui/src/lib/fleet.ts` + test → `docs/how-fleet-works.md` + `/fleet-ops` table.
   Never add a command that runs arbitrary shell text: commands are a fixed list on purpose.
 - **New status field**: fill it in `Sentry.status()` (SENTRY) → type in `fleet-ui/src/lib/types.ts` → show it in
   `PcCard.tsx`. Old SENTRYs won't send it: make the page treat it as optional.

@@ -4,7 +4,8 @@
 # What a red check means (run the same step locally):
 #   "Python (ubuntu / windows)" → `uv run pytest tests/test_fleet_signal.py tests/test_fleet_sentry.py
 #                                  tests/test_fleet_watchtower.py`: the handshake, the process-tree pause / stop
-#                                  (ctypes on Windows, process groups on Linux: both are tested), or the hub's API.
+#                                  (ctypes on Windows, process groups on Linux: both are tested), the hub's API,
+#                                  or the pause-aware budget clock (tests/test_run_clock.py, D229).
 #   "LOOKOUT"                   → in fleet-ui/: `npm run typecheck`, `npm test` (tsx --test) or `npm run build`.
 #   "End-to-end smoke"          → `scripts/fleet_demo.py` (a hub + 3 SENTRYs with fake trainers) did not show 3
 #                                  online PCs, serve the built page, or pause / resume a PC through the HTTP API.
@@ -21,6 +22,9 @@ on:
       - "configs/fleet.yaml"
       - "src/config.py"
       - "tests/test_fleet_*.py"
+      - "src/agents/_clock.py"
+      - "tests/test_run_clock.py"
+      - "configs/training.yaml"
       - "scripts/fleet_demo.py"
       - "deploy/training/sentry.*"
       - "deploy/fleet/**"
@@ -33,6 +37,9 @@ on:
       - "configs/fleet.yaml"
       - "src/config.py"
       - "tests/test_fleet_*.py"
+      - "src/agents/_clock.py"
+      - "tests/test_run_clock.py"
+      - "configs/training.yaml"
       - "scripts/fleet_demo.py"
       - "deploy/training/sentry.*"
       - "deploy/fleet/**"
@@ -74,7 +81,7 @@ jobs:
         run: uv run ruff check src/fleet tests/test_fleet_signal.py tests/test_fleet_sentry.py tests/test_fleet_watchtower.py scripts/fleet_demo.py --output-format=github
 
       - name: Tests
-        run: uv run pytest tests/test_fleet_signal.py tests/test_fleet_sentry.py tests/test_fleet_watchtower.py -q -rs
+        run: uv run pytest tests/test_fleet_signal.py tests/test_fleet_sentry.py tests/test_fleet_watchtower.py tests/test_run_clock.py -q -rs
 
   lookout:
     name: LOOKOUT

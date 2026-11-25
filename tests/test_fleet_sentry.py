@@ -196,3 +196,64 @@ def test_log_command_is_bounded(tmp_path, lines):
     sentry._supervisor.lines.extend(str(i) for i in range(100))
     got = sentry.handle("log", {"lines": lines})["data"]["lines"]
     assert len(got) == (5 if lines == "5" else 7)
+
+
+def _clocked_trainer(tmp_path):
+    """A child that behaves like COMMANDER for the budget: makes a run folder, attaches COMMANDER's own run clock
+    (src/agents/_clock.py) to the pause file, and keeps writing its active seconds and the wall seconds."""
+    from src.config import ROOT, read_config_file
+
+    pause_file = read_config_file("training")["budget"]["pause_file"]
+    script = tmp_path / "clocked.py"
+    lines = [
+        "import json, sys, time",
+        "from pathlib import Path",
+        f"sys.path.insert(0, {str(ROOT)!r})",
+        "from src.agents._clock import _RunClock",
+        "clock = _RunClock(recheck_s=0.05)",
+        f"base = Path({str(tmp_path)!r})",
+        "run = base / 'experiments' / (time.strftime('%Y%m%d-%H%M') + '_commander')",
+        "(run / 'logs').mkdir(parents=True, exist_ok=True)",
+        "(run / 'logs' / 'train.jsonl').write_text(json.dumps({'event': 'run'}) + chr(10))",
+        f"clock.attach(run / {pause_file!r})",
+        "start = time.monotonic()",
+        "print('started', flush=True)",
+        "while True:",
+        "    reading = {'active': clock.active_s(fresh=True), 'wall': time.monotonic() - start}",
+        "    (base / 'clock.json').write_text(json.dumps(reading))",
+        "    time.sleep(0.02)",
+    ]
+    script.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return [sys.executable, str(script)]
+
+
+def test_pause_also_pauses_the_training_budget_clock(tmp_path):
+    """D229 end to end: SENTRY pauses a process that runs COMMANDER's clock; after resume, its active time is the wall
+    time minus the pause, so the 72-hour budget lost nothing."""
+    sentry = Sentry(["127.0.0.1:1"], "pc", _clocked_trainer(tmp_path), "t", _cfg(), root=tmp_path, echo=False)
+    sentry._supervisor.start()
+    reading = tmp_path / "clock.json"
+
+    def clock():
+        try:
+            return json.loads(reading.read_text())
+        except (OSError, ValueError):
+            return None
+
+    try:
+        assert _wait_for(lambda: (c := clock()) and c["wall"] > 0.5), "clocked trainer did not start"
+        reply = sentry.handle("pause")
+        assert reply["ok"] and "budget clock is paused too" in reply["message"], reply
+        ledger = next((tmp_path / "experiments").glob("*/pause_ledger.json"))
+        assert json.loads(ledger.read_text())["paused"] is True
+        time.sleep(1.5)
+        assert sentry.handle("resume")["ok"]
+        assert _wait_for(lambda: (c := clock()) and c["wall"] > 3.0, timeout=15)
+        c = clock()
+        lost = c["wall"] - c["active"]
+        assert 1.3 <= lost <= 2.2, f"budget clock lost {lost:.2f} s for a 1.5 s pause"
+        record = json.loads(ledger.read_text())
+        assert record["paused"] is False and record["paused_s"] >= 1.5
+        assert sentry.status()["budget_paused"] is True
+    finally:
+        sentry._supervisor.kill()

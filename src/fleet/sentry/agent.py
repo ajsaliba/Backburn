@@ -22,6 +22,8 @@ from __future__ import annotations
 
 import argparse
 import collections
+import json
+import os
 import platform
 import socket
 import sys
@@ -61,6 +63,11 @@ class Sentry:
         self._supervisor = _Supervisor(command, root, int(s["log_buffer_lines"]), echo=echo)
         self._supervisor._on_exit = self._on_training_exit
         self._watcher = _RunWatcher(root / s["runs_dir"], since=time.time() if command else 0.0)
+        self._watch_lock = threading.Lock()  # the heartbeat and a command may both read the run's log
+        # D229: pause = pause the 72-hour budget. The file name is COMMANDER's setting (configs/training.yaml, ALMANAC).
+        self._pause_file = str(read_config_file("training")["budget"]["pause_file"])
+        self._ledger_dirty = False  # paused time not yet written (the run folder did not exist yet)
+        self._ledger_path: Path | None = None
         self._machine = _Machine(float(s["machine_every_s"]), float(s["gpu_every_s"]))
         self._links: dict[str, Link] = {}
         self._events: collections.deque[dict] = collections.deque(maxlen=20)
@@ -127,6 +134,8 @@ class Sentry:
             "started_at": sup.started_at,
             "uptime_s": round(uptime, 1) if uptime is not None else None,
             "paused_s": round(sup.paused_seconds(), 1),
+            "paused_since": sup.paused_since,
+            "budget_paused": self._ledger_path is not None,  # the run's budget clock knows about the pauses
             "run": dict(self._watcher.summary),
             "machine": self._machine.sample(),
             "allowed": self._allowed,
@@ -160,9 +169,18 @@ class Sentry:
             )
         elif cmd == "pause":
             (ok, message), data = self._supervisor.pause(), {}
+            if ok:
+                message += self._write_ledger()
         elif cmd == "resume":
+            # Write the total BEFORE waking the processes: the training then reads it first thing (D229).
+            note = self._write_ledger() if self._supervisor.state == "paused" else ""
             (ok, message), data = self._supervisor.resume(), {}
+            if ok:
+                message += note
+                self._write_ledger()  # "paused": false
         else:  # stop
+            if self._supervisor.state == "paused":
+                self._write_ledger()
             (ok, message), data = self._supervisor.stop(float(self.cfg["sentry"]["stop_grace_s"])), {}
         if cmd not in ("ping", "status", "log"):
             self._say(f"{by}: {cmd} → {message}")
@@ -238,13 +256,47 @@ class Sentry:
         """Every heartbeat: read the run's progress, tell the hubs about new events, send the status."""
         every = float(self.cfg["sentry"]["heartbeat_s"])
         while not self._closing.is_set():
-            for event in self._watcher.poll():
+            with self._watch_lock:
+                events = self._watcher.poll()
+            for event in events:
                 self._event(event["level"], event["message"])
+            if self._ledger_dirty:  # a pause happened before the run folder existed
+                self._write_ledger()
             self._broadcast({"kind": "status", "status": self.status()})
             self._closing.wait(every)
 
+    def _write_ledger(self) -> str:
+        """Write the total paused time into the run folder's pause file (D229); returns a note for the reply.
+
+        Atomic (temporary file + rename), so COMMANDER never reads a half-written file."""
+        sup = self._supervisor
+        with self._watch_lock:
+            self._watcher.poll()
+            run_dir = self._watcher.run_dir
+        if run_dir is None:
+            self._ledger_dirty = True
+            return "; budget clock: run folder not found yet, written as soon as it exists"
+        record = {
+            "paused_s": round(sup.paused_seconds(), 3),
+            "paused": sup.state == "paused",
+            "since": sup.paused_since,
+            "updated": time.time(),
+            "writer": f"SENTRY {self.name}",
+        }
+        path = run_dir / self._pause_file
+        tmp = path.with_suffix(".tmp")
+        try:
+            tmp.write_text(json.dumps(record), encoding="utf-8")
+            _replace_with_retry(tmp, path)
+        except OSError as err:
+            self._ledger_dirty = True  # the heartbeat tries again every few seconds
+            return f"; budget clock NOT updated yet ({err})"
+        self._ledger_dirty, self._ledger_path = False, path
+        return "; the 72-h budget clock is paused too" if record["paused"] else ""
+
     def _on_training_exit(self, state: str, code: int) -> None:
-        self._watcher.poll()
+        with self._watch_lock:
+            self._watcher.poll()
         message = f"training {state} (exit code {code})"
         self._say(message + "; SENTRY keeps reporting until you close it (Ctrl+C)")
         self._event("INFO" if code == 0 else "WARNING", message)
@@ -271,6 +323,19 @@ class Sentry:
     def _say(self, message: str) -> None:
         if self._echo:
             print(f"[SENTRY {time.strftime('%H:%M:%S')}] {message}", flush=True)
+
+
+def _replace_with_retry(src: Path, dst: Path, tries: int = 50, wait_s: float = 0.02) -> None:
+    """os.replace, retried for up to ~1 s. Why: on Windows a file cannot be replaced while another process has it
+    open, and COMMANDER opens the pause file for a moment every few seconds to read it (a "sharing violation")."""
+    for attempt in range(tries):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if attempt == tries - 1:
+                raise
+            time.sleep(wait_s)
 
 
 def _parse_hub(text: str, default_port: int) -> tuple[str, int]:

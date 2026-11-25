@@ -283,6 +283,7 @@ Set 2026-11-10 before the first run; not tuned on results.
 | Log lines kept / sent | 500 / 200 | `sentry.log_buffer_lines`, `log_reply_lines` | 🟡 |
 | LOOKOUT push interval | ≥ 0.5 s | `ui.push_min_interval_s` | 🟡 |
 | Largest message | 1 MiB | `link.max_frame_bytes` | 🟡 |
+| Pause file re-check (COMMANDER) | 5 s; the deadline always re-reads (D229) | `configs/training.yaml` `budget.pause_recheck_s` | 🟡 |
 
 ## Viewer (visual only — the physics never sees these; 2026-10-16, REALISM_BRIEF Part C)
 | Parameter | Value | Conf. | Source / reasoning |

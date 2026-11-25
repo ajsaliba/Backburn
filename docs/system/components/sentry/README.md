@@ -41,7 +41,7 @@ until someone closes the window.
 | Watch mode | Only reporting a run that was started without SENTRY (no pause or stop) |
 
 ## Limits
-A pause does not stop the training's 72-hour clock, so it shortens the run. Closing SENTRY's window stops the
+A pause pauses the training's 72-hour budget too (SENTRY tells it how long it was paused, D229). Closing SENTRY's window stops the
 training too, like closing `train.cmd` did.
 
 For engineers: [TECHNICAL.md](TECHNICAL.md).

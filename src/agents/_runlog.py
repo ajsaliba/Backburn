@@ -327,16 +327,18 @@ class _LoggedEnv(gym.Wrapper):
 class _RunLogCallback(BaseCallback):
     """Per PPO rollout: progress, speed, ETA, and what the components did in the episodes that just finished."""
 
-    def __init__(self, stage: str, run_total: int, started: float, deadline: float, checkpoint_dir: Path):
+    def __init__(self, stage: str, run_total: int, clock, deadline: float, checkpoint_dir: Path):
+        """clock: the run's `_RunClock` (D229): elapsed time, speed, ETA and the deadline leave paused time out.
+        deadline: the budget in seconds of that clock (inf = no deadline)."""
         super().__init__()
-        self._stage, self._run_total, self._started, self._deadline = stage, run_total, started, deadline
+        self._stage, self._run_total, self._clock, self._deadline = stage, run_total, clock, deadline
         self._checkpoint_dir = checkpoint_dir
         self._known: set[str] = set()
         self._episodes: list[dict] = []
-        self._rollouts, self._t_last, self._n_last = 0, time.monotonic(), 0
+        self._rollouts, self._t_last, self._n_last = 0, clock.active_s(), 0
 
     def _on_training_start(self) -> None:
-        self._t_last, self._n_last = time.monotonic(), self.model.num_timesteps
+        self._t_last, self._n_last = self._clock.active_s(), self.model.num_timesteps
 
     def _on_step(self) -> bool:
         for info in self.locals.get("infos", []):
@@ -346,10 +348,10 @@ class _RunLogCallback(BaseCallback):
 
     def _on_rollout_end(self) -> None:
         self._rollouts += 1
-        now, done = time.monotonic(), self.model.num_timesteps
+        now, done = self._clock.active_s(fresh=True), self.model.num_timesteps
         speed = (done - self._n_last) / max(now - self._t_last, 1e-9)
         self._t_last, self._n_last = now, done
-        elapsed = (now - self._started) / 3600
+        elapsed = now / 3600
         left = max(self._run_total - done, 0)
         eta = left / speed / 3600 if speed > 0 else float("inf")
         to_deadline = (self._deadline - now) / 3600 if np.isfinite(self._deadline) else float("inf")
@@ -358,7 +360,8 @@ class _RunLogCallback(BaseCallback):
             f"({100 * done / max(self._run_total, 1):.2f} %), {speed:.0f} decisions/s, elapsed {elapsed:.2f} h, "
             f"ETA {eta:.1f} h, deadline in {to_deadline:.1f} h",
             decisions=done, planned=self._run_total, decisions_per_s=round(speed, 1), elapsed_h=round(elapsed, 3),
-            eta_h=round(eta, 2), deadline_h=round(to_deadline, 2))  # fmt: skip
+            eta_h=round(eta, 2), deadline_h=round(to_deadline, 2),
+            paused_h=round(self._clock.paused_s() / 3600, 3))  # fmt: skip
         eps, self._episodes = self._episodes, []
         if eps:
             self._log_episodes(eps)

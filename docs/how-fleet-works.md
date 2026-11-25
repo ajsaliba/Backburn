@@ -68,12 +68,37 @@ key needs the token. Messages are signed but **not encrypted**, so the training 
 - **Linux / macOS:** the training starts in its own process group; SIGSTOP / SIGCONT / SIGINT / SIGKILL go to the whole
   group at once.
 
-A paused run uses no CPU and no GPU time, but its GPU memory stays allocated. Two consequences to say out loud:
-- COMMANDER's wall-clock safety stop (`budget.stop_at_hours`) keeps counting during a pause (it uses
-  `time.monotonic`), so **a 2-hour pause makes the run 2 hours shorter**.
+A paused run uses no CPU and no GPU time, but its GPU memory stays allocated. Two things to say out loud:
+- **A pause pauses the 72-hour budget too (D229)**: see §6b.
 - **Stop is final**: COMMANDER has no resume, so a stopped run restarts from zero. The checkpoints already saved stay
   in `experiments/<run>/checkpoints/`, but `train.ps1` does not build its results zip after a remote stop (run
   `collect.cmd`).
+
+## 6b. A pause pauses the 72-hour budget (D229)
+COMMANDER stops a run when its budget (`budget.hours`, 72) is used up (`budget.stop_at_hours`). That budget used to
+be plain wall-clock time, which keeps running while the processes are suspended. Now it is counted on the run's own
+clock, `_RunClock` (`src/agents/_clock.py`): **wall-clock time minus paused time**.
+
+A suspended process cannot measure its own suspension, so the one who paused it writes it down:
+
+```
+admin presses Pause ──► SENTRY suspends the tree ──► writes pause_ledger.json {paused: true, paused_s: <before>}
+admin presses Resume ─► SENTRY writes {paused: false, paused_s: <total incl. this pause>} ──► THEN resumes the tree
+training wakes up ────► its next deadline check re-reads the file: active time = wall − paused_s
+```
+
+- The file is `experiments/<run>/pause_ledger.json` (`configs/training.yaml` `budget.pause_file`), written
+  atomically (temporary file + rename, retried for ~1 s because Windows refuses to replace a file another process
+  is reading).
+- Writing **before** resuming matters: the training's first look after waking already holds the right total, so the
+  deadline can never fire because of the pause itself.
+- The total only grows; a smaller or half-written value is ignored.
+- Everything that shows time leaves the pause out: `deadline_h`, elapsed, speed and ETA in the rollout log, LOOKOUT's
+  "deadline in", and `training_check.json` `run_hours` (with `paused_hours` beside it).
+
+Worked example: a run paused for 2 h at hour 30 still learns for 72 h and ends at wall-clock hour 74. Measured in
+`tests/test_fleet_sentry.py::test_pause_also_pauses_the_training_budget_clock`: a 1.5 s pause leaves the budget
+clock 1.3–2.2 s behind the wall clock.
 
 ## 7. What SENTRY reports, and from where
 SENTRY imports nothing from COMMANDER (the locked architecture, D169). It reads the file COMMANDER already writes for

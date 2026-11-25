@@ -32,8 +32,8 @@ components:
     responsibility: "Owns the parameters: every hand-written number file and the only loader of configs/*.yaml, with the config hash."
     tier: platform
     owner: both
-    paths: [src/config.py, configs/fire.yaml, configs/units.yaml, configs/scenario.yaml, configs/reward.yaml, configs/tiles.yaml, configs/sim.yaml, configs/baselines.yaml, configs/training.yaml]
-    talks_to: [ember, vanguard, wayfinder, arena, logbook]
+    paths: [src/config.py, configs/fire.yaml, configs/units.yaml, configs/scenario.yaml, configs/reward.yaml, configs/tiles.yaml, configs/sim.yaml, configs/baselines.yaml, configs/training.yaml, configs/fleet.yaml]
+    talks_to: [ember, vanguard, wayfinder, arena, logbook, sentry, watchtower]
     depends_on: []
 
   - id: pact
@@ -184,4 +184,46 @@ components:
     owner: both
     paths: [docker, deploy/k8s, compose.yaml, .github/workflows, docs/releases, scripts/check_architecture.py, scripts/check_component_docs.py]
     talks_to: [atlas, arena, panorama, showcase]
+    depends_on: []
+
+  # FLEETWATCH (D228): the admin PCs watch the training PCs and send them commands over the LAN. Not part of the
+  # simulator or of training: SENTRY only READS the files COMMANDER writes and supervises its process from outside.
+  - id: signal
+    name: SIGNAL
+    tagline: The fleet's language. How a training PC and an admin PC prove they belong together and exchange signed messages.
+    responsibility: "Owns the FLEETWATCH protocol: message framing, the mutual token handshake, signed and numbered messages, and the list of remote commands."
+    tier: operations
+    owner: both
+    paths: [src/fleet/__init__.py, src/fleet/signal.py]
+    talks_to: [sentry, watchtower]
+    depends_on: []
+
+  - id: sentry
+    name: SENTRY
+    tagline: The training PC's reporter. Runs the training from a terminal, reports its progress and obeys the admins.
+    responsibility: "Owns the training PC side of FLEETWATCH: supervising the training process tree, reading its progress and the machine's load, reporting to the hubs and executing their commands."
+    tier: operations
+    owner: A
+    paths: [src/fleet/sentry, deploy/training/sentry.cmd, deploy/training/sentry.ps1, deploy/training/sentry.sh]
+    talks_to: [signal, watchtower, commander, almanac]
+    depends_on: [almanac, signal]  # never COMMANDER: it reads the run's logs/train.jsonl instead
+
+  - id: watchtower
+    name: WATCHTOWER
+    tagline: The admin PC's hub. Collects every training PC's status and forwards the admins' commands.
+    responsibility: "Owns the admin PC side of FLEETWATCH: accepting training PCs by IP address, keeping their status, forwarding commands and serving LOOKOUT its live API."
+    tier: operations
+    owner: B
+    paths: [src/fleet/watchtower, deploy/fleet]
+    talks_to: [signal, sentry, lookout, almanac]
+    depends_on: [almanac, signal]
+
+  - id: lookout
+    name: LOOKOUT
+    tagline: The admin's window. A web page with one card per training PC and the buttons to pause, resume or stop it.
+    responsibility: "Owns the FLEETWATCH user interface: shows the fleet and sends the admin's commands, only through WATCHTOWER's API."
+    tier: operations
+    owner: B
+    paths: [fleet-ui]
+    talks_to: [watchtower]
     depends_on: []

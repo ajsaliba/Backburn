@@ -17,3 +17,12 @@ The guides (Markdown and PDF, also inside the zip):
 
 Rebuild the PDFs after editing the Markdown:
 `uv run --no-project --with markdown==3.7 python deploy/training/build_docs.py`
+
+## Watched from the admin PCs (FLEETWATCH, D228)
+
+| File | Where it runs | What |
+|---|---|---|
+| `sentry.cmd` / `sentry.ps1` · `sentry.sh` | training PC | the same run as `train.cmd`, under SENTRY: `sentry.cmd -Hub <admin IP> -Seed 0` (several admin PCs: `-Hub ip1,ip2`; `-Watch` only reports a run started with train.cmd). Needs `.fleet-token` from the admin PC in the package folder |
+| `../fleet/watchtower.cmd` | admin PC (repo) | the hub + LOOKOUT at http://127.0.0.1:8791; `--new-token` once |
+
+The admins can then pause, resume, stop and read the log of each run. A pause does not stop the 72-hour clock (`budget.stop_at_hours`), and a stop cannot be resumed. Explained in [docs/how-fleet-works.md](../../docs/how-fleet-works.md); skill `/fleet-ops`.

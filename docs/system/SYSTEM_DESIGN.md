@@ -41,6 +41,10 @@ code was removed on 2026-11-12 (D168) and rebuilt from scratch on 2026-11-17 (CO
 | [PANORAMA](components/panorama/README.md) | delivery | 3D viewer | `web/` |
 | [SHOWCASE](components/showcase/README.md) | delivery | project website | `site/` |
 | [HANGAR](components/hangar/README.md) | platform | CI, containers, releases | `.github/`, `docker/`, `deploy/` |
+| [SIGNAL](components/signal/README.md) | operations | FLEETWATCH protocol: token handshake, signed messages, commands (D228) | `src/fleet/signal.py` |
+| [SENTRY](components/sentry/README.md) | operations | agent on each training PC: runs, reports and pauses / stops the training | `src/fleet/sentry`, `deploy/training/sentry.*` |
+| [WATCHTOWER](components/watchtower/README.md) | operations | hub on each admin PC: PCs' status, commands, LOOKOUT's API | `src/fleet/watchtower`, `deploy/fleet` |
+| [LOOKOUT](components/lookout/README.md) | operations | the admins' page | `fleet-ui/` |
 
 Naming rule (skill `/system-design`): one English word naming the role by analogy; code keeps its own names.
 
@@ -172,6 +176,10 @@ Measured 2026-11-11, i7-13650HX, W 192, nearest-flames, training tiles, Numba on
 | BEACON → PANORAMA | HTTP + Server-Sent Events | frames, 5 per decision | paced (default 2 sim-min/s) | not compute-bound |
 | ALMANAC → workers | overrides dict pickled at spawn; YAML re-read per process | small | per process | ms |
 | ATLAS → ARENA | tile files → per-process tile cache (D159) | ~300 MB of tiles | once per process (was once per env) | ~98 MB per extra env (was ~312 MB) |
+| SENTRY → WATCHTOWER (D228) | TCP by IP (port 8790), SIGNAL: JSON lines, HMAC-signed, numbered | status 1.2–1.5 KB, events, replies | every 5 s per hub | 0.3 KB/s per PC (measured 2026-11-25, i5-13420H) |
+| WATCHTOWER → SENTRY | same connection | command {id, cmd, args} | on an admin click | pause round trip 22–23 ms |
+| COMMANDER → SENTRY | file `experiments/<run>/logs/train.jsonl`, read incrementally | new records only | every 5 s | bytes added since the last read |
+| WATCHTOWER ↔ LOOKOUT | HTTP + SSE on 127.0.0.1:8791 | snapshot 6 KB (3 PCs) | ≤ 2 per s, on change | ping 1.6 ms median |
 
 ## 6. One training step, end to end
 

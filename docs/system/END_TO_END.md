@@ -165,6 +165,8 @@ COMMANDER (D207, `scripts/train_commander.py`): behaviour cloning from `nearest`
 `calm` → `windy` → `full` stages of `configs/training.yaml`, on the env's own reward. Details:
 [how training works](../how-training-works.md).
 
+**Watching the run from the admin PCs (FLEETWATCH, D228).** On each training PC the run is started through SENTRY (`sentry.cmd -Hub <admin IP> -Seed N`), which reads COMMANDER's `logs/train.jsonl` and reports to WATCHTOWER on every admin PC, over SIGNAL's signed connection. The admins follow every run in LOOKOUT and can pause, resume or stop it. Nothing of the training changes: SENTRY supervises the process from outside. Details: [how FLEETWATCH works](../how-fleet-works.md).
+
 ### Stage 4 · Judge
 ```mermaid
 sequenceDiagram
@@ -209,6 +211,10 @@ viewer and site images and deploys the site. The report takes VERDICT's tables a
 | PANORAMA | | build + headless play | | | | 3D replay |
 | SHOWCASE | | site CI + preview | | | | website |
 | HANGAR | | all checks | | | weekly health run | images, deploy, releases |
+| SIGNAL | | `test_fleet_signal.py` | | handshake + sealed messages | | |
+| SENTRY | | `test_fleet_sentry.py` (Ubuntu + Windows) | | runs + reports each training PC | | |
+| WATCHTOWER | | `test_fleet_watchtower.py`, demo smoke | | the admins' hub | | |
+| LOOKOUT | | `npm test` + build | | the admins' page | | |
 
 ## 5. On the calendar
 

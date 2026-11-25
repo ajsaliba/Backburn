@@ -66,7 +66,8 @@
      "configs/tiles.yaml",
      "configs/sim.yaml",
      "configs/baselines.yaml",
-     "configs/training.yaml"
+     "configs/training.yaml",
+     "configs/fleet.yaml"
     ],
     "responsibility": "Owns the parameters: every hand-written number file and the only loader of configs/*.yaml, with the config hash.",
     "tagline": "Every number in one place. Loads configs/*.yaml into one config and fingerprints it.",
@@ -75,7 +76,9 @@
      "vanguard",
      "wayfinder",
      "arena",
-     "logbook"
+     "logbook",
+     "sentry",
+     "watchtower"
     ],
     "tier": "platform"
    },
@@ -1032,6 +1035,25 @@
     "src.config:config_hash"
    ]
   },
+  "lookout": {
+   "interface": {},
+   "registry": {
+    "depends_on": [],
+    "id": "lookout",
+    "name": "LOOKOUT",
+    "owner": "B",
+    "paths": [
+     "fleet-ui"
+    ],
+    "responsibility": "Owns the FLEETWATCH user interface: shows the fleet and sends the admin's commands, only through WATCHTOWER's API.",
+    "tagline": "The admin's window. A web page with one card per training PC and the buttons to pause, resume or stop it.",
+    "talks_to": [
+     "watchtower"
+    ],
+    "tier": "operations"
+   },
+   "uses": []
+  },
   "pact": {
    "interface": {
     "src/contract.py": {
@@ -1260,6 +1282,62 @@
    },
    "uses": []
   },
+  "sentry": {
+   "interface": {
+    "src/fleet/sentry/agent.py": {
+     "Sentry": {
+      "bases": [],
+      "members": {
+       "__init__": "def(self, hubs, name, command, token, cfg=, root=, echo=)",
+       "cfg": "attribute",
+       "close": "def(self, stop_training=)",
+       "command": "attribute",
+       "handle": "def(self, cmd, args=, by=)",
+       "hubs": "attribute",
+       "name": "attribute",
+       "run": "def(self)",
+       "start": "def(self)",
+       "status": "def(self)"
+      }
+     },
+     "main": "def(argv=)"
+    }
+   },
+   "registry": {
+    "depends_on": [
+     "almanac",
+     "signal"
+    ],
+    "id": "sentry",
+    "name": "SENTRY",
+    "owner": "A",
+    "paths": [
+     "src/fleet/sentry",
+     "deploy/training/sentry.cmd",
+     "deploy/training/sentry.ps1",
+     "deploy/training/sentry.sh"
+    ],
+    "responsibility": "Owns the training PC side of FLEETWATCH: supervising the training process tree, reading its progress and the machine's load, reporting to the hubs and executing their commands.",
+    "tagline": "The training PC's reporter. Runs the training from a terminal, reports its progress and obeys the admins.",
+    "talks_to": [
+     "signal",
+     "watchtower",
+     "commander",
+     "almanac"
+    ],
+    "tier": "operations"
+   },
+   "uses": [
+    "src.config:ROOT",
+    "src.config:read_config_file",
+    "src.fleet.signal:COMMANDS",
+    "src.fleet.signal:HandshakeError",
+    "src.fleet.signal:Link",
+    "src.fleet.signal:PROTOCOL_VERSION",
+    "src.fleet.signal:client_handshake",
+    "src.fleet.signal:read_token"
+   ]
+  },
   "showcase": {
    "interface": {},
    "registry": {
@@ -1276,6 +1354,53 @@
      "panorama"
     ],
     "tier": "delivery"
+   },
+   "uses": []
+  },
+  "signal": {
+   "interface": {
+    "src/fleet/signal.py": {
+     "COMMANDS": "constant",
+     "HandshakeError": {
+      "bases": [
+       "Exception"
+      ],
+      "members": {}
+     },
+     "Link": {
+      "bases": [],
+      "members": {
+       "__init__": "def(self, sock, reader, key, outgoing, incoming, max_frame)",
+       "close": "def(self)",
+       "closed": "attribute",
+       "peer": "attribute",
+       "recv": "def(self)",
+       "send": "def(self, body)",
+       "sock": "attribute"
+      }
+     },
+     "PROTOCOL_VERSION": "constant",
+     "client_handshake": "def(sock, token, name, max_frame=)",
+     "read_token": "def(explicit, cfg, root)",
+     "server_handshake": "def(sock, token, hub_name, max_frame=)"
+    }
+   },
+   "registry": {
+    "depends_on": [],
+    "id": "signal",
+    "name": "SIGNAL",
+    "owner": "both",
+    "paths": [
+     "src/fleet/__init__.py",
+     "src/fleet/signal.py"
+    ],
+    "responsibility": "Owns the FLEETWATCH protocol: message framing, the mutual token handshake, signed and numbered messages, and the list of remote commands.",
+    "tagline": "The fleet's language. How a training PC and an admin PC prove they belong together and exchange signed messages.",
+    "talks_to": [
+     "sentry",
+     "watchtower"
+    ],
+    "tier": "operations"
    },
    "uses": []
   },
@@ -1754,6 +1879,59 @@
     "src.units.helicopter:Helicopter"
    ]
   },
+  "watchtower": {
+   "interface": {
+    "src/fleet/watchtower/hub.py": {
+     "Watchtower": {
+      "bases": [],
+      "members": {
+       "__init__": "def(self, token, name=, cfg=, link_host=, link_port=, ui_host=, ui_port=, ui_dir=, echo=)",
+       "cfg": "attribute",
+       "close": "def(self)",
+       "link_address": "attribute",
+       "name": "attribute",
+       "send_command": "def(self, pc, cmd, args=, by=, wait_s=)",
+       "snapshot": "def(self)",
+       "start": "def(self)",
+       "ui_address": "attribute",
+       "ui_dir": "attribute"
+      }
+     },
+     "main": "def(argv=)"
+    }
+   },
+   "registry": {
+    "depends_on": [
+     "almanac",
+     "signal"
+    ],
+    "id": "watchtower",
+    "name": "WATCHTOWER",
+    "owner": "B",
+    "paths": [
+     "src/fleet/watchtower",
+     "deploy/fleet"
+    ],
+    "responsibility": "Owns the admin PC side of FLEETWATCH: accepting training PCs by IP address, keeping their status, forwarding commands and serving LOOKOUT its live API.",
+    "tagline": "The admin PC's hub. Collects every training PC's status and forwards the admins' commands.",
+    "talks_to": [
+     "signal",
+     "sentry",
+     "lookout",
+     "almanac"
+    ],
+    "tier": "operations"
+   },
+   "uses": [
+    "src.config:ROOT",
+    "src.config:read_config_file",
+    "src.fleet.signal:COMMANDS",
+    "src.fleet.signal:HandshakeError",
+    "src.fleet.signal:Link",
+    "src.fleet.signal:read_token",
+    "src.fleet.signal:server_handshake"
+   ]
+  },
   "wayfinder": {
    "interface": {
     "src/units/grid.py": {
@@ -1881,7 +2059,8 @@
   "D183",
   "D207",
   "D209",
-  "D222"
+  "D222",
+  "D228"
  ],
  "lock_version": 1,
  "note": "Generated by scripts/check_architecture.py --write-lock. Do not edit by hand: change the architecture through /architecture-change (decision in PROJECT.md §16), then regenerate.",

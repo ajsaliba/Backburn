@@ -270,6 +270,20 @@ Set 2026-11-10 before the first run; not tuned on results.
 | Abstract MDP bands (D224) | fire **1 / 5 / 20 / 80 ha** · wind **2 / 3.5 m/s** · fire→village **300 / 1,000 m** (village block = VALUE > **0.75**) · free units **1 / 4** · dusk **< 120 min** to dark (`mdp`) | 🔴 | **Origin:** Charbel's brief (the five features); edges our assumption, chosen to split the val-v2 fires |
 | Abstract MDP learning (D224) | **5** strategies; model **480** random-strategy episodes; Q-learning **10 × 48** episodes, α **0.1**, ε **1.0 → 0.05** (`mdp`) | 🔴 | **Origin:** our assumption (fits ~10 min on 12 workers) |
 
+## FLEETWATCH (`configs/fleet.yaml`, D228; operating choices, not physics)
+
+| Quantity | Value | Where | Confidence |
+|---|---|---|---|
+| Link port / LOOKOUT port | 8790 / 8791 (BEACON has 8765) | `link.port`, `ui.port` | 🟡 any free port |
+| Heartbeat | 5 s (~1.3 KB per PC per hub) | `sentry.heartbeat_s` | 🟡 |
+| Offline after | 20 s (4 missed heartbeats) | `hub.offline_after_s` | 🟡 |
+| Reconnect wait | 1 s doubling to 30 s | `sentry.reconnect_min_s`, `reconnect_max_s` | 🟡 |
+| Stop grace before kill | 60 s | `sentry.stop_grace_s` | 🟡 |
+| GPU sample interval | 15 s (nvidia-smi ~73 ms) | `sentry.gpu_every_s` | 🟡 |
+| Log lines kept / sent | 500 / 200 | `sentry.log_buffer_lines`, `log_reply_lines` | 🟡 |
+| LOOKOUT push interval | ≥ 0.5 s | `ui.push_min_interval_s` | 🟡 |
+| Largest message | 1 MiB | `link.max_frame_bytes` | 🟡 |
+
 ## Viewer (visual only — the physics never sees these; 2026-10-16, REALISM_BRIEF Part C)
 | Parameter | Value | Conf. | Source / reasoning |
 |---|---|---|---|

@@ -1,0 +1,119 @@
+# How FLEETWATCH works (D228)
+
+FLEETWATCH lets the admin PCs watch the training PCs and send them commands (pause, resume, stop, show log) over the
+local network, by IP address. It does not train, simulate or change any result: it watches the training from outside
+and can pause or stop it.
+
+## 1. The problem
+The real training is two 72-hour runs on two PCs (D212). Before FLEETWATCH, checking a run meant walking to the PC,
+and pausing it for a demo meant pressing Ctrl+C, which ends the run with no way to resume it. FLEETWATCH fixes both:
+every run is visible from the admin's desk, and it can be paused and resumed.
+
+## 2. The four components
+| Component | Where it runs | Code | Job |
+|---|---|---|---|
+| **SENTRY** | each training PC, in a terminal | `src/fleet/sentry/`, `deploy/training/sentry.*` | runs the training, reports it, obeys commands |
+| **WATCHTOWER** | each admin PC | `src/fleet/watchtower/`, `deploy/fleet/` | accepts training PCs, keeps their status, forwards commands |
+| **LOOKOUT** | the admin's browser | `fleet-ui/` | the page: cards, events, buttons |
+| **SIGNAL** | inside both | `src/fleet/signal.py` | the protocol: handshake, signed messages, command list |
+
+```
+ training PC                                              admin PC
+ ┌───────────────────────────────┐  TCP 8790, by IP  ┌────────────────────────┐ HTTP+SSE ┌─────────┐
+ │ SENTRY ── child ──► train.ps1 │ ────────────────► │ WATCHTOWER             │ 127.0.0.1│ LOOKOUT │
+ │   ▲ reads logs/train.jsonl    │  status ↑ cmd ↓   │  every PC's status     │ ───────► │ browser │
+ └───────────────────────────────┘  (SIGNAL sealed)  └────────────────────────┘ ◄─────── └─────────┘
+```
+Each component has a plain and a technical page in `docs/system/components/<id>/`.
+
+## 3. Setting it up (once)
+1. **Token.** On an admin PC, in the repo: `deploy\fleet\watchtower.cmd --new-token`. This writes `.fleet-token` (a
+   random 43-character secret, gitignored). Copy that file into the package folder of each training PC.
+2. **Admin PC.** `deploy\fleet\watchtower.cmd`. On the first run it builds LOOKOUT (needs Node.js) and asks once, in
+   an administrator prompt, to let TCP 8790 in through the Windows firewall. It prints the addresses to use, for
+   example `training PCs dial: 10.31.202.13:8790`.
+3. **Training PC.** In the package folder: `sentry.cmd -Hub 10.31.202.13 -Seed 0` (instead of `train.cmd -Seed 0`).
+   With two admin PCs: `-Hub 10.31.202.13,10.31.202.40`. On Linux: `./sentry.sh --hub 10.31.202.13 --seed 0`.
+4. **Watch.** Open http://127.0.0.1:8791 on the admin PC.
+
+Rehearse on one PC without any training: `uv run --no-sync python scripts/fleet_demo.py` starts a hub and three
+SENTRYs with fake trainers.
+
+## 4. Why the training PC dials the admin PC
+The training PC opens the connection, so nothing on a training PC listens on the network: a training PC cannot be
+attacked through FLEETWATCH, and it needs no firewall change. Only the admin PC opens one port (8790). A training PC
+can report to several admin PCs; each one runs its own WATCHTOWER.
+
+## 5. The handshake and the seals (SIGNAL)
+Both sides know the same token. Neither ever sends it:
+1. SENTRY sends a random number `nonce_s`.
+2. WATCHTOWER answers with its own `nonce_h` and `HMAC(token, "hub|" + nonce_s + "|" + nonce_h)`. Only someone who
+   knows the token can compute that, so SENTRY now knows it reached the real hub.
+3. SENTRY answers `HMAC(token, "sentry|" + nonce_h + "|" + nonce_s)`. Now the hub knows the PC is one of ours.
+4. Both compute a key for this connection only: `HMAC(token, "session|" + nonce_s + "|" + nonce_h)`.
+
+Every later message is `{seq, body, mac}`: `seq` counts up by exactly one, and `mac` is the HMAC of the direction,
+`seq` and body under the session key. A changed letter breaks the MAC. A replayed message has an old `seq`. A message
+copied from the other direction has the wrong direction label. Any of these closes the connection.
+
+Worked example: an attacker on the LAN records the hub's sealed `pause` (seq 7) and sends it again an hour later. The
+SENTRY expects seq 213, sees 7, and drops the connection. The attacker cannot make seq 213 either, because the session
+key needs the token. Messages are signed but **not encrypted**, so the training numbers can be read on the LAN.
+
+## 6. Pause, resume and stop: the whole process tree
+`train.ps1` starts `uv`, which starts Python, which starts up to 12 simulator workers. SENTRY acts on all of them:
+- **Windows:** a snapshot of every process and its parent (Toolhelp32) gives the tree. `NtSuspendProcess` /
+  `NtResumeProcess` (what Process Explorer's "Suspend" calls) pause and resume each process. Stop sends Ctrl+Break to
+  the training's own process group (SENTRY is not in it), then `TerminateProcess` on the tree after 60 s.
+- **Linux / macOS:** the training starts in its own process group; SIGSTOP / SIGCONT / SIGINT / SIGKILL go to the whole
+  group at once.
+
+A paused run uses no CPU and no GPU time, but its GPU memory stays allocated. Two consequences to say out loud:
+- COMMANDER's wall-clock safety stop (`budget.stop_at_hours`) keeps counting during a pause (it uses
+  `time.monotonic`), so **a 2-hour pause makes the run 2 hours shorter**.
+- **Stop is final**: COMMANDER has no resume, so a stopped run restarts from zero. The checkpoints already saved stay
+  in `experiments/<run>/checkpoints/`, but `train.ps1` does not build its results zip after a remote stop (run
+  `collect.cmd`).
+
+## 7. What SENTRY reports, and from where
+SENTRY imports nothing from COMMANDER (the locked architecture, D169). It reads the file COMMANDER already writes for
+people, `experiments/<run>/logs/train.jsonl` (D213), and only reads the bytes added since the last heartbeat:
+- `plan` gives the stages and their sizes, so the total of the whole run;
+- `rollout` gives the current stage, decisions, speed, time left in the stage and to the deadline;
+- `stage_end` gives the finished stages; overall progress = finished stages + current stage, over the total;
+- `eval` gives the last validation return, next to the `nearest` baseline (hard rule 2: never a result alone);
+- `crash`, `model_saved` and any WARNING line become events in LOOKOUT.
+
+## 8. LOOKOUT and its safety checks
+WATCHTOWER serves LOOKOUT on 127.0.0.1 only: anyone who can open the page can stop a run, so other PCs on the LAN
+cannot reach it. Even on the admin PC, a web page from another site open in the same browser could try to send a
+command (cross-site request forgery), or reach the hub through a DNS name pointing to 127.0.0.1 (DNS rebinding). So a
+command is accepted only with a local `Host`, no foreign `Origin`, and the header `X-Fleet-UI: 1`, which another site
+cannot add without the browser asking the hub first (a CORS preflight the hub never approves).
+
+## 9. Costs (measured 2026-11-25, i5-13420H laptop, Windows 11)
+| What | Measured |
+|---|---|
+| status message per PC | 1.2–1.5 KB every 5 s (0.3 KB/s per hub) |
+| snapshot of 3 PCs to the browser | 6.0 KB, at most 2 per second |
+| ping through the page's API | 1.6 ms median, 2.4 ms p95 |
+| pause / resume round trip | 22–23 ms |
+| hub + 3 SENTRYs, CPU | 2.9 CPU-s in 16 min ≈ 0.3 % of one core |
+| `nvidia-smi` sample | 73 ms, every 15 s |
+The training does not notice: SENTRY's threads only read a file and send a kilobyte every 5 s.
+
+## 10. Numbers and where they live
+All in `configs/fleet.yaml` (🟡: operating choices, not physics; listed in `docs/knowledge/assumptions.md`).
+
+## 11. Tests and CI
+`tests/test_fleet_signal.py`, `tests/test_fleet_sentry.py`, `tests/test_fleet_watchtower.py` (28 tests: handshake and
+tampering, tree pause with a grandchild, stop, `train.jsonl` parsing, the HTTP API with its refusals, two hubs,
+reconnect, both command lines as separate processes); `fleet-ui` `npm test`. `.github/workflows/fleet.yml` runs the
+Python tests on Ubuntu and Windows, builds and tests LOOKOUT, and runs the demo fleet as an end-to-end smoke test.
+Skills: `/fleet-ops` (operating), `/fleet-dev` (changing the code).
+
+## 12. Known limits
+- One shared token for the whole fleet; a leaked token means `--new-token --force` and copying it again.
+- Signed, not encrypted: use it on the campus or home LAN, not across the internet.
+- The hub's history lives in memory: restarting WATCHTOWER forgets past events, and the PCs reconnect within 30 s.
+- Killing SENTRY from Task Manager leaves the training running unreported (closing its window stops both).

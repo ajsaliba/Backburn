@@ -1,0 +1,38 @@
+# FLEETWATCH (D228): watch the training PCs from the admin PCs and send them commands.
+# Components: SENTRY (agent on each training PC) · WATCHTOWER (hub on each admin PC) · LOOKOUT (the hub's web page)
+# · SIGNAL (the protocol between SENTRY and WATCHTOWER). Read through ALMANAC: read_config_file("fleet").
+# These are operating choices, not physics: 🟡 = picked for a LAN of a few PCs, change freely (log it in §16).
+
+link:                       # SENTRY → WATCHTOWER: one TCP connection per admin PC, opened by the training PC
+  port: 8790                # 🟡 TCP port the hub listens on (BEACON uses 8765, LOOKOUT 8791)
+  bind: "0.0.0.0"           # 🟡 every network card of the admin PC, so training PCs reach it by its LAN IP
+  handshake_timeout_s: 10   # 🟡 a peer that does not finish the handshake in time is dropped
+  max_frame_bytes: 1048576  # 🟡 1 MiB: largest message (a log reply of 200 lines is ~30 KB)
+
+ui:                         # WATCHTOWER → LOOKOUT (the admin's browser)
+  host: "127.0.0.1"         # 🟡 only the admin PC itself; the page can pause and stop training, so no LAN access
+  port: 8791                # 🟡
+  static_dir: fleet-ui/dist # the built LOOKOUT page (npm run build in fleet-ui/)
+  push_min_interval_s: 0.5  # 🟡 at most 2 updates per second to the browser, however many PCs report
+  keepalive_s: 15           # 🟡 an empty SSE comment so proxies and browsers keep the stream open
+
+sentry:                     # the agent on a training PC
+  heartbeat_s: 5            # 🟡 one status message per hub every 5 s (~1 KB): 0.2 KB/s per PC
+  machine_every_s: 5        # 🟡 CPU and RAM sampled at most this often
+  gpu_every_s: 15           # 🟡 nvidia-smi takes ~0.1 s, so it is asked less often
+  reconnect_min_s: 1        # 🟡 first wait after a lost hub; doubles each failure ...
+  reconnect_max_s: 30       # 🟡 ... up to this
+  stop_grace_s: 60          # 🟡 after "stop", time to exit on its own before the process tree is killed
+  log_buffer_lines: 500     # 🟡 last lines of the training output kept in memory
+  log_reply_lines: 200      # 🟡 lines sent back for a "log" command
+  runs_dir: experiments     # where COMMANDER writes its run folders (LOGBOOK); the newest one is followed
+  # Commands this PC accepts from an admin (subset of signal.COMMANDS). Remove "stop" to forbid remote stops.
+  allowed_commands: [ping, status, pause, resume, stop, log]
+
+hub:                        # the hub on an admin PC
+  offline_after_s: 20       # 🟡 no message for 4 heartbeats → shown as "offline"
+  history: 50               # 🟡 events and command replies kept per PC
+
+token:                      # the shared secret both sides prove they know (never sent over the network)
+  env: WILDFIRE_FLEET_TOKEN # read from this environment variable first ...
+  file: .fleet-token        # ... else from this file in the repository / package root (gitignored)

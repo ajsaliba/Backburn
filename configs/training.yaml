@@ -100,6 +100,11 @@ budget:
   # Safety net: when the wall clock passes `hours`, the run stops at the next decision, saves model.zip and writes the
   # checks (stages.json says where it stopped). A slower machine then ends on time instead of running for days more.
   stop_at_hours: true
+  # Pause = pause the budget (D229). An admin can pause a run through FLEETWATCH (D228); SENTRY then writes the total
+  # paused time into this file in the run folder, and the budget, elapsed time, speed and ETA leave it out. No file =
+  # never paused = the plain wall clock. COMMANDER looks at the file at most every pause_recheck_s (one stat call).
+  pause_file: pause_ledger.json
+  pause_recheck_s: 5             # 🟡 how stale the paused time in the logs may be (the deadline always re-reads)
 
 # Curriculum: stages run in order, each for its `share` of the budget's decisions, with `env_overrides` merged on top
 # of configs/*.yaml for that stage only (load_config(overrides)). Rewards are never overridden here.

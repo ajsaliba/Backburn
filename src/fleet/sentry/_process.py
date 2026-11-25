@@ -88,6 +88,11 @@ class _Supervisor:
         if self._on_exit:
             self._on_exit(state, code)
 
+    @property
+    def paused_since(self) -> float | None:
+        """Unix time the current pause started, or None when not paused."""
+        return self._paused_since
+
     def paused_seconds(self) -> float:
         """Total time spent paused so far (the current pause included)."""
         extra = time.time() - self._paused_since if self._paused_since is not None else 0.0

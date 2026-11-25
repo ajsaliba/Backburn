@@ -81,6 +81,8 @@ New status field → `Sentry.status` + `fleet-ui/src/lib/types.ts` + `PcCard.tsx
 + a test. New command → `/fleet-dev`.
 
 ## Known limits and next steps
-Pause keeps COMMANDER's wall-clock deadline running (`budget.stop_at_hours`); a hard kill of SENTRY (Task Manager)
+Pause writes `<run>/pause_ledger.json` so COMMANDER's budget leaves the pause out (D229, `_write_ledger`: after the
+pause, before and after the resume, before stopping a paused run, and from the heartbeat while the run folder did not
+exist yet); a hard kill of SENTRY (Task Manager)
 leaves the training running unreported; a stop loses the work since the last checkpoint; `train.ps1`'s results zip
 is not built after a remote stop (run `collect.cmd`).

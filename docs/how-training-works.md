@@ -132,6 +132,15 @@ than planned, `budget.stop_at_hours` stops it when 72 hours have passed, saves `
 `stages.json` and `training_check.json` say where it stopped (`planned` vs done, `stopped_at_budget_hours`). Checkpoints
 every 500k decisions (45.6 MB each, ~1.8 GB over the run).
 
+**A pause pauses the budget (D229).** The 72 hours are counted on the run's own clock (`src/agents/_clock.py`,
+`_RunClock`): wall-clock time minus the time an admin kept the run paused through FLEETWATCH
+([how FLEETWATCH works](how-fleet-works.md)). A suspended process cannot see its own suspension, so SENTRY, which
+paused it, writes the total paused time into `experiments/<run>/pause_ledger.json` (`budget.pause_file`) before it
+wakes the processes up. The deadline, the logged elapsed time, speed, ETA and `deadline_h` (plus `paused_h`), and
+`training_check.json` (`run_hours`, `paused_hours`) all leave the pause out. Example: a run paused for 2 h at hour 30
+still learns for 72 h and ends at wall-clock hour 74. Without the file (a run started with `train.cmd`) the clock is
+the plain wall clock, exactly as before.
+
 1. **Behaviour cloning (warm start, `bc.py`).** One env plays about 15 decisions/s, so PPO from scratch would spend
    days discovering that helicopters should fly to the flames. The teacher (`nearest` by default: of the rules, its
    crews were caught least often) plays 12,000 decisions on the training envs. The network is then trained to

@@ -111,6 +111,13 @@ declared imports and `LOADERS["ppo"]` points at the loader; a trained model plug
   (`/architecture-change`). Keep `load_policy` returning the policy interface.
 - After any change: `/component-docs`, `docs/how-training-works.md`, `/docs-sync`.
 
+## Pause-aware budget (D229)
+`_clock.py` `_RunClock`: active seconds = `time.monotonic()` since the run started − `paused_s` read from
+`<run>/pause_ledger.json` (`budget.pause_file`, written by SENTRY, D228). `_Deadline(budget_s, clock)` asks
+`clock.past(budget_s)`, which re-reads the file before answering yes; `_runlog._RunLogCallback` takes the same clock
+for elapsed / speed / ETA / `deadline_h` / `paused_h`; `training_check.json` adds `paused_hours`. COMMANDER only
+reads the file and imports nothing from FLEETWATCH. Tests: `tests/test_run_clock.py`.
+
 ## Known limits and next steps
 No trained model yet: the first real runs are two 72-hour seeds (0 and 1) on the two training PCs (D212; §7 asks for
 ≥ 5 seeds, so their report states n = 2), then their validation evaluation next to the baselines.

@@ -27,7 +27,9 @@ Read `docs/how-fleet-works.md` for the why. Numbers: `configs/fleet.yaml`.
 | Log | the last 200 lines the training printed | — |
 | Ping | round trip check | — |
 
-Pausing does NOT stop COMMANDER's wall-clock budget (`budget.stop_at_hours`): a 2-hour pause = a run 2 hours shorter.
+A pause pauses the 72-hour budget too (D229): SENTRY writes `experiments/<run>/pause_ledger.json`, COMMANDER leaves the
+paused time out (a 2-hour pause at hour 30 → the run ends at wall-clock hour 74). Check: the card shows
+"budget clock paused" while paused; `training_check.json` reports `paused_hours`.
 A training PC can forbid remote stops: remove `stop` from `sentry.allowed_commands` in its `configs/fleet.yaml`.
 
 ## When something is wrong

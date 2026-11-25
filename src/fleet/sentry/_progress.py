@@ -77,6 +77,8 @@ class _RunWatcher:
         s["last_time"] = rec.get("time")
         if kind == "plan" and isinstance(rec.get("stages"), dict):
             s["stages_planned"] = {k: int(v) for k, v in rec["stages"].items()}
+            if rec.get("hours") is not None:
+                s["budget_h"] = float(rec["hours"])
         elif kind == "rollout":
             s.update(
                 stage=rec.get("stage"),
@@ -86,6 +88,7 @@ class _RunWatcher:
                 elapsed_h=rec.get("elapsed_h"),
                 eta_h=rec.get("eta_h"),
                 deadline_h=rec.get("deadline_h"),
+                paused_h=rec.get("paused_h"),
             )
         elif kind == "stage_end":
             self._done_stages[str(rec.get("name"))] = int(rec.get("decisions") or 0)
@@ -124,3 +127,14 @@ class _RunWatcher:
             done += self._done_stages[current]
         s["decisions"], s["planned"] = done, total
         s["percent"] = round(100.0 * done / total, 2) if total else None
+        s["stages"] = [  # each curriculum stage with what is done of it (LOOKOUT's segmented bar)
+            {
+                "name": name,
+                "planned": n,
+                "done": self._done_stages.get(
+                    name, int(s.get("stage_decisions") or 0) if name == current else 0
+                ),
+                "finished": name in self._done_stages,
+            }
+            for name, n in planned.items()
+        ]

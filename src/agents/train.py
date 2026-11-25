@@ -63,6 +63,7 @@ from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv, VecEnv,
 
 from src.agents import _runlog
 from src.agents._bc_kl import _BCAnchoredPPO
+from src.agents._clock import _RunClock
 from src.agents._mdp import _spec_split
 from src.agents.bc import _fit, _split_holdout, collect_demonstrations
 from src.agents.network import SectorCNN, _KeepOrderPolicy
@@ -222,15 +223,19 @@ def _plan_stages(tcfg: dict) -> list[dict]:
 
 
 class _Deadline(BaseCallback):
-    """Stops `learn` at the first decision after the wall-clock deadline (budget.stop_at_hours, D210)."""
+    """Stops `learn` at the first decision after the run's budget (budget.stop_at_hours, D210).
 
-    def __init__(self, deadline: float):
+    `deadline` is in seconds of the run's own clock (`_RunClock`, D229): paused time is left out, so an admin's pause
+    through FLEETWATCH pauses the budget too. Without a clock, one starting now (no pause file = the plain wall clock)."""
+
+    def __init__(self, deadline: float, clock: _RunClock | None = None):
         super().__init__()
-        self._deadline = deadline  # time.monotonic() value
+        self._deadline = deadline  # active seconds since the run started
+        self._clock = clock or _RunClock()
         self.hit = False
 
     def _on_step(self) -> bool:
-        if time.monotonic() >= self._deadline:
+        if self._clock.past(self._deadline):
             self.hit = True
             return False  # SB3 ends this learn() call; train() then saves and skips the remaining stages
         return True
@@ -647,13 +652,17 @@ def train(seed: int, name: str = "commander", smoke: bool = False) -> Path:
 
 def _train(seed: int, name: str, tcfg: dict, suffix: str = "") -> Path:
     """`train` with a given training config (the smoke run, the learnability check)."""
-    started = time.monotonic()  # the budget counts the whole run, BC included
+    # The budget counts the whole run, BC included, minus the time an admin kept it paused (D229).
+    clock = _RunClock(float(tcfg["budget"]["pause_recheck_s"]))
     tcfg["curriculum"] = _plan_stages(tcfg)  # each stage now has its `decisions` (saved with the run)
     cfg = load_config()
     for stage in tcfg["curriculum"]:
         _check_overrides(cfg, stage["env_overrides"])
     cfg["training"] = tcfg  # saved with the run (the sim config hash covers the simulator sections only)
     run_dir = new_run_dir(name + suffix, cfg, seed)
+    clock.attach(
+        run_dir / tcfg["budget"]["pause_file"]
+    )  # written by SENTRY when the run is paused (D228, D229)
     log_cfg, log_dir = tcfg["logging"], run_dir / "logs"
     _runlog._setup(log_dir, "train", log_cfg, "main", console=True)
     _runlog._set_stage("setup")
@@ -661,7 +670,7 @@ def _train(seed: int, name: str, tcfg: dict, suffix: str = "") -> Path:
     n_envs, map_source = _resolve_n_envs(tcfg["env"]), tcfg["env"]["map_source"]
     _log_startup(run_dir, cfg, tcfg, n_envs, seed)
     try:
-        return _run(run_dir, cfg, tcfg, n_envs, map_source, seed, started, log_cfg, log_dir)
+        return _run(run_dir, cfg, tcfg, n_envs, map_source, seed, clock, log_cfg, log_dir)
     except BaseException:
         _runlog._log("COMMANDER", "crash", "training stopped by an error (traceback below)", logging.CRITICAL,
                      exc_info=True)  # fmt: skip
@@ -669,16 +678,14 @@ def _train(seed: int, name: str, tcfg: dict, suffix: str = "") -> Path:
 
 
 def _run(
-    run_dir: Path, cfg: dict, tcfg: dict, n_envs: int, map_source: str, seed: int, started: float,
+    run_dir: Path, cfg: dict, tcfg: dict, n_envs: int, map_source: str, seed: int, clock: _RunClock,
     log_cfg: dict, log_dir: Path,
 ) -> Path:  # fmt: skip
     """BC, the PPO stages and the checks (the body of `train`, so `train` can log any crash with its traceback)."""
     every = max(tcfg["ppo"]["checkpoint_every"] // n_envs, 1)
     audit, episode_stats = _MaskAudit(), _EpisodeStats()
     budget = tcfg["budget"]
-    deadline = _Deadline(
-        started + float(budget["hours"]) * 3600.0 if budget["stop_at_hours"] else float("inf")
-    )
+    deadline = _Deadline(float(budget["hours"]) * 3600.0 if budget["stop_at_hours"] else float("inf"), clock)
     run_total = sum(stage["decisions"] for stage in tcfg["curriculum"])
     seed_stride = tcfg["checks"]["stage_seed_stride"]
     model: MaskablePPO | None = None
@@ -723,10 +730,10 @@ def _run(
             model.set_env(venv)
         model.set_logger(_stage_logger(run_dir, stage["name"], tcfg["ppo"]["n_epochs"]))
         runlog = _runlog._RunLogCallback(
-            stage["name"], run_total, started, deadline._deadline, run_dir / "checkpoints"
+            stage["name"], run_total, clock, deadline._deadline, run_dir / "checkpoints"
         )
         checkpoints = CheckpointCallback(every, str(run_dir / "checkpoints"), name_prefix=stage["name"])
-        start, before = time.perf_counter(), model.num_timesteps
+        start, before = clock.active_s(fresh=True), model.num_timesteps  # paused time is not learning time
         model.lr_schedule = _RunLinearSchedule(
             _start_learning_rate(tcfg),
             tcfg["ppo"]["lr_final_fraction"],
@@ -739,7 +746,7 @@ def _run(
             tb_log_name=stage["name"],
             reset_num_timesteps=False,
         )  # fmt: skip
-        seconds, done = time.perf_counter() - start, model.num_timesteps - before
+        seconds, done = max(clock.active_s(fresh=True) - start, 1e-9), model.num_timesteps - before
         learn_seconds, learn_decisions = learn_seconds + seconds, learn_decisions + done
         stages.append({"name": stage["name"], "decisions": done, "planned": stage["decisions"],
                        "seconds": round(seconds, 1), "decisions_per_s": round(done / seconds, 1),
@@ -765,7 +772,8 @@ def _run(
         "decisions_per_s_incl_learning": round(learn_decisions / learn_seconds, 1),
         "planned_decisions": run_total,
         "learned_decisions": learn_decisions,
-        "run_hours": round((time.monotonic() - started) / 3600.0, 2),
+        "run_hours": round(clock.active_s(fresh=True) / 3600.0, 2),  # paused time left out (D229)
+        "paused_hours": round(clock.paused_s(fresh=True) / 3600.0, 2),
         "stopped_at_budget_hours": deadline.hit,
         "masked_actions_taken": audit.violations,
         "actions_checked": audit.checked,

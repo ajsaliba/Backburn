@@ -60,3 +60,9 @@ data/roads/fetch_progress.log
 
 # Training packages (deploy/training/package.ps1, D211)
 dist/
+
+# FLEETWATCH shared secret (D228): never in git
+.fleet-token
+# LOOKOUT (fleet-ui/): dependencies and build output
+fleet-ui/node_modules/
+fleet-ui/dist/

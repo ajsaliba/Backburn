@@ -24,7 +24,9 @@ def test_landcover_mapping_gives_fuel_value_and_nonfuel(cfg, fuel_keys):
     tile = procedural_map(96, seed=3, cfg=cfg, fuel_keys=fuel_keys)
     assert np.all(tile.fuel[tile.landcover == WATER] == -1)  # water never burns
     village = cfg["tiles"]["value_weights"]["village"]
-    assert np.all(tile.value[tile.landcover == BUILT] == village)  # villages are worth the configured value (45, D216)
+    assert np.all(
+        tile.value[tile.landcover == BUILT] == village
+    )  # villages are worth the configured value (45, D216)
     assert np.all(tile.fuel[tile.landcover == TREE] == fuel_keys.index("FM10"))
     assert tile.dip_site.any() or tile.water_point.any()
 

@@ -207,7 +207,9 @@ def test_the_committed_budget_plans_three_days_of_decisions_split_by_stage_share
     total = budget["hours"] * 3600 * budget["decisions_per_s"]
     assert budget["hours"] == 72
     assert sum(stage["decisions"] for stage in plan) == pytest.approx(total, abs=len(plan))
-    assert [stage["name"] for stage in plan][-1] == "full" and plan[-1]["decisions"] > total / 2  # mostly the real mix
+    assert [stage["name"] for stage in plan][-1] == "full" and plan[-1][
+        "decisions"
+    ] > total / 2  # mostly the real mix
     assert "decisions" not in tcfg["curriculum"][0]  # planning does not edit the loaded config in place
     smoke = train_module._plan_stages(train_module._apply_smoke(tcfg))
     assert {stage["decisions"] for stage in smoke} == {tcfg["smoke"]["decisions_per_stage"]}
@@ -287,13 +289,19 @@ def test_abstract_mdp_bands_value_iteration_and_table_policy(tmp_path):
     counts[0, 0, 1], rsum[0, 0] = 1, -1.0
     counts[0, 1, 0], rsum[0, 1] = 1, -0.1
     v, q, _ = _mdp._value_iteration(counts, rsum, 0.99, 1e-10)
-    assert q[0, 0] == pytest.approx(-1.0) and q[0, 1] == pytest.approx(-0.1 + 0.99 * -1.0) and _mdp._greedy(q) == [0]
+    assert (
+        q[0, 0] == pytest.approx(-1.0)
+        and q[0, 1] == pytest.approx(-0.1 + 0.99 * -1.0)
+        and _mdp._greedy(q) == [0]
+    )
     q_all = np.zeros((_mdp._n_states(m), len(m["strategies"])))
     q_all[:, 4] = 1.0  # do_nothing everywhere
     _mdp._save_table(tmp_path / "t.json", "test", m, q_all, {})
     policy = load_policy(str(tmp_path / "t.json"))
     mask, rng = env.action_masks(), np.random.default_rng(0)
-    assert np.array_equal(policy(obs, mask, env.fleet, rng), get_policy("do_nothing")(obs, mask, env.fleet, rng))
+    assert np.array_equal(
+        policy(obs, mask, env.fleet, rng), get_policy("do_nothing")(obs, mask, env.fleet, rng)
+    )
 
 
 def test_bc_kl_penalty_is_zero_at_the_clone_anneals_to_zero_and_is_not_saved(tmp_path):

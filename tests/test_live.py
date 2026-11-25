@@ -91,9 +91,7 @@ def test_live_equals_replay_same_seed_identical_frames():
     live.envs["train|"] = WildfireEnv(record=True, map_source="synthetic")
     server, base = _serve(live)
     try:
-        _post(
-            f"{base}/live", {"policy": "nearest", "seed": 2, "speed": 60}
-        )  # another episode first: env reuse
+        _post(f"{base}/live", {"policy": "nearest", "seed": 2, "speed": 60})  # another episode first: env reuse
         for _ in range(2):
             sid = _post(f"{base}/live", body)["session_id"]
             episode = _stream(base, sid)

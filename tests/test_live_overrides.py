@@ -13,15 +13,7 @@ def test_ignition_wind_and_shift() -> None:
     n = fuel.shape[0]
     r, c = next((r, c) for r in range(n // 2, n) for c in range(n // 2, n) if fuel[r, c] >= 0)
     s = live.start(
-        {
-            "tile": "chouf_01",
-            "seed": 13,
-            "policy": "do_nothing",
-            "hour": 10,
-            "ignition": [r, c],
-            "wind": {"speed": 8, "dir": 90},
-            "paused": True,
-        }
+        {"tile": "chouf_01", "seed": 13, "policy": "do_nothing", "hour": 10, "ignition": [r, c], "wind": {"speed": 8, "dir": 90}, "paused": True}
     )
     assert s.paused.is_set()
     assert s.env.scenario.ignitions == [(r, c)]

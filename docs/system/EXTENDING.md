@@ -83,6 +83,8 @@ Two cycles existed before this pass and are gone:
 live above it. It names their modules as text (`PROVIDERS`, `LOADERS`) and imports them on first use. The foundation
 therefore never depends on them at import time, and the import checker sees no upward import.
 
+**FLEETWATCH (D228)** is a separate corner of the system: SIGNAL imports nothing; SENTRY and WATCHTOWER import only SIGNAL and ALMANAC; LOOKOUT talks only to WATCHTOWER's HTTP API. SENTRY never imports COMMANDER: it reads the run's `logs/train.jsonl` and supervises the training process from outside. Recipes: skill `/fleet-dev`.
+
 ## 3. Change recipes: one place per kind of change
 
 | You want to… | Edit | Nothing else changes because… | Check |

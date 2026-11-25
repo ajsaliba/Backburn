@@ -39,8 +39,15 @@ flowchart LR
     SHOWCASE["SHOWCASE<br/>the website"]
     HANGAR["HANGAR<br/>build, test, ship"]
   end
+  subgraph WATCH["Watch the training PCs (FLEETWATCH)"]
+    SENTRY["SENTRY<br/>reporter on each training PC"]
+    WATCHTOWER["WATCHTOWER<br/>hub on each admin PC"]
+    LOOKOUT["LOOKOUT<br/>the admins' page"]
+    SIGNAL["SIGNAL<br/>the secret handshake"]
+  end
   PREP --> SIM --> LEARN
   SIM --> SHOW
+  LEARN --> WATCH
 ```
 
 | Part | In one line | Read more |
@@ -62,6 +69,10 @@ flowchart LR
 | PANORAMA | Shows a fire as a 3D landscape you can fly over | [PANORAMA](components/panorama/README.md) |
 | SHOWCASE | The public website of the project | [SHOWCASE](components/showcase/README.md) |
 | HANGAR | Automatic checks, packaging and releases | [HANGAR](components/hangar/README.md) |
+| SENTRY | Runs the training on a training PC, reports how far it is, pauses or stops it when an admin asks (D228) | [SENTRY](components/sentry/README.md) |
+| WATCHTOWER | The hub on an admin PC that every training PC reports to, by IP address | [WATCHTOWER](components/watchtower/README.md) |
+| LOOKOUT | The admins' web page: one card per training PC and the pause / resume / stop buttons | [LOOKOUT](components/lookout/README.md) |
+| SIGNAL | How a training PC and an admin PC prove they belong together and sign every message | [SIGNAL](components/signal/README.md) |
 
 ## How one practice decision happens (once the COMMANDER exists)
 1. **ARENA** hands the **COMMANDER** a picture of each running fire.

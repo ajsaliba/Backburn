@@ -149,6 +149,7 @@ fire's path, 2 × value lost, 3 × burn-on value before 6 h, D225)); v2's terms 
 | `scripts/` | benchmark, **acceptance table** (`acceptance.py`), unit audit (`audit_units.py`: off-road, stacking, speed caps, interception), sample episode + format check (`check_episode.py`), contract sync check, artifact inspector, realism audit |
 | `web/` | Vite + React + TS + Tailwind + R3F viewer (see `web/CLAUDE.md`) |
 | `site/` | **descriptive project website** (not a simulator): React + TS + Tailwind page (Vite) + Node/Express API; all text in `site/shared/content.ts`; API rules in `site/shared/api.ts` shared by Express and the Cloudflare Worker (`site/worker/`, `site/wrangler.jsonc`); CI `site.yml`, deploy `deploy-site.yml` (see `site/CLAUDE.md`, `docs/how-site-works.md`, D83, D84) |
+| `src/fleet/` · `fleet-ui/` | **FLEETWATCH** (D228): SIGNAL (`signal.py`, handshake + signed messages) · SENTRY (`sentry/`, training-PC agent started by `deploy/training/sentry.*`) · WATCHTOWER (`watchtower/`, admin-PC hub, `deploy/fleet/`) · LOOKOUT (`fleet-ui/`, the admins' page); `configs/fleet.yaml`, `docs/how-fleet-works.md`, skills `/fleet-ops` `/fleet-dev` |
 
 ## Claude tooling in this repo (use it — it saves tokens)
 - **Skills** (`.claude/skills/`, load on demand): `/session-ritual` `/env-dev` `/fire-physics` `/map-tiles`
@@ -159,6 +160,7 @@ fire's path, 2 × value lost, 3 × burn-on value before 6 h, D225)); v2's terms 
   governed path when the team decides the architecture must change, D169)
   **`/project-history`** (before touching tags, `main`, notes or logs: append-only, D227) `/release-notes` (cut a
   version on any track, notes + tag + tables) `/docs-audit` (whole-repo documentation check, before a release or weekly)
+  `/fleet-ops` (watch / pause / stop the training PCs from an admin PC, D228) `/fleet-dev` (change FLEETWATCH)
   · vendored (D134, `.claude/skills/VENDORED.md`): viewer UI/motion `/impeccable` `/emil-design-eng` `/review-animations`
   `/animation-performance` `/improve-animations` `/choreograph` `/break-ui` `/pick-ui-library` `/animation-vocabulary`
   `/find-animation-opportunities` `/frontend-design`, viewer checks `/webapp-testing`, website only `/taste-skill`

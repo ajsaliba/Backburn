@@ -15,6 +15,8 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   - skills `/release-notes`, `/project-history` and `/docs-audit`;
   - an append-only history rule in `ci_pr_checks.py` and the guard hook.
 
+- **FLEETWATCH (D228):** the admin PCs watch the training PCs and pause / resume / stop them by IP address. Four new components: SIGNAL (signed protocol), SENTRY (training-PC agent, `sentry.cmd`), WATCHTOWER (admin-PC hub, `deploy/fleet/watchtower.cmd`), LOOKOUT (`fleet-ui/` page); `configs/fleet.yaml`, workflow `fleet.yml`, skills `/fleet-ops` `/fleet-dev`, `docs/how-fleet-works.md`, `scripts/fleet_demo.py`. Architecture lock rewritten (D228).
+
 ## Python simulator
 - *(nothing yet)*
 

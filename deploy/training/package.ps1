@@ -81,7 +81,7 @@ $info = [ordered]@{
 [IO.File]::WriteAllText((Join-Path $stage "BUILD_INFO.json"), ($info | ConvertTo-Json), $utf8)
 
 # The launchers and the guide also at the top of the package, where a person looks first.
-foreach ($f in @("install.cmd", "train.cmd", "collect.cmd", "tensorboard.cmd", "install.sh", "train.sh", "collect.sh")) {
+foreach ($f in @("install.cmd", "train.cmd", "collect.cmd", "tensorboard.cmd", "sentry.cmd", "install.sh", "train.sh", "collect.sh", "sentry.sh")) {
     Copy-Item (Join-Path $Root "deploy/training/$f") (Join-Path $stage $f)
 }
 foreach ($f in @("SETUP_TRAINING_PC.md", "SETUP_TRAINING_PC.pdf", "TRAINING_RUN_PLAN.md", "TRAINING_RUN_PLAN.pdf")) {

@@ -22,6 +22,7 @@ Read the one note you need; don't read everything.
 | [`../how-site-works.md`](../how-site-works.md) | the descriptive project website in `site/`: Express API + React/Tailwind page, where its text lives (`shared/content.ts`), design and accessibility rules, CI (D83) |
 | [`../how-containers-work.md`](../how-containers-work.md) | the Docker images (`docker/`), Docker Compose, the Kubernetes files (`deploy/k8s/`), how `containers.yml` tests them in kind and publishes them as GitHub Packages, pull secrets, limits (D113) |
 | [`../how-ci-works.md`](../how-ci-works.md) | the GitHub Actions workflows: what each one checks, when it runs, what a red check means, how to run the same checks locally |
+| [`../FLEETWATCH_GUIDE.md`](../FLEETWATCH_GUIDE.md) | using LOOKOUT screen by screen (screenshots): the budget strip, pause / resume, log, stop, troubleshooting |
 | [`../how-fleet-works.md`](../how-fleet-works.md) | FLEETWATCH (D228): watching and commanding the training PCs from the admin PCs: SENTRY, WATCHTOWER, LOOKOUT, SIGNAL, the handshake, pause / stop of the process tree |
 | [`../audit/2026-10-16-realism.md`](../audit/2026-10-16-realism.md) | is the simulator realistic and learnable? direction check, unburned islands, difficulty, units, scale (`src/eval/realism.py`, `scripts/realism_audit.py`) |
 

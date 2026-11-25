@@ -77,7 +77,7 @@ incl. a half-written line, refusals, watch mode, bounded log, machine sample) an
 `tests/test_fleet_watchtower.py`. CI runs both on Ubuntu and Windows (`.github/workflows/fleet.yml`).
 
 ## Change recipe
-New status field → `Sentry.status` + `fleet-ui/src/lib/types.ts` + `PcCard.tsx`. New record read → `_RunWatcher._apply`
+New status field → `Sentry.status` + `fleet-ui/src/lib/types.ts` + `fleet-ui/src/components/PcDetail.tsx`. New record read → `_RunWatcher._apply`
 + a test. New command → `/fleet-dev`.
 
 ## Known limits and next steps

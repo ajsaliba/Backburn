@@ -1,6 +1,7 @@
 # fleet-ui/ — LOOKOUT (FLEETWATCH, D228)
 
-The admin page of FLEETWATCH: one card per training PC, the fleet's events, and the command buttons. Served by
+The admin console of FLEETWATCH: the fleet (left), the selected PC with its 72-hour budget strip, commands and tabs
+(right), the fleet's events. Served by
 WATCHTOWER (`src/fleet/watchtower/_http.py`) from `fleet-ui/dist` at http://127.0.0.1:8791. It never talks to a
 training PC directly: everything goes through the hub's API (`src/lib/api.ts`).
 
@@ -10,6 +11,8 @@ training PC directly: everything goes through the hub's API (`src/lib/api.ts`).
 - Pure logic (formatting, which button is enabled, badge colour, event feed) lives in `src/lib/fleet.ts` and is
   tested in `src/lib/fleet.test.ts`; components only render.
 - Data shapes: `src/lib/types.ts` mirrors `Watchtower.snapshot()` and `Sentry.status()`. Change both sides together.
-- Every POST carries `X-Fleet-UI: 1` (the hub's CSRF guard). Stop always goes through `ConfirmDialog`.
+- Every POST carries `X-Fleet-UI: 1` (the hub's CSRF guard). Stop always goes through `StopDialog` (type the name).
+- Derived numbers (budget, plan fit, sparklines) are pure functions in `src/lib/budget.ts` / `history.ts`, tested.
+- Screens and their meaning: `docs/FLEETWATCH_GUIDE.md`; refresh its screenshots after a visible change.
 - Look: the viewer's "Fireline" tokens on a small scale (`src/index.css`): ember colour only for things that need an
   admin.

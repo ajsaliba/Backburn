@@ -81,7 +81,7 @@ def test_pause_resume_stop_whole_tree(tmp_path):
         assert ok and "stopping" in msg
         assert _wait_for(lambda: sup.state == "stopped", timeout=15), sup.state
         assert sup.resume()[0] is False
-        assert "started" in sup.tail(10)
+        assert "started" in sup.tail(50)  # on Linux the interrupt adds a traceback after it
     finally:
         sup.kill()
     c1 = _size(child)

@@ -1,0 +1,7 @@
+policy,scenario,t_min,unit,reason_before,wind_mps
+ppo_final,val_bentael_01_03,141,handcrew_3,retreat,12.51
+ppo_final,val_bentael_01_03,143,handcrew_1,retreat,12.51
+ppo_final,val_bentael_01_24,57,engine_4,refill,13.24
+ppo_final,val_bentael_01_23,148,engine_1,retreat,13.25
+ppo_final,val_bentael_01_33,266,engine_1,refill,4.26
+ppo_final,val_chouf_01_02,228,engine_1,retreat,7.08

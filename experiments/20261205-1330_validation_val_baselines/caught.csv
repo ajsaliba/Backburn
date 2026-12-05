@@ -1,0 +1,15 @@
+policy,scenario,t_min,unit,reason_before,wind_mps
+nearest,val_bentael_01_03,153,handcrew_1,retreat,13.52
+line_ahead,val_bentael_01_18,58,engine_2,refill,13.94
+line_ahead,val_bentael_01_14,339,engine_4,hose,4.1
+mdp_q,val_bentael_01_14,353,engine_3,refill,4.32
+nearest,val_bentael_01_24,57,handcrew_1,idle,13.24
+mdp_q,val_bentael_01_24,44,handcrew_1,retreat,11.65
+mdp_q,val_bentael_01_24,44,handcrew_3,retreat,11.65
+mdp_vi,val_bentael_01_15,287,engine_2,retreat,7.98
+nearest,val_bentael_01_23,167,handcrew_2,retreat,9.87
+nearest,val_bentael_01_23,170,handcrew_1,retreat,9.87
+line_ahead,val_bentael_01_22,138,engine_4,retreat,6.73
+line_ahead,val_bentael_01_36,185,handcrew_3,retreat,9.67
+mdp_vi,val_akkar_01_02,176,handcrew_2,retreat,14.31
+mdp_q,val_akkar_01_08,130,handcrew_2,retreat,8.99

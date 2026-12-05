@@ -1,0 +1,5 @@
+policy,scenario,t_min,unit,reason_before,wind_mps
+ppo_windy_1622080,val_bentael_01_04_v2,123,engine_2,refill,2.85
+ppo_windy_1622080,val_chouf_01_03_v2,321,engine_2,retreat,4.24
+ppo_windy_1622080,val_chouf_01_03_v2,325,engine_3,retreat,4.24
+ppo_windy_1622080,val_akkar_01_04_v2,75,engine_4,hose,2.69

@@ -1,0 +1,6 @@
+{
+    "computer":  "ELRC5203-02",
+    "cpus":  12,
+    "ram_gb":  31.3,
+    "gpu":  "NVIDIA RTX A1000, 596.71"
+}

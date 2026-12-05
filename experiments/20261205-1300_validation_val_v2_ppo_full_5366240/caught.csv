@@ -1,0 +1,3 @@
+policy,scenario,t_min,unit,reason_before,wind_mps
+ppo_full_5366240,val_bentael_01_03_v2,191,engine_4,refill,2.26
+ppo_full_5366240,val_bentael_01_04_v2,130,engine_4,retreat,2.85

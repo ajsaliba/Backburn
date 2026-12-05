@@ -1,0 +1,6 @@
+policy,scenario,t_min,unit,reason_before,wind_mps
+ppo_calm_500000,val_bentael_01_22_v2,63,engine_2,intercept,4.88
+ppo_calm_500000,val_bentael_01_24_v2,128,engine_4,retreat,3.89
+ppo_calm_500000,val_bentael_01_24_v2,326,engine_2,refill,3.89
+ppo_calm_500000,val_chouf_01_03_v2,175,engine_2,retreat,2.69
+ppo_calm_500000,val_chouf_01_09_v2,336,engine_3,refill,0.8

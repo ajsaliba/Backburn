@@ -1,0 +1,12 @@
+{
+ "set": "val_v2",
+ "commit": "2e1cadbb86a92c2c4dc3414d751cf577f28aacfa",
+ "seconds": 55,
+ "machine": "QUANTUM_WEAVER",
+ "policies": {
+  "ppo_full_5366240": {
+   "n": 60,
+   "return": -1.3365458280279239
+  }
+ }
+}

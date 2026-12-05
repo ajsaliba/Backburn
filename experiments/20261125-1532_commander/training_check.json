@@ -1,0 +1,20 @@
+{
+ "window_cells": 192,
+ "n_envs": 10,
+ "device": "cuda",
+ "decisions_per_s_incl_learning": 25.1,
+ "planned_decisions": 6220800,
+ "learned_decisions": 6220800,
+ "run_hours": 68.95,
+ "stopped_at_budget_hours": false,
+ "masked_actions_taken": 0,
+ "actions_checked": 6220800,
+ "reward_scale": 0.45754908914622555,
+ "health_flags": [
+  "flat_eval_return"
+ ],
+ "evaluations": 248,
+ "same_weights": true,
+ "same_actions": true,
+ "decisions_compared": 5
+}

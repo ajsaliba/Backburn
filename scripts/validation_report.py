@@ -250,7 +250,9 @@ def plot_curve(data: dict, path: Path, title: str) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("runs", type=Path, nargs="+", help="one or more validate_training folders of the SAME set")
+    ap.add_argument(
+        "runs", type=Path, nargs="+", help="one or more validate_training folders of the SAME set"
+    )
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--models", nargs="+", default=["ppo_final"])
     ap.add_argument("--checkpoint-curve", action="store_true")

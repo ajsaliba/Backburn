@@ -80,6 +80,16 @@ Plan: `docs/audit/viewer/VIEWER_PLAN_2026-11-14.md` (V1–V5, replaces `BATCH2_V
       wet time, fleet), with a log row for each
 - [ ] Held-out evaluation: Damour, Horsh Ehden (frozen test set); final tables + plots; report; rehearse the demo (Dec 3)
 
+**Update 2026-12-05 (validation of the 72 h run, `docs/audit/TRAINING_VALIDATION_2026-12-05.md`):**
+- [x] 72 h MaskablePPO run, seed 1 (sim-v3, 6.22 M decisions, 69 h), curves + val-v2 checkpoint sweep + hard v1 val with all baselines and the abstract MDP; behaviour metrics; final test run once (report §5)
+- [x] Abstract MDP (value iteration + Q-learning) evaluated next to PPO (D224)
+- [ ] Seed 0 (PC 1): result zip not delivered; ≥ 5 seeds not reached (2 planned, 1 delivered)
+- [ ] Antonios: re-send checkpoints `full_4366240_steps.zip`, `full_4866240_steps.zip` (corrupt in transfer)
+- [ ] Team: fine-tune or not (report §6: from `full_3366240`, fresh entropy + LR, weak BC-KL for the whole fine-tune, choose on 60-fire val-v2)
+- [ ] Team (architecture): trained model in the live commander list (BEACON accepts registered names only)
+- [ ] Team: the 8 validation replays (commit 90f3a74) vs the viewer-truth CI job; truth-view overlay differs on 3 bentael replays (3D/2D 100 %)
+- [ ] Behaviour flags to explain in the report: 12–15 % of PPO drops > 150 m from flames, few head-side orders in strong wind, misses easy engine kills
+
 ## CAN, after the first training results (if time)
 - [ ] **Reinforcement waves** from neighbouring stations (e.g. +2 trucks at 1 h, +2 at 2 h 🔴), or a "request
       reinforcements" action with a cost. Realistic for Lebanon (Civil Defence, army, volunteers); helps fires not caught

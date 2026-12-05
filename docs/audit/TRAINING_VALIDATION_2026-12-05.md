@@ -19,6 +19,7 @@ Tables in full: [`training_validation_2026-12-05/`](training_validation_2026-12-
   nothing; the deterministic policy hardly changes after ~3 M decisions (eval flat at −0.62 on its 12 fires).
 - **Only one seed exists** (seed 1). Seed 0 (PC 1) is not among the delivered files. No claim about seeds can be
   made; PROJECT.md §7 asks for ≥ 5 for a success claim.
+- **Final test (run once, §5):** test-v2 PPO best −3.909 vs nearest −3.587 (paired −0.32, CI −0.79 … −0.04), line_ahead −3.573, do-nothing −4.409 (paired +0.50 ✔). Hard test: escape decides the mean (PPO best −56.4, final −52.5, nearest −53.2); on its 22 fires < 6 m/s PPO best − nearest −0.66 ✔.
 - **Fine-tuning advice:** not worth more of the same. See §6 for what would be worth a run.
 
 ## 1. What was imported (step 3)
@@ -157,7 +158,55 @@ firefighter would call wrong:
 *Rule written before the test was run:* the model reported is **PPO best = `full_3366240`**, chosen on val-v2 only;
 the final model is shown next to it, not used to choose. The test sets are run once, with `--final`.
 
-{{TEST}}
+Run once on 2026-12-05 (14.5 min, this PC), worktree at `2e1cadb`, folders `experiments/20261205-1420_validation_test*`.
+Full tables: `training_validation_2026-12-05/test_v2_tables.md`, `test_tables.md`.
+
+### 5.1 test-v2 (60 fires, all winds < 6 m/s): **the number for the report**
+
+| policy | return (95 % CI) | burned ha | value lost | contained | escaped | fires out | crews caught / ep | flight min |
+|---|---|---|---|---|---|---|---|---|
+| line_ahead | **−3.573** (−5.440 … −2.179) | 99.2 | 1865 | 30 % | 2 % | 25 % | 0.07 | 260 |
+| nearest | −3.587 (−5.614 … −2.118) | 99.1 | 1881 | 30 % | 2 % | 27 % | 0.12 | 261 |
+| PPO final | −3.878 (−6.320 … −2.195) | 99.6 | 1879 | 28 % | 2 % | 18 % | 0.03 | 178 |
+| **PPO best (reported)** | **−3.909** (−6.350 … −2.207) | 100.0 | 1891 | 28 % | 2 % | 18 % | 0.03 | 201 |
+| MDP Q-learning | −4.006 (−6.428 … −2.310) | 103.6 | 1951 | 25 % | 2 % | 20 % | 0.08 | 165 |
+| MDP value iteration | −4.166 (−6.569 … −2.496) | 106.4 | 2049 | 25 % | 2 % | 18 % | 0.07 | 193 |
+| do-nothing | −4.409 (−6.807 … −2.751) | 113.6 | 2224 | 13 % | 2 % | 5 % | 0 | 0 |
+| random | −4.491 (−6.895 … −2.822) | 113.2 | 2213 | 13 % | 2 % | 5 % | 0 | 203 |
+
+Paired, PPO best − baseline (same fires): do-nothing **+0.50 ✔** (+0.30 … +0.76, 45/11) · random +0.58 ✔ ·
+**nearest −0.32 ✔** (−0.79 … −0.04, 13/42) · line_ahead −0.34 (−0.97 … +0.03, 23/32) · MDP Q +0.10 ✔ (+0.00 … +0.20)
+· MDP VI +0.26 ✔. By training-stage wind band, best − nearest: calm (28 fires) −0.08, windy (18) −0.81, full (14)
+−0.19 (each CI includes 0 on its own). The final model gives the same picture (nearest −0.29 ✔, do-nothing +0.53 ✔).
+Behaviour on test-v2 repeats validation: 7.7 % order changes (nearest ~20 %), 7 % of drops > 150 m from flames,
+fewer fires out (18 % vs 27 %), fewer crews caught (2 vs 7 in 60 fires), less flying (201 vs 261 min).
+
+### 5.2 hard v1 test (60 fires, 38 ≥ 6 m/s, 42–45 % escape for every policy)
+
+| policy | return (95 % CI) | burned ha | value lost | contained | escaped | fires out | crews caught / ep | flight min |
+|---|---|---|---|---|---|---|---|---|
+| PPO final | −52.5 (−72.3 … −34.3) | 231.1 | 6627 | 13 % | 42 % | 8 % | 0.07 | 106 |
+| MDP Q-learning | −53.0 (−73.0 … −34.7) | 231.1 | 6447 | 12 % | 43 % | 8 % | 0 | 190 |
+| nearest | −53.2 (−73.8 … −34.3) | 223.3 | 6174 | 13 % | 43 % | 8 % | 0.17 | 232 |
+| line_ahead | −53.9 (−74.5 … −35.4) | 226.7 | 6326 | 13 % | 45 % | 8 % | 0.22 | 231 |
+| do-nothing | −54.0 (−73.8 … −35.6) | 237.5 | 6530 | 8 % | 43 % | 5 % | 0 | 0 |
+| random | −54.5 | 235.8 | 6458 | 8 % | 43 % | 5 % | 0.03 | 156 |
+| MDP value iteration | −55.4 | 231.3 | 6401 | 12 % | 43 % | 8 % | 0.05 | 151 |
+| **PPO best (reported)** | **−56.4** (−77.8 … −37.1) | 228.8 | 6337 | 12 % | 45 % | 8 % | 0.07 | 133 |
+
+As on the hard val set, the escape penalty decides the mean, so the ordering on "all" is mostly which fires happen to
+escape (best: 45 % escaped, final 42 %). Paired, PPO best − nearest: all −3.19 ✔ (14/40); **< 6 m/s (22 fires) −0.66 ✔
+(3/17)**; ≥ 6 m/s (38) −4.66 ✔. PPO final − nearest: all +0.64 (−0.75 … +2.14, 24/30, inside the noise); < 6 m/s
+−0.54 ✔; ≥ 6 m/s +1.33 (inside the noise). Both PPO models beat do-nothing on the < 6 m/s fires (+0.63 ✔ / +0.74 ✔).
+In strong wind only 26–30 % of PPO's fighting orders are on the head side (rules 37–52 %).
+
+### 5.3 What the test says
+
+The test confirms validation and does not change the verdict: **PPO is clearly better than doing nothing and
+than random, slightly better than the abstract-MDP policies, and clearly worse than nearest on the fires where the
+commander's choices matter (winds < 6 m/s: −0.32 on test-v2, −0.66 on the hard set's 22 calmer fires).** On strong-
+wind fires nobody is separable from anybody (escape dominates). The two PPO models are within each other's noise;
+the final model's better hard-test mean (−52.5) is a matter of which fires escaped, not a basis for choosing it.
 
 ## 6. Is more fine-tuning worth it?
 

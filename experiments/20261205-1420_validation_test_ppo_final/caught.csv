@@ -1,0 +1,5 @@
+policy,scenario,t_min,unit,reason_before,wind_mps
+ppo_final,test_damour_test_17,358,handcrew_2,retreat,7.67
+ppo_final,test_damour_test_20,54,handcrew_3,retreat,2.63
+ppo_final,test_horsh_ehden_test_03,88,engine_4,retreat,7.27
+ppo_final,test_horsh_ehden_test_22,274,engine_2,refill,2.5

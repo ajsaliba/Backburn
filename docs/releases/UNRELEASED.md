@@ -22,6 +22,10 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
 - **LOOKOUT redesigned:** master-detail console with a 72-hour budget strip (used, paused not counted, left, plan-fit
   warning), curriculum bar, sparklines, live log, Stop by typing the PC's name, light / dark theme, phone layout;
   illustrated guide `docs/FLEETWATCH_GUIDE.md` (9 screenshots in `docs/figures/fleet/`).
+- **Training validation of the 72 h run** (2026-12-05, `docs/audit/TRAINING_VALIDATION_2026-12-05.md`): seed 1
+  (sim-v3) imported, curves, val-v2 checkpoint sweep, hard val, behaviour metrics, final test once (test-v2: PPO
+  −3.91, nearest −3.59, do-nothing −4.41); scripts `training_curves.py`, `validate_training.py`,
+  `validation_report.py`, `record_validation_replays.py`; 8 validation replays (PPO vs nearest) in the viewer index.
 
 ## Python simulator
 - *(nothing yet)*

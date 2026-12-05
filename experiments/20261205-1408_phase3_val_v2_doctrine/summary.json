@@ -1,0 +1,12 @@
+{
+ "set": "val_v2",
+ "commit": "e43979e47bae2f8edbcc4214698f6aa006a7eadd",
+ "seconds": 36,
+ "machine": "QUANTUM_WEAVER",
+ "policies": {
+  "doctrine": {
+   "n": 60,
+   "return": -1.0841604965248506
+  }
+ }
+}

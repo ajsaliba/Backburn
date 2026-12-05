@@ -1,0 +1,562 @@
+{
+ "decisions_total": {
+  "decisions": 1928,
+  "two_or_more_fires": 140,
+  "new_fire_with_burning": 134,
+  "village_blocks_any": 1928,
+  "village_threatened_30min": 0,
+  "village_threatened_60min": 0,
+  "orders_changed": 33
+ },
+ "fires_with_at_least_one": {
+  "decisions": 60,
+  "two_or_more_fires": 10,
+  "new_fire_with_burning": 10,
+  "village_blocks_any": 60,
+  "village_threatened_30min": 0,
+  "village_threatened_60min": 0,
+  "orders_changed": 5
+ },
+ "per_fire": {
+  "val_bentael_01_00_v2": {
+   "decisions": 2,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 2,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_01_v2": {
+   "decisions": 9,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 9,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_02_v2": {
+   "decisions": 7,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 7,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_03_v2": {
+   "decisions": 72,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 72,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_04_v2": {
+   "decisions": 72,
+   "two_or_more_fires": 3,
+   "new_fire_with_burning": 3,
+   "village_blocks_any": 72,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_05_v2": {
+   "decisions": 72,
+   "two_or_more_fires": 15,
+   "new_fire_with_burning": 15,
+   "village_blocks_any": 72,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 4
+  },
+  "val_bentael_01_06_v2": {
+   "decisions": 16,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 16,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_07_v2": {
+   "decisions": 72,
+   "two_or_more_fires": 17,
+   "new_fire_with_burning": 17,
+   "village_blocks_any": 72,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 7
+  },
+  "val_bentael_01_08_v2": {
+   "decisions": 72,
+   "two_or_more_fires": 23,
+   "new_fire_with_burning": 19,
+   "village_blocks_any": 72,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_09_v2": {
+   "decisions": 10,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 10,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_10_v2": {
+   "decisions": 56,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 56,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_11_v2": {
+   "decisions": 72,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 72,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_12_v2": {
+   "decisions": 2,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 2,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_13_v2": {
+   "decisions": 7,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 7,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_14_v2": {
+   "decisions": 72,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 72,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_15_v2": {
+   "decisions": 72,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 72,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_16_v2": {
+   "decisions": 35,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 35,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_17_v2": {
+   "decisions": 2,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 2,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_18_v2": {
+   "decisions": 2,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 2,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_19_v2": {
+   "decisions": 3,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 3,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_20_v2": {
+   "decisions": 34,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 34,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_21_v2": {
+   "decisions": 6,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 6,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_22_v2": {
+   "decisions": 18,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 18,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_23_v2": {
+   "decisions": 2,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 2,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_24_v2": {
+   "decisions": 32,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 32,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_25_v2": {
+   "decisions": 2,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 2,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_26_v2": {
+   "decisions": 7,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 7,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_27_v2": {
+   "decisions": 2,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 2,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_28_v2": {
+   "decisions": 42,
+   "two_or_more_fires": 11,
+   "new_fire_with_burning": 9,
+   "village_blocks_any": 42,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_29_v2": {
+   "decisions": 7,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 7,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_30_v2": {
+   "decisions": 3,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 3,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_31_v2": {
+   "decisions": 55,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 55,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_32_v2": {
+   "decisions": 7,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 7,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_33_v2": {
+   "decisions": 17,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 17,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_34_v2": {
+   "decisions": 20,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 20,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_35_v2": {
+   "decisions": 52,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 52,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_36_v2": {
+   "decisions": 2,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 2,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_37_v2": {
+   "decisions": 2,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 2,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_38_v2": {
+   "decisions": 2,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 2,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_bentael_01_39_v2": {
+   "decisions": 72,
+   "two_or_more_fires": 3,
+   "new_fire_with_burning": 3,
+   "village_blocks_any": 72,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_chouf_01_00_v2": {
+   "decisions": 72,
+   "two_or_more_fires": 3,
+   "new_fire_with_burning": 3,
+   "village_blocks_any": 72,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_chouf_01_01_v2": {
+   "decisions": 72,
+   "two_or_more_fires": 39,
+   "new_fire_with_burning": 39,
+   "village_blocks_any": 72,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 7
+  },
+  "val_chouf_01_02_v2": {
+   "decisions": 8,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 8,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_chouf_01_03_v2": {
+   "decisions": 72,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 72,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_chouf_01_04_v2": {
+   "decisions": 72,
+   "two_or_more_fires": 19,
+   "new_fire_with_burning": 19,
+   "village_blocks_any": 72,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 8
+  },
+  "val_chouf_01_05_v2": {
+   "decisions": 72,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 72,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_chouf_01_06_v2": {
+   "decisions": 7,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 7,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_chouf_01_07_v2": {
+   "decisions": 72,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 72,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_chouf_01_08_v2": {
+   "decisions": 7,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 7,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_chouf_01_09_v2": {
+   "decisions": 72,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 72,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_akkar_01_00_v2": {
+   "decisions": 2,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 2,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_akkar_01_01_v2": {
+   "decisions": 10,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 10,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_akkar_01_02_v2": {
+   "decisions": 38,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 38,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_akkar_01_03_v2": {
+   "decisions": 8,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 8,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_akkar_01_04_v2": {
+   "decisions": 6,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 6,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_akkar_01_05_v2": {
+   "decisions": 2,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 2,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_akkar_01_06_v2": {
+   "decisions": 72,
+   "two_or_more_fires": 7,
+   "new_fire_with_burning": 7,
+   "village_blocks_any": 72,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 7
+  },
+  "val_akkar_01_07_v2": {
+   "decisions": 72,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 72,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_akkar_01_08_v2": {
+   "decisions": 72,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 72,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  },
+  "val_akkar_01_09_v2": {
+   "decisions": 9,
+   "two_or_more_fires": 0,
+   "new_fire_with_burning": 0,
+   "village_blocks_any": 9,
+   "village_threatened_30min": 0,
+   "village_threatened_60min": 0,
+   "orders_changed": 0
+  }
+ }
+}

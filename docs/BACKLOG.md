@@ -92,7 +92,10 @@ Plan: `docs/audit/viewer/VIEWER_PLAN_2026-11-14.md` (V1–V5, replaces `BATCH2_V
 - [x] Better BC clone: DAgger-lite of nearest, −1.236 on val-v2, +0.20 over the run clone, still −0.15 below nearest (D236; a per-slot sector head would be an architecture decision)
 - [x] Phase 4 crash safety: checkpoint ~30 min, temp-name + rename, auto-restart supervisor (plan §Update 2026-12-05), test by killing a smoke run (done in Phase 3.3, D235: killed, resumed, finished; Phase 3 report §4.2)
 - [x] ~~Fine-tune Phase 3: mini-sweep V1–V3 + `ppo_lookahead` smoke~~ replaced by the revised Phase 3: lookahead on 60 fires (−1.025, ties nearest, D234), doctrine (= nearest, D233), DAgger clone (D236) (`docs/audit/fine_tuning/PHASE3_2026-12-05_lookahead_clone_finetune.md`)
-- [ ] Fine-tune Phase 3.4 (team go): overnight sweep R1–R3 from `full_3366240`, ~350 k decisions each, command in the Phase 3 report §5; on the laptop only on CPU (GPU bluescreens)
+- [ ] ~~Fine-tune Phase 3.4 (team go): overnight sweep R1–R3 from `full_3366240`, ~350 k decisions each~~ → sweep one run at a time (D237, 2026-12-05 brief):
+  - [x] R1 from the DAgger clone (`docs/audit/fine_tuning/SWEEP_R1.md`: R1 −1.202; lookahead with R1 −0.929)
+  - [ ] R2 from `full_3366240`, β 0.05 · lr 1e-4 · ent 0.005 (waiting for the OK; CPU)
+  - [ ] R3 from `full_3366240`, β 0.2 · lr 5e-5 · ent 0.001
 - [ ] Fine-tune Phase 4 (team OK): ~12 h overnight, 60-fire val-v2 eval every 250 k, choose on val, stop before test
 - [ ] Intermittent access violation in the full pytest run (2026-12-05, 1 of 2 runs, laptop): `FireGrid._spotting` `rng.random` under `test_only_crown_cells_spot_far`; passes alone 3/3 and in the next full run (`docs/audit/fine_tuning/PHASE1_2026-12-05_document_and_push.md` §3.1)
 - [ ] Team (architecture): trained model in the live commander list (BEACON accepts registered names only)

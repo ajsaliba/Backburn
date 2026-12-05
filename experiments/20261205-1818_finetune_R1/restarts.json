@@ -1,0 +1,58 @@
+{
+ "run": "20261205-1818_finetune_R1",
+ "attempts": [
+  {
+   "attempt": 1,
+   "started": "2026-12-05 18:18:19",
+   "ended": "2026-12-05 18:21:30",
+   "exit_code": 1,
+   "exit_hex": "0x00000001",
+   "last_checkpoint": null,
+   "outcome": "crashed"
+  },
+  {
+   "attempt": 2,
+   "started": "2026-12-05 18:22:00",
+   "outcome": "interrupted (no end recorded: machine stopped, rebooted or the supervisor was killed)"
+  },
+  {
+   "attempt": 3,
+   "started": "2026-12-05 18:33:29",
+   "outcome": "interrupted (no end recorded: machine stopped, rebooted or the supervisor was killed)"
+  },
+  {
+   "attempt": 4,
+   "started": "2026-12-05 18:46:12",
+   "outcome": "interrupted (no end recorded: machine stopped, rebooted or the supervisor was killed)"
+  },
+  {
+   "attempt": 5,
+   "started": "2026-12-05 20:38:44",
+   "ended": "2026-12-05 21:00:22",
+   "exit_code": 1,
+   "exit_hex": "0x00000001",
+   "last_checkpoint": {
+    "checkpoint": "checkpoints/ft_122880.zip",
+    "num_timesteps": 122880,
+    "saved_at": "2026-12-05 20:19:34",
+    "active_s": 5578.3
+   },
+   "outcome": "crashed"
+  },
+  {
+   "attempt": 6,
+   "started": "2026-12-05 21:00:55",
+   "ended": "2026-12-06 00:14:33",
+   "exit_code": 0,
+   "exit_hex": "0x00000000",
+   "last_checkpoint": {
+    "checkpoint": "checkpoints/ft_240640.zip",
+    "num_timesteps": 240640,
+    "saved_at": "2026-12-05 23:43:44",
+    "active_s": 15328.0
+   },
+   "outcome": "finished"
+  }
+ ],
+ "gave_up": null
+}

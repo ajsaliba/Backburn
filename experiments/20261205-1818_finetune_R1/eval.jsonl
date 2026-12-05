@@ -1,0 +1,6 @@
+{"decisions": 51200, "return_mean": -0.5568633331247174, "burned_ha_mean": 22.18499999999999, "escape_rate": 0.0, "baselines": {"nearest": -0.4505799998708566, "do_nothing": -1.6306874942332508}}
+{"decisions": 102400, "return_mean": -0.5413408330482246, "burned_ha_mean": 21.914999999999996, "escape_rate": 0.0, "baselines": {"nearest": -0.4505799998708566, "do_nothing": -1.6306874942332508}}
+{"decisions": 151040, "return_mean": -0.5657174994585913, "burned_ha_mean": 22.154999999999998, "escape_rate": 0.0, "baselines": {"nearest": -0.4505799998708566, "do_nothing": -1.6306874942332508}}
+{"decisions": 151040, "return_mean": -0.589999999310573, "burned_ha_mean": 22.387499999999992, "escape_rate": 0.0, "baselines": {"nearest": -0.4505799998708566, "do_nothing": -1.6306874942332508}}
+{"decisions": 202240, "return_mean": -0.5011733332538606, "burned_ha_mean": 21.195, "escape_rate": 0.0, "baselines": {"nearest": -0.4505799998708566, "do_nothing": -1.6306874942332508}}
+{"decisions": 250880, "return_mean": -0.5657141661252579, "burned_ha_mean": 22.177499999999995, "escape_rate": 0.0, "baselines": {"nearest": -0.4505799998708566, "do_nothing": -1.6306874942332508}}

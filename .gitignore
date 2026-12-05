@@ -60,3 +60,7 @@ data/roads/fetch_progress.log
 
 # Training packages (deploy/training/package.ps1, D211)
 dist/
+
+# Delivered training-run outputs (zips, logs); large, never in git (2026-12-05)
+/Training/
+/training/

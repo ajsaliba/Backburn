@@ -1,0 +1,2 @@
+{"decisions": 7680, "return_mean": -0.5863349949991703, "burned_ha_mean": 8.775, "escape_rate": 0.0, "baselines": {"nearest": 0.018390000107288362, "do_nothing": -1.8975299890923503}}
+{"decisions": 15360, "return_mean": -0.5863349949991703, "burned_ha_mean": 8.775, "escape_rate": 0.0, "baselines": {"nearest": 0.018390000107288362, "do_nothing": -1.8975299890923503}}

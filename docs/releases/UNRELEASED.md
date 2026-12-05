@@ -32,7 +32,7 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
 - **Fine-tune Phase 3** (2026-12-05, D233–D236 proposed, `docs/audit/fine_tuning/PHASE3_2026-12-05_lookahead_clone_finetune.md`):
   lookahead commander scored on val-v2; baseline `doctrine` (`src/baselines/_doctrine.py`); DAgger clone of nearest;
   fine-tune mode with 30-min checkpoints, resume and a restart supervisor (`src/agents/_finetune.py`,
-  `train_commander.py --finetune <v> --supervise`, `configs/training.yaml finetune`); overnight sweep driver (not run yet).
+  `train_commander.py --finetune <v> --supervise`, `configs/training.yaml finetune`), crash-tested on CPU (kill → resume → finish; a false restart after a shutdown crash fixed); overnight sweep driver (not run yet).
 
 ## Python simulator
 - *(nothing yet)*

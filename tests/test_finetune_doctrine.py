@@ -4,7 +4,7 @@ write, and the constant-β anchor. Synthetic observations / tiny models, so the 
 import numpy as np
 import pytest
 
-from src.agents._finetune import _atomic_write_text, _give_up
+from src.agents._finetune import _atomic_write_text, _finished_by, _give_up
 from src.contract import FLEET_LAYOUT, MODES, N_SECTORS, VEC_GLOBAL_FIELDS, VEC_UNIT_FIELDS, Channel, UnitType
 from src.env.threat import THREAT_HORIZON_MIN
 from src.policies import get_policy
@@ -88,6 +88,14 @@ def test_atomic_write_leaves_no_temporary_file(tmp_path):
     _atomic_write_text(target, '{"n": 1}')
     assert target.read_text(encoding="utf-8") == '{"n": 1}'
     assert [p.name for p in tmp_path.iterdir()] == ["resume.json"]
+
+
+def test_attempt_that_wrote_done_json_counts_as_finished_even_if_it_then_crashed(tmp_path):
+    # crash test 2026-12-05: the child wrote done.json, then died at shutdown (0xC0000005); no restart is needed
+    assert not _finished_by(tmp_path, 1)
+    (tmp_path / "done.json").write_text('{"attempt": 2}', encoding="utf-8")
+    assert _finished_by(tmp_path, 2)
+    assert not _finished_by(tmp_path, 3)  # a done.json left by an earlier attempt does not finish a later one
 
 
 def test_finetune_anchor_keeps_beta_constant_and_can_use_another_policy(tmp_path):

@@ -210,7 +210,9 @@ the plain wall clock, exactly as before.
   temporary name and renamed, so a crash mid-write never leaves a broken file). The supervisor restarts the training
   process after any non-zero exit (e.g. the intermittent access violation in `FireGrid._spotting`); the new process
   loads the checkpoint (weights, Adam state, decision count) and plays the remaining decisions with new env seeds. It
-  gives up after 5 restarts or 2 crashes within 10 min and says why in `restarts.json`.
+  gives up after 5 restarts or 2 crashes within 10 min and says why in `restarts.json`. The training is finished when
+  the attempt has written `done.json`, its last file after `model.zip`, even if the process then dies while shutting down
+  (seen once on Windows, exit 0xC0000005 after `done.json`); restarting then would only redo the last rollout.
 
 ## Reading the training logs (D213)
 Every run writes `experiments/<run>/logs/`:

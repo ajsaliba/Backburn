@@ -1,0 +1,38 @@
+{
+ "run": "20261205-1608_finetune_R1_smoke",
+ "attempts": [
+  {
+   "attempt": 1,
+   "started": "2026-12-05 16:08:08",
+   "ended": "2026-12-05 16:12:04",
+   "exit_code": 4294967295,
+   "exit_hex": "0xFFFFFFFF",
+   "last_checkpoint": {
+    "checkpoint": "checkpoints/ft_2560.zip",
+    "num_timesteps": 2560,
+    "saved_at": "2026-12-05 16:11:40",
+    "active_s": 160.3
+   },
+   "outcome": "crashed"
+  },
+  {
+   "attempt": 2,
+   "started": "2026-12-05 16:12:14",
+   "ended": "2026-12-05 16:27:47",
+   "exit_code": 3221225477,
+   "exit_hex": "0xC0000005",
+   "last_checkpoint": {
+    "checkpoint": "checkpoints/ft_12800.zip",
+    "num_timesteps": 12800,
+    "saved_at": "2026-12-05 16:24:13",
+    "active_s": 692.8
+   },
+   "outcome": "crashed"
+  },
+  {
+   "attempt": 3,
+   "started": "2026-12-05 16:27:57"
+  }
+ ],
+ "gave_up": null
+}

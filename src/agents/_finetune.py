@@ -275,6 +275,17 @@ def _child(run_dir: Path) -> None:
     )
 
 
+def _finished_by(run_dir: Path, attempt: int) -> bool:
+    """True when this attempt wrote done.json (its last act), whatever the exit code."""
+    done = run_dir / "done.json"
+    if not done.exists():
+        return False
+    try:
+        return int(json.loads(done.read_text(encoding="utf-8")).get("attempt", -1)) == attempt
+    except (ValueError, OSError):
+        return False
+
+
 def _give_up(crash_ends: list[float], restarts: int, sup: dict) -> str | None:
     """Why the supervisor stops restarting, or None (pure: tested without processes)."""
     if restarts >= int(sup["max_restarts"]):
@@ -308,8 +319,13 @@ def _supervise(run_dir: Path) -> int:
         resume = run_dir / "resume.json"
         attempt.update(ended=time.strftime("%Y-%m-%d %H:%M:%S"), exit_code=code, exit_hex=f"0x{code & 0xFFFFFFFF:08X}",
                        last_checkpoint=json.loads(resume.read_text(encoding="utf-8")) if resume.exists() else None)  # fmt: skip
-        if code == 0 and (run_dir / "done.json").exists():
-            attempt["outcome"] = "finished"
+        if _finished_by(run_dir, attempt["attempt"]):
+            # done.json is written last, after model.zip, so the work is complete even when the process then dies
+            # while shutting down (seen on Windows: 0xC0000005 after done.json, crash test 2026-12-05). Restarting
+            # would only redo the last rollout and overwrite model.zip.
+            attempt["outcome"] = (
+                "finished" if code == 0 else f"finished (exit {attempt['exit_hex']} after done.json)"
+            )
             _atomic_write_text(run_dir / "restarts.json", json.dumps(log, indent=1))
             return 0
         attempt["outcome"] = "crashed"

@@ -1,0 +1,34 @@
+{
+ "keep_bonus_init": 2.0,
+ "train_samples": 29503,
+ "held_out_samples": 2305,
+ "best_epoch": 5,
+ "epochs_max": 20,
+ "held_out_actor_loss": 6.181,
+ "held_whole_action_agree": 0.4946,
+ "held_sector_agree_present": 0.8917,
+ "held_sector_move_recall": 0.2841,
+ "held_teacher_moves": 3179,
+ "per_type_sector_agree": {
+  "heli": 0.859,
+  "engine": 0.8757,
+  "handcrew": 0.931,
+  "drone": 0.9063
+ },
+ "keep_weight_after": [
+  2.05,
+  2.05,
+  2.05,
+  2.13,
+  2.13,
+  2.14,
+  2.13,
+  2.14,
+  2.14,
+  2.14,
+  2.04,
+  2.04,
+  2.04
+ ],
+ "fit_minutes": 5.6
+}

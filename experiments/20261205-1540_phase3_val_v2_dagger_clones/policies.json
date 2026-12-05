@@ -1,0 +1,6 @@
+{
+ "fit0_keep4": "ppo:experiments/20261205-1413_phase3_dagger/fit0/bc.zip",
+ "fit3_keep4": "ppo:experiments/20261205-1413_phase3_dagger/fit3_keep4/bc.zip",
+ "fit3_keep2": "ppo:experiments/20261205-1413_phase3_dagger/fit3_keep2/bc.zip",
+ "fit3_keep1": "ppo:experiments/20261205-1413_phase3_dagger/fit3/bc.zip"
+}

@@ -1,0 +1,1 @@
+{"best_clone": "fit3_keep4/bc.zip", "why": "highest val-v2 mean of the four scored clones (-1.236); keep bonus 4, all data (teacher 1000 episodes + 3 DAgger rounds)", "val_v2": "experiments/20261205-1540_phase3_val_v2_dagger_clones", "used_as_start": false, "reason_not_start": "below the -1.2 bar of the Phase 3.4 brief: the sweep starts from full_3366240"}

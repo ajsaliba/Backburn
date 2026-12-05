@@ -1,0 +1,24 @@
+{
+ "set": "val_v2",
+ "commit": "9140e22346e39fac16bc9a69fc7792e337992450",
+ "seconds": 261,
+ "machine": "QUANTUM_WEAVER",
+ "policies": {
+  "fit0_keep4": {
+   "n": 60,
+   "return": -1.2428243293084302
+  },
+  "fit3_keep4": {
+   "n": 60,
+   "return": -1.235537162733356
+  },
+  "fit3_keep2": {
+   "n": 60,
+   "return": -1.2401246629012426
+  },
+  "fit3_keep1": {
+   "n": 60,
+   "return": -1.2480989960919222
+  }
+ }
+}

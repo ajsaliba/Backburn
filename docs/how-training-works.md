@@ -213,6 +213,12 @@ the plain wall clock, exactly as before.
   gives up after 5 restarts or 2 crashes within 10 min and says why in `restarts.json`. The training is finished when
   the attempt has written `done.json`, its last file after `model.zip`, even if the process then dies while shutting down
   (seen once on Windows, exit 0xC0000005 after `done.json`); restarting then would only redo the last rollout.
+- **After a reboot (D237).** A bluescreen or reboot kills the supervisor too. Re-run
+  `scripts/train_commander.py --finetune-resume experiments/<run>`: it keeps `restarts.json` (the cut attempt is marked
+  `interrupted`), loads the newest readable checkpoint (an older one if the newest is damaged; every file is flushed to
+  disk before its rename, so this should not happen) and goes on. It does nothing when `done.json` exists.
+- **Time limit (D237).** `max_hours` (5) of active time over all attempts, or `decisions` (260 k), whichever comes
+  first; `done.json` says which (`stopped_by`).
 
 ## Reading the training logs (D213)
 Every run writes `experiments/<run>/logs/`:

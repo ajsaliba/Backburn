@@ -229,7 +229,9 @@ Set 2026-12-05 before the first run; not tuned on results.
 | Parameter | Value | Conf. | Source / reasoning |
 |---|---|---|---|
 | Stage played | `full` of the source run | 🔴 | the distribution val-v2 / test-v2 measure (D230 had planned calm + windy; changed because val-v2 is mostly `full`-like days) |
-| Decisions per variant | 350,000 | 🔴 | ≈ 4 h at the 72 h run's 25.1 decisions/s incl. learning (Charbel's brief) |
+| Decisions per variant | ~~350,000~~ → 260,000 (D237) | 🔴 | sweep brief 2026-12-05: ~260 k or ~5 h, whichever comes first |
+| Time limit per variant | 5 active hours over all attempts (D237) | 🔴 | sweep brief; pauses and crash downtime do not count |
+| R1 start + anchor | the DAgger clone `fit3_keep4` (D236, −1.236 on val-v2) (D237) | 🔴 | sweep brief; R2, R3 start from `full_3366240` |
 | Constant lr / entropy / β | R1 1e-4 / 0.002 / 0.1 · R2 1e-4 / 0.005 / 0.05 · R3 5e-5 / 0.001 / 0.2 | 🔴 | Charbel's Phase 3.4 brief; constant because the 72 h run froze once lr and entropy had decayed (D230) |
 | Checkpoint | every 30 active minutes, at a rollout start | 🔴 | brief: lose ≤ 30 min to a crash; one zip = 46 MB, ~8 per variant, never deleted |
 | Supervisor | 30 s wait, ≤ 5 restarts, give up on 2 crashes within 10 min | 🔴 | brief; an intermittent crash (FireGrid._spotting access violation) is retried, a crash loop is not |

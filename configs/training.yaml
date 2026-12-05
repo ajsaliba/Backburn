@@ -193,7 +193,8 @@ finetune:
   start: experiments/20261125-1532_commander/checkpoints/full_3366240_steps.zip   # chosen on val-v2 (D230); --start overrides
   anchor: start                # "start" = a frozen copy of the start model; or a model .zip of the same network; --anchor overrides
   stage: full                  # 🔴 the source run's stage to play: `full` = the distribution val-v2 / test-v2 measure
-  decisions: 350000            # 🔴 per variant, ≈ 4 h at the measured fine-tune speed (smoke run 2026-12-05)
+  decisions: 260000            # 🔴 per variant (sweep brief 2026-12-05: ~260 k or ~5 h, whichever comes first)
+  max_hours: 5                 # 🔴 active hours over all attempts (pauses and crash downtime left out); null = no limit
   n_envs: 10                   # 🔴 as the 72 h run (12-CPU PC: 10 workers); 16 GB laptops run out of memory at 12
   seed: 1
   checkpoint_minutes: 30       # 🔴 active minutes between checkpoints (pauses left out, D229); nothing is deleted
@@ -204,7 +205,8 @@ finetune:
     wait_s: 30                 # 🔴 pause before a restart (lets the GPU / files settle)
     crash_window_min: 10       # 🔴 two crashes this close together = a crash loop: give up
   variants:                    # constant settings of each fine-tune (Phase 3.4 sweep)
-    R1: {bc_kl_coef: 0.1, learning_rate: 1.0e-4, ent_coef: 0.002}
+    R1: {bc_kl_coef: 0.1, learning_rate: 1.0e-4, ent_coef: 0.002,       # start + anchor = the DAgger clone (D236, -1.236)
+         start: experiments/20261205-1413_phase3_dagger/fit3_keep4/bc.zip, anchor: start}
     R2: {bc_kl_coef: 0.05, learning_rate: 1.0e-4, ent_coef: 0.005}
     R3: {bc_kl_coef: 0.2, learning_rate: 5.0e-5, ent_coef: 0.001}
   smoke:                       # --finetune-smoke: real sizes, short (crash test: kill the child, see it resume; speed)

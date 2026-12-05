@@ -21,6 +21,8 @@ What it does (settings: configs/training.yaml `finetune`, one `variants` entry o
   (e.g. 0xC0000005, the intermittent access violation in FireGrid._spotting) = crash: logged in restarts.json, then
   after `wait_s` the child is started again and resumes. It gives up after `max_restarts` restarts, or when two
   crashes come within `crash_window_min` minutes (a crash loop is a bug, not bad luck). Ctrl+C stops everything.
+- **After a reboot** (D237): `--finetune-resume <run>` runs the supervisor again on the same folder (restarts.json kept).
+- **Time limit** (D237): `max_hours` of active time over all attempts, or `decisions`, whichever comes first.
 Private module of COMMANDER: no public name (D169).
 """
 
@@ -39,10 +41,22 @@ _ROOT = Path(__file__).resolve().parents[2]
 
 
 def _atomic_write_text(path: Path, text: str) -> None:
-    """Write `path` via a temporary file + rename, so a crash never leaves it half-written."""
+    """Write `path` via a temporary file + rename, so a crash never leaves it half-written.
+
+    The bytes are forced to disk (fsync) before the rename: after a bluescreen, Windows may otherwise keep the rename
+    but lose the not-yet-flushed contents."""
     tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(text, encoding="utf-8")
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write(text)
+        fh.flush()
+        os.fsync(fh.fileno())
     os.replace(tmp, path)
+
+
+def _fsync_file(path: Path) -> None:
+    """Force a file someone else wrote (model.save) to disk before it is renamed."""
+    with open(path, "r+b") as fh:
+        os.fsync(fh.fileno())
 
 
 def _sha256(path: Path) -> str:
@@ -122,9 +136,12 @@ class _Ckpt:
         from stable_baselines3.common.callbacks import BaseCallback
 
         class _TimedCheckpoint(BaseCallback):
-            def __init__(self, run_dir: Path, minutes: float, clock):
+            def __init__(self, run_dir: Path, minutes: float, clock, offset_s: float = 0.0):
                 super().__init__()
                 self._dir, self._every, self._clock = run_dir, float(minutes) * 60.0, clock
+                self._offset = float(
+                    offset_s
+                )  # active seconds of earlier attempts (the time limit spans restarts)
                 self._last = clock.active_s()
                 self.saved: list[str] = []
 
@@ -144,10 +161,11 @@ class _Ckpt:
                 folder.mkdir(exist_ok=True)
                 tmp = folder / f"ft_{n}.tmp.zip"
                 self.model.save(tmp)
+                _fsync_file(tmp)
                 os.replace(tmp, folder / name)
                 _atomic_write_text(self._dir / "resume.json", json.dumps(
                     {"checkpoint": f"checkpoints/{name}", "num_timesteps": n, "saved_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-                     "active_s": round(self._clock.active_s(), 1)}, indent=1))  # fmt: skip
+                     "active_s": round(self._offset + self._clock.active_s(), 1)}, indent=1))  # fmt: skip
                 self._last = self._clock.active_s()
                 self.saved.append(name)
                 _runlog._log(
@@ -155,6 +173,41 @@ class _Ckpt:
                 )
 
         return _TimedCheckpoint(*args, **kwargs)
+
+
+class _TimeLimit:
+    """Stop the training once `max_s` active seconds have passed in all attempts together (None = no limit)."""
+
+    def __new__(cls, *args, **kwargs):  # built lazily so this module imports without stable-baselines3
+        from stable_baselines3.common.callbacks import BaseCallback
+
+        class _Limit(BaseCallback):
+            def __init__(self, max_s: float | None, clock, offset_s: float):
+                super().__init__()
+                self._max, self._clock, self._offset = max_s, clock, float(offset_s)
+                self.hit = False
+
+            def _on_step(self) -> bool:
+                if self._max is not None and self._offset + self._clock.active_s() >= self._max:
+                    self.hit = True
+                    return False  # SB3 drops the unfinished rollout and leaves learn()
+                return True
+
+        return _Limit(*args, **kwargs)
+
+
+def _checkpoints_newest_first(run_dir: Path, named: str | None) -> list[Path]:
+    """The checkpoint resume.json names first, then every other ft_<n>.zip from the newest down (fallbacks)."""
+    found = sorted((run_dir / "checkpoints").glob("ft_*.zip"), key=lambda p: -_decisions_of(p))
+    found = [p for p in found if not p.name.endswith(".tmp.zip") and _decisions_of(p) >= 0]
+    first = [run_dir / named] if named and (run_dir / named).exists() else []
+    return first + [p for p in found if not first or p != first[0]]
+
+
+def _decisions_of(path: Path) -> int:
+    """n of ft_<n>.zip, or -1 for any other name."""
+    stem = path.name[len("ft_") : -len(".zip")]
+    return int(stem) if stem.isdigit() else -1
 
 
 def _load(path: Path, venv, s: dict, src_tcfg: dict):
@@ -222,19 +275,39 @@ def _child(run_dir: Path) -> None:
     seed = int(s["seed"]) + 1000 * (attempt - 1)
     venv = T._make_venv(stage["env_overrides"], int(s["n_envs"]), src_tcfg["env"]["map_source"], seed, scale, log_cfg,
                         run_dir / "logs", stage["name"])  # fmt: skip
-    path = run_dir / resume["checkpoint"] if resume else Path(s["start"])
-    if not resume and _sha256(path) != s["start_sha256"]:
-        raise ValueError(f"{path} changed since the fine-tune was prepared")
-    model = _load(path, venv, s, src_tcfg)
+    model, path, active_before = None, Path(s["start"]), 0.0
+    if resume:
+        # The newest checkpoint first; if a machine crash left it unreadable, the one before it (nothing is deleted).
+        for path in _checkpoints_newest_first(run_dir, resume["checkpoint"]):
+            try:
+                model = _load(path, venv, s, src_tcfg)
+                break
+            except Exception as err:  # a damaged zip: say so and fall back
+                _runlog._log(
+                    "COMMANDER",
+                    "checkpoint_unreadable",
+                    f"cannot load {path.name} ({err!r}); trying an older one",
+                )
+        if model is None:
+            raise RuntimeError(f"no readable checkpoint in {run_dir / 'checkpoints'}")
+        n_named = int(resume["num_timesteps"])
+        # active time of earlier attempts (for the time limit); estimated in proportion when an older one is used
+        active_before = float(resume["active_s"]) * (int(model.num_timesteps) / n_named if n_named else 1.0)
+    else:
+        if _sha256(path) != s["start_sha256"]:
+            raise ValueError(f"{path} changed since the fine-tune was prepared")
+        model = _load(path, venv, s, src_tcfg)
     _anchor(model, s, run_dir, src_tcfg, venv)
     if not resume:
         model.num_timesteps = 0  # the fine-tune counts its own decisions
     done_before = int(model.num_timesteps)
     total = int(s["decisions"])
+    max_s = float(s["max_hours"]) * 3600.0 if s.get("max_hours") else None
     _runlog._log("COMMANDER", "finetune_start",
-                 f"fine-tune {s['variant']} attempt {attempt}: {'resume from ' + resume['checkpoint'] if resume else 'start ' + Path(s['start']).name}, "
+                 f"fine-tune {s['variant']} attempt {attempt}: {'resume from checkpoints/' + path.name if resume else 'start ' + path.name}, "
                  f"anchor {Path(s['anchor']).name if s['anchor'] != 'start' else 'start model'} β {s['bc_kl_coef']}, lr {s['learning_rate']}, "
-                 f"ent {s['ent_coef']}, stage {s['stage']}, {done_before:,} / {total:,} decisions done, seed {seed}",
+                 f"ent {s['ent_coef']}, stage {s['stage']}, {done_before:,} / {total:,} decisions done, "
+                 f"{active_before / 3600:.2f} / {s.get('max_hours') or 'no limit'} h done, seed {seed}",
                  attempt=attempt, done=done_before, total=total)  # fmt: skip
     # Pause handling (D229) belongs to THIS run on this machine, not to the model: today's configs/training.yaml (the
     # source run may predate the pause clock and have no such keys).
@@ -251,21 +324,26 @@ def _child(run_dir: Path) -> None:
     )
     if evaluator is not None:
         evaluator._next = (done_before // evaluator._every + 1) * evaluator._every
-    ckpt = _Ckpt(run_dir, float(s["checkpoint_minutes"]), clock)
+    ckpt = _Ckpt(run_dir, float(s["checkpoint_minutes"]), clock, active_before)
+    limit = _TimeLimit(max_s, clock, active_before)
     audit = T._MaskAudit()
-    callbacks = [ckpt, audit, T._EpisodeStats(), *([evaluator] if evaluator else []),
+    deadline = max_s - active_before if max_s is not None else float("inf")  # seconds of THIS attempt's clock
+    callbacks = [ckpt, limit, audit, T._EpisodeStats(), *([evaluator] if evaluator else []),
                  T._Health(src_tcfg["health"], model.target_kl, run_dir, evaluator),
-                 _runlog._RunLogCallback(stage["name"], total, clock, float("inf"), run_dir / "checkpoints")]  # fmt: skip
+                 _runlog._RunLogCallback(stage["name"], total, clock, deadline, run_dir / "checkpoints")]  # fmt: skip
     model.set_logger(T._stage_logger(run_dir, f"finetune_{s['variant']}", model.n_epochs))
-    if done_before < total:
+    if done_before < total and (max_s is None or active_before < max_s):
         model.learn(total - done_before, callback=CallbackList(callbacks), reset_num_timesteps=False,
                     tb_log_name=f"finetune_{s['variant']}")  # fmt: skip
     venv.close()
     tmp = run_dir / "model.tmp.zip"
     model.save(tmp)
+    _fsync_file(tmp)
     os.replace(tmp, run_dir / "model.zip")
+    stopped = "time limit" if limit.hit or (max_s is not None and active_before >= max_s) else "decisions"
     _atomic_write_text(run_dir / "done.json", json.dumps(
-        {"decisions": int(model.num_timesteps), "model": "model.zip", "masked_actions_taken": audit.violations,
+        {"decisions": int(model.num_timesteps), "model": "model.zip", "stopped_by": stopped,
+         "active_h": round((active_before + clock.active_s()) / 3600, 3), "masked_actions_taken": audit.violations,
          "actions_checked": audit.checked, "checkpoints_this_attempt": ckpt.saved, "attempt": attempt,
          "finished_at": time.strftime("%Y-%m-%d %H:%M:%S")}, indent=1))  # fmt: skip
     _runlog._log(
@@ -286,6 +364,22 @@ def _finished_by(run_dir: Path, attempt: int) -> bool:
         return False
 
 
+def _continue_log(run_dir: Path) -> dict:
+    """restarts.json as it stands (a new one for a new run). An attempt with no end was cut off with its supervisor
+    (machine crash, reboot, killed window): it is marked so, and the new session appends after it."""
+    path = run_dir / "restarts.json"
+    if not path.exists():
+        return {"run": run_dir.name, "attempts": [], "gave_up": None}
+    log = json.loads(path.read_text(encoding="utf-8"))
+    for a in log["attempts"]:
+        if "outcome" not in a:
+            a["outcome"] = (
+                "interrupted (no end recorded: machine stopped, rebooted or the supervisor was killed)"
+            )
+    log["gave_up"] = None  # a human restarted it on purpose
+    return log
+
+
 def _give_up(crash_ends: list[float], restarts: int, sup: dict) -> str | None:
     """Why the supervisor stops restarting, or None (pure: tested without processes)."""
     if restarts >= int(sup["max_restarts"]):
@@ -299,7 +393,13 @@ def _supervise(run_dir: Path) -> int:
     """Run the child until it finishes; restart it after a crash (module docstring). Returns the final exit code."""
     s = json.loads((run_dir / "finetune.json").read_text(encoding="utf-8"))
     sup = s["supervisor"]
-    log = {"run": run_dir.name, "attempts": [], "gave_up": None}
+    log = _continue_log(run_dir)
+    if (run_dir / "done.json").exists():
+        print(f"[supervisor] {run_dir.name}: already finished (done.json); nothing to do", flush=True)
+        return 0
+    first = len(
+        log["attempts"]
+    )  # attempts of earlier sessions (before a reboot) do not count towards max_restarts
     crash_ends: list[float] = []
     script = _ROOT / "scripts" / "train_commander.py"
     while True:
@@ -330,7 +430,7 @@ def _supervise(run_dir: Path) -> int:
             return 0
         attempt["outcome"] = "crashed"
         crash_ends.append(time.monotonic())
-        reason = _give_up(crash_ends, len(log["attempts"]) - 1, sup)
+        reason = _give_up(crash_ends, len(log["attempts"]) - first - 1, sup)
         if reason:
             log["gave_up"] = reason
             _atomic_write_text(run_dir / "restarts.json", json.dumps(log, indent=1))

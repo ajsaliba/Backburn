@@ -20,6 +20,8 @@ checkpointed every 30 min and restarted from the last checkpoint after a crash (
 `finetune`; variants R1 R2 R3):
     uv run python scripts/train_commander.py --finetune R1 --supervise
     uv run python scripts/train_commander.py --finetune R1 --start <model.zip> --anchor <model.zip|start> --supervise
+After a reboot or a killed window, continue the same run folder from its last checkpoint (supervised):
+    uv run python scripts/train_commander.py --finetune-resume experiments/<run>
 
 Commit before a real run: the run folder records the git commit (hard rule 3).
 """
@@ -65,6 +67,9 @@ def main() -> None:
         "--finetune-smoke", action="store_true", help="--finetune with tiny sizes (crash test)"
     )
     parser.add_argument(
+        "--finetune-resume", metavar="RUN_DIR", help="continue a fine-tune run folder from its last checkpoint"
+    )
+    parser.add_argument(
         "--finetune-child", metavar="RUN_DIR", help=argparse.SUPPRESS
     )  # the supervised process
     args = parser.parse_args()
@@ -73,6 +78,10 @@ def main() -> None:
 
         _child(Path(args.finetune_child))
         return
+    if args.finetune_resume:
+        from src.agents._finetune import _supervise
+
+        sys.exit(_supervise(Path(args.finetune_resume).resolve()))
     if args.finetune:
         from src.agents._finetune import _child, _prepare, _supervise
 

@@ -4,7 +4,14 @@ write, and the constant-β anchor. Synthetic observations / tiny models, so the 
 import numpy as np
 import pytest
 
-from src.agents._finetune import _atomic_write_text, _finished_by, _give_up
+from src.agents._finetune import (
+    _atomic_write_text,
+    _checkpoints_newest_first,
+    _continue_log,
+    _finished_by,
+    _give_up,
+    _TimeLimit,
+)
 from src.contract import FLEET_LAYOUT, MODES, N_SECTORS, VEC_GLOBAL_FIELDS, VEC_UNIT_FIELDS, Channel, UnitType
 from src.env.threat import THREAT_HORIZON_MIN
 from src.policies import get_policy
@@ -96,6 +103,46 @@ def test_attempt_that_wrote_done_json_counts_as_finished_even_if_it_then_crashed
     (tmp_path / "done.json").write_text('{"attempt": 2}', encoding="utf-8")
     assert _finished_by(tmp_path, 2)
     assert not _finished_by(tmp_path, 3)  # a done.json left by an earlier attempt does not finish a later one
+
+
+def test_resume_tries_the_named_checkpoint_first_then_older_ones(tmp_path):
+    ck = tmp_path / "checkpoints"
+    ck.mkdir()
+    for n in (2560, 12800, 7680):
+        (ck / f"ft_{n}.zip").write_bytes(b"x")
+    (ck / "ft_15360.tmp.zip").write_bytes(b"x")  # a save cut off before its rename is never used
+    order = [p.name for p in _checkpoints_newest_first(tmp_path, "checkpoints/ft_7680.zip")]
+    assert order == ["ft_7680.zip", "ft_12800.zip", "ft_2560.zip"]
+
+
+def test_supervisor_after_a_reboot_keeps_old_attempts_and_marks_the_cut_one(tmp_path):
+    assert _continue_log(tmp_path) == {"run": tmp_path.name, "attempts": [], "gave_up": None}
+    (tmp_path / "restarts.json").write_text(
+        '{"run": "r", "attempts": [{"attempt": 1, "outcome": "crashed"}, {"attempt": 2}], "gave_up": null}',
+        encoding="utf-8",
+    )
+    log = _continue_log(tmp_path)
+    assert [a["attempt"] for a in log["attempts"]] == [1, 2]
+    assert log["attempts"][0]["outcome"] == "crashed"
+    assert log["attempts"][1]["outcome"].startswith("interrupted")
+
+
+def test_time_limit_counts_the_active_time_of_earlier_attempts():
+    pytest.importorskip("stable_baselines3")
+
+    class Clock:
+        t = 0.0
+
+        def active_s(self):
+            return self.t
+
+    clock = Clock()
+    limit = _TimeLimit(3600.0, clock, offset_s=3000.0)  # 50 min already done before the restart
+    clock.t = 500.0
+    assert limit._on_step() and not limit.hit
+    clock.t = 600.0
+    assert not limit._on_step() and limit.hit
+    assert _TimeLimit(None, clock, 0.0)._on_step()  # no limit
 
 
 def test_finetune_anchor_keeps_beta_constant_and_can_use_another_policy(tmp_path):

@@ -33,6 +33,8 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   lookahead commander scored on val-v2; baseline `doctrine` (`src/baselines/_doctrine.py`); DAgger clone of nearest;
   fine-tune mode with 30-min checkpoints, resume and a restart supervisor (`src/agents/_finetune.py`,
   `train_commander.py --finetune <v> --supervise`, `configs/training.yaml finetune`), crash-tested on CPU (kill → resume → finish; a false restart after a shutdown crash fixed); overnight sweep driver (not run yet).
+  Sweep settings (D237): 260 k decisions or 5 active hours per run, R1 from the DAgger clone, `--finetune-resume <run>`
+  after a reboot, fsync before every rename, fallback to an older checkpoint.
 
 ## Python simulator
 - *(nothing yet)*

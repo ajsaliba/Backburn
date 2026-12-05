@@ -1,0 +1,10 @@
+{
+ "run": "20261205-1556_finetune_R1_smoke",
+ "attempts": [
+  {
+   "attempt": 1,
+   "started": "2026-12-05 15:56:24"
+  }
+ ],
+ "gave_up": null
+}

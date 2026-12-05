@@ -216,6 +216,24 @@ Set 2026-11-10 before the first run; not tuned on results.
 | Contained | not escaped and ≤ 1 ha growth in the last hour (or out) | 🔴 | ≈ 11 cells: a held perimeter may creep into a pocket, a free front grows far more |
 | Medium scenarios (gate) | middle 30 of the val scenarios that do not go out alone, ranked by do-nothing difficulty (escape above any non-escape, earlier escape harder; else burned ha) | 🔴 | handoff "30 medium val seeds"; chosen with do-nothing only, so it cannot favour a policy |
 
+## Baseline `doctrine` (`configs/baselines.yaml` `doctrine`, D233; policy numbers, not simulator)
+Set 2026-12-05 before the first run; not tuned on results.
+
+| Parameter | Value | Conf. | Source / reasoning |
+|---|---|---|---|
+| Village block | VALUE channel > 0.75 (village weight 45 → 0.83, cedar 15 → 0.60) | 🔴 | same cut as `training.yaml mdp.village_value_min` (D224) |
+| Village reach | fire arrival ≤ 30 min (threat map) | 🔴 | Charbel's Phase 3 brief: "within the fire's 30-min reach"; on val-v2 never met (arrival ≤ 60 min covers ≤ 0.4 % of blocks) |
+| New fire | a separate 8-connected footprint (burning + burned) other than the largest that still burns | 🔴 | a spot fire or second ignition is its own footprint; front segments of one fire are not |
+
+## Fine-tune mode (`configs/training.yaml` `finetune`, D235; Phase 3, 2026-12-05)
+| Parameter | Value | Conf. | Source / reasoning |
+|---|---|---|---|
+| Stage played | `full` of the source run | 🔴 | the distribution val-v2 / test-v2 measure (D230 had planned calm + windy; changed because val-v2 is mostly `full`-like days) |
+| Decisions per variant | 350,000 | 🔴 | ≈ 4 h at the 72 h run's 25.1 decisions/s incl. learning (Charbel's brief) |
+| Constant lr / entropy / β | R1 1e-4 / 0.002 / 0.1 · R2 1e-4 / 0.005 / 0.05 · R3 5e-5 / 0.001 / 0.2 | 🔴 | Charbel's Phase 3.4 brief; constant because the 72 h run froze once lr and entropy had decayed (D230) |
+| Checkpoint | every 30 active minutes, at a rollout start | 🔴 | brief: lose ≤ 30 min to a crash; one zip = 46 MB, ~8 per variant, never deleted |
+| Supervisor | 30 s wait, ≤ 5 restarts, give up on 2 crashes within 10 min | 🔴 | brief; an intermittent crash (FireGrid._spotting access violation) is retried, a crash loop is not |
+
 ## Scenario (`configs/scenario.yaml`) and reward (`configs/reward.yaml`)
 | Parameter | Value | Conf. |
 |---|---|---|

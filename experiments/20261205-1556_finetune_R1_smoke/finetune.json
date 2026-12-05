@@ -1,0 +1,26 @@
+{
+ "source_run": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261125-1532_commander",
+ "start": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261125-1532_commander\\checkpoints\\full_3366240_steps.zip",
+ "anchor": "start",
+ "stage": "full",
+ "decisions": 15360,
+ "n_envs": 10,
+ "seed": 1,
+ "checkpoint_minutes": 1.5,
+ "evaluation": {
+  "every_decisions": 7680,
+  "scenarios": 2
+ },
+ "supervisor": {
+  "max_restarts": 5,
+  "wait_s": 10,
+  "crash_window_min": 0.05
+ },
+ "bc_kl_coef": 0.1,
+ "learning_rate": 0.0001,
+ "ent_coef": 0.002,
+ "variant": "R1",
+ "smoke": true,
+ "reward_scale": 0.45754908914622555,
+ "start_sha256": "4773c1f184afdb062dd108dae6aa3946adba69aa84061aef3dd7ab01c2a58088"
+}

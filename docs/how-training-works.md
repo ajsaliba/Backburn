@@ -195,6 +195,23 @@ the plain wall clock, exactly as before.
   10 rounds of 48 episodes. Both tables play as `mdp:<run>/mdp_vi.json` / `mdp_q.json` and are compared with the
   baselines on val-v2 (`RESULTS.md`).
 
+## Fine-tune mode with crash safety (2026-12-05, D235)
+`scripts/train_commander.py --finetune R1 --supervise` continues a saved model instead of starting from BC
+(`src/agents/_finetune.py`, settings `configs/training.yaml` `finetune`). Why each piece:
+- **Same simulator, same reward.** Network, PPO sizes, the stage's env settings and the reward scale (0.4575) are read
+  from the *source* run (`config.yaml`, `reward_scale.json`); the new run folder's sim hash must equal the source's. A
+  model fine-tuned on other rewards would optimise something else.
+- **Constant settings.** lr, entropy bonus and the anchor weight β stay fixed: the 72 h run stopped improving once lr and
+  entropy had decayed (D230).
+- **Anchor.** β · KL(π ‖ π_anchor), π_anchor = a frozen copy of the start model (or another model, `--anchor`). It keeps
+  the fine-tune near a policy we know is decent while PPO looks for better orders. Saved once as `anchor_policy.pt`
+  because model.zip leaves it out.
+- **Crash safety.** A checkpoint every 30 active minutes (`ft_<decisions>.zip` + `resume.json`, both written under a
+  temporary name and renamed, so a crash mid-write never leaves a broken file). The supervisor restarts the training
+  process after any non-zero exit (e.g. the intermittent access violation in `FireGrid._spotting`); the new process
+  loads the checkpoint (weights, Adam state, decision count) and plays the remaining decisions with new env seeds. It
+  gives up after 5 restarts or 2 crashes within 10 min and says why in `restarts.json`.
+
 ## Reading the training logs (D213)
 Every run writes `experiments/<run>/logs/`:
 

@@ -236,8 +236,13 @@ def _child(run_dir: Path) -> None:
                  f"anchor {Path(s['anchor']).name if s['anchor'] != 'start' else 'start model'} β {s['bc_kl_coef']}, lr {s['learning_rate']}, "
                  f"ent {s['ent_coef']}, stage {s['stage']}, {done_before:,} / {total:,} decisions done, seed {seed}",
                  attempt=attempt, done=done_before, total=total)  # fmt: skip
-    clock = _RunClock(float(src_tcfg["budget"]["pause_recheck_s"]))
-    clock.attach(run_dir / src_tcfg["budget"]["pause_file"])
+    # Pause handling (D229) belongs to THIS run on this machine, not to the model: today's configs/training.yaml (the
+    # source run may predate the pause clock and have no such keys).
+    from src.config import read_config_file
+
+    budget = read_config_file("training")["budget"]
+    clock = _RunClock(float(budget["pause_recheck_s"]))
+    clock.attach(run_dir / budget["pause_file"])
     ecfg = {**src_tcfg["evaluation"], **s.get("evaluation", {})}
     evaluator = (
         T._ValEval(ecfg, run_dir, src_tcfg["env"]["map_source"], int(s["seed"]))

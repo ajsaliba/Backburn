@@ -1,0 +1,60 @@
+{
+ "run": "20261205-1545_finetune_R1_smoke",
+ "attempts": [
+  {
+   "attempt": 1,
+   "started": "2026-12-05 15:45:56",
+   "ended": "2026-12-05 15:46:22",
+   "exit_code": 1,
+   "exit_hex": "0x00000001",
+   "last_checkpoint": null,
+   "outcome": "crashed"
+  },
+  {
+   "attempt": 2,
+   "started": "2026-12-05 15:46:32",
+   "ended": "2026-12-05 15:46:56",
+   "exit_code": 1,
+   "exit_hex": "0x00000001",
+   "last_checkpoint": null,
+   "outcome": "crashed"
+  },
+  {
+   "attempt": 3,
+   "started": "2026-12-05 15:47:06",
+   "ended": "2026-12-05 15:47:31",
+   "exit_code": 1,
+   "exit_hex": "0x00000001",
+   "last_checkpoint": null,
+   "outcome": "crashed"
+  },
+  {
+   "attempt": 4,
+   "started": "2026-12-05 15:47:41",
+   "ended": "2026-12-05 15:48:06",
+   "exit_code": 1,
+   "exit_hex": "0x00000001",
+   "last_checkpoint": null,
+   "outcome": "crashed"
+  },
+  {
+   "attempt": 5,
+   "started": "2026-12-05 15:48:16",
+   "ended": "2026-12-05 15:48:42",
+   "exit_code": 1,
+   "exit_hex": "0x00000001",
+   "last_checkpoint": null,
+   "outcome": "crashed"
+  },
+  {
+   "attempt": 6,
+   "started": "2026-12-05 15:48:52",
+   "ended": "2026-12-05 15:49:16",
+   "exit_code": 1,
+   "exit_hex": "0x00000001",
+   "last_checkpoint": null,
+   "outcome": "crashed"
+  }
+ ],
+ "gave_up": "5 restarts already (max_restarts 5)"
+}

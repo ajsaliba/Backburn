@@ -1,0 +1,6 @@
+policy,scenario,t_min,unit,reason_before,wind_mps
+bc_only,val_bentael_01_34_v2,213,engine_3,waiting,3.88
+bc_only,val_akkar_01_01_v2,352,engine_2,refill,3.52
+bc_only,val_akkar_01_01_v2,352,engine_4,refill,3.52
+bc_only,val_akkar_01_01_v2,356,handcrew_2,to_line,3.52
+bc_only,val_akkar_01_08_v2,162,handcrew_1,retreat,3.52

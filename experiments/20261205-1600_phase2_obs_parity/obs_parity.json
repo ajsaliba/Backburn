@@ -1,0 +1,176 @@
+[
+ {
+  "stage": "calm",
+  "scenario": "val_chouf_01_00_v2",
+  "tile": "chouf_01",
+  "fleet_same": true,
+  "reset_obs_same": true,
+  "dtypes": {
+   "grid": [
+    "float32",
+    "float32"
+   ],
+   "vec": [
+    "float32",
+    "float32"
+   ]
+  },
+  "decisions": 72,
+  "grid_diff_max": 0.0,
+  "vec_diff_max": 0.0,
+  "grid_same": 71,
+  "vec_same": 71,
+  "mask_same": 72,
+  "minute_same": 71,
+  "reward_rel_err_max": 1.799739049126502e-16,
+  "action_same": 72,
+  "value_diff_max": 0.0,
+  "vec_dtype_through_vecenv": "float32",
+  "ended_together": true
+ },
+ {
+  "stage": "calm",
+  "scenario": "val_akkar_01_00_v2",
+  "tile": "akkar_01",
+  "fleet_same": true,
+  "reset_obs_same": true,
+  "dtypes": {
+   "grid": [
+    "float32",
+    "float32"
+   ],
+   "vec": [
+    "float32",
+    "float32"
+   ]
+  },
+  "decisions": 2,
+  "grid_diff_max": 0.0,
+  "vec_diff_max": 0.0,
+  "grid_same": 1,
+  "vec_same": 1,
+  "mask_same": 2,
+  "minute_same": 1,
+  "reward_rel_err_max": 0.0,
+  "action_same": 2,
+  "value_diff_max": 0.0,
+  "vec_dtype_through_vecenv": "float32",
+  "ended_together": true
+ },
+ {
+  "stage": "calm",
+  "scenario": "val_akkar_01_09_v2",
+  "tile": "akkar_01",
+  "fleet_same": true,
+  "reset_obs_same": true,
+  "dtypes": {
+   "grid": [
+    "float32",
+    "float32"
+   ],
+   "vec": [
+    "float32",
+    "float32"
+   ]
+  },
+  "decisions": 9,
+  "grid_diff_max": 0.0,
+  "vec_diff_max": 0.0,
+  "grid_same": 8,
+  "vec_same": 8,
+  "mask_same": 9,
+  "minute_same": 8,
+  "reward_rel_err_max": 1.1412654447215835e-16,
+  "action_same": 9,
+  "value_diff_max": 0.0,
+  "vec_dtype_through_vecenv": "float32",
+  "ended_together": true
+ },
+ {
+  "stage": "full",
+  "scenario": "val_chouf_01_00_v2",
+  "tile": "chouf_01",
+  "fleet_same": true,
+  "reset_obs_same": true,
+  "dtypes": {
+   "grid": [
+    "float32",
+    "float32"
+   ],
+   "vec": [
+    "float32",
+    "float32"
+   ]
+  },
+  "decisions": 72,
+  "grid_diff_max": 0.0,
+  "vec_diff_max": 0.0,
+  "grid_same": 71,
+  "vec_same": 71,
+  "mask_same": 72,
+  "minute_same": 71,
+  "reward_rel_err_max": 1.799739049126502e-16,
+  "action_same": 72,
+  "value_diff_max": 0.0,
+  "vec_dtype_through_vecenv": "float32",
+  "ended_together": true
+ },
+ {
+  "stage": "full",
+  "scenario": "val_akkar_01_00_v2",
+  "tile": "akkar_01",
+  "fleet_same": true,
+  "reset_obs_same": true,
+  "dtypes": {
+   "grid": [
+    "float32",
+    "float32"
+   ],
+   "vec": [
+    "float32",
+    "float32"
+   ]
+  },
+  "decisions": 2,
+  "grid_diff_max": 0.0,
+  "vec_diff_max": 0.0,
+  "grid_same": 1,
+  "vec_same": 1,
+  "mask_same": 2,
+  "minute_same": 1,
+  "reward_rel_err_max": 0.0,
+  "action_same": 2,
+  "value_diff_max": 0.0,
+  "vec_dtype_through_vecenv": "float32",
+  "ended_together": true
+ },
+ {
+  "stage": "full",
+  "scenario": "val_akkar_01_09_v2",
+  "tile": "akkar_01",
+  "fleet_same": true,
+  "reset_obs_same": true,
+  "dtypes": {
+   "grid": [
+    "float32",
+    "float32"
+   ],
+   "vec": [
+    "float32",
+    "float32"
+   ]
+  },
+  "decisions": 9,
+  "grid_diff_max": 0.0,
+  "vec_diff_max": 0.0,
+  "grid_same": 8,
+  "vec_same": 8,
+  "mask_same": 9,
+  "minute_same": 8,
+  "reward_rel_err_max": 1.1412654447215835e-16,
+  "action_same": 9,
+  "value_diff_max": 0.0,
+  "vec_dtype_through_vecenv": "float32",
+  "ended_together": true
+ }
+]

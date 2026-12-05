@@ -1,0 +1,106 @@
+2026-12-05 13:26:15 | INFO  | main     | setup  | COMMANDER   | BC demonstrations: 1,254 / 12,000 samples from 24 finished episodes, teacher refused by the mask 0, 38 s
+2026-12-05 13:26:47 | INFO  | main     | setup  | COMMANDER   | BC demonstrations: 2,481 / 12,000 samples from 48 finished episodes, teacher refused by the mask 0, 71 s
+2026-12-05 13:27:11 | INFO  | main     | setup  | COMMANDER   | BC demonstrations: 3,653 / 12,000 samples from 70 finished episodes, teacher refused by the mask 0, 95 s
+2026-12-05 13:27:41 | INFO  | main     | setup  | COMMANDER   | BC demonstrations: 4,848 / 12,000 samples from 95 finished episodes, teacher refused by the mask 0, 125 s
+2026-12-05 13:28:06 | INFO  | main     | setup  | COMMANDER   | BC demonstrations: 6,003 / 12,000 samples from 114 finished episodes, teacher refused by the mask 0, 150 s
+2026-12-05 13:28:34 | INFO  | main     | setup  | COMMANDER   | BC demonstrations: 7,251 / 12,000 samples from 136 finished episodes, teacher refused by the mask 0, 177 s
+2026-12-05 13:29:02 | INFO  | main     | setup  | COMMANDER   | BC demonstrations: 8,457 / 12,000 samples from 163 finished episodes, teacher refused by the mask 0, 205 s
+2026-12-05 13:29:30 | INFO  | main     | setup  | COMMANDER   | BC demonstrations: 9,694 / 12,000 samples from 192 finished episodes, teacher refused by the mask 0, 233 s
+2026-12-05 13:29:59 | INFO  | main     | setup  | COMMANDER   | BC demonstrations: 10,856 / 12,000 samples from 212 finished episodes, teacher refused by the mask 0, 263 s
+2026-12-05 13:30:25 | INFO  | main     | setup  | COMMANDER   | BC demonstrations: 12,000 / 12,000 samples from 238 finished episodes, teacher refused by the mask 0, 289 s
+2026-12-05 13:30:41 | INFO  | main     | setup  | COMMANDER   | BC epoch 1/8: actor loss 9.776, value loss 0.8875, per-order agreement 0.932, held-out actor loss 7.660
+2026-12-05 13:30:48 | INFO  | main     | setup  | COMMANDER   | BC epoch 2/8: actor loss 7.071, value loss 0.2438, per-order agreement 0.942, held-out actor loss 7.275
+2026-12-05 13:30:54 | INFO  | main     | setup  | COMMANDER   | BC epoch 3/8: actor loss 6.816, value loss 0.0670, per-order agreement 0.942, held-out actor loss 7.070
+2026-12-05 13:31:00 | INFO  | main     | setup  | COMMANDER   | BC epoch 4/8: actor loss 6.596, value loss 0.0402, per-order agreement 0.942, held-out actor loss 6.951
+2026-12-05 13:31:06 | INFO  | main     | setup  | COMMANDER   | BC epoch 5/8: actor loss 6.423, value loss 0.0249, per-order agreement 0.942, held-out actor loss 6.882
+2026-12-05 13:31:12 | INFO  | main     | setup  | COMMANDER   | BC epoch 6/8: actor loss 6.296, value loss 0.0181, per-order agreement 0.943, held-out actor loss 6.872
+2026-12-05 13:31:18 | INFO  | main     | setup  | COMMANDER   | BC epoch 7/8: actor loss 6.186, value loss 0.0154, per-order agreement 0.943, held-out actor loss 6.870
+2026-12-05 13:31:24 | INFO  | main     | setup  | COMMANDER   | BC epoch 8/8: actor loss 6.064, value loss 0.0082, per-order agreement 0.943, held-out actor loss 6.714
+2026-12-05 13:31:31 | INFO  | main     | setup  | COMMANDER   | BC epoch 1/40: actor loss 9.776, value loss 0.8875, per-order agreement 0.932, held-out actor loss 7.660
+2026-12-05 13:31:37 | INFO  | main     | setup  | COMMANDER   | BC epoch 2/40: actor loss 7.071, value loss 0.2438, per-order agreement 0.942, held-out actor loss 7.275
+2026-12-05 13:31:43 | INFO  | main     | setup  | COMMANDER   | BC epoch 3/40: actor loss 6.816, value loss 0.0670, per-order agreement 0.942, held-out actor loss 7.070
+2026-12-05 13:31:49 | INFO  | main     | setup  | COMMANDER   | BC epoch 4/40: actor loss 6.596, value loss 0.0402, per-order agreement 0.942, held-out actor loss 6.951
+2026-12-05 13:31:55 | INFO  | main     | setup  | COMMANDER   | BC epoch 5/40: actor loss 6.423, value loss 0.0249, per-order agreement 0.942, held-out actor loss 6.882
+2026-12-05 13:32:01 | INFO  | main     | setup  | COMMANDER   | BC epoch 6/40: actor loss 6.296, value loss 0.0181, per-order agreement 0.943, held-out actor loss 6.872
+2026-12-05 13:32:07 | INFO  | main     | setup  | COMMANDER   | BC epoch 7/40: actor loss 6.186, value loss 0.0154, per-order agreement 0.943, held-out actor loss 6.870
+2026-12-05 13:32:13 | INFO  | main     | setup  | COMMANDER   | BC epoch 8/40: actor loss 6.064, value loss 0.0082, per-order agreement 0.943, held-out actor loss 6.714
+2026-12-05 13:32:19 | INFO  | main     | setup  | COMMANDER   | BC epoch 9/40: actor loss 5.942, value loss 0.0070, per-order agreement 0.944, held-out actor loss 6.828
+2026-12-05 13:32:26 | INFO  | main     | setup  | COMMANDER   | BC epoch 10/40: actor loss 5.796, value loss 0.0055, per-order agreement 0.944, held-out actor loss 6.876
+2026-12-05 13:32:32 | INFO  | main     | setup  | COMMANDER   | BC epoch 11/40: actor loss 5.609, value loss 0.0051, per-order agreement 0.945, held-out actor loss 6.635
+2026-12-05 13:32:38 | INFO  | main     | setup  | COMMANDER   | BC epoch 12/40: actor loss 5.409, value loss 0.0050, per-order agreement 0.946, held-out actor loss 6.814
+2026-12-05 13:32:44 | INFO  | main     | setup  | COMMANDER   | BC epoch 13/40: actor loss 5.208, value loss 0.0036, per-order agreement 0.948, held-out actor loss 6.866
+2026-12-05 13:32:50 | INFO  | main     | setup  | COMMANDER   | BC epoch 14/40: actor loss 4.944, value loss 0.0031, per-order agreement 0.949, held-out actor loss 6.622
+2026-12-05 13:32:57 | INFO  | main     | setup  | COMMANDER   | BC epoch 15/40: actor loss 4.749, value loss 0.0031, per-order agreement 0.951, held-out actor loss 6.643
+2026-12-05 13:33:03 | INFO  | main     | setup  | COMMANDER   | BC epoch 16/40: actor loss 4.498, value loss 0.0031, per-order agreement 0.953, held-out actor loss 6.774
+2026-12-05 13:33:09 | INFO  | main     | setup  | COMMANDER   | BC epoch 17/40: actor loss 4.313, value loss 0.0027, per-order agreement 0.955, held-out actor loss 6.587
+2026-12-05 13:33:15 | INFO  | main     | setup  | COMMANDER   | BC epoch 18/40: actor loss 4.155, value loss 0.0023, per-order agreement 0.956, held-out actor loss 6.579
+2026-12-05 13:33:21 | INFO  | main     | setup  | COMMANDER   | BC epoch 19/40: actor loss 3.982, value loss 0.0019, per-order agreement 0.957, held-out actor loss 6.881
+2026-12-05 13:33:28 | INFO  | main     | setup  | COMMANDER   | BC epoch 20/40: actor loss 3.869, value loss 0.0025, per-order agreement 0.958, held-out actor loss 6.974
+2026-12-05 13:33:34 | INFO  | main     | setup  | COMMANDER   | BC epoch 21/40: actor loss 3.741, value loss 0.0031, per-order agreement 0.959, held-out actor loss 7.065
+2026-12-05 13:33:40 | INFO  | main     | setup  | COMMANDER   | BC epoch 22/40: actor loss 3.649, value loss 0.0034, per-order agreement 0.960, held-out actor loss 7.055
+2026-12-05 13:33:46 | INFO  | main     | setup  | COMMANDER   | BC epoch 23/40: actor loss 3.583, value loss 0.0019, per-order agreement 0.961, held-out actor loss 7.110
+2026-12-05 13:33:52 | INFO  | main     | setup  | COMMANDER   | BC epoch 24/40: actor loss 3.473, value loss 0.0016, per-order agreement 0.962, held-out actor loss 7.678
+2026-12-05 13:33:58 | INFO  | main     | setup  | COMMANDER   | BC epoch 25/40: actor loss 3.421, value loss 0.0017, per-order agreement 0.962, held-out actor loss 7.754
+2026-12-05 13:34:04 | INFO  | main     | setup  | COMMANDER   | BC epoch 26/40: actor loss 3.367, value loss 0.0019, per-order agreement 0.963, held-out actor loss 7.615
+2026-12-05 13:34:10 | INFO  | main     | setup  | COMMANDER   | BC epoch 27/40: actor loss 3.286, value loss 0.0016, per-order agreement 0.963, held-out actor loss 8.291
+2026-12-05 13:34:17 | INFO  | main     | setup  | COMMANDER   | BC epoch 28/40: actor loss 3.218, value loss 0.0013, per-order agreement 0.964, held-out actor loss 8.927
+2026-12-05 13:34:23 | INFO  | main     | setup  | COMMANDER   | BC epoch 29/40: actor loss 3.156, value loss 0.0013, per-order agreement 0.965, held-out actor loss 8.703
+2026-12-05 13:34:29 | INFO  | main     | setup  | COMMANDER   | BC epoch 30/40: actor loss 3.111, value loss 0.0013, per-order agreement 0.965, held-out actor loss 8.911
+2026-12-05 13:34:35 | INFO  | main     | setup  | COMMANDER   | BC epoch 31/40: actor loss 3.039, value loss 0.0011, per-order agreement 0.966, held-out actor loss 9.072
+2026-12-05 13:34:41 | INFO  | main     | setup  | COMMANDER   | BC epoch 32/40: actor loss 2.976, value loss 0.0010, per-order agreement 0.966, held-out actor loss 9.285
+2026-12-05 13:34:48 | INFO  | main     | setup  | COMMANDER   | BC epoch 33/40: actor loss 2.927, value loss 0.0011, per-order agreement 0.967, held-out actor loss 9.841
+2026-12-05 13:34:54 | INFO  | main     | setup  | COMMANDER   | BC epoch 34/40: actor loss 2.910, value loss 0.0010, per-order agreement 0.967, held-out actor loss 9.416
+2026-12-05 13:35:00 | INFO  | main     | setup  | COMMANDER   | BC epoch 35/40: actor loss 2.851, value loss 0.0011, per-order agreement 0.967, held-out actor loss 9.917
+2026-12-05 13:35:07 | INFO  | main     | setup  | COMMANDER   | BC epoch 36/40: actor loss 2.815, value loss 0.0009, per-order agreement 0.968, held-out actor loss 10.419
+2026-12-05 13:35:13 | INFO  | main     | setup  | COMMANDER   | BC epoch 37/40: actor loss 2.772, value loss 0.0011, per-order agreement 0.968, held-out actor loss 10.578
+2026-12-05 13:35:19 | INFO  | main     | setup  | COMMANDER   | BC epoch 38/40: actor loss 2.732, value loss 0.0016, per-order agreement 0.969, held-out actor loss 10.892
+2026-12-05 13:35:26 | INFO  | main     | setup  | COMMANDER   | BC epoch 39/40: actor loss 2.692, value loss 0.0010, per-order agreement 0.969, held-out actor loss 11.526
+2026-12-05 13:35:32 | INFO  | main     | setup  | COMMANDER   | BC epoch 40/40: actor loss 2.648, value loss 0.0012, per-order agreement 0.969, held-out actor loss 11.252
+2026-12-05 13:35:39 | INFO  | main     | setup  | COMMANDER   | BC epoch 1/8: actor loss 28.577, value loss 0.9726, per-order agreement 0.618, held-out actor loss 23.431
+2026-12-05 13:35:46 | INFO  | main     | setup  | COMMANDER   | BC epoch 2/8: actor loss 21.267, value loss 0.3749, per-order agreement 0.651, held-out actor loss 21.666
+2026-12-05 13:35:52 | INFO  | main     | setup  | COMMANDER   | BC epoch 3/8: actor loss 18.850, value loss 0.1195, per-order agreement 0.708, held-out actor loss 18.945
+2026-12-05 13:35:58 | INFO  | main     | setup  | COMMANDER   | BC epoch 4/8: actor loss 15.001, value loss 0.0587, per-order agreement 0.774, held-out actor loss 17.516
+2026-12-05 13:36:05 | INFO  | main     | setup  | COMMANDER   | BC epoch 5/8: actor loss 12.106, value loss 0.0523, per-order agreement 0.820, held-out actor loss 17.524
+2026-12-05 13:36:11 | INFO  | main     | setup  | COMMANDER   | BC epoch 6/8: actor loss 10.243, value loss 0.0328, per-order agreement 0.851, held-out actor loss 17.172
+2026-12-05 13:36:18 | INFO  | main     | setup  | COMMANDER   | BC epoch 7/8: actor loss 8.870, value loss 0.0225, per-order agreement 0.874, held-out actor loss 17.598
+2026-12-05 13:36:25 | INFO  | main     | setup  | COMMANDER   | BC epoch 8/8: actor loss 7.838, value loss 0.0182, per-order agreement 0.891, held-out actor loss 16.816
+2026-12-05 13:36:32 | INFO  | main     | setup  | COMMANDER   | BC epoch 1/40: actor loss 28.577, value loss 0.9726, per-order agreement 0.618, held-out actor loss 23.431
+2026-12-05 13:36:38 | INFO  | main     | setup  | COMMANDER   | BC epoch 2/40: actor loss 21.267, value loss 0.3749, per-order agreement 0.651, held-out actor loss 21.666
+2026-12-05 13:36:45 | INFO  | main     | setup  | COMMANDER   | BC epoch 3/40: actor loss 18.850, value loss 0.1195, per-order agreement 0.708, held-out actor loss 18.945
+2026-12-05 13:36:51 | INFO  | main     | setup  | COMMANDER   | BC epoch 4/40: actor loss 15.001, value loss 0.0587, per-order agreement 0.774, held-out actor loss 17.516
+2026-12-05 13:36:58 | INFO  | main     | setup  | COMMANDER   | BC epoch 5/40: actor loss 12.106, value loss 0.0523, per-order agreement 0.820, held-out actor loss 17.524
+2026-12-05 13:37:04 | INFO  | main     | setup  | COMMANDER   | BC epoch 6/40: actor loss 10.243, value loss 0.0328, per-order agreement 0.851, held-out actor loss 17.172
+2026-12-05 13:37:11 | INFO  | main     | setup  | COMMANDER   | BC epoch 7/40: actor loss 8.870, value loss 0.0225, per-order agreement 0.874, held-out actor loss 17.598
+2026-12-05 13:37:17 | INFO  | main     | setup  | COMMANDER   | BC epoch 8/40: actor loss 7.838, value loss 0.0182, per-order agreement 0.891, held-out actor loss 16.816
+2026-12-05 13:37:24 | INFO  | main     | setup  | COMMANDER   | BC epoch 9/40: actor loss 7.062, value loss 0.0124, per-order agreement 0.902, held-out actor loss 16.609
+2026-12-05 13:37:30 | INFO  | main     | setup  | COMMANDER   | BC epoch 10/40: actor loss 6.467, value loss 0.0112, per-order agreement 0.911, held-out actor loss 16.914
+2026-12-05 13:37:37 | INFO  | main     | setup  | COMMANDER   | BC epoch 11/40: actor loss 6.051, value loss 0.0101, per-order agreement 0.918, held-out actor loss 17.379
+2026-12-05 13:37:43 | INFO  | main     | setup  | COMMANDER   | BC epoch 12/40: actor loss 5.719, value loss 0.0077, per-order agreement 0.923, held-out actor loss 17.125
+2026-12-05 13:37:49 | INFO  | main     | setup  | COMMANDER   | BC epoch 13/40: actor loss 5.368, value loss 0.0070, per-order agreement 0.927, held-out actor loss 17.254
+2026-12-05 13:37:56 | INFO  | main     | setup  | COMMANDER   | BC epoch 14/40: actor loss 5.056, value loss 0.0062, per-order agreement 0.931, held-out actor loss 17.290
+2026-12-05 13:38:02 | INFO  | main     | setup  | COMMANDER   | BC epoch 15/40: actor loss 4.854, value loss 0.0067, per-order agreement 0.934, held-out actor loss 17.152
+2026-12-05 13:38:09 | INFO  | main     | setup  | COMMANDER   | BC epoch 16/40: actor loss 4.587, value loss 0.0048, per-order agreement 0.938, held-out actor loss 17.621
+2026-12-05 13:38:15 | INFO  | main     | setup  | COMMANDER   | BC epoch 17/40: actor loss 4.394, value loss 0.0054, per-order agreement 0.940, held-out actor loss 18.325
+2026-12-05 13:38:22 | INFO  | main     | setup  | COMMANDER   | BC epoch 18/40: actor loss 4.227, value loss 0.0046, per-order agreement 0.942, held-out actor loss 17.676
+2026-12-05 13:38:28 | INFO  | main     | setup  | COMMANDER   | BC epoch 19/40: actor loss 4.063, value loss 0.0032, per-order agreement 0.944, held-out actor loss 18.301
+2026-12-05 13:38:35 | INFO  | main     | setup  | COMMANDER   | BC epoch 20/40: actor loss 3.914, value loss 0.0043, per-order agreement 0.946, held-out actor loss 18.091
+2026-12-05 13:38:41 | INFO  | main     | setup  | COMMANDER   | BC epoch 21/40: actor loss 3.766, value loss 0.0037, per-order agreement 0.948, held-out actor loss 18.295
+2026-12-05 13:38:48 | INFO  | main     | setup  | COMMANDER   | BC epoch 22/40: actor loss 3.641, value loss 0.0042, per-order agreement 0.949, held-out actor loss 18.380
+2026-12-05 13:38:54 | INFO  | main     | setup  | COMMANDER   | BC epoch 23/40: actor loss 3.541, value loss 0.0050, per-order agreement 0.951, held-out actor loss 18.197
+2026-12-05 13:39:01 | INFO  | main     | setup  | COMMANDER   | BC epoch 24/40: actor loss 3.396, value loss 0.0076, per-order agreement 0.953, held-out actor loss 18.848
+2026-12-05 13:39:07 | INFO  | main     | setup  | COMMANDER   | BC epoch 25/40: actor loss 3.345, value loss 0.0040, per-order agreement 0.953, held-out actor loss 18.879
+2026-12-05 13:39:14 | INFO  | main     | setup  | COMMANDER   | BC epoch 26/40: actor loss 3.277, value loss 0.0022, per-order agreement 0.954, held-out actor loss 19.083
+2026-12-05 13:39:21 | INFO  | main     | setup  | COMMANDER   | BC epoch 27/40: actor loss 3.212, value loss 0.0024, per-order agreement 0.956, held-out actor loss 19.867
+2026-12-05 13:39:27 | INFO  | main     | setup  | COMMANDER   | BC epoch 28/40: actor loss 3.065, value loss 0.0040, per-order agreement 0.958, held-out actor loss 19.688
+2026-12-05 13:39:34 | INFO  | main     | setup  | COMMANDER   | BC epoch 29/40: actor loss 3.039, value loss 0.0021, per-order agreement 0.958, held-out actor loss 20.042
+2026-12-05 13:39:41 | INFO  | main     | setup  | COMMANDER   | BC epoch 30/40: actor loss 2.980, value loss 0.0016, per-order agreement 0.959, held-out actor loss 19.282
+2026-12-05 13:39:47 | INFO  | main     | setup  | COMMANDER   | BC epoch 31/40: actor loss 2.868, value loss 0.0015, per-order agreement 0.960, held-out actor loss 20.192
+2026-12-05 13:39:54 | INFO  | main     | setup  | COMMANDER   | BC epoch 32/40: actor loss 2.804, value loss 0.0016, per-order agreement 0.961, held-out actor loss 19.935
+2026-12-05 13:40:00 | INFO  | main     | setup  | COMMANDER   | BC epoch 33/40: actor loss 2.727, value loss 0.0033, per-order agreement 0.962, held-out actor loss 20.352
+2026-12-05 13:40:07 | INFO  | main     | setup  | COMMANDER   | BC epoch 34/40: actor loss 2.688, value loss 0.0070, per-order agreement 0.963, held-out actor loss 19.824
+2026-12-05 13:40:14 | INFO  | main     | setup  | COMMANDER   | BC epoch 35/40: actor loss 2.634, value loss 0.0020, per-order agreement 0.963, held-out actor loss 20.548
+2026-12-05 13:40:20 | INFO  | main     | setup  | COMMANDER   | BC epoch 36/40: actor loss 2.625, value loss 0.0012, per-order agreement 0.963, held-out actor loss 21.004
+2026-12-05 13:40:27 | INFO  | main     | setup  | COMMANDER   | BC epoch 37/40: actor loss 2.553, value loss 0.0013, per-order agreement 0.965, held-out actor loss 20.795
+2026-12-05 13:40:34 | INFO  | main     | setup  | COMMANDER   | BC epoch 38/40: actor loss 2.493, value loss 0.0014, per-order agreement 0.965, held-out actor loss 21.249
+2026-12-05 13:40:40 | INFO  | main     | setup  | COMMANDER   | BC epoch 39/40: actor loss 2.460, value loss 0.0016, per-order agreement 0.966, held-out actor loss 22.226
+2026-12-05 13:40:47 | INFO  | main     | setup  | COMMANDER   | BC epoch 40/40: actor loss 2.413, value loss 0.0015, per-order agreement 0.967, held-out actor loss 21.485

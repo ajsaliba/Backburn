@@ -1,0 +1,138 @@
+{
+ "A_keep4_ep8": {
+  "keep_bonus_init": 4.0,
+  "epochs_max": 8,
+  "best_epoch": 8,
+  "held_out_actor_loss": 6.714,
+  "train_agree_dim": 0.9434,
+  "held_whole_action_agree": 0.4217,
+  "held_sector_agree_present": 0.8817,
+  "held_follows_teacher_move": 0.0758,
+  "held_keeps_when_teacher_moves": 0.8197,
+  "held_moves_when_teacher_stays": 0.0056,
+  "keep_weight_after": [
+   3.89,
+   3.9,
+   3.89,
+   3.91,
+   3.92,
+   3.91,
+   3.91,
+   4.03,
+   4.0,
+   4.02,
+   3.91,
+   3.91,
+   3.91
+  ],
+  "per_type_sector_agree": {
+   "heli": 0.8306,
+   "engine": 0.8765,
+   "handcrew": 0.9433,
+   "drone": 0.8783
+  },
+  "fit_minutes": 0.9
+ },
+ "B_keep4_ep40": {
+  "keep_bonus_init": 4.0,
+  "epochs_max": 40,
+  "best_epoch": 18,
+  "held_out_actor_loss": 6.579,
+  "train_agree_dim": 0.9558,
+  "held_whole_action_agree": 0.41,
+  "held_sector_agree_present": 0.8858,
+  "held_follows_teacher_move": 0.2983,
+  "held_keeps_when_teacher_moves": 0.6594,
+  "held_moves_when_teacher_stays": 0.032,
+  "keep_weight_after": [
+   3.77,
+   3.77,
+   3.77,
+   3.79,
+   3.8,
+   3.79,
+   3.8,
+   4.02,
+   3.94,
+   3.98,
+   3.81,
+   3.81,
+   3.81
+  ],
+  "per_type_sector_agree": {
+   "heli": 0.8503,
+   "engine": 0.8781,
+   "handcrew": 0.9331,
+   "drone": 0.8844
+  },
+  "fit_minutes": 4.1
+ },
+ "C_keep0_ep8": {
+  "keep_bonus_init": 0.0,
+  "epochs_max": 8,
+  "best_epoch": 8,
+  "held_out_actor_loss": 16.816,
+  "train_agree_dim": 0.8907,
+  "held_whole_action_agree": 0.0725,
+  "held_sector_agree_present": 0.5543,
+  "held_follows_teacher_move": 0.2957,
+  "held_keeps_when_teacher_moves": 0.3527,
+  "held_moves_when_teacher_stays": 0.4095,
+  "keep_weight_after": [
+   0.07,
+   0.07,
+   0.07,
+   0.08,
+   0.08,
+   0.08,
+   0.08,
+   0.08,
+   0.08,
+   0.08,
+   0.06,
+   0.06,
+   0.06
+  ],
+  "per_type_sector_agree": {
+   "heli": 0.6392,
+   "engine": 0.434,
+   "handcrew": 0.4381,
+   "drone": 0.7461
+  },
+  "fit_minutes": 0.9
+ },
+ "D_keep0_ep40": {
+  "keep_bonus_init": 0.0,
+  "epochs_max": 40,
+  "best_epoch": 9,
+  "held_out_actor_loss": 16.609,
+  "train_agree_dim": 0.9025,
+  "held_whole_action_agree": 0.0667,
+  "held_sector_agree_present": 0.5614,
+  "held_follows_teacher_move": 0.2921,
+  "held_keeps_when_teacher_moves": 0.3793,
+  "held_moves_when_teacher_stays": 0.4009,
+  "keep_weight_after": [
+   0.08,
+   0.08,
+   0.08,
+   0.09,
+   0.09,
+   0.09,
+   0.09,
+   0.09,
+   0.08,
+   0.08,
+   0.07,
+   0.07,
+   0.07
+  ],
+  "per_type_sector_agree": {
+   "heli": 0.6469,
+   "engine": 0.4579,
+   "handcrew": 0.4058,
+   "drone": 0.7694
+  },
+  "fit_minutes": 4.4
+ }
+}

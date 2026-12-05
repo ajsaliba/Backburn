@@ -87,7 +87,10 @@ Plan: `docs/audit/viewer/VIEWER_PLAN_2026-11-14.md` (V1–V5, replaces `BATCH2_V
 - [ ] Antonios: re-send checkpoints `full_4366240_steps.zip`, `full_4866240_steps.zip` (corrupt in transfer)
 - [ ] Team: fine-tune or not (report §6: from `full_3366240`, fresh entropy + LR, weak BC-KL for the whole fine-tune, choose on 60-fire val-v2)
 - [x] Fine-tune plan written (D230–D232, `docs/audit/PLAN_FINETUNE_2026-12-05.md`), phase reports in `docs/audit/fine_tuning/`
-- [ ] Fine-tune Phase 2: hidden-bug checks (masks at predict, deterministic vs stochastic, train vs eval obs, BC-only score)
+- [x] Fine-tune Phase 2: hidden-bug checks, no bug; the BC clone itself is −0.35 below nearest (`docs/audit/fine_tuning/PHASE2_2026-12-05_hidden_bug_checks.md`)
+- [ ] Team: Phase 3 anchor: start model `full_3366240` (recommended) / the BC clone as specified / a better clone first (DAgger)
+- [ ] Later: better BC clone (DAgger with nearest labels, or more demonstrations); a per-slot sector head would be an architecture decision
+- [ ] Phase 4 crash safety: checkpoint ~30 min, temp-name + rename, auto-restart supervisor (plan §Update 2026-12-05), test by killing a smoke run
 - [ ] Fine-tune Phase 3: mini-sweep V1–V3 (~75 min each, from `full_3366240`) + `ppo_lookahead` smoke on 5 val-v2 fires
 - [ ] Fine-tune Phase 4 (team OK): ~12 h overnight, 60-fire val-v2 eval every 250 k, choose on val, stop before test
 - [ ] Intermittent access violation in the full pytest run (2026-12-05, 1 of 2 runs, laptop): `FireGrid._spotting` `rng.random` under `test_only_crown_cells_spot_far`; passes alone 3/3 and in the next full run (`docs/audit/fine_tuning/PHASE1_2026-12-05_document_and_push.md` §3.1)

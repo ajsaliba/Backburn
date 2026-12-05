@@ -1,0 +1,19 @@
+2026-12-05 13:11:48 | INFO  | main     | bc     | COMMANDER   | BC demonstrations: 1,254 / 12,000 samples from 24 finished episodes, teacher refused by the mask 0, 34 s
+2026-12-05 13:12:17 | INFO  | main     | bc     | COMMANDER   | BC demonstrations: 2,481 / 12,000 samples from 48 finished episodes, teacher refused by the mask 0, 63 s
+2026-12-05 13:12:39 | INFO  | main     | bc     | COMMANDER   | BC demonstrations: 3,653 / 12,000 samples from 70 finished episodes, teacher refused by the mask 0, 84 s
+2026-12-05 13:13:08 | INFO  | main     | bc     | COMMANDER   | BC demonstrations: 4,848 / 12,000 samples from 95 finished episodes, teacher refused by the mask 0, 114 s
+2026-12-05 13:13:38 | INFO  | main     | bc     | COMMANDER   | BC demonstrations: 6,003 / 12,000 samples from 114 finished episodes, teacher refused by the mask 0, 143 s
+2026-12-05 13:14:12 | INFO  | main     | bc     | COMMANDER   | BC demonstrations: 7,251 / 12,000 samples from 136 finished episodes, teacher refused by the mask 0, 178 s
+2026-12-05 13:14:49 | INFO  | main     | bc     | COMMANDER   | BC demonstrations: 8,457 / 12,000 samples from 163 finished episodes, teacher refused by the mask 0, 215 s
+2026-12-05 13:15:22 | INFO  | main     | bc     | COMMANDER   | BC demonstrations: 9,694 / 12,000 samples from 192 finished episodes, teacher refused by the mask 0, 248 s
+2026-12-05 13:15:54 | INFO  | main     | bc     | COMMANDER   | BC demonstrations: 10,856 / 12,000 samples from 212 finished episodes, teacher refused by the mask 0, 279 s
+2026-12-05 13:16:22 | INFO  | main     | bc     | COMMANDER   | BC demonstrations: 12,000 / 12,000 samples from 238 finished episodes, teacher refused by the mask 0, 308 s
+2026-12-05 13:16:28 | INFO  | main     | bc     | COMMANDER   | reward scale 0.4575 (measured, BC demonstrations; teacher return-to-go std 2.186 env units)
+2026-12-05 13:16:36 | INFO  | main     | bc     | COMMANDER   | BC epoch 1/8: actor loss 9.776, value loss 0.8875, per-order agreement 0.932, held-out actor loss 7.660
+2026-12-05 13:16:42 | INFO  | main     | bc     | COMMANDER   | BC epoch 2/8: actor loss 7.071, value loss 0.2438, per-order agreement 0.942, held-out actor loss 7.275
+2026-12-05 13:16:49 | INFO  | main     | bc     | COMMANDER   | BC epoch 3/8: actor loss 6.816, value loss 0.0670, per-order agreement 0.942, held-out actor loss 7.070
+2026-12-05 13:16:55 | INFO  | main     | bc     | COMMANDER   | BC epoch 4/8: actor loss 6.596, value loss 0.0402, per-order agreement 0.942, held-out actor loss 6.951
+2026-12-05 13:17:01 | INFO  | main     | bc     | COMMANDER   | BC epoch 5/8: actor loss 6.423, value loss 0.0249, per-order agreement 0.942, held-out actor loss 6.882
+2026-12-05 13:17:07 | INFO  | main     | bc     | COMMANDER   | BC epoch 6/8: actor loss 6.296, value loss 0.0181, per-order agreement 0.943, held-out actor loss 6.872
+2026-12-05 13:17:13 | INFO  | main     | bc     | COMMANDER   | BC epoch 7/8: actor loss 6.186, value loss 0.0154, per-order agreement 0.943, held-out actor loss 6.870
+2026-12-05 13:17:19 | INFO  | main     | bc     | COMMANDER   | BC epoch 8/8: actor loss 6.064, value loss 0.0082, per-order agreement 0.943, held-out actor loss 6.714

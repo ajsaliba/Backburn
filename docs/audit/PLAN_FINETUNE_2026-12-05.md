@@ -170,3 +170,39 @@ A second use is a weaker result than the first. The report says so in a sentence
 | the lookahead is too slow to evaluate 60 fires overnight | smoke speed first; if > 3 h for 60 fires, evaluate it on a fixed 20-fire subset and say so |
 | resuming changes the reward scale or the observation | Phase 2 check 3 + the fine-tune writes `model_meta.json` and asserts the same scale as the start model |
 | a bug is found in training-side code | stop; the 72 h result stands as reported, the team decides |
+
+## Update 2026-12-05: Phase 4 must survive a crash (planned, not built)
+
+Asked by the team before Phase 2. The intermittent native crash (`Windows fatal exception: access violation` in
+`FireGrid._spotting`, seen once in the test suite, Phase 1 report §3.1) could end a 12 h run after a few hours. Today
+a checkpoint is written every `checkpoint_every` 500,000 decisions (≈ 5.5 h at 25 decisions/s), and nothing restarts
+a crashed run: SENTRY (D228) reports the exit code but does not relaunch.
+
+**Requirements for the overnight run:**
+1. **Checkpoint about every 30 min:** 25 decisions/s × 1,800 s ≈ 45,000 decisions (🔴, set from the measured speed,
+   in the `finetune:` section of `configs/training.yaml`, not hard-coded). Keep the last 3 plus every 250 k one (the
+   250 k ones are the val-v2 eval points); the zip holds the weights, the optimizer state and `num_timesteps`.
+2. **Everything else a resume needs is saved next to it:** the frozen BC reference π_BC (today excluded from the zip,
+   `_excluded_save_params`) as its own file, written once at the start; the reward scale (`reward_scale.json`, the
+   start model's, asserted unchanged); the β, learning rate and entropy settings (constant in the fine-tune, so no
+   schedule state to restore); `eval.jsonl` is appended to, never rewritten.
+3. **A supervisor restarts it:** a small outer loop (`scripts/train_commander.py --finetune --resume-latest` started
+   by a launcher, or a SENTRY option, to be decided against the architecture first) relaunches the training process
+   when it exits with an error (an access violation exits with code 3221225477 = 0xC0000005 on Windows) and resumes
+   from the newest complete checkpoint.
+   - It waits 30 s, retries at most 5 times, and gives up if two crashes come within 10 min (then it is not the rare
+     crash).
+   - Every restart is logged in `train.log` and in a `restarts.json` (time, exit code, checkpoint resumed from,
+     decisions lost).
+   - A checkpoint is written to a temporary name and renamed when complete, so a crash during the save cannot leave a
+     broken newest file (two of the 72 h run's zips arrived corrupt).
+4. **What a restart costs, stated honestly:** at most ~30 min of decisions and the rollout in progress; the run is no
+   longer bit-for-bit reproducible from its seed after a restart (the env and torch random states restart from the
+   checkpoint's seed + restart count). The report lists the restarts.
+5. **Test before the night:** kill the process by hand during a 10-min smoke fine-tune and check that it resumes from
+   the last checkpoint with the same `num_timesteps`, weights and optimizer state, and that the val-v2 eval schedule
+   continues.
+
+Architecture: the resume path is private inside COMMANDER (`_finetune`, `_resume`), like `--learnability`; the
+supervisor is either a launcher script or a SENTRY feature. Which one is decided with `/architecture-guard` before
+any code; if it needs a new public name, stop and ask.

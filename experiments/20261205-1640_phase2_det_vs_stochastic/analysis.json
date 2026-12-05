@@ -1,0 +1,87 @@
+{
+ "fires": 60,
+ "det_mean": -1.2761,
+ "s1_mean": -1.3666,
+ "s2_mean": -1.3991,
+ "s3_mean": -1.3885,
+ "stochastic_mean_of_samples": -1.3847,
+ "stochastic_minus_det": {
+  "all": {
+   "n": 60,
+   "mean": -0.1086,
+   "lo": -0.3062,
+   "hi": 0.089,
+   "better": 6,
+   "worse": 8
+  },
+  "calm": {
+   "n": 22,
+   "mean": -0.0008,
+   "lo": -0.0026,
+   "hi": 0.0009,
+   "better": 0,
+   "worse": 1
+  },
+  "windy": {
+   "n": 19,
+   "mean": -0.3176,
+   "lo": -0.9699,
+   "hi": 0.3347,
+   "better": 3,
+   "worse": 3
+  },
+  "full": {
+   "n": 19,
+   "mean": -0.0243,
+   "lo": -0.0895,
+   "hi": 0.0408,
+   "better": 3,
+   "worse": 4
+  }
+ },
+ "each_sample_minus_det": {
+  "s1": {
+   "n": 60,
+   "mean": -0.0905,
+   "lo": -0.2588,
+   "hi": 0.0779,
+   "better": 3,
+   "worse": 9
+  },
+  "s2": {
+   "n": 60,
+   "mean": -0.123,
+   "lo": -0.3378,
+   "hi": 0.0919,
+   "better": 6,
+   "worse": 7
+  },
+  "s3": {
+   "n": 60,
+   "mean": -0.1123,
+   "lo": -0.3224,
+   "hi": 0.0978,
+   "better": 3,
+   "worse": 10
+  }
+ },
+ "best_of_samples_minus_det (oracle, not a policy)": {
+  "n": 60,
+  "mean": -0.0816,
+  "lo": -0.25,
+  "hi": 0.0868,
+  "better": 8,
+  "worse": 6
+ },
+ "sample_sd_per_fire_mean": 0.0253,
+ "det_vs_earlier_validation": {
+  "fires": 60,
+  "max_abs_diff": 0.0
+ },
+ "det_choice_dims": 52630,
+ "all_choice_dims": 210483,
+ "det_masked_taken": 0,
+ "all_masked_taken": 0,
+ "det_unmasked_argmax_invalid": 0,
+ "all_unmasked_argmax_invalid": 0
+}

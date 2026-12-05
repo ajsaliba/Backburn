@@ -1,0 +1,12 @@
+{
+ "model": "g:/LAU/7th semester/Reinforcement learning/Porject/Codebase/experiments/20261125-1532_commander/checkpoints/full_3366240_steps.zip",
+ "set": "val_v2",
+ "modes": [
+  "det",
+  "s1",
+  "s2",
+  "s3"
+ ],
+ "episodes": 240,
+ "minutes": 4.5
+}

@@ -90,6 +90,7 @@ Plan: `docs/audit/viewer/VIEWER_PLAN_2026-11-14.md` (V1–V5, replaces `BATCH2_V
 - [ ] Fine-tune Phase 2: hidden-bug checks (masks at predict, deterministic vs stochastic, train vs eval obs, BC-only score)
 - [ ] Fine-tune Phase 3: mini-sweep V1–V3 (~75 min each, from `full_3366240`) + `ppo_lookahead` smoke on 5 val-v2 fires
 - [ ] Fine-tune Phase 4 (team OK): ~12 h overnight, 60-fire val-v2 eval every 250 k, choose on val, stop before test
+- [ ] Intermittent access violation in the full pytest run (2026-12-05, 1 of 2 runs, laptop): `FireGrid._spotting` `rng.random` under `test_only_crown_cells_spot_far`; passes alone 3/3 and in the next full run (`docs/audit/fine_tuning/PHASE1_2026-12-05_document_and_push.md` §3.1)
 - [ ] Team (architecture): trained model in the live commander list (BEACON accepts registered names only)
 - [ ] Team: the 8 validation replays (commit 90f3a74) vs the viewer-truth CI job; truth-view overlay differs on 3 bentael replays (3D/2D 100 %)
 - [ ] Behaviour flags to explain in the report: 12–15 % of PPO drops > 150 m from flames, few head-side orders in strong wind, misses easy engine kills

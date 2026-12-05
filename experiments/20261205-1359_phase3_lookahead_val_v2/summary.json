@@ -1,0 +1,19 @@
+{
+ "set": "val_v2",
+ "fires": 60,
+ "decisions": 1937,
+ "model": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261125-1532_commander\\checkpoints\\full_3366240_steps.zip",
+ "reward_scale": 0.45754908914622555,
+ "mean_return": -1.0246914965562424,
+ "chosen_share": {
+  "ppo_det": 0.8715,
+  "ppo_sample": 0.063,
+  "nearest": 0.0454,
+  "line_ahead": 0.0201
+ },
+ "all_candidates_same_order_share": 0.0,
+ "seconds_per_fire_mean": 57.72833333333334,
+ "seconds_per_decision_mean": 1.7881775942178628,
+ "wall_seconds": 488,
+ "workers": 8
+}

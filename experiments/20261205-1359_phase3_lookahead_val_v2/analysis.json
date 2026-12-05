@@ -1,0 +1,162 @@
+{
+"vs_nearest": {
+ "a": "lookahead",
+ "b": "nearest",
+ "a_mean": -1.0247,
+ "b_mean": -1.085,
+ "a_minus_b": {
+  "all": {
+   "n": 60,
+   "mean": 0.0603,
+   "lo": -0.1885,
+   "hi": 0.309,
+   "better": 19,
+   "worse": 26
+  },
+  "calm": {
+   "n": 22,
+   "mean": 0.0096,
+   "lo": -0.04,
+   "hi": 0.0593,
+   "better": 4,
+   "worse": 9
+  },
+  "windy": {
+   "n": 19,
+   "mean": 0.3614,
+   "lo": -0.4364,
+   "hi": 1.1591,
+   "better": 8,
+   "worse": 6
+  },
+  "full": {
+   "n": 19,
+   "mean": -0.1821,
+   "lo": -0.3519,
+   "hi": -0.0124,
+   "better": 7,
+   "worse": 11
+  }
+ }
+},
+"vs_line_ahead": {
+ "a": "lookahead",
+ "b": "line_ahead",
+ "a_mean": -1.0247,
+ "b_mean": -1.1766,
+ "a_minus_b": {
+  "all": {
+   "n": 60,
+   "mean": 0.1519,
+   "lo": -0.1277,
+   "hi": 0.4314,
+   "better": 21,
+   "worse": 23
+  },
+  "calm": {
+   "n": 22,
+   "mean": 0.0016,
+   "lo": -0.0166,
+   "hi": 0.0198,
+   "better": 7,
+   "worse": 6
+  },
+  "windy": {
+   "n": 19,
+   "mean": 0.4836,
+   "lo": -0.4359,
+   "hi": 1.4032,
+   "better": 7,
+   "worse": 7
+  },
+  "full": {
+   "n": 19,
+   "mean": -0.006,
+   "lo": -0.0851,
+   "hi": 0.0732,
+   "better": 7,
+   "worse": 10
+  }
+ }
+},
+"vs_do_nothing": {
+ "a": "lookahead",
+ "b": "do_nothing",
+ "a_mean": -1.0247,
+ "b_mean": -2.6452,
+ "a_minus_b": {
+  "all": {
+   "n": 60,
+   "mean": 1.6205,
+   "lo": 1.035,
+   "hi": 2.2061,
+   "better": 56,
+   "worse": 3
+  },
+  "calm": {
+   "n": 22,
+   "mean": 0.9732,
+   "lo": 0.4777,
+   "hi": 1.4686,
+   "better": 20,
+   "worse": 2
+  },
+  "windy": {
+   "n": 19,
+   "mean": 2.544,
+   "lo": 0.9463,
+   "hi": 4.1417,
+   "better": 17,
+   "worse": 1
+  },
+  "full": {
+   "n": 19,
+   "mean": 1.4466,
+   "lo": 0.6185,
+   "hi": 2.2747,
+   "better": 19,
+   "worse": 0
+  }
+ }
+},
+"vs_ppo_full_3366240": {
+ "a": "lookahead",
+ "b": "ppo_full_3366240",
+ "a_mean": -1.0247,
+ "b_mean": -1.2761,
+ "a_minus_b": {
+  "all": {
+   "n": 60,
+   "mean": 0.2514,
+   "lo": 0.0217,
+   "hi": 0.4812,
+   "better": 41,
+   "worse": 10
+  },
+  "calm": {
+   "n": 22,
+   "mean": 0.1467,
+   "lo": -0.0374,
+   "hi": 0.3309,
+   "better": 19,
+   "worse": 0
+  },
+  "windy": {
+   "n": 19,
+   "mean": 0.56,
+   "lo": -0.1498,
+   "hi": 1.2699,
+   "better": 12,
+   "worse": 2
+  },
+  "full": {
+   "n": 19,
+   "mean": 0.0641,
+   "lo": -0.0639,
+   "hi": 0.1921,
+   "better": 10,
+   "worse": 8
+  }
+ }
+}
+}

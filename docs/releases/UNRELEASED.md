@@ -29,6 +29,13 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
 - **Fine-tune plan** (2026-12-05, D230–D232 proposed, `docs/audit/PLAN_FINETUNE_2026-12-05.md`): diagnosis of the 72 h
   run, phased plan (bug checks → mini-sweep + critic-guided lookahead → overnight, choice on val only), rule for a
   second test use; report notes: results, paper framing, limitations L-RL1–6.
+- **Fine-tune Phase 3** (2026-12-05, D233–D236 proposed, `docs/audit/fine_tuning/PHASE3_2026-12-05_lookahead_clone_finetune.md`):
+  lookahead commander scored on val-v2; baseline `doctrine` (`src/baselines/_doctrine.py`); DAgger clone of nearest;
+  fine-tune mode with 30-min checkpoints, resume and a restart supervisor (`src/agents/_finetune.py`,
+  `train_commander.py --finetune <v> --supervise`, `configs/training.yaml finetune`), crash-tested on CPU (kill → resume → finish; a false restart after a shutdown crash fixed); overnight sweep driver (not run yet).
+  Sweep settings (D237): 260 k decisions or 5 active hours per run, R1 from the DAgger clone, `--finetune-resume <run>`
+  after a reboot, fsync before every rename, fallback to an older checkpoint.
+  Sweep R1 scored (`docs/audit/fine_tuning/SWEEP_R1.md`): R1 −1.202, lookahead with R1's critic −0.929 on val-v2.
 
 ## Python simulator
 - *(nothing yet)*

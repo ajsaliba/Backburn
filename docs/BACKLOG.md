@@ -86,6 +86,10 @@ Plan: `docs/audit/viewer/VIEWER_PLAN_2026-11-14.md` (V1–V5, replaces `BATCH2_V
 - [ ] Seed 0 (PC 1): result zip not delivered; ≥ 5 seeds not reached (2 planned, 1 delivered)
 - [ ] Antonios: re-send checkpoints `full_4366240_steps.zip`, `full_4866240_steps.zip` (corrupt in transfer)
 - [ ] Team: fine-tune or not (report §6: from `full_3366240`, fresh entropy + LR, weak BC-KL for the whole fine-tune, choose on 60-fire val-v2)
+- [x] Fine-tune plan written (D230–D232, `docs/audit/PLAN_FINETUNE_2026-12-05.md`), phase reports in `docs/audit/fine_tuning/`
+- [ ] Fine-tune Phase 2: hidden-bug checks (masks at predict, deterministic vs stochastic, train vs eval obs, BC-only score)
+- [ ] Fine-tune Phase 3: mini-sweep V1–V3 (~75 min each, from `full_3366240`) + `ppo_lookahead` smoke on 5 val-v2 fires
+- [ ] Fine-tune Phase 4 (team OK): ~12 h overnight, 60-fire val-v2 eval every 250 k, choose on val, stop before test
 - [ ] Team (architecture): trained model in the live commander list (BEACON accepts registered names only)
 - [ ] Team: the 8 validation replays (commit 90f3a74) vs the viewer-truth CI job; truth-view overlay differs on 3 bentael replays (3D/2D 100 %)
 - [ ] Behaviour flags to explain in the report: 12–15 % of PPO drops > 150 m from flames, few head-side orders in strong wind, misses easy engine kills

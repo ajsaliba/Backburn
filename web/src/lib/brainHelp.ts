@@ -93,7 +93,7 @@ export const HELP: Record<HelpKey, HelpEntry> = {
       "Below: which inputs the order leaned on, the probability of each mode, and a few raw numbers.",
       "At the bottom, the same facts as plain sentences.",
     ],
-    why: 'Together they answer the question an instructor will ask: "why did it send the helicopter there?"',
+    why: 'Together they answer the question anyone watching will ask: "why did it send the helicopter there?"',
   },
   sees: {
     title: "What it sees",

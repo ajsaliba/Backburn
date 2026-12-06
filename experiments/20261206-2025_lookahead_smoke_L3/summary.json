@@ -1,0 +1,26 @@
+{
+ "set": "val_v2",
+ "fires": 3,
+ "decisions": 132,
+ "options": {
+  "actor": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261205-1818_finetune_R1\\model.zip",
+  "horizon": 2,
+  "extra_rules": [],
+  "samples": 1,
+  "critics": [
+   "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261205-1818_finetune_R1\\model.zip",
+   "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-0108_finetune_R2\\model.zip"
+  ]
+ },
+ "reward_scale": 0.45754908914622555,
+ "mean_return": -0.3299866659911474,
+ "chosen_share": {
+  "line_ahead": 0.3106,
+  "nearest": 0.2045,
+  "ppo_det": 0.2652,
+  "ppo_sample": 0.2197
+ },
+ "seconds_per_decision_mean": 1.5257575757575759,
+ "wall_seconds": 107,
+ "workers": 3
+}

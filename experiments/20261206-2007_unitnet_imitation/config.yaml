@@ -1,0 +1,16 @@
+imitation:
+  batch: 256
+  chunk_rows: 2048
+  chunks_per_step: 2
+  data:
+  - experiments\20261205-1413_phase3_dagger
+  - experiments\20261206-1310_lei\checkpoints\r1_play
+  device: cuda
+  epochs_max: 15
+  grad_clip: 1.0
+  lei_held_every: 10
+  lr: 0.001
+  patience: 3
+  seed: 1
+  start: experiments\20261205-1818_finetune_R1\model.zip
+  unit_head: {}

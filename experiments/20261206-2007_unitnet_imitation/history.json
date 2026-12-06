@@ -1,0 +1,244 @@
+{
+ "baselines": {
+  "R1": {
+   "dagger_nearest": {
+    "rows": 2412,
+    "ce": 5.0561,
+    "sector_acc": 0.9024,
+    "move_recall": 0.3224,
+    "teacher_moves": 3331,
+    "whole_action": 0.483,
+    "mode_acc": 1.0
+   },
+   "lei_lookahead": {
+    "rows": 1704,
+    "ce": 20.5497,
+    "sector_acc": 0.7947,
+    "move_recall": 0.2923,
+    "teacher_moves": 3743,
+    "whole_action": 0.3022,
+    "mode_acc": 0.9862
+   },
+   "ce_all": 11.4704
+  },
+  "DAgger clone fit3_keep4 (keep bonus on)": {
+   "dagger_nearest": {
+    "rows": 2412,
+    "ce": 4.8214,
+    "sector_acc": 0.9086,
+    "move_recall": 0.3287,
+    "teacher_moves": 3331,
+    "whole_action": 0.5162,
+    "mode_acc": 1.0
+   },
+   "lei_lookahead": {
+    "rows": 1704,
+    "ce": 22.3004,
+    "sector_acc": 0.7854,
+    "move_recall": 0.2658,
+    "teacher_moves": 3743,
+    "whole_action": 0.24,
+    "mode_acc": 0.9862
+   },
+   "ce_all": 12.0576
+  },
+  "DAgger clone fit3_keep4 (keep bonus 0 = network alone)": {
+   "dagger_nearest": {
+    "rows": 2412,
+    "ce": 17.6434,
+    "sector_acc": 0.4744,
+    "move_recall": 0.6632,
+    "teacher_moves": 3331,
+    "whole_action": 0.1194,
+    "mode_acc": 1.0
+   },
+   "lei_lookahead": {
+    "rows": 1704,
+    "ce": 35.9685,
+    "sector_acc": 0.4057,
+    "move_recall": 0.4464,
+    "teacher_moves": 3743,
+    "whole_action": 0.0158,
+    "mode_acc": 0.9862
+   },
+   "ce_all": 25.2299
+  }
+ },
+ "dagger_check": {
+  "rows": 46755,
+  "episode_check": [
+   {
+    "stage": "calm",
+    "episodes_logged": 500,
+    "episodes_found": 488,
+    "held_episodes": 50,
+    "held_rows": 1311
+   },
+   {
+    "stage": "windy",
+    "episodes_logged": 500,
+    "episodes_found": 465,
+    "held_episodes": 50,
+    "held_rows": 1101
+   }
+  ]
+ },
+ "history": [
+  {
+   "epoch": 0,
+   "held": {
+    "dagger_nearest": {
+     "rows": 2412,
+     "ce": 64.3617,
+     "sector_acc": 0.8666,
+     "move_recall": 0.0,
+     "teacher_moves": 3331,
+     "whole_action": 0.0,
+     "mode_acc": 0.5798
+    },
+    "lei_lookahead": {
+     "rows": 1704,
+     "ce": 64.4073,
+     "sector_acc": 0.8027,
+     "move_recall": 0.0,
+     "teacher_moves": 3743,
+     "whole_action": 0.0041,
+     "mode_acc": 0.5959
+    },
+    "ce_all": 64.3806
+   }
+  },
+  {
+   "epoch": 1,
+   "train_ce": 14.5253,
+   "held": {
+    "dagger_nearest": {
+     "rows": 2412,
+     "ce": 6.138,
+     "sector_acc": 0.8872,
+     "move_recall": 0.3224,
+     "teacher_moves": 3331,
+     "whole_action": 0.4652,
+     "mode_acc": 1.0
+    },
+    "lei_lookahead": {
+     "rows": 1704,
+     "ce": 26.2434,
+     "sector_acc": 0.7106,
+     "move_recall": 0.2474,
+     "teacher_moves": 3743,
+     "whole_action": 0.0663,
+     "mode_acc": 0.9861
+    },
+    "ce_all": 14.4615
+   },
+   "minutes": 1.4,
+   "best": true
+  },
+  {
+   "epoch": 2,
+   "train_ce": 8.7307,
+   "held": {
+    "dagger_nearest": {
+     "rows": 2412,
+     "ce": 2.9917,
+     "sector_acc": 0.9248,
+     "move_recall": 0.3173,
+     "teacher_moves": 3331,
+     "whole_action": 0.58,
+     "mode_acc": 1.0
+    },
+    "lei_lookahead": {
+     "rows": 1704,
+     "ce": 16.9714,
+     "sector_acc": 0.7603,
+     "move_recall": 0.257,
+     "teacher_moves": 3743,
+     "whole_action": 0.1543,
+     "mode_acc": 0.9862
+    },
+    "ce_all": 8.7792
+   },
+   "minutes": 1.5,
+   "best": true
+  },
+  {
+   "epoch": 3,
+   "train_ce": 7.7565,
+   "held": {
+    "dagger_nearest": {
+     "rows": 2412,
+     "ce": 2.717,
+     "sector_acc": 0.9344,
+     "move_recall": 0.438,
+     "teacher_moves": 3331,
+     "whole_action": 0.6053,
+     "mode_acc": 0.9997
+    },
+    "lei_lookahead": {
+     "rows": 1704,
+     "ce": 22.4113,
+     "sector_acc": 0.7296,
+     "move_recall": 0.327,
+     "teacher_moves": 3743,
+     "whole_action": 0.1209,
+     "mode_acc": 0.9865
+    },
+    "ce_all": 10.8703
+   },
+   "minutes": 1.5
+  },
+  {
+   "epoch": 4,
+   "train_ce": 7.078,
+   "held": {
+    "dagger_nearest": {
+     "rows": 2412,
+     "ce": 2.2745,
+     "sector_acc": 0.9402,
+     "move_recall": 0.5002,
+     "teacher_moves": 3331,
+     "whole_action": 0.6223,
+     "mode_acc": 1.0
+    },
+    "lei_lookahead": {
+     "rows": 1704,
+     "ce": 27.5089,
+     "sector_acc": 0.7263,
+     "move_recall": 0.3625,
+     "teacher_moves": 3743,
+     "whole_action": 0.1244,
+     "mode_acc": 0.9862
+    },
+    "ce_all": 12.7214
+   },
+   "minutes": 1.6
+  },
+  {
+   "epoch": 5,
+   "train_ce": 6.771,
+   "held": {
+    "dagger_nearest": {
+     "rows": 2412,
+     "ce": 6.1641,
+     "sector_acc": 0.8748,
+     "move_recall": 0.456,
+     "teacher_moves": 3331,
+     "whole_action": 0.3719,
+     "mode_acc": 1.0
+    },
+    "lei_lookahead": {
+     "rows": 1704,
+     "ce": 18.7277,
+     "sector_acc": 0.6981,
+     "move_recall": 0.2754,
+     "teacher_moves": 3743,
+     "whole_action": 0.0786,
+     "mode_acc": 0.9862
+    },
+    "ce_all": 11.3654
+   },
+   "minutes": 1.5
+  }
+ ]
+}

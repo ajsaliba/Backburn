@@ -124,3 +124,7 @@ At every STOP, `protect.py verify` re-hashes them all and the result is written 
 ## Update 2026-12-06 20:01: verify (right after record)
 
 113 files: **unchanged**.
+
+## Update 2026-12-06 20:19: verify (STOP after GATE A)
+
+113 files: **unchanged**.

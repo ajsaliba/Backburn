@@ -1,0 +1,51 @@
+# Plan: the long run, night of 2026-12-06 → 07 (team 2026-12-06, replaces the R1-only extension)
+
+Local only. Every new output goes to a NEW folder; nothing existing is overwritten, moved or deleted (fallback rule).
+Learner on CUDA unless it really crashes (then automatically on the CPU). Stop on a crash loop, NaN, disk < 20 GB or a
+changed test file. Driver files: `experiments/20261206-2005_longrun/`.
+
+## 0. Protect the existing models (done 20:05)
+`protect.py record`: SHA-256 of all 113 model / checkpoint files under `experiments/` (3.93 GB) →
+[MODEL_CHECKSUMS.md](MODEL_CHECKSUMS.md), every file set read-only (`attrib +R`). Commit 8d46f3a, local tag
+**pre-longrun**. At every STOP `protect.py verify` re-hashes them all and appends the result ("unchanged" or the list).
+
+## A. Unit-centric actor (D241 proposed)
+- `src/agents/_unitnet.py` (private module of COMMANDER, no lock change: `check_architecture.py` OK): R1's policy
+  with the actor replaced. CoordConv trunk on the grid → per-sector features, plus a crop of the trunk centred on each
+  unit (from its x / y in `vec`) → a unit vector; each unit's 64 sector logits come from one shared scorer of (sector
+  features, unit vector, offset and distance unit → sector, "this is my current sector"); a small mode head. Same
+  observation, action, mask, reward, env (contract v3). The critic is R1's, loaded exactly (values identical, checked).
+- Imitation only (`imitate.py`), on the GPU, critic frozen: DAgger store (nearest's labels) + PPO-LEI round 1's 300
+  lookahead games. Held out: DAgger's own held-out teacher episodes (10 % per stage, re-found from the rows) and every
+  10th LEI episode.
+- Reported on the held-out rows: sector accuracy (present units), whole-action agreement, sector-move recall, and the
+  same for R1 and the DAgger clone (with and without its keep bonus).
+- Scored on the 60 val-v2 fires, policy alone, paired vs R1's policy and nearest.
+- **GATE A: held-out sector accuracy ≥ 70 % AND val-v2 mean ≥ R1's policy (−1.202).** Written to GATE_A.md.
+  Note (measured before training): the teacher keeps a unit's sector ~87 % of the time, so the sector-accuracy part
+  is met even by an untrained head (0.87) and by R1 (0.90); the "55 %" reference is the old network without its keep
+  bonus (0.47 on these rows). Move recall and the val score are the informative numbers.
+- **STOP after GATE A and report before B.**
+
+## B. Overnight, to 05:30 (after the human "go")
+- GATE A passed → PPO fine-tune of the new network (β 0.1 · lr 1e-4 · ent 0.002, anchored to its imitation start);
+  else → extend R1 from its last checkpoint, same settings. New folder in both cases.
+- A 20-fire quick check every 1.5 h; stop if 2 checks in a row do not improve; checkpoints every 30 min; health flags
+  are logged, they do not stop the run.
+
+## C. Lookahead variants (light CPU, alongside)
+`lookahead_v.py` = the L1 code with options; with no options it plays exactly L1 (checked on the smoke fires).
+- **L1** lookahead(R1), val-v2 −0.929 (existing, the fallback).
+- **L2** horizon 3 (three decision intervals, then V).
+- **L3** critic = mean of R1's and R2's critics (actor R1).
+- **L4** + doctrine (rules `doctrine`, `nearest_air`, `nearest_ground`) + 2 extra PPO samples.
+- Smoke on 3 fires each; full 60-fire val-v2 scoring at 05:30.
+
+## D. The Monday rule (written now, before any of tonight's numbers exist)
+**Final = L1 (lookahead(R1)) unless a variant (L2, L3, L4) or the lookahead with the new policy / critic beats it on
+the 60 val-v2 fires with a paired 95 % CI (t-interval over the 60 fire differences) entirely above zero.** If several
+do, the one with the highest val-v2 mean. Policies alone (new network, extended R1) compete on the same rule. Ties
+and "better but CI touches zero" keep L1. Then the single labelled test-v2 run of D238 (separate prompt).
+
+At 05:30: score everything on val-v2, apply the rule, write the result, `protect.py verify`, local tag **pre-test**,
+STOP. Nothing new starts after Monday 06:30.

@@ -1,0 +1,10 @@
+{
+ "actor": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261205-1818_finetune_R1\\model.zip",
+ "horizon": 2,
+ "extra_rules": [],
+ "samples": 1,
+ "critics": [
+  "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261205-1818_finetune_R1\\model.zip",
+  "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-0108_finetune_R2\\model.zip"
+ ]
+}

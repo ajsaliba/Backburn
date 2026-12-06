@@ -1,0 +1,110 @@
+{
+ "best_epoch": 2,
+ "held": {
+  "dagger_nearest": {
+   "rows": 2412,
+   "ce": 2.9917,
+   "sector_acc": 0.9248,
+   "move_recall": 0.3173,
+   "teacher_moves": 3331,
+   "whole_action": 0.58,
+   "mode_acc": 1.0
+  },
+  "lei_lookahead": {
+   "rows": 1704,
+   "ce": 16.9714,
+   "sector_acc": 0.7603,
+   "move_recall": 0.257,
+   "teacher_moves": 3743,
+   "whole_action": 0.1543,
+   "mode_acc": 0.9862
+  },
+  "ce_all": 8.7792
+ },
+ "baselines": {
+  "R1": {
+   "dagger_nearest": {
+    "rows": 2412,
+    "ce": 5.0561,
+    "sector_acc": 0.9024,
+    "move_recall": 0.3224,
+    "teacher_moves": 3331,
+    "whole_action": 0.483,
+    "mode_acc": 1.0
+   },
+   "lei_lookahead": {
+    "rows": 1704,
+    "ce": 20.5497,
+    "sector_acc": 0.7947,
+    "move_recall": 0.2923,
+    "teacher_moves": 3743,
+    "whole_action": 0.3022,
+    "mode_acc": 0.9862
+   },
+   "ce_all": 11.4704
+  },
+  "DAgger clone fit3_keep4 (keep bonus on)": {
+   "dagger_nearest": {
+    "rows": 2412,
+    "ce": 4.8214,
+    "sector_acc": 0.9086,
+    "move_recall": 0.3287,
+    "teacher_moves": 3331,
+    "whole_action": 0.5162,
+    "mode_acc": 1.0
+   },
+   "lei_lookahead": {
+    "rows": 1704,
+    "ce": 22.3004,
+    "sector_acc": 0.7854,
+    "move_recall": 0.2658,
+    "teacher_moves": 3743,
+    "whole_action": 0.24,
+    "mode_acc": 0.9862
+   },
+   "ce_all": 12.0576
+  },
+  "DAgger clone fit3_keep4 (keep bonus 0 = network alone)": {
+   "dagger_nearest": {
+    "rows": 2412,
+    "ce": 17.6434,
+    "sector_acc": 0.4744,
+    "move_recall": 0.6632,
+    "teacher_moves": 3331,
+    "whole_action": 0.1194,
+    "mode_acc": 1.0
+   },
+   "lei_lookahead": {
+    "rows": 1704,
+    "ce": 35.9685,
+    "sector_acc": 0.4057,
+    "move_recall": 0.4464,
+    "teacher_moves": 3743,
+    "whole_action": 0.0158,
+    "mode_acc": 0.9862
+   },
+   "ce_all": 25.2299
+  }
+ },
+ "dagger_check": {
+  "rows": 46755,
+  "episode_check": [
+   {
+    "stage": "calm",
+    "episodes_logged": 500,
+    "episodes_found": 488,
+    "held_episodes": 50,
+    "held_rows": 1311
+   },
+   {
+    "stage": "windy",
+    "episodes_logged": 500,
+    "episodes_found": 465,
+    "held_episodes": 50,
+    "held_rows": 1101
+   }
+  ]
+ },
+ "train_rows": 57941,
+ "device": "cuda"
+}

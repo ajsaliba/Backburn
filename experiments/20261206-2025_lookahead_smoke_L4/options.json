@@ -1,0 +1,13 @@
+{
+ "actor": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261205-1818_finetune_R1\\model.zip",
+ "horizon": 2,
+ "extra_rules": [
+  "doctrine",
+  "nearest_air",
+  "nearest_ground"
+ ],
+ "samples": 3,
+ "critics": [
+  "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261205-1818_finetune_R1\\model.zip"
+ ]
+}

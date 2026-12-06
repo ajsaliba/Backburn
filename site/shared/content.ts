@@ -112,7 +112,7 @@ export interface SiteContent {
 }
 
 export const content: SiteContent = {
-  updated: "2026-11-17",
+  updated: "2026-12-06",
   project: {
     eyebrow: "Reinforcement learning · Wildfire response",
     title: "Wildfire Containment with Reinforcement Learning",
@@ -376,9 +376,11 @@ export const content: SiteContent = {
   roadmap: [
     { week: "W0–W1", dates: "Oct 12 – 18", goal: "Contract frozen, map pipeline, first fire on real terrain, viewer", status: "done" },
     { week: "W2", dates: "Oct 19 – 25", goal: "Rothermel and moisture, unit scripts, env API, frozen test set", status: "done" },
-    { week: "SIM-V2", dates: "to about Nov 15", goal: "Simulator v2: real roads, four unit types, water control and crew safety, then the freeze", status: "current" },
-    { week: "Training", dates: "Nov 16 – 29", goal: "Q-learning against value iteration, PPO, baselines 4–6 and the final evaluation tables", status: "next" },
-    { week: "Demo", dates: "Dec 3", goal: "Live demo on the web viewer", status: "next" },
+    { week: "Simulator", dates: "to Nov 24", goal: "Simulator v3: real roads, four unit types, water control and crew safety, frozen on Nov 24", status: "done" },
+    { week: "Baseline model", dates: "Nov 25 – Dec 5", goal: "First trained commander, evaluated against the dispatch rules and the optimization baseline", status: "done" },
+    { week: "Enhanced model", dates: "Dec 5 – 6", goal: "Tweaks to the commander that target the bottleneck the baseline evaluation found, re-evaluated against the same baselines", status: "current" },
+    { week: "Paper & slides", dates: "Dec 7", goal: "Finalize the paper and the presentation", status: "next" },
+    { week: "Demo", dates: "Dec 8", goal: "Live demo on the web viewer", status: "next" },
   ],
   limitations: [
     {

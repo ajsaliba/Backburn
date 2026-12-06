@@ -314,3 +314,11 @@
   "text": "no evaluation better than -0.523 + 0.02 in the last 3"
  }
 ]
+2026-12-06 17:53:32 [r1] commit: 0 [work/2026-12-05 4f87ea1] PPO-LEI round 1 STOPPED at c) PPO: during PPO: health flag: [
+ 23 files changed, 8027 insertions(+)
+ create mode 100644 docs/audit/fine_tuning/STOPPED_20261206-1753.md
+ create mode 100644 experiments/20261206-1310_lei/lei.log
+ create mode 100644 experiments/20261206-1310_le warning: in the working copy of 'docs/audit/fine_tuning/STOPPED_20261206-1753.md', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'experiments/20261206-1310_lei/lei.log', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy o warning: in the working copy of 'docs/audit/fine_tuning/STOPPED_20261206-1753.md', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'experiments/20261206-1310_l

@@ -521,10 +521,16 @@ def step_distill(d: Driver, prev: Path) -> None:
 
 # ------------------------------------------------------------------------------------------------------- c) PPO
 def _ppo_watch(run_dir: Path, explode: float):
-    """STOP-rule watcher during PPO: health flag, NaN/inf, exploding loss. Returns a reason or None."""
+    """STOP-rule watcher during PPO: health flag, NaN/inf, exploding loss. Returns a reason or None.
+
+    A health.json already there when the watcher starts was a STOP the humans already decided on (team 2026-12-06,
+    round 1: finish the PPO after the flat_eval_return flag); the file is kept as it is and only a NEW flag (the
+    resumed training rewrites the file) stops the chain."""
+    health = run_dir / "health.json"
+    seen = health.read_text(encoding="utf-8") if health.exists() else None
 
     def check() -> str | None:
-        if (run_dir / "health.json").exists():
+        if health.exists() and health.read_text(encoding="utf-8") != seen:
             return f"health flag: {(run_dir / 'health.json').read_text(encoding='utf-8')[:1500]}"
         log = run_dir / "logs" / "train.jsonl"
         if not log.exists():

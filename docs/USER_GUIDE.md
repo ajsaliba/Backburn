@@ -130,8 +130,9 @@ Open the viewer, pick the "PPO commander" episode and press **B**. Step with `<`
 decision" to explain one order at a time, click a unit to see why it got its order. Needs the `rl` extra (PyTorch); the
 CPU build is enough.
 
-**Big view and help (D242).** **Big view** (top bar or the panel, or **Shift + B**) opens Brain mode on a whole browser
-tab, for a projector or a second screen. While the simulator tab plays the same episode, the big view follows it and
+**Big view Brain and help (D242, D243).** Two buttons in the top bar: **Side Brain** (or **B**) opens the panel beside
+the replay; **Big view Brain** (or **Shift + B**, also in the Side Brain's header) opens Brain mode as a dashboard on a
+whole browser tab, for a projector or a second screen. While the simulator tab plays the same episode, the big view follows it and
 its buttons move the simulator too (same browser, nothing leaves it); alone, it plays the episode by itself. For a
 first-time viewer: a short **Guide** opens by itself on the first visit (reopen it with **Guide**), every box has an
 **ⓘ** with what it shows, how to read it and why it matters, **Explain all** opens them all, and **Glossary** explains

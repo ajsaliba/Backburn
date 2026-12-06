@@ -1,0 +1,9 @@
+{
+ "actor": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-2007_unitnet_imitation\\model.zip",
+ "horizon": 2,
+ "extra_rules": [],
+ "samples": 1,
+ "critics": [
+  "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-2007_unitnet_imitation\\model.zip"
+ ]
+}

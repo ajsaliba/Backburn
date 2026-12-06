@@ -1,0 +1,25 @@
+{
+ "set": "val_v2",
+ "fires": 60,
+ "decisions": 1817,
+ "options": {
+  "actor": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-2145_unitnet_U1b_imitation\\model.zip",
+  "horizon": 2,
+  "extra_rules": [],
+  "samples": 1,
+  "critics": [
+   "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-2145_unitnet_U1b_imitation\\model.zip"
+  ]
+ },
+ "reward_scale": 0.45754908914622555,
+ "mean_return": -0.9514166632707916,
+ "chosen_share": {
+  "line_ahead": 0.5085,
+  "nearest": 0.0765,
+  "ppo_det": 0.2983,
+  "ppo_sample": 0.1167
+ },
+ "seconds_per_decision_mean": 1.330434782608696,
+ "wall_seconds": 670,
+ "workers": 4
+}

@@ -1,0 +1,16 @@
+{
+ "set": "val_v2",
+ "commit": "3209a4671d419202284d0dc4e9a4a1b028355727",
+ "seconds": 150,
+ "machine": "QUANTUM_WEAVER",
+ "policies": {
+  "U1b": {
+   "n": 60,
+   "return": -1.1116273295508223
+  },
+  "U1": {
+   "n": 60,
+   "return": -1.1629903299676578
+  }
+ }
+}

@@ -1,0 +1,24 @@
+imitation_b:
+  batch: 256
+  chunk_rows: 2048
+  chunks_per_step: 2
+  class_counts:
+    moves: 175676
+    stays: 577557
+    w_move: 2.1438
+    w_stay: 0.6521
+  data:
+  - experiments\20261205-1413_phase3_dagger
+  - experiments\20261206-1310_lei\checkpoints\r1_play
+  device: cuda
+  epochs_max: 15
+  grad_clip: 1.0
+  lei_held_every: 10
+  lr: 0.001
+  patience: 3
+  seed: 1
+  selection: max pooled held-out move recall, ties -> lower combined held CE
+  start: R1 + fresh unit head
+  start_model: experiments\20261205-1818_finetune_R1\model.zip
+  unit_head: {}
+  weighting: moves and stays equal (sector part of present units)

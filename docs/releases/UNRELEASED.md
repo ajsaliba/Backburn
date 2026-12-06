@@ -48,3 +48,6 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   two columns, no 3D) that stays on the same decision as the simulator tab and drives it (`BrainPage.tsx`,
   `lib/brainLink.ts`); an ⓘ explanation on every box, Explain all, a 32-term glossary and a 7-step guided tour that
   opens on the first visit (`BrainHelp.tsx`, `lib/brainHelp.ts`).
+- **Side Brain and Big view Brain (D243):** the buttons are now **Side Brain** (B) and **Big view Brain** (Shift + B);
+  the big view is a dashboard on the project's contour-line background (header, six key-figure cards, timeline, Views
+  menu, boxes as plates); the Side Brain has an accent frame and band, and the status cards no longer run under it.

@@ -23,7 +23,7 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 const theme = process.env.SHOT_THEME ? `&theme=${process.env.SHOT_THEME}` : "";
 await page.goto(`${process.env.BASE_URL ?? "http://localhost:4173"}/?run=${run}&t=${minute}&paused=1&brain=1&view=fire&quality=high${theme}`);
-const panel = page.locator('aside[aria-label^="Brain mode"]');
+const panel = page.locator('aside[aria-label^="Side Brain"]');
 await panel.waitFor({ timeout: 90_000 });
 await page.waitForTimeout(6000); // terrain and trees stream in
 if (unit) await panel.getByRole("button", { name: new RegExp(unit) }).first().click();
@@ -46,7 +46,7 @@ for (const tab of ["Network", "Critic", "Training"]) {
 const [BW, BH] = (process.env.BIG_SIZE ?? "1920x1080").split("x").map(Number);
 await page.setViewportSize({ width: BW, height: BH });
 await page.goto(`${process.env.BASE_URL ?? "http://localhost:4173"}/?run=${run}&brain=page${theme}`);
-const big = page.locator('aside[aria-label^="Brain mode"]');
+const big = page.locator('aside[aria-label^="Big view Brain"]');
 await big.getByRole("heading", { name: /^Why / }).waitFor({ timeout: 90_000 });
 for (let i = 0; i < Math.round(Number(minute) / 5); i++) await page.keyboard.press(">");
 if (unit) await big.getByRole("button", { name: new RegExp(unit) }).first().click();

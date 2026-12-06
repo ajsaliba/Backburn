@@ -99,13 +99,18 @@ Episode field change → PACT + CHRONICLE + `lib/episode.ts`; UI change → `doc
 one cell); a new model file → `web/ASSETS.md` row (D192); colours only from `web/src/tokens.css`.
 
 ## Brain mode (D241)
-`B` (or the top bar's **Brain** button) opens it on an episode played by the trained commander that has a brain trace
+`B` (or the top bar's **Side Brain** button, D243) opens it on an episode played by the trained commander that has a brain trace
 (`brain/index.json`). The panel follows the playhead: the decision in force is the last one at or before the frame's
 minute (`decisionAt`); `<` / `>` step one decision; "Stop at each decision" pauses on every new one. Truth first: the
 panel only draws the trace's numbers, and `traceMatches` compares every traced order with the episode's own
 `decision` log (chip "✓ N orders match the episode"). `BrainOverlay` rebuilds its drape colours and arcs only when the
 decision or the explained unit changes; `camera.setViewOffset` moves the view left by half the panel. Mode names of the
 v2 types live in `lib/brain.ts` `TRACE_MODES` because `contract.ts` mirrors the v1 window; the match check catches a drift.
+
+**Side Brain / Big view Brain (D243).** `BrainPanel` has two layouts: the dock (`brain-side` frame + `brain-side-band`,
+App caps the status strip at `100% − console − --brain-w`) and the page dashboard on `.brain-dashboard` (BrainPage):
+header `glass`, `KeyFigures` (six `card`s), timeline `glass`, a vertical `brain-nav` menu and `glass` boxes (`PageMode`
+context in `Section`).
 
 **Big view and help (D242).** `main.tsx` renders `BrainPage` instead of `App` for `?brain=page`: it loads runs/index,
 the episode, the map and the trace itself and renders `BrainPanel variant="page"` (no 3D scene). Sync with a simulator

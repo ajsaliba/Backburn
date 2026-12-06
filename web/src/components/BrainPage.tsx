@@ -96,7 +96,7 @@ export default function BrainPage() {
   }, [runId]);
 
   useEffect(() => {
-    document.title = loaded ? `Brain mode · ${loaded.title}` : "Brain mode";
+    document.title = loaded ? `Big view Brain · ${loaded.title}` : "Big view Brain";
   }, [loaded]);
 
   // The link to a simulator tab: follow its playhead while it sends; check every 500 ms whether it is still there.
@@ -169,10 +169,10 @@ export default function BrainPage() {
 
   if (error)
     return (
-      <div className="grid h-full place-items-center p-6">
+      <div className="brain-dashboard grid h-full place-items-center p-6">
         <div className="surface max-w-[560px] rounded-2xl p-5">
           <h1 className="text-head font-semibold text-fg">
-            Brain mode: could not open the big view
+            Big view Brain: could not open it
           </h1>
           <p className="mt-2 text-body text-muted">{error}</p>
           <a className="btn mt-4" href={window.location.pathname}>
@@ -183,7 +183,7 @@ export default function BrainPage() {
     );
   if (!loaded)
     return (
-      <div className="grid h-full place-items-center">
+      <div className="brain-dashboard grid h-full place-items-center">
         <div className="flex items-center gap-3 text-body text-muted">
           <ThinkingOrb state="working" size={20} /> Opening the network's brain
           trace…
@@ -191,7 +191,7 @@ export default function BrainPage() {
       </div>
     );
   return (
-    <div className="h-full">
+    <div className="brain-dashboard h-full">
       <BrainPanel
         trace={loaded.trace}
         replay={loaded.replay}

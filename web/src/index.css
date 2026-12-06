@@ -343,3 +343,22 @@ input[type="range"] { accent-color: var(--accent); }
 .brain-tour-focus { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 16px; transition: outline-color 200ms; }
 .brain-tour { box-shadow: var(--shadow), 0 0 0 1px var(--accent); }
 @media (prefers-reduced-motion: reduce) { .brain-explainer { animation: none; } }
+
+/* Big view Brain (D243): the dashboard sits on the project's background, the char ground with the contour lines (--topo)
+   and the warm glow of every surface, so the big view looks like the rest of the simulator and the site. */
+.brain-dashboard {
+  background-color: var(--bg);
+  background-image: var(--topo), radial-gradient(70% 55% at 0% 0%, var(--surf-glint), transparent 70%), radial-gradient(60% 50% at 100% 100%, var(--surf-glint), transparent 70%), linear-gradient(180deg, var(--surf-top), var(--bg));
+  background-size: 480px 480px, auto, auto, auto;
+}
+/* its views menu: one row per view, the open one in the accent */
+.brain-nav { color: var(--fg); transition: background-color 150ms, box-shadow 150ms; }
+.brain-nav:hover { background: var(--tint-hover); }
+.brain-nav.is-on { background: var(--tint-active); box-shadow: inset 3px 0 0 var(--accent); }
+.brain-nav.is-on > span:first-child { color: var(--accent-ink); }
+.brain-nav:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent); }
+
+/* Side Brain (D243): framed in the accent with a labelled band on top, so it reads as Brain mode and not as one of
+   the simulator's own panels. */
+.brain-side { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); box-shadow: inset 0 1px 0 var(--surf-hl), var(--shadow), 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent); }
+.brain-side-band { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-ink); border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); }

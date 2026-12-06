@@ -10,7 +10,7 @@
 // Two layouts (D242): "dock" beside the 3D replay (the simulator tab) and "page", the big view in its own browser tab
 // (BrainPage.tsx). Help for first-time viewers in both: an ⓘ on every box, "Explain all", a glossary, a guided tour.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { brainBus, channel, decisionAt, decode, evidenceWord, modeName, sectorName, type BrainIndexEntry, type BrainTrace, type DecisionThought, type UnitThought } from "../lib/brain";
 import type { HelpKey } from "../lib/brainHelp";
 import { UNIT_COLORS } from "../lib/colors";
@@ -398,11 +398,15 @@ function Key({ items }: { items: { label: string; colour: string; dashed?: boole
 
 // ---------------------------------------------------------------- small pieces
 
+/** True inside the big view (D243): every box is its own dashboard plate. */
+const PageMode = createContext(false);
+
 /** A box of the panel: title, one-line hint, optional ⓘ explanation (lib/brainHelp.ts) and a tour anchor. */
 function Section({ title, hint, children, right, help, tour }: { title: string; hint?: string; children: React.ReactNode; right?: React.ReactNode; help?: HelpKey; tour?: string }) {
   const [open, toggle] = useExplain();
+  const page = useContext(PageMode);
   return (
-    <section className="rounded-2xl border border-line bg-panel/40 p-3" data-tour={tour}>
+    <section className={page ? "glass p-4" : "rounded-2xl border border-line bg-panel/40 p-3"} data-tour={tour}>
       <div className="mb-2 flex items-center gap-2">
         <h3 className="text-title font-semibold text-fg">{title}</h3>
         {help && <InfoButton open={open} onToggle={toggle} title={title} />}
@@ -628,8 +632,8 @@ export default function BrainPanel({ trace, replay, frame, playhead, onChange, o
               Glossary
             </button>
             {!page && onOpenTab && (
-              <button className="btn-primary h-8 px-3" onClick={onOpenTab} data-tip="Open Brain mode big, in a new browser tab (Shift + B); it follows this replay" data-tip-pos="bottom">
-                <IconWiden size={14} /> Big view
+              <button className="btn-primary h-8 px-3" onClick={onOpenTab} data-tip="Big view Brain: the same explanations on a whole browser tab, in step with this replay (Shift + B)" data-tip-pos="bottom">
+                <IconWiden size={14} /> Big view Brain
               </button>
             )}
             {page && link && !link.linked && (
@@ -639,63 +643,121 @@ export default function BrainPanel({ trace, replay, frame, playhead, onChange, o
             )}
           </div>
   );
+  const chips = (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5 text-micro">
+      <span className="chip">PPO · {trace.training.run}</span>
+      <span className="chip">teacher: {trace.model.teacher}</span>
+      {smoke && (
+        <span className="chip text-warning" data-tip="A pipeline check with tiny sizes: it shows the machinery, not a trained commander" data-tip-pos="bottom">
+          smoke-test model
+        </span>
+      )}
+      {match.checked > 0 ? (
+        <span className={`chip ${match.wrong ? "text-warning" : "text-success"}`} data-tip={match.wrong ? `First mismatch at decision ${match.first}` : "Every traced order equals the order the episode recorded"} data-tip-pos="bottom">
+          {match.wrong ? `${match.wrong} of ${match.checked} orders differ from the episode` : `✓ ${match.checked} orders match the episode`}
+        </span>
+      ) : (
+        <span className="chip text-faint">episode has no decision log to check</span>
+      )}
+      {link && (
+        <span className={`chip ${link.linked ? "text-success" : ""}`} data-tip={link.linked ? "The simulator tab plays this episode; this view follows it, and its buttons move the simulator too" : "No simulator tab plays this episode: this view plays it by itself"} data-tip-pos="bottom">
+          {link.linked ? "● linked to the simulator tab" : "○ playing here (no simulator tab)"}
+        </span>
+      )}
+    </div>
+  );
+  const timeline = <TimelineBox trace={trace} k={k} d={d} playing={playing} page={page} pauseEach={pauseEach} setPauseEach={setPauseEach} seek={seek} toggle={() => ((playhead.current.playing = !playhead.current.playing), onChange())} />;
+  const views = (
+    <>
+      {tab === "decision" && k === 0 && <Intro />}
+      {tab === "decision" && unit && <DecisionView trace={trace} d={d} unit={unit} at={at} pal={pal} onUnit={setSlot} windowM={windowM} page={page} />}
+      {tab === "network" && <NetworkView trace={trace} d={d} pal={pal} page={page} />}
+      {tab === "critic" && <CriticView trace={trace} k={k} onPick={seek} page={page} />}
+      {tab === "training" && <TrainingView trace={trace} d={d} page={page} />}
+    </>
+  );
+  const overlays = (
+    <>
+      {glossary && <Glossary onClose={() => setGlossary(false)} />}
+      {touring && <Tour root={box} onTab={openTab} onClose={() => setTouring(false)} />}
+    </>
+  );
+
+  // ---- Big view Brain (D243): a dashboard on the project background, every part its own plate:
+  //   header · key figures · timeline / views menu (left) · the open view's boxes (right, scrolling)
+  if (page)
+    return (
+      <ExplainAll.Provider value={explainAll}>
+        <PageMode.Provider value={true}>
+          <aside ref={box} className="brain-page relative flex h-full flex-col gap-3 overflow-hidden p-4" aria-label="Big view Brain: how the commander's network decides">
+            <header className="glass flex items-start gap-4 px-5 py-4">
+              <span className="mt-0.5 grid h-12 w-12 shrink-0 place-items-center rounded-xl text-accent-ink" style={{ background: "var(--tint-active)" }}>
+                <IconBrain size={26} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline gap-3">
+                  <h1 className="text-display font-semibold text-fg">Big view Brain</h1>
+                  <span className="telemetry text-accent-ink">Brain mode dashboard</span>
+                </div>
+                <p className="text-label text-muted">How the trained commander's neural network turns what it sees into orders, decision by decision.</p>
+                {chips}
+              </div>
+              {helpBar}
+            </header>
+            <KeyFigures trace={trace} k={k} d={d} unit={unit} at={at} />
+            <div className="glass shrink-0 overflow-hidden">{timeline}</div>
+            <div className="grid min-h-0 flex-1 grid-cols-[230px_minmax(0,1fr)] gap-3">
+              <nav className="glass flex flex-col gap-1 self-start p-2" role="tablist" aria-label="Brain mode views" aria-orientation="vertical" data-tour="tabs">
+                <div className="telemetry px-2 pb-1 pt-1.5 text-faint">Views</div>
+                {TABS.map((t) => (
+                  <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`brain-nav rounded-xl px-3 py-2 text-left ${tab === t.id ? "is-on" : ""}`}>
+                    <span className="block text-body font-semibold">{t.label}</span>
+                    <span className="block text-micro text-muted">{t.hint}</span>
+                  </button>
+                ))}
+              </nav>
+              <div className="scroll-thin min-h-0 overflow-y-auto pr-1">
+                <div className="space-y-3 pb-4">{views}</div>
+              </div>
+            </div>
+            {overlays}
+          </aside>
+        </PageMode.Provider>
+      </ExplainAll.Provider>
+    );
+
+  // ---- Side Brain: the panel beside the 3D replay, framed and labelled so it is not taken for the simulator's own HUD
   return (
     <ExplainAll.Provider value={explainAll}>
       <aside
         ref={box}
-        className={
-          page
-            ? "brain-page relative flex h-full flex-col overflow-hidden"
-            : "surface pointer-events-auto absolute right-edge z-20 flex flex-col overflow-hidden rounded-[20px]"
-        }
-        style={page ? undefined : { top: "calc(var(--bar-h) + var(--edge))", bottom: "var(--edge)", width: "var(--brain-w)" }}
-        aria-label="Brain mode: how the commander's network decides"
-        data-hud={page ? undefined : true}
+        className="brain-side surface pointer-events-auto absolute right-edge z-20 flex flex-col overflow-hidden rounded-[20px]"
+        style={{ top: "calc(var(--bar-h) + var(--edge))", bottom: "var(--edge)", width: "var(--brain-w)" }}
+        aria-label="Side Brain: how the commander's network decides"
+        data-hud
       >
-        {/* Header: what is explained, how much to trust it, and the help tools. */}
-        <header className={`flex items-start gap-3 border-b border-line ${page ? "px-6 pb-3 pt-4" : "px-4 pb-3 pt-3.5"}`}>
-          <span className={`mt-0.5 grid shrink-0 place-items-center rounded-xl text-accent-ink ${page ? "h-11 w-11" : "h-9 w-9"}`} style={{ background: "var(--tint-active)" }}>
-            <IconBrain size={page ? 24 : 20} />
+        <div className="brain-side-band flex items-center gap-2 px-4 py-1.5">
+          <IconBrain size={13} />
+          <span className="telemetry">Side Brain</span>
+          <span className="text-micro opacity-80">· explains the replay on the left · Brain mode</span>
+          <button className="icon-btn ml-auto h-7 w-7" aria-label="Close Side Brain (B)" data-tip="Close Side Brain (B)" data-tip-pos="bottom" onClick={onClose}>
+            <IconClose size={14} />
+          </button>
+        </div>
+        <header className="flex items-start gap-3 border-b border-line px-4 pb-3 pt-3">
+          <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl text-accent-ink" style={{ background: "var(--tint-active)" }}>
+            <IconBrain size={20} />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className={`font-semibold text-fg ${page ? "text-display" : "text-head"}`}>Brain mode</h2>
+            <h2 className="text-head font-semibold text-fg">Side Brain</h2>
             <p className="text-label text-muted">How the trained commander's neural network turns what it sees into orders, decision by decision.</p>
-            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-micro">
-              <span className="chip">PPO · {trace.training.run}</span>
-              <span className="chip">teacher: {trace.model.teacher}</span>
-              {smoke && (
-                <span className="chip text-warning" data-tip="A pipeline check with tiny sizes: it shows the machinery, not a trained commander" data-tip-pos="bottom">
-                  smoke-test model
-                </span>
-              )}
-              {match.checked > 0 ? (
-                <span className={`chip ${match.wrong ? "text-warning" : "text-success"}`} data-tip={match.wrong ? `First mismatch at decision ${match.first}` : "Every traced order equals the order the episode recorded"} data-tip-pos="bottom">
-                  {match.wrong ? `${match.wrong} of ${match.checked} orders differ from the episode` : `✓ ${match.checked} orders match the episode`}
-                </span>
-              ) : (
-                <span className="chip text-faint">episode has no decision log to check</span>
-              )}
-              {link && (
-                <span className={`chip ${link.linked ? "text-success" : ""}`} data-tip={link.linked ? "The simulator tab plays this episode; this view follows it, and its buttons move the simulator too" : "No simulator tab plays this episode: this view plays it by itself"} data-tip-pos="bottom">
-                  {link.linked ? "● linked to the simulator tab" : "○ playing here (no simulator tab)"}
-                </span>
-              )}
-            </div>
-            {!page && helpBar}
+            {chips}
+            {helpBar}
           </div>
-          {page && helpBar}
-            {!page && (
-              <button className="icon-btn" aria-label="Close Brain mode (B)" data-tip="Close (B)" data-tip-pos="bottom" onClick={onClose}>
-                <IconClose size={16} />
-              </button>
-            )}
         </header>
-
-        {/* Decision stepper + the episode's decisions as a strip (colour = GAE advantage: better or worse than expected). */}
-        <TimelineBox trace={trace} k={k} d={d} playing={playing} page={page} pauseEach={pauseEach} setPauseEach={setPauseEach} seek={seek} toggle={() => ((playhead.current.playing = !playhead.current.playing), onChange())} />
-
+        {timeline}
         {/* the active tab's one-line description sits beside the tabs (a hover tooltip overflowed the panel's edge) */}
-        <nav className={`flex items-center gap-1 border-b border-line py-1.5 ${page ? "px-5" : "px-3"}`} role="tablist" aria-label="Brain mode views" data-tour="tabs">
+        <nav className="flex items-center gap-1 border-b border-line px-3 py-1.5" role="tablist" aria-label="Brain mode views" data-tour="tabs">
           {TABS.map((t) => (
             <button key={t.id} role="tab" aria-selected={tab === t.id} className="seg" aria-pressed={tab === t.id} aria-describedby={tab === t.id ? "brain-tab-hint" : undefined} onClick={() => setTab(t.id)}>
               {t.label}
@@ -705,21 +767,40 @@ export default function BrainPanel({ trace, replay, frame, playhead, onChange, o
             {TABS.find((t) => t.id === tab)?.hint}
           </span>
         </nav>
-
-        <div className={`scroll-thin min-h-0 flex-1 overflow-y-auto ${page ? "p-5" : "p-3"}`}>
-          <div className={page ? "mx-auto max-w-[1800px] space-y-4" : "space-y-3"}>
-            {tab === "decision" && k === 0 && <Intro />}
-            {tab === "decision" && unit && <DecisionView trace={trace} d={d} unit={unit} at={at} pal={pal} onUnit={setSlot} windowM={windowM} page={page} />}
-            {tab === "network" && <NetworkView trace={trace} d={d} pal={pal} page={page} />}
-            {tab === "critic" && <CriticView trace={trace} k={k} onPick={seek} page={page} />}
-            {tab === "training" && <TrainingView trace={trace} d={d} page={page} />}
-          </div>
+        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-3">
+          <div className="space-y-3">{views}</div>
         </div>
-
-        {glossary && <Glossary onClose={() => setGlossary(false)} />}
-        {touring && <Tour root={box} onTab={openTab} onClose={() => setTouring(false)} />}
+        {overlays}
       </aside>
     </ExplainAll.Provider>
+  );
+}
+
+/** Big view: the six figures of this decision at a glance, each a card with one big number. */
+function KeyFigures({ trace, k, d, unit, at }: { trace: BrainTrace; k: number; d: DecisionThought; unit: UnitThought | undefined; at: Replay["frames"][number] }) {
+  const agree = d.units.filter((u) => u.teacher[0] === u.sector && u.teacher[1] === u.mode).length;
+  const better = d.advantage >= 0;
+  const card = (label: string, value: React.ReactNode, sub: React.ReactNode, tone = "text-fg") => (
+    <div className="card min-w-0 px-4 py-3" data-static>
+      <div className="telemetry text-faint">{label}</div>
+      <div className={`mt-1 truncate font-mono text-kpi tabular-nums ${tone}`}>{value}</div>
+      <div className="mt-1 truncate text-micro text-muted">{sub}</div>
+    </div>
+  );
+  return (
+    <div className="grid shrink-0 grid-cols-6 gap-3" role="group" aria-label="This decision at a glance">
+      {card("Decision", <>{k + 1}<span className="text-title text-muted"> / {trace.decisions.length}</span></>, `${clock(trace.scenario.start_hour + d.t / 60)} local · minute ${d.t}`)}
+      {card("Burned so far", `${at.metrics.burned_ha.toFixed(1)} ha`, `value lost ${at.metrics.value_lost.toFixed(0)}`)}
+      {card("Critic V(s)", d.value.toFixed(3), "how good it looks (0 = no more loss)")}
+      {card("Advantage", signed(d.advantage, 3), better ? "went better than expected" : "went worse than expected", better ? "text-success" : "text-warning")}
+      {card("Agrees with the rule", <>{agree}<span className="text-title text-muted"> / {d.units.length}</span></>, `units given the ${trace.model.teacher} rule's order`)}
+      {card(
+        unit ? unitShortName(unit.id) : "Unit",
+        unit ? `${sectorName(unit.sector)} · ${modeLabel(modeName(unit, unit.mode))}` : "—",
+        unit ? `the unit explained · confidence ${pct(unit.p_sector * unit.p_mode)}` : "",
+        "text-accent-ink",
+      )}
+    </div>
   );
 }
 
@@ -727,7 +808,7 @@ export default function BrainPanel({ trace, replay, frame, playhead, onChange, o
 function TimelineBox({ trace, k, d, playing, page, pauseEach, setPauseEach, seek, toggle }: { trace: BrainTrace; k: number; d: DecisionThought; playing: boolean; page: boolean; pauseEach: boolean; setPauseEach: (v: boolean) => void; seek: (i: number) => void; toggle: () => void }) {
   const [open, flip] = useExplain();
   return (
-    <div className={`border-b border-line py-2.5 ${page ? "px-6" : "px-4"}`} data-tour="timeline">
+    <div className={page ? "px-5 py-3" : "border-b border-line px-4 py-2.5"} data-tour="timeline">
       <div className="flex items-center gap-2">
         <button className="icon-btn" aria-label="Previous decision (<)" data-tip="Previous decision (<)" disabled={k === 0} onClick={() => seek(k - 1)}>
           <IconStepBack size={15} />
@@ -773,8 +854,9 @@ function TimelineBox({ trace, k, d, playing, page, pauseEach, setPauseEach, seek
 /** Shown on the first decision: what Brain mode is, in three lines, with its own ⓘ for more. */
 function Intro() {
   const [open, toggle] = useExplain();
+  const page = useContext(PageMode);
   return (
-    <div className="rounded-2xl border p-3" style={{ borderColor: "color-mix(in srgb, var(--accent) 35%, var(--line))", background: "var(--tint-active)" }}>
+    <div className={`rounded-2xl border ${page ? "p-4" : "p-3"}`} style={{ borderColor: "color-mix(in srgb, var(--accent) 35%, var(--line))", background: "var(--tint-active)" }}>
       <div className="flex items-center gap-2">
         <span className="text-title font-semibold text-fg">New here? Read this first</span>
         <InfoButton open={open} onToggle={toggle} title="Brain mode" />

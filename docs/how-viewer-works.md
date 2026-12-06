@@ -488,7 +488,8 @@ The interface uses the same design as the project website (D144, on the workspac
 
 - **Top bar:** see-through, over the map (its contents take clicks; the map can be dragged between them). The mark and
   wordmark, the episode picker, *Replay* or *Live*, the simulated local time the episode covers (from 1400 px),
-  **View** (quality, relief exaggeration, theme) and Help.
+  **Side Brain** (B) and **Big view Brain** (Shift + B, only on episodes with a brain trace; D243, see Brain mode below),
+  **Display** (quality, relief exaggeration, theme) and Help.
 - **The view** (3D terrain or the 2D map), running to the top of its column: incident card (local time, day/night, time since ignition, fuel moisture,
   wind compass), camera toolbar, legend (folded at first), cursor readout, 3D/2D switch, scale bar, the Following
   chip with Orbit / Chase / Cockpit, the ride-along card and the sensor picture.
@@ -513,15 +514,17 @@ A **scale bar** (bottom right) shows
 the longest round length (5 m … 5 km) that fits in ~110 px at the point the camera looks at. Deep links for demos:
 `?run=<id>&t=<min>&paused=1&view=fire|helibase|reservoir|top&follow=heli_1` (`top` = straight down, north up).
 
-## Screenshots (viewer after V7 "Fireline" / D205, 2026-11-17, RTX 4050 laptop GPU, quality High)
+## Screenshots (viewer on `main` after D243, retaken 2026-12-06, RTX 4050 laptop GPU, quality High)
 Taken with `node scripts/docs-shots.mjs` (the deep links are listed in that script; the FPS overlay is hidden). The
 website's copies in `site/client/public/images/` are taken from the site's `/simulator/` build instead (no course name).
+The top bar shows the **Side Brain** button (D243) on every episode; **Big view Brain** appears only on episodes with a
+brain trace (none of the baseline runs below).
 
 | | |
 |---|---|
 | ![Overview: nearest-flames at Talya, Baalbek (bank_28) at T+2:30](figures/screens/viewer-overview.jpg) | ![Fire close-up: burned ground, smouldering cells around village houses](figures/screens/viewer-fire.jpg) |
 | **Overview** — `bank_28`, nearest-flames, seed 13, T+2:30: burned area, flaming front, engine label, staging area, scale bar, the sidebar's situation and roster | **Fire close-up** (`view=fire`) — burned and smouldering cells ring the houses (finding for B8 in the realism audit) |
-| ![Helibase at T+0:40](figures/screens/viewer-helibase.jpg) | ![Following helicopter 1 back with an empty bucket: its camera picture and unit card](figures/screens/viewer-follow-heli.jpg) |
+| ![Helibase at T+0:40](figures/screens/viewer-helibase.jpg) | ![Following helicopter 1 on a DROP order with an empty bucket: its camera picture and unit card](figures/screens/viewer-follow-heli.jpg) |
 | **Helibase** (`view=helibase`) — pads, hangar and fuel tanks at true size | **Follow** (`follow=heli_1`) — helicopter 1 on a DROP order to sector 35 at T+1:00, bucket empty, with its camera picture (EO / IR), telemetry and activity strip |
 | ![Top-down view of Kfar Nabrakh, Chouf at T+3:20](figures/screens/viewer-top.jpg) | ![Do-nothing baseline at Talya, Baalbek (bank_28) at T+2:50](figures/screens/viewer-do-nothing.jpg) |
 | **Top view** (`view=top`, north up) — Kfar Nabrakh, Chouf, nearest-flames, seed 13, T+3:20: recorded true north (D171); under a west wind (282°) the burn has run east toward the village | **Do-nothing** on the same scenario as the overview, T+2:50, for comparison |
@@ -578,7 +581,7 @@ The map fills the window. Everything else is a flat plate on one of its edges, a
 
 | Place | What |
 |---|---|
-| Top bar | the mark, the episode (or the live run in words), replay / live status, Display (theme, quality, relief), Help |
+| Top bar | the mark, the episode (or the live run in words), replay / live status, Side Brain + Big view Brain (D243), Display (theme, quality, relief), Help |
 | Top left | status strip (time, wind, longest flame, tile) and the map tools |
 | Bottom left | the view bar: 3D / 2D / Truth, the colour layer, the legend on or off |
 | Top right, beside the console | the unit column: the followed unit, its sensor picture, its telemetry |

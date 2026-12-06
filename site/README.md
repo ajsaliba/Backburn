@@ -32,7 +32,7 @@ replay viewer (`../web`) at **`/simulator/`**, so visitors can watch recorded ep
 - Mobile first (one column at phone width, tables scroll inside their card), skip link, keyboard focus ring, no
   smooth scrolling under `prefers-reduced-motion`, strict Content-Security-Policy (`default-src 'self'`).
 
-| Simulator section | Phone (375 px) |
+| Simulator section (retaken 2026-12-06: the console picture shows the Side Brain button, D243) | Phone (375 px) |
 |---|---|
 | ![The Simulator section with the live viewer links](../docs/figures/screens/site-simulator.jpg) | ![The website on a phone](../docs/figures/screens/site-phone.jpg) |
 

@@ -131,3 +131,10 @@ lookahead (how it works, one diagram) · results table + replay.
 | §2 test-v2 labelled run + TEST2 report | ~1 h | OK on §1 and the rule, committed first |
 | §3 demo replays (4 fires × 3 commanders) | ~1 h | OK; local commit only |
 | §4 report + slides | | after §2 |
+
+## Update 2026-12-06 (afternoon): final push
+The brief of 2026-12-06 adds a final push before Monday 08:00: PPO-LEI (PPO + lookahead expert iteration) with written
+gates, then the final pick and ONE labelled test-v2 run on Monday. The order of work and the rules are now in
+[`PLAN_FINAL_PUSH_2026-12-06.md`](PLAN_FINAL_PUSH_2026-12-06.md) (D238, D239, D240 proposed). This file's §1 choice,
+**lookahead(R1)**, is the fallback there; its §2 test run and §3 demo replays are unchanged and come after the final
+pick.

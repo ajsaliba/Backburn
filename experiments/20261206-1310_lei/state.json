@@ -1,0 +1,134 @@
+{
+ "r1": {
+  "prev": "experiments/20261205-1818_finetune_R1/model.zip",
+  "prev_sha256": "8895295e32d9768e387e437d0061422d4d7b79d8f7e6b399d5c850bcd081dc17",
+  "settings": {
+   "play_calm": 150,
+   "play_windy": 150,
+   "play_workers": 7,
+   "distill_epochs": 8,
+   "distill_lr": 0.0001,
+   "distill_batch": 256,
+   "distill_kl": 0.1,
+   "distill_vcoef": 0.5,
+   "held_every": 10,
+   "ppo_hours": 2.5,
+   "ppo_ckpt_min": 30,
+   "ppo_eval_every": 50000,
+   "learner": "cuda",
+   "val_limit": null,
+   "val_workers": 8,
+   "timeout_validate_min": 45,
+   "timeout_lookahead_min": 75,
+   "gate_policy": 0.05,
+   "gate_lookahead": 0.03,
+   "stop_drop": 0.15,
+   "explode": 100.0,
+   "ram_gb": 2.0,
+   "disk_gb": 20.0
+  },
+  "smoke": false,
+  "started": "2026-12-06 14:30:15",
+  "folders": [
+   "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-1531_lei_r1_ppo"
+  ],
+  "checks": [
+   {
+    "step": "a) play",
+    "at": "2026-12-06 14:30:17",
+    "ram_gb": 8.34,
+    "disk_gb": 89.7,
+    "test_files_unchanged": true,
+    "architecture": true,
+    "contract": true
+   },
+   {
+    "step": "b) distill",
+    "at": "2026-12-06 15:29:35",
+    "ram_gb": 7.64,
+    "disk_gb": 87.2,
+    "test_files_unchanged": true,
+    "architecture": true,
+    "contract": true
+   },
+   {
+    "step": "c) PPO",
+    "at": "2026-12-06 15:31:28",
+    "ram_gb": 8.46,
+    "disk_gb": 87.1,
+    "test_files_unchanged": true,
+    "architecture": true,
+    "contract": true
+   }
+  ],
+  "play": {
+   "fires": 300,
+   "decisions": 15302,
+   "minutes": 59.3,
+   "mean_return": {
+    "calm": -3.1306115930570924,
+    "windy": -3.374877989832878
+   },
+   "chosen_share": {
+    "ppo_det": 0.2888,
+    "ppo_sample": 0.1517,
+    "nearest": 0.1508,
+    "line_ahead": 0.4088
+   },
+   "same_as_ppo_det_share": 0.3256,
+   "fire_out_share": 0.36,
+   "escaped_share": 0.007,
+   "truncated_share": 0.633,
+   "ram_min_gb": 0.34
+  },
+  "distill_attempts": [
+   {
+    "device": "cuda",
+    "exit": 0,
+    "killed": null,
+    "at": "2026-12-06 15:31:25"
+   }
+  ],
+  "distill": {
+   "model": "experiments/20261206-1310_lei/checkpoints/r1_distilled.zip",
+   "sha256": "4c65649836fe963c027fcc761c3cd10f52c2e61d1f67f773c13813a2cc86bb7b",
+   "device": "cuda",
+   "train_samples": 13598,
+   "held_samples": 1704,
+   "epoch0": {
+    "epoch": 0,
+    "held_ce": 20.549708738013614,
+    "held_kl": 0.0,
+    "held_value": 1.6639254484937784,
+    "held_agree": 0.30223004771790035,
+    "held_agree_dim": 0.8904613810525813
+   },
+   "best": {
+    "epoch": 7,
+    "train_ce": 7.935503643704681,
+    "train_kl": 7.018357964504605,
+    "train_value": 0.08851504553033247,
+    "train_agree": 0.425356670177444,
+    "train_agree_dim": 0.9233994036671834,
+    "held_ce": 9.555727237826781,
+    "held_kl": 6.476329960173844,
+    "held_value": 3.1806022060309216,
+    "held_agree": 0.3415492963343159,
+    "held_agree_dim": 0.9146578477022234,
+    "best": true
+   }
+  },
+  "ppo_dir": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-1531_lei_r1_ppo"
+ },
+ "test_sha256": {
+  "configs/test_set.yaml": "20a256ce85f57115dfa158099cb76834cd9cd858e9f69fd75cd4ee8960657879",
+  "configs/test_v2_set.yaml": "06396697e1cf141ccac2fe814c9d0ceab1338263817abe6440e5050891a92a37"
+ },
+ "stopped": {
+  "at": "2026-12-06 17:53:30",
+  "round": 1,
+  "step": "c) PPO",
+  "reason": "during PPO: health flag: [\n {\n  \"flag\": \"flat_eval_return\",\n  \"decisions\": 250880,\n  \"text\": \"no evaluation better than -0.523 + 0.02 in the last 3\"\n }\n]",
+  "file": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\docs\\audit\\fine_tuning\\STOPPED_20261206-1753.md"
+ }
+}

@@ -1,0 +1,6 @@
+{
+ "round": 1,
+ "step": "STOPPED",
+ "at": "2026-12-06 17:53:30",
+ "reason": "during PPO: health flag: [\n {\n  \"flag\": \"flat_eval_return\",\n  \"decisions\": 250880,\n  \"text\": \"no evaluation better than -0.523 + 0.02 in the last 3\"\n }\n]"
+}

@@ -1,0 +1,11 @@
+{
+ "run": "20261206-1531_lei_r1_ppo",
+ "attempts": [
+  {
+   "attempt": 1,
+   "started": "2026-12-06 15:31:33",
+   "device": "cuda"
+  }
+ ],
+ "gave_up": null
+}

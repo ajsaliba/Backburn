@@ -1,0 +1,20 @@
+{
+ "fires": 300,
+ "decisions": 15302,
+ "minutes": 59.3,
+ "mean_return": {
+  "calm": -3.1306115930570924,
+  "windy": -3.374877989832878
+ },
+ "chosen_share": {
+  "ppo_det": 0.2888,
+  "ppo_sample": 0.1517,
+  "nearest": 0.1508,
+  "line_ahead": 0.4088
+ },
+ "same_as_ppo_det_share": 0.3256,
+ "fire_out_share": 0.36,
+ "escaped_share": 0.007,
+ "truncated_share": 0.633,
+ "ram_min_gb": 0.34
+}

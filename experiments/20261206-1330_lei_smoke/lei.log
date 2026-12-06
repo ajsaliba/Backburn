@@ -1,0 +1,35 @@
+2026-12-06 13:44:46 [r1] === round 1 SMOKE from experiments/20261205-1818_finetune_R1/model.zip (commit a7a6770)
+2026-12-06 13:44:48 [r1] checks before a) play: {'step': 'a) play', 'at': '2026-12-06 13:44:48', 'ram_gb': 5.62, 'disk_gb': 90.0, 'test_files_unchanged': True, 'architecture': True, 'contract': True}
+2026-12-06 13:44:49 [r1] a) play: lookahead with model.zip on 8 training fires (0 done before), 8 CPU workers
+2026-12-06 13:45:44 [r1]    play 1/8 (0.9 min)
+2026-12-06 13:45:51 [r1]    play 2/8 (1.0 min)
+2026-12-06 13:47:18 [r1]    play 3/8 (2.5 min)
+2026-12-06 13:47:21 [r1]    play 4/8 (2.5 min)
+2026-12-06 13:47:23 [r1]    play 5/8 (2.6 min)
+2026-12-06 13:47:26 [r1]    play 6/8 (2.6 min)
+2026-12-06 13:47:34 [r1]    play 7/8 (2.8 min)
+2026-12-06 13:47:43 [r1]    play 8/8 (2.9 min)
+2026-12-06 13:47:47 [r1] a) play done: {"fires": 8, "decisions": 444, "minutes": 3.0, "mean_return": {"calm": -3.098967498220801, "windy": -4.4647049942898756}, "chosen_share": {"ppo_det": 0.3288, "ppo_sample": 0.1464, "nearest": 0.1306, "line_ahead": 0.3941}, "same_as_ppo_det_share": 0.3649, "fire_out_share": 0.25, "escaped_share": 0.0, "ram_min_gb": 0.24}
+2026-12-06 13:47:49 [r1] checks before b) distill: {'step': 'b) distill', 'at': '2026-12-06 13:47:49', 'ram_gb': 8.39, 'disk_gb': 90.0, 'test_files_unchanged': True, 'architecture': True, 'contract': True}
+2026-12-06 13:47:49 [r1] b) distill on cuda: {"prev": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261205-1818_finetune_R1\\model.zip", "shards": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-1330_lei_smoke\\checkpoints\\r1_play", "out": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-1330_lei_smoke\\checkpoints\\r1_distilled.zip", "epochs": 2, "lr": 0.0001, "batch": 256, "kl": 0.1, "vcoef": 0.5, "held_every": 10, "seed": 1, "device": "cuda"}
+2026-12-06 13:48:09 [r1] b) distill done: best epoch 2, held-out CE 34.355 → 27.241, agreement per order 0.845 → 0.841
+2026-12-06 13:48:12 [r1] checks before c) PPO: {'step': 'c) PPO', 'at': '2026-12-06 13:48:12', 'ram_gb': 8.25, 'disk_gb': 89.9, 'test_files_unchanged': True, 'architecture': True, 'contract': True}
+2026-12-06 13:48:48 [r1] === round 1 SMOKE from experiments/20261205-1818_finetune_R1/model.zip (commit a7a6770)
+2026-12-06 13:48:50 [r1] checks before c) PPO: {'step': 'c) PPO', 'at': '2026-12-06 13:48:50', 'ram_gb': 7.4, 'disk_gb': 89.9, 'test_files_unchanged': True, 'architecture': True, 'contract': True}
+2026-12-06 13:49:04 [r1] === round 1 SMOKE from experiments/20261205-1818_finetune_R1/model.zip (commit a7a6770)
+2026-12-06 13:49:06 [r1] checks before c) PPO: {'step': 'c) PPO', 'at': '2026-12-06 13:49:06', 'ram_gb': 7.24, 'disk_gb': 89.9, 'test_files_unchanged': True, 'architecture': True, 'contract': True}
+2026-12-06 13:49:06 [r1] c) PPO: adopting experiments/20261206-1348_lei_smoke_r1_ppo (prepared for this start model before a crash)
+2026-12-06 13:49:06 [r1] c) PPO: experiments/20261206-1348_lei_smoke_r1_ppo (variant R1: β 0.1, lr 1e-4, ent 0.002; start + anchor r1_distilled.zip; 0.08 h; learner cuda with CPU fallback)
+2026-12-06 13:54:36 [r1] c) PPO done: {"run": "experiments/20261206-1348_lei_smoke_r1_ppo", "model_sha256": "a57a7a8a161aaf6e0a924863eb4ee4c5c97ccbb16c87ea7615de1e92470f812c", "decisions": 8610, "model": "model.zip", "stopped_by": "time limit", "active_h": 0.081, "masked_actions_taken": 0, "actions_checked": 8610, "checkpoints_this_attempt": ["ft_2560.zip", "ft_7680.zip"], "attempt": 1, "learner_device": "cuda", "finished_at": "2026-12-06 13:54:29", "attempts": [{"attempt": 1, "device": "cuda", "outcome": "finished", "exit_hex": "0x00000000"}]}
+2026-12-06 13:54:39 [r1] checks before d) score: {'step': 'd) score', 'at': '2026-12-06 13:54:39', 'ram_gb': 9.26, 'disk_gb': 89.6, 'test_files_unchanged': True, 'architecture': True, 'contract': True}
+2026-12-06 13:54:39 [r1] d) score: validate → experiments/20261206-1354_lei_smoke_r1_val_v2
+2026-12-06 13:54:59 [r1] validate failed (exit 1, None)
+2026-12-06 13:54:59 [r1] d) score: validate → experiments/20261206-1354_lei_smoke_r1_val_v2_retry1
+2026-12-06 13:55:19 [r1] validate failed (exit 1, None)
+2026-12-06 13:55:19 [r1] STOPPED: validate scoring failed twice (exit 1, None); see experiments/20261206-1330_lei_smoke/r1/validate.log
+2026-12-06 13:56:00 [r1] === round 1 SMOKE from experiments/20261205-1818_finetune_R1/model.zip (commit a7a6770)
+2026-12-06 13:56:03 [r1] checks before d) score: {'step': 'd) score', 'at': '2026-12-06 13:56:03', 'ram_gb': 8.37, 'disk_gb': 89.6, 'test_files_unchanged': True, 'architecture': True, 'contract': True}
+2026-12-06 13:56:03 [r1] d) score: validate → experiments/20261206-1356_lei_smoke_r1_val_v2
+2026-12-06 13:56:33 [r1] d) score: lookahead → experiments/20261206-1356_lei_smoke_r1_lookahead_val_v2
+2026-12-06 13:57:59 [r1] gate: {"round": 1, "fires": 4, "means": {"D1": -0.4035, "M1": -0.4034, "R1 (re-scored)": -0.3522, "LA(M1)": -0.1767, "nearest": -0.3998, "line_ahead": -0.2617, "do_nothing": -1.8107, "R1": -0.3522, "LA(R1)": -0.2265}, "policy_minus_R1": -0.0512, "lookahead_minus_LA_R1": 0.0498, "rule": "pass if M1 \u2212 R1 \u2265 +0.05 OR LA(M1) \u2212 LA(R1) \u2265 +0.03 (means)", "passed": true, "decision": "continue: round 2 may start (after the human 'go')", "R1_reproduction_max_abs_diff": 0.0}
+2026-12-06 13:57:59 [r1] === round 1 done; waiting for the human 'go'

@@ -1,0 +1,57 @@
+{
+ "device": "cuda",
+ "train_samples": 372,
+ "held_samples": 72,
+ "episodes": 8,
+ "held_episodes": 1,
+ "settings": {
+  "prev": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261205-1818_finetune_R1\\model.zip",
+  "shards": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-1410_lei_smoke3\\checkpoints\\r1_play",
+  "out": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-1410_lei_smoke3\\checkpoints\\r1_distilled.zip",
+  "epochs": 2,
+  "lr": 0.0001,
+  "batch": 256,
+  "kl": 0.1,
+  "vcoef": 0.5,
+  "held_every": 10,
+  "seed": 1,
+  "device": "cuda"
+ },
+ "history": [
+  {
+   "epoch": 0,
+   "held_ce": 34.35470962524414,
+   "held_kl": 0.0,
+   "held_value": 1.0105594396591187,
+   "held_agree": 0.125,
+   "held_agree_dim": 0.8445513248443604
+  },
+  {
+   "epoch": 1,
+   "train_ce": 15.895330326531523,
+   "train_kl": 0.02817586136441077,
+   "train_value": 1.6801511356907506,
+   "train_agree": 0.40591397657189315,
+   "train_agree_dim": 0.91149712762525,
+   "held_ce": 30.18971824645996,
+   "held_kl": 0.2469078153371811,
+   "held_value": 2.573857307434082,
+   "held_agree": 0.0833333358168602,
+   "held_agree_dim": 0.8440171480178833
+  },
+  {
+   "epoch": 2,
+   "train_ce": 12.936382427010486,
+   "train_kl": 0.42635535937483593,
+   "train_value": 0.6343014611992784,
+   "train_agree": 0.36827956796974265,
+   "train_agree_dim": 0.9131513686590297,
+   "held_ce": 27.267879486083984,
+   "held_kl": 0.8893657326698303,
+   "held_value": 0.5978918075561523,
+   "held_agree": 0.0833333358168602,
+   "held_agree_dim": 0.8413462042808533,
+   "best": true
+  }
+ ]
+}

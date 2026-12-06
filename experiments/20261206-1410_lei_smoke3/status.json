@@ -1,0 +1,6 @@
+{
+ "round": 1,
+ "step": "STOPPED",
+ "at": "2026-12-06 14:09:47",
+ "reason": "score dropped more than 0.15 below the start: M1 -0.670 < R1 \u2212 0.15 (-0.502)"
+}

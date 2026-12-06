@@ -1,0 +1,21 @@
+{
+ "run": "20261206-1348_lei_smoke_r1_ppo",
+ "attempts": [
+  {
+   "attempt": 1,
+   "started": "2026-12-06 13:49:10",
+   "device": "cuda",
+   "ended": "2026-12-06 13:54:31",
+   "exit_code": 0,
+   "exit_hex": "0x00000000",
+   "last_checkpoint": {
+    "checkpoint": "checkpoints/ft_7680.zip",
+    "num_timesteps": 7680,
+    "saved_at": "2026-12-06 13:54:01",
+    "active_s": 264.0
+   },
+   "outcome": "finished"
+  }
+ ],
+ "gave_up": null
+}

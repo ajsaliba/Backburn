@@ -1,0 +1,13 @@
+{
+ "prev": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261205-1818_finetune_R1\\model.zip",
+ "shards": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-1330_lei_smoke\\checkpoints\\r1_play",
+ "out": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-1330_lei_smoke\\checkpoints\\r1_distilled.zip",
+ "epochs": 2,
+ "lr": 0.0001,
+ "batch": 256,
+ "kl": 0.1,
+ "vcoef": 0.5,
+ "held_every": 10,
+ "seed": 1,
+ "device": "cuda"
+}

@@ -1,0 +1,25 @@
+
+=== 2026-12-06 14:08:26 G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\.venv\Scripts\python.exe G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\experiments\20261206-0016_sweep_R1_lookahead_val_v2\lookahead.py --out G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\experiments\20261206-1408_lei_smoke_r1_lookahead_val_v2 --workers 8 --model experiments/20261206-1402_lei_smoke_r1_ppo/model.zip --limit 4
+  1/4 val_bentael_01_00_v2 +0.028 3.2 s (14 s)
+  2/4 val_bentael_01_02_v2 +0.038 6.9 s (18 s)
+  3/4 val_bentael_01_01_v2 +0.031 9.0 s (20 s)
+  4/4 val_bentael_01_03_v2 -1.041 61.0 s (72 s)
+{
+ "set": "val_v2",
+ "fires": 4,
+ "decisions": 90,
+ "model": "experiments\\20261206-1402_lei_smoke_r1_ppo\\model.zip",
+ "reward_scale": 0.45754908914622555,
+ "mean_return": -0.2359049999463558,
+ "chosen_share": {
+  "ppo_det": 0.4111,
+  "ppo_sample": 0.2111,
+  "nearest": 0.1556,
+  "line_ahead": 0.2222
+ },
+ "all_candidates_same_order_share": 0.0,
+ "seconds_per_fire_mean": 20.025,
+ "seconds_per_decision_mean": 0.8899999999999999,
+ "wall_seconds": 72,
+ "workers": 8
+}

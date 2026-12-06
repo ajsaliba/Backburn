@@ -1,0 +1,2 @@
+{"idx": 5, "stage": "windy", "seed": 1600001, "decisions": 2, "return": 0.03582, "burned_ha": 0.09, "fire_out": true, "escaped": false, "chosen": {"ppo_det": 2, "ppo_sample": 0, "nearest": 0, "line_ahead": 0}, "same_as_ppo_det": 2, "seconds": 5.0}
+{"idx": 6, "stage": "windy", "seed": 1600002, "decisions": 10, "return": 0.026060000000000003, "burned_ha": 0.09, "fire_out": true, "escaped": false, "chosen": {"ppo_det": 9, "ppo_sample": 1, "nearest": 0, "line_ahead": 0}, "same_as_ppo_det": 10, "seconds": 15.5}

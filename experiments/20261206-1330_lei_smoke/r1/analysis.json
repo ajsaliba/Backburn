@@ -1,0 +1,415 @@
+{
+ "gate": {
+  "round": 1,
+  "fires": 4,
+  "means": {
+   "D1": -0.4035,
+   "M1": -0.4034,
+   "R1 (re-scored)": -0.3522,
+   "LA(M1)": -0.1767,
+   "nearest": -0.3998,
+   "line_ahead": -0.2617,
+   "do_nothing": -1.8107,
+   "R1": -0.3522,
+   "LA(R1)": -0.2265
+  },
+  "policy_minus_R1": -0.0512,
+  "lookahead_minus_LA_R1": 0.0498,
+  "rule": "pass if M1 \u2212 R1 \u2265 +0.05 OR LA(M1) \u2212 LA(R1) \u2265 +0.03 (means)",
+  "passed": true,
+  "decision": "continue: round 2 may start (after the human 'go')",
+  "R1_reproduction_max_abs_diff": 0.0
+ },
+ "pairs": {
+  "M1 \u2212 nearest": {
+   "all": {
+    "n": 4,
+    "mean": -0.0036,
+    "lo": -0.015,
+    "hi": 0.0077,
+    "better": 1,
+    "worse": 2
+   },
+   "calm": {
+    "n": 2,
+    "mean": -0.0073,
+    "lo": -0.0967,
+    "hi": 0.0822,
+    "better": 0,
+    "worse": 2
+   },
+   "full": {
+    "n": 2,
+    "mean": 0.0,
+    "lo": -0.0001,
+    "hi": 0.0001,
+    "better": 1,
+    "worse": 0
+   }
+  },
+  "M1 \u2212 line_ahead": {
+   "all": {
+    "n": 4,
+    "mean": -0.1416,
+    "lo": -0.5923,
+    "hi": 0.309,
+    "better": 0,
+    "worse": 2
+   },
+   "calm": {
+    "n": 2,
+    "mean": -0.2833,
+    "lo": -3.8816,
+    "hi": 3.315,
+    "better": 0,
+    "worse": 2
+   },
+   "full": {
+    "n": 2,
+    "mean": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "better": 0,
+    "worse": 0
+   }
+  },
+  "M1 \u2212 R1": {
+   "all": {
+    "n": 4,
+    "mean": -0.0512,
+    "lo": -0.2138,
+    "hi": 0.1115,
+    "better": 0,
+    "worse": 2
+   },
+   "calm": {
+    "n": 2,
+    "mean": -0.1023,
+    "lo": -1.4009,
+    "hi": 1.1963,
+    "better": 0,
+    "worse": 2
+   },
+   "full": {
+    "n": 2,
+    "mean": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "better": 0,
+    "worse": 0
+   }
+  },
+  "M1 \u2212 LA(R1)": {
+   "all": {
+    "n": 4,
+    "mean": -0.1769,
+    "lo": -0.7398,
+    "hi": 0.3859,
+    "better": 0,
+    "worse": 2
+   },
+   "calm": {
+    "n": 2,
+    "mean": -0.3539,
+    "lo": -4.8473,
+    "hi": 4.1396,
+    "better": 0,
+    "worse": 2
+   },
+   "full": {
+    "n": 2,
+    "mean": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "better": 0,
+    "worse": 0
+   }
+  },
+  "M1 \u2212 do_nothing": {
+   "all": {
+    "n": 4,
+    "mean": 1.4073,
+    "lo": -0.7337,
+    "hi": 3.5482,
+    "better": 3,
+    "worse": 1
+   },
+   "calm": {
+    "n": 2,
+    "mean": 0.9455,
+    "lo": -11.8218,
+    "hi": 13.7128,
+    "better": 1,
+    "worse": 1
+   },
+   "full": {
+    "n": 2,
+    "mean": 1.8691,
+    "lo": -12.5026,
+    "hi": 16.2407,
+    "better": 2,
+    "worse": 0
+   }
+  },
+  "D1 \u2212 nearest": {
+   "all": {
+    "n": 4,
+    "mean": -0.0037,
+    "lo": -0.0154,
+    "hi": 0.0079,
+    "better": 1,
+    "worse": 2
+   },
+   "calm": {
+    "n": 2,
+    "mean": -0.0075,
+    "lo": -0.0996,
+    "hi": 0.0846,
+    "better": 0,
+    "worse": 2
+   },
+   "full": {
+    "n": 2,
+    "mean": 0.0,
+    "lo": -0.0001,
+    "hi": 0.0001,
+    "better": 1,
+    "worse": 0
+   }
+  },
+  "D1 \u2212 line_ahead": {
+   "all": {
+    "n": 4,
+    "mean": -0.1417,
+    "lo": -0.5928,
+    "hi": 0.3093,
+    "better": 0,
+    "worse": 2
+   },
+   "calm": {
+    "n": 2,
+    "mean": -0.2835,
+    "lo": -3.8844,
+    "hi": 3.3174,
+    "better": 0,
+    "worse": 2
+   },
+   "full": {
+    "n": 2,
+    "mean": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "better": 0,
+    "worse": 0
+   }
+  },
+  "D1 \u2212 R1": {
+   "all": {
+    "n": 4,
+    "mean": -0.0513,
+    "lo": -0.2143,
+    "hi": 0.1118,
+    "better": 0,
+    "worse": 2
+   },
+   "calm": {
+    "n": 2,
+    "mean": -0.1025,
+    "lo": -1.4038,
+    "hi": 1.1987,
+    "better": 0,
+    "worse": 2
+   },
+   "full": {
+    "n": 2,
+    "mean": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "better": 0,
+    "worse": 0
+   }
+  },
+  "D1 \u2212 LA(R1)": {
+   "all": {
+    "n": 4,
+    "mean": -0.177,
+    "lo": -0.7402,
+    "hi": 0.3861,
+    "better": 0,
+    "worse": 2
+   },
+   "calm": {
+    "n": 2,
+    "mean": -0.3541,
+    "lo": -4.8502,
+    "hi": 4.142,
+    "better": 0,
+    "worse": 2
+   },
+   "full": {
+    "n": 2,
+    "mean": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "better": 0,
+    "worse": 0
+   }
+  },
+  "D1 \u2212 do_nothing": {
+   "all": {
+    "n": 4,
+    "mean": 1.4072,
+    "lo": -0.734,
+    "hi": 3.5484,
+    "better": 3,
+    "worse": 1
+   },
+   "calm": {
+    "n": 2,
+    "mean": 0.9453,
+    "lo": -11.8246,
+    "hi": 13.7152,
+    "better": 1,
+    "worse": 1
+   },
+   "full": {
+    "n": 2,
+    "mean": 1.8691,
+    "lo": -12.5026,
+    "hi": 16.2407,
+    "better": 2,
+    "worse": 0
+   }
+  },
+  "LA(M1) \u2212 nearest": {
+   "all": {
+    "n": 4,
+    "mean": 0.2231,
+    "lo": -0.4869,
+    "hi": 0.933,
+    "better": 1,
+    "worse": 0
+   },
+   "calm": {
+    "n": 2,
+    "mean": 0.4462,
+    "lo": -5.223,
+    "hi": 6.1153,
+    "better": 1,
+    "worse": 0
+   },
+   "full": {
+    "n": 2,
+    "mean": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "better": 0,
+    "worse": 0
+   }
+  },
+  "LA(M1) \u2212 line_ahead": {
+   "all": {
+    "n": 4,
+    "mean": 0.0851,
+    "lo": -0.1855,
+    "hi": 0.3557,
+    "better": 2,
+    "worse": 1
+   },
+   "calm": {
+    "n": 2,
+    "mean": 0.1701,
+    "lo": -1.9902,
+    "hi": 2.3304,
+    "better": 2,
+    "worse": 0
+   },
+   "full": {
+    "n": 2,
+    "mean": -0.0,
+    "lo": -0.0001,
+    "hi": 0.0001,
+    "better": 0,
+    "worse": 1
+   }
+  },
+  "LA(M1) \u2212 R1": {
+   "all": {
+    "n": 4,
+    "mean": 0.1756,
+    "lo": -0.383,
+    "hi": 0.7342,
+    "better": 2,
+    "worse": 1
+   },
+   "calm": {
+    "n": 2,
+    "mean": 0.3511,
+    "lo": -4.1089,
+    "hi": 4.8111,
+    "better": 2,
+    "worse": 0
+   },
+   "full": {
+    "n": 2,
+    "mean": -0.0,
+    "lo": -0.0001,
+    "hi": 0.0001,
+    "better": 0,
+    "worse": 1
+   }
+  },
+  "LA(M1) \u2212 LA(R1)": {
+   "all": {
+    "n": 4,
+    "mean": 0.0498,
+    "lo": -0.1087,
+    "hi": 0.2082,
+    "better": 1,
+    "worse": 1
+   },
+   "calm": {
+    "n": 2,
+    "mean": 0.0996,
+    "lo": -1.1656,
+    "hi": 1.3647,
+    "better": 1,
+    "worse": 0
+   },
+   "full": {
+    "n": 2,
+    "mean": -0.0,
+    "lo": -0.0001,
+    "hi": 0.0001,
+    "better": 0,
+    "worse": 1
+   }
+  },
+  "LA(M1) \u2212 do_nothing": {
+   "all": {
+    "n": 4,
+    "mean": 1.634,
+    "lo": -0.0571,
+    "hi": 3.325,
+    "better": 4,
+    "worse": 0
+   },
+   "calm": {
+    "n": 2,
+    "mean": 1.3989,
+    "lo": -5.6097,
+    "hi": 8.4076,
+    "better": 2,
+    "worse": 0
+   },
+   "full": {
+    "n": 2,
+    "mean": 1.8691,
+    "lo": -12.5027,
+    "hi": 16.2409,
+    "better": 2,
+    "worse": 0
+   }
+  }
+ }
+}

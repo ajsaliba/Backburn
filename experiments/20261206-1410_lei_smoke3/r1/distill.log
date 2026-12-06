@@ -1,0 +1,8 @@
+
+=== 2026-12-06 14:02:00 G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\.venv\Scripts\python.exe G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\experiments\20261206-1310_lei\lei.py --distill-child G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\experiments\20261206-1410_lei_smoke3\r1\distill_args.json
+G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\experiments\20261206-1310_lei\lei.py:465: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\torch\csrc\autograd\generated\python_variable_methods.cpp:821.)
+  sums[key] = sums.get(key, 0.0) + float(val) * len(idx)
+{"epoch": 1, "train_ce": 15.895330326531523, "train_kl": 0.02817586136441077, "train_value": 1.6801511356907506, "train_agree": 0.40591397657189315, "train_agree_dim": 0.91149712762525, "held_ce": 30.18971824645996, "held_kl": 0.2469078153371811, "held_value": 2.573857307434082, "held_agree": 0.0833333358168602, "held_agree_dim": 0.8440171480178833, "best": true}
+{"epoch": 2, "train_ce": 12.936382427010486, "train_kl": 0.42635535937483593, "train_value": 0.6343014611992784, "train_agree": 0.36827956796974265, "train_agree_dim": 0.9131513686590297, "held_ce": 27.267879486083984, "held_kl": 0.8893657326698303, "held_value": 0.5978918075561523, "held_agree": 0.0833333358168602, "held_agree_dim": 0.8413462042808533, "best": true}
+DISTILLED G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\experiments\20261206-1410_lei_smoke3\checkpoints\r1_distilled.zip on cuda, best epoch 2

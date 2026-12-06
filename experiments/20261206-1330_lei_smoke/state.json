@@ -1,0 +1,613 @@
+{
+ "r1": {
+  "prev": "experiments/20261205-1818_finetune_R1/model.zip",
+  "prev_sha256": "8895295e32d9768e387e437d0061422d4d7b79d8f7e6b399d5c850bcd081dc17",
+  "settings": {
+   "play_calm": 4,
+   "play_windy": 4,
+   "play_workers": 8,
+   "distill_epochs": 2,
+   "distill_lr": 0.0001,
+   "distill_batch": 256,
+   "distill_kl": 0.1,
+   "distill_vcoef": 0.5,
+   "held_every": 10,
+   "ppo_hours": 0.08,
+   "ppo_ckpt_min": 1.5,
+   "ppo_eval_every": 2560,
+   "learner": "cuda",
+   "val_limit": 4,
+   "val_workers": 8,
+   "timeout_validate_min": 45,
+   "timeout_lookahead_min": 75,
+   "gate_policy": 0.05,
+   "gate_lookahead": 0.03,
+   "stop_drop": 0.15,
+   "explode": 100.0,
+   "ram_gb": 2.0,
+   "disk_gb": 20.0
+  },
+  "smoke": true,
+  "started": "2026-12-06 13:44:46",
+  "folders": [
+   "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-1348_lei_smoke_r1_ppo",
+   "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-1354_lei_smoke_r1_val_v2",
+   "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-1354_lei_smoke_r1_val_v2_retry1",
+   "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-1356_lei_smoke_r1_val_v2",
+   "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-1356_lei_smoke_r1_lookahead_val_v2"
+  ],
+  "checks": [
+   {
+    "step": "a) play",
+    "at": "2026-12-06 13:44:48",
+    "ram_gb": 5.62,
+    "disk_gb": 90.0,
+    "test_files_unchanged": true,
+    "architecture": true,
+    "contract": true
+   },
+   {
+    "step": "b) distill",
+    "at": "2026-12-06 13:47:49",
+    "ram_gb": 8.39,
+    "disk_gb": 90.0,
+    "test_files_unchanged": true,
+    "architecture": true,
+    "contract": true
+   },
+   {
+    "step": "c) PPO",
+    "at": "2026-12-06 13:48:12",
+    "ram_gb": 8.25,
+    "disk_gb": 89.9,
+    "test_files_unchanged": true,
+    "architecture": true,
+    "contract": true
+   },
+   {
+    "step": "c) PPO",
+    "at": "2026-12-06 13:48:50",
+    "ram_gb": 7.4,
+    "disk_gb": 89.9,
+    "test_files_unchanged": true,
+    "architecture": true,
+    "contract": true
+   },
+   {
+    "step": "c) PPO",
+    "at": "2026-12-06 13:49:06",
+    "ram_gb": 7.24,
+    "disk_gb": 89.9,
+    "test_files_unchanged": true,
+    "architecture": true,
+    "contract": true
+   },
+   {
+    "step": "d) score",
+    "at": "2026-12-06 13:54:39",
+    "ram_gb": 9.26,
+    "disk_gb": 89.6,
+    "test_files_unchanged": true,
+    "architecture": true,
+    "contract": true
+   },
+   {
+    "step": "d) score",
+    "at": "2026-12-06 13:56:03",
+    "ram_gb": 8.37,
+    "disk_gb": 89.6,
+    "test_files_unchanged": true,
+    "architecture": true,
+    "contract": true
+   }
+  ],
+  "play": {
+   "fires": 8,
+   "decisions": 444,
+   "minutes": 3.0,
+   "mean_return": {
+    "calm": -3.098967498220801,
+    "windy": -4.4647049942898756
+   },
+   "chosen_share": {
+    "ppo_det": 0.3288,
+    "ppo_sample": 0.1464,
+    "nearest": 0.1306,
+    "line_ahead": 0.3941
+   },
+   "same_as_ppo_det_share": 0.3649,
+   "fire_out_share": 0.25,
+   "escaped_share": 0.0,
+   "ram_min_gb": 0.24
+  },
+  "distill_attempts": [
+   {
+    "device": "cuda",
+    "exit": 0,
+    "killed": null,
+    "at": "2026-12-06 13:48:09"
+   }
+  ],
+  "distill": {
+   "model": "experiments/20261206-1330_lei_smoke/checkpoints/r1_distilled.zip",
+   "sha256": "6bf518cb3a95aeabad70b859dd38e118c967f9875af6d774cd2d39cd94281c1e",
+   "device": "cuda",
+   "train_samples": 372,
+   "held_samples": 72,
+   "epoch0": {
+    "epoch": 0,
+    "held_ce": 34.35470962524414,
+    "held_kl": 0.0,
+    "held_value": 136.13644409179688,
+    "held_agree": 0.125,
+    "held_agree_dim": 0.8445513248443604
+   },
+   "best": {
+    "epoch": 2,
+    "train_ce": 12.955238957558908,
+    "train_kl": 0.4202217882679355,
+    "train_value": 14.515181679879465,
+    "train_agree": 0.36827956796974265,
+    "train_agree_dim": 0.9130480026686063,
+    "held_ce": 27.24149513244629,
+    "held_kl": 0.8840387463569641,
+    "held_value": 34.8329963684082,
+    "held_agree": 0.0833333358168602,
+    "held_agree_dim": 0.8413462042808533,
+    "best": true
+   }
+  },
+  "ppo_dir": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-1348_lei_smoke_r1_ppo",
+  "ppo": {
+   "run": "experiments/20261206-1348_lei_smoke_r1_ppo",
+   "model_sha256": "a57a7a8a161aaf6e0a924863eb4ee4c5c97ccbb16c87ea7615de1e92470f812c",
+   "decisions": 8610,
+   "model": "model.zip",
+   "stopped_by": "time limit",
+   "active_h": 0.081,
+   "masked_actions_taken": 0,
+   "actions_checked": 8610,
+   "checkpoints_this_attempt": [
+    "ft_2560.zip",
+    "ft_7680.zip"
+   ],
+   "attempt": 1,
+   "learner_device": "cuda",
+   "finished_at": "2026-12-06 13:54:29",
+   "attempts": [
+    {
+     "attempt": 1,
+     "device": "cuda",
+     "outcome": "finished",
+     "exit_hex": "0x00000000"
+    }
+   ]
+  },
+  "validate_dir": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-1356_lei_smoke_r1_val_v2",
+  "counters_reset_after_stop": [
+   {
+    "validate_failures": 2,
+    "at": "2026-12-06 13:56:00"
+   }
+  ],
+  "lookahead_dir": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-1356_lei_smoke_r1_lookahead_val_v2",
+  "gate": {
+   "round": 1,
+   "fires": 4,
+   "means": {
+    "D1": -0.4035,
+    "M1": -0.4034,
+    "R1 (re-scored)": -0.3522,
+    "LA(M1)": -0.1767,
+    "nearest": -0.3998,
+    "line_ahead": -0.2617,
+    "do_nothing": -1.8107,
+    "R1": -0.3522,
+    "LA(R1)": -0.2265
+   },
+   "policy_minus_R1": -0.0512,
+   "lookahead_minus_LA_R1": 0.0498,
+   "rule": "pass if M1 \u2212 R1 \u2265 +0.05 OR LA(M1) \u2212 LA(R1) \u2265 +0.03 (means)",
+   "passed": true,
+   "decision": "continue: round 2 may start (after the human 'go')",
+   "R1_reproduction_max_abs_diff": 0.0
+  },
+  "pairs": {
+   "M1 \u2212 nearest": {
+    "all": {
+     "n": 4,
+     "mean": -0.0036,
+     "lo": -0.015,
+     "hi": 0.0077,
+     "better": 1,
+     "worse": 2
+    },
+    "calm": {
+     "n": 2,
+     "mean": -0.0073,
+     "lo": -0.0967,
+     "hi": 0.0822,
+     "better": 0,
+     "worse": 2
+    },
+    "full": {
+     "n": 2,
+     "mean": 0.0,
+     "lo": -0.0001,
+     "hi": 0.0001,
+     "better": 1,
+     "worse": 0
+    }
+   },
+   "M1 \u2212 line_ahead": {
+    "all": {
+     "n": 4,
+     "mean": -0.1416,
+     "lo": -0.5923,
+     "hi": 0.309,
+     "better": 0,
+     "worse": 2
+    },
+    "calm": {
+     "n": 2,
+     "mean": -0.2833,
+     "lo": -3.8816,
+     "hi": 3.315,
+     "better": 0,
+     "worse": 2
+    },
+    "full": {
+     "n": 2,
+     "mean": 0.0,
+     "lo": 0.0,
+     "hi": 0.0,
+     "better": 0,
+     "worse": 0
+    }
+   },
+   "M1 \u2212 R1": {
+    "all": {
+     "n": 4,
+     "mean": -0.0512,
+     "lo": -0.2138,
+     "hi": 0.1115,
+     "better": 0,
+     "worse": 2
+    },
+    "calm": {
+     "n": 2,
+     "mean": -0.1023,
+     "lo": -1.4009,
+     "hi": 1.1963,
+     "better": 0,
+     "worse": 2
+    },
+    "full": {
+     "n": 2,
+     "mean": 0.0,
+     "lo": 0.0,
+     "hi": 0.0,
+     "better": 0,
+     "worse": 0
+    }
+   },
+   "M1 \u2212 LA(R1)": {
+    "all": {
+     "n": 4,
+     "mean": -0.1769,
+     "lo": -0.7398,
+     "hi": 0.3859,
+     "better": 0,
+     "worse": 2
+    },
+    "calm": {
+     "n": 2,
+     "mean": -0.3539,
+     "lo": -4.8473,
+     "hi": 4.1396,
+     "better": 0,
+     "worse": 2
+    },
+    "full": {
+     "n": 2,
+     "mean": 0.0,
+     "lo": 0.0,
+     "hi": 0.0,
+     "better": 0,
+     "worse": 0
+    }
+   },
+   "M1 \u2212 do_nothing": {
+    "all": {
+     "n": 4,
+     "mean": 1.4073,
+     "lo": -0.7337,
+     "hi": 3.5482,
+     "better": 3,
+     "worse": 1
+    },
+    "calm": {
+     "n": 2,
+     "mean": 0.9455,
+     "lo": -11.8218,
+     "hi": 13.7128,
+     "better": 1,
+     "worse": 1
+    },
+    "full": {
+     "n": 2,
+     "mean": 1.8691,
+     "lo": -12.5026,
+     "hi": 16.2407,
+     "better": 2,
+     "worse": 0
+    }
+   },
+   "D1 \u2212 nearest": {
+    "all": {
+     "n": 4,
+     "mean": -0.0037,
+     "lo": -0.0154,
+     "hi": 0.0079,
+     "better": 1,
+     "worse": 2
+    },
+    "calm": {
+     "n": 2,
+     "mean": -0.0075,
+     "lo": -0.0996,
+     "hi": 0.0846,
+     "better": 0,
+     "worse": 2
+    },
+    "full": {
+     "n": 2,
+     "mean": 0.0,
+     "lo": -0.0001,
+     "hi": 0.0001,
+     "better": 1,
+     "worse": 0
+    }
+   },
+   "D1 \u2212 line_ahead": {
+    "all": {
+     "n": 4,
+     "mean": -0.1417,
+     "lo": -0.5928,
+     "hi": 0.3093,
+     "better": 0,
+     "worse": 2
+    },
+    "calm": {
+     "n": 2,
+     "mean": -0.2835,
+     "lo": -3.8844,
+     "hi": 3.3174,
+     "better": 0,
+     "worse": 2
+    },
+    "full": {
+     "n": 2,
+     "mean": 0.0,
+     "lo": 0.0,
+     "hi": 0.0,
+     "better": 0,
+     "worse": 0
+    }
+   },
+   "D1 \u2212 R1": {
+    "all": {
+     "n": 4,
+     "mean": -0.0513,
+     "lo": -0.2143,
+     "hi": 0.1118,
+     "better": 0,
+     "worse": 2
+    },
+    "calm": {
+     "n": 2,
+     "mean": -0.1025,
+     "lo": -1.4038,
+     "hi": 1.1987,
+     "better": 0,
+     "worse": 2
+    },
+    "full": {
+     "n": 2,
+     "mean": 0.0,
+     "lo": 0.0,
+     "hi": 0.0,
+     "better": 0,
+     "worse": 0
+    }
+   },
+   "D1 \u2212 LA(R1)": {
+    "all": {
+     "n": 4,
+     "mean": -0.177,
+     "lo": -0.7402,
+     "hi": 0.3861,
+     "better": 0,
+     "worse": 2
+    },
+    "calm": {
+     "n": 2,
+     "mean": -0.3541,
+     "lo": -4.8502,
+     "hi": 4.142,
+     "better": 0,
+     "worse": 2
+    },
+    "full": {
+     "n": 2,
+     "mean": 0.0,
+     "lo": 0.0,
+     "hi": 0.0,
+     "better": 0,
+     "worse": 0
+    }
+   },
+   "D1 \u2212 do_nothing": {
+    "all": {
+     "n": 4,
+     "mean": 1.4072,
+     "lo": -0.734,
+     "hi": 3.5484,
+     "better": 3,
+     "worse": 1
+    },
+    "calm": {
+     "n": 2,
+     "mean": 0.9453,
+     "lo": -11.8246,
+     "hi": 13.7152,
+     "better": 1,
+     "worse": 1
+    },
+    "full": {
+     "n": 2,
+     "mean": 1.8691,
+     "lo": -12.5026,
+     "hi": 16.2407,
+     "better": 2,
+     "worse": 0
+    }
+   },
+   "LA(M1) \u2212 nearest": {
+    "all": {
+     "n": 4,
+     "mean": 0.2231,
+     "lo": -0.4869,
+     "hi": 0.933,
+     "better": 1,
+     "worse": 0
+    },
+    "calm": {
+     "n": 2,
+     "mean": 0.4462,
+     "lo": -5.223,
+     "hi": 6.1153,
+     "better": 1,
+     "worse": 0
+    },
+    "full": {
+     "n": 2,
+     "mean": 0.0,
+     "lo": 0.0,
+     "hi": 0.0,
+     "better": 0,
+     "worse": 0
+    }
+   },
+   "LA(M1) \u2212 line_ahead": {
+    "all": {
+     "n": 4,
+     "mean": 0.0851,
+     "lo": -0.1855,
+     "hi": 0.3557,
+     "better": 2,
+     "worse": 1
+    },
+    "calm": {
+     "n": 2,
+     "mean": 0.1701,
+     "lo": -1.9902,
+     "hi": 2.3304,
+     "better": 2,
+     "worse": 0
+    },
+    "full": {
+     "n": 2,
+     "mean": -0.0,
+     "lo": -0.0001,
+     "hi": 0.0001,
+     "better": 0,
+     "worse": 1
+    }
+   },
+   "LA(M1) \u2212 R1": {
+    "all": {
+     "n": 4,
+     "mean": 0.1756,
+     "lo": -0.383,
+     "hi": 0.7342,
+     "better": 2,
+     "worse": 1
+    },
+    "calm": {
+     "n": 2,
+     "mean": 0.3511,
+     "lo": -4.1089,
+     "hi": 4.8111,
+     "better": 2,
+     "worse": 0
+    },
+    "full": {
+     "n": 2,
+     "mean": -0.0,
+     "lo": -0.0001,
+     "hi": 0.0001,
+     "better": 0,
+     "worse": 1
+    }
+   },
+   "LA(M1) \u2212 LA(R1)": {
+    "all": {
+     "n": 4,
+     "mean": 0.0498,
+     "lo": -0.1087,
+     "hi": 0.2082,
+     "better": 1,
+     "worse": 1
+    },
+    "calm": {
+     "n": 2,
+     "mean": 0.0996,
+     "lo": -1.1656,
+     "hi": 1.3647,
+     "better": 1,
+     "worse": 0
+    },
+    "full": {
+     "n": 2,
+     "mean": -0.0,
+     "lo": -0.0001,
+     "hi": 0.0001,
+     "better": 0,
+     "worse": 1
+    }
+   },
+   "LA(M1) \u2212 do_nothing": {
+    "all": {
+     "n": 4,
+     "mean": 1.634,
+     "lo": -0.0571,
+     "hi": 3.325,
+     "better": 4,
+     "worse": 0
+    },
+    "calm": {
+     "n": 2,
+     "mean": 1.3989,
+     "lo": -5.6097,
+     "hi": 8.4076,
+     "better": 2,
+     "worse": 0
+    },
+    "full": {
+     "n": 2,
+     "mean": 1.8691,
+     "lo": -12.5027,
+     "hi": 16.2409,
+     "better": 2,
+     "worse": 0
+    }
+   }
+  },
+  "finished": "2026-12-06 13:57:59"
+ },
+ "test_sha256": {
+  "configs/test_set.yaml": "20a256ce85f57115dfa158099cb76834cd9cd858e9f69fd75cd4ee8960657879",
+  "configs/test_v2_set.yaml": "06396697e1cf141ccac2fe814c9d0ceab1338263817abe6440e5050891a92a37"
+ }
+}

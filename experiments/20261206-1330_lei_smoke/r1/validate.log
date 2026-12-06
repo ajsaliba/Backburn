@@ -1,0 +1,83 @@
+
+=== 2026-12-06 13:54:39 G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\.venv\Scripts\python.exe scripts/validate_training.py --set val_v2 --workers 8 --out G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\experiments\20261206-1354_lei_smoke_r1_val_v2 --policies D1=ppo:experiments/20261206-1330_lei_smoke/checkpoints/r1_distilled.zip M1=ppo:experiments/20261206-1348_lei_smoke_r1_ppo/model.zip R1=ppo:experiments/20261205-1818_finetune_R1/model.zip --limit 4
+code: G:\LAU\7th semester\Reinforcement learning\Porject\Codebase @ a7a6770b (src from G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\src)
+multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "C:\Users\maste\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\multiprocessing\pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ^^^^^^^^^^^^^^^^^^^
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\scripts\validate_training.py", line 216, in run_spec
+    row, c = play(env, _policy(name, pspec), spec, name)
+                       ^^^^^^^^^^^^^^^^^^^^
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\scripts\validate_training.py", line 71, in _policy
+    _POLICIES[name] = get_policy(spec)
+                      ^^^^^^^^^^^^^^^^
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\src\policies.py", line 68, in get_policy
+    _loaded[spec] = getattr(importlib.import_module(module), function)(path)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\src\agents\loader.py", line 65, in load_policy
+    _check_contract(zip_file, model)
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\src\agents\loader.py", line 40, in _check_contract
+    meta = _meta_for(path)
+           ^^^^^^^^^^^^^^^
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\src\agents\loader.py", line 32, in _meta_for
+    raise ValueError(
+ValueError: experiments\20261206-1330_lei_smoke\checkpoints\r1_distilled.zip: no model_meta.json in its run folder. The model was trained before contract v3 (D223) or copied without its run folder; retrain it (scripts/train_commander.py).
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\scripts\validate_training.py", line 296, in <module>
+    main()
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\scripts\validate_training.py", line 264, in main
+    for i, (r, c) in enumerate(
+  File "C:\Users\maste\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\multiprocessing\pool.py", line 873, in next
+    raise value
+ValueError: experiments\20261206-1330_lei_smoke\checkpoints\r1_distilled.zip: no model_meta.json in its run folder. The model was trained before contract v3 (D223) or copied without its run folder; retrain it (scripts/train_commander.py).
+
+=== 2026-12-06 13:54:59 G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\.venv\Scripts\python.exe scripts/validate_training.py --set val_v2 --workers 8 --out G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\experiments\20261206-1354_lei_smoke_r1_val_v2_retry1 --policies D1=ppo:experiments/20261206-1330_lei_smoke/checkpoints/r1_distilled.zip M1=ppo:experiments/20261206-1348_lei_smoke_r1_ppo/model.zip R1=ppo:experiments/20261205-1818_finetune_R1/model.zip --limit 4
+code: G:\LAU\7th semester\Reinforcement learning\Porject\Codebase @ a7a6770b (src from G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\src)
+multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "C:\Users\maste\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\multiprocessing\pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ^^^^^^^^^^^^^^^^^^^
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\scripts\validate_training.py", line 216, in run_spec
+    row, c = play(env, _policy(name, pspec), spec, name)
+                       ^^^^^^^^^^^^^^^^^^^^
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\scripts\validate_training.py", line 71, in _policy
+    _POLICIES[name] = get_policy(spec)
+                      ^^^^^^^^^^^^^^^^
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\src\policies.py", line 68, in get_policy
+    _loaded[spec] = getattr(importlib.import_module(module), function)(path)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\src\agents\loader.py", line 65, in load_policy
+    _check_contract(zip_file, model)
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\src\agents\loader.py", line 40, in _check_contract
+    meta = _meta_for(path)
+           ^^^^^^^^^^^^^^^
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\src\agents\loader.py", line 32, in _meta_for
+    raise ValueError(
+ValueError: experiments\20261206-1330_lei_smoke\checkpoints\r1_distilled.zip: no model_meta.json in its run folder. The model was trained before contract v3 (D223) or copied without its run folder; retrain it (scripts/train_commander.py).
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\scripts\validate_training.py", line 296, in <module>
+    main()
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\scripts\validate_training.py", line 264, in main
+    for i, (r, c) in enumerate(
+  File "C:\Users\maste\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\multiprocessing\pool.py", line 873, in next
+    raise value
+ValueError: experiments\20261206-1330_lei_smoke\checkpoints\r1_distilled.zip: no model_meta.json in its run folder. The model was trained before contract v3 (D223) or copied without its run folder; retrain it (scripts/train_commander.py).
+
+=== 2026-12-06 13:56:03 G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\.venv\Scripts\python.exe scripts/validate_training.py --set val_v2 --workers 8 --out G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\experiments\20261206-1356_lei_smoke_r1_val_v2 --policies D1=ppo:experiments/20261206-1330_lei_smoke/checkpoints/r1_distilled.zip M1=ppo:experiments/20261206-1348_lei_smoke_r1_ppo/model.zip R1=ppo:experiments/20261205-1818_finetune_R1/model.zip --limit 4
+code: G:\LAU\7th semester\Reinforcement learning\Porject\Codebase @ a7a6770b (src from G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\src)
+  4/4 scenarios, 23 s
+                      D1: -0.403 (n 4)
+                      M1: -0.403 (n 4)
+                      R1: -0.352 (n 4)

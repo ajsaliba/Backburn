@@ -1,0 +1,3 @@
+{"decisions": 2560, "return_mean": 0.018390000107288362, "burned_ha_mean": 0.135, "escape_rate": 0.0, "baselines": {"nearest": 0.018390000107288362, "do_nothing": -1.8975299890923503}}
+{"decisions": 5120, "return_mean": 0.018390000107288362, "burned_ha_mean": 0.135, "escape_rate": 0.0, "baselines": {"nearest": 0.018390000107288362, "do_nothing": -1.8975299890923503}}
+{"decisions": 7680, "return_mean": 0.018390000107288362, "burned_ha_mean": 0.135, "escape_rate": 0.0, "baselines": {"nearest": 0.018390000107288362, "do_nothing": -1.8975299890923503}}

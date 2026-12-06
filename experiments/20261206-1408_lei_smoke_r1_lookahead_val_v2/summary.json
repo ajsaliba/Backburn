@@ -1,0 +1,19 @@
+{
+ "set": "val_v2",
+ "fires": 4,
+ "decisions": 90,
+ "model": "experiments\\20261206-1402_lei_smoke_r1_ppo\\model.zip",
+ "reward_scale": 0.45754908914622555,
+ "mean_return": -0.2359049999463558,
+ "chosen_share": {
+  "ppo_det": 0.4111,
+  "ppo_sample": 0.2111,
+  "nearest": 0.1556,
+  "line_ahead": 0.2222
+ },
+ "all_candidates_same_order_share": 0.0,
+ "seconds_per_fire_mean": 20.025,
+ "seconds_per_decision_mean": 0.8899999999999999,
+ "wall_seconds": 72,
+ "workers": 8
+}

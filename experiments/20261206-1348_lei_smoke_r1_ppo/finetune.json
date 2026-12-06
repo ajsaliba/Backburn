@@ -1,0 +1,27 @@
+{
+ "source_run": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261125-1532_commander",
+ "start": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-1330_lei_smoke\\checkpoints\\r1_distilled.zip",
+ "anchor": "start",
+ "stage": "full",
+ "decisions": 100000000,
+ "max_hours": 0.08,
+ "n_envs": 10,
+ "learner_device": "cuda",
+ "seed": 2,
+ "checkpoint_minutes": 1.5,
+ "evaluation": {
+  "every_decisions": 2560,
+  "scenarios": 2
+ },
+ "supervisor": {
+  "max_restarts": 5,
+  "wait_s": 30,
+  "crash_window_min": 10
+ },
+ "bc_kl_coef": 0.1,
+ "learning_rate": 0.0001,
+ "ent_coef": 0.002,
+ "variant": "R1",
+ "reward_scale": 0.45754908914622555,
+ "start_sha256": "6bf518cb3a95aeabad70b859dd38e118c967f9875af6d774cd2d39cd94281c1e"
+}

@@ -1,0 +1,15 @@
+{
+ "decisions": 8310,
+ "model": "model.zip",
+ "stopped_by": "time limit",
+ "active_h": 0.081,
+ "masked_actions_taken": 0,
+ "actions_checked": 8310,
+ "checkpoints_this_attempt": [
+  "ft_2560.zip",
+  "ft_7680.zip"
+ ],
+ "attempt": 1,
+ "learner_device": "cuda",
+ "finished_at": "2026-12-06 14:07:40"
+}

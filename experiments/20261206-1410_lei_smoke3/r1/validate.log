@@ -1,0 +1,7 @@
+
+=== 2026-12-06 14:07:56 G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\.venv\Scripts\python.exe scripts/validate_training.py --set val_v2 --workers 8 --out G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\experiments\20261206-1407_lei_smoke_r1_val_v2 --policies D1=ppo:experiments/20261206-1410_lei_smoke3/checkpoints/r1_distilled.zip M1=ppo:experiments/20261206-1402_lei_smoke_r1_ppo/model.zip R1=ppo:experiments/20261205-1818_finetune_R1/model.zip --limit 4
+code: G:\LAU\7th semester\Reinforcement learning\Porject\Codebase @ a7a6770b (src from G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\src)
+  4/4 scenarios, 26 s
+                      D1: -0.403 (n 4)
+                      M1: -0.670 (n 4)
+                      R1: -0.352 (n 4)

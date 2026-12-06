@@ -1,0 +1,26 @@
+{
+ "round": 1,
+ "step": "round done: waiting for the human 'go'",
+ "at": "2026-12-06 13:57:59",
+ "gate": {
+  "round": 1,
+  "fires": 4,
+  "means": {
+   "D1": -0.4035,
+   "M1": -0.4034,
+   "R1 (re-scored)": -0.3522,
+   "LA(M1)": -0.1767,
+   "nearest": -0.3998,
+   "line_ahead": -0.2617,
+   "do_nothing": -1.8107,
+   "R1": -0.3522,
+   "LA(R1)": -0.2265
+  },
+  "policy_minus_R1": -0.0512,
+  "lookahead_minus_LA_R1": 0.0498,
+  "rule": "pass if M1 \u2212 R1 \u2265 +0.05 OR LA(M1) \u2212 LA(R1) \u2265 +0.03 (means)",
+  "passed": true,
+  "decision": "continue: round 2 may start (after the human 'go')",
+  "R1_reproduction_max_abs_diff": 0.0
+ }
+}

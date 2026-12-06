@@ -1,0 +1,49 @@
+{
+ "r1": {
+  "prev": "experiments/20261205-1818_finetune_R1/model.zip",
+  "prev_sha256": "8895295e32d9768e387e437d0061422d4d7b79d8f7e6b399d5c850bcd081dc17",
+  "settings": {
+   "play_calm": 4,
+   "play_windy": 4,
+   "play_workers": 8,
+   "distill_epochs": 2,
+   "distill_lr": 0.0001,
+   "distill_batch": 256,
+   "distill_kl": 0.1,
+   "distill_vcoef": 0.5,
+   "held_every": 10,
+   "ppo_hours": 0.08,
+   "ppo_ckpt_min": 1.5,
+   "ppo_eval_every": 2560,
+   "learner": "cuda",
+   "val_limit": 4,
+   "val_workers": 8,
+   "timeout_validate_min": 45,
+   "timeout_lookahead_min": 75,
+   "gate_policy": 0.05,
+   "gate_lookahead": 0.03,
+   "stop_drop": 0.15,
+   "explode": 100.0,
+   "ram_gb": 2.0,
+   "disk_gb": 20.0
+  },
+  "smoke": true,
+  "started": "2026-12-06 13:58:07",
+  "folders": [],
+  "checks": [
+   {
+    "step": "a) play",
+    "at": "2026-12-06 13:58:09",
+    "ram_gb": 8.4,
+    "disk_gb": 89.6,
+    "test_files_unchanged": true,
+    "architecture": true,
+    "contract": true
+   }
+  ]
+ },
+ "test_sha256": {
+  "configs/test_set.yaml": "20a256ce85f57115dfa158099cb76834cd9cd858e9f69fd75cd4ee8960657879",
+  "configs/test_v2_set.yaml": "06396697e1cf141ccac2fe814c9d0ceab1338263817abe6440e5050891a92a37"
+ }
+}

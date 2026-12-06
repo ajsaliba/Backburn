@@ -628,6 +628,22 @@ runs no network.
 The header shows whether every traced order matches the episode's decision log. Deep link: `?run=<tile>_ppo_s<seed>&brain=1`.
 Next to the tabs, one line says what the open tab shows.
 
+**Big view (D242).** **Big view** (top bar, the panel's header, or **Shift + B**) opens Brain mode on a whole browser tab
+(`?run=<id>&brain=page`, `components/BrainPage.tsx`): the same panel without the 3D scene, two columns (forward pass and
+orders on the left, the why on the right), pictures sized to the width (up to 420 px), a taller decision strip. It
+loads the same three files as the simulator. The two tabs talk through one `BroadcastChannel` (`lib/brainLink.ts`,
+same browser only): the simulator sends its playhead five times a second and the big view follows it (chip "● linked
+to the simulator tab"); a step, play / pause or a click on the strip in the big view moves the simulator, and the unit
+chosen in the big view is the one explained in the simulator's panel and 3D overlay. With no simulator tab the big
+view plays the episode alone (5 sim-minutes per second) and offers **3D simulator** to open one. Keys there: `<` `>`
+or ← →, Space.
+
+**Help for first-time viewers (D242).** Every box and every picture has an **ⓘ**: what it shows, how to read it, why it
+matters. **Explain all** opens every explanation at once (remembered in this browser), **Glossary** lists 32 terms
+(searchable), and **Guide** is a seven-step tour that outlines each part it talks about and switches tab when needed;
+it opens by itself the first time Brain mode is opened in a browser. On decision 1 a "New here?" box says what Brain
+mode is. All the words are in `web/src/lib/brainHelp.ts` (`HELP`, `GLOSSARY`, `TOUR`), apart from the drawing code.
+
 Screens (2026-12-06, RTX 3050 laptop, quality High, `chouf_01_r167c152k0_ppo_s13` at 10:00, decision 13 of 72, the
 local smoke-test model; `web/scripts/brain-shots.mjs`):
 
@@ -639,3 +655,7 @@ local smoke-test model; `web/scripts/brain-shots.mjs`):
 | Network view: the 14 input channels and the strongest 3×3 filters | Critic view: V(s), reward, TD error, advantage, return, and what PPO does with them |
 | ![Training view](figures/screens/brain-training.jpg) | |
 | Training view: teacher → behaviour cloning → PPO curriculum → validation next to the baselines; the smoke-test warning | |
+| ![Big view](figures/screens/brain-bigview.jpg) | ![One box explained](figures/screens/brain-explain.jpg) |
+| Big view on its own tab (1920 × 1080, D242): forward pass and orders on the left, why Engine 1 got its order on the right | The ⓘ of "Where it looked" open: what it shows, how to read it, why it matters |
+| ![Guide](figures/screens/brain-guide.jpg) | |
+| The guide on its "why" step: the box is outlined, the card sits on the other side | |

@@ -21,7 +21,7 @@ reads episode v2 fields directly).
 | `web/src/lib/data.ts` · `episode.ts` | fetch index, episode and map files; types of format v2 |
 | `web/src/lib/replay.ts` · `frameSource.ts` | `Replay` (diffs → state, keyframes, fire timing); `FrameSource` seam (replay / live) |
 | `web/src/lib/live.ts` | live mode client (`EventSource` to BEACON) |
-| `web/src/lib/brain.ts` · `components/BrainPanel.tsx` · `components/BrainOverlay.tsx` | Brain mode (D241): reads `public/data/brain/` (the trained commander's brain trace, written by COMMANDER); panel with four views (Decision · Network · Critic · Training) in step with the playhead; 3D drape of the explained unit's sector probabilities + every unit's order arc; camera view shifted beside the panel |
+| `web/src/lib/brain.ts` · `components/BrainPanel.tsx` · `components/BrainOverlay.tsx` · big view + help (D242): `components/BrainPage.tsx` · `components/BrainHelp.tsx` · `lib/brainHelp.ts` · `lib/brainLink.ts` | Brain mode (D241): reads `public/data/brain/` (the trained commander's brain trace, written by COMMANDER); panel with four views (Decision · Network · Critic · Training) in step with the playhead; 3D drape of the explained unit's sector probabilities + every unit's order arc; camera view shifted beside the panel |
 | `web/src/lib/fireTiming.ts` | ignite / out minutes per cell → half-float texture |
 | `web/src/lib/terrain.ts` · `landscape.ts` · `noise.ts` | the one height function; endless procedural surroundings |
 | `web/src/components/*` | `Scene`, `Director` (playhead in `useFrame`), `Terrain`, `World`, `Vegetation`, `Fire`, `Units`, `UnitModels`, `Roads`, `Logistics`, `Hud`, `Analysis`, `CameraRig`, `PostFx`, … |
@@ -106,6 +106,15 @@ panel only draws the trace's numbers, and `traceMatches` compares every traced o
 `decision` log (chip "✓ N orders match the episode"). `BrainOverlay` rebuilds its drape colours and arcs only when the
 decision or the explained unit changes; `camera.setViewOffset` moves the view left by half the panel. Mode names of the
 v2 types live in `lib/brain.ts` `TRACE_MODES` because `contract.ts` mirrors the v1 window; the match check catches a drift.
+
+**Big view and help (D242).** `main.tsx` renders `BrainPage` instead of `App` for `?brain=page`: it loads runs/index,
+the episode, the map and the trace itself and renders `BrainPanel variant="page"` (no 3D scene). Sync with a simulator
+tab: `lib/brainLink.ts`, one `BroadcastChannel` (`wildfire-brain-link`); App sends `sim` (run, position, playing, speed)
+every 200 ms while it shows an episode with a trace; the big view mirrors it, and sends `cmd` (position / playing) and
+`slot` (the unit explained, App passes it as `followSlot`). No message for 1.5 s = not linked: the big view runs its own
+`requestAnimationFrame` playhead. Help: `components/BrainHelp.tsx` (ⓘ `InfoButton` + `Explainer`, `ExplainAll`
+context, `Glossary`, `Tour`) with the words in `lib/brainHelp.ts`; tour seen and Explain all are remembered in
+`localStorage` (guarded, a convenience only). `web/scripts/brain-shots.mjs` marks the tour seen before its shots.
 
 ## Known limits and next steps
 The visual phase (V1–V6b, `docs/audit/viewer/VIEWER_PLAN_2026-11-14.md`) is done; reports and screenshots per step in

@@ -7,14 +7,19 @@
 //   Training  how this network was trained: teacher → behaviour cloning → PPO curriculum, with its curves
 // Truth first: every number and picture is the network's own (computed in Python); this file only draws.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+// Two layouts (D242): "dock" beside the 3D replay (the simulator tab) and "page", the big view in its own browser tab
+// (BrainPage.tsx). Help for first-time viewers in both: an ⓘ on every box, "Explain all", a glossary, a guided tour.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { brainBus, channel, decisionAt, decode, evidenceWord, modeName, sectorName, type BrainIndexEntry, type BrainTrace, type DecisionThought, type UnitThought } from "../lib/brain";
+import type { HelpKey } from "../lib/brainHelp";
 import { UNIT_COLORS } from "../lib/colors";
 import { modeLabel, unitShortName } from "../lib/labels";
 import type { Replay } from "../lib/replay";
+import { ExplainAll, Explainer, explainRemembered, Glossary, InfoButton, rememberExplain, Tour, tourSeen, useExplain } from "./BrainHelp";
 import type { Playhead } from "./Director";
 import { clock } from "./Hud";
-import { IconBrain, IconClose, IconPause, IconPlay, IconStepBack } from "./icons";
+import { IconArrowRight, IconBrain, IconClose, IconHelp, IconPause, IconPlay, IconStepBack, IconWiden } from "./icons";
 
 type Tab = "decision" | "network" | "critic" | "training";
 const TABS: { id: Tab; label: string; hint: string }[] = [
@@ -393,17 +398,51 @@ function Key({ items }: { items: { label: string; colour: string; dashed?: boole
 
 // ---------------------------------------------------------------- small pieces
 
-function Section({ title, hint, children, right }: { title: string; hint?: string; children: React.ReactNode; right?: React.ReactNode }) {
+/** A box of the panel: title, one-line hint, optional ⓘ explanation (lib/brainHelp.ts) and a tour anchor. */
+function Section({ title, hint, children, right, help, tour }: { title: string; hint?: string; children: React.ReactNode; right?: React.ReactNode; help?: HelpKey; tour?: string }) {
+  const [open, toggle] = useExplain();
   return (
-    <section className="rounded-2xl border border-line bg-panel/40 p-3">
-      <div className="mb-2 flex items-baseline gap-2">
+    <section className="rounded-2xl border border-line bg-panel/40 p-3" data-tour={tour}>
+      <div className="mb-2 flex items-center gap-2">
         <h3 className="text-title font-semibold text-fg">{title}</h3>
+        {help && <InfoButton open={open} onToggle={toggle} title={title} />}
         {hint && <span className="min-w-0 flex-1 truncate text-micro text-faint">{hint}</span>}
         {right && <span className="ml-auto">{right}</span>}
       </div>
+      {help && open && <Explainer k={help} />}
       {children}
     </section>
   );
+}
+
+/** A smaller labelled part inside a box, with its own ⓘ (the three pictures, the bars, the raw numbers). */
+function Part({ label, help, children, className = "" }: { label: React.ReactNode; help: HelpKey; children: React.ReactNode; className?: string }) {
+  const [open, toggle] = useExplain();
+  return (
+    <div className={`min-w-0 ${className}`}>
+      <div className="mb-1.5 flex items-center gap-1.5">
+        <span className="telemetry text-faint">{label}</span>
+        <InfoButton open={open} onToggle={toggle} title={typeof label === "string" ? label : help} />
+      </div>
+      {open && <Explainer k={help} />}
+      {children}
+    </div>
+  );
+}
+
+/** The width of an element in CSS px, kept up to date (pictures are sized from it: bigger in the big view). */
+function useWidth<T extends HTMLElement>(): [React.RefObject<T>, number] {
+  const ref = useRef<T>(null);
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setW(el.clientWidth));
+    ro.observe(el);
+    setW(el.clientWidth);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, w];
 }
 function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "good" | "bad" | "accent" }) {
   const colour = tone === "good" ? "text-success" : tone === "bad" ? "text-warning" : tone === "accent" ? "text-accent-ink" : "text-fg";
@@ -479,12 +518,30 @@ export interface BrainPanelProps {
   onChange: () => void;
   onClose: () => void;
   windowM: number;
+  /** "dock": beside the 3D replay (default) · "page": the big view in its own browser tab (D242). */
+  variant?: "dock" | "page";
+  /** dock: open the big view in a new browser tab. */
+  onOpenTab?: () => void;
+  /** page: the unit explained changed (sent to the simulator tab, whose 3D overlay draws the same unit). */
+  onSlot?: (slot: number | null) => void;
+  /** dock: the unit the big view explains (it follows it, so the 3D overlay shows the same unit). */
+  followSlot?: number | null;
+  /** page: whether a simulator tab plays this episode (it then leads playback) and how to open one. */
+  link?: { linked: boolean; openSimulator: () => void };
 }
 
-export default function BrainPanel({ trace, replay, frame, playhead, onChange, onClose, windowM }: BrainPanelProps) {
+export default function BrainPanel({ trace, replay, frame, playhead, onChange, onClose, windowM, variant = "dock", onOpenTab, onSlot, followSlot, link }: BrainPanelProps) {
+  const page = variant === "page";
   const [tab, setTab] = useState<Tab>("decision");
   const [slot, setSlot] = useState<number | null>(null);
   const [pauseEach, setPauseEach] = useState(false);
+  useEffect(() => {
+    if (followSlot != null) setSlot(followSlot);
+  }, [followSlot]);
+  // Help (D242): the tour opens by itself on the first visit; "Explain all" is off until chosen (then remembered).
+  const [touring, setTouring] = useState(() => !tourSeen());
+  const [glossary, setGlossary] = useState(false);
+  const [explainAll, setExplainAll] = useState(() => explainRemembered(false));
   const pal = useMemo(readPalette, []);
   const match = useMemo(() => traceMatches(trace, replay), [trace, replay]);
   const frameOfT = useMemo(() => new Map(replay.frames.map((f, i) => [f.t, i])), [replay]);
@@ -493,7 +550,9 @@ export default function BrainPanel({ trace, replay, frame, playhead, onChange, o
   const d = trace.decisions[k];
   const unit = d.units.find((u) => u.slot === slot) ?? d.units.find((u) => u.type === "heli") ?? d.units[0];
   const at = replay.frames[frameOfT.get(d.t) ?? frame];
-  brainBus.slot = unit?.slot ?? null;
+  if (!page) brainBus.slot = unit?.slot ?? null;
+  const unitSlot = unit?.slot ?? null;
+  useEffect(() => onSlot?.(unitSlot), [onSlot, unitSlot]);
 
   const seek = (i: number) => {
     const target = trace.decisions[Math.max(0, Math.min(trace.decisions.length - 1, i))];
@@ -513,23 +572,29 @@ export default function BrainPanel({ trace, replay, frame, playhead, onChange, o
     }
     lastK.current = k;
   }, [k, pauseEach, playhead, onChange, frameOfT, d.t]);
-  // Keys: < and > step one decision.
+  // Keys: < and > step one decision (page: also the arrow keys and Space, as the simulator has them).
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const el = document.activeElement;
       if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT")) return;
-      if (e.key === "<") seek(k - 1);
-      else if (e.key === ">") seek(k + 1);
+      if (touring) return; // the guide uses the arrow keys
+      if (e.key === "<" || (page && e.key === "ArrowLeft")) seek(k - 1);
+      else if (e.key === ">" || (page && e.key === "ArrowRight")) seek(k + 1);
+      else if (page && e.key === " ") {
+        e.preventDefault();
+        playhead.current.playing = !playhead.current.playing;
+        onChange();
+      }
     };
     window.addEventListener("keydown", down);
     return () => window.removeEventListener("keydown", down);
   });
 
-  // Half the panel's width moves the 3D view left (BrainOverlay), so the map's centre stays visible beside it.
+  // Dock: half the panel's width moves the 3D view left (BrainOverlay), so the map's centre stays visible beside it.
   const box = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = box.current;
-    if (!el) return;
+    if (!el || page) return;
     const measure = () => (brainBus.shift = Math.round((el.offsetWidth + 8) / 2));
     measure();
     const ro = new ResizeObserver(measure);
@@ -538,115 +603,205 @@ export default function BrainPanel({ trace, replay, frame, playhead, onChange, o
       ro.disconnect();
       brainBus.shift = 0;
     };
-  }, []);
+  }, [page]);
 
+  const toggleExplain = () => {
+    rememberExplain(!explainAll);
+    setExplainAll(!explainAll);
+  };
+  const openTab = useCallback((t: Tab) => setTab(t), []);
   const smoke = trace.training.smoke;
   const playing = playhead.current.playing;
+  // help bar: guide, explain all, glossary (page: top right; dock: its own row under the chips)
+  const helpBar = (
+          <div className={`flex flex-wrap items-center gap-1.5 ${page ? "shrink-0 justify-end" : "mt-2.5"}`} data-tour="helpbar">
+            <button className="btn h-8 px-2.5" onClick={() => setTouring(true)} data-tip="A short tour of Brain mode" data-tip-pos="bottom">
+              <IconHelp size={14} /> Guide
+            </button>
+            <button className="btn h-8 px-2.5" aria-pressed={explainAll} onClick={toggleExplain} style={explainAll ? { borderColor: "var(--accent)", background: "var(--tint-active)" } : undefined} data-tip="Open the explanation of every box at once" data-tip-pos="bottom">
+              <span className="brain-info" aria-hidden style={{ width: 15, height: 15, fontSize: 10 }}>
+                i
+              </span>
+              Explain all
+            </button>
+            <button className="btn h-8 px-2.5" onClick={() => setGlossary(true)} data-tip="Every term in plain words" data-tip-pos="bottom">
+              Glossary
+            </button>
+            {!page && onOpenTab && (
+              <button className="btn-primary h-8 px-3" onClick={onOpenTab} data-tip="Open Brain mode big, in a new browser tab (Shift + B); it follows this replay" data-tip-pos="bottom">
+                <IconWiden size={14} /> Big view
+              </button>
+            )}
+            {page && link && !link.linked && (
+              <button className="btn h-8 px-2.5" onClick={link.openSimulator} data-tip="Open the 3D simulator on this episode in another tab; both stay on the same decision" data-tip-pos="bottom">
+                3D simulator <IconArrowRight size={14} />
+              </button>
+            )}
+          </div>
+  );
   return (
-    <aside
-      ref={box}
-      className="surface pointer-events-auto absolute right-edge z-20 flex flex-col overflow-hidden rounded-[20px]"
-      style={{ top: "calc(var(--bar-h) + var(--edge))", bottom: "var(--edge)", width: "var(--brain-w)" }}
-      aria-label="Brain mode: how the commander's network decides"
-      data-hud
-    >
-      {/* Header: what is explained, and how much to trust it. */}
-      <header className="flex items-start gap-3 border-b border-line px-4 pb-3 pt-3.5">
-        <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl text-accent-ink" style={{ background: "var(--tint-active)" }}>
-          <IconBrain size={20} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-head font-semibold text-fg">Brain mode</h2>
-          <p className="text-label text-muted">How the trained commander's neural network turns what it sees into orders, decision by decision.</p>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-micro">
-            <span className="chip">PPO · {trace.training.run}</span>
-            <span className="chip">teacher: {trace.model.teacher}</span>
-            {smoke && (
-              <span className="chip text-warning" data-tip="A pipeline check with tiny sizes: it shows the machinery, not a trained commander" data-tip-pos="bottom">
-                smoke-test model
-              </span>
+    <ExplainAll.Provider value={explainAll}>
+      <aside
+        ref={box}
+        className={
+          page
+            ? "brain-page relative flex h-full flex-col overflow-hidden"
+            : "surface pointer-events-auto absolute right-edge z-20 flex flex-col overflow-hidden rounded-[20px]"
+        }
+        style={page ? undefined : { top: "calc(var(--bar-h) + var(--edge))", bottom: "var(--edge)", width: "var(--brain-w)" }}
+        aria-label="Brain mode: how the commander's network decides"
+        data-hud={page ? undefined : true}
+      >
+        {/* Header: what is explained, how much to trust it, and the help tools. */}
+        <header className={`flex items-start gap-3 border-b border-line ${page ? "px-6 pb-3 pt-4" : "px-4 pb-3 pt-3.5"}`}>
+          <span className={`mt-0.5 grid shrink-0 place-items-center rounded-xl text-accent-ink ${page ? "h-11 w-11" : "h-9 w-9"}`} style={{ background: "var(--tint-active)" }}>
+            <IconBrain size={page ? 24 : 20} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className={`font-semibold text-fg ${page ? "text-display" : "text-head"}`}>Brain mode</h2>
+            <p className="text-label text-muted">How the trained commander's neural network turns what it sees into orders, decision by decision.</p>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-micro">
+              <span className="chip">PPO · {trace.training.run}</span>
+              <span className="chip">teacher: {trace.model.teacher}</span>
+              {smoke && (
+                <span className="chip text-warning" data-tip="A pipeline check with tiny sizes: it shows the machinery, not a trained commander" data-tip-pos="bottom">
+                  smoke-test model
+                </span>
+              )}
+              {match.checked > 0 ? (
+                <span className={`chip ${match.wrong ? "text-warning" : "text-success"}`} data-tip={match.wrong ? `First mismatch at decision ${match.first}` : "Every traced order equals the order the episode recorded"} data-tip-pos="bottom">
+                  {match.wrong ? `${match.wrong} of ${match.checked} orders differ from the episode` : `✓ ${match.checked} orders match the episode`}
+                </span>
+              ) : (
+                <span className="chip text-faint">episode has no decision log to check</span>
+              )}
+              {link && (
+                <span className={`chip ${link.linked ? "text-success" : ""}`} data-tip={link.linked ? "The simulator tab plays this episode; this view follows it, and its buttons move the simulator too" : "No simulator tab plays this episode: this view plays it by itself"} data-tip-pos="bottom">
+                  {link.linked ? "● linked to the simulator tab" : "○ playing here (no simulator tab)"}
+                </span>
+              )}
+            </div>
+            {!page && helpBar}
+          </div>
+          {page && helpBar}
+            {!page && (
+              <button className="icon-btn" aria-label="Close Brain mode (B)" data-tip="Close (B)" data-tip-pos="bottom" onClick={onClose}>
+                <IconClose size={16} />
+              </button>
             )}
-            {match.checked > 0 ? (
-              <span className={`chip ${match.wrong ? "text-warning" : "text-success"}`} data-tip={match.wrong ? `First mismatch at decision ${match.first}` : "Every traced order equals the order the episode recorded"} data-tip-pos="bottom">
-                {match.wrong ? `${match.wrong} of ${match.checked} orders differ from the episode` : `✓ ${match.checked} orders match the episode`}
-              </span>
-            ) : (
-              <span className="chip text-faint">episode has no decision log to check</span>
-            )}
+        </header>
+
+        {/* Decision stepper + the episode's decisions as a strip (colour = GAE advantage: better or worse than expected). */}
+        <TimelineBox trace={trace} k={k} d={d} playing={playing} page={page} pauseEach={pauseEach} setPauseEach={setPauseEach} seek={seek} toggle={() => ((playhead.current.playing = !playhead.current.playing), onChange())} />
+
+        {/* the active tab's one-line description sits beside the tabs (a hover tooltip overflowed the panel's edge) */}
+        <nav className={`flex items-center gap-1 border-b border-line py-1.5 ${page ? "px-5" : "px-3"}`} role="tablist" aria-label="Brain mode views" data-tour="tabs">
+          {TABS.map((t) => (
+            <button key={t.id} role="tab" aria-selected={tab === t.id} className="seg" aria-pressed={tab === t.id} aria-describedby={tab === t.id ? "brain-tab-hint" : undefined} onClick={() => setTab(t.id)}>
+              {t.label}
+            </button>
+          ))}
+          <span id="brain-tab-hint" className="min-w-0 flex-1 truncate pl-3 text-right text-micro text-muted">
+            {TABS.find((t) => t.id === tab)?.hint}
+          </span>
+        </nav>
+
+        <div className={`scroll-thin min-h-0 flex-1 overflow-y-auto ${page ? "p-5" : "p-3"}`}>
+          <div className={page ? "mx-auto max-w-[1800px] space-y-4" : "space-y-3"}>
+            {tab === "decision" && k === 0 && <Intro />}
+            {tab === "decision" && unit && <DecisionView trace={trace} d={d} unit={unit} at={at} pal={pal} onUnit={setSlot} windowM={windowM} page={page} />}
+            {tab === "network" && <NetworkView trace={trace} d={d} pal={pal} page={page} />}
+            {tab === "critic" && <CriticView trace={trace} k={k} onPick={seek} page={page} />}
+            {tab === "training" && <TrainingView trace={trace} d={d} page={page} />}
           </div>
         </div>
-        <button className="icon-btn" aria-label="Close Brain mode (B)" data-tip="Close (B)" data-tip-pos="bottom" onClick={onClose}>
-          <IconClose size={16} />
+
+        {glossary && <Glossary onClose={() => setGlossary(false)} />}
+        {touring && <Tour root={box} onTab={openTab} onClose={() => setTouring(false)} />}
+      </aside>
+    </ExplainAll.Provider>
+  );
+}
+
+/** The decision stepper and the episode strip, with its own ⓘ. */
+function TimelineBox({ trace, k, d, playing, page, pauseEach, setPauseEach, seek, toggle }: { trace: BrainTrace; k: number; d: DecisionThought; playing: boolean; page: boolean; pauseEach: boolean; setPauseEach: (v: boolean) => void; seek: (i: number) => void; toggle: () => void }) {
+  const [open, flip] = useExplain();
+  return (
+    <div className={`border-b border-line py-2.5 ${page ? "px-6" : "px-4"}`} data-tour="timeline">
+      <div className="flex items-center gap-2">
+        <button className="icon-btn" aria-label="Previous decision (<)" data-tip="Previous decision (<)" disabled={k === 0} onClick={() => seek(k - 1)}>
+          <IconStepBack size={15} />
         </button>
-      </header>
-
-      {/* Decision stepper + the episode's decisions as a strip (colour = GAE advantage: better or worse than expected). */}
-      <div className="border-b border-line px-4 py-2.5">
-        <div className="flex items-center gap-2">
-          <button className="icon-btn" aria-label="Previous decision (<)" data-tip="Previous decision (<)" disabled={k === 0} onClick={() => seek(k - 1)}>
-            <IconStepBack size={15} />
-          </button>
-          <button
-            className="icon-btn"
-            aria-label={playing ? "Pause" : "Play"}
-            onClick={() => {
-              playhead.current.playing = !playhead.current.playing;
-              onChange();
-            }}
-          >
-            {playing ? <IconPause size={15} /> : <IconPlay size={15} />}
-          </button>
-          <button className="icon-btn" aria-label="Next decision (>)" data-tip="Next decision (>)" disabled={k >= trace.decisions.length - 1} onClick={() => seek(k + 1)}>
-            <IconStepBack size={15} style={{ transform: "scaleX(-1)" }} />
-          </button>
-          <div className="ml-1 min-w-0">
-            <div className="text-title font-semibold text-fg tabular-nums">
-              Decision {k + 1} <span className="font-normal text-muted">of {trace.decisions.length}</span>
-            </div>
-            <div className="text-micro text-muted tabular-nums">
-              {clock(trace.scenario.start_hour + d.t / 60)} local · minute {d.t} · next order in {DECISION_GAP(trace, k)} min
-            </div>
+        <button className="icon-btn" aria-label={playing ? "Pause" : "Play"} onClick={toggle}>
+          {playing ? <IconPause size={15} /> : <IconPlay size={15} />}
+        </button>
+        <button className="icon-btn" aria-label="Next decision (>)" data-tip="Next decision (>)" disabled={k >= trace.decisions.length - 1} onClick={() => seek(k + 1)}>
+          <IconStepBack size={15} style={{ transform: "scaleX(-1)" }} />
+        </button>
+        <div className="ml-1 min-w-0">
+          <div className={`font-semibold text-fg tabular-nums ${page ? "text-head" : "text-title"}`}>
+            Decision {k + 1} <span className="font-normal text-muted">of {trace.decisions.length}</span>
           </div>
-          <label className="ml-auto inline-flex cursor-pointer items-center gap-2 text-label text-muted" data-tip="Playback stops at every new decision" data-tip-pos="bottom">
-            <input type="checkbox" className="accent-[var(--accent)]" checked={pauseEach} onChange={(e) => setPauseEach(e.target.checked)} />
-            Stop at each decision
-          </label>
+          <div className="text-micro text-muted tabular-nums">
+            {clock(trace.scenario.start_hour + d.t / 60)} local · minute {d.t} · next order in {DECISION_GAP(trace, k)} min
+          </div>
         </div>
-        <DecisionStrip trace={trace} k={k} onPick={seek} />
+        <InfoButton open={open} onToggle={flip} title="the decision timeline" />
+        <label className="ml-auto inline-flex cursor-pointer items-center gap-2 text-label text-muted" data-tip="Playback stops at every new decision" data-tip-pos="bottom">
+          <input type="checkbox" className="accent-[var(--accent)]" checked={pauseEach} onChange={(e) => setPauseEach(e.target.checked)} />
+          Stop at each decision
+        </label>
       </div>
-
-      {/* the active tab's one-line description sits beside the tabs (a hover tooltip overflowed the panel's edge) */}
-      <nav className="flex items-center gap-1 border-b border-line px-3 py-1.5" role="tablist" aria-label="Brain mode views">
-        {TABS.map((t) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} className="seg" aria-pressed={tab === t.id} aria-describedby={tab === t.id ? "brain-tab-hint" : undefined} onClick={() => setTab(t.id)}>
-            {t.label}
-          </button>
-        ))}
-        <span id="brain-tab-hint" className="min-w-0 flex-1 truncate pl-3 text-right text-micro text-muted">
-          {TABS.find((t) => t.id === tab)?.hint}
+      <DecisionStrip trace={trace} k={k} onPick={seek} tall={page} />
+      <div className="mt-1 flex justify-between text-micro text-faint">
+        <span>start</span>
+        <span>
+          <span className="inline-block h-2 w-2 rounded-sm align-middle" style={{ background: "var(--success)" }} /> better than expected ·{" "}
+          <span className="inline-block h-2 w-2 rounded-sm align-middle" style={{ background: "var(--warning)" }} /> worse · height = how surprising
         </span>
-      </nav>
-
-      <div className="scroll-thin min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
-        {tab === "decision" && unit && <DecisionView trace={trace} d={d} unit={unit} at={at} pal={pal} onUnit={setSlot} windowM={windowM} />}
-        {tab === "network" && <NetworkView trace={trace} d={d} pal={pal} />}
-        {tab === "critic" && <CriticView trace={trace} k={k} onPick={seek} />}
-        {tab === "training" && <TrainingView trace={trace} d={d} />}
+        <span>6 h</span>
       </div>
-    </aside>
+      {open && (
+        <div className="mt-2">
+          <Explainer k="timeline" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Shown on the first decision: what Brain mode is, in three lines, with its own ⓘ for more. */
+function Intro() {
+  const [open, toggle] = useExplain();
+  return (
+    <div className="rounded-2xl border p-3" style={{ borderColor: "color-mix(in srgb, var(--accent) 35%, var(--line))", background: "var(--tint-active)" }}>
+      <div className="flex items-center gap-2">
+        <span className="text-title font-semibold text-fg">New here? Read this first</span>
+        <InfoButton open={open} onToggle={toggle} title="Brain mode" />
+      </div>
+      <p className="mt-1 text-body text-fg">
+        Every 5 simulated minutes the network looks at the fire and gives every unit an order: a <b>sector</b> of the map (A1 north-west … H8 south-east) and a <b>mode</b> (what to do there). Step through the decisions above; for each one, the boxes below show the orders, how sure the network was, and why. Every box has an ⓘ that explains it.
+      </p>
+      {open && (
+        <div className="mt-2">
+          <Explainer k="overview" />
+        </div>
+      )}
+    </div>
   );
 }
 
 const DECISION_GAP = (trace: BrainTrace, k: number) => (k + 1 < trace.decisions.length ? trace.decisions[k + 1].t - trace.decisions[k].t : 5);
 
-function DecisionStrip({ trace, k, onPick }: { trace: BrainTrace; k: number; onPick: (i: number) => void }) {
+function DecisionStrip({ trace, k, onPick, tall }: { trace: BrainTrace; k: number; onPick: (i: number) => void; tall?: boolean }) {
   const peak = Math.max(1e-9, ...trace.decisions.map((d) => Math.abs(d.advantage)));
   return (
-    <div className="mt-2 flex h-5 items-end gap-px" role="group" aria-label="Decisions of the episode (height and colour: GAE advantage)">
+    <div className={`mt-2 flex items-end gap-px ${tall ? "h-9" : "h-5"}`} role="group" aria-label="Decisions of the episode (height and colour: GAE advantage)">
       {trace.decisions.map((d) => (
         <button
           key={d.k}
           aria-label={`Decision ${d.k + 1}, advantage ${d.advantage.toFixed(3)}`}
+          data-tip={`Decision ${d.k + 1}: ${d.advantage >= 0 ? "better" : "worse"} than expected (${d.advantage >= 0 ? "+" : "−"}${Math.abs(d.advantage).toFixed(3)})`}
           className="min-w-0 flex-1 rounded-[1px]"
           onClick={() => onPick(d.k)}
           style={{
@@ -662,17 +817,17 @@ function DecisionStrip({ trace, k, onPick }: { trace: BrainTrace; k: number; onP
 
 // ---------------------------------------------------------------- Decision view
 
-function DecisionView({ trace, d, unit, at, pal, onUnit, windowM }: { trace: BrainTrace; d: DecisionThought; unit: UnitThought; at: Replay["frames"][number]; pal: Palette; onUnit: (slot: number) => void; windowM: number }) {
+function DecisionView({ trace, d, unit, at, pal, onUnit, windowM, page }: { trace: BrainTrace; d: DecisionThought; unit: UnitThought; at: Replay["frames"][number]; pal: Palette; onUnit: (slot: number) => void; windowM: number; page: boolean }) {
+  // The three pictures share the box's width: about 230 px each beside the 3D view, up to 420 px in the big view.
+  const [picsRef, picsW] = useWidth<HTMLDivElement>();
+  const pic = Math.max(150, Math.min(page ? 420 : 260, Math.floor((picsW - 24) / 3)));
   const positions = at.units.map((u) => ({ id: u.id, x: u.x, y: u.y, type: d.units.find((t) => t.id === u.id)?.type ?? u.type }));
   const modes = unit.mode_probs.map((p, i) => ({ name: modeName(unit, i), p, allowed: unit.allowed_modes[i] }));
   const evidence = Object.entries(unit.evidence);
   const shown = evidence.slice(0, 8);
   const rest = evidence.slice(8).reduce((s, [, v]) => s + v, 0);
-  return (
-    <>
-      <ForwardPass trace={trace} d={d} unit={unit} pal={pal} />
-
-      <Section title="Orders at this decision" hint="one row per unit · click a unit to see why">
+  const orders = (
+      <Section title="Orders at this decision" hint="one row per unit · click a unit to see why" help="orders" tour="orders">
         <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto] items-center gap-x-3 gap-y-0.5 text-label">
           <span className="telemetry text-faint">Unit</span>
           <span className="telemetry text-faint">Order</span>
@@ -710,32 +865,38 @@ function DecisionView({ trace, d, unit, at, pal, onUnit, windowM }: { trace: Bra
           })}
         </div>
       </Section>
-
-      <Section title={`Why ${unitShortName(unit.id)} got this order`} hint="the network's own numbers for this unit">
-        <div className="grid grid-cols-3 gap-3">
+  );
+  const why = (
+      <Section title={`Why ${unitShortName(unit.id)} got this order`} hint="the network's own numbers for this unit" help="why" tour="why">
+        <div ref={picsRef} className="grid grid-cols-3 gap-3">
+          <Part label="What it sees" help="sees">
           <figure>
-            <Pic size={228} label="What the network sees" deps={[d, trace, unit.id, at]} draw={(ctx, w) => (drawSees(ctx, w, trace, d, pal), drawUnits(ctx, w, positions, unit.id, windowM, unit.sector))} />
+            <Pic size={pic} label="What the network sees" deps={[d, trace, unit.id, at]} draw={(ctx, w) => (drawSees(ctx, w, trace, d, pal), drawUnits(ctx, w, positions, unit.id, windowM, unit.sector))} />
             <figcaption className="mt-1.5 text-micro text-muted">
-              <span className="font-medium text-fg">What it sees.</span> Its input, 96 × 96 cells of 60 m: fire, burned, water, lines, threat, value. Dashed: this order.
+              Its input, 96 × 96 cells of 60 m: fire, burned, water, lines, threat, value. Dashed: this order.
             </figcaption>
           </figure>
+          </Part>
+          <Part label="Where it looked" help="saliency">
           <figure>
-            <Pic size={228} label="Where the order looked (saliency)" deps={[d, trace, unit.id]} draw={(ctx, w) => drawSaliency(ctx, w, trace, d, unit, pal)} />
+            <Pic size={pic} label="Where the order looked (saliency)" deps={[d, trace, unit.id]} draw={(ctx, w) => drawSaliency(ctx, w, trace, d, unit, pal)} />
             <figcaption className="mt-1.5 text-micro text-muted">
-              <span className="font-medium text-fg">Where it looked.</span> Saliency |∂ log π(order) / ∂ input|: the cells whose change would move this order most (log scale: brightest = strongest).
+              Saliency: the cells whose change would move this order most (log scale: brightest = strongest).
             </figcaption>
           </figure>
+          </Part>
+          <Part label="How likely each sector" help="sectors">
           <figure>
-            <Pic size={228} label="Probability of each sector" deps={[unit, pal]} draw={(ctx, w) => drawSectors(ctx, w, unit, pal)} />
+            <Pic size={pic} label="Probability of each sector" deps={[unit, pal]} draw={(ctx, w) => drawSectors(ctx, w, unit, pal)} />
             <figcaption className="mt-1.5 text-micro text-muted">
-              <span className="font-medium text-fg">How likely each sector.</span> % after the mask. <span className="text-accent-ink">Box</span>: chosen · dashed: the rule's · dotted: held now · hatched: not allowed.
+              % after the mask. <span className="text-accent-ink">Box</span>: chosen · dashed: the rule's · dotted: held now · hatched: not allowed.
             </figcaption>
           </figure>
+          </Part>
         </div>
 
         <div className="mt-3 grid grid-cols-2 gap-4">
-          <div>
-            <div className="telemetry mb-1.5 text-faint">What the order leaned on</div>
+          <Part label="What the order leaned on" help="evidence">
             <div className="space-y-1">
               {shown.map(([k, v]) => (
                 <div key={k} className="grid grid-cols-[8.5rem_1fr_3rem] items-center gap-2 text-label">
@@ -746,10 +907,10 @@ function DecisionView({ trace, d, unit, at, pal, onUnit, windowM }: { trace: Bra
               ))}
               {rest > 0.0005 && <div className="text-micro text-faint">all other inputs together: {pct(rest)}</div>}
             </div>
-            <p className="mt-1.5 text-micro text-faint">Shares of |gradient × input| (map channels: against their map mean, so a constant layer scores 0): how much each input pushed this order (sums to 100 %).</p>
-          </div>
-          <div>
-            <div className="telemetry mb-1.5 text-faint">Mode: probability after the mask</div>
+            <p className="mt-1.5 text-micro text-faint">How much each input pushed this order (shares of |gradient × input|, sum 100 %).</p>
+          </Part>
+          <div className="min-w-0">
+            <Part label="Mode: probability after the mask" help="modes">
             <div className="space-y-1">
               {modes.map((m, i) => (
                 <div key={m.name} className="grid grid-cols-[6rem_1fr_3rem] items-center gap-2 text-label">
@@ -759,29 +920,49 @@ function DecisionView({ trace, d, unit, at, pal, onUnit, windowM }: { trace: Bra
                 </div>
               ))}
             </div>
-            <div className="mt-3 grid grid-cols-3 gap-2">
+            </Part>
+            <Part label="Raw numbers" help="numbers" className="mt-3">
+            <div className="grid grid-cols-3 gap-2">
               <Stat label="Sector entropy" value={unit.entropy.toFixed(2)} sub={`of ${Math.log(Math.max(2, unit.allowed_sectors)).toFixed(2)} max (no preference)`} />
               <Stat label="Raw logit" value={unit.raw_logit_chosen.toFixed(2)} sub="chosen sector, before bonus" />
               <Stat label="Keep bonus" value={signed(unit.keep_bonus, 2)} sub={unit.held_sector == null ? "no order yet" : `on ${sectorName(unit.held_sector)}`} />
             </div>
+            </Part>
           </div>
         </div>
 
         <div className="mt-3 rounded-xl border border-line p-3" style={{ background: "var(--tint-hover)" }}>
-          <div className="telemetry mb-1 text-accent-ink">In plain words</div>
+          <Part label={<span className="text-accent-ink">In plain words</span>} help="story">
           {story(unit, d, trace).map((l, i) => (
             <p key={i} className="text-body text-fg">
               {l}
             </p>
           ))}
+          </Part>
         </div>
       </Section>
+  );
+  // Big view: forward pass + orders on the left, the why on the right (one column when the tab is narrow).
+  return page ? (
+    <div className="grid gap-4 2xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="min-w-0 space-y-4">
+        <ForwardPass trace={trace} d={d} unit={unit} pal={pal} big />
+        {orders}
+      </div>
+      <div className="min-w-0">{why}</div>
+    </div>
+  ) : (
+    <>
+      <ForwardPass trace={trace} d={d} unit={unit} pal={pal} />
+      {orders}
+      {why}
     </>
   );
 }
 
 /** The forward pass of this decision as a pipeline: each stage shows its own activations. Pulses on a new decision. */
-function ForwardPass({ trace, d, unit, pal }: { trace: BrainTrace; d: DecisionThought; unit: UnitThought; pal: Palette }) {
+function ForwardPass({ trace, d, unit, pal, big }: { trace: BrainTrace; d: DecisionThought; unit: UnitThought; pal: Palette; big?: boolean }) {
+  const S = big ? 96 : 72; // picture size of each stage
   const L = Object.fromEntries(trace.model.layers.map((l) => [l.id, l]));
   const sector = decode(d.sector);
   const energy = new Float32Array(64);
@@ -792,29 +973,29 @@ function ForwardPass({ trace, d, unit, pal }: { trace: BrainTrace; d: DecisionTh
   const shape = (id: string) => L[id]?.shape.join(" × ") ?? "";
   const stage = (title: string, sub: string, body: React.ReactNode, tip: string) => (
     <div className="flex min-w-0 flex-col items-center gap-1 text-center" data-tip={tip} data-tip-pos="bottom">
-      <div className="grid h-[76px] place-items-center">{body}</div>
+      <div className="grid place-items-center" style={{ height: S + 4 }}>{body}</div>
       <div className="text-label font-semibold leading-tight text-fg">{title}</div>
       <div className="font-mono text-micro leading-tight text-faint">{sub}</div>
     </div>
   );
-  const arrow = (i: number) => <span key={`a${d.k}-${i}`} className="brain-flow mt-[34px] h-[2px] w-full self-start" style={{ animationDelay: `${i * 90}ms` }} aria-hidden />;
+  const arrow = (i: number) => <span key={`a${d.k}-${i}`} className="brain-flow h-[2px] w-full self-start" style={{ marginTop: S / 2 - 2, animationDelay: `${i * 90}ms` }} aria-hidden />;
   return (
-    <Section title="Forward pass" hint="what happens inside the network at this decision, left to right" right={<span className="font-mono text-micro text-faint">{trace.model.layers.reduce((s, l) => s + l.params, 0).toLocaleString()} weights</span>}>
+    <Section title="Forward pass" hint="what happens inside the network at this decision, left to right" help="forward" tour="forward" right={<span className="font-mono text-micro text-faint">{trace.model.layers.reduce((s, l) => s + l.params, 0).toLocaleString()} weights</span>}>
       <div className="grid grid-cols-[1fr_18px_1fr_18px_1fr_18px_1fr_18px_1fr_18px_1fr] items-start">
-        {stage("Input map", shape("grid"), <Pic size={72} label="Input map" deps={[d, pal]} draw={(ctx, w) => drawSees(ctx, w, trace, d, pal)} />, L.grid?.what ?? "")}
+        {stage("Input map", shape("grid"), <Pic size={S} label="Input map" deps={[d, pal]} draw={(ctx, w) => drawSees(ctx, w, trace, d, pal)} />, L.grid?.what ?? "")}
         {arrow(0)}
-        {stage("Conv 3×3", shape("conv1"), <Pic size={72} label="First convolution, mean activation" deps={[d, pal]} draw={(ctx, w) => drawField(ctx, w, decode(d.conv1.mean), pal, true)} />, L.conv1?.what ?? "")}
+        {stage("Conv 3×3", shape("conv1"), <Pic size={S} label="First convolution, mean activation" deps={[d, pal]} draw={(ctx, w) => drawField(ctx, w, decode(d.conv1.mean), pal, true)} />, L.conv1?.what ?? "")}
         {arrow(1)}
-        {stage("Sector conv", shape("sector"), <Pic size={72} label="Sector convolution, activation per sector" deps={[d, pal]} draw={(ctx, w) => (drawField(ctx, w, energy, pal), sectorGrid(ctx, w, pal, false))} />, L.sector?.what ?? "")}
+        {stage("Sector conv", shape("sector"), <Pic size={S} label="Sector convolution, activation per sector" deps={[d, pal]} draw={(ctx, w) => (drawField(ctx, w, energy, pal), sectorGrid(ctx, w, pal, false))} />, L.sector?.what ?? "")}
         {arrow(2)}
-        {stage("Dense", `${shape("grid_feat")} + ${shape("vec_feat")}`, <NeuronGrid data={gridFeat} cols={16} cell={4.5} pal={pal} label="Dense layer over the map" />, `${L.grid_feat?.what ?? ""}; plus ${L.vec_feat?.what ?? ""}`)}
+        {stage("Dense", `${shape("grid_feat")} + ${shape("vec_feat")}`, <NeuronGrid data={gridFeat} cols={16} cell={S / 16} pal={pal} label="Dense layer over the map" />, `${L.grid_feat?.what ?? ""}; plus ${L.vec_feat?.what ?? ""}`)}
         {arrow(3)}
-        {stage("Actor", shape("actor"), <NeuronGrid data={actor} cols={16} cell={4.5} pal={pal} label="Actor hidden layer" />, L.actor?.what ?? "")}
+        {stage("Actor", shape("actor"), <NeuronGrid data={actor} cols={16} cell={S / 16} pal={pal} label="Actor hidden layer" />, L.actor?.what ?? "")}
         {arrow(4)}
         {stage(
           "Orders",
           `${shape("logits")} logits → mask`,
-          <div className="grid h-[72px] w-[72px] place-items-center rounded-lg border border-line text-center" style={{ background: "var(--tint-active)" }}>
+          <div className="grid place-items-center rounded-lg border border-line text-center" style={{ background: "var(--tint-active)", width: S, height: S }}>
             <div>
               <div className="font-mono text-title font-semibold text-accent-ink">{sectorName(unit.sector)}</div>
               <div className="text-micro text-fg">{modeLabel(modeName(unit, unit.mode))}</div>
@@ -827,7 +1008,7 @@ function ForwardPass({ trace, d, unit, pal }: { trace: BrainTrace; d: DecisionTh
       <div className="mt-3 flex items-center gap-3 border-t border-line pt-2.5">
         <span className="telemetry text-faint">Critic</span>
         <span className="text-micro text-muted">same input → its own CNN → </span>
-        <NeuronGrid data={critic} cols={32} cell={3.5} pal={pal} label="Critic hidden layer" />
+        <NeuronGrid data={critic} cols={32} cell={big ? 5 : 3.5} pal={pal} label="Critic hidden layer" />
         <span className="text-micro text-muted">→</span>
         <span className="font-mono text-title tabular-nums text-fg" data-tip="Expected discounted reward from this state (env units; less negative = a better situation)">
           V(s) = {d.value.toFixed(3)}
@@ -840,7 +1021,10 @@ function ForwardPass({ trace, d, unit, pal }: { trace: BrainTrace; d: DecisionTh
 
 // ---------------------------------------------------------------- Network view
 
-function NetworkView({ trace, d, pal }: { trace: BrainTrace; d: DecisionThought; pal: Palette }) {
+function NetworkView({ trace, d, pal, page }: { trace: BrainTrace; d: DecisionThought; pal: Palette; page: boolean }) {
+  const [chRef, chW] = useWidth<HTMLDivElement>();
+  const cols = 7; // the 14 channels in two rows
+  const thumb = Math.max(70, Math.floor((chW - (cols - 1) * 8) / cols));
   const sector = decode(d.sector);
   const nCh = sector.length / 64;
   let sHi = 0;
@@ -856,11 +1040,11 @@ function NetworkView({ trace, d, pal }: { trace: BrainTrace; d: DecisionThought;
   const meanHi = Math.max(...means) || 1;
   return (
     <>
-      <Section title="1 · Input: 14 channels" hint="the observation exactly as the network gets it (96 × 96 each, 2 × 2 pooled window)">
-        <div className="grid grid-cols-7 gap-2">
+      <Section title="1 · Input: 14 channels" hint="the observation exactly as the network gets it (96 × 96 each, 2 × 2 pooled window)" help="channels">
+        <div ref={chRef} className="grid grid-cols-7 gap-2">
           {trace.channels.map((name, c) => (
             <figure key={name} className="min-w-0">
-              <Pic size={86} label={evidenceWord(name)} deps={[d, pal, c]} draw={(ctx, w) => drawField(ctx, w, channel(trace, d, c), pal)} />
+              <Pic size={thumb} label={evidenceWord(name)} deps={[d, pal, c]} draw={(ctx, w) => drawField(ctx, w, channel(trace, d, c), pal)} />
               <figcaption className="mt-0.5 truncate text-micro text-muted" title={evidenceWord(name)}>
                 {c} · {evidenceWord(name)}
               </figcaption>
@@ -869,17 +1053,17 @@ function NetworkView({ trace, d, pal }: { trace: BrainTrace; d: DecisionThought;
         </div>
       </Section>
 
-      <Section title="2 · Convolution 3 × 3" hint={L.conv1?.what}>
+      <Section title="2 · Convolution 3 × 3" hint={L.conv1?.what} help="conv">
         <div className="flex gap-3">
-          <div className="grid flex-1 grid-cols-4 gap-2">
+          <div className={`grid flex-1 gap-2 ${page ? "grid-cols-8" : "grid-cols-4"}`}>
             {d.conv1.maps.map((m, i) => (
               <figure key={i}>
-                <Pic size={96} label={`Filter ${d.conv1.channels[i]}`} deps={[m, pal]} draw={(ctx, w) => drawField(ctx, w, decode(m), pal, true)} />
+                <Pic size={page ? 130 : 96} label={`Filter ${d.conv1.channels[i]}`} deps={[m, pal]} draw={(ctx, w) => drawField(ctx, w, decode(m), pal, true)} />
                 <figcaption className="mt-0.5 font-mono text-micro text-muted">filter {d.conv1.channels[i]}</figcaption>
               </figure>
             ))}
           </div>
-          <div className="w-[200px] shrink-0">
+          <div className={`shrink-0 ${page ? "w-[320px]" : "w-[200px]"}`}>
             <div className="telemetry mb-1 text-faint">Mean activation of all {means.length} filters</div>
             <div className="flex h-[150px] items-end gap-px">
               {means.map((v, i) => (
@@ -891,20 +1075,20 @@ function NetworkView({ trace, d, pal }: { trace: BrainTrace; d: DecisionThought;
         </div>
       </Section>
 
-      <Section title="3 · Sector convolution" hint={`${nCh} channels × 8 × 8: one cell per action sector`}>
+      <Section title="3 · Sector convolution" hint={`${nCh} channels × 8 × 8: one cell per action sector`} help="sectorconv">
         <div className="grid gap-1" style={{ gridTemplateColumns: "repeat(16, minmax(0, 1fr))" }}>
           {Array.from({ length: nCh }, (_, c) => (
-            <Pic key={c} size={38} label={`Sector channel ${c}`} deps={[d, pal, c]} draw={(ctx, w) => drawField(ctx, w, sector.subarray(c * 64, c * 64 + 64), pal, false, sHi)} className="rounded-sm" />
+            <Pic key={c} size={page ? 64 : 38} label={`Sector channel ${c}`} deps={[d, pal, c]} draw={(ctx, w) => drawField(ctx, w, sector.subarray(c * 64, c * 64 + 64), pal, false, sHi)} className="rounded-sm" />
           ))}
         </div>
         <p className="mt-1.5 text-micro text-faint">Kernel = stride = one sector, so cell i of every channel describes exactly sector i, the ground an order to sector i points at. Next to these, the order map adds a 1 where each unit is ordered now ({L.order?.shape.join(" × ")}).</p>
       </Section>
 
-      <Section title="4 · Dense layers" hint="bright = strongly active, dark = 0 after ReLU">
+      <Section title="4 · Dense layers" hint="bright = strongly active, dark = 0 after ReLU" help="dense">
         <div className="grid grid-cols-2 gap-4">
           {dense.map((x) => (
             <figure key={x.id}>
-              <NeuronGrid data={x.data} cols={x.cols} cell={9} pal={pal} label={L[x.id]?.name ?? x.id} />
+              <NeuronGrid data={x.data} cols={x.cols} cell={page ? 14 : 9} pal={pal} label={L[x.id]?.name ?? x.id} />
               <figcaption className="mt-1 text-micro text-muted">
                 <span className="font-medium text-fg">{L[x.id]?.name}</span> · {activeShare(x.data)} of {x.data.length} active · {L[x.id]?.what}
               </figcaption>
@@ -913,7 +1097,7 @@ function NetworkView({ trace, d, pal }: { trace: BrainTrace; d: DecisionThought;
         </div>
       </Section>
 
-      <Section title="Architecture" hint="the commander's network (src/agents/network.py, SectorCNN + MaskablePPO heads)">
+      <Section title="Architecture" hint="the commander's network (src/agents/network.py, SectorCNN + MaskablePPO heads)" help="architecture">
         <table className="w-full text-left text-label">
           <thead className="telemetry text-faint">
             <tr>
@@ -941,14 +1125,14 @@ function NetworkView({ trace, d, pal }: { trace: BrainTrace; d: DecisionThought;
 
 // ---------------------------------------------------------------- Critic view
 
-function CriticView({ trace, k, onPick }: { trace: BrainTrace; k: number; onPick: (i: number) => void }) {
+function CriticView({ trace, k, onPick, page }: { trace: BrainTrace; k: number; onPick: (i: number) => void; page: boolean }) {
   const ds = trace.decisions;
   const d = ds[k];
   const eps = Number(trace.training.settings.ppo?.clip_range ?? 0.2);
   const better = d.advantage >= 0;
   return (
     <>
-      <Section title="The critic at this decision" hint="how PPO judges the orders it just gave">
+      <Section title="The critic at this decision" hint="how PPO judges the orders it just gave" help="critic">
         <div className="grid grid-cols-5 gap-3">
           <Stat label="V(s)" value={d.value.toFixed(3)} sub="expected from here" />
           <Stat label="Reward r" value={signed(d.reward, 4)} sub="these 5 minutes" />
@@ -968,7 +1152,7 @@ function CriticView({ trace, k, onPick }: { trace: BrainTrace; k: number; onPick
           </p>
         </div>
       </Section>
-      <Section title="Over the whole episode" hint="click a chart to jump to that decision">
+      <Section title="Over the whole episode" hint="click a chart to jump to that decision" help="episode">
         <LineChart
           series={[
             { values: ds.map((x) => x.value), colour: "var(--accent)", label: "V(s), critic" },
@@ -976,7 +1160,8 @@ function CriticView({ trace, k, onPick }: { trace: BrainTrace; k: number; onPick
           ]}
           marker={k}
           onPick={onPick}
-          height={150}
+          height={page ? 190 : 150}
+          width={page ? 1100 : 680}
           format={(v) => v.toFixed(2)}
         />
         <Key items={[{ label: "V(s): what the critic expected", colour: "var(--accent)" }, { label: "G: the discounted rewards that really came", colour: "var(--info)", dashed: true }]} />
@@ -999,7 +1184,7 @@ function CriticView({ trace, k, onPick }: { trace: BrainTrace; k: number; onPick
           <Key items={[{ label: "GAE advantage A", colour: "var(--success)", bar: true }, { label: "TD error δ", colour: "var(--fg)" }]} />
         </div>
       </Section>
-      <Section title="How the episode ended">
+      <Section title="How the episode ended" help="ending">
         <div className="grid grid-cols-4 gap-3">
           <Stat label="Ending" value={trace.ending.escaped ? "escaped" : trace.ending.fire_out ? "fire out" : "6 h limit"} tone={trace.ending.escaped ? "bad" : trace.ending.fire_out ? "good" : undefined} />
           <Stat label="Burned" value={`${trace.ending.burned_ha.toFixed(1)} ha`} />
@@ -1013,7 +1198,7 @@ function CriticView({ trace, k, onPick }: { trace: BrainTrace; k: number; onPick
 
 // ---------------------------------------------------------------- Training view
 
-function TrainingView({ trace, d }: { trace: BrainTrace; d: DecisionThought }) {
+function TrainingView({ trace, d, page }: { trace: BrainTrace; d: DecisionThought; page: boolean }) {
   const t = trace.training;
   const bcEpochs = t.bc?.epochs ?? [];
   const ups = t.updates;
@@ -1042,7 +1227,7 @@ function TrainingView({ trace, d }: { trace: BrainTrace; d: DecisionThought }) {
           shows exactly how the machinery works; its orders are not those of a trained commander.
         </div>
       )}
-      <Section title="How this network was trained" hint={`run ${t.run}${t.commit ? ` · commit ${t.commit.slice(0, 7)}` : ""}`}>
+      <Section title="How this network was trained" hint={`run ${t.run}${t.commit ? ` · commit ${t.commit.slice(0, 7)}` : ""}`} help="training">
         <div className="grid grid-cols-4 gap-2">
           {step(1, "Teacher plays", <>The rule <span className="text-fg">{t.bc?.teacher ?? trace.model.teacher}</span> plays {t.bc?.samples?.toLocaleString() ?? "—"} decisions; every (observation, order) pair is kept.</>)}
           {step(
@@ -1079,7 +1264,7 @@ function TrainingView({ trace, d }: { trace: BrainTrace; d: DecisionThought }) {
       </Section>
 
       {bcEpochs.length > 0 && (
-        <Section title="Behaviour cloning" hint="per epoch: lower loss = closer to the teacher">
+        <Section title="Behaviour cloning" hint="per epoch: lower loss = closer to the teacher" help="bc">
           <div className="grid grid-cols-2 gap-3">
             <div>
               <LineChart
@@ -1103,8 +1288,8 @@ function TrainingView({ trace, d }: { trace: BrainTrace; d: DecisionThought }) {
       )}
 
       {ups.length > 0 && (
-        <Section title="PPO updates" hint={`${ups.length} updates · each = ${String(ppo.n_epochs ?? "?")} passes over a rollout`}>
-          <div className="grid grid-cols-2 gap-3">
+        <Section title="PPO updates" hint={`${ups.length} updates · each = ${String(ppo.n_epochs ?? "?")} passes over a rollout`} help="updates">
+          <div className={`grid gap-3 ${page ? "grid-cols-3" : "grid-cols-2"}`}>
             {[
               { key: "rollout_ep_rew_mean", label: "Episode reward (training)", colour: "var(--accent)" },
               { key: "train_explained_variance", label: "Critic explained variance", colour: "var(--info)" },
@@ -1130,7 +1315,7 @@ function TrainingView({ trace, d }: { trace: BrainTrace; d: DecisionThought }) {
       )}
 
       {t.evals.length > 0 && (
-        <Section title="Validation, next to the baselines" hint="mean return on frozen validation scenarios (higher = less lost)">
+        <Section title="Validation, next to the baselines" hint="mean return on frozen validation scenarios (higher = less lost)" help="validation">
           <LineChart
             height={130}
             zero={false}
@@ -1144,7 +1329,7 @@ function TrainingView({ trace, d }: { trace: BrainTrace; d: DecisionThought }) {
         </Section>
       )}
 
-      <Section title="Learning settings" hint="configs/training.yaml (as saved in the run folder)">
+      <Section title="Learning settings" hint="configs/training.yaml (as saved in the run folder)" help="settings">
         <div className="grid grid-cols-4 gap-x-4 gap-y-2 text-label">
           {[
             ["γ (discount)", trace.model.gamma],

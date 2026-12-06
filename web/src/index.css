@@ -330,3 +330,16 @@ input[type="range"] { accent-color: var(--accent); }
 }
 @keyframes brain-pulse { to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .brain-flow::after { animation: none; opacity: 0; } }
+
+/* Brain mode help (D242): the ⓘ button of every box, its explanation, and the guide's outline on the part it explains. */
+.brain-info {
+  display: inline-grid; place-items: center; width: 18px; height: 18px; flex-shrink: 0; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--muted); font: italic 600 11px/1 Georgia, "Times New Roman", serif;
+  transition: color 150ms, border-color 150ms, background-color 150ms;
+}
+.brain-info:hover, .brain-info.is-open { color: var(--accent-ink); border-color: var(--accent); background: var(--tint-active); }
+.brain-info:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent); }
+.brain-explainer { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); background: var(--tint-active); animation: section-in var(--t-fade) var(--ease-out); }
+.brain-tour-focus { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 16px; transition: outline-color 200ms; }
+.brain-tour { box-shadow: var(--shadow), 0 0 0 1px var(--accent); }
+@media (prefers-reduced-motion: reduce) { .brain-explainer { animation: none; } }

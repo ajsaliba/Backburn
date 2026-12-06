@@ -1,0 +1,26 @@
+[
+ {
+  "name": "calm",
+  "decisions": 128,
+  "planned": 128,
+  "seconds": 52.4,
+  "decisions_per_s": 2.4,
+  "stopped_at_budget_hours": false
+ },
+ {
+  "name": "windy",
+  "decisions": 128,
+  "planned": 128,
+  "seconds": 49.3,
+  "decisions_per_s": 2.6,
+  "stopped_at_budget_hours": false
+ },
+ {
+  "name": "full",
+  "decisions": 128,
+  "planned": 128,
+  "seconds": 43.7,
+  "decisions_per_s": 2.9,
+  "stopped_at_budget_hours": false
+ }
+]

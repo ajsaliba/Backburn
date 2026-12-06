@@ -16,6 +16,10 @@ fire front, smoke, trees, villages, roads and every unit moving exactly as the s
 - Has a plain "truth view": one square per cell, coloured exactly as recorded, so anyone can check that the pretty 3D
   picture is honest. An automatic check compares both views with a fresh simulator run.
 - In live mode, lets you pick a real map, click where the fire starts and set the wind before the run.
+- **Brain mode** (key B, D241): on an episode played by the trained commander, shows decision by decision how its
+  neural network chose every unit's order: what it saw, where it looked, how sure it was of each sector and mode,
+  what the critic expected, and how the network was trained, next to the rule-based baselines. The sector
+  probabilities are also painted on the 3D terrain. It only reads a file COMMANDER recorded; nothing runs in the page.
 - Runs in any modern browser, even without the simulator installed.
 
 ## Who it talks to
@@ -23,6 +27,7 @@ fire front, smoke, trees, villages, roads and every unit moving exactly as the s
 flowchart LR
   CHRONICLE -->|"episode + map files"| PANORAMA(("PANORAMA"))
   BEACON -->|"live minutes"| PANORAMA
+  COMMANDER -->|"brain trace (Brain mode)"| PANORAMA
   ATLAS -.->|"terrain inside the map file"| PANORAMA
   PANORAMA -->|"published inside"| SHOWCASE
   PANORAMA -->|"what you see"| VIEWER["people watching"]

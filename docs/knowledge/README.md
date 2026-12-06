@@ -17,7 +17,7 @@ Read the one note you need; don't read everything.
 | [`../how-env-works.md`](../how-env-works.md) | `WildfireEnv` step loop, observation, masks, reward, threat map (60 m blocks, D88), recorder |
 | `src/accel.py` (in [`../how-fire-works.md`](../how-fire-works.md), [`../how-units-work.md`](../how-units-work.md)) | optional Numba kernels: fire front, truck route (D86, D87) |
 | [`../how-eval-works.md`](../how-eval-works.md) | baselines 1–3, the evaluation harness (frozen sets, bootstrap CIs, paired differences), run folders, worker pools, benchmarks |
-| [`../how-training-works.md`](../how-training-works.md) | COMMANDER (D207): why MaskablePPO, the sector CNN, the reward decomposition (why it is left unchanged), behaviour cloning, the curriculum, the run checks |
+| [`../how-training-works.md`](../how-training-works.md) | COMMANDER (D207): why MaskablePPO, the sector CNN, the reward decomposition (why it is left unchanged), behaviour cloning, the curriculum, the run checks; looking inside the trained network for Brain mode (D241) |
 | [`../how-viewer-works.md`](../how-viewer-works.md) | the 2.5D React Three Fiber viewer (with screenshots) |
 | [`../how-site-works.md`](../how-site-works.md) | the descriptive project website in `site/`: Express API + React/Tailwind page, where its text lives (`shared/content.ts`), design and accessibility rules, CI (D83) |
 | [`../how-containers-work.md`](../how-containers-work.md) | the Docker images (`docker/`), Docker Compose, the Kubernetes files (`deploy/k8s/`), how `containers.yml` tests them in kind and publishes them as GitHub Packages, pull secrets, limits (D113) |

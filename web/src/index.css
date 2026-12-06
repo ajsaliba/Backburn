@@ -319,3 +319,14 @@ input[type="range"] { accent-color: var(--accent); }
 @keyframes live-ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 60%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
 .live-dot { animation: live-ping 2s var(--ease-out) infinite; }
 @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+
+/* Brain mode (D241): the forward pass's connectors carry one pulse, left to right, when a new decision arrives
+   (motion only on a state change; none with reduced motion). The delay is set per connector on the element. */
+.brain-flow { position: relative; overflow: hidden; border-radius: 1px; background: var(--line); }
+.brain-flow::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: brain-pulse 650ms var(--ease-out) both; animation-delay: inherit;
+}
+@keyframes brain-pulse { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .brain-flow::after { animation: none; opacity: 0; } }

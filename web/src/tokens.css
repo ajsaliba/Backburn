@@ -240,6 +240,19 @@
   --ease-spring: linear(0, 0.066, 0.216, 0.395, 0.568, 0.718, 0.836, 0.922, 0.979, 1.014, 1.032, 1.038, 1.037, 1.032, 1.025, 1.018, 1.012, 1.007, 1.004, 1.001, 1, 0.999, 0.999, 0.999, 1);
   --t-spring: 460ms;
   --t-fade: 180ms; /* cross-fade between console sections */
+  /* Brain mode (D241): its panel width, and the data palette of the network pictures. The pictures (what the network
+     sees, saliency, activations, probabilities) sit on their own dark plate in both themes, like the sensor HUD (D129),
+     so one palette serves both. Sequential, dark → bright (an "inferno"-like ramp): low → high activation / attention. */
+  --brain-w: min(780px, calc(100vw - var(--rail-w) - 4 * var(--edge) - 380px));
+  --viz-bg: #0b0a0d;
+  --viz-0: #120d1c;
+  --viz-1: #3d1f5c;
+  --viz-2: #8f2f63;
+  --viz-3: #e0603a;
+  --viz-4: #f9d65c;
+  --viz-terrain: #5a544c; /* the grey ground under the overlays */
+  --viz-burned: #2a1f1a;
+  --viz-grid: rgb(255 255 255 / 0.16);
   /* Grain for the glass-lite surfaces: a 128 px tile of fine grey noise at 5 % alpha (a fine speckle, never blotches) (rasterised once, tiled). */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 0.05'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)'/%3E%3C/svg%3E");
 }

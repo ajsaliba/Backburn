@@ -27,6 +27,7 @@ import PerfProbe from "./PerfProbe";
 import PostFx from "./PostFx";
 import Roads from "./Roads";
 import SectorGrid from "./SectorGrid";
+import BrainOverlay from "./BrainOverlay";
 import SensorView from "./SensorView";
 import type { SensorMode } from "../lib/selection";
 import { TOPO } from "../lib/mapMode";
@@ -45,6 +46,7 @@ import World from "./World";
 
 export interface SceneOptions {
   exaggeration: number;
+  brain?: boolean; // Brain mode (D241): the explained unit's sector probabilities + every unit's order arc
   showSectors: boolean;
   showHistory: boolean; // perimeter isochrones, spread path, ignitions (D128)
   showPeaks: boolean;
@@ -149,6 +151,7 @@ export default memo(function Scene({ map, replay, playhead, options, bus, hover,
       {options.showWind && <WindFlow replay={replay} info={info} playhead={playhead} />}
       {options.showPaths && <UnitPaths replay={replay} info={info} playhead={playhead} />}
       {options.showSectors && <SectorGrid info={info} replay={replay} playhead={playhead} />}
+      {options.brain && <BrainOverlay info={info} replay={replay} playhead={playhead} />}
       <CameraRig info={info} replay={replay} bus={bus} map2d={flat} />
       <ToneMap flat={flat} />
       {glow && <PostFx />}

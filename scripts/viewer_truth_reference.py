@@ -8,7 +8,9 @@ and policy as scripts/make_sample_episode.py, true north; the synthetic directio
 and writes, for 20 random frames of each, what the simulator recorded: the state of every cell and every unit's
 position. The check then compares the viewer's picture with it. Every run listed in web/public/data/runs/index.json is
 checked (2026-11-16: it was three hand-picked "nearest" runs, so the do-nothing and synthetic files were never checked);
-`--runs` picks some. CI runs it (.github/workflows/integration.yml, job viewer-truth).
+`--runs` picks some. CI runs it (.github/workflows/integration.yml, job viewer-truth). Runs recorded with a trained
+model (index entry with `model`, e.g. `ppo:experiments/<run>/model`, D241) are skipped: their weights are not in git
+(CLAUDE.md: checkpoints never go in git) and CI has no PyTorch, so they cannot be played again there.
 
 So one comparison proves two things at once: the committed file equals a fresh run of the simulator, and the viewer
 draws that file correctly. Nothing here changes the simulator; it only records.
@@ -46,6 +48,10 @@ def all_runs() -> dict[str, tuple[str, int, str, float | None]]:
     window suffix (`chouf_01_r167c152k0` → `chouf_01`). Synthetic maps keep their id as the tile."""
     out = {}
     for e in json.loads(INDEX.read_text(encoding="utf-8")):
+        # a trained model's run: its weights are not in git (D241), so it cannot be replayed here
+        if e.get("model"):
+            print(f"skipped {e['id']}: recorded with the trained model {e['model']} (not in git)")
+            continue
         tile = re.sub(r"_r\d+c\d+k\d+f?$", "", e["map"])
         out[e["id"]] = (e["policy"], int(e["seed"]), tile, e.get("start_hour"))
     return out

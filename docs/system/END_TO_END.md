@@ -78,6 +78,7 @@ show and report. HANGAR watches every change throughout.
 | 4 → report | results | `experiments/<stamp>_eval_<set>/` CSV, summary, plot | VERDICT + LOGBOOK | report (`docs/REPORT_NOTES.md`) | baselines always next to the RL result (rule 2) |
 | 2 → 5 | recordings | `web/public/data/runs/<id>.json.gz`, `maps/<map>.json`, `runs/index.json` | CHRONICLE | PANORAMA, SHOWCASE (`/simulator/`) | `check_episode.py` (CI integration) |
 | 2 → 5 | live frames | Server-Sent Events, same frame format | BEACON | PANORAMA | same episode format v2 |
+| 3 → 5 | brain trace (D241) | `web/public/data/brain/<run>.json.gz` + `brain/index.json` | COMMANDER (`train_commander.py --explain`) | PANORAMA (Brain mode) | every order = `model.predict`; the viewer checks it against the episode's decision log |
 
 ```mermaid
 flowchart LR
@@ -186,7 +187,8 @@ sequenceDiagram
 The validation set is used during development; the test set runs once, for the final report.
 
 ### Stage 5 · Show and report
-CHRONICLE records the demo episodes (`make_sample_episode.py`) into `web/public/data/`; PANORAMA replays them; BEACON
+CHRONICLE records the demo episodes (`make_sample_episode.py`) into `web/public/data/`; PANORAMA replays them (for a
+trained-commander episode, Brain mode adds COMMANDER's brain trace: how the network chose every order, D241); BEACON
 streams a live run for the defence; SHOWCASE publishes the page with the viewer at `/simulator/`; HANGAR builds the
 viewer and site images and deploys the site. The report takes VERDICT's tables and PANORAMA's figures.
 

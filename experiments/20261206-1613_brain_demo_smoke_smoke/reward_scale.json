@@ -1,0 +1,5 @@
+{
+ "reward_scale": 0.8159151447502467,
+ "how": "measured, BC demonstrations",
+ "return_to_go_std_env_units": 1.2256176471710205
+}

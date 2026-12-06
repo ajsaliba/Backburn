@@ -61,3 +61,9 @@ that escape whatever anyone does still weigh heavily in the score. Plain explana
 [how training works](../../../how-training-works.md).
 
 For engineers: [TECHNICAL.md](TECHNICAL.md).
+
+## Looking inside (Brain mode, D241)
+COMMANDER can also **explain** a trained model: `train_commander.py --explain experiments/<run>/model --tile … --seed …`
+plays one fire with the model and writes down, for every decision, what the network saw, what each of its layers
+computed, how likely each order was, where it looked and how the critic judged the result. The viewer's Brain mode
+draws that file next to the replay of the same fire. Nothing is trained or changed by it.

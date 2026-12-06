@@ -192,3 +192,15 @@ export function Logo({ className = "", rail = false }: { className?: string; rai
     </span>
   );
 }
+/** Brain mode (D241): a small network, three layers of nodes. */
+export const IconBrain = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="5" cy="7" r="1.8" />
+    <circle cx="5" cy="17" r="1.8" />
+    <circle cx="12" cy="5" r="1.8" />
+    <circle cx="12" cy="12" r="1.8" />
+    <circle cx="12" cy="19" r="1.8" />
+    <circle cx="19" cy="12" r="1.8" />
+    <path d="M6.7 7.6l3.6 3.6M6.7 6.4l3.5-1M6.7 16.4l3.6-3.6M6.7 17.6l3.5 1M13.8 5.8l3.7 5M13.8 12h3.4M13.8 18.2l3.7-5" />
+  </Svg>
+);

@@ -129,7 +129,7 @@ Default fleet 3 helicopters · 4 engines · 3 hand crews · 3 drones (D140) over
 | File | Role |
 |---|---|
 | `src/baselines/simple.py` · `line_ahead.py` | DOCTRINE: `do_nothing`, `random`, `nearest`, `line_ahead` (D146); interface `policy(obs, mask, fleet, rng)` |
-| `src/agents/` · `scripts/train_commander.py` | COMMANDER (D207): `SectorCNN`, behaviour cloning, MaskablePPO through a curriculum, `load_policy` (`LOADERS["ppo"]`); settings `configs/training.yaml` |
+| `src/agents/` · `scripts/train_commander.py` | COMMANDER (D207): `SectorCNN`, behaviour cloning, MaskablePPO through a curriculum, `load_policy` (`LOADERS["ppo"]`), the brain trace for Brain mode (`_explain.py`, D241); settings `configs/training.yaml` |
 | `src/parallel.py` | AFTERBURNER: one BLAS thread per worker process (evaluation pools today, training workers later) |
 | `src/eval/run_set.py` · `realism.py` · `scripts/acceptance.py` | VERDICT: policies × frozen set → CSV, bootstrap CIs, paired differences (`--final` for the test set); realism probes; acceptance table |
 | `src/experiments.py` | LOGBOOK: `experiments/<run_id>/` with config + seed + commit + sim version |
@@ -141,6 +141,7 @@ Default fleet 3 helicopters · 4 engines · 3 hand crews · 3 drones (D140) over
 | Contract v2: window / pooling / sectors, enums, 14 channels, 13 slots, modes, `ACTION_NVEC` (26 dims, 875 logits), vec 208, escape | `src/contract.py` | ARENA, COMMANDER, DOCTRINE, CHRONICLE | `tests/test_contract.py`, `check_contract_sync.py` (the viewer's `web/src/contract.ts` stays at v1) |
 | Episode file format v2 (`EPISODE_*` keys) | `src/contract.py` + `src/env/recorder.py` | PANORAMA (`lib/episode.ts`, `lib/replay.ts`), BEACON | `scripts/check_episode.py` (CI integration), `test_recorder_frames_rebuild_the_final_state` |
 | Live stream | `src/server/live.py` (SSE, same frames) | PANORAMA `lib/live.ts` | `tests/test_live.py` |
+| Brain trace (D241): per decision the inputs, layer activations, probabilities after the mask, saliency, V / TD error / GAE | `src/agents/_explain.py` → `web/public/data/brain/<run>.json.gz` + `brain/index.json` | PANORAMA (`lib/brain.ts`, `BrainPanel`, `BrainOverlay`) | `_Brain.check` (= `model.predict` every decision) · `traceMatches` (= the episode's decision log) · `tests/test_brain_trace.py` |
 
 ### L7 · Clients
 | Client | Where | Built from | Notes |

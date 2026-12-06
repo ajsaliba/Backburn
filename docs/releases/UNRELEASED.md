@@ -36,6 +36,8 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   Sweep settings (D237): 260 k decisions or 5 active hours per run, R1 from the DAgger clone, `--finetune-resume <run>`
   after a reboot, fsync before every rename, fallback to an older checkpoint.
   Sweep R1 scored (`docs/audit/fine_tuning/SWEEP_R1.md`): R1 −1.202, lookahead with R1's critic −0.929 on val-v2.
+  Sweep R2 scored (`docs/audit/fine_tuning/SWEEP_R2.md`): R2 −1.273 (= its start), lookahead with R2's critic −1.031;
+  R3 skipped. Next steps (final lookahead, labelled test-v2 run, demo replays, report): `docs/audit/fine_tuning/NEXT_STEPS.md`.
 
 ## Python simulator
 - *(nothing yet)*

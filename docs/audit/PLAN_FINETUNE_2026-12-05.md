@@ -206,3 +206,19 @@ a crashed run: SENTRY (D228) reports the exit code but does not relaunch.
 Architecture: the resume path is private inside COMMANDER (`_finetune`, `_resume`), like `--learnability`; the
 supervisor is either a launcher script or a SENTRY feature. Which one is decided with `/architecture-guard` before
 any code; if it needs a new public name, stop and ask.
+
+## Update 2026-12-06: sweep results (R1, R2; R3 skipped)
+
+The overnight Phase 4 was replaced by a sweep, one run at a time on the laptop CPU, each ~260 k decisions or 5 active
+hours, with the crash safety above built and used (D235, D237). All scores on the 60 val-v2 fires, paired 95 % CIs.
+
+| run | start → anchor | β · lr · ent | alone | lookahead with its critic | report |
+|---|---|---|---|---|---|
+| R1 | DAgger clone (−1.236) | 0.1 · 1e-4 · 0.002 | −1.202 (vs nearest −0.12 ✔ worse) | **−0.929** (vs nearest +0.16, CI −0.08 … +0.39) | `fine_tuning/SWEEP_R1.md` |
+| R2 | `full_3366240` (−1.276) | 0.05 · 1e-4 · 0.005 | −1.273 (= its start, +0.003) | −1.031 (= Phase 3.1 lookahead) | `fine_tuning/SWEEP_R2.md` |
+| R3 | `full_3366240` | 0.2 · 5e-5 · 0.001 | skipped (brief 2026-12-06) | | |
+
+**Outcome against the plan's goal:** no fine-tuned policy beats nearest on its own; more PPO from the 72 h model does
+not move it. The gain came from planning with a fine-tuned critic: lookahead(R1) is the best commander on val-v2,
++0.35 over PPO best, a tie with nearest (+0.04 without one fire). Final choice, the single labelled test-v2 run (D232),
+the demo replays and the report content: `docs/audit/fine_tuning/NEXT_STEPS.md` (waiting for the team's OK).

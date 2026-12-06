@@ -6,6 +6,7 @@ import pytest
 
 from src.agents._finetune import (
     _atomic_write_text,
+    _attempt_device,
     _checkpoints_newest_first,
     _continue_log,
     _finished_by,
@@ -87,6 +88,17 @@ def test_supervisor_gives_up_after_max_restarts_or_two_crashes_close_together():
     assert _give_up([0.0, 700.0], 1, sup) is None  # 11.7 min apart: bad luck, restart
     assert "two crashes" in _give_up([0.0, 500.0], 1, sup)  # 8.3 min apart: a crash loop
     assert "restarts" in _give_up([0.0, 7000.0], 5, sup)
+
+
+def test_learner_device_falls_back_to_cpu_after_a_cuda_attempt_that_did_not_finish():
+    """D240: CUDA while every CUDA attempt finished; after a crash or a cut-off (reboot, bluescreen) the CPU."""
+    assert _attempt_device([], "cuda") == "cuda"
+    assert _attempt_device([], "cpu") == "cpu"
+    assert _attempt_device([{"device": "cuda", "outcome": "finished"}], "cuda") == "cuda"
+    assert _attempt_device([{"device": "cuda", "outcome": "crashed"}], "cuda") == "cpu"
+    cut = {"device": "cuda", "outcome": "interrupted (no end recorded: machine stopped, rebooted or ...)"}
+    assert _attempt_device([cut], "cuda") == "cpu"
+    assert _attempt_device([{"device": "cpu", "outcome": "crashed"}], "cuda") == "cuda"  # a CPU crash is not the GPU
 
 
 def test_atomic_write_leaves_no_temporary_file(tmp_path):

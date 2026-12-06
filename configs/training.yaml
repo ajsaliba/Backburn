@@ -196,6 +196,7 @@ finetune:
   decisions: 260000            # 🔴 per variant (sweep brief 2026-12-05: ~260 k or ~5 h, whichever comes first)
   max_hours: 5                 # 🔴 active hours over all attempts (pauses and crash downtime left out); null = no limit
   n_envs: 10                   # 🔴 as the 72 h run (12-CPU PC: 10 workers); 16 GB laptops run out of memory at 12
+  learner_device: auto         # 🔴 cpu | cuda | auto (= the source run's env.device); simulator workers always CPU (D240)
   seed: 1
   checkpoint_minutes: 30       # 🔴 active minutes between checkpoints (pauses left out, D229); nothing is deleted
   evaluation:                  # merged over the source run's `evaluation` (12 val-v2 entries, baselines once)

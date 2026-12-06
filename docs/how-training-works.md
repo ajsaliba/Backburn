@@ -219,6 +219,12 @@ the plain wall clock, exactly as before.
   disk before its rename, so this should not happen) and goes on. It does nothing when `done.json` exists.
 - **Time limit (D237).** `max_hours` (5) of active time over all attempts, or `decisions` (260 k), whichever comes
   first; `done.json` says which (`stopped_by`).
+- **Learner device (D240).** `learner_device` cpu | cuda | auto (auto = the source run's `env.device`, the old
+  behaviour). The simulator workers always run on the CPU; only the network (forward passes while playing, PPO updates)
+  moves. The laptop GPU bluescreened under PPO once, so after a CUDA attempt that did not finish (a crash, or an attempt
+  cut off by a reboot) the supervisor runs every later attempt on the CPU, started with `CUDA_VISIBLE_DEVICES=-1`;
+  `restarts.json` names each attempt's device and `done.json` the learner's. Measured speeds:
+  `docs/audit/fine_tuning/PLAN_FINAL_PUSH_2026-12-06.md` §2.
 
 ## Reading the training logs (D213)
 Every run writes `experiments/<run>/logs/`:

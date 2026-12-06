@@ -23,6 +23,11 @@ What it does (settings: configs/training.yaml `finetune`, one `variants` entry o
   crashes come within `crash_window_min` minutes (a crash loop is a bug, not bad luck). Ctrl+C stops everything.
 - **After a reboot** (D237): `--finetune-resume <run>` runs the supervisor again on the same folder (restarts.json kept).
 - **Time limit** (D237): `max_hours` of active time over all attempts, or `decisions`, whichever comes first.
+- **Learner device** (D240): `learner_device` cpu | cuda | auto (auto = the source run's `env.device`). The simulator
+  workers always run on the CPU; only the network (rollout forward passes + PPO updates) moves. After an attempt on
+  CUDA that did not finish (crash, or cut off by a reboot / bluescreen), every later attempt of the run uses the CPU,
+  started with CUDA_VISIBLE_DEVICES=-1 (the laptop GPU bluescreened under PPO). restarts.json records each attempt's
+  device.
 Private module of COMMANDER: no public name (D169).
 """
 
@@ -90,14 +95,19 @@ def _settings(variant: str, smoke: bool, start: str | None, anchor: str | None) 
     return out
 
 
-def _prepare(variant: str, smoke: bool = False, start: str | None = None, anchor: str | None = None) -> Path:
-    """Create the run folder (config, seed, commit, sim, finetune.json); checks the simulator and the reward scale."""
+def _prepare(variant: str, smoke: bool = False, start: str | None = None, anchor: str | None = None,
+             name: str | None = None, overrides: dict | None = None) -> Path:  # fmt: skip
+    """Create the run folder (config, seed, commit, sim, finetune.json); checks the simulator and the reward scale.
+
+    `name` (run folder name after the stamp, default finetune_<variant>) and `overrides` (settings on top of the
+    variant, e.g. max_hours / seed for one stage of a chain, D239) are for callers that run several stages."""
     import yaml
 
     from src.config import load_config
     from src.experiments import new_run_dir
 
     s = _settings(variant, smoke, start, anchor)
+    s.update(overrides or {})
     src = Path(s["source_run"])
     src_cfg = yaml.safe_load((src / "config.yaml").read_text(encoding="utf-8"))
     cfg = load_config()
@@ -107,7 +117,7 @@ def _prepare(variant: str, smoke: bool = False, start: str | None = None, anchor
         s["anchor_sha256"] = _sha256(Path(s["anchor"]))
     cfg["training"] = src_cfg["training"]  # the source run's network / PPO / stage settings
     cfg["finetune"] = s
-    run_dir = new_run_dir(f"finetune_{variant}" + ("_smoke" if smoke else ""), cfg, int(s["seed"]))
+    run_dir = new_run_dir(name or f"finetune_{variant}" + ("_smoke" if smoke else ""), cfg, int(s["seed"]))
     want, got = (_hash_of(src / "sim.txt"), _hash_of(run_dir / "sim.txt"))
     if (
         want != got
@@ -211,14 +221,15 @@ def _decisions_of(path: Path) -> int:
 
 
 def _load(path: Path, venv, s: dict, src_tcfg: dict):
-    """A saved model on `venv` with the fine-tune's constant settings (and the smoke sizes)."""
+    """A saved model on `venv` with the fine-tune's constant settings (and the smoke sizes), on the learner device."""
     from src.agents._bc_kl import _BCAnchoredPPO
 
     custom = {"learning_rate": float(s["learning_rate"]), "ent_coef": float(s["ent_coef"]),
               "tensorboard_log": str(Path(s["_run_dir"]) / "tb"),
               "n_steps": int(s.get("n_steps", src_tcfg["ppo"]["n_steps"])),
               "batch_size": int(s.get("batch_size", src_tcfg["ppo"]["batch_size"]))}  # fmt: skip
-    return _BCAnchoredPPO.load(path, env=venv, device=src_tcfg["env"]["device"], custom_objects=custom)
+    device = s.get("_device") or src_tcfg["env"]["device"]
+    return _BCAnchoredPPO.load(path, env=venv, device=device, custom_objects=custom)
 
 
 def _anchor(model, s: dict, run_dir: Path, src_tcfg: dict, venv) -> None:
@@ -265,8 +276,11 @@ def _child(run_dir: Path) -> None:
         if (run_dir / "resume.json").exists()
         else None
     )
-    attempt = len(json.loads((run_dir / "restarts.json").read_text(encoding="utf-8"))["attempts"]) if (
-        run_dir / "restarts.json").exists() else 1  # fmt: skip
+    attempts = json.loads((run_dir / "restarts.json").read_text(encoding="utf-8"))["attempts"] if (
+        run_dir / "restarts.json").exists() else []  # fmt: skip
+    attempt = len(attempts) or 1
+    # D240: the supervisor chose this attempt's device (CPU after a CUDA attempt that did not finish)
+    s["_device"] = (attempts[-1].get("device") if attempts else None) or _wanted_device(s, src_tcfg)
     log_cfg = src_tcfg["logging"]
     _runlog._setup(run_dir / "logs", "train", log_cfg, "main", console=True)
     _runlog._set_stage(f"finetune_{s['variant']}")
@@ -306,7 +320,7 @@ def _child(run_dir: Path) -> None:
     _runlog._log("COMMANDER", "finetune_start",
                  f"fine-tune {s['variant']} attempt {attempt}: {'resume from checkpoints/' + path.name if resume else 'start ' + path.name}, "
                  f"anchor {Path(s['anchor']).name if s['anchor'] != 'start' else 'start model'} β {s['bc_kl_coef']}, lr {s['learning_rate']}, "
-                 f"ent {s['ent_coef']}, stage {s['stage']}, {done_before:,} / {total:,} decisions done, "
+                 f"ent {s['ent_coef']}, stage {s['stage']}, learner on {model.device}, {done_before:,} / {total:,} decisions done, "
                  f"{active_before / 3600:.2f} / {s.get('max_hours') or 'no limit'} h done, seed {seed}",
                  attempt=attempt, done=done_before, total=total)  # fmt: skip
     # Pause handling (D229) belongs to THIS run on this machine, not to the model: today's configs/training.yaml (the
@@ -345,12 +359,30 @@ def _child(run_dir: Path) -> None:
         {"decisions": int(model.num_timesteps), "model": "model.zip", "stopped_by": stopped,
          "active_h": round((active_before + clock.active_s()) / 3600, 3), "masked_actions_taken": audit.violations,
          "actions_checked": audit.checked, "checkpoints_this_attempt": ckpt.saved, "attempt": attempt,
+         "learner_device": str(model.device),
          "finished_at": time.strftime("%Y-%m-%d %H:%M:%S")}, indent=1))  # fmt: skip
     _runlog._log(
         "LOGBOOK",
         "model_saved",
         f"fine-tune done: {run_dir.name}/model.zip ({model.num_timesteps:,} decisions)",
     )
+
+
+def _wanted_device(s: dict, src_tcfg: dict) -> str:
+    """The learner device the settings ask for: `learner_device`, or the source run's `env.device` when auto/absent."""
+    want = str(s.get("learner_device", "auto"))
+    return src_tcfg["env"]["device"] if want == "auto" else want
+
+
+def _attempt_device(attempts: list[dict], wanted: str) -> str:
+    """D240: the device of the next attempt. CUDA only while no earlier CUDA attempt ended without finishing
+    (crashed, or "interrupted": cut off by a reboot or a bluescreen); after one, CPU for the rest of the run (pure)."""
+    if wanted != "cuda":
+        return wanted
+    for a in attempts:
+        if a.get("device") == "cuda" and not str(a.get("outcome", "")).startswith("finished"):
+            return "cpu"
+    return "cuda"
 
 
 def _finished_by(run_dir: Path, attempt: int) -> bool:
@@ -389,6 +421,14 @@ def _give_up(crash_ends: list[float], restarts: int, sup: dict) -> str | None:
     return None
 
 
+def _source_training(s: dict) -> dict:
+    """The source run's `training` settings (its config.yaml)."""
+    import yaml
+
+    path = Path(s["source_run"]) / "config.yaml"
+    return yaml.safe_load(path.read_text(encoding="utf-8"))["training"]
+
+
 def _supervise(run_dir: Path) -> int:
     """Run the child until it finishes; restart it after a crash (module docstring). Returns the final exit code."""
     s = json.loads((run_dir / "finetune.json").read_text(encoding="utf-8"))
@@ -402,13 +442,19 @@ def _supervise(run_dir: Path) -> int:
     )  # attempts of earlier sessions (before a reboot) do not count towards max_restarts
     crash_ends: list[float] = []
     script = _ROOT / "scripts" / "train_commander.py"
+    wanted = _wanted_device(s, _source_training(s))
     while True:
-        attempt = {"attempt": len(log["attempts"]) + 1, "started": time.strftime("%Y-%m-%d %H:%M:%S")}
+        device = _attempt_device(log["attempts"], wanted)  # D240: CPU after a CUDA attempt that did not finish
+        attempt = {"attempt": len(log["attempts"]) + 1, "started": time.strftime("%Y-%m-%d %H:%M:%S"),
+                   "device": device}  # fmt: skip
         log["attempts"].append(attempt)
         _atomic_write_text(run_dir / "restarts.json", json.dumps(log, indent=1))
+        env = dict(os.environ)
+        if device == "cpu":
+            env["CUDA_VISIBLE_DEVICES"] = "-1"  # no CUDA context at all in a CPU attempt
         try:
             code = subprocess.call(
-                [sys.executable, str(script), "--finetune-child", str(run_dir)], cwd=str(_ROOT)
+                [sys.executable, str(script), "--finetune-child", str(run_dir)], cwd=str(_ROOT), env=env
             )
         except KeyboardInterrupt:
             attempt.update(

@@ -29,3 +29,6 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
 ## Web viewer
 - **Website version list brought up to date** (D227): it now shows `project-v3.0.1`, `python-sim-v3.0.0` and
   `web-viewer-v2.4.0` (`site/shared/content.ts`, the "Project" section).
+- **Website roadmap brought up to date:** simulator frozen Nov 24, baseline model evaluated, enhanced model in
+  progress, paper and slides finalized Dec 7, demo moved to Dec 8; the footer logo now links back to the top of the
+  page (`site/shared/content.ts`, `site/client/src/sections/Roadmap.tsx`, `site/client/src/App.tsx`).

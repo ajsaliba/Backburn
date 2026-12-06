@@ -13,7 +13,7 @@ export function Roadmap({ roadmap, limitations, updated }: { roadmap: Milestone[
     <Section
       id="roadmap"
       title="Where the project stands"
-      intro={`The simulator freezes around November 15, training runs to November 29, and the demo is on December 3, 2026. Status as of ${updated}.`}
+      intro={`The simulator froze on November 24 and the baseline model is evaluated. We are now building an enhanced model, the paper and slides are finalized on December 7, and the demo is on December 8, 2026. Status as of ${updated}.`}
       band
     >
       {/* One segment per milestone: progress at a glance. The list below says the same in words. */}

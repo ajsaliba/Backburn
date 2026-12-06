@@ -27,6 +27,10 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   advisory, GHSA-ghv9-86vm-4v8m and two more) (#63); `filelock` 4.2.1 → 4.3.0 in `uv.lock` (#64).
 - **Site audit fixed (D230):** `site/package.json` overrides `ws` to 8.23.1 (wrangler's miniflare pinned 8.21.0, high
   advisory GHSA-37g9-w4hg-h9qr); the "Site packages" security check passes again.
+- **Docs and screenshots after Side Brain / Big view Brain (D243):** the six viewer screenshots, the site's two
+  whole-console pictures (`viewer-live.jpg`, `viewer-follow-heli.jpg`) and `site-simulator.jpg` retaken on `main`
+  (they now show the **Side Brain** button); README gains the Big view Brain and guided-tour pictures; key lists and
+  top-bar descriptions in README, `START_HERE.md`, `docs/how-viewer-works.md` and `site/README.md` use the new names.
 
 ## Python simulator
 - **Brain trace (D241):** `train_commander.py --explain MODEL --tile T --seed S --hour H` writes what the trained

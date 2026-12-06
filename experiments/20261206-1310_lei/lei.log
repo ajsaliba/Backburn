@@ -330,3 +330,13 @@ warning: in the working copy of 'experiments/20261206-1310_l
 2026-12-06 18:35:56 [r1] d) score: validate → experiments/20261206-1835_lei_r1_val_v2
 2026-12-06 18:39:06 [r1] d) score: lookahead → experiments/20261206-1839_lei_r1_lookahead_val_v2
 2026-12-06 18:47:37 [r1] gate: {"round": 1, "fires": 60, "means": {"D1": -1.2741, "M1": -1.2747, "R1 (re-scored)": -1.2018, "LA(M1)": -0.9811, "nearest": -1.085, "line_ahead": -1.1766, "do_nothing": -2.6452, "R1": -1.2018, "LA(R1)": -0.9293}, "policy_minus_R1": -0.0729, "lookahead_minus_LA_R1": -0.0518, "rule": "pass if M1 \u2212 R1 \u2265 +0.05 OR LA(M1) \u2212 LA(R1) \u2265 +0.03 (means)", "passed": false, "decision": "stop: round 1 failed the gate; round 2 is skipped (plan \u00a73)", "R1_reproduction_max_abs_diff": 0.0}
+2026-12-06 18:47:38 [r1] commit: 0 [work/2026-12-05 0027862] PPO-LEI round 1: FAILED the gate (M1 − R1 -0.073, LA(M1) − LA(R1) -0.052); LEI_ROUND_1.md, LEI_GATES.md
+ 24 files changed, 5223 insertions(+), 13 deletions(-)
+ create mode 100644 docs/audit/fine_tuning/LEI_GATES.md
+ create mode 100644 docs/audit/fine_tuning/LEI_ROUND_1.md
+  warning: in the working copy of 'docs/audit/fine_tuning/LEI_GATES.md', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'docs/audit/fine_tuning/LEI_ROUND_1.md', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'experimen warning: in the working copy of 'experiments/20261206-1310_lei/lei.log', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'experiments/20261206-1310_lei/r1/ppo_
+2026-12-06 18:47:38 [r1] tag lei-round1: created
+2026-12-06 18:47:38 [r1] === round 1 done; waiting for the human 'go'

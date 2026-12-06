@@ -68,7 +68,7 @@ TRAILER = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 FULL = {
     "play_calm": 150, "play_windy": 150,  # 🔴 a)
-    "play_workers": 6,  # measured 2026-12-06: ~1.05 GB per worker; 8 → 0.25 GB RAM left, 7 → 1.3, 6 → 3.2
+    "play_workers": 7,  # team 2026-12-06 (round 1 go): 7. Measured ~1.05 GB per worker; 8 → 0.25 GB RAM left, 7 → 1.3, 6 → 3.2
     "distill_epochs": 8, "distill_lr": 1e-4, "distill_batch": 256, "distill_kl": 0.1, "distill_vcoef": 0.5,
     "held_every": 10,  # 🔴 b)
     "ppo_hours": 2.5, "ppo_ckpt_min": 30, "ppo_eval_every": 50000, "learner": "cuda",  # 🔴 c) (D240 CPU fallback)

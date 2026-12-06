@@ -140,3 +140,6 @@ What the smoke rounds found and changed (code of the driver only; settings uncha
    ~1.05 GB; RAM available at the low point 0.25 GB with 8 workers, 1.3 GB with 7, **3.2 GB with 6**. With 6, playing
    300 fires takes ~2 h instead of ~1.5 h (smoke speed: ~3.1 decisions/s with 8 workers; 75 % of training fires run
    the full 6 h = 72 decisions).
+6. **Play workers 6 → 7 (team, with the round-1 go).** Commit room measured during play: 8 workers leave 1.8 GB (risk of
+   a worker MemoryError), 6 leave 8.2 GB; the team chose 7 (~1.3 GB RAM left at the low point) as the middle ground,
+   ~15 min faster play than 6. A worker crash is retried once with finished fires kept; a second one is a STOP.

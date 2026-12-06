@@ -1,0 +1,5 @@
+{
+ "D1": "ppo:experiments/20261206-1310_lei/checkpoints/r1_distilled.zip",
+ "M1": "ppo:experiments/20261206-1531_lei_r1_ppo/model.zip",
+ "R1": "ppo:experiments/20261205-1818_finetune_R1/model.zip"
+}

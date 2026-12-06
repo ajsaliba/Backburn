@@ -1,0 +1,20 @@
+{
+ "set": "val_v2",
+ "commit": "820a406bb1f4f8e603fbe51b83a9537f11b32c7c",
+ "seconds": 179,
+ "machine": "QUANTUM_WEAVER",
+ "policies": {
+  "D1": {
+   "n": 60,
+   "return": -1.2740521627524295
+  },
+  "M1": {
+   "n": 60,
+   "return": -1.274707495817542
+  },
+  "R1": {
+   "n": 60,
+   "return": -1.2017898294051885
+  }
+ }
+}

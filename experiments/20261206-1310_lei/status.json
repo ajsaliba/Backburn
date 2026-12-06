@@ -1,6 +1,26 @@
 {
  "round": 1,
- "step": "STOPPED",
- "at": "2026-12-06 17:53:30",
- "reason": "during PPO: health flag: [\n {\n  \"flag\": \"flat_eval_return\",\n  \"decisions\": 250880,\n  \"text\": \"no evaluation better than -0.523 + 0.02 in the last 3\"\n }\n]"
+ "step": "round done: waiting for the human 'go'",
+ "at": "2026-12-06 18:47:37",
+ "gate": {
+  "round": 1,
+  "fires": 60,
+  "means": {
+   "D1": -1.2741,
+   "M1": -1.2747,
+   "R1 (re-scored)": -1.2018,
+   "LA(M1)": -0.9811,
+   "nearest": -1.085,
+   "line_ahead": -1.1766,
+   "do_nothing": -2.6452,
+   "R1": -1.2018,
+   "LA(R1)": -0.9293
+  },
+  "policy_minus_R1": -0.0729,
+  "lookahead_minus_LA_R1": -0.0518,
+  "rule": "pass if M1 \u2212 R1 \u2265 +0.05 OR LA(M1) \u2212 LA(R1) \u2265 +0.03 (means)",
+  "passed": false,
+  "decision": "stop: round 1 failed the gate; round 2 is skipped (plan \u00a73)",
+  "R1_reproduction_max_abs_diff": 0.0
+ }
 }

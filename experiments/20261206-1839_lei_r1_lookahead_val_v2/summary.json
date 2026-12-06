@@ -1,0 +1,19 @@
+{
+ "set": "val_v2",
+ "fires": 60,
+ "decisions": 1849,
+ "model": "experiments\\20261206-1531_lei_r1_ppo\\model.zip",
+ "reward_scale": 0.45754908914622555,
+ "mean_return": -0.9811476630458832,
+ "chosen_share": {
+  "ppo_det": 0.3948,
+  "ppo_sample": 0.1969,
+  "nearest": 0.1449,
+  "line_ahead": 0.2634
+ },
+ "all_candidates_same_order_share": 0.0,
+ "seconds_per_fire_mean": 57.32333333333334,
+ "seconds_per_decision_mean": 1.8601406165494863,
+ "wall_seconds": 500,
+ "workers": 8
+}

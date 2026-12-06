@@ -4,7 +4,23 @@
   {
    "attempt": 1,
    "started": "2026-12-06 15:31:33",
-   "device": "cuda"
+   "device": "cuda",
+   "outcome": "interrupted (no end recorded: machine stopped, rebooted or the supervisor was killed)"
+  },
+  {
+   "attempt": 2,
+   "started": "2026-12-06 18:07:58",
+   "device": "cpu",
+   "ended": "2026-12-06 18:35:30",
+   "exit_code": 0,
+   "exit_hex": "0x00000000",
+   "last_checkpoint": {
+    "checkpoint": "checkpoints/ft_217600.zip",
+    "num_timesteps": 217600,
+    "saved_at": "2026-12-06 17:34:57",
+    "active_s": 7379.6
+   },
+   "outcome": "finished"
   }
  ],
  "gave_up": null

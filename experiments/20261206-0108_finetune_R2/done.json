@@ -1,0 +1,11 @@
+{
+ "decisions": 258570,
+ "model": "model.zip",
+ "stopped_by": "time limit",
+ "active_h": 5.024,
+ "masked_actions_taken": 0,
+ "actions_checked": 15370,
+ "checkpoints_this_attempt": [],
+ "attempt": 3,
+ "finished_at": "2026-12-06 11:21:24"
+}

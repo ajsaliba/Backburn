@@ -1,0 +1,19 @@
+{
+ "set": "val_v2",
+ "fires": 60,
+ "decisions": 1892,
+ "model": "experiments\\20261206-0108_finetune_R2\\model.zip",
+ "reward_scale": 0.45754908914622555,
+ "mean_return": -1.0311633296831448,
+ "chosen_share": {
+  "ppo_det": 0.8007,
+  "ppo_sample": 0.0846,
+  "nearest": 0.0597,
+  "line_ahead": 0.055
+ },
+ "all_candidates_same_order_share": 0.0,
+ "seconds_per_fire_mean": 58.89333333333333,
+ "seconds_per_decision_mean": 1.8676532769556025,
+ "wall_seconds": 512,
+ "workers": 8
+}

@@ -1,0 +1,63 @@
+2026-12-06 16:13:58 | INFO  | main     | setup  | LOGBOOK     | run folder 20261206-1613_brain_demo_smoke_smoke; commit 52014e19829d27fa492b2a6350be0f3bd964e8ff+dirty; sim_version: 3; config_hash: ed3679a7f49d
+2026-12-06 16:13:58 | INFO  | main     | setup  | ALMANAC     | budget 72 h x 75 decisions/s = 384 decisions; stages calm 128, windy 128, full 128; stop at budget hours: True
+2026-12-06 16:13:58 | INFO  | main     | setup  | ALMANAC     |   stage calm overrides {"scenario": {"wind": {"speed_mps": [0.8, 2.22]}, "ignition": {"fuel_bias": {"grass": 4.0, "shrub": 4.0}}, "start_hour": {"day_prob": 1.0}}}
+2026-12-06 16:13:58 | INFO  | main     | setup  | ALMANAC     |   stage windy overrides {"scenario": {"wind": {"speed_mps": [0.8, 3.33]}, "start_hour": {"day_prob": 0.6}, "fleet_sampler": {"enabled": true}}}
+2026-12-06 16:13:58 | INFO  | main     | setup  | ALMANAC     |   stage full overrides {"scenario": {"fleet_sampler": {"enabled": true}}}
+2026-12-06 16:13:58 | INFO  | main     | setup  | ALMANAC     | simulator: window 192 cells, obs_mode full, drones enabled False (off = drone slots masked, drones stay at base), fleet sampler False (stages may switch it on)
+2026-12-06 16:13:58 | INFO  | main     | setup  | ALMANAC     | PPO n_steps 32 x 2 envs, batch 32, epochs 4, lr 0.0001 -> x0.1, clip 0.2, target_kl 0.15, entropy 0.002, reward scale auto; network 32/64 channels, relu heads, separate CNNs True, keep bonus start 4.0; BC 1500 samples from nearest (enabled True)
+2026-12-06 16:13:59 | INFO  | main     | setup  | AFTERBURNER | Windows-10-10.0.26300-SP0, Python 3.11.15, 12 logical CPUs, 2 simulator workers (1 BLAS thread each), RAM 7.6 / 7.7 GB used
+2026-12-06 16:13:59 | INFO  | main     | setup  | COMMANDER   | torch 2.15.0+cpu (CUDA None, GPU none, device setting auto), stable-baselines3 2.9.2, sb3-contrib 2.9.2, numpy 2.4.6
+2026-12-06 16:14:20 | INFO  | main     | calm   | ARENA       | stage calm (1/3): 2 simulator workers started in 21.1 s, seed 0, 128 decisions planned
+2026-12-06 16:14:45 | INFO  | main     | calm   | COMMANDER   | model on cpu: actor CNN 1,574,240 params, critic CNN 1,574,240, heads 389,484, total 3,537,977
+2026-12-06 16:14:45 | INFO  | main     | calm   | PACT        | observation grid (14, 96, 96), vec 208; action 26 dims (sector, mode per slot), 875 logits
+2026-12-06 16:14:45 | INFO  | main     | bc     | DOCTRINE    | behaviour cloning: teacher 'nearest' plays 1,500 decisions on the first stage's workers
+2026-12-06 16:15:08 | INFO  | main     | bc     | COMMANDER   | BC demonstrations: 165 / 1,500 samples from 3 finished episodes, teacher refused by the mask 0, 20 s
+2026-12-06 16:15:14 | INFO  | main     | bc     | COMMANDER   | BC demonstrations: 309 / 1,500 samples from 5 finished episodes, teacher refused by the mask 0, 25 s
+2026-12-06 16:15:24 | INFO  | main     | bc     | COMMANDER   | BC demonstrations: 463 / 1,500 samples from 9 finished episodes, teacher refused by the mask 0, 36 s
+2026-12-06 16:15:29 | INFO  | main     | bc     | COMMANDER   | BC demonstrations: 621 / 1,500 samples from 12 finished episodes, teacher refused by the mask 0, 41 s
+2026-12-06 16:15:36 | INFO  | main     | bc     | COMMANDER   | BC demonstrations: 771 / 1,500 samples from 15 finished episodes, teacher refused by the mask 0, 48 s
+2026-12-06 16:15:43 | INFO  | main     | bc     | COMMANDER   | BC demonstrations: 915 / 1,500 samples from 17 finished episodes, teacher refused by the mask 0, 55 s
+2026-12-06 16:15:49 | INFO  | main     | bc     | COMMANDER   | BC demonstrations: 1,059 / 1,500 samples from 19 finished episodes, teacher refused by the mask 0, 61 s
+2026-12-06 16:15:58 | INFO  | main     | bc     | COMMANDER   | BC demonstrations: 1,203 / 1,500 samples from 21 finished episodes, teacher refused by the mask 0, 70 s
+2026-12-06 16:16:14 | INFO  | main     | bc     | COMMANDER   | BC demonstrations: 1,419 / 1,500 samples from 24 finished episodes, teacher refused by the mask 0, 85 s
+2026-12-06 16:16:23 | INFO  | main     | bc     | COMMANDER   | BC demonstrations: 1,500 / 1,500 samples from 27 finished episodes, teacher refused by the mask 0, 94 s
+2026-12-06 16:16:23 | INFO  | main     | bc     | COMMANDER   | reward scale 0.8159 (measured, BC demonstrations; teacher return-to-go std 1.226 env units)
+2026-12-06 16:17:15 | INFO  | main     | bc     | COMMANDER   | BC epoch 1/4: actor loss 23.967, value loss 1.4850, per-order agreement 0.901, held-out actor loss 12.198
+2026-12-06 16:18:03 | INFO  | main     | bc     | COMMANDER   | BC epoch 2/4: actor loss 7.158, value loss 0.8428, per-order agreement 0.943, held-out actor loss 25.286
+2026-12-06 16:18:43 | INFO  | main     | bc     | COMMANDER   | BC epoch 3/4: actor loss 6.811, value loss 0.7258, per-order agreement 0.945, held-out actor loss 31.657
+2026-12-06 16:19:27 | INFO  | main     | bc     | COMMANDER   | BC epoch 4/4: actor loss 6.324, value loss 0.6388, per-order agreement 0.948, held-out actor loss 31.982
+2026-12-06 16:19:27 | INFO  | main     | bc     | COMMANDER   | behaviour cloning done in 4.7 min: kept epoch 1 of 4, per-order agreement 0.901, actor loss 23.97, held-out 12.20, value loss 1.485
+2026-12-06 16:19:27 | INFO  | main     | bc     | COMMANDER   | KL penalty towards the BC policy: β 0.5 → 0 over the first 77 decisions (20% of 384 planned)
+2026-12-06 16:19:59 | INFO  | main     | calm   | VERDICT     | val eval at 64 decisions on 2 val_v2 entries: model -1.908, nearest 0.018, do_nothing -1.898 (burned 27.2 ha, escaped 0%)
+2026-12-06 16:19:59 | INFO  | main     | calm   | COMMANDER   | rollout 1 of stage calm: 64 / 384 decisions (16.67 %), 2 decisions/s, elapsed 0.10 h, ETA 0.0 h, deadline in 71.9 h
+2026-12-06 16:19:59 | INFO  | main     | calm   | AFTERBURNER |   RAM 7.5 / 7.7 GB; keep-order bonus mean 4.00 (min 4.00, max 4.00)
+2026-12-06 16:20:17 | INFO  | main     | calm   | VERDICT     | val eval at 128 decisions on 2 val_v2 entries: model -1.908, nearest 0.018, do_nothing -1.898 (burned 27.2 ha, escaped 0%)
+2026-12-06 16:20:17 | INFO  | main     | calm   | COMMANDER   | rollout 2 of stage calm: 128 / 384 decisions (33.33 %), 3 decisions/s, elapsed 0.11 h, ETA 0.0 h, deadline in 71.9 h
+2026-12-06 16:20:17 | INFO  | main     | calm   | AFTERBURNER |   RAM 7.5 / 7.7 GB; keep-order bonus mean 4.00 (min 4.00, max 4.00)
+2026-12-06 16:20:17 | INFO  | main     | calm   | COMMANDER   |   last update: approx_kl 0.2969, clip fraction 0.600, entropy -26.59, policy loss -0.0595, value loss 0.0160, explained variance -0.090, lr 8.50e-05, epochs run ?/4; ep_rew_mean +nan, fps 2
+2026-12-06 16:20:19 | INFO  | main     | calm   | COMMANDER   | stage calm done: 128 of 128 decisions in 0.01 h (2 decisions/s); masked actions taken so far 0
+2026-12-06 16:20:35 | INFO  | main     | windy  | ARENA       | stage windy (2/3): 2 simulator workers started in 11.9 s, seed 1000, 128 decisions planned
+2026-12-06 16:21:01 | INFO  | main     | windy  | VERDICT     | val eval at 192 decisions on 2 val_v2 entries: model -1.908, nearest 0.018, do_nothing -1.898 (burned 27.2 ha, escaped 0%)
+2026-12-06 16:21:01 | INFO  | main     | windy  | COMMANDER   | rollout 1 of stage windy: 192 / 384 decisions (50.00 %), 3 decisions/s, elapsed 0.12 h, ETA 0.0 h, deadline in 71.9 h
+2026-12-06 16:21:01 | INFO  | main     | windy  | ARENA       |   1 episodes finished: mean 8 decisions, return +0.04 (env units); endings {'fire_out': 1}; reset 959 ms, step 627 ms; reward terms {'value_lost': -0.004, 'village_exposure': 0.0, 'burning_cells': -0.001, 'heli_flight_min': 0.0, 'crew_caught': 0.0, 'fire_out_bonus': 0.04, 'escape': 0.0}
+2026-12-06 16:21:01 | INFO  | main     | windy  | EMBER       |   burned 0.1 ha mean (max 0), value lost 0 mean, crown fire in 0 episodes
+2026-12-06 16:21:01 | INFO  | main     | windy  | VANGUARD    |   crews caught 0.00/episode, heli flight 0 min, water 800 L, order changes 50.5% of unit-decisions, main statuses {'heli': {'idle': 0.88, 'grounded': 0.12}, 'engine': {'traveling': 0.47, 'idle': 0.25, 'waiting': 0.22}, 'handcrew': {'traveling': 0.58, 'idle': 0.25, 'working': 0.17}, 'drone': {'idle': 1.0}}
+2026-12-06 16:21:01 | INFO  | main     | windy  | ATLAS       |   1 distinct tiles, 1 of 1 episodes started at night
+2026-12-06 16:21:01 | INFO  | main     | windy  | AFTERBURNER |   RAM 7.6 / 7.7 GB; keep-order bonus mean 4.00 (min 4.00, max 4.00)
+2026-12-06 16:21:22 | INFO  | main     | windy  | VERDICT     | val eval at 256 decisions on 2 val_v2 entries: model -1.908, nearest 0.018, do_nothing -1.898 (burned 27.2 ha, escaped 0%)
+2026-12-06 16:21:22 | WARNING | main     | windy  | COMMANDER   | HEALTH FLAG flat_eval_return: no evaluation better than -1.908 + 0.02 in the last 3
+2026-12-06 16:21:22 | INFO  | main     | windy  | COMMANDER   | rollout 2 of stage windy: 256 / 384 decisions (66.67 %), 3 decisions/s, elapsed 0.12 h, ETA 0.0 h, deadline in 71.9 h
+2026-12-06 16:21:22 | INFO  | main     | windy  | AFTERBURNER |   RAM 7.5 / 7.7 GB; keep-order bonus mean 4.00 (min 4.00, max 4.00)
+2026-12-06 16:21:22 | INFO  | main     | windy  | COMMANDER   |   last update: approx_kl 0.0890, clip fraction 0.344, entropy -24.17, policy loss -0.0852, value loss 0.2142, explained variance 0.239, lr 5.50e-05, epochs run ?/4; ep_rew_mean +0.04, fps 2
+2026-12-06 16:21:24 | INFO  | main     | windy  | COMMANDER   | stage windy done: 128 of 128 decisions in 0.01 h (3 decisions/s); masked actions taken so far 0
+2026-12-06 16:21:45 | INFO  | main     | full   | ARENA       | stage full (3/3): 2 simulator workers started in 17.9 s, seed 2000, 128 decisions planned
+2026-12-06 16:22:06 | INFO  | main     | full   | VERDICT     | val eval at 320 decisions on 2 val_v2 entries: model -1.908, nearest 0.018, do_nothing -1.898 (burned 27.2 ha, escaped 0%)
+2026-12-06 16:22:06 | INFO  | main     | full   | COMMANDER   | rollout 1 of stage full: 320 / 384 decisions (83.33 %), 3 decisions/s, elapsed 0.14 h, ETA 0.0 h, deadline in 71.9 h
+2026-12-06 16:22:06 | INFO  | main     | full   | AFTERBURNER |   RAM 7.5 / 7.7 GB; keep-order bonus mean 4.00 (min 4.00, max 4.00)
+2026-12-06 16:22:26 | INFO  | main     | full   | VERDICT     | val eval at 384 decisions on 2 val_v2 entries: model -1.908, nearest 0.018, do_nothing -1.898 (burned 27.2 ha, escaped 0%)
+2026-12-06 16:22:26 | INFO  | main     | full   | COMMANDER   | rollout 2 of stage full: 384 / 384 decisions (100.00 %), 3 decisions/s, elapsed 0.14 h, ETA 0.0 h, deadline in 71.9 h
+2026-12-06 16:22:26 | INFO  | main     | full   | AFTERBURNER |   RAM 7.5 / 7.7 GB; keep-order bonus mean 4.00 (min 4.00, max 4.00)
+2026-12-06 16:22:26 | INFO  | main     | full   | COMMANDER   |   last update: approx_kl 0.0242, clip fraction 0.152, entropy -24.36, policy loss -0.0624, value loss 0.0156, explained variance 0.881, lr 2.50e-05, epochs run ?/4; ep_rew_mean +0.04, fps 3
+2026-12-06 16:22:29 | INFO  | main     | full   | COMMANDER   | stage full done: 128 of 128 decisions in 0.01 h (3 decisions/s); masked actions taken so far 0
+2026-12-06 16:22:33 | INFO  | main     | end    | LOGBOOK     | model saved: 20261206-1613_brain_demo_smoke_smoke/model.zip
+2026-12-06 16:22:37 | INFO  | main     | end    | COMMANDER   | training checks: 384 decisions learned in 0.14 h, 2.6 decisions/s incl. learning, masked actions taken 0 of 384, reload same weights True / same actions True

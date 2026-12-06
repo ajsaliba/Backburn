@@ -1,0 +1,21 @@
+{
+ "window_cells": 192,
+ "n_envs": 2,
+ "device": "cpu",
+ "decisions_per_s_incl_learning": 2.6,
+ "planned_decisions": 384,
+ "learned_decisions": 384,
+ "run_hours": 0.14,
+ "paused_hours": 0.0,
+ "stopped_at_budget_hours": false,
+ "masked_actions_taken": 0,
+ "actions_checked": 384,
+ "reward_scale": 0.8159151447502467,
+ "health_flags": [
+  "flat_eval_return"
+ ],
+ "evaluations": 6,
+ "same_weights": true,
+ "same_actions": true,
+ "decisions_compared": 5
+}

@@ -29,7 +29,10 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   advisory GHSA-37g9-w4hg-h9qr); the "Site packages" security check passes again.
 
 ## Python simulator
-- *(nothing yet)*
+- **Brain trace (D241):** `train_commander.py --explain MODEL --tile T --seed S --hour H` writes what the trained
+  network saw, computed and chose at every decision (activations, probabilities after the mask, saliency, evidence,
+  teacher's order, V / TD error / GAE advantage) + the run's training story → `web/public/data/brain/`
+  (`src/agents/_explain.py`, `tests/test_brain_trace.py`); `make_sample_episode.py --policy` takes `ppo:<path>`.
 
 ## Web viewer
 - **Website version list brought up to date** (D227): it now shows `project-v3.0.1`, `python-sim-v3.0.0` and
@@ -37,3 +40,7 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
 - **Website roadmap brought up to date:** simulator frozen Nov 24, baseline model evaluated, enhanced model in
   progress, paper and slides finalized Dec 7, demo moved to Dec 8; the footer logo now links back to the top of the
   page (`site/shared/content.ts`, `site/client/src/sections/Roadmap.tsx`, `site/client/src/App.tsx`).
+- **Brain mode (D241):** `B` / the **Brain** button opens a panel that explains the trained commander decision by
+  decision, in step with the replay: forward pass, every unit's order and confidence, what the network saw, saliency,
+  sector probabilities, evidence, the critic (V, TD error, advantage) and the training story; the selected unit's sector
+  probabilities draped on the 3D terrain with an order arc per unit (`lib/brain.ts`, `BrainPanel.tsx`, `BrainOverlay.tsx`).

@@ -70,6 +70,9 @@ Fiber + drei, uPlot for charts. Human explanation: `docs/how-viewer-works.md`.
 | `src/components/LiveBar.tsx` | live mode start form, in the console's Live panel (tile from a list grouped by governorate · type from `public/data/tiles.json`, D189; commander, seed, start hour → setup view); `LiveSetup` (click the ignition, wind, hour, commander → `?ign&wind`) and `WindShift` (mid-run) (D197) |
 | `src/components/IgnitionMarker.tsx` | live setup: the chosen ignition (ring + column of light, constant screen size from far) from `bus.mark` (D197) |
 | `src/lib/probe.ts` | `window.__viewer` (seek, drawn unit positions, the cell classes the terrain draws) for `scripts/truth-check.mjs` |
+| `src/lib/brain.ts` | Brain mode (D241): the brain trace's types, loader (`brain/index.json`, `brain/<run>.json.gz`), 8-bit field decoding, `decisionAt(t)`, `TRACE_MODES` (v2 mode names; `contract.ts` is v1), `brainBus` (panel ↔ 3D overlay) |
+| `src/components/BrainPanel.tsx` | Brain mode panel: decision stepper + advantage strip; Decision (forward pass, orders, why: input map, saliency, sector probabilities, evidence, modes, plain words), Network (14 inputs, conv filters, sector conv, dense layers, architecture), Critic (V, G, r, δ, A over the episode; PPO's clipped update in words), Training (teacher → BC → PPO curriculum → validation, curves, settings); `traceMatches` vs the episode's decision log. **Draws only the trace** |
+| `src/components/BrainOverlay.tsx` | Brain mode in 3D: the explained unit's 64 sector probabilities draped on the terrain, its chosen sector outlined, an arc per unit to its ordered sector; camera view offset beside the panel |
 | `src/components/Hud.tsx` | transport bar + timeline (typed event marks, D196), status strip `IncidentCard` (clock + speed, wind, burned, value lost, units; D196), side panel (KPIs, uPlot chart, resource roster), legend |
 
 Rules

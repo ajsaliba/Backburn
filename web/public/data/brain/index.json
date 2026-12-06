@@ -1,0 +1,10 @@
+[
+ {
+  "run_id": "chouf_01_r167c152k0_ppo_s13",
+  "model": "model.zip",
+  "training_run": "20261206-1613_brain_demo_smoke_smoke",
+  "smoke": true,
+  "decisions": 72,
+  "created": "2026-12-06T16:43:10"
+ }
+]

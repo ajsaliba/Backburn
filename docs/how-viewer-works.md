@@ -372,7 +372,9 @@ demo episodes again in memory and writes the state of every cell and every unit 
 browser check then compares the viewer with it: the truth view pixel by pixel (the middle of each cell is decoded back
 to a state by its colour), the data the 3D / 2D terrain uploads to the GPU (`window.__viewer.cells()`), and where
 every unit is drawn. Pass = 100 % of cells and every unit within one cell (30 m). Result 2026-11-14: 2,211,840 cells,
-100 % in the three views; again 2026-11-15 after the water fix and the draw rules below.
+100 % in the three views; again 2026-11-15 after the water fix and the draw rules below. Runs recorded with a trained
+model (index entry with `model`, D241) are skipped by the reference script: the weights are not in git and CI has no
+PyTorch, so they cannot be played again there (`check_episode.py --all` still checks their files).
 
 **The draw check** (`web/scripts/draw-check.mjs`, V2 audit 2026-11-15) asks the GPU instead of the data: the viewer
 renders the terrain mesh alone from straight above with the real shader in check mode (`window.__viewer.drawCheck()`,
@@ -599,3 +601,41 @@ around the pointer (down to a 10-minute span), Shift + wheel, a sideways wheel o
 double click shows the whole episode again. Zoomed in, the timeline draws minute ticks with labels (every 5, 10, 30 or 60
 min, depending on the span) and shows the visible span at the right. Map files recorded since Phase 5 store the cedar
 value 15 (was 50); `Vegetation.tsx` accepts both.
+
+## Brain mode (D241): how the trained commander decides
+Press **B** (or **Brain** in the top bar) on an episode played by the trained commander. A panel opens on the right, the
+console folds to its rail and the 3D view moves left so the fire stays in sight. Everything in it comes from the brain
+trace COMMANDER wrote for that episode (`docs/how-training-works.md`, "Looking inside the trained network"); the viewer
+runs no network.
+
+- **Decision stepper:** the decision in force at the playhead (one every 5 sim-minutes), `<` / `>` to step, "Stop at each
+  decision" to pause on every new order. The strip under it has one bar per decision, coloured by the GAE advantage
+  (green: better than the critic expected, amber: worse); click one to jump.
+- **Decision view:** the forward pass as a pipeline (input map → conv 3×3 → sector conv → dense → actor → orders, plus
+  the critic's V(s)), each stage drawing its own activations, with one pulse along the connectors when a new decision
+  arrives; the orders of every unit with confidence, kept / new, and the rule's order; for the selected unit three
+  pictures (what it sees, where it looked, how likely each sector), what the order leaned on, the mode probabilities
+  and a paragraph in plain words built from these numbers.
+- **Network view:** the 14 input channels, the strongest conv filters, the 64 sector-conv channels, the dense layers as
+  neuron grids, and the architecture table (output shapes, weights, what each layer does).
+- **Critic view:** V(s) against the return that really came, rewards, TD errors and advantages over the episode, and
+  what PPO's clipped update does with this decision's advantage.
+- **Training view:** teacher → behaviour cloning → PPO curriculum → validation next to the baselines, with the BC and PPO
+  curves and the learning settings of the run. A smoke-test model is labelled as such.
+- **In 3D:** the selected unit's probability for each of the 64 sectors is draped on the terrain (brighter = more
+  likely), its chosen sector outlined, and each unit has an arc from where it stood at the decision to its ordered sector.
+
+The header shows whether every traced order matches the episode's decision log. Deep link: `?run=<tile>_ppo_s<seed>&brain=1`.
+Next to the tabs, one line says what the open tab shows.
+
+Screens (2026-12-06, RTX 3050 laptop, quality High, `chouf_01_r167c152k0_ppo_s13` at 10:00, decision 13 of 72, the
+local smoke-test model; `web/scripts/brain-shots.mjs`):
+
+| | |
+|---|---|
+| ![Brain mode, Decision view](figures/screens/brain-decision.jpg) | ![Why Engine 1 got its order](figures/screens/brain-why.jpg) |
+| Decision view beside the 3D replay: forward pass, every unit's order, confidence and the rule's order | Why Engine 1 got its order: what it sees, where it looked, how likely each sector is, what it leaned on |
+| ![Network view](figures/screens/brain-network.jpg) | ![Critic view](figures/screens/brain-critic.jpg) |
+| Network view: the 14 input channels and the strongest 3×3 filters | Critic view: V(s), reward, TD error, advantage, return, and what PPO does with them |
+| ![Training view](figures/screens/brain-training.jpg) | |
+| Training view: teacher → behaviour cloning → PPO curriculum → validation next to the baselines; the smoke-test warning | |

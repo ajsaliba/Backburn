@@ -20,6 +20,8 @@ fire front, smoke, trees, villages, roads and every unit moving exactly as the s
   neural network chose every unit's order: what it saw, where it looked, how sure it was of each sector and mode,
   what the critic expected, and how the network was trained, next to the rule-based baselines. The sector
   probabilities are also painted on the 3D terrain. It only reads a file COMMANDER recorded; nothing runs in the page.
+  **Big view** (Shift + B, D242) opens it on a whole browser tab that stays on the same decision as the simulator tab,
+  and every box has an ⓘ explanation, with a glossary and a short guided tour for first-time viewers.
 - Runs in any modern browser, even without the simulator installed.
 
 ## Who it talks to

@@ -111,7 +111,7 @@ uv run python -m src.eval.run_set --set val                        # baselines o
 | Typecheck | `npm --prefix web run typecheck` |
 | Browser tests | `cd web ; npx playwright test` (set `PW_CHANNEL=chrome` to use your Chrome) |
 | Viewer screenshots for the docs | build and preview on port 4173, then `cd web ; node scripts/docs-shots.mjs` |
-| Brain mode screenshots (D241) | build and preview on port 4173, then `cd web ; node scripts/brain-shots.mjs <dir> <run id> [minute] [unit]` (five pictures: decision, why, network, critic, training) |
+| Brain mode screenshots (D241, D242) | build and preview on port 4173, then `cd web ; node scripts/brain-shots.mjs <dir> <run id> [minute] [unit]` (eight pictures: decision, why, network, critic, training, and the big view: bigview, explain, guide) |
 | Website screenshots and hero clip | in `site/`: `npm run build`, `$env:PORT=3001; npm start`; then in `web/`: `node scripts/site-shots.mjs <dir>` and `node scripts/site-hero-video.mjs <dir>` |
 
 ## 6. Main workflows
@@ -129,6 +129,13 @@ uv run python scripts/train_commander.py --explain experiments/<run>/model --til
 Open the viewer, pick the "PPO commander" episode and press **B**. Step with `<` / `>`, tick "Stop at each
 decision" to explain one order at a time, click a unit to see why it got its order. Needs the `rl` extra (PyTorch); the
 CPU build is enough.
+
+**Big view and help (D242).** **Big view** (top bar or the panel, or **Shift + B**) opens Brain mode on a whole browser
+tab, for a projector or a second screen. While the simulator tab plays the same episode, the big view follows it and
+its buttons move the simulator too (same browser, nothing leaves it); alone, it plays the episode by itself. For a
+first-time viewer: a short **Guide** opens by itself on the first visit (reopen it with **Guide**), every box has an
+**ⓘ** with what it shows, how to read it and why it matters, **Explain all** opens them all, and **Glossary** explains
+every term. The words live in `web/src/lib/brainHelp.ts`.
 
 ### 6.1b Train on other PCs (D211)
 1. On your PC: commit, then `powershell -ExecutionPolicy Bypass -File deploy\training\package.ps1` →

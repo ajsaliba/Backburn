@@ -6,6 +6,8 @@
 //
 // Writes brain-decision.jpg (whole window), brain-why.jpg, brain-network.jpg, brain-critic.jpg, brain-training.jpg
 // (the panel only, scrolled). SHOT_SIZE=1600x900 (default), SHOT_THEME=light for the light theme.
+// Then the big view on its own tab (D242), at BIG_SIZE=1920x1080: brain-bigview.jpg (the Decision view),
+// brain-explain.jpg (one box's ⓘ explanation open) and brain-guide.jpg (the guided tour on its "why" step).
 
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
@@ -16,6 +18,7 @@ mkdirSync(outDir, { recursive: true });
 const [W, H] = (process.env.SHOT_SIZE ?? "1600x900").split("x").map(Number);
 const browser = await chromium.launch({ headless: false, channel: process.env.PW_CHANNEL ?? "chrome", args: ["--force_high_performance_gpu"] });
 const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1.5 });
+await page.addInitScript(() => localStorage.setItem("wf-brain-tour-done", "1")); // no first-visit guide over the shots
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 const theme = process.env.SHOT_THEME ? `&theme=${process.env.SHOT_THEME}` : "";
@@ -38,5 +41,24 @@ for (const tab of ["Network", "Critic", "Training"]) {
   await scroller.evaluate((el) => el.scrollTo(0, 0));
   await shoot(tab.toLowerCase());
 }
+
+// The big view (?brain=page): its own tab, no 3D scene. It starts on decision 1; step to the asked minute.
+const [BW, BH] = (process.env.BIG_SIZE ?? "1920x1080").split("x").map(Number);
+await page.setViewportSize({ width: BW, height: BH });
+await page.goto(`${process.env.BASE_URL ?? "http://localhost:4173"}/?run=${run}&brain=page${theme}`);
+const big = page.locator('aside[aria-label^="Brain mode"]');
+await big.getByRole("heading", { name: /^Why / }).waitFor({ timeout: 90_000 });
+for (let i = 0; i < Math.round(Number(minute) / 5); i++) await page.keyboard.press(">");
+if (unit) await big.getByRole("button", { name: new RegExp(unit) }).first().click();
+await page.waitForTimeout(800);
+await page.screenshot({ path: `${outDir}/brain-bigview.jpg`, quality: 85 });
+await big.getByRole("button", { name: /^What is Where it looked/ }).click();
+await page.waitForTimeout(600);
+await page.screenshot({ path: `${outDir}/brain-explain.jpg`, quality: 85 });
+await big.getByRole("button", { name: /^Hide the explanation of Where it looked/ }).click();
+await big.getByRole("button", { name: "Guide", exact: true }).click();
+for (let i = 0; i < 3; i++) await big.getByRole("button", { name: /^(Show me|Next)$/ }).click();
+await page.waitForTimeout(900);
+await page.screenshot({ path: `${outDir}/brain-guide.jpg`, quality: 85 });
 await browser.close();
 console.log(errors.length ? `page errors:\n${errors.join("\n")}` : "brain shots saved, no page errors");

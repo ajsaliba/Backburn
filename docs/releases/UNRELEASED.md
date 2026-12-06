@@ -44,3 +44,7 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   decision, in step with the replay: forward pass, every unit's order and confidence, what the network saw, saliency,
   sector probabilities, evidence, the critic (V, TD error, advantage) and the training story; the selected unit's sector
   probabilities draped on the 3D terrain with an order arc per unit (`lib/brain.ts`, `BrainPanel.tsx`, `BrainOverlay.tsx`).
+- **Brain mode big view and help (D242):** **Big view** / Shift + B opens Brain mode on its own browser tab (larger,
+  two columns, no 3D) that stays on the same decision as the simulator tab and drives it (`BrainPage.tsx`,
+  `lib/brainLink.ts`); an ⓘ explanation on every box, Explain all, a 32-term glossary and a 7-step guided tour that
+  opens on the first visit (`BrainHelp.tsx`, `lib/brainHelp.ts`).

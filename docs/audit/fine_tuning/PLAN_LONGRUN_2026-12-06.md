@@ -27,6 +27,18 @@ changed test file. Driver files: `experiments/20261206-2005_longrun/`.
   bonus (0.47 on these rows). Move recall and the val score are the informative numbers.
 - **STOP after GATE A and report before B.**
 
+## A2. U1b (team 2026-12-06 21:35, written before training)
+GATE A's 70 % sector threshold was too weak (team): U1 ≈ R1, move recall unchanged (0.32). U1b = the same network and
+imitation (`imitate_b.py`, R1 + a fresh head, seed 1, same data and held-out rows) with two changes, fixed now:
+- **Class weight**: on each present unit's sector, moves and stays carry equal total weight (w = N / (2 · count),
+  counted on the training rows); modes and absent slots weight 1.
+- **Epoch rule**: the epoch with the highest held-out move recall, pooled over both held sets (correct moves / teacher
+  moves); ties → lower combined held-out CE; early stop after 3 epochs without a better pooled recall. Not changed
+  after training.
+- Reported: move recall, whole-action agreement, sector accuracy; 60-fire val-v2, paired vs U1, R1 and nearest.
+- Alongside on the CPU: lookahead with U1 as actor (LA(U1)) on the 60 val-v2 fires, then LA(U1b).
+- B then starts from whichever of U1 / U1b scores higher on val-v2 (choice documented), **after the human "go"**.
+
 ## B. Overnight, to 05:30 (after the human "go")
 - GATE A passed → PPO fine-tune of the new network (β 0.1 · lr 1e-4 · ent 0.002, anchored to its imitation start);
   else → extend R1 from its last checkpoint, same settings. New folder in both cases.

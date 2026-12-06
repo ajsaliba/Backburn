@@ -23,6 +23,11 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   warning), curriculum bar, sparklines, live log, Stop by typing the PC's name, light / dark theme, phone layout;
   illustrated guide `docs/FLEETWATCH_GUIDE.md` (9 screenshots in `docs/figures/fleet/`).
 
+- **Dependency updates (Dependabot):** `cross-spawn` 7.0.6 → 7.1.2 in `web/package-lock.json` (closes a critical
+  advisory, GHSA-ghv9-86vm-4v8m and two more) (#63); `filelock` 4.2.1 → 4.3.0 in `uv.lock` (#64).
+- **Site audit fixed (D230):** `site/package.json` overrides `ws` to 8.23.1 (wrangler's miniflare pinned 8.21.0, high
+  advisory GHSA-37g9-w4hg-h9qr); the "Site packages" security check passes again.
+
 ## Python simulator
 - *(nothing yet)*
 

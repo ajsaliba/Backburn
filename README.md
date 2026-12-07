@@ -149,7 +149,9 @@ To use an older version, check out its tag, for example `git checkout python-sim
 **One click (Windows, D201):** `Replay.bat` · `Live.bat` · `Dev.bat` in the repo root (shortcuts to `scripts/launch/`) (or `python scripts/launch/launch.py
 replay|live|dev`): tools checked, dependencies updated (web dependencies only when the lock changed: `npm ci` first time, then `npm install`), viewer built only when its
 sources changed, servers started in order, browser opened; Ctrl+C or closing the window stops every process and frees
-the ports.
+the ports. Since 2026-12-07 (D246) the launcher turns QuickEdit off for its window (a click no longer freezes the servers),
+writes all server output to `logs/launch/<date>_<mode>.log`, restarts a server that exits by itself (at most 5 times in
+10 min) and serves on `127.0.0.1`.
 ```
 uv run pytest                                                       # unit + §15 sanity + acceptance tests
 uv run python scripts/benchmark.py                                  # fire ≥1,000 steps/s · env (≥30 at W 192) · process-pool env ceiling

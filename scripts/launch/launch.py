@@ -30,6 +30,7 @@ import signal
 import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 import webbrowser
@@ -42,6 +43,9 @@ LIVE_PORT = 8765
 PREVIEW_PORT = 4173
 DEV_PORT = 5173
 PORT_WAIT_S = 180  # the live server loads the tiles first; a cold build can take a while too
+HOST = "127.0.0.1"  # Vite binds "localhost", which Node 17+ may resolve to ::1 only; the port check uses 127.0.0.1
+MAX_RESTARTS = 5  # a server that exits by itself is restarted, at most this many times ...
+RESTART_WINDOW_S = 600  # ... within this window (a crash loop stops the launcher instead of spinning)
 
 CHILDREN: list[subprocess.Popen] = []
 
@@ -114,7 +118,7 @@ def _assign(proc: subprocess.Popen) -> None:
 
 
 def say(msg: str) -> None:
-    print(f"[launch] {msg}", flush=True)
+    _log(f"[launch] {msg}")
 
 
 def fail(msg: str) -> None:
@@ -173,12 +177,80 @@ def wait_for(port: int, what: str, proc: subprocess.Popen) -> None:
     fail(f"{what} did not answer on port {port} within {PORT_WAIT_S} s.")
 
 
+def _quick_edit_off() -> None:
+    """Turn off QuickEdit for this console (and so for the servers sharing it).
+
+    Why (2026-12-07): with QuickEdit on, one click in the window starts a text selection and Windows blocks every
+    program that writes to the console until the selection ends. Node writes to a console synchronously, so a single
+    `vite preview` log line (e.g. "http proxy error" when /api is not running) froze the whole viewer.
+    """
+    if not WINDOWS:
+        return
+    import ctypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    handle = kernel32.GetStdHandle(-10)  # STD_INPUT_HANDLE
+    mode = ctypes.c_uint32()
+    if handle and kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+        # clear ENABLE_QUICK_EDIT_MODE (0x40), keep ENABLE_EXTENDED_FLAGS (0x80) so the change is applied
+        kernel32.SetConsoleMode(handle, (mode.value & ~0x40) | 0x80)
+
+
+LOG_FILE: Path | None = None
+_LOG_LOCK = threading.Lock()
+
+
+def _open_log(mode: str) -> None:
+    """One dated log file per run in logs/launch/ (gitignored): the launcher's and every server's output."""
+    global LOG_FILE
+    folder = ROOT / "logs" / "launch"
+    folder.mkdir(parents=True, exist_ok=True)
+    LOG_FILE = folder / f"{time.strftime('%Y-%m-%d_%H%M%S')}_{mode}.log"
+
+
+def _log(line: str) -> None:
+    """Append one line to the log file first, then show it (a console problem never loses the line)."""
+    stamped = f"{time.strftime('%H:%M:%S')} {line}"
+    with _LOG_LOCK:
+        if LOG_FILE is not None:
+            with LOG_FILE.open("a", encoding="utf-8", errors="replace") as f:
+                f.write(stamped + "\n")
+    try:
+        print(line, flush=True)
+    except (OSError, ValueError):
+        pass
+
+
+def _pump(proc: subprocess.Popen, what: str) -> None:
+    """Copy a server's output, line by line, to the log file and the console (runs in its own thread)."""
+    assert proc.stdout is not None
+    for raw in proc.stdout:
+        _log(f"[{what}] {raw.decode('utf-8', 'replace').rstrip()}")
+
+
+SPECS: dict[int, tuple[list[str], Path, str]] = {}  # id(proc) → how to start it again
+
+
 def start(cmd: list[str], cwd: Path, what: str) -> subprocess.Popen:
+    """Start a server: its own process group, no keyboard input (stdin closed: stray keys such as Vite's `q`
+    shortcut cannot reach it), output piped through _pump to the log file and the console."""
     flags = subprocess.CREATE_NEW_PROCESS_GROUP if WINDOWS else 0
     say(f"starting {what}: {' '.join(Path(c).name if i == 0 else c for i, c in enumerate(cmd))}")
-    proc = subprocess.Popen(cmd, cwd=cwd, creationflags=flags, start_new_session=not WINDOWS)
+    env = {**os.environ, "PYTHONUNBUFFERED": "1", "FORCE_COLOR": "0", "NO_COLOR": "1"}
+    proc = subprocess.Popen(
+        cmd,
+        cwd=cwd,
+        creationflags=flags,
+        start_new_session=not WINDOWS,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        env=env,
+    )
     _assign(proc)
     CHILDREN.append(proc)
+    SPECS[id(proc)] = (cmd, cwd, what)
+    threading.Thread(target=_pump, args=(proc, what), daemon=True).start()
     return proc
 
 
@@ -261,9 +333,13 @@ def install(tools: dict[str, str], python: bool) -> None:
     # npm install, which follows package-lock.json exactly and replaces only what changed.
     first = not (WEB / "node_modules").exists()
     cmd = [tools["npm"], "ci"] if first else [tools["npm"], "install", "--no-audit", "--no-fund"]
-    say(f"web dependencies: {' '.join(Path(c).stem if i == 0 else c for i, c in enumerate(cmd))} (package-lock.json changed or first run)")
+    say(
+        f"web dependencies: {' '.join(Path(c).stem if i == 0 else c for i, c in enumerate(cmd))} (package-lock.json changed or first run)"
+    )
     if subprocess.run(cmd, cwd=WEB).returncode != 0:
-        fail("installing the web dependencies failed (see above). Close other windows running the viewer (dev server, editor) and try again.")
+        fail(
+            "installing the web dependencies failed (see above). Close other windows running the viewer (dev server, editor) and try again."
+        )
     stamp.write_text(want)
 
 
@@ -299,10 +375,28 @@ def serve_forever(url: str) -> None:
     say(f"opening {url}")
     webbrowser.open(url)
     say("running. Press Ctrl+C or close this window to stop everything.")
+    say(f"log: {LOG_FILE}")
+    restarts: list[float] = []
     try:
-        while all(p.poll() is None for p in CHILDREN):
+        while True:
+            for i, proc in enumerate(CHILDREN):
+                if proc.poll() is None:
+                    continue
+                cmd, cwd, what = SPECS[id(proc)]
+                say(f"{what} exited by itself (exit code {proc.returncode}); restarting it")
+                restarts = [t for t in restarts if time.time() - t < RESTART_WINDOW_S] + [time.time()]
+                if len(restarts) > MAX_RESTARTS:
+                    say(
+                        f"more than {MAX_RESTARTS} restarts in {RESTART_WINDOW_S // 60} min; stopping. See the log."
+                    )
+                    return
+                CHILDREN.remove(proc)
+                new = start(cmd, cwd, what)
+                CHILDREN.remove(new)
+                CHILDREN.insert(i, new)  # keep the start order (stop_all stops newest first)
+                port = LIVE_PORT if "simulator" in what else (DEV_PORT if "dev" in what else PREVIEW_PORT)
+                wait_for(port, what, new)
             time.sleep(0.5)
-        say("a server stopped by itself; stopping the others.")
     except KeyboardInterrupt:
         say("stopping…")
     finally:
@@ -322,6 +416,8 @@ def main() -> None:
         signal.signal(signal.SIGBREAK, lambda *_: (stop_all(), os._exit(0)))
     signal.signal(signal.SIGTERM, lambda *_: (stop_all(), os._exit(0)))
 
+    _quick_edit_off()
+    _open_log(args.mode)
     python = args.mode in ("live", "dev")
     tools = check_tools(python)
     if not args.no_install:
@@ -342,12 +438,12 @@ def main() -> None:
         wait_for(LIVE_PORT, "the live simulator", live)
     if args.mode == "dev":
         vite = start(
-            [tools["npm"], "run", "dev", "--", "--port", str(DEV_PORT), "--strictPort"],
+            [tools["npm"], "run", "dev", "--", "--port", str(DEV_PORT), "--strictPort", "--host", HOST],
             WEB,
             "the Vite dev server",
         )
         wait_for(DEV_PORT, "the Vite dev server", vite)
-        url = f"http://localhost:{DEV_PORT}/"
+        url = f"http://{HOST}:{DEV_PORT}/"
     else:
         build_if_changed(tools)
         preview = start(
@@ -358,12 +454,14 @@ def main() -> None:
                 "--port",
                 str(PREVIEW_PORT),
                 "--strictPort",
+                "--host",
+                HOST,
             ],
             WEB,
             "the viewer",
         )
         wait_for(PREVIEW_PORT, "the viewer", preview)
-        url = f"http://localhost:{PREVIEW_PORT}/" + ("?panel=live" if args.mode == "live" else "")
+        url = f"http://{HOST}:{PREVIEW_PORT}/" + ("?panel=live" if args.mode == "live" else "")
     if python:
         try:  # the live server answers its health route (not only the port)
             urllib.request.urlopen(f"http://127.0.0.1:{LIVE_PORT}/api/health", timeout=5).read()

@@ -52,3 +52,8 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   nearest, lab PPO, U1b, L1; ids `<fire>_<policy>_demo1207`, appended to `runs/index.json`).
 - **Website version list brought up to date** (D227): it now shows `project-v3.0.1`, `python-sim-v3.0.0` and
   `web-viewer-v2.4.0` (`site/shared/content.ts`, the "Project" section).
+- **Launcher stability (D246 proposed):** `Replay.bat`/`Live.bat` froze after a while: Vite writes a line to the console
+  (e.g. an /api proxy error) and a QuickEdit selection in that window blocks the write, so the viewer stopped answering;
+  in Live a server exit also took the viewer down. `launch.py` now turns QuickEdit off, closes the servers' stdin, logs
+  everything to `logs/launch/`, restarts an exited server (≤ 5 per 10 min) and binds `127.0.0.1` (Node 24 bound
+  `localhost` to ::1, so the launcher's port check failed at start).

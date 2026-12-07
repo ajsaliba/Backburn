@@ -89,7 +89,9 @@ what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios S
 **One click (Windows, D201):** double-click `Replay.bat` in the repo root (or `scripts/launch/Replay.bat`) (the replay viewer), `Live.bat` (the live
 simulator + viewer, opened on the Live panel) or `Dev.bat` (Vite dev server + live simulator). They check uv, Python 3.11,
 Node and npm, update the dependencies, start the servers, open the browser, and stop everything when the window closes
-(`python scripts/launch/launch.py replay|live|dev` on any OS).
+(`python scripts/launch/launch.py replay|live|dev` on any OS). Since 2026-12-07 (D246) the launcher turns QuickEdit off for its window (a click no longer freezes the servers),
+writes all server output to `logs/launch/<date>_<mode>.log`, restarts a server that exits by itself (at most 5 times in
+10 min) and serves on `127.0.0.1`.
 ```
 uv sync --extra rl --extra gis --extra speed
 uv run pytest -q

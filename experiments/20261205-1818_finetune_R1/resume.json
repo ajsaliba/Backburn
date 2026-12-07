@@ -1,0 +1,6 @@
+{
+ "checkpoint": "checkpoints/ft_240640.zip",
+ "num_timesteps": 240640,
+ "saved_at": "2026-12-05 23:43:44",
+ "active_s": 15328.0
+}

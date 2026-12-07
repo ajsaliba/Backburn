@@ -1,0 +1,12 @@
+{
+ "set": "test_v2",
+ "commit": "94fbea1d3bb2611f721e4a32ffe21e2356d14e58",
+ "seconds": 79,
+ "machine": "QUANTUM_WEAVER",
+ "policies": {
+  "R1": {
+   "n": 60,
+   "return": -3.7592046604948037
+  }
+ }
+}

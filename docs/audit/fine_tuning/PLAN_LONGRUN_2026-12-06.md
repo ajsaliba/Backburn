@@ -45,6 +45,22 @@ imitation (`imitate_b.py`, R1 + a fresh head, seed 1, same data and held-out row
 - A 20-fire quick check every 1.5 h; stop if 2 checks in a row do not improve; checkpoints every 30 min; health flags
   are logged, they do not stop the run.
 
+## B2. B as run (team "go" 2026-12-07 03:20, written before the start)
+- Start = U1b (higher val-v2 than U1, A2); anchor = start; variant R1 settings (β 0.1 · lr 1e-4 · ent 0.002); learner
+  CUDA, the supervisor falls back to the CPU after a CUDA attempt that does not finish (D240); seed 1; 10 workers.
+- Time: `max_hours` 4.75 active h (ends ~08:30); a hard wall-clock stop at 08:40. Checkpoints every 30 active min.
+- **20-fire check**: the first 20 fires of val-v2 (`validate_training --limit 20 --light`, CPU), on the checkpoint at
+  each 1.5 active h (90, 180, 270 min), and on the final model. Reference = U1b's own return on the same 20 fires
+  (from its A2 val-v2 run). A check "improves" when its mean is strictly above the best so far; 2 checks in a row
+  that do not improve → the run is stopped (process tree killed; the checkpoints stay).
+- Other stops: crash loop (supervisor), NaN in the training log, disk < 20 GB, a test-set file (configs/test_set.yaml,
+  test_v2_set.yaml) changes.
+- **B best** = the checked model with the highest 20-fire mean (ties → the earlier one). It is then scored on all 60
+  val-v2 fires, alone and as the lookahead's actor + critic (LA(B), as LA(U1b)). Note: the 20 selection fires are
+  inside the 60, so B best's 60-fire mean is slightly optimistic; reported as such.
+- Then the Monday rule (D) on the 60 fires: candidates L1, LA(U1), LA(U1b), LA(B), B best, U1b, U1, R1; reported next
+  to nearest, line_ahead, do-nothing. B_REPORT.md, `protect.py verify`, local tag `pre-test`, STOP. No test set, no push.
+
 ## C. Lookahead variants (light CPU, alongside)
 `lookahead_v.py` = the L1 code with options; with no options it plays exactly L1 (checked on the smoke fires).
 - **L1** lookahead(R1), val-v2 −0.929 (existing, the fallback).

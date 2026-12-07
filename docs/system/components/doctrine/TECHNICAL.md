@@ -16,8 +16,9 @@ D162 (one responsibility per component) · checked against `perf/system-design-p
 | `simple.py` `nearest_flames` | each unit → nearest burning sector; per-type mode |
 | `line_ahead.py` `line_ahead` | head from the threat channel; hand crews LINE across the head; engines ATTACK flanks; helis DROP head/hot spot; drones SCAN |
 | `_strategies.py` (D224) | private `nearest_air` (helicopters on the nearest flames, ground units stand down) and `nearest_ground` (engines + hand crews on the nearest flames, helicopters hold); drones scout in both. Strategies for COMMANDER's abstract MDP, not numbered baselines |
-| `__init__.py` | imports `simple`, then `line_ahead`, then `_strategies`: the registry is complete and in table order whichever module is imported first |
-| registered names | `do_nothing`, `random`, `nearest`, `line_ahead`, plus `nearest_air`, `nearest_ground` (D224): look them up with `get_policy(name)` (`src/policies.py`); nothing imports a baseline function by name |
+| `_doctrine.py` (D233) | private `doctrine`: nearest flames + the closest engine on every new fire (a separate fire footprint that still burns: spot fire, second ignition) + one engine and one helicopter on the village side when a village is within the fire's 30-min reach (threat channel). Numbers in `configs/baselines.yaml` `doctrine` (🔴). Fine-tune Phase 3 teacher candidate; on val-v2 it equals nearest (+0.0008), because those rules rarely trigger there |
+| `__init__.py` | imports `simple`, then `line_ahead`, then `_strategies`, then `_doctrine`: the registry is complete and in table order whichever module is imported first |
+| registered names | `do_nothing`, `random`, `nearest`, `line_ahead`, plus `nearest_air`, `nearest_ground` (D224) and `doctrine` (D233): look them up with `get_policy(name)` (`src/policies.py`); nothing imports a baseline function by name |
 
 ## Interfaces
 `policy(obs: dict, mask: bool[875], fleet: list[UnitType], rng: np.random.Generator) -> int[26]`. Used by VERDICT

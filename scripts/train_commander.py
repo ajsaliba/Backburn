@@ -15,6 +15,14 @@ next to the baselines on val-v2 (settings: configs/training.yaml `mdp`):
 Learnability check (D223): BC + PPO on stage 1 only for 30 min, val-v2 evaluations every 20k decisions:
     uv run python scripts/train_commander.py --learnability --seed 0
 
+Fine-tune with crash safety (D230, D235): continue a saved model with constant settings, anchored by a KL penalty,
+checkpointed every 30 min and restarted from the last checkpoint after a crash (settings: configs/training.yaml
+`finetune`; variants R1 R2 R3):
+    uv run python scripts/train_commander.py --finetune R1 --supervise
+    uv run python scripts/train_commander.py --finetune R1 --start <model.zip> --anchor <model.zip|start> --supervise
+After a reboot or a killed window, continue the same run folder from its last checkpoint (supervised):
+    uv run python scripts/train_commander.py --finetune-resume experiments/<run>
+
 Brain trace for the viewer's Brain mode (D241): play one scenario with a trained model and record, per decision,
 what the network saw, every layer's activations, each unit's probabilities, saliency and the critic's judgement
 (record the same scenario as an episode first, with the same tile / seed / hour):
@@ -52,6 +60,25 @@ def main() -> None:
         "--learnability", action="store_true", help="30-min check: stage 1 only, val-v2 evaluations (D223)"
     )
     parser.add_argument(
+        "--finetune", metavar="VARIANT", help="fine-tune a saved model (configs/training.yaml finetune)"
+    )
+    parser.add_argument("--start", help="--finetune: start model .zip (default: finetune.start)")
+    parser.add_argument(
+        "--anchor", help="--finetune: KL anchor, 'start' or a model .zip (default: finetune.anchor)"
+    )
+    parser.add_argument(
+        "--supervise", action="store_true", help="--finetune: restart from the last checkpoint on a crash"
+    )
+    parser.add_argument(
+        "--finetune-smoke", action="store_true", help="--finetune with tiny sizes (crash test)"
+    )
+    parser.add_argument(
+        "--finetune-resume", metavar="RUN_DIR", help="continue a fine-tune run folder from its last checkpoint"
+    )
+    parser.add_argument(
+        "--finetune-child", metavar="RUN_DIR", help=argparse.SUPPRESS
+    )  # the supervised process
+    parser.add_argument(
         "--explain", metavar="MODEL", help="write a brain trace of MODEL for the viewer (D241)"
     )
     parser.add_argument("--tile", help="--explain: the tile of the scenario (train or validation tile)")
@@ -63,6 +90,24 @@ def main() -> None:
         if not args.tile:
             parser.error("--explain needs --tile")
         _explain(args.explain, args.tile, args.seed, args.hour)
+        return
+    if args.finetune_child:
+        from src.agents._finetune import _child
+
+        _child(Path(args.finetune_child))
+        return
+    if args.finetune_resume:
+        from src.agents._finetune import _supervise
+
+        sys.exit(_supervise(Path(args.finetune_resume).resolve()))
+    if args.finetune:
+        from src.agents._finetune import _child, _prepare, _supervise
+
+        run_dir = _prepare(args.finetune, args.finetune_smoke, args.start, args.anchor)
+        print(f"run folder: {run_dir}", flush=True)
+        if args.supervise:
+            sys.exit(_supervise(run_dir))
+        _child(run_dir)
         return
     if args.mdp:
         from src.agents._mdp import _run_mdp

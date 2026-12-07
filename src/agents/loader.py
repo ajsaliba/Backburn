@@ -22,6 +22,12 @@ import numpy as np
 from src.contract import CONTRACT_VERSION
 from src.policies import Policy
 
+# Inference-only load (final models package README, 2026-12-07): SB3 allocates a rollout buffer of n_steps × n_envs
+# observations when it loads a model (1.32 GB for the 72 h run's models), though the file holds only weights and
+# optimizer state. Overriding the sizes keeps the same weights (state_dict checked identical on R1) with a ~1 MB
+# buffer, so the live server can hold the original PPO and U1b at once on an 8 GB laptop. Never used for training.
+_LIGHT = {"n_envs": 1, "n_steps": 2, "batch_size": 2}
+
 
 def _meta_for(path: Path) -> dict:
     """model_meta.json of a model file: next to it (<run>/model.zip) or one folder up (<run>/checkpoints/*.zip)."""
@@ -61,7 +67,7 @@ def load_policy(path: str) -> Policy:
     from sb3_contrib import MaskablePPO
 
     zip_file = file if file.suffix == ".zip" else file.with_suffix(".zip")
-    model = MaskablePPO.load(path, device="cpu")
+    model = MaskablePPO.load(path, device="cpu", custom_objects=_LIGHT)  # inference only: no 1.3 GB buffer
     _check_contract(zip_file, model)
 
     def policy(obs: dict, mask: np.ndarray, fleet: list, rng: np.random.Generator) -> np.ndarray:

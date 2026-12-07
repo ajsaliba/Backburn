@@ -18,8 +18,8 @@ const POLICIES: [string, string][] = [
   ["random", "Random"],
   ["do_nothing", "Do nothing"],
   // Trained commanders (D245): names the live server maps to model files; L1 is replay-only.
-  ["U1b", "U1b (trained, unit-centric)"],
-  ["lab_ppo", "Lab PPO (trained 72 h)"],
+  ["lab_ppo", "Original PPO (72 h)"],
+  ["U1b", "Fine-tuned (U1b)"],
 ];
 
 export default function LiveBar({ params }: { params: URLSearchParams }) {

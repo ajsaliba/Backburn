@@ -62,6 +62,7 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
 - **Trained commanders in live mode (D245):** the Live panel offers U1b and the lab PPO next to the rules (server-side
   name → model table in `src/server/live.py`); L1 stays replay-only. 20 demo replays added (4 val fires × do-nothing,
   nearest, lab PPO, U1b, L1; ids `<fire>_<policy>_demo1207`, appended to `runs/index.json`).
+- **Two RL versions in the simulator and Brain mode (D246):** **Original PPO (72 h)** and **Fine-tuned (U1b)**. Brain mode explains the unit-centric U1b (`_explain.py` hooks on the head's own forward pass) and gets a map + version switcher with each version's result on the fire (`BrainSwitcher.tsx`); 8 brain traces next to the 4 demo fires; `--explain --label --spec --run-id`; light model load (no 1.3 GB buffer); demo replays tagged `spec` / `model` and skipped by the viewer-truth reference; `docs/FINAL_MODELS.md` (every final model, results, files, use).
 - **Website version list brought up to date** (D227): it now shows `project-v3.0.1`, `python-sim-v3.0.0` and
   `web-viewer-v2.4.0` (`site/shared/content.ts`, the "Project" section).
 - **Website roadmap brought up to date:** simulator frozen Nov 24, baseline model evaluated, enhanced model in

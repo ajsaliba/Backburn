@@ -28,6 +28,8 @@ what the network saw, every layer's activations, each unit's probabilities, sali
 (record the same scenario as an episode first, with the same tile / seed / hour):
     uv run python scripts/make_sample_episode.py --policy ppo:experiments/<run>/model --tile chouf_01 --seed 13 --start-hour 9
     uv run python scripts/train_commander.py --explain experiments/<run>/model --tile chouf_01 --seed 13 --hour 9
+A frozen validation fire, next to its recorded episode `<scenario>_<label>` (scripts/record_validation_replays.py):
+    uv run python scripts/train_commander.py --explain experiments/<run>/model.zip --spec val_bentael_01_00_v2 --hour 9 --label U1b
 
 Commit before a real run: the run folder records the git commit (hard rule 3).
 """
@@ -83,13 +85,31 @@ def main() -> None:
     )
     parser.add_argument("--tile", help="--explain: the tile of the scenario (train or validation tile)")
     parser.add_argument("--hour", type=float, help="--explain: local start hour, e.g. 9 (default: sampled)")
+    parser.add_argument(
+        "--label", default="ppo", help="--explain: the model's name in the run id, e.g. U1b (default: ppo)"
+    )
+    parser.add_argument(
+        "--spec",
+        help="--explain: a frozen val-v2 scenario id instead of --tile/--seed (the fire of record_validation_replays.py)",
+    )
+    parser.add_argument(
+        "--run-id", help="--explain: name the trace after an existing episode (e.g. val_chouf_01_09_v2_U1b_demo1207)"
+    )
     args = parser.parse_args()
     if args.explain:
         from src.agents._explain import _explain
 
-        if not args.tile:
-            parser.error("--explain needs --tile")
-        _explain(args.explain, args.tile, args.seed, args.hour)
+        spec = None
+        if args.spec:
+            from src.eval.run_set import load_set
+
+            specs = {s["id"]: s for s in load_set("val_v2")}  # validation only: test sets never reach the viewer
+            if args.spec not in specs:
+                parser.error(f"--spec {args.spec!r} is not a val-v2 scenario")
+            spec = specs[args.spec]
+        elif not args.tile:
+            parser.error("--explain needs --tile (or --spec)")
+        _explain(args.explain, args.tile, args.seed, args.hour, label=args.label, spec=spec, run_id=args.run_id)
         return
     if args.finetune_child:
         from src.agents._finetune import _child

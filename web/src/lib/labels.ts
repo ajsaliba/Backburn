@@ -17,11 +17,14 @@ const POLICY: Record<string, string> = {
   head_fire_first: "Head fire first",
   protect_assets: "Protect assets",
   ppo: "PPO commander",
-  U1b: "U1b (trained)",
-  lab_ppo: "Lab PPO (trained)",
+  // the two RL versions (same names as Brain mode, lib/brain.ts VERSIONS) and the final lookahead commander
+  U1b: "Fine-tuned (U1b)",
+  lab_ppo: "Original PPO (72 h)",
   lookahead: "L1 lookahead (final)",
+  L1: "L1 lookahead (final)",
 };
-export const policyLabel = (id: string) => POLICY[id] ?? humanize(id);
+// "<policy>_demo1207": the demo replays' run names (2026-12-07) name the same policy
+export const policyLabel = (id: string) => { const base = id.replace(/_demo\d+$/, ""); return POLICY[base] ?? humanize(base); };
 
 /** Named tiles (configs/tiles.yaml) and the direction-check maps (scripts/realism_audit.py). */
 const TILE: Record<string, string> = {
@@ -33,7 +36,8 @@ const TILE: Record<string, string> = {
 };
 
 /** A map id is a tile id plus the episode window: "chouf_01_r10c24k1" = tile chouf_01, window at row 10, col 24, turned once. */
-export const tileOf = (mapId: string) => mapId.replace(/_r\d+c\d+k\d+f?$/, "");
+// window suffix (`_r167c152k0`) or, for a frozen-fire replay, the fire id after the tile (`bentael_01_val_bentael_01_28_v2`)
+export const tileOf = (mapId: string) => mapId.replace(/_r\d+c\d+k\d+f?$/, "").replace(/_(val|train)_\w+_v\d+$/, "");
 
 /** The tile catalogue (public/data/tiles.json, D189: nearest OpenStreetMap place + caza + governorate per tile), filled
  * once at start-up by App.tsx (`registerTiles`). Until it arrives, and for tiles it does not list (the frozen test tiles

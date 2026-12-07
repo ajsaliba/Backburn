@@ -52,6 +52,11 @@ def all_runs() -> dict[str, tuple[str, int, str, float | None]]:
         if e.get("model"):
             print(f"skipped {e['id']}: recorded with the trained model {e['model']} (not in git)")
             continue
+        # a frozen validation fire (record_validation_replays.py, the 2026-12-07 demo replays): played from its spec,
+        # not from tile + seed, so this tile + seed replay would be another fire
+        if e.get("spec"):
+            print(f"skipped {e['id']}: replays the frozen scenario {e['spec']} (not a tile + seed run)")
+            continue
         tile = re.sub(r"_r\d+c\d+k\d+f?$", "", e["map"])
         out[e["id"]] = (e["policy"], int(e["seed"]), tile, e.get("start_hour"))
     return out

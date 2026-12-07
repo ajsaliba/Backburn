@@ -11,10 +11,10 @@
 // (BrainPage.tsx). Help for first-time viewers in both: an ⓘ on every box, "Explain all", a glossary, a guided tour.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { brainBus, channel, decisionAt, decode, evidenceWord, modeName, sectorName, type BrainIndexEntry, type BrainTrace, type DecisionThought, type UnitThought } from "../lib/brain";
+import { isUnitNet, modelName, versionName, brainBus, channel, decisionAt, decode, evidenceWord, modeName, sectorName, type BrainIndexEntry, type BrainTrace, type DecisionThought, type UnitThought } from "../lib/brain";
 import type { HelpKey } from "../lib/brainHelp";
 import { UNIT_COLORS } from "../lib/colors";
-import { modeLabel, unitShortName } from "../lib/labels";
+import { mapLabel, modeLabel, unitShortName } from "../lib/labels";
 import type { Replay } from "../lib/replay";
 import { ExplainAll, Explainer, explainRemembered, Glossary, InfoButton, rememberExplain, Tour, tourSeen, useExplain } from "./BrainHelp";
 import type { Playhead } from "./Director";
@@ -475,7 +475,12 @@ function story(u: UnitThought, d: DecisionThought, trace: BrainTrace): string[] 
   const lines = [
     `${name} → sector ${sectorName(u.sector)}, ${mode}. The network gives this sector ${pct(u.p_sector)}${next ? ` (next best ${sectorName(next[0])}, ${pct(next[1])})` : ""} and this mode ${pct(u.p_mode)}; ${u.allowed_sectors} of 64 sectors were allowed.`,
   ];
-  if (d.k === 0 || u.held_sector == null) lines.push("This is its first order: before it, every unit stands down on sector A1, where the keep bonus sits until a real order replaces it.");
+  if (isUnitNet(trace)) {
+    // Unit-centric actor: no keep bonus; one input of its sector scorer says "this is my current sector".
+    if (d.k === 0 || u.held_sector == null) lines.push("This is its first order: before it, every unit stands down on sector A1.");
+    else if (u.held_sector === u.sector) lines.push("It keeps the sector it already holds. This network has no keep bonus: one input of its sector scorer says \"this is my current sector\", and that sector still scored highest.");
+    else lines.push(`It moves from ${sectorName(u.held_sector)}: the sector scorer rated ${sectorName(u.sector)} higher than the sector it holds (this network has no keep bonus).`);
+  } else if (d.k === 0 || u.held_sector == null) lines.push("This is its first order: before it, every unit stands down on sector A1, where the keep bonus sits until a real order replaces it.");
   else if (u.held_sector === u.sector) lines.push(`It keeps the sector it already holds: the learned keep bonus adds ${signed(u.keep_bonus, 1)} to that sector's logit, because a unit loses its job (a crew its line) when its order changes.`);
   else lines.push(`It moves from ${sectorName(u.held_sector)}: the network's preference for ${sectorName(u.sector)} beat the keep bonus (${signed(u.keep_bonus, 1)}) on ${sectorName(u.held_sector)}.`);
   const top = Object.entries(u.evidence).slice(0, 3);
@@ -532,9 +537,11 @@ export interface BrainPanelProps {
   followSlot?: number | null;
   /** page: whether a simulator tab plays this episode (it then leads playback) and how to open one. */
   link?: { linked: boolean; openSimulator: () => void };
+  /** The map + RL version picker (BrainSwitcher), shown under the header chips. */
+  switcher?: React.ReactNode;
 }
 
-export default function BrainPanel({ trace, replay, frame, playhead, onChange, onClose, windowM, variant = "dock", onOpenTab, onSlot, followSlot, link }: BrainPanelProps) {
+export default function BrainPanel({ trace, replay, frame, playhead, onChange, onClose, windowM, variant = "dock", onOpenTab, onSlot, followSlot, link, switcher }: BrainPanelProps) {
   const page = variant === "page";
   const [tab, setTab] = useState<Tab>("decision");
   const [slot, setSlot] = useState<number | null>(null);
@@ -645,7 +652,12 @@ export default function BrainPanel({ trace, replay, frame, playhead, onChange, o
   );
   const chips = (
     <div className="mt-2 flex flex-wrap items-center gap-1.5 text-micro">
-      <span className="chip">PPO · {trace.training.run}</span>
+      <span className="chip">{modelName(trace)} · {trace.training.run}</span>
+      {isUnitNet(trace) && (
+        <span className="chip" data-tip="Each unit picks its sector from what is around it (a crop centred on the unit); the same weights score every unit and sector" data-tip-pos="bottom">
+          unit-centric network
+        </span>
+      )}
       <span className="chip">teacher: {trace.model.teacher}</span>
       {smoke && (
         <span className="chip text-warning" data-tip="A pipeline check with tiny sizes: it shows the machinery, not a trained commander" data-tip-pos="bottom">
@@ -701,6 +713,7 @@ export default function BrainPanel({ trace, replay, frame, playhead, onChange, o
                 </div>
                 <p className="text-label text-muted">How the trained commander's neural network turns what it sees into orders, decision by decision.</p>
                 {chips}
+                {switcher}
               </div>
               {helpBar}
             </header>
@@ -752,6 +765,7 @@ export default function BrainPanel({ trace, replay, frame, playhead, onChange, o
             <h2 className="text-head font-semibold text-fg">Side Brain</h2>
             <p className="text-label text-muted">How the trained commander's neural network turns what it sees into orders, decision by decision.</p>
             {chips}
+            {switcher}
             {helpBar}
           </div>
         </header>
@@ -1007,7 +1021,11 @@ function DecisionView({ trace, d, unit, at, pal, onUnit, windowM, page }: { trac
             <div className="grid grid-cols-3 gap-2">
               <Stat label="Sector entropy" value={unit.entropy.toFixed(2)} sub={`of ${Math.log(Math.max(2, unit.allowed_sectors)).toFixed(2)} max (no preference)`} />
               <Stat label="Raw logit" value={unit.raw_logit_chosen.toFixed(2)} sub="chosen sector, before bonus" />
-              <Stat label="Keep bonus" value={signed(unit.keep_bonus, 2)} sub={unit.held_sector == null ? "no order yet" : `on ${sectorName(unit.held_sector)}`} />
+              {isUnitNet(trace) ? (
+                <Stat label="Holds now" value={unit.held_sector == null ? "–" : sectorName(unit.held_sector)} sub="no keep bonus in this network" />
+              ) : (
+                <Stat label="Keep bonus" value={signed(unit.keep_bonus, 2)} sub={unit.held_sector == null ? "no order yet" : `on ${sectorName(unit.held_sector)}`} />
+              )}
             </div>
             </Part>
           </div>
@@ -1066,13 +1084,13 @@ function ForwardPass({ trace, d, unit, pal, big }: { trace: BrainTrace; d: Decis
       <div className="grid grid-cols-[1fr_18px_1fr_18px_1fr_18px_1fr_18px_1fr_18px_1fr] items-start">
         {stage("Input map", shape("grid"), <Pic size={S} label="Input map" deps={[d, pal]} draw={(ctx, w) => drawSees(ctx, w, trace, d, pal)} />, L.grid?.what ?? "")}
         {arrow(0)}
-        {stage("Conv 3×3", shape("conv1"), <Pic size={S} label="First convolution, mean activation" deps={[d, pal]} draw={(ctx, w) => drawField(ctx, w, decode(d.conv1.mean), pal, true)} />, L.conv1?.what ?? "")}
+        {stage(L.conv1?.name ?? "Conv 3×3", shape("conv1"), <Pic size={S} label="First convolution, mean activation" deps={[d, pal]} draw={(ctx, w) => drawField(ctx, w, decode(d.conv1.mean), pal, true)} />, L.conv1?.what ?? "")}
         {arrow(1)}
         {stage("Sector conv", shape("sector"), <Pic size={S} label="Sector convolution, activation per sector" deps={[d, pal]} draw={(ctx, w) => (drawField(ctx, w, energy, pal), sectorGrid(ctx, w, pal, false))} />, L.sector?.what ?? "")}
         {arrow(2)}
-        {stage("Dense", `${shape("grid_feat")} + ${shape("vec_feat")}`, <NeuronGrid data={gridFeat} cols={16} cell={S / 16} pal={pal} label="Dense layer over the map" />, `${L.grid_feat?.what ?? ""}; plus ${L.vec_feat?.what ?? ""}`)}
+        {stage(isUnitNet(trace) ? "Per unit" : "Dense", `${shape("grid_feat")} + ${shape("vec_feat")}`, <NeuronGrid data={gridFeat} cols={16} cell={S / 16} pal={pal} label="Dense layer over the map" />, `${L.grid_feat?.what ?? ""}; plus ${L.vec_feat?.what ?? ""}`)}
         {arrow(3)}
-        {stage("Actor", shape("actor"), <NeuronGrid data={actor} cols={16} cell={S / 16} pal={pal} label="Actor hidden layer" />, L.actor?.what ?? "")}
+        {stage(isUnitNet(trace) ? (L.actor?.name ?? "Actor") : "Actor", shape("actor"), <NeuronGrid data={actor} cols={16} cell={S / 16} pal={pal} label="Actor hidden layer" />, L.actor?.what ?? "")}
         {arrow(4)}
         {stage(
           "Orders",
@@ -1163,7 +1181,7 @@ function NetworkView({ trace, d, pal, page }: { trace: BrainTrace; d: DecisionTh
             <Pic key={c} size={page ? 64 : 38} label={`Sector channel ${c}`} deps={[d, pal, c]} draw={(ctx, w) => drawField(ctx, w, sector.subarray(c * 64, c * 64 + 64), pal, false, sHi)} className="rounded-sm" />
           ))}
         </div>
-        <p className="mt-1.5 text-micro text-faint">Kernel = stride = one sector, so cell i of every channel describes exactly sector i, the ground an order to sector i points at. Next to these, the order map adds a 1 where each unit is ordered now ({L.order?.shape.join(" × ")}).</p>
+        <p className="mt-1.5 text-micro text-faint">Kernel = stride = one sector, so cell i of every channel describes exactly sector i, the ground an order to sector i points at. {L.order ? <> Next to these, the order map adds a 1 where each unit is ordered now ({L.order.shape.join(" × ")}).</> : <> Each unit&apos;s scorer reads these 64 cells together with where each sector is from the unit.</>}</p>
       </Section>
 
       <Section title="4 · Dense layers" hint="bright = strongly active, dark = 0 after ReLU" help="dense">
@@ -1179,7 +1197,7 @@ function NetworkView({ trace, d, pal, page }: { trace: BrainTrace; d: DecisionTh
         </div>
       </Section>
 
-      <Section title="Architecture" hint="the commander's network (src/agents/network.py, SectorCNN + MaskablePPO heads)" help="architecture">
+      <Section title="Architecture" hint={isUnitNet(trace) ? "the commander's network (src/agents/_unitnet.py, unit-centric actor + SectorCNN critic)" : "the commander's network (src/agents/network.py, SectorCNN + MaskablePPO heads)"} help="architecture">
         <table className="w-full text-left text-label">
           <thead className="telemetry text-faint">
             <tr>
@@ -1457,11 +1475,11 @@ export function BrainEmpty({ brains, onPick, onClose, error }: { brains: BrainIn
       </div>
       {brains.length > 0 ? (
         <div>
-          <div className="telemetry mb-1.5 text-faint">Episodes with a brain trace</div>
+          <div className="telemetry mb-1.5 text-faint">Episodes with a brain trace (pick a map and a version)</div>
           <div className="space-y-1">
             {brains.map((b) => (
               <button key={b.run_id} className="btn w-full justify-between" onClick={() => onPick(b.run_id)}>
-                <span className="truncate">{b.run_id}</span>
+                <span className="truncate">{versionName(b.label)} · {b.map ? mapLabel(b.map) : b.run_id}</span>
                 <span className="text-micro text-muted">
                   {b.decisions} decisions{b.smoke ? " · smoke model" : ""}
                 </span>

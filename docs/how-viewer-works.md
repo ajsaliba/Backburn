@@ -611,6 +611,7 @@ console folds to its rail and the 3D view moves left so the fire stays in sight.
 trace COMMANDER wrote for that episode (`docs/how-training-works.md`, "Looking inside the trained network"); the viewer
 runs no network.
 
+- **Map + version switcher (D246):** under the header chips, a **Map** list (every fire with a brain trace) and one button per RL version, **Original PPO (72 h)** and **Fine-tuned (U1b)**, each with its burned area and return on that fire from the trace's own ending (★ = better return). A pick switches the episode (`setRunId`), and the trace follows; in the big view it reopens the tab on that run. A unit-centric model (`model.kind` "unit") gets its own stage names, a "Holds now" figure instead of the keep bonus, and its own architecture table.
 - **Decision stepper:** the decision in force at the playhead (one every 5 sim-minutes), `<` / `>` to step, "Stop at each
   decision" to pause on every new order. The strip under it has one bar per decision, coloured by the GAE advantage
   (green: better than the critic expected, amber: worse); click one to jump.

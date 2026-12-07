@@ -272,10 +272,13 @@ How much is logged: `configs/training.yaml` → `logging`. `file_level: DEBUG` w
 every N decisions (each unit's sector, mode and status). TensorBoard also gets `rollout/order_change_rate`,
 `rollout/env_step_ms`, `rollout/env_reset_ms` and `train/keep_weight_mean`.
 
+## The final models (2026-12-07)
+Charbel's fine-tuning (Dec 5–7) produced R1 (PPO fine-tune), U1b (a **unit-centric actor** on R1's critic), B best (PPO on U1b) and the final commander L1 (a lookahead around R1). What each one is, the networks, the results with the baselines, the files and how to use them: [`FINAL_MODELS.md`](FINAL_MODELS.md). The viewer shows two of them as the two RL versions: **Original PPO (72 h)** (`full_3366240`) and **Fine-tuned (U1b)** (D246).
+
 ## Looking inside the trained network: the brain trace (D241)
 The instructor (and the report) should be able to see *why* the commander sends a helicopter to sector D4, not only
 that it does. `scripts/train_commander.py --explain experiments/<run>/model --tile chouf_01 --seed 13 --hour 9` plays
-one fire with the model (`src/agents/_explain.py`) and writes `web/public/data/brain/chouf_01_r167c152k0_ppo_s13.json.gz`, which
+one fire with the model (`src/agents/_explain.py`) and writes `web/public/data/brain/<tile window>_<label>_s13.json.gz` (label `ppo` by default; the demo traces are e.g. `web/public/data/brain/val_chouf_01_09_v2_U1b_demo1207.json.gz`), which
 the viewer's **Brain mode** plays in step with the episode of the same fire (recorded first with
 `make_sample_episode.py --policy ppo:experiments/<run>/model --tile chouf_01 --seed 13 --start-hour 9`).
 
@@ -299,6 +302,13 @@ Two honesty checks run every time. `_Brain.check` stops the run if the traced or
 explanation is of the real order), and the viewer compares every traced order with the episode's recorded decision
 log. Saliency and gradient × input are standard first-order explanations: they say what the order is *sensitive* to,
 not a full causal story (two inputs that matter only together can both look small). Report them as such.
+
+**Both versions (D246).** The same command explains the unit-centric U1b: `_explain.py` then runs U1b's own head and catches its layers with forward hooks (conv 3×3 with x / y, sector conv, the crop around each unit, the unit vector, the sector scorer); there is no keep bonus to show. `--label U1b` names the model in the run id, `--spec val_chouf_01_09_v2` replays a frozen validation fire (the demo replays' fires) and `--run-id` names the trace after an existing episode:
+```bash
+uv run python scripts/train_commander.py --explain experiments/20261206-2145_unitnet_U1b_imitation/model.zip \
+    --spec val_chouf_01_09_v2 --hour 9 --label U1b --run-id val_chouf_01_09_v2_U1b_demo1207
+```
+Why V(s) can sit far below the return G in the critic view: G is summed only up to the 6 h limit, while the critic learned a value that continues past it (a truncated episode is bootstrapped). On the Chouf demo fire at decision 70, G = −0.20 but V = −16.1 ≈ G + γ² V(s_T): the fire is still burning at 6 h, and the critic counts what it will still cost.
 
 ## 5. Run it
 ```bash

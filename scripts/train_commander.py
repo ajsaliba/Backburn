@@ -22,6 +22,11 @@ checkpointed every 30 min and restarted from the last checkpoint after a crash (
     uv run python scripts/train_commander.py --finetune R1 --start <model.zip> --anchor <model.zip|start> --supervise
 After a reboot or a killed window, continue the same run folder from its last checkpoint (supervised):
     uv run python scripts/train_commander.py --finetune-resume experiments/<run>
+Brain trace for the viewer's Brain mode (D241): play one scenario with a trained model and record, per decision,
+what the network saw, every layer's activations, each unit's probabilities, saliency and the critic's judgement
+(record the same scenario as an episode first, with the same tile / seed / hour):
+    uv run python scripts/make_sample_episode.py --policy ppo:experiments/<run>/model --tile chouf_01 --seed 13 --start-hour 9
+    uv run python scripts/train_commander.py --explain experiments/<run>/model --tile chouf_01 --seed 13 --hour 9
 
 Commit before a real run: the run folder records the git commit (hard rule 3).
 """
@@ -72,6 +77,11 @@ def main() -> None:
     parser.add_argument(
         "--finetune-child", metavar="RUN_DIR", help=argparse.SUPPRESS
     )  # the supervised process
+    parser.add_argument(
+        "--explain", metavar="MODEL", help="write a brain trace of MODEL for the viewer (D241)"
+    )
+    parser.add_argument("--tile", help="--explain: the tile of the scenario (train or validation tile)")
+    parser.add_argument("--hour", type=float, help="--explain: local start hour, e.g. 9 (default: sampled)")
     args = parser.parse_args()
     if args.finetune_child:
         from src.agents._finetune import _child
@@ -90,6 +100,13 @@ def main() -> None:
         if args.supervise:
             sys.exit(_supervise(run_dir))
         _child(run_dir)
+        return
+    if args.explain:
+        from src.agents._explain import _explain
+
+        if not args.tile:
+            parser.error("--explain needs --tile")
+        _explain(args.explain, args.tile, args.seed, args.hour)
         return
     if args.mdp:
         from src.agents._mdp import _run_mdp

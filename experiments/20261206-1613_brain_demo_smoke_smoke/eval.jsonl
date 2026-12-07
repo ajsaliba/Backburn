@@ -1,0 +1,6 @@
+{"decisions": 64, "return_mean": -1.90802998909235, "burned_ha_mean": 27.225, "escape_rate": 0.0, "baselines": {"nearest": 0.018390000107288362, "do_nothing": -1.8975299890923503}}
+{"decisions": 128, "return_mean": -1.90802998909235, "burned_ha_mean": 27.225, "escape_rate": 0.0, "baselines": {"nearest": 0.018390000107288362, "do_nothing": -1.8975299890923503}}
+{"decisions": 192, "return_mean": -1.90802998909235, "burned_ha_mean": 27.225, "escape_rate": 0.0, "baselines": {"nearest": 0.018390000107288362, "do_nothing": -1.8975299890923503}}
+{"decisions": 256, "return_mean": -1.90802998909235, "burned_ha_mean": 27.225, "escape_rate": 0.0, "baselines": {"nearest": 0.018390000107288362, "do_nothing": -1.8975299890923503}}
+{"decisions": 320, "return_mean": -1.90802998909235, "burned_ha_mean": 27.225, "escape_rate": 0.0, "baselines": {"nearest": 0.018390000107288362, "do_nothing": -1.8975299890923503}}
+{"decisions": 384, "return_mean": -1.90802998909235, "burned_ha_mean": 27.225, "escape_rate": 0.0, "baselines": {"nearest": 0.018390000107288362, "do_nothing": -1.8975299890923503}}

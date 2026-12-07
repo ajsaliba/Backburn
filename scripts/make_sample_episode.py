@@ -8,6 +8,10 @@ Writes:
 Usage:
     uv run python scripts/make_sample_episode.py                                   # default demo set (rebuilds index)
     uv run python scripts/make_sample_episode.py --policy nearest --seed 4 --tile chouf_01
+    uv run python scripts/make_sample_episode.py --policy ppo:experiments/<run>/model --seed 13 --tile chouf_01 --start-hour 9
+
+A trained model (`<loader>:<path>`, D164) is recorded under the loader's name (run id `<tile>_ppo_s<seed>`, index
+`policy: "ppo"`, `model: <path>`): the brain trace of the same scenario (`train_commander.py --explain`, D241) uses that id.
 
 Demo episodes are recorded TRUE NORTH (D171, Step 6): no rot90 / mirror of the window, so north is up in the viewer
 and the map matches the real place; the seed still picks the same fire, wind and fuel noise.
@@ -68,12 +72,14 @@ def record(
     env = WildfireEnv(record=True, policy_name=policy, split=split, fleet=fleet)
     # The live server's reset options (tile, hour, true north: D171), so live = replay (tests/test_live.py)
     info, total = play(env, policy, seed, demo_options(tile, start_hour))
-    run_id = f"{env.window.tile_id}_{policy}_s{seed}"
+    name = policy.partition(":")[0]  # "ppo:experiments/<run>/model" → "ppo": a file-safe run id (D241)
+    run_id = f"{env.window.tile_id}_{name}_s{seed}"
     save_recording(env, OUT, run_id)  # the map file carries the simulator's own road lines (D123)
     entry = {
         "id": run_id,
         "map": env.window.tile_id,
-        "policy": policy,
+        "policy": name,
+        **({"model": policy.partition(":")[2]} if name != policy else {}),
         "seed": seed,
         "split": split,
         "start_hour": env.scenario.start_hour,
@@ -117,9 +123,20 @@ def play(env: WildfireEnv, policy: str, seed: int, options: dict) -> tuple[dict,
     return info, total
 
 
+def _policy_spec(spec: str) -> str:
+    """A registered rule name, or a trained model `<loader>:<path>` (loaded and contract-checked by get_policy)."""
+    try:
+        get_policy(spec)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
+    return spec
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--policy", choices=policy_names())
+    parser.add_argument(
+        "--policy", type=_policy_spec, help=f"one of {policy_names()} or <loader>:<model path>"
+    )
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--tile")
     parser.add_argument("--split", default="train", help="only used without --tile")

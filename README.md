@@ -85,18 +85,20 @@ bar, with square corners and thin lines, dark by default with a day mode in View
 
 | Where | What you see |
 |---|---|
-| **Top bar** | flame mark + "Wildfire RL", the **episode picker** (grouped by terrain and map, policies named in words), *Replay* / *Live* and the time span, **View** (theme, quality Auto/Low/Medium/High, relief exaggeration) and **Help** (H); see-through, over the map |
+| **Top bar** | flame mark + "Wildfire RL", the **episode picker** (grouped by terrain and map, policies named in words), *Replay* / *Live* and the time span, **Side Brain** (B) and **Big view Brain** (Shift + B, episodes with a brain trace; D243), **Display** (theme, quality Auto/Low/Medium/High, relief exaggeration) and **Help** (H); see-through, over the map |
 | **Over the 3D view** | incident card (local time, day/night, time since ignition, fuel moisture, wind dial), camera toolbar (overview · fire · helibase · reservoir · north up · help), collapsible legend, cursor readout, "Following …" chip, scale bar, ending banner |
 | **Sidebar** | three expanding headings. **Layers**: 3D / 2D and the switches (trees & houses, labels, fire history, peaks, wind, 8 × 8 sector grid, glow). **Incident**: overview, weather and fire behaviour. **Command** (open at first): **Situation** (burned ha, value lost, water used, flight time, each with its last-10-minutes trend, active/out status), the **ending** card (fire out · escaped · time limit), **Resources** (status in words, order, tank, fuel; click to follow), the **decision log** (every unit's order at the latest decision, NEW when it changed, ETA and reason in format v2) and the episode's identity (tile, window, config hash, simulator version) |
 | **Dock** | restart · back/forward one minute · play, a scrubbable timeline (night shaded, water drops and crews caught as ticks), speed 1× to 40× sim-minutes per second; foldable columns: damage over time, rate of spread, elevation profile, key events / water log |
+| **Brain mode** (B, D241): **Side Brain** + **Big view Brain** buttons (D243) | on an episode played by the trained commander: a panel that explains every decision (forward pass, each unit's order and confidence, what the network saw, where it looked, sector and mode probabilities, the critic's value and advantage, the training story next to the baselines) and, in 3D, the selected unit's sector probabilities draped on the terrain with an order arc per unit; recorded by `train_commander.py --explain`, so the browser still computes nothing; **Big view Brain** (Shift + B, D242, a dashboard since D243) opens it on its own browser tab, in step with the replay, and every box has an ⓘ explanation, a glossary and a guided tour for first-time viewers |
 
 Mouse: left-drag pans, right-drag rotates/tilts, the wheel zooms to the cursor, double-click flies there, clicking a unit
-follows it (Esc releases). Keys: Space play/pause · `,` `.` one minute · W A S D / Q E / R F move, turn, zoom · H help.
-Deep links for demos: `?run=<id>&t=<min>&paused=1&view=overview|fire|helibase|reservoir|top&follow=heli_1&quality=high`.
+follows it (Esc releases). Keys: Space play/pause · B Side Brain · `<` `>` one decision · Shift + B Big view Brain (a new tab) · `,` `.` one minute · W A S D / Q E / R F move, turn, zoom · H help.
+Deep links for demos: `?run=<id>&t=<min>&paused=1&view=overview|fire|helibase|reservoir|top&follow=heli_1&quality=high` (add `&brain=1` to open Brain mode).
 Full description: [how-viewer-works](docs/how-viewer-works.md#interface).
 
 ## Screenshots
-Viewer after the visual phase V1–V6b (branch `feat/viewer-v1-v6b`, 2026-11-17, RTX 4050 laptop GPU, quality High):
+Viewer on `main` after Side Brain + Big view Brain (D243), retaken 2026-12-06 (RTX 4050 laptop GPU, quality High). The top bar
+shows **Side Brain** on every episode and **Big view Brain** on episodes with a brain trace:
 
 | | |
 |---|---|
@@ -104,6 +106,10 @@ Viewer after the visual phase V1–V6b (branch `feat/viewer-v1-v6b`, 2026-11-17,
 | Fire close-up, Talya (Baalbek) at T+2:30: burned ground and smouldering cells around village houses | Top view (true north, D171), Kfar Nabrakh (Chouf) at T+3:20: under a west wind the burn has run east toward the village |
 | ![Helibase](docs/figures/screens/viewer-helibase.jpg) | ![Following a helicopter](docs/figures/screens/viewer-follow-heli.jpg) |
 | Helibase: pads, hangar and fuel tanks at true size | Following helicopter 1 on a DROP order, bucket empty: its camera picture, telemetry and activity strip |
+| ![Side Brain](docs/figures/screens/brain-decision.jpg) | ![Side Brain, why one unit got its order](docs/figures/screens/brain-why.jpg) |
+| **Side Brain** (B; D241, D243: framed panel with its own band beside the replay), Kfar Nabrakh (Chouf) at 10:00, decision 13 of 72: the forward pass, every unit's order and confidence; in 3D the selected unit's sector probabilities and the order arcs. Demo model = a smoke-test model, labelled as such | Why Engine 1 got its order: what the network sees, where it looked (saliency, log scale), how likely each sector is, what the order leaned on, the mode probabilities |
+| ![Big view Brain](docs/figures/screens/brain-bigview.jpg) | ![Big view Brain, guided tour](docs/figures/screens/brain-guide.jpg) |
+| **Big view Brain** (Shift + B; D242, D243): the Brain mode dashboard on its own tab, in step with the replay: header, six key-figure cards, timeline, Views menu, then the forward pass and orders beside why Engine 1 got its order | The guided tour that opens on the first visit, here on the timeline; every box also has an ⓘ explanation and there is a glossary ([how-viewer-works](docs/how-viewer-works.md#brain-mode-d241-how-the-trained-commander-decides)) |
 
 The project website ([`site/`](site/README.md)), day mode (first section) and night mode (first screen):
 
@@ -166,6 +172,8 @@ uv run python scripts/realism_audit.py val                          # realism pr
 uv run python -m src.env.debug_view --policy nearest                # matplotlib fallback animation
 uv run python scripts/make_sample_episode.py                        # record demo episodes for the viewer (daytime starts, D126)
 uv run python scripts/make_sample_episode.py --policy nearest --seed 13 --tile chouf_01 --start-hour 10   # one run, fixed clock
+uv run python scripts/make_sample_episode.py --policy ppo:experiments/<run>/model --tile chouf_01 --seed 13 --start-hour 9   # the trained commander's episode
+uv run python scripts/train_commander.py --explain experiments/<run>/model --tile chouf_01 --seed 13 --hour 9      # its brain trace for Brain mode (D241, needs --extra rl)
 uv run python scripts/check_episode.py --all --true-north           # replay-check every committed demo episode (CI)
 uv run python scripts/viewer_truth_reference.py ref.json            # truth-check reference; then in web/: node scripts/truth-check.mjs out ref.json
 npm --prefix web run dev                                            # 3D viewer at http://localhost:5173
@@ -224,7 +232,7 @@ Every tracked directory, top to bottom.
 | `src/baselines/` | `simple.py`: do-nothing, random, nearest-flames (baselines 1–3) · `line_ahead.py` (baseline 4) · `_strategies.py`: `nearest_air` / `nearest_ground` strategies for the abstract MDP (D224); each registers itself by name |
 | `src/policies.py` | the policy interface and registry (D164): `@register`, `get_policy("nearest")`; `LOADERS` turns a trained model into a policy (`get_policy("<loader>:<path>")`), empty until the training component adds its loader |
 | `src/eval/` | `run_set.py` (policies × frozen set → bootstrap CIs, paired differences) · `realism.py` (realism probes) |
-| `src/agents/` | COMMANDER (D207): `network.py` (SectorCNN), `bc.py` (behaviour cloning), `train.py` (BC → MaskablePPO curriculum, run checks), `loader.py` (`ppo:<run>/model` → policy) |
+| `src/agents/` | COMMANDER (D207): `network.py` (SectorCNN), `bc.py` (behaviour cloning), `train.py` (BC → MaskablePPO curriculum, run checks), `loader.py` (`ppo:<run>/model` → policy) · `_explain.py` (brain trace for the viewer's Brain mode, D241) |
 | `src/experiments.py` · `src/parallel.py` | reproducible `experiments/<run_id>/` folders (config + seed + commit + hash) · worker pools with single-threaded BLAS |
 | `src/fleet/` | **FLEETWATCH** (D228): `signal.py` (SIGNAL: handshake + signed messages) · `sentry/` (SENTRY: agent on each training PC, runs and reports the training, pause / resume / stop) · `watchtower/` (WATCHTOWER: hub on each admin PC + LOOKOUT's API). Standard library only; `docs/how-fleet-works.md` |
 
@@ -245,7 +253,7 @@ Nested `CLAUDE.md` files in `src/fire/`, `src/units/`, `src/env/` hold the rules
 | `acceptance.py` · `diag_window.py` · `profile_env.py` | SIM-V2 PASS/FAIL table (`docs/audit/simv2/ACCEPTANCE.md`) · edge reach per window size · ms per env part |
 | `check_accel.py` · `compare_threat.py` | Numba vs NumPy: whole val episodes compared minute by minute (D86) · threat map 30 m vs 60 m: map difference, ms, outcomes (D88) |
 | `diag_fire_direction.py` · `ros_stats.py` · `realism_audit.py` | fire lean / L/B / direction rates / edge reach · ROS statistics · realism audit |
-| `build_tile_bank.py` · `make_scenario_set.py` · `make_sample_episode.py` | build the tile bank (`--check-holdout`) · write the frozen sets · record viewer episodes |
+| `build_tile_bank.py` · `make_scenario_set.py` · `make_sample_episode.py` | build the tile bank (`--check-holdout`) · write the frozen sets · record viewer episodes (`--policy nearest` or a trained model `ppo:<run>/model`) |
 | `fetch_tile_roads.py` · `phase4b_geography.py` | OSM road caches + coastline (D101) · per-tile helibase / dip / road-reach table |
 | `fetch_tile_sources.py` · `check_tile_centres.py` · `diag_train_val.py` · `figure_tiles384.py` | map source files once (D90) · realism check: central 256² of rebuilt tiles = old tiles · train vs val escape inputs next to outcomes · training start positions figure |
 | `launch/launch.py` · `launch/*.bat` | one-click Replay / Live / Dev launchers (D201) |
@@ -273,10 +281,10 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 | Path | What |
 |---|---|
 | `web/src/App.tsx` · `main.tsx` · `index.css` · `contract.ts` | app shell (top bar, Display menu, camera toolbar, help) · entry · colour tokens, the same design as `site/` (D144) · TypeScript mirror of the contract |
-| `web/src/components/` | interface: `Hud` (incident card, situation, chart, ending, resources, decision log, transport bar), `EpisodePicker`, `LabelDeclutter`, `icons` · scene: `Scene`, `Terrain`, `Vegetation`, `Roads`, `Fire`, `Units`, `Logistics`, `WaterFx`, `World`, `Environment`, `Effects`, `PostFx`, `SectorGrid`, `CameraRig`, `Director`, `PerfProbe` |
-| `web/src/lib/` | episode loading for format v2 and older files (`episode`, `data`), replay (`replay`, `frameSource`, `fireTiming`, `decisions`), unit motion from the recorded paths (`tracks`; `roads` lays truck points onto the drawn road), words for ids (`labels`), terrain/landscape/patch/noise/sky, water points, camera, colours, quality presets, perf |
-| `web/public/data/` | sample episodes and their maps (training/validation tiles only, recorded with today's simulator at window 192, D108) + `runs/index.json` |
-| `web/tests/` · `web/scripts/` | Playwright browser tests: laptop GPU (smoke, direction, format v2) and `web/tests/ci/` (headless integration, `npm run test:ci`, config `playwright.ci.config.ts`) · screenshot (`docs-shots`, `site-shots`) and report tools |
+| `web/src/components/` | interface: `Hud` (incident card, situation, chart, ending, resources, decision log, transport bar), `EpisodePicker`, `LabelDeclutter`, `icons` · scene: `Scene`, `Terrain`, `Vegetation`, `Roads`, `Fire`, `Units`, `Logistics`, `WaterFx`, `World`, `Environment`, `Effects`, `PostFx`, `SectorGrid`, `CameraRig`, `Director`, `PerfProbe` · Brain mode (D241): `BrainPanel` (the panel), `BrainOverlay` (3D sector probabilities + order arcs), `BrainPage` (its big view on its own tab, D242), `BrainHelp` (ⓘ explanations, glossary, guide, D242) |
+| `web/src/lib/` | episode loading for format v2 and older files (`episode`, `data`), replay (`replay`, `frameSource`, `fireTiming`, `decisions`), unit motion from the recorded paths (`tracks`; `roads` lays truck points onto the drawn road), words for ids (`labels`), the brain trace (`brain`, D241), Brain mode's help words (`brainHelp`) and tab link (`brainLink`, D242), terrain/landscape/patch/noise/sky, water points, camera, colours, quality presets, perf |
+| `web/public/data/` | sample episodes and their maps (training/validation tiles only, recorded with today's simulator at window 192, D108) + `runs/index.json`; `brain/` brain traces of trained-commander episodes + `brain/index.json` (D241) |
+| `web/tests/` · `web/scripts/` | Playwright browser tests: laptop GPU (smoke, direction, format v2) and `web/tests/ci/` (headless integration, `npm run test:ci`, config `playwright.ci.config.ts`) · screenshot (`docs-shots`, `site-shots`, `brain-shots`) and report tools |
 | `web/CLAUDE.md` | rules for viewer work |
 
 ### `site/`: the project website (descriptive, not a simulator)

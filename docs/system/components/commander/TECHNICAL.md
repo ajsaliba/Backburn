@@ -22,6 +22,8 @@ judge results (VERDICT), record episodes (CHRONICLE). It never reshapes the rewa
 | `src/agents/_mdp.py` | private abstract MDP (D224): 405 states from 5 observation bands × 5 rule strategies, counted model → value iteration, batched ε-greedy Q-learning, tables saved as JSON and played through `LOADERS["mdp"]` (`train_commander.py --mdp`) |
 | `src/agents/_finetune.py` | private fine-tune mode with crash safety (D235): `_prepare` (run folder, sim-hash and reward-scale checks, `finetune.json`, `model_meta.json`), `_child` (fresh start or resume from `resume.json`: weights + Adam state + decision count, anchor from `anchor_policy.pt`, constant lr / entropy / β), `_Ckpt` (checkpoint every `checkpoint_minutes` of active time, temp name + rename, nothing deleted), `_supervise` (restart after a non-zero exit, `restarts.json`, `_give_up` after 5 restarts or 2 crashes within 10 min) |
 | `scripts/train_commander.py` | entry script (`--seed`, `--name`, `--smoke`, `--mdp`, `--learnability`, `--finetune <variant>` with `--start`, `--anchor`, `--supervise`, `--finetune-smoke`), `__main__` guard for Windows workers |
+| `src/agents/_explain.py` | private brain trace (D241): `_explain(model, tile, seed, hour)` plays one scenario with a trained model on the CPU and writes, per decision, the 14 input channels, every layer's activations, each unit's sector / mode probabilities after the mask, the keep bonus, saliency (|∂ log π / ∂ input|), evidence shares (|gradient × (input − map mean)| per channel, |gradient × input| per `vec` group), the teacher's order, V(s), r, TD error, GAE advantage, return; plus the run's training story → `web/public/data/brain/<tile>_ppo_s<seed>.json.gz` + `index.json` |
+| `scripts/train_commander.py` | entry script (`--seed`, `--name`, `--smoke`, `--mdp`, `--learnability`, `--explain MODEL --tile T --hour H`), `__main__` guard for Windows workers |
 | `configs/training.yaml` | every hyper-parameter, the curriculum stages and the smoke sizes (read with `read_config_file`) |
 
 ## Interfaces
@@ -112,6 +114,20 @@ declared imports and `LOADERS["ppo"]` points at the loader; a trained model plug
 - Another algorithm or network: a private change inside `src/agents/`; a new public name is an architecture change
   (`/architecture-change`). Keep `load_policy` returning the policy interface.
 - After any change: `/component-docs`, `docs/how-training-works.md`, `/docs-sync`.
+
+## Brain trace (D241)
+`_explain.py` opens the trained network for the viewer's Brain mode. `_Brain` repeats `_KeepOrderPolicy`'s forward pass
+module by module (conv 3×3 → sector conv → order map → dense → actor MLP → logits + keep bonus → mask → log-softmax per
+action dim; critic CNN → MLP → V) and keeps every intermediate. `_Brain.check` compares the traced arg-max with
+`model.predict(deterministic=True)` on **every** decision and stops on a difference, so the trace explains the order the
+model really gave. Saliency: one backward pass per decision, one batch row per present unit, of log π(sector) + log π(mode)
+of its chosen order. GAE uses `GAMMA` and the run's `ppo.gae_lambda`; V is divided by the run's reward scale, so V, r, δ, A
+and G are all in env reward units. It reads the run folder (config, `bc.json`, `stages.json`, `eval.jsonl`,
+`logs/train.jsonl`, `training_check.json`, `reward_scale.json`) for the training story. It imports nothing new: the
+names it uses (`WildfireEnv`, `get_policy`, `GAMMA`, `Channel`, `N_SLOTS`, `SECTORS_PER_SIDE`, `VEC_*_FIELDS`,
+`CONTRACT_VERSION`) were already in the lock's `uses`, so the lock is unchanged. The test tiles are refused (only the
+train and val splits are searched). Tests: `tests/test_brain_trace.py` (GAE by hand, 8-bit encoding, evidence shares;
+end to end with `WILDFIRE_BRAIN_MODEL`).
 
 ## Pause-aware budget (D229)
 `_clock.py` `_RunClock`: active seconds = `time.monotonic()` since the run started − `paused_s` read from

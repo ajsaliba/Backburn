@@ -153,6 +153,7 @@ flowchart TB
   BEACON --> ARENA
   ATLAS --> ARENA
   CHRONICLE -->|files| PANORAMA
+  COMMANDER -->|brain trace file| PANORAMA
   BEACON -->|SSE| PANORAMA
   COMMANDER --> VERDICT
   COMMANDER --> LOGBOOK
@@ -173,6 +174,7 @@ Measured 2026-11-11, i7-13650HX, W 192, nearest-flames, training tiles, Numba on
 | **VANGUARD → WAYFINDER** | in-process call | start, goal, closed mask `bool[W,W]` | ~6 per decision | **was ~25 % of a step, 59 % repeats** → route memo (D158) |
 | ARENA → CHRONICLE | in-process (record=True only) | frame dicts | per minute | off in training |
 | CHRONICLE → PANORAMA | files (gzip JSON) | episode + map | per episode | offline |
+| COMMANDER → PANORAMA | file (gzip JSON), `web/public/data/brain/<run>.json.gz` + `brain/index.json` (D241) | per decision: changing input channels, activations, per-unit probabilities, saliency, V / TD / GAE (8-bit maps) | once per explained episode | offline; ~25 s for 72 decisions on a laptop CPU, ~5 MB |
 | BEACON → PANORAMA | HTTP + Server-Sent Events | frames, 5 per decision | paced (default 2 sim-min/s) | not compute-bound |
 | ALMANAC → workers | overrides dict pickled at spawn; YAML re-read per process | small | per process | ms |
 | ATLAS → ARENA | tile files → per-process tile cache (D159) | ~300 MB of tiles | once per process (was once per env) | ~98 MB per extra env (was ~312 MB) |

@@ -43,8 +43,20 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   nearest, beats the 72 h PPO on test-v2. Master report `docs/report/RL_EXPERIMENTS_2026.md` (§5.3) with figures in
   `docs/report/figures/` (training curves, reward terms val/test, val-v2 journey); tables `docs/audit/fine_tuning/TEST2_2026-12-07.md`.
 
+- **Dependency updates (Dependabot):** `cross-spawn` 7.0.6 → 7.1.2 in `web/package-lock.json` (closes a critical
+  advisory, GHSA-ghv9-86vm-4v8m and two more) (#63); `filelock` 4.2.1 → 4.3.0 in `uv.lock` (#64).
+- **Site audit fixed (D230):** `site/package.json` overrides `ws` to 8.23.1 (wrangler's miniflare pinned 8.21.0, high
+  advisory GHSA-37g9-w4hg-h9qr); the "Site packages" security check passes again.
+- **Docs and screenshots after Side Brain / Big view Brain (D243):** the six viewer screenshots, the site's two
+  whole-console pictures (`viewer-live.jpg`, `viewer-follow-heli.jpg`) and `site-simulator.jpg` retaken on `main`
+  (they now show the **Side Brain** button); README gains the Big view Brain and guided-tour pictures; key lists and
+  top-bar descriptions in README, `START_HERE.md`, `docs/how-viewer-works.md` and `site/README.md` use the new names.
+
 ## Python simulator
-- *(nothing yet)*
+- **Brain trace (D241):** `train_commander.py --explain MODEL --tile T --seed S --hour H` writes what the trained
+  network saw, computed and chose at every decision (activations, probabilities after the mask, saliency, evidence,
+  teacher's order, V / TD error / GAE advantage) + the run's training story → `web/public/data/brain/`
+  (`src/agents/_explain.py`, `tests/test_brain_trace.py`); `make_sample_episode.py --policy` takes `ppo:<path>`.
 
 ## Web viewer
 - **Trained commanders in live mode (D245):** the Live panel offers U1b and the lab PPO next to the rules (server-side
@@ -60,3 +72,17 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
 - **Crew look for the demo (viewer only):** Civil Defence engine crews wear a navy uniform with reflective stripes and a
   yellow helmet (the tan coat read as skin); the digging stroke leans the trunk at most ≈ 26° (was up to 0.7 rad on top of
   Idle); figures of a crew keep ≥ 1.1 m apart; the hose lies on the drawn terrain mesh, 0.7 m beside the walk.
+- **Website roadmap brought up to date:** simulator frozen Nov 24, baseline model evaluated, enhanced model in
+  progress, paper and slides finalized Dec 7, demo moved to Dec 8; the footer logo now links back to the top of the
+  page (`site/shared/content.ts`, `site/client/src/sections/Roadmap.tsx`, `site/client/src/App.tsx`).
+- **Brain mode (D241):** `B` / the **Brain** button opens a panel that explains the trained commander decision by
+  decision, in step with the replay: forward pass, every unit's order and confidence, what the network saw, saliency,
+  sector probabilities, evidence, the critic (V, TD error, advantage) and the training story; the selected unit's sector
+  probabilities draped on the 3D terrain with an order arc per unit (`lib/brain.ts`, `BrainPanel.tsx`, `BrainOverlay.tsx`).
+- **Brain mode big view and help (D242):** **Big view** / Shift + B opens Brain mode on its own browser tab (larger,
+  two columns, no 3D) that stays on the same decision as the simulator tab and drives it (`BrainPage.tsx`,
+  `lib/brainLink.ts`); an ⓘ explanation on every box, Explain all, a 32-term glossary and a 7-step guided tour that
+  opens on the first visit (`BrainHelp.tsx`, `lib/brainHelp.ts`).
+- **Side Brain and Big view Brain (D243):** the buttons are now **Side Brain** (B) and **Big view Brain** (Shift + B);
+  the big view is a dashboard on the project's contour-line background (header, six key-figure cards, timeline, Views
+  menu, boxes as plates); the Side Brain has an accent frame and band, and the status cards no longer run under it.

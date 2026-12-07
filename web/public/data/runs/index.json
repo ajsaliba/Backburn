@@ -740,5 +740,25 @@
    "nearest": 0.234,
    "line_ahead": 0.511
   }
+ },
+ {
+  "id": "chouf_01_r167c152k0_ppo_s13",
+  "map": "chouf_01_r167c152k0",
+  "policy": "ppo",
+  "model": "experiments/20261206-1613_brain_demo_smoke_smoke/model",
+  "seed": 13,
+  "split": "train",
+  "start_hour": 9.0,
+  "sim_version": 3,
+  "metrics": {
+   "burned_ha": 105.03,
+   "value_lost": 1593.0,
+   "water_used_L": 0,
+   "flight_min": 21,
+   "crews_caught": 0,
+   "fire_out": false,
+   "return": -3.48,
+   "minutes": 360
+  }
  }
 ]

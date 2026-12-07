@@ -319,3 +319,46 @@ input[type="range"] { accent-color: var(--accent); }
 @keyframes live-ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 60%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
 .live-dot { animation: live-ping 2s var(--ease-out) infinite; }
 @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+
+/* Brain mode (D241): the forward pass's connectors carry one pulse, left to right, when a new decision arrives
+   (motion only on a state change; none with reduced motion). The delay is set per connector on the element. */
+.brain-flow { position: relative; overflow: hidden; border-radius: 1px; background: var(--line); }
+.brain-flow::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: brain-pulse 650ms var(--ease-out) both; animation-delay: inherit;
+}
+@keyframes brain-pulse { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .brain-flow::after { animation: none; opacity: 0; } }
+
+/* Brain mode help (D242): the ⓘ button of every box, its explanation, and the guide's outline on the part it explains. */
+.brain-info {
+  display: inline-grid; place-items: center; width: 18px; height: 18px; flex-shrink: 0; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--muted); font: italic 600 11px/1 Georgia, "Times New Roman", serif;
+  transition: color 150ms, border-color 150ms, background-color 150ms;
+}
+.brain-info:hover, .brain-info.is-open { color: var(--accent-ink); border-color: var(--accent); background: var(--tint-active); }
+.brain-info:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent); }
+.brain-explainer { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); background: var(--tint-active); animation: section-in var(--t-fade) var(--ease-out); }
+.brain-tour-focus { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 16px; transition: outline-color 200ms; }
+.brain-tour { box-shadow: var(--shadow), 0 0 0 1px var(--accent); }
+@media (prefers-reduced-motion: reduce) { .brain-explainer { animation: none; } }
+
+/* Big view Brain (D243): the dashboard sits on the project's background, the char ground with the contour lines (--topo)
+   and the warm glow of every surface, so the big view looks like the rest of the simulator and the site. */
+.brain-dashboard {
+  background-color: var(--bg);
+  background-image: var(--topo), radial-gradient(70% 55% at 0% 0%, var(--surf-glint), transparent 70%), radial-gradient(60% 50% at 100% 100%, var(--surf-glint), transparent 70%), linear-gradient(180deg, var(--surf-top), var(--bg));
+  background-size: 480px 480px, auto, auto, auto;
+}
+/* its views menu: one row per view, the open one in the accent */
+.brain-nav { color: var(--fg); transition: background-color 150ms, box-shadow 150ms; }
+.brain-nav:hover { background: var(--tint-hover); }
+.brain-nav.is-on { background: var(--tint-active); box-shadow: inset 3px 0 0 var(--accent); }
+.brain-nav.is-on > span:first-child { color: var(--accent-ink); }
+.brain-nav:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent); }
+
+/* Side Brain (D243): framed in the accent with a labelled band on top, so it reads as Brain mode and not as one of
+   the simulator's own panels. */
+.brain-side { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); box-shadow: inset 0 1px 0 var(--surf-hl), var(--shadow), 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent); }
+.brain-side-band { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-ink); border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); }

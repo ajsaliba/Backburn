@@ -272,6 +272,34 @@ How much is logged: `configs/training.yaml` → `logging`. `file_level: DEBUG` w
 every N decisions (each unit's sector, mode and status). TensorBoard also gets `rollout/order_change_rate`,
 `rollout/env_step_ms`, `rollout/env_reset_ms` and `train/keep_weight_mean`.
 
+## Looking inside the trained network: the brain trace (D241)
+The instructor (and the report) should be able to see *why* the commander sends a helicopter to sector D4, not only
+that it does. `scripts/train_commander.py --explain experiments/<run>/model --tile chouf_01 --seed 13 --hour 9` plays
+one fire with the model (`src/agents/_explain.py`) and writes `web/public/data/brain/chouf_01_r167c152k0_ppo_s13.json.gz`, which
+the viewer's **Brain mode** plays in step with the episode of the same fire (recorded first with
+`make_sample_episode.py --policy ppo:experiments/<run>/model --tile chouf_01 --seed 13 --start-hour 9`).
+
+Per decision it records:
+
+| What | How it is computed | Why it helps to explain |
+|---|---|---|
+| The input | the 14 channels of `obs["grid"]` (96 × 96), quantised to 8 bits | what the network actually saw: no more, no less |
+| Activations | the outputs of conv 3×3 (the 8 strongest of 32 filters), the sector conv (64 × 8 × 8), the dense layers, the actor and critic hidden layers | how the picture is turned into a summary, layer by layer |
+| Probabilities | `softmax` of each action dim's logits **after** the keep bonus and the env's mask | how sure the network is, and what it nearly chose |
+| Saliency | \|∂ log π(chosen sector, chosen mode) / ∂ grid\|, summed over channels | where a change of the map would change this order most |
+| Evidence shares | \|gradient × (input − its map mean)\| per grid channel, \|gradient × input\| per group of `vec` (time, wind, forecast, moisture, own status, other units), normalised to 100 % | which inputs the order leaned on. Against the map mean because a constant channel (the all-ones "seen" mask, the offset of elevation) acts like a bias: plain gradient × input credited "seen by drones" with 46 % of a helicopter's order in the first trace (2026-12-06) for carrying no information about *where* |
+| Teacher's order | `get_policy(bc.teacher)` on the same observation | where the network still copies the rule and where it learned something else |
+| Critic | V(s) / reward scale, the reward r, δ = r + γ V(s') − V(s), the GAE advantage (λ of the run), the return G | the exact numbers PPO's update would use for these orders |
+
+Worked example of the critic numbers (γ = 0.99, λ = 0.95): V(s) = −0.40, r = −0.02 and V(s') = −0.35 give
+δ = −0.02 + 0.99 × (−0.35) − (−0.40) = +0.0335: the five minutes went better than the critic expected, so PPO would make
+these orders a little more likely (by at most ε = 20 % per update, the clip).
+
+Two honesty checks run every time. `_Brain.check` stops the run if the traced order differs from `model.predict` (so the
+explanation is of the real order), and the viewer compares every traced order with the episode's recorded decision
+log. Saliency and gradient × input are standard first-order explanations: they say what the order is *sensitive* to,
+not a full causal story (two inputs that matter only together can both look small). Report them as such.
+
 ## 5. Run it
 ```bash
 uv sync --extra rl --extra gis --extra speed                       # once

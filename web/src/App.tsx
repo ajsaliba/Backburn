@@ -5,7 +5,7 @@
 // fixed places: top bar · status strip and map tools (left) · view bar (bottom left) · unit column (top right) ·
 // console rail + panel (right) · charts drawer and transport bar (bottom). Panels open over the map: the 3D canvas
 // is never resized by the HUD.
-// Keyboard: Space play/pause · , / . step one minute · H help · (camera keys: see CameraRig.tsx).
+// Keyboard: Space play/pause · , / . step one minute · B Side Brain (< / > one decision; Shift+B Big view Brain in a new tab) · H help · (camera keys: see CameraRig.tsx).
 
 import { DEBUG_TOOLS } from "./lib/debug";
 import { SUN_OVERRIDE } from "./components/Environment";
@@ -33,6 +33,10 @@ import { prepareLive, startLive, type LiveSession } from "./lib/live";
 import { Replay } from "./lib/replay";
 import { resetEpisodeState } from "./lib/episodeReset";
 import ThinkingOrb from "./components/ThinkingOrb";
+import BrainPanel, { BrainEmpty } from "./components/BrainPanel";
+import { brainBus, listBrains, loadBrain, type BrainIndexEntry, type BrainTrace } from "./lib/brain";
+import { bigViewUrl, openLink } from "./lib/brainLink";
+import { IconBrain, IconWiden } from "./components/icons";
 
 // Deep links for demos/screenshots: ?run=<id>&t=<minute>&paused=1&view=fire|helibase|reservoir&follow=heli_1&quality=low|medium|high
 const params = new URLSearchParams(window.location.search);
@@ -58,6 +62,8 @@ const TRUTH_RAW = params.get("truthraw") === "1";
 const START_COLOUR = (["heat", "arrival"] as const).find((c) => c === params.get("layer")) ?? "normal";
 // V1.5 deep links: ?panel=command|incident|layers|live opens that console panel, ?panel=0 closes it · ?charts=1 opens
 // the charts drawer · ?legend=1|0 shows / hides the map key · ?relief=1.5 exaggerates the heights (1–1.5; 1 = true scale, the default since V2c).
+// Brain mode (D241): ?brain=1 opens it (on an episode played by the trained commander, with a brain trace).
+const START_BRAIN = params.get("brain") === "1";
 const START_TAB = (["command", "incident", "layers", "live"] as const).find((t) => t === params.get("panel"));
 const COLOURS: { id: ColourLayer; label: string; hint: string }[] = [
   { id: "normal", label: "Normal", hint: "The terrain with the fire on it" },
@@ -121,8 +127,14 @@ export default function App() {
   const level: Quality = options.quality === "auto" ? autoLevel : options.quality;
   const [glLost, setGlLost] = useState(false);
   const playhead = useRef<Playhead>({ position: 0, playing: true, speed: 5 });
+  const syncPlayheadRef = useRef<() => void>(() => undefined); // for the big view's link (set below, next to syncPlayhead)
   const liveSession = useRef<LiveSession | null>(null); // live run: commands (speed, wind shift)
-  const [pick, setPick] = useState<{ x: number; y: number } | null>(null); // live setup: the clicked ignition point (episode m)
+  const [pick, setPick] = useState<{ x: number; y: number } | null>(null);
+  // Brain mode (D241): the runs that have a brain trace, and the trace of the run on screen (loaded when Brain mode opens).
+  const [brainOn, setBrainOn] = useState(START_BRAIN && !LIVE);
+  const [brains, setBrains] = useState<BrainIndexEntry[]>([]);
+  const [trace, setTrace] = useState<BrainTrace | null>(null);
+  const [brainError, setBrainError] = useState(""); // live setup: the clicked ignition point (episode m)
   const bus = useRef(makeCameraBus()).current; // camera requests from buttons / clicks
   // The followed unit is set inside the 3D scene (a click) or by a deep link; while paused nothing else re-renders App,
   // so check 4 times a second and redraw when it changes (the chip, ride card and sensor panel then appear).
@@ -147,6 +159,58 @@ export default function App() {
       })
       .catch(() => undefined); // no catalogue: the built-in names (never a raw id)
   }, []);
+
+  useEffect(() => {
+    if (!LIVE) listBrains().then(setBrains);
+  }, []);
+  const hasBrain = !!loaded && brains.some((b) => b.run_id === loaded.run.id);
+  useEffect(() => {
+    setTrace(null);
+    setBrainError("");
+    if (!brainOn || !hasBrain || !loaded) return;
+    let cancelled = false;
+    loadBrain(loaded.run.id)
+      .then((t) => !cancelled && setTrace(t))
+      .catch((e) => !cancelled && setBrainError(e instanceof Error ? e.message : String(e)));
+    return () => {
+      cancelled = true;
+    };
+  }, [brainOn, hasBrain, loaded]);
+  brainBus.on = brainOn && !!trace;
+  brainBus.trace = trace;
+  // Big view (D242): Brain mode on its own browser tab. This tab sends it the playhead 5 times a second and obeys its
+  // buttons (lib/brainLink.ts); the unit it explains is explained here too.
+  const [linkedSlot, setLinkedSlot] = useState<number | null>(null);
+  const brainRun = hasBrain && loaded ? loaded.run.id : null;
+  const openBigView = useCallback(() => {
+    if (brainRun) window.open(bigViewUrl(brainRun), "_blank");
+  }, [brainRun]);
+  const openBigViewRef = useRef(openBigView);
+  openBigViewRef.current = openBigView;
+  useEffect(() => {
+    if (!brainRun) return;
+    const link = openLink((m) => {
+      if (m.run !== brainRun) return;
+      if (m.kind === "cmd") {
+        if (m.position != null) playhead.current.position = m.position;
+        if (m.playing != null) playhead.current.playing = m.playing;
+        syncPlayheadRef.current();
+      } else if (m.kind === "slot") setLinkedSlot(m.slot);
+    });
+    const id = window.setInterval(() => {
+      const p = playhead.current;
+      link.send({ kind: "sim", run: brainRun, position: p.position, playing: p.playing, speed: p.speed });
+    }, 200);
+    return () => {
+      window.clearInterval(id);
+      link.close();
+    };
+  }, [brainRun]);
+  // The 3D overlay draws only with a trace; the console folds to its rail so the map keeps room beside the panel.
+  useEffect(() => {
+    setOptions((o) => (o.brain === (brainOn && !!trace) ? o : { ...o, brain: brainOn && !!trace }));
+    if (brainOn) setSize((s) => (s === "rail" ? s : "rail"));
+  }, [brainOn, trace]);
 
   useEffect(() => {
     listRuns()
@@ -311,6 +375,7 @@ export default function App() {
     setPlaying(playhead.current.playing);
     setFrame(Math.floor(playhead.current.position));
   }, []);
+  syncPlayheadRef.current = syncPlayhead;
 
   // Deep link ?follow=<unit id>: once the unit exists in the scene, zoom in on it and follow it.
   useEffect(() => {
@@ -347,6 +412,12 @@ export default function App() {
       } else if (e.key === "," || e.key === ".") {
         p.position = Math.max(0, Math.min(last, Math.floor(p.position) + (e.key === "," ? -1 : 1)));
         p.playing = false;
+      } else if (e.key === "B" && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && !LIVE) {
+        openBigViewRef.current(); // Brain mode's big view in a new tab (D242)
+        return;
+      } else if ((e.key === "b" || e.key === "B") && !e.ctrlKey && !e.metaKey && !e.altKey && !LIVE) {
+        setBrainOn((on) => !on);
+        return;
       } else if (e.key === "h" || e.key === "?") {
         setHelp((h) => !h);
         return;
@@ -391,6 +462,7 @@ export default function App() {
           live={loaded ? !loaded.replay.complete && !SETUP : false}
           computing={!!loaded && LIVE && !SETUP && !loaded.replay.complete && playing && frame >= loaded.replay.length - 2}
           setup={SETUP}
+          brain={LIVE ? undefined : { on: brainOn, available: hasBrain, toggle: () => setBrainOn((on) => !on), openTab: openBigView }}
           liveRun={LIVE && loaded ? `${tileName(loaded.replay.header.tileId ?? tileOf(loaded.map.id))} · ${policyLabel(loaded.run.policy)} · seed ${loaded.run.seed}` : undefined}
         />
         <section className="absolute inset-0 overflow-hidden">
@@ -434,7 +506,7 @@ export default function App() {
           {loaded && (
             <>
               {/* Top left, one row: the status strip, then the map tools. Under it, at the end, how the episode ended. */}
-              <div className={`hud-clear-left pointer-events-none absolute left-edge ${below} z-10 flex max-w-[calc(100%-var(--console-w)-2*var(--edge)-var(--pip-w,0px))] flex-wrap items-start gap-2 *:pointer-events-auto`}>
+              <div className={`hud-clear-left pointer-events-none absolute left-edge ${below} z-10 flex max-w-[calc(100%-var(--console-w)-2*var(--edge)-var(--pip-w,0px))] flex-wrap items-start gap-2 *:pointer-events-auto`} style={brainOn && trace ? { maxWidth: "calc(100% - var(--console-w) - var(--brain-w) - 4 * var(--edge))" } : undefined}>
                 <IncidentCard replay={loaded.replay} frame={frame} bus={bus} tile={mapTitle(loaded.map)} playhead={playhead} />
                 {!options.truth && (
                   <div className="card flex h-[72px] flex-col justify-center px-2" data-static data-hud role="group" aria-label="Map tools"><div className="flex items-center">
@@ -473,7 +545,7 @@ export default function App() {
 
               {/* Top right, beside the console: the unit column. Followed unit, its sensor picture (aircraft), its telemetry.
                   V3 adds the unit detail and the drone point of view here. */}
-              {followed && (
+              {followed && !brainOn && (
                 <div className="glass absolute z-10 flex h-8 items-center gap-2 pl-2.5 pr-1 text-body" style={{ right: PIP.right, top: PIP.top - 40, width: PIP.width }}>
                   <IconTarget size={14} className="shrink-0 text-accent-ink" />
                   <span className="min-w-0 flex-1 truncate">
@@ -485,7 +557,7 @@ export default function App() {
                   </button>
                 </div>
               )}
-              {followed && (
+              {followed && !brainOn && (
                 <SensorPanel
                   mode={sensor}
                   setMode={setSensor}
@@ -495,7 +567,7 @@ export default function App() {
                   })()}
                 />
               )}
-              {followed && <RideCard top={PIP.top + (SELECTED.type === "crew" ? 0 : sensor === "off" ? 40 : PIP.height + 40)} replay={loaded.replay} position={frame} />}
+              {followed && !brainOn && <RideCard top={PIP.top + (SELECTED.type === "crew" ? 0 : sensor === "off" ? 40 : PIP.height + 40)} replay={loaded.replay} position={frame} />}
 
               {options.showLabels && !options.truth && <LabelDeclutter />}
 
@@ -559,6 +631,18 @@ export default function App() {
                 </div>
               </div>
 
+              {brainOn && trace && (
+                <BrainPanel trace={trace} replay={loaded.replay} frame={frame} playhead={playhead} onChange={syncPlayhead} onClose={() => setBrainOn(false)} windowM={loaded.map.size[0] * loaded.map.cell_m} onOpenTab={openBigView} followSlot={linkedSlot} />
+              )}
+              {brainOn && !trace && (hasBrain ? !brainError ? (
+                <div className="surface absolute right-edge z-20 flex items-center gap-3 rounded-[20px] px-4 py-3 text-body text-muted" style={{ top: "calc(var(--bar-h) + var(--edge))" }} role="status">
+                  <ThinkingOrb state="working" size={18} /> Opening the network's brain trace…
+                </div>
+              ) : (
+                <BrainEmpty brains={brains} error={`Could not read the brain trace: ${brainError}`} onPick={setRunId} onClose={() => setBrainOn(false)} />
+              ) : (
+                <BrainEmpty brains={brains} onPick={setRunId} onClose={() => setBrainOn(false)} />
+              ))}
               <ChartsDrawer open={charts} replay={loaded.replay} map={loaded.map} frame={frame} playhead={playhead} onChange={syncPlayhead} followed={followed} />
               <Console
                 tab={tab}
@@ -609,9 +693,10 @@ interface TopBarProps {
   computing?: boolean; // live: playback has caught up with the simulator, the next minutes are being computed
   setup?: boolean; // live setup: choosing the ignition and wind, nothing runs yet
   level: Quality; // the quality in use (shown on the Display button)
+  brain?: { on: boolean; available: boolean; toggle: () => void; openTab: () => void }; // Brain mode button (D241) + big view (D242); replays only
 }
 
-function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName, span, live, liveRun, level, computing, setup }: TopBarProps) {
+function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName, span, live, liveRun, level, computing, setup, brain }: TopBarProps) {
   const run = runs.find((r) => r.id === runId);
   // Laid out like the website's header (site/client/src/components/Header.tsx, D144): see-through over the map, the mark
   // on the left, the actions on the right. Only its contents catch the mouse, so the map can still be dragged under it.
@@ -652,6 +737,27 @@ function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName, s
           <a className="btn h-8" href="?">
             Replays
           </a>
+        )}
+        {brain && (
+          <button
+            className={`btn h-8 ${brain.on ? "text-accent-ink" : ""}`}
+            style={brain.on ? { background: "var(--tint-active)", borderColor: "var(--accent)" } : undefined}
+            aria-pressed={brain.on}
+            onClick={brain.toggle}
+            aria-label="Side Brain (B)"
+            data-tip={brain.available ? "Side Brain: a panel beside the replay that shows how the trained network decides each order (B)" : "Side Brain (B): this episode has no brain trace; open to see which do"}
+            data-tip-pos="bottom"
+          >
+            <IconBrain size={15} />
+            <span className="hidden sm:inline">Side Brain</span>
+            {brain.available && !brain.on && <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" aria-hidden />}
+          </button>
+        )}
+        {brain?.available && (
+          <button className="btn h-8 px-2.5" onClick={brain.openTab} aria-label="Big view Brain, in a new tab (Shift + B)" data-tip="Big view Brain: the Brain mode dashboard on a whole browser tab, in step with this replay (Shift + B)" data-tip-pos="bottom">
+            <IconWiden size={15} />
+            <span className="hidden lg:inline">Big view Brain</span>
+          </button>
         )}
         <DisplayMenu options={options} setOptions={setOptions} level={level} />
         <button className="btn h-8" onClick={onHelp} aria-label="Help">
@@ -777,6 +883,9 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
     ["Play / pause", ["Space"]],
     ["Step one sim-minute", [",", "."]],
     ["Console narrower / wider (rail · panel · large)", ["[", "]"]],
+    ["Side Brain: how the trained commander decides, beside the replay (its episodes)", ["B"]],
+    ["Brain mode: previous / next decision", ["<", ">"]],
+    ["Big view Brain: the dashboard in a new tab (follows this replay)", ["Shift", "B"]],
     ["This help", ["H"]],
   ];
   return (

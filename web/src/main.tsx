@@ -5,10 +5,16 @@ import "@fontsource-variable/inter";
 import "uplot/dist/uPlot.min.css";
 import "./index.css";
 import App from "./App";
+import BrainPage from "./components/BrainPage";
 import { FLAGS, reactCommits } from "./lib/perf";
 
+// ?brain=page: Brain mode's big view on its own tab (D242), no 3D scene; anything else: the simulator.
+const BIG_VIEW = new URLSearchParams(window.location.search).get("brain") === "page";
+
 // ?perf=1: count React commits (the Phase 7 target is ~0 per second inside the 3D canvas during playback).
-const app = FLAGS.perf ? (
+const app = BIG_VIEW ? (
+  <BrainPage />
+) : FLAGS.perf ? (
   <Profiler id="app" onRender={() => (reactCommits.count += 1)}>
     <App />
   </Profiler>

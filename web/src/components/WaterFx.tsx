@@ -30,6 +30,7 @@ import { crewArc, crewPointAt, makeSample, sampleCrew, sampleTrack, type CrewArc
 import { groundY, toWorldX, toWorldZ, type TerrainInfo } from "../lib/terrain";
 import type { Playhead } from "./Director";
 import { SCENE_WATER } from "../lib/probe";
+import { meshGroundY } from "../lib/roads";
 
 const G = 9.81;
 const DROP_POOL = 4; // drops in the air at once
@@ -41,6 +42,10 @@ const DROP_SPEED = 15; // m/s, at most (a slow drop pass); the hover gives ≈ 0
 const BUCKET_BELOW_HELI_M = 11.5; // Units.tsx: 10 m long line, bucket 1.8 m tall, model origin 2 m above the skids
 const SPRAY_POOL = 4; // engines spraying at once
 const HOSE_POINTS = 64; // hose drawn as a line on the ground: enough points to follow the slope over a long lay
+// The hose lies ON the drawn terrain mesh (meshGroundY, not the smooth DEM height, which can be above or below the mesh
+// triangles on a slope) a few cm up, and beside the walk the crew stands on, so it does not cut through their legs. 🔴
+const HOSE_LIFT_M = 0.05;
+const HOSE_SIDE_M = 0.7;
 const SPRAY_PARTICLES = 900;
 const JET_SPEED = 24; // m/s at the nozzle (a 1½" line at ~5 bar)
 const JET_SPEED_MAX = 90; // the drawn jet speeds up to this if the recorded cell is farther than JET_SPEED carries
@@ -231,6 +236,7 @@ export default function WaterFx({ replay, playhead, info, tracks }: Props) {
   const crewAt = useMemo(() => ({ x: 0, y: 0, out: false }), []);
   const arc = useMemo<CrewArc>(() => ({ out: false, s: 0, from: 0, close: 0 }), []);
   const hosePt = useMemo<[number, number]>(() => [0, 0], []);
+  const hoseXY = useMemo(() => new Float32Array(HOSE_POINTS * 2), []);
   const tmp = useMemo(() => ({ wind: new THREE.Vector3(), size: new THREE.Vector2(), light: new THREE.Color() }), []);
 
   useEffect(
@@ -418,13 +424,27 @@ export default function WaterFx({ replay, playhead, info, tracks }: Props) {
       const bx = sample.x - Math.sin(sample.heading) * 3.5;
       const by = sample.y - Math.cos(sample.heading) * 3.5;
       const walked = crewArc(tracks[ui], pos, arc).out && arc.s - arc.from > 0.5;
-      p.setXYZ(0, toWorldX(info, bx), groundY(info, bx, by) + 0.12, toWorldZ(info, by));
+      hoseXY[0] = bx;
+      hoseXY[1] = by;
       for (let i = 1; i < HOSE_POINTS; i++) {
         const f = i / (HOSE_POINTS - 1);
         let x = bx + (nx - bx) * f;
         let y = by + (ny - by) * f;
         if (walked && i < HOSE_POINTS - 1) [x, y] = crewPointAt(tracks[ui], arc.from + (arc.s - arc.from) * ((i - 1) / (HOSE_POINTS - 2)), hosePt);
-        p.setXYZ(i, toWorldX(info, x), groundY(info, x, y) + 0.12, toWorldZ(info, y));
+        hoseXY[2 * i] = x;
+        hoseXY[2 * i + 1] = y;
+      }
+      for (let i = 0; i < HOSE_POINTS; i++) {
+        // Beside the walk (to its right), easing in from the truck and back onto the nozzle over the last points.
+        const a = Math.max(0, i - 1);
+        const b = Math.min(HOSE_POINTS - 1, i + 1);
+        const dx = hoseXY[2 * b] - hoseXY[2 * a];
+        const dy = hoseXY[2 * b + 1] - hoseXY[2 * a + 1];
+        const len = Math.hypot(dx, dy);
+        const side = len > 1e-3 ? HOSE_SIDE_M * Math.min(1, i / 3, (HOSE_POINTS - 1 - i) / 3) : 0;
+        const x = hoseXY[2 * i] + (len > 1e-3 ? (-dy / len) * side : 0);
+        const y = hoseXY[2 * i + 1] + (len > 1e-3 ? (dx / len) * side : 0);
+        p.setXYZ(i, toWorldX(info, x), meshGroundY(info, x, y) + HOSE_LIFT_M, toWorldZ(info, y));
       }
       p.needsUpdate = true;
       hoseGeo[k].computeBoundingSphere();

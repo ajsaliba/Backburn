@@ -80,10 +80,37 @@ const PARK_TURN_AGL_M = 30;
 // V3b: the crew gets off and on at the back of its truck. A figure the record puts within TAIL_BLEND_M of the truck's
 // centre is drawn on the line from the tailgate to its recorded point (at the centre: at the tailgate). 🔴
 const TAIL_BLEND_M = 7;
+// Demo fix 2026-12-07: figures closer than this are spread sideways (a short walk clamps several of them to its start
+// point, and the tailgate blend pulls them together), so no two firefighters stand inside each other. 🔴
+const CREW_GAP_M = 1.1;
 const HOSE_HANDS = 2; // on the hose: the nozzle operator and the one behind; the others wait (🔴 crew of 4–6)
 const CHEVRON_PX = 30; // retreat chevron, constant screen size (a map symbol)
 /** Reduced motion asked for: the caught ring stays red and enlarged instead of beating. */
 const REDUCED_MOTION = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/** Keep CREW_GAP_M between the shown figures of a file: a figure too close to one before it steps sideways (left, then
+ * right, then further out), across the way it faces. Front figures keep their place; no allocation. */
+function spreadFile(xy: Float32Array, face: Float32Array, on: Float32Array | Uint8Array, n: number): void {
+  for (let j = 1; j < n; j++) {
+    if (!on[j]) continue;
+    const bx = xy[2 * j];
+    const by = xy[2 * j + 1];
+    const sx = Math.cos(face[j]); // across the facing direction (face = atan2(dx, dy))
+    const sy = -Math.sin(face[j]);
+    for (let k = 0; k < 7; k++) {
+      const off = k === 0 ? 0 : Math.ceil(k / 2) * CREW_GAP_M * (k % 2 ? 1 : -1);
+      const x = bx + sx * off;
+      const y = by + sy * off;
+      let clear = true;
+      for (let i = 0; i < j && clear; i++) if (on[i] && Math.hypot(xy[2 * i] - x, xy[2 * i + 1] - y) < CREW_GAP_M) clear = false;
+      if (clear || k === 6) {
+        xy[2 * j] = x;
+        xy[2 * j + 1] = y;
+        break;
+      }
+    }
+  }
+}
 
 /** One chevron (^) of the retreat symbol, 1 unit wide, pointing +Y in its plane, its tip at `y` + 0.3. */
 function chevron(y: number): THREE.ShapeGeometry {
@@ -435,6 +462,7 @@ function Unit({ map, index, unit, tracks, siblings, replay, playhead, info, bus,
           if (u < 0.15) fileFace[j] = h + Math.PI; // stepping down, back to the truck
         }
       }
+      spreadFile(fileXY, fileFace, fileOn, file.length);
       // What the crew is doing (the minute in progress, frame i + 1's recorded reason): walking, digging line, on the
       // hose, or waiting. The work rhythm runs on playback time (still when paused).
       const p = pose.current;

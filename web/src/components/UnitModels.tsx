@@ -7,7 +7,7 @@
 // - Firefighters: one rigged person (31 bones) with the file's Idle and Walk clips. Walk is driven by the metres the
 //   figure has walked along the recorded walk (no sliding feet at any playback speed, still when paused); work is a pose
 //   added on top in code (the file has no work clip): digging line with the tool, or holding the hose. Civil Defence
-//   engine crews in the tan turnout coat, army hand crews in olive.
+//   engine crews in a navy uniform with reflective stripes and a yellow helmet, army hand crews in olive.
 // - Crew truck: the hand crew's transport (D140: no tank, no hose), an army 2½-ton cargo truck; the crew climbs in and
 //   out over the tailgate. Six wheels turning, the front pair steering.
 // Built from primitives here: the 4×4 wildland fire engine (≈ 8.6 m), the fire shelter, the drone.
@@ -184,10 +184,12 @@ const STRIDE_M = 1.4; // one Walk clip cycle (two steps) per 1.4 m walked 🔴
 const DIG_S = 1.6; // one stroke of the tool 🔴
 const FIGURE_LOD_M = 700; // beyond this the figures are a few pixels: their pose is not updated
 // Work poses (radians, added to the Idle clip in each bone's own frame; tuned on the file's rig): the tool raised,
-// the stroke down (bent over), the hose held in front at chest height.
+// the stroke down, the hose held in front at chest height. Demo fix 2026-12-07: the stroke bent the back 0.7 rad on top
+// of the Idle lean and the figures read as lying on the ground; the trunk now leans at most 0.45 rad (≈ 26°, a natural
+// tool swing, the head always above the hips) and the arms carry the stroke.
 type Pose = Record<string, [number, number, number]>;
-const DIG_UP: Pose = { Spine: [0.3, 0, 0], RightArm: [0, 1.9, 0], LeftArm: [0, -1.9, 0] };
-const DIG_DOWN: Pose = { Spine: [0.55, 0, 0], Spine1: [0.15, 0, 0], RightArm: [0, 0.9, 0], LeftArm: [0, -0.9, 0] };
+const DIG_UP: Pose = { Spine: [0.1, 0, 0], RightArm: [0, 1.7, 0], LeftArm: [0, -1.7, 0] };
+const DIG_DOWN: Pose = { Spine: [0.33, 0, 0], Spine1: [0.12, 0, 0], RightArm: [0, 0.8, 0], LeftArm: [0, -0.8, 0], RightForeArm: [0, 0.4, 0], LeftForeArm: [0, -0.4, 0] };
 const HOSE: Pose = { Spine: [0.12, 0, 0], RightArm: [0, 1.2, 0], LeftArm: [0, -1.2, 0], RightForeArm: [0, 0.6, 0], LeftForeArm: [0, -0.6, 0] };
 const POSE_BONES = ["Spine", "Spine1", "RightArm", "LeftArm", "RightForeArm", "LeftForeArm"];
 const ZERO: [number, number, number] = [0, 0, 0];

@@ -57,3 +57,6 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   in Live a server exit also took the viewer down. `launch.py` now turns QuickEdit off, closes the servers' stdin, logs
   everything to `logs/launch/`, restarts an exited server (≤ 5 per 10 min) and binds `127.0.0.1` (Node 24 bound
   `localhost` to ::1, so the launcher's port check failed at start).
+- **Crew look for the demo (viewer only):** Civil Defence engine crews wear a navy uniform with reflective stripes and a
+  yellow helmet (the tan coat read as skin); the digging stroke leans the trunk at most ≈ 26° (was up to 0.7 rad on top of
+  Idle); figures of a crew keep ≥ 1.1 m apart; the hose lies on the drawn terrain mesh, 0.7 m beside the walk.

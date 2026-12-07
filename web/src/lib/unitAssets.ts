@@ -206,6 +206,16 @@ function figure(gltf: GLTF, olive: boolean): FigureAsset {
         if (/hat/.test(m.name)) return helmet.clone().multiplyScalar(0.6 + lum);
         return lum > 0.45 ? c.clone().multiplyScalar(0.55) : fatigues.clone().multiplyScalar(0.55 + lum * 1.6); // stripes dulled
       });
+    } else if (/coat|bottom|hat/.test(m.name)) {
+      // Civil Defence engine crews (demo fix 2026-12-07): the file's tan coat was close to skin colour and read as "no
+      // uniform"; navy turnout coat and trousers, reflective stripes kept bright, yellow helmet. 🔴 look, not data.
+      const navy = new THREE.Color("#263247");
+      const helmet = new THREE.Color("#d9a514");
+      recolour(out, (c) => {
+        const lum = (c.r + c.g + c.b) / 3;
+        if (/hat/.test(m.name)) return helmet.clone().multiplyScalar(0.55 + lum * 0.6);
+        return lum > 0.6 ? c.clone() : navy.clone().multiplyScalar(0.6 + lum * 1.2); // stripes stay
+      });
     }
     return out;
   });

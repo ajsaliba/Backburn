@@ -475,6 +475,22 @@ these differences are noise. In calm fires (wind < 6 m/s) L1, U1b, B best and ne
 - **Confidence intervals:** this run uses paired 95 % t-intervals (written in the rules); the Dec 5 report used bootstrap
   intervals. Same per-fire data, slightly different interval widths; the readings (beats / tie / loses) do not hinge on it.
 
+**Results table for the slides** (every policy, val-v2 and test-v2, 60 fires each; mean return per fire with a 95 % t-interval; difference vs nearest = paired 95 % t-interval on the same fires; beats / loses only when the CI excludes 0). val-v2 chose every model, so its numbers are optimistic; test-v2 is the second, labelled test use. Data: `docs/report/figures/results_table_val_test_2026-12-07.csv`.
+
+| policy | val-v2 mean (95 % CI) | val-v2 − nearest (paired CI) | test-v2 mean (95 % CI) | test-v2 − nearest (paired CI) |
+|---|---|---|---|---|
+| L1 = lookahead(R1), final | −0.929 (−1.477 … −0.382) | +0.156 (−0.080 … +0.392) tie | −3.697 (−5.838 … −1.556) | −0.110 (−0.477 … +0.256) tie |
+| lookahead(U1b) | −0.951 (−1.517 … −0.386) | +0.134 (−0.105 … +0.372) tie | −3.616 (−5.581 … −1.650) | −0.029 (−0.205 … +0.147) tie |
+| U1b (unit-centric net) | −1.112 (−1.723 … −0.500) | −0.027 (−0.081 … +0.028) tie | −3.437 (−5.032 … −1.841) | +0.150 (−0.122 … +0.422) tie |
+| B best (PPO from U1b) | −1.107 (−1.692 … −0.522) | −0.022 (−0.130 … +0.086) tie | −3.644 (−5.546 … −1.741) | −0.057 (−0.151 … +0.037) tie |
+| R1 (PPO fine-tune) | −1.202 (−1.837 … −0.567) | −0.117 (−0.195 … −0.038) loses | −3.759 (−5.698 … −1.821) | −0.173 (−0.329 … −0.016) loses |
+| lab PPO best (72 h) | −1.276 (−1.899 … −0.653) | −0.191 (−0.457 … +0.075) tie | −3.909 (−6.119 … −1.699) | −0.323 (−0.753 … +0.107) tie |
+| MDP Q-learning | −1.549 (−2.259 … −0.839) | −0.464 (−0.697 … −0.232) loses | −4.006 (−6.214 … −1.797) | −0.419 (−0.848 … +0.010) tie |
+| MDP value iteration | −1.906 (−2.634 … −1.177) | −0.821 (−1.237 … −0.404) loses | −4.166 (−6.342 … −1.990) | −0.580 (−1.031 … −0.128) loses |
+| nearest (rule) | −1.085 (−1.671 … −0.499) | – | −3.587 (−5.413 … −1.761) | – |
+| line_ahead (rule) | −1.177 (−1.827 … −0.526) | −0.092 (−0.180 … −0.003) loses | −3.573 (−5.269 … −1.877) | +0.013 (−0.185 … +0.212) tie |
+| do-nothing | −2.645 (−3.410 … −1.881) | −1.560 (−2.067 … −1.054) loses | −4.409 (−6.595 … −2.223) | −0.822 (−1.304 … −0.340) loses |
+
 **Conclusion.** The final commander is **L1** (fixed on val). On unseen test fires it **ties the nearest-flames rule** and
 **beats the 72 h PPO**. Reinforcement learning plus a critic-guided lookahead reached the level of a good hand-written rule,
 not above it.

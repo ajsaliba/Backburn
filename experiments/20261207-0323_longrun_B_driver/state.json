@@ -1,0 +1,24 @@
+{
+ "settings": {
+  "max_hours": 4.75,
+  "wall_stop": "2026-12-07 08:40",
+  "check_every_min": 90,
+  "check_fires": 20,
+  "check_workers": 2,
+  "strikes": 2,
+  "min_disk_gb": 20,
+  "seed": 1,
+  "learner": "cuda",
+  "score_workers": 6,
+  "la_workers": 4
+ },
+ "checks": [],
+ "test_sha": {
+  "test_set.yaml": "20a256ce85f57115dfa158099cb76834cd9cd858e9f69fd75cd4ee8960657879",
+  "test_v2_set.yaml": "06396697e1cf141ccac2fe814c9d0ceab1338263817abe6440e5050891a92a37"
+ },
+ "u1b_sha": "3c6f55e1d3abed013707eaa8b3183162e58df5abf25329bdba10a9c802ef5300",
+ "ref_20": -0.5036274986296891,
+ "ppo_dir": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261207-0323_longrun_B_ppo",
+ "supervisor_pid": 10364
+}

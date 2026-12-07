@@ -1,0 +1,4 @@
+2026-12-07 03:23:57 driver 20261207-0323_longrun_B_driver (pid 33600)
+2026-12-07 03:23:57 prepared 20261207-0323_longrun_B_ppo: start + anchor U1b, R1 settings, {'max_hours': 4.75, 'decisions': 100000000, 'learner_device': 'cuda', 'seed': 1, 'checkpoint_minutes': 30, 'evaluation': {'every_decisions': 50000}}; U1b 20-fire ref -0.5036
+2026-12-07 03:24:06 driver 20261207-0323_longrun_B_driver (pid 12620)
+2026-12-07 03:24:06 supervisor started (pid 10364) on 20261207-0323_longrun_B_ppo

@@ -62,7 +62,7 @@ def mean_of(csv_path: Path, policy: str, limit: int | None = None) -> float:
 
 class Driver:
     def __init__(self) -> None:
-        found = sorted(EXP.glob("*_longrun_B_driver"))
+        found = [p for p in sorted(EXP.glob("*_longrun_B_driver")) if not (p / "ABANDONED.txt").exists()]
         self.dir = found[-1] if found else new_folder("longrun_B_driver")
         self.dir.mkdir(exist_ok=True)
         p = self.dir / "state.json"

@@ -1,0 +1,11 @@
+{
+ "run": "20261207-0323_longrun_B_ppo",
+ "attempts": [
+  {
+   "attempt": 1,
+   "started": "2026-12-07 03:24:50",
+   "device": "cuda"
+  }
+ ],
+ "gave_up": null
+}

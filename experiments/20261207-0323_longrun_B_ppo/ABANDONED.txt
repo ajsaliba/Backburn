@@ -1,0 +1,1 @@
+ABANDONED 2026-12-07 03:40 by Claude: the KL anchor was logged as inf from the first update (torch kl_divergence underflow with U1b's peaked head). Stopped after 2 iterations (~5k decisions, no checkpoint); fixed in D243; B restarted in a new folder. Nothing here was changed or deleted.

@@ -58,6 +58,7 @@ imitation (`imitate_b.py`, R1 + a fresh head, seed 1, same data and held-out row
 - **B best** = the checked model with the highest 20-fire mean (ties → the earlier one). It is then scored on all 60
   val-v2 fires, alone and as the lookahead's actor + critic (LA(B), as LA(U1b)). Note: the 20 selection fires are
   inside the 60, so B best's 60-fire mean is slightly optimistic; reported as such.
+- **Restart 03:40** (before any result): the first attempt (`20261207-0323_longrun_B_ppo`) logged the anchor KL as inf from the first update (torch underflow with U1b's peaked head); stopped after 2 iterations, marked ABANDONED.txt, KL fixed (D243, identical wherever finite), B restarted in a new folder with the same rules.
 - Then the Monday rule (D) on the 60 fires: candidates L1, LA(U1), LA(U1b), LA(B), B best, U1b, U1, R1; reported next
   to nearest, line_ahead, do-nothing. B_REPORT.md, `protect.py verify`, local tag `pre-test`, STOP. No test set, no push.
 

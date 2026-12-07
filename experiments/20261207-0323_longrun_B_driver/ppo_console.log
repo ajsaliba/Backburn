@@ -1,0 +1,70 @@
+
+=== 2026-12-07 03:24:06 supervisor start
+03:25:29 | INFO  | main     | finetune_R1 | COMMANDER   | fine-tune R1 attempt 1: start model.zip, anchor start model β 0.1, lr 0.0001, ent 0.002, stage full, learner on cuda, 0 / 100,000,000 decisions done, 0.00 / 4.75 h done, seed 1
+03:27:08 | INFO  | main     | finetune_R1 | COMMANDER   | rollout 1 of stage full: 2,560 / 100,000,000 decisions (0.00 %), 26 decisions/s, elapsed 0.03 h, ETA 1062.3 h, deadline in 4.7 h
+03:27:08 | INFO  | main     | finetune_R1 | ARENA       |   53 episodes finished: mean 41 decisions, return -6.00 (env units); endings {'fire_out': 26, 'time_limit': 24, 'escaped': 3}; reset 582 ms, step 136 ms; reward terms {'value_lost': -2.894, 'village_exposure': -0.42, 'burning_cells': -0.688, 'heli_flight_min': -0.106, 'crew_caught': -0.003, 'fire_out_bonus': 0.02, 'escape': -1.907}
+03:27:08 | INFO  | main     | finetune_R1 | EMBER       |   burned 126.7 ha mean (max 666), value lost 2869 mean, crown fire in 0 episodes
+03:27:08 | INFO  | main     | finetune_R1 | VANGUARD    |   crews caught 0.08/episode, heli flight 213 min, water 25,842 L, order changes 12.6% of unit-decisions, main statuses {'heli': {'idle': 0.47, 'grounded': 0.28, 'traveling': 0.18}, 'engine': {'traveling': 0.3, 'working': 0.3, 'idle': 0.21}, 'handcrew': {'working': 0.36, 'traveling': 0.32, 'idle': 0.31}, 'drone': {'idle': 1.0}}
+03:27:08 | INFO  | main     | finetune_R1 | ATLAS       |   33 distinct tiles, 29 of 53 episodes started at night
+03:27:08 | INFO  | main     | finetune_R1 | AFTERBURNER |   RAM 15.6 / 15.7 GB; GPU peak 0.08 GB; keep-order bonus mean 3.85 (min 3.79, max 3.93)
+--------------------------------------
+| rollout/                |          |
+|    env_reset_ms         | 582      |
+|    env_step_ms          | 136      |
+|    ep_burned_ha_mean    | 119      |
+|    ep_crews_caught_mean | 0.06     |
+|    ep_escaped_mean      | 0.06     |
+|    ep_fire_out_mean     | 0.45     |
+|    ep_flight_min_mean   | 212      |
+|    ep_len_mean          | 43       |
+|    ep_rew_mean          | -5       |
+|    ep_value_lost_mean   | 2.41e+03 |
+|    order_change_rate    | 0.126    |
+| time/                   |          |
+|    fps                  | 25       |
+|    iterations           | 1        |
+|    time_elapsed         | 98       |
+|    total_timesteps      | 2560     |
+| train/                  |          |
+|    keep_weight_mean     | 3.85     |
+--------------------------------------
+03:31:02 | INFO  | main     | finetune_R1 | COMMANDER   | rollout 2 of stage full: 5,120 / 100,000,000 decisions (0.01 %), 11 decisions/s, elapsed 0.09 h, ETA 2536.9 h, deadline in 4.7 h
+03:31:02 | INFO  | main     | finetune_R1 | ARENA       |   61 episodes finished: mean 46 decisions, return -5.88 (env units); endings {'time_limit': 30, 'escaped': 5, 'fire_out': 26}; reset 424 ms, step 121 ms; reward terms {'value_lost': -2.61, 'village_exposure': -0.427, 'burning_cells': -0.792, 'heli_flight_min': -0.115, 'crew_caught': -0.001, 'fire_out_bonus': 0.017, 'escape': -1.955}
+03:31:02 | INFO  | main     | finetune_R1 | EMBER       |   burned 130.4 ha mean (max 755), value lost 2590 mean, crown fire in 0 episodes
+03:31:02 | INFO  | main     | finetune_R1 | VANGUARD    |   crews caught 0.03/episode, heli flight 230 min, water 33,070 L, order changes 14.5% of unit-decisions, main statuses {'heli': {'idle': 0.4, 'grounded': 0.32, 'traveling': 0.19}, 'engine': {'working': 0.3, 'traveling': 0.28, 'waiting': 0.2}, 'handcrew': {'working': 0.41, 'traveling': 0.33, 'idle': 0.26}, 'drone': {'idle': 1.0}}
+03:31:02 | INFO  | main     | finetune_R1 | ATLAS       |   32 distinct tiles, 32 of 61 episodes started at night
+03:31:02 | INFO  | main     | finetune_R1 | AFTERBURNER |   RAM 15.5 / 15.7 GB; GPU peak 5.53 GB; keep-order bonus mean 3.85 (min 3.79, max 3.93)
+-----------------------------------------
+| rollout/                |             |
+|    env_reset_ms         | 424         |
+|    env_step_ms          | 121         |
+|    ep_burned_ha_mean    | 139         |
+|    ep_crews_caught_mean | 0.06        |
+|    ep_escaped_mean      | 0.08        |
+|    ep_fire_out_mean     | 0.42        |
+|    ep_flight_min_mean   | 251         |
+|    ep_len_mean          | 45.4        |
+|    ep_rew_mean          | -6.52       |
+|    ep_value_lost_mean   | 2.95e+03    |
+|    order_change_rate    | 0.145       |
+| time/                   |             |
+|    fps                  | 15          |
+|    iterations           | 2           |
+|    time_elapsed         | 332         |
+|    total_timesteps      | 5120        |
+| train/                  |             |
+|    approx_kl            | 0.012815617 |
+|    bc_kl                | inf         |
+|    bc_kl_coef           | 0.1         |
+|    clip_fraction        | 0.12        |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.61       |
+|    explained_variance   | 0.923       |
+|    keep_weight_mean     | 3.85        |
+|    learning_rate        | 0.0001      |
+|    loss                 | inf         |
+|    n_updates            | 411         |
+|    policy_gradient_loss | -0.0182     |
+|    value_loss           | 1.37        |
+-----------------------------------------
+03:31:02 | INFO  | main     | finetune_R1 | COMMANDER   |   last update: approx_kl 0.0128, clip fraction 0.120, entropy -3.61, policy loss -0.0182, value loss 1.3670, explained variance 0.923, lr 1.00e-04, epochs run ?/4; ep_rew_mean -6.52, fps 15

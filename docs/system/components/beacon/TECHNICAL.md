@@ -84,4 +84,7 @@ New command → server route + `web/src/lib/live.ts` + `docs/how-viewer-works.md
 (`/contract-change`).
 
 ## Known limits and next steps
-Plug the trained commander in as a policy once it exists; one session only.
+Trained commanders (D245, 2026-12-07): `_TRAINED` in `live.py` maps the names `U1b` and `lab_ppo` to their model files,
+played through the registry's `ppo:` loader (loaded once per process, CPU). A request still sends a name, never a path.
+L1, the final commander, stays replay-only: it plans on copies of the simulator (~2 s per decision, three models).
+One session only.

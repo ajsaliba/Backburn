@@ -47,5 +47,8 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
 - *(nothing yet)*
 
 ## Web viewer
+- **Trained commanders in live mode (D245):** the Live panel offers U1b and the lab PPO next to the rules (server-side
+  name → model table in `src/server/live.py`); L1 stays replay-only. 20 demo replays added (4 val fires × do-nothing,
+  nearest, lab PPO, U1b, L1; ids `<fire>_<policy>_demo1207`, appended to `runs/index.json`).
 - **Website version list brought up to date** (D227): it now shows `project-v3.0.1`, `python-sim-v3.0.0` and
   `web-viewer-v2.4.0` (`site/shared/content.ts`, the "Project" section).

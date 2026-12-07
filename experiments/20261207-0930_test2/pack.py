@@ -15,7 +15,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 E = ROOT / "experiments"
-OUT = ROOT / "dist" / "final_models_2026-12-07.zip"
+# first try (final_models_2026-12-07.zip) stopped at the README (brace bug), kept as is: new name
+OUT = ROOT / "dist" / "final_models_2026-12-07_b.zip"
 REPLAYS = ROOT / "dist" / "demo_replays_2026-12-07"
 COMMIT_NOTE = "the repo at tag pre-test or later (branch work/2026-12-05 / results/2026-12-05)"
 
@@ -102,7 +103,7 @@ m = MaskablePPO.load("<folder>/model.zip", device="cpu")
 # Light load: SB3 allocates a rollout buffer of n_steps x n_envs observations at load (1.32 GB for these models; the
 # files themselves hold only weights + optimizer state). For inference, override the sizes: same weights, 1 MB buffer
 # (checked on R1: identical state_dict).
-m = MaskablePPO.load("<folder>/model.zip", device="cpu", custom_objects={"n_envs": 1, "n_steps": 2, "batch_size": 2})
+m = MaskablePPO.load("<folder>/model.zip", device="cpu", custom_objects={{"n_envs": 1, "n_steps": 2, "batch_size": 2}})
 ```
 
 ## Evaluate (validation sets; test sets only with --final, already used twice)

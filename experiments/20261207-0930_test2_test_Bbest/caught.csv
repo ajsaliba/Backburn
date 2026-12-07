@@ -1,0 +1,7 @@
+policy,scenario,t_min,unit,reason_before,wind_mps
+Bbest,test_damour_test_04,170,engine_3,retreat,12.54
+Bbest,test_damour_test_08,312,handcrew_1,retreat,13.8
+Bbest,test_damour_test_17,347,engine_3,retreat,7.67
+Bbest,test_damour_test_20,58,engine_4,retreat,2.63
+Bbest,test_damour_test_29,162,engine_2,retreat,1.36
+Bbest,test_horsh_ehden_test_05,285,handcrew_2,retreat,10.07

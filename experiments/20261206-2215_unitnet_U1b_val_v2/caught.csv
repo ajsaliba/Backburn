@@ -1,0 +1,7 @@
+policy,scenario,t_min,unit,reason_before,wind_mps
+U1b,val_bentael_01_04_v2,316,engine_3,hose,2.49
+U1b,val_bentael_01_07_v2,82,engine_1,retreat,2.88
+U1,val_bentael_01_07_v2,74,engine_2,retreat,2.75
+U1b,val_chouf_01_03_v2,290,engine_2,refill,3.04
+U1,val_chouf_01_04_v2,286,engine_3,hose_setup,2.87
+U1b,val_chouf_01_09_v2,282,engine_2,crew_walking,0.88

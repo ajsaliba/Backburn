@@ -1,0 +1,11 @@
+{
+ "do_nothing": "do_nothing",
+ "nearest": "nearest",
+ "line_ahead": "line_ahead",
+ "mdp_q": "mdp:experiments/20261124-1310_abstract_mdp/mdp_q.json",
+ "mdp_vi": "mdp:experiments/20261124-1310_abstract_mdp/mdp_vi.json",
+ "ppo_full_3366240": "ppo:experiments/20261125-1532_commander/checkpoints/full_3366240_steps.zip",
+ "R1": "ppo:experiments/20261205-1818_finetune_R1/model.zip",
+ "U1b": "ppo:experiments/20261206-2145_unitnet_U1b_imitation/model.zip",
+ "Bbest": "ppo:experiments/20261207-0333_longrun_B_ppo/checkpoints/ft_84480.zip"
+}

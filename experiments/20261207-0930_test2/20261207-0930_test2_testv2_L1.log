@@ -1,0 +1,85 @@
+  1/60 test_damour_test_04_v2 +0.028 3.8 s (19 s)
+  2/60 test_damour_test_00_v2 +0.004 22.2 s (37 s)
+  3/60 test_damour_test_01_v2 -0.299 140.9 s (155 s)
+  4/60 test_damour_test_05_v2 -0.978 140.9 s (156 s)
+  5/60 test_damour_test_10_v2 +0.032 4.5 s (160 s)
+  6/60 test_damour_test_08_v2 -0.766 149.4 s (168 s)
+  7/60 test_damour_test_12_v2 +0.028 9.1 s (169 s)
+  8/60 test_damour_test_06_v2 -7.086 172.9 s (188 s)
+  9/60 test_damour_test_03_v2 -2.246 174.0 s (189 s)
+  10/60 test_damour_test_07_v2 -7.569 178.0 s (193 s)
+  11/60 test_damour_test_09_v2 -11.326 177.3 s (214 s)
+  12/60 test_damour_test_02_v2 -1.902 199.9 s (214 s)
+  13/60 test_damour_test_11_v2 -2.873 170.7 s (327 s)
+  14/60 test_damour_test_14_v2 -1.841 160.5 s (330 s)
+  15/60 test_damour_test_20_v2 +0.036 4.1 s (331 s)
+  16/60 test_damour_test_16_v2 -0.355 149.2 s (338 s)
+  17/60 test_damour_test_17_v2 -1.327 158.5 s (352 s)
+  18/60 test_damour_test_13_v2 -4.172 188.3 s (357 s)
+  19/60 test_damour_test_15_v2 -6.188 172.6 s (361 s)
+  20/60 test_damour_test_19_v2 -1.038 158.8 s (373 s)
+  21/60 test_damour_test_22_v2 -0.284 65.4 s (396 s)
+  22/60 test_damour_test_18_v2 -8.437 182.4 s (396 s)
+  23/60 test_damour_test_23_v2 -0.231 136.7 s (475 s)
+  24/60 test_horsh_ehden_test_00_v2 +0.036 6.6 s (481 s)
+  25/60 test_damour_test_21_v2 -3.148 154.3 s (484 s)
+  26/60 test_damour_test_27_v2 -60.084 115.2 s (489 s)
+  27/60 test_damour_test_26_v2 -1.630 135.7 s (497 s)
+  28/60 test_damour_test_24_v2 -6.224 156.5 s (508 s)
+  29/60 test_damour_test_25_v2 -4.329 154.8 s (512 s)
+  30/60 test_horsh_ehden_test_06_v2 +0.036 2.4 s (514 s)
+  31/60 test_damour_test_28_v2 -0.767 128.8 s (525 s)
+  32/60 test_damour_test_29_v2 -2.824 144.0 s (541 s)
+  33/60 test_horsh_ehden_test_08_v2 +0.015 27.8 s (553 s)
+  34/60 test_horsh_ehden_test_05_v2 -0.322 76.6 s (585 s)
+  35/60 test_horsh_ehden_test_02_v2 -1.386 114.6 s (599 s)
+  36/60 test_horsh_ehden_test_03_v2 -3.976 120.1 s (609 s)
+  37/60 test_horsh_ehden_test_01_v2 -2.890 134.0 s (615 s)
+  38/60 test_horsh_ehden_test_04_v2 -5.200 121.4 s (618 s)
+  39/60 test_horsh_ehden_test_07_v2 -2.797 107.3 s (622 s)
+  40/60 test_horsh_ehden_test_09_v2 -8.939 120.0 s (661 s)
+  41/60 test_horsh_ehden_test_10_v2 -4.794 125.7 s (679 s)
+  42/60 test_horsh_ehden_test_18_v2 +0.031 6.6 s (686 s)
+  43/60 test_horsh_ehden_test_11_v2 -2.208 108.6 s (694 s)
+  44/60 test_horsh_ehden_test_20_v2 +0.039 1.0 s (695 s)
+  45/60 test_horsh_ehden_test_13_v2 -1.074 88.0 s (697 s)
+  46/60 test_horsh_ehden_test_12_v2 -4.134 121.7 s (721 s)
+  47/60 test_horsh_ehden_test_14_v2 -2.035 110.8 s (726 s)
+  48/60 test_horsh_ehden_test_16_v2 -0.465 110.1 s (732 s)
+  49/60 test_horsh_ehden_test_23_v2 +0.031 12.8 s (734 s)
+  50/60 test_horsh_ehden_test_26_v2 +0.035 7.5 s (741 s)
+  51/60 test_horsh_ehden_test_15_v2 -4.377 126.8 s (745 s)
+  52/60 test_horsh_ehden_test_17_v2 -0.756 106.2 s (767 s)
+  53/60 test_horsh_ehden_test_29_v2 +0.039 0.9 s (768 s)
+  54/60 test_horsh_ehden_test_19_v2 -0.263 84.5 s (770 s)
+  55/60 test_horsh_ehden_test_25_v2 -0.010 42.4 s (774 s)
+  56/60 test_horsh_ehden_test_24_v2 -0.954 80.4 s (807 s)
+  57/60 test_horsh_ehden_test_21_v2 -9.086 115.8 s (811 s)
+  58/60 test_horsh_ehden_test_22_v2 -21.746 126.0 s (823 s)
+  59/60 test_horsh_ehden_test_27_v2 -4.792 93.9 s (835 s)
+  60/60 test_horsh_ehden_test_28_v2 -2.084 90.4 s (836 s)
+{
+ "set": "test_v2",
+ "fires": 60,
+ "decisions": 3375,
+ "options": {
+  "actor": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261205-1818_finetune_R1\\model.zip",
+  "horizon": 2,
+  "extra_rules": [],
+  "samples": 1,
+  "critics": [
+   "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261205-1818_finetune_R1\\model.zip"
+  ]
+ },
+ "reward_scale": 0.45754908914622555,
+ "mean_return": -3.697039994841814,
+ "chosen_share": {
+  "line_ahead": 0.4219,
+  "nearest": 0.1156,
+  "ppo_det": 0.2812,
+  "ppo_sample": 0.1813
+ },
+ "seconds_per_decision_mean": 1.8667555555555555,
+ "wall_seconds": 836,
+ "workers": 8
+}

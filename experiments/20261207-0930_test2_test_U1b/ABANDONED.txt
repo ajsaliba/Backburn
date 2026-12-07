@@ -1,0 +1,10 @@
+ABANDONED 2026-12-07 11:15 — not a result (TEST2_RULES: a crash is not a result).
+
+U1b on the hard v1 test (6 workers) hung: last progress line "55/60 scenarios, 111 s" (~10:53), then every process at
+0 % CPU (checked 11:13, 15 s apart). One of the six pool workers had started at 10:51:36, 20 s after the others: a
+worker died early and multiprocessing.Pool replaced it, losing its fire, so the pool waited forever. No Python crash
+event in the Windows log. Most likely cause: memory at load time (each worker allocates SB3's 1.2-1.3 GB rollout buffer
+when it loads the model, all at the same moment). The LA(U1b) test-v2 hang (20261207-0930_test2_testv2_LA_U1b) looks
+the same. Stopped by hand; no summary.json, no episodes.csv.
+
+Rerun: 20261207-0930_test2_test_U1b_rerun1 with 3 workers (same model, same set, same code).

@@ -39,6 +39,9 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   Sweep R2 scored (`docs/audit/fine_tuning/SWEEP_R2.md`): R2 −1.273 (= its start), lookahead with R2's critic −1.031;
   R3 skipped. Next steps (final lookahead, labelled test-v2 run, demo replays, report): `docs/audit/fine_tuning/NEXT_STEPS.md`.
 - **Fine-tune learner device (D240):** `finetune.learner_device` cpu | cuda | auto; simulator workers stay on the CPU; after a CUDA attempt that did not finish the supervisor continues on the CPU (`CUDA_VISIBLE_DEVICES=-1`); `_prepare(name=, overrides=)` for chained stages. CUDA learner 2.1× faster on the laptop (30.2 vs 14.4 decisions/s). Final-push plan (D238, D239): `docs/audit/fine_tuning/PLAN_FINAL_PUSH_2026-12-06.md`.
+- **Second test use (2026-12-07, D244 proposed):** labelled run on test-v2 + hard test, rules committed first; L1 ties
+  nearest, beats the 72 h PPO on test-v2. Master report `docs/report/RL_EXPERIMENTS_2026.md` (§5.3) with figures in
+  `docs/report/figures/` (training curves, reward terms val/test, val-v2 journey); tables `docs/audit/fine_tuning/TEST2_2026-12-07.md`.
 
 ## Python simulator
 - *(nothing yet)*

@@ -132,3 +132,7 @@ At every STOP, `protect.py verify` re-hashes them all and the result is written 
 ## Update 2026-12-06 22:25: verify (STOP after U1b)
 
 113 files: **unchanged**.
+
+## Update 2026-12-07 09:24: verify
+
+113 files: **unchanged**.

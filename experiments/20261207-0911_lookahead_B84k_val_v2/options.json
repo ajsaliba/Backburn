@@ -1,0 +1,9 @@
+{
+ "actor": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261207-0333_longrun_B_ppo\\checkpoints\\ft_84480.zip",
+ "horizon": 2,
+ "extra_rules": [],
+ "samples": 1,
+ "critics": [
+  "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261207-0333_longrun_B_ppo\\checkpoints\\ft_84480.zip"
+ ]
+}

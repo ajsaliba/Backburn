@@ -1,0 +1,25 @@
+{
+ "set": "val_v2",
+ "fires": 60,
+ "decisions": 1939,
+ "options": {
+  "actor": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261207-0333_longrun_B_ppo\\checkpoints\\ft_84480.zip",
+  "horizon": 2,
+  "extra_rules": [],
+  "samples": 1,
+  "critics": [
+   "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261207-0333_longrun_B_ppo\\checkpoints\\ft_84480.zip"
+  ]
+ },
+ "reward_scale": 0.45754908914622555,
+ "mean_return": -1.0477289966434642,
+ "chosen_share": {
+  "line_ahead": 0.5529,
+  "nearest": 0.0743,
+  "ppo_det": 0.2739,
+  "ppo_sample": 0.099
+ },
+ "seconds_per_decision_mean": 1.8332129963898924,
+ "wall_seconds": 647,
+ "workers": 6
+}

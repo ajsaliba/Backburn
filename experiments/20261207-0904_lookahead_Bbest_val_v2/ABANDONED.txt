@@ -1,0 +1,1 @@
+ABANDONED 2026-12-07 ~09:15 by Claude: LA with ft_64000 stopped part-way, because the added 20-fire checks (team 09:10) made ft_84480 B best (-0.499 vs -0.506). Nothing here was changed or deleted.

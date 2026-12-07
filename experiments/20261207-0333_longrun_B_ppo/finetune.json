@@ -1,0 +1,26 @@
+{
+ "source_run": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261125-1532_commander",
+ "start": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261206-2145_unitnet_U1b_imitation\\model.zip",
+ "anchor": "start",
+ "stage": "full",
+ "decisions": 100000000,
+ "max_hours": 4.75,
+ "n_envs": 10,
+ "learner_device": "cuda",
+ "seed": 1,
+ "checkpoint_minutes": 30,
+ "evaluation": {
+  "every_decisions": 50000
+ },
+ "supervisor": {
+  "max_restarts": 5,
+  "wait_s": 30,
+  "crash_window_min": 10
+ },
+ "bc_kl_coef": 0.1,
+ "learning_rate": 0.0001,
+ "ent_coef": 0.002,
+ "variant": "R1",
+ "reward_scale": 0.45754908914622555,
+ "start_sha256": "3c6f55e1d3abed013707eaa8b3183162e58df5abf25329bdba10a9c802ef5300"
+}

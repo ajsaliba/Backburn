@@ -1,0 +1,8 @@
+2026-12-07 03:33:41 driver 20261207-0333_longrun_B_driver (pid 25124)
+2026-12-07 03:33:41 prepared 20261207-0333_longrun_B_ppo: start + anchor U1b, R1 settings, {'max_hours': 4.75, 'decisions': 100000000, 'learner_device': 'cuda', 'seed': 1, 'checkpoint_minutes': 30, 'evaluation': {'every_decisions': 50000}}; U1b 20-fire ref -0.5036
+2026-12-07 03:33:41 supervisor started (pid 8568) on 20261207-0333_longrun_B_ppo
+2026-12-07 05:09:42 check 1_ft_64000: experiments\20261207-0333_longrun_B_ppo\checkpoints\ft_64000.zip → 20261207-0509_longrun_B_check_1_ft_64000 (pid 26920)
+2026-12-07 05:10:42 check 1_ft_64000: mean -0.5060 vs best so far -0.5036 → no improvement
+2026-12-07 09:03:00 STOPPED B: wall-clock stop 2026-12-07 08:40
+2026-12-07 09:03:01 B best = 1_ft_64000 (G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\experiments\20261207-0333_longrun_B_ppo\checkpoints\ft_64000.zip), 20-fire mean -0.5060
+2026-12-07 09:04:17 60-fire B best → 20261207-0903_longrun_B_best_val_v2 (exit 0)

@@ -1,0 +1,4 @@
+policy,scenario,t_min,unit,reason_before,wind_mps
+Bbest,val_bentael_01_07_v2,82,engine_1,retreat,2.88
+Bbest,val_chouf_01_03_v2,215,handcrew_3,retreat,3.16
+Bbest,val_akkar_01_08_v2,174,engine_3,retreat,4.27

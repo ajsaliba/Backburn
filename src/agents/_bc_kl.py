@@ -23,8 +23,17 @@ import numpy as np
 import torch as th
 from sb3_contrib import MaskablePPO
 from stable_baselines3.common.utils import explained_variance
-from torch.distributions import kl_divergence
 from torch.nn import functional as F
+
+
+def _kl(p, q) -> th.Tensor:
+    """KL(p ‖ q) of two categoricals from their (normalised) log-probabilities: Σ_a p(a) · (log p(a) − log q(a)).
+
+    Same value as torch's `kl_divergence` wherever that is finite (D243). Torch returns inf as soon as q's probability
+    underflows to exactly 0 in float32 (log q below about −104) while p's does not, although log q is still finite: a
+    peaked anchor (U1b, trained with class weights) hit this on the first update and the logged KL was inf. Actions
+    with p(a) = 0 (masked) add nothing, as before."""
+    return th.where(p.probs > 0, p.probs * (p.logits - q.logits), th.zeros_like(p.probs)).sum(-1)
 
 
 class _BCAnchoredPPO(MaskablePPO):
@@ -61,9 +70,7 @@ class _BCAnchoredPPO(MaskablePPO):
         """Mean over the batch of Σ_dims KL(π_θ ‖ π_BC)."""
         with th.no_grad():
             ref = self._bc_ref.get_distribution(obs, action_masks=action_masks)
-        per_dim = [
-            kl_divergence(p, q) for p, q in zip(distribution.distributions, ref.distributions, strict=True)
-        ]
+        per_dim = [_kl(p, q) for p, q in zip(distribution.distributions, ref.distributions, strict=True)]
         return th.stack(per_dim, dim=1).sum(dim=1).mean()
 
     def train(self) -> None:  # noqa: C901 - sb3-contrib's loop, kept in one piece so it can be compared line by line

@@ -39,10 +39,16 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   Sweep R2 scored (`docs/audit/fine_tuning/SWEEP_R2.md`): R2 −1.273 (= its start), lookahead with R2's critic −1.031;
   R3 skipped. Next steps (final lookahead, labelled test-v2 run, demo replays, report): `docs/audit/fine_tuning/NEXT_STEPS.md`.
 - **Fine-tune learner device (D240):** `finetune.learner_device` cpu | cuda | auto; simulator workers stay on the CPU; after a CUDA attempt that did not finish the supervisor continues on the CPU (`CUDA_VISIBLE_DEVICES=-1`); `_prepare(name=, overrides=)` for chained stages. CUDA learner 2.1× faster on the laptop (30.2 vs 14.4 decisions/s). Final-push plan (D238, D239): `docs/audit/fine_tuning/PLAN_FINAL_PUSH_2026-12-06.md`.
+- **Second test use (2026-12-07, D244 proposed):** labelled run on test-v2 + hard test, rules committed first; L1 ties
+  nearest, beats the 72 h PPO on test-v2. Master report `docs/report/RL_EXPERIMENTS_2026.md` (§5.3) with figures in
+  `docs/report/figures/` (training curves, reward terms val/test, val-v2 journey); tables `docs/audit/fine_tuning/TEST2_2026-12-07.md`.
 
 ## Python simulator
 - *(nothing yet)*
 
 ## Web viewer
+- **Trained commanders in live mode (D245):** the Live panel offers U1b and the lab PPO next to the rules (server-side
+  name → model table in `src/server/live.py`); L1 stays replay-only. 20 demo replays added (4 val fires × do-nothing,
+  nearest, lab PPO, U1b, L1; ids `<fire>_<policy>_demo1207`, appended to `runs/index.json`).
 - **Website version list brought up to date** (D227): it now shows `project-v3.0.1`, `python-sim-v3.0.0` and
   `web-viewer-v2.4.0` (`site/shared/content.ts`, the "Project" section).

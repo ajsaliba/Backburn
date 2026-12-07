@@ -111,3 +111,35 @@ numbers). After that, round 2 and the extension run through their gates on their
 | speed profile | `experiments/20261206-1215_speed_profile/` |
 | the chain (driver, state, log, data) | `experiments/<stamp>_lei/` (data + models gitignored) |
 | fine-tune stages | `experiments/<stamp>_lei_r<k>_ppo/`, `experiments/<stamp>_lei_ext<c>/` |
+
+## Update 2026-12-06 (afternoon): the team's "go" for STEP 2, and what the smoke rounds changed
+**Team decisions (go message):** CUDA learner for every learning stage for now (distill + PPO; the D240 fallback restarts
+a crashed CUDA stage on the CPU); the lookahead's own workers (training fires and val-v2) stay on the CPU, as in R1's
+val run. **Human stops:** after STEP 2 (pre-flight), after round 1 AND after round 2 (no automatic round 2). The
+extension starts only after the "go" at the round 2 stop, device chosen then. Nothing new after Monday 06:30. At every
+stop a local tag marks a clean revert point: `lei-step2`, `lei-round1`, `lei-round2` (never pushed, never moved).
+
+**Driver:** `experiments/20261206-1310_lei/lei.py` (one call = one round; README there). Smoke rounds:
+`experiments/20261206-1330_lei_smoke/` (first version; found the problems below), `..._lei_smoke2/` (stopped by hand to
+apply fix 4), `..._lei_smoke3/` (final code, end to end).
+
+What the smoke rounds found and changed (code of the driver only; settings unchanged):
+1. **Return-to-go at the 6 h cut-off.** Training fires often reach the 6 h limit still burning (truncated, never
+   terminated, contract §5). Without a tail the recorded return says "the loss stops at 6 h", while the critic was
+   trained by PPO, which bootstraps a truncation. R1's critic vs the un-bootstrapped returns: MSE 64-136 on cut-off
+   fires, ~1 on finished ones. Fitting the critic to those targets would have damaged the critic that makes
+   lookahead(R1) good. Now G at a cut-off = Σ γ^i r + γ^n·V_{k-1}(last state), exactly SB3's truncation bootstrap.
+2. **RAM while playing**: each worker held a calm AND a windy env → 0.24 GB available at the low point (8 workers).
+   Now one env per worker at a time (fires come calm first, then windy).
+3. **The loader's contract check** (D223) needs `model_meta.json` next to a model: the distilled models get the source
+   run's (same network, spaces, contract), as every fine-tune run copies it.
+4. Windows file lock on `state.json` (retry), resume after a crash between preparing and recording the PPO folder
+   (the folder made for the same start model is adopted, sha256 checked); `--after-stop-ok` gives the stopped step its
+   two tries again (recorded in state.json).
+5. **Play workers 8 → 6.** Measured with the final code (one training env per worker, R1 loaded): each worker holds
+   ~1.05 GB; RAM available at the low point 0.25 GB with 8 workers, 1.3 GB with 7, **3.2 GB with 6**. With 6, playing
+   300 fires takes ~2 h instead of ~1.5 h (smoke speed: ~3.1 decisions/s with 8 workers; 75 % of training fires run
+   the full 6 h = 72 decisions).
+6. **Play workers 6 → 7 (team, with the round-1 go).** Commit room measured during play: 8 workers leave 1.8 GB (risk of
+   a worker MemoryError), 6 leave 8.2 GB; the team chose 7 (~1.3 GB RAM left at the low point) as the middle ground,
+   ~15 min faster play than 6. A worker crash is retried once with finished fires kept; a second one is a STOP.

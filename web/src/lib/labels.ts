@@ -17,6 +17,9 @@ const POLICY: Record<string, string> = {
   head_fire_first: "Head fire first",
   protect_assets: "Protect assets",
   ppo: "PPO commander",
+  U1b: "U1b (trained)",
+  lab_ppo: "Lab PPO (trained)",
+  lookahead: "L1 lookahead (final)",
 };
 export const policyLabel = (id: string) => POLICY[id] ?? humanize(id);
 

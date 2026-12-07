@@ -1,6 +1,6 @@
 # START HERE
 
-**Last updated:** 2026-12-06 · **Read this first** (people and AI assistants). It says where the project stands, what to read,
+**Last updated:** 2026-12-07 · **Read this first** (people and AI assistants). It says where the project stands, what to read,
 and where to continue. Keep it short and current: update it at the end of every work session.
 
 ## 1. The project in three lines
@@ -8,10 +8,12 @@ An RL **commander** learns to send helicopters, fire trucks (with their crews) a
 terrain. Python does all physics, unit behaviour, training and evaluation. The **web viewer** (TypeScript + three.js) only draws
 what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios Saliba · build done Nov 22, buffer to Nov 29.
 
-## 2. Where we are (2026-12-06)
+## 2. Where we are (2026-12-07)
 **Versions (D227):** the project is at [`project-v3.0.1`](docs/releases/project-v3.0.1.md). Every version since v0.1.0 is in [`CHANGELOG.md`](CHANGELOG.md), and per track in [`docs/releases/`](docs/releases/README.md). New changes go in `docs/releases/UNRELEASED.md`, versions are cut with `/release-notes`, and history is append-only (`/project-history`).
 
-**Newest (2026-12-06 afternoon, `work/2026-12-05`, local): final push until Monday 08:00.** Plan [`docs/audit/fine_tuning/PLAN_FINAL_PUSH_2026-12-06.md`](docs/audit/fine_tuning/PLAN_FINAL_PUSH_2026-12-06.md) (D238 Monday test plan + fallback lookahead(R1), D239 PPO-LEI + gates, D240 learner device; proposed). STEP 1: a CUDA learner is 2.1× faster than the CPU (30.2 vs 14.4 decisions/s at 10 envs; the PPO update is half the CPU time); `finetune.learner_device` with an automatic CPU fallback after a CUDA crash. Next: build PPO-LEI + smoke round, pre-flight check (waits for the team's go).
+**Newest (2026-12-07, `work/2026-12-05`, local): second test use done, final commander L1.** Labelled "second test use (after fine-tuning, chosen on val)", rules committed before the run (`docs/audit/fine_tuning/TEST2_RULES_2026-12-07.md`). test-v2: **L1 −3.697 ties nearest −3.587** (−0.110, CI −0.477 … +0.256; +0.070 CI > 0 without one windy fire) and **beats the 72 h PPO** (+0.212, CI +0.100 … +0.324); no learned policy beats nearest; hard test: all tie. All six Dec 5 baselines reproduced fire for fire. Full write-up: [`docs/report/RL_EXPERIMENTS_2026.md`](docs/report/RL_EXPERIMENTS_2026.md) §5.3, tables [`docs/audit/fine_tuning/TEST2_2026-12-07.md`](docs/audit/fine_tuning/TEST2_2026-12-07.md), figures `docs/report/figures/*_2026-12-07.png`.
+
+**Earlier (2026-12-06 afternoon, `work/2026-12-05`, local): final push until Monday 08:00.** Plan [`docs/audit/fine_tuning/PLAN_FINAL_PUSH_2026-12-06.md`](docs/audit/fine_tuning/PLAN_FINAL_PUSH_2026-12-06.md) (D238 Monday test plan + fallback lookahead(R1), D239 PPO-LEI + gates, D240 learner device; proposed). STEP 1: a CUDA learner is 2.1× faster than the CPU (30.2 vs 14.4 decisions/s at 10 envs; the PPO update is half the CPU time); `finetune.learner_device` with an automatic CPU fallback after a CUDA crash. Next: build PPO-LEI + smoke round, pre-flight check (waits for the team's go).
 
 **Before that (2026-12-06, `work/2026-12-05`, local): fine-tune sweep done, final commander chosen on val.** Two fine-tunes on CPU (crash-safe, D235/D237): R1 from the DAgger clone −1.202, R2 from PPO best −1.273 (= its start); neither beats nearest (−1.085) alone. The best commander is the **critic-guided lookahead with R1's actor + critic, −0.929 on val-v2**: +0.35 vs PPO best (CI +0.11 … +0.59), +0.10 vs the other lookaheads, a tie with nearest (+0.16, CI −0.08 … +0.39; +0.04 without one fire). Reports `docs/audit/fine_tuning/SWEEP_R1.md`, `SWEEP_R2.md`; **next steps (team OK first): [`docs/audit/fine_tuning/NEXT_STEPS.md`](docs/audit/fine_tuning/NEXT_STEPS.md)** (final = lookahead(R1), one labelled test-v2 run, demo replays, report/slides). Backup of docs + code (no experiments/zips/replays): branch `results/2026-12-05`.
 

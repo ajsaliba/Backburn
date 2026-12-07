@@ -140,3 +140,14 @@ At every STOP, `protect.py verify` re-hashes them all and the result is written 
 ## Update 2026-12-07 12:42: verify
 
 113 files: **unchanged**.
+
+## Update 2026-12-07: two models made after the 113-file list
+
+U1b and the long run B's best checkpoint were trained after the list above was recorded (2026-12-06 20:01), so
+`protect.py verify` does not cover them. Hashed today with `sha256sum`; both files are read-only, and both hashes match
+their copies in `dist/final_models_2026-12-07_b.zip` (zip README) and `TEST2_RULES_2026-12-07.md`.
+
+| run | file | MB | SHA-256 |
+|---|---|---|---|
+| 20261206-2145_unitnet_U1b_imitation | `experiments/20261206-2145_unitnet_U1b_imitation/model.zip` | 25.1 | `3c6f55e1d3abed013707eaa8b3183162e58df5abf25329bdba10a9c802ef5300` |
+| 20261207-0333_longrun_B_ppo | `experiments/20261207-0333_longrun_B_ppo/checkpoints/ft_84480.zip` | 43.1 | `43725890f0be797435d44120b3042155352dbea2f636777eb10e73dbcba52977` |

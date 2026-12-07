@@ -1,0 +1,14 @@
+code: G:\LAU\7th semester\Reinforcement learning\Porject\Codebase @ 94fbea1d (src from G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\src)
+  5/60 scenarios, 19 s
+  10/60 scenarios, 23 s
+  15/60 scenarios, 31 s
+  20/60 scenarios, 38 s
+  25/60 scenarios, 43 s
+  30/60 scenarios, 48 s
+  35/60 scenarios, 53 s
+  40/60 scenarios, 58 s
+  45/60 scenarios, 62 s
+  50/60 scenarios, 64 s
+  55/60 scenarios, 70 s
+  60/60 scenarios, 77 s
+        ppo_full_3366240: -56.364 (n 60)

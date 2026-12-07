@@ -1,0 +1,85 @@
+  1/60 test_damour_test_07 -205.786 17.0 s (29 s)
+  2/60 test_damour_test_00 -0.014 23.5 s (35 s)
+  3/60 test_damour_test_05 -231.850 40.5 s (52 s)
+  4/60 test_damour_test_10 -302.461 58.9 s (111 s)
+  5/60 test_damour_test_04 -2.029 136.0 s (148 s)
+  6/60 test_damour_test_12 +0.026 10.5 s (158 s)
+  7/60 test_damour_test_03 -3.455 152.8 s (165 s)
+  8/60 test_damour_test_06 -50.474 165.9 s (178 s)
+  9/60 test_damour_test_09 -8.722 161.0 s (196 s)
+  10/60 test_damour_test_08 -10.171 168.2 s (197 s)
+  11/60 test_damour_test_01 -7.432 205.1 s (217 s)
+  12/60 test_damour_test_02 -3.790 207.7 s (219 s)
+  13/60 test_damour_test_11 -3.352 159.1 s (271 s)
+  14/60 test_damour_test_15 -72.939 127.6 s (306 s)
+  15/60 test_damour_test_14 -6.229 142.8 s (308 s)
+  16/60 test_damour_test_13 -7.939 156.6 s (315 s)
+  17/60 test_damour_test_17 -27.459 165.9 s (363 s)
+  18/60 test_damour_test_16 -6.068 176.3 s (373 s)
+  19/60 test_damour_test_19 -7.979 159.4 s (379 s)
+  20/60 test_damour_test_25 -129.641 45.5 s (418 s)
+  21/60 test_damour_test_21 -33.108 115.3 s (421 s)
+  22/60 test_damour_test_18 -24.461 208.0 s (425 s)
+  23/60 test_damour_test_20 -2.608 170.9 s (442 s)
+  24/60 test_damour_test_27 -201.189 54.6 s (473 s)
+  25/60 test_horsh_ehden_test_01 -29.797 22.3 s (496 s)
+  26/60 test_damour_test_23 -0.360 184.3 s (500 s)
+  27/60 test_horsh_ehden_test_00 -85.102 111.9 s (554 s)
+  28/60 test_horsh_ehden_test_03 -232.083 59.9 s (560 s)
+  29/60 test_damour_test_22 -6.874 289.8 s (598 s)
+  30/60 test_horsh_ehden_test_06 +0.036 3.2 s (601 s)
+  31/60 test_damour_test_24 -14.138 249.6 s (613 s)
+  32/60 test_horsh_ehden_test_02 -68.080 141.9 s (638 s)
+  33/60 test_damour_test_26 -22.964 259.1 s (638 s)
+  34/60 test_damour_test_29 -8.790 225.6 s (651 s)
+  35/60 test_horsh_ehden_test_09 -94.757 20.7 s (659 s)
+  36/60 test_damour_test_28 -23.611 250.9 s (672 s)
+  37/60 test_horsh_ehden_test_05 -60.506 116.2 s (676 s)
+  38/60 test_horsh_ehden_test_04 -27.472 149.9 s (704 s)
+  39/60 test_horsh_ehden_test_14 -22.875 51.3 s (727 s)
+  40/60 test_horsh_ehden_test_15 -243.490 44.4 s (748 s)
+  41/60 test_horsh_ehden_test_12 -22.839 99.5 s (758 s)
+  42/60 test_horsh_ehden_test_08 -1.057 159.7 s (773 s)
+  43/60 test_horsh_ehden_test_10 -15.010 165.1 s (803 s)
+  44/60 test_horsh_ehden_test_20 +0.039 0.8 s (804 s)
+  45/60 test_horsh_ehden_test_13 -4.668 132.6 s (805 s)
+  46/60 test_horsh_ehden_test_07 -6.481 206.2 s (807 s)
+  47/60 test_horsh_ehden_test_11 -20.880 164.2 s (815 s)
+  48/60 test_horsh_ehden_test_18 -116.415 65.8 s (824 s)
+  49/60 test_horsh_ehden_test_19 -222.429 59.6 s (832 s)
+  50/60 test_horsh_ehden_test_24 -204.666 20.3 s (835 s)
+  51/60 test_horsh_ehden_test_16 -0.791 135.6 s (863 s)
+  52/60 test_horsh_ehden_test_17 -0.955 118.6 s (867 s)
+  53/60 test_horsh_ehden_test_26 -160.714 54.8 s (887 s)
+  54/60 test_horsh_ehden_test_23 -41.629 88.9 s (896 s)
+  55/60 test_horsh_ehden_test_25 -0.251 95.2 s (920 s)
+  56/60 test_horsh_ehden_test_22 -11.336 129.1 s (934 s)
+  57/60 test_horsh_ehden_test_29 -0.307 67.9 s (935 s)
+  58/60 test_horsh_ehden_test_21 -16.327 134.7 s (939 s)
+  59/60 test_horsh_ehden_test_27 -56.526 118.4 s (954 s)
+  60/60 test_horsh_ehden_test_28 -3.465 99.5 s (963 s)
+{
+ "set": "test",
+ "fires": 60,
+ "decisions": 3130,
+ "options": {
+  "actor": "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261205-1818_finetune_R1\\model.zip",
+  "horizon": 2,
+  "extra_rules": [],
+  "samples": 1,
+  "critics": [
+   "G:\\LAU\\7th semester\\Reinforcement learning\\Porject\\Codebase\\experiments\\20261205-1818_finetune_R1\\model.zip"
+  ]
+ },
+ "reward_scale": 0.45754908914622555,
+ "mean_return": -53.27837670796354,
+ "chosen_share": {
+  "line_ahead": 0.3649,
+  "nearest": 0.1716,
+  "ppo_det": 0.3073,
+  "ppo_sample": 0.1562
+ },
+ "seconds_per_decision_mean": 2.340766773162939,
+ "wall_seconds": 963,
+ "workers": 8
+}

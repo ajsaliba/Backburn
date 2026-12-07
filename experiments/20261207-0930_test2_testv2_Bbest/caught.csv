@@ -1,0 +1,11 @@
+policy,scenario,t_min,unit,reason_before,wind_mps
+Bbest,test_damour_test_01_v2,253,engine_1,refill,2.68
+Bbest,test_damour_test_05_v2,340,engine_2,refill,1.63
+Bbest,test_damour_test_07_v2,174,engine_2,retreat,2.59
+Bbest,test_damour_test_07_v2,176,engine_1,retreat,2.59
+Bbest,test_damour_test_07_v2,178,engine_4,hose_setup,2.59
+Bbest,test_damour_test_13_v2,157,engine_4,retreat,2.89
+Bbest,test_damour_test_18_v2,338,handcrew_3,retreat,2.82
+Bbest,test_damour_test_27_v2,110,engine_2,retreat,3.26
+Bbest,test_horsh_ehden_test_03_v2,132,handcrew_1,retreat,2.52
+Bbest,test_horsh_ehden_test_28_v2,210,engine_3,retreat,1.21

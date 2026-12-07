@@ -1,0 +1,28 @@
+{
+ "set": "test_v2",
+ "commit": "94fbea1d3bb2611f721e4a32ffe21e2356d14e58",
+ "seconds": 352,
+ "machine": "QUANTUM_WEAVER",
+ "policies": {
+  "do_nothing": {
+   "n": 60,
+   "return": -4.408766158514937
+  },
+  "nearest": {
+   "n": 60,
+   "return": -3.586551992727835
+  },
+  "line_ahead": {
+   "n": 60,
+   "return": -3.573350994018475
+  },
+  "mdp_q": {
+   "n": 60,
+   "return": -4.005764327190478
+  },
+  "mdp_vi": {
+   "n": 60,
+   "return": -4.16623565945967
+  }
+ }
+}

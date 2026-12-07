@@ -1,0 +1,46 @@
+code: G:\LAU\7th semester\Reinforcement learning\Porject\Codebase @ 94fbea1d (src from G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\src)
+multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "C:\Users\maste\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\multiprocessing\pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ^^^^^^^^^^^^^^^^^^^
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\scripts\validate_training.py", line 216, in run_spec
+    row, c = play(env, _policy(name, pspec), spec, name)
+                       ^^^^^^^^^^^^^^^^^^^^
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\scripts\validate_training.py", line 71, in _policy
+    _POLICIES[name] = get_policy(spec)
+                      ^^^^^^^^^^^^^^^^
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\src\policies.py", line 68, in get_policy
+    _loaded[spec] = getattr(importlib.import_module(module), function)(path)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\src\agents\loader.py", line 64, in load_policy
+    model = MaskablePPO.load(path, device="cpu")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\.venv\Lib\site-packages\stable_baselines3\common\base_class.py", line 740, in load
+    model._setup_model()
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\.venv\Lib\site-packages\sb3_contrib\ppo_mask\ppo_mask.py", line 162, in _setup_model
+    self.rollout_buffer = self.rollout_buffer_class(  # type: ignore[assignment]
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\.venv\Lib\site-packages\sb3_contrib\common\maskable\buffers.py", line 164, in __init__
+    super().__init__(buffer_size, observation_space, action_space, device, gae_lambda, gamma, n_envs=n_envs)
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\.venv\Lib\site-packages\stable_baselines3\common\buffers.py", line 744, in __init__
+    self.reset()
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\.venv\Lib\site-packages\sb3_contrib\common\maskable\buffers.py", line 183, in reset
+    super().reset()
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\.venv\Lib\site-packages\stable_baselines3\common\buffers.py", line 749, in reset
+    self.observations[key] = np.zeros(
+                             ^^^^^^^^^
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 1.23 GiB for an array with shape (256, 10, 14, 96, 96) and data type float32
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\scripts\validate_training.py", line 296, in <module>
+    main()
+  File "G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\scripts\validate_training.py", line 264, in main
+    for i, (r, c) in enumerate(
+  File "C:\Users\maste\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\multiprocessing\pool.py", line 873, in next
+    raise value
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 1.23 GiB for an array with shape (256, 10, 14, 96, 96) and data type float32

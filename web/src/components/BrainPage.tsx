@@ -4,7 +4,7 @@
 // page's buttons then move the simulator too. With no simulator tab, this page plays the episode by itself.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { loadBrain, type BrainTrace } from "../lib/brain";
+import { listBrains, loadBrain, type BrainIndexEntry, type BrainTrace } from "../lib/brain";
 import { openLink, simulatorUrl, type LinkMessage } from "../lib/brainLink";
 import {
   listRuns,
@@ -16,6 +16,7 @@ import {
 import { mapTitle, registerTiles } from "../lib/labels";
 import { Replay } from "../lib/replay";
 import BrainPanel from "./BrainPanel";
+import BrainSwitcher from "./BrainSwitcher";
 import type { Playhead } from "./Director";
 import ThinkingOrb from "./ThinkingOrb";
 
@@ -33,6 +34,10 @@ interface Loaded {
 export default function BrainPage() {
   const runId = new URLSearchParams(window.location.search).get("run") ?? "";
   const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [brains, setBrains] = useState<BrainIndexEntry[]>([]); // the map + version picker's choices
+  useEffect(() => {
+    listBrains().then(setBrains);
+  }, []);
   const [error, setError] = useState("");
   const [frame, setFrame] = useState(0);
   const [, redraw] = useState(0);
@@ -203,6 +208,14 @@ export default function BrainPage() {
         variant="page"
         onSlot={onSlot}
         link={{ linked, openSimulator }}
+        switcher={
+          <BrainSwitcher
+            brains={brains}
+            runId={loaded.runId}
+            // another fire or version = another episode: reopen this tab on it (the simulator tab links by run id)
+            onPick={(id) => window.location.assign(`${window.location.pathname}?run=${encodeURIComponent(id)}&brain=page`)}
+          />
+        }
       />
     </div>
   );

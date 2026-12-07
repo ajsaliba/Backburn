@@ -9,3 +9,8 @@
 *.bat text eol=crlf
 # training launchers too (deploy/training, D211)
 *.cmd text eol=crlf
+# Delivery to the team 2026-12-07 (Charbel): large model files in Git LFS (GitHub refuses files over 100 MB)
+experiments/20261207-1242_final_package/*.zip filter=lfs diff=lfs merge=lfs -text
+experiments/20261206-2145_unitnet_U1b_imitation/model.zip filter=lfs diff=lfs merge=lfs -text
+experiments/20261205-1818_finetune_R1/model.zip filter=lfs diff=lfs merge=lfs -text
+experiments/20261205-1818_finetune_R1/anchor_policy.pt filter=lfs diff=lfs merge=lfs -text

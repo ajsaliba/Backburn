@@ -1,0 +1,4 @@
+ABANDONED 2026-12-07 ~11:45 — not a result. Stopped by hand on purpose (the user had to leave and turn off the PC),
+not a crash. Started 11:38 with 3 workers; no summary.json, no episodes.csv.
+
+Next try: a NEW folder, 20261207-0930_test2_testv2_LA_U1b_rerun2 (run_test2.py stage name to be changed to it).

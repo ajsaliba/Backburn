@@ -22,6 +22,26 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
 - **LOOKOUT redesigned:** master-detail console with a 72-hour budget strip (used, paused not counted, left, plan-fit
   warning), curriculum bar, sparklines, live log, Stop by typing the PC's name, light / dark theme, phone layout;
   illustrated guide `docs/FLEETWATCH_GUIDE.md` (9 screenshots in `docs/figures/fleet/`).
+- **Training validation of the 72 h run** (2026-12-05, `docs/audit/TRAINING_VALIDATION_2026-12-05.md`): seed 1
+  (sim-v3) imported, curves, val-v2 checkpoint sweep, hard val, behaviour metrics, final test once (test-v2: PPO
+  −3.91, nearest −3.59, do-nothing −4.41); scripts `training_curves.py`, `validate_training.py`,
+  `validation_report.py`, `record_validation_replays.py`; 8 validation replays (PPO vs nearest) recorded locally (commit `90f3a74`, kept off `main` until the viewer-truth CI question is decided).
+- **Fine-tune plan** (2026-12-05, D230–D232 proposed, `docs/audit/PLAN_FINETUNE_2026-12-05.md`): diagnosis of the 72 h
+  run, phased plan (bug checks → mini-sweep + critic-guided lookahead → overnight, choice on val only), rule for a
+  second test use; report notes: results, paper framing, limitations L-RL1–6.
+- **Fine-tune Phase 3** (2026-12-05, D233–D236 proposed, `docs/audit/fine_tuning/PHASE3_2026-12-05_lookahead_clone_finetune.md`):
+  lookahead commander scored on val-v2; baseline `doctrine` (`src/baselines/_doctrine.py`); DAgger clone of nearest;
+  fine-tune mode with 30-min checkpoints, resume and a restart supervisor (`src/agents/_finetune.py`,
+  `train_commander.py --finetune <v> --supervise`, `configs/training.yaml finetune`), crash-tested on CPU (kill → resume → finish; a false restart after a shutdown crash fixed); overnight sweep driver (not run yet).
+  Sweep settings (D237): 260 k decisions or 5 active hours per run, R1 from the DAgger clone, `--finetune-resume <run>`
+  after a reboot, fsync before every rename, fallback to an older checkpoint.
+  Sweep R1 scored (`docs/audit/fine_tuning/SWEEP_R1.md`): R1 −1.202, lookahead with R1's critic −0.929 on val-v2.
+  Sweep R2 scored (`docs/audit/fine_tuning/SWEEP_R2.md`): R2 −1.273 (= its start), lookahead with R2's critic −1.031;
+  R3 skipped. Next steps (final lookahead, labelled test-v2 run, demo replays, report): `docs/audit/fine_tuning/NEXT_STEPS.md`.
+- **Fine-tune learner device (D240):** `finetune.learner_device` cpu | cuda | auto; simulator workers stay on the CPU; after a CUDA attempt that did not finish the supervisor continues on the CPU (`CUDA_VISIBLE_DEVICES=-1`); `_prepare(name=, overrides=)` for chained stages. CUDA learner 2.1× faster on the laptop (30.2 vs 14.4 decisions/s). Final-push plan (D238, D239): `docs/audit/fine_tuning/PLAN_FINAL_PUSH_2026-12-06.md`.
+- **Second test use (2026-12-07, D244 proposed):** labelled run on test-v2 + hard test, rules committed first; L1 ties
+  nearest, beats the 72 h PPO on test-v2. Master report `docs/report/RL_EXPERIMENTS_2026.md` (§5.3) with figures in
+  `docs/report/figures/` (training curves, reward terms val/test, val-v2 journey); tables `docs/audit/fine_tuning/TEST2_2026-12-07.md`.
 
 - **Dependency updates (Dependabot):** `cross-spawn` 7.0.6 → 7.1.2 in `web/package-lock.json` (closes a critical
   advisory, GHSA-ghv9-86vm-4v8m and two more) (#63); `filelock` 4.2.1 → 4.3.0 in `uv.lock` (#64).
@@ -39,6 +59,10 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   (`src/agents/_explain.py`, `tests/test_brain_trace.py`); `make_sample_episode.py --policy` takes `ppo:<path>`.
 
 ## Web viewer
+- **Trained commanders in live mode (D245):** the Live panel offers U1b and the lab PPO next to the rules (server-side
+  name → model table in `src/server/live.py`); L1 stays replay-only. 20 demo replays added (4 val fires × do-nothing,
+  nearest, lab PPO, U1b, L1; ids `<fire>_<policy>_demo1207`, appended to `runs/index.json`).
+- **Two RL versions in the simulator and Brain mode (D246):** **Original PPO (72 h)** and **Fine-tuned (U1b)**. Brain mode explains the unit-centric U1b (`_explain.py` hooks on the head's own forward pass) and gets a map + version switcher with each version's result on the fire (`BrainSwitcher.tsx`); 8 brain traces next to the 4 demo fires; `--explain --label --spec --run-id`; light model load (no 1.3 GB buffer); demo replays tagged `spec` / `model` and skipped by the viewer-truth reference; `docs/FINAL_MODELS.md` (every final model, results, files, use).
 - **Website version list brought up to date** (D227): it now shows `project-v3.0.1`, `python-sim-v3.0.0` and
   `web-viewer-v2.4.0` (`site/shared/content.ts`, the "Project" section).
 - **Website roadmap brought up to date:** simulator frozen Nov 24, baseline model evaluated, enhanced model in

@@ -1,10 +1,170 @@
 [
  {
-  "run_id": "chouf_01_r167c152k0_ppo_s13",
+  "run_id": "val_chouf_01_09_v2_U1b_demo1207",
   "model": "model.zip",
-  "training_run": "20261206-1613_brain_demo_smoke_smoke",
-  "smoke": true,
+  "label": "U1b",
+  "scenario": "val_chouf_01_09_v2",
+  "map": "chouf_01_val_chouf_01_09_v2",
+  "training_run": "20261206-2145_unitnet_U1b_imitation",
+  "smoke": false,
   "decisions": 72,
-  "created": "2026-12-06T16:43:10"
+  "created": "2026-12-07T13:49:59",
+  "ending": {
+   "terminated": false,
+   "truncated": true,
+   "escaped": false,
+   "fire_out": false,
+   "minutes": 360,
+   "burned_ha": 93.42,
+   "value_lost": 1328.0,
+   "return": -2.6351
+  }
+ },
+ {
+  "run_id": "val_chouf_01_09_v2_lab_ppo_demo1207",
+  "model": "full_3366240_steps.zip",
+  "label": "lab_ppo",
+  "scenario": "val_chouf_01_09_v2",
+  "map": "chouf_01_val_chouf_01_09_v2",
+  "training_run": "20261125-1532_commander",
+  "smoke": false,
+  "decisions": 72,
+  "created": "2026-12-07T13:51:39",
+  "ending": {
+   "terminated": false,
+   "truncated": true,
+   "escaped": false,
+   "fire_out": false,
+   "minutes": 360,
+   "burned_ha": 95.04,
+   "value_lost": 1375.0,
+   "return": -2.6434
+  }
+ },
+ {
+  "run_id": "val_akkar_01_06_v2_lab_ppo_demo1207",
+  "model": "full_3366240_steps.zip",
+  "label": "lab_ppo",
+  "scenario": "val_akkar_01_06_v2",
+  "map": "akkar_01_val_akkar_01_06_v2",
+  "training_run": "20261125-1532_commander",
+  "smoke": false,
+  "decisions": 9,
+  "created": "2026-12-07T13:52:02",
+  "ending": {
+   "terminated": true,
+   "truncated": false,
+   "escaped": false,
+   "fire_out": true,
+   "minutes": 45,
+   "burned_ha": 0.81,
+   "value_lost": 0.0,
+   "return": -0.0115
+  }
+ },
+ {
+  "run_id": "val_akkar_01_06_v2_U1b_demo1207",
+  "model": "model.zip",
+  "label": "U1b",
+  "scenario": "val_akkar_01_06_v2",
+  "map": "akkar_01_val_akkar_01_06_v2",
+  "training_run": "20261206-2145_unitnet_U1b_imitation",
+  "smoke": false,
+  "decisions": 14,
+  "created": "2026-12-07T13:52:26",
+  "ending": {
+   "terminated": true,
+   "truncated": false,
+   "escaped": false,
+   "fire_out": true,
+   "minutes": 66,
+   "burned_ha": 1.35,
+   "value_lost": 2.0,
+   "return": -0.0643
+  }
+ },
+ {
+  "run_id": "val_bentael_01_03_v2_lab_ppo_demo1207",
+  "model": "full_3366240_steps.zip",
+  "label": "lab_ppo",
+  "scenario": "val_bentael_01_03_v2",
+  "map": "bentael_01_val_bentael_01_03_v2",
+  "training_run": "20261125-1532_commander",
+  "smoke": false,
+  "decisions": 72,
+  "created": "2026-12-07T13:52:59",
+  "ending": {
+   "terminated": false,
+   "truncated": true,
+   "escaped": false,
+   "fire_out": false,
+   "minutes": 360,
+   "burned_ha": 14.67,
+   "value_lost": 1082.0,
+   "return": -1.6964
+  }
+ },
+ {
+  "run_id": "val_bentael_01_03_v2_U1b_demo1207",
+  "model": "model.zip",
+  "label": "U1b",
+  "scenario": "val_bentael_01_03_v2",
+  "map": "bentael_01_val_bentael_01_03_v2",
+  "training_run": "20261206-2145_unitnet_U1b_imitation",
+  "smoke": false,
+  "decisions": 72,
+  "created": "2026-12-07T13:53:42",
+  "ending": {
+   "terminated": false,
+   "truncated": true,
+   "escaped": false,
+   "fire_out": false,
+   "minutes": 360,
+   "burned_ha": 13.95,
+   "value_lost": 952.0,
+   "return": -1.5431
+  }
+ },
+ {
+  "run_id": "val_bentael_01_28_v2_lab_ppo_demo1207",
+  "model": "full_3366240_steps.zip",
+  "label": "lab_ppo",
+  "scenario": "val_bentael_01_28_v2",
+  "map": "bentael_01_val_bentael_01_28_v2",
+  "training_run": "20261125-1532_commander",
+  "smoke": false,
+  "decisions": 72,
+  "created": "2026-12-07T13:54:23",
+  "ending": {
+   "terminated": false,
+   "truncated": true,
+   "escaped": false,
+   "fire_out": false,
+   "minutes": 360,
+   "burned_ha": 15.93,
+   "value_lost": 402.0,
+   "return": -3.1357
+  }
+ },
+ {
+  "run_id": "val_bentael_01_28_v2_U1b_demo1207",
+  "model": "model.zip",
+  "label": "U1b",
+  "scenario": "val_bentael_01_28_v2",
+  "map": "bentael_01_val_bentael_01_28_v2",
+  "training_run": "20261206-2145_unitnet_U1b_imitation",
+  "smoke": false,
+  "decisions": 43,
+  "created": "2026-12-07T13:55:08",
+  "ending": {
+   "terminated": true,
+   "truncated": false,
+   "escaped": false,
+   "fire_out": true,
+   "minutes": 214,
+   "burned_ha": 13.32,
+   "value_lost": 296.0,
+   "return": -1.4617
+  }
  }
 ]

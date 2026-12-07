@@ -23,8 +23,17 @@ import numpy as np
 import torch as th
 from sb3_contrib import MaskablePPO
 from stable_baselines3.common.utils import explained_variance
-from torch.distributions import kl_divergence
 from torch.nn import functional as F
+
+
+def _kl(p, q) -> th.Tensor:
+    """KL(p ‖ q) of two categoricals from their (normalised) log-probabilities: Σ_a p(a) · (log p(a) − log q(a)).
+
+    Same value as torch's `kl_divergence` wherever that is finite (D243). Torch returns inf as soon as q's probability
+    underflows to exactly 0 in float32 (log q below about −104) while p's does not, although log q is still finite: a
+    peaked anchor (U1b, trained with class weights) hit this on the first update and the logged KL was inf. Actions
+    with p(a) = 0 (masked) add nothing, as before."""
+    return th.where(p.probs > 0, p.probs * (p.logits - q.logits), th.zeros_like(p.probs)).sum(-1)
 
 
 class _BCAnchoredPPO(MaskablePPO):
@@ -38,27 +47,30 @@ class _BCAnchoredPPO(MaskablePPO):
         """The frozen reference is a training aid: model.zip stays a plain MaskablePPO model."""
         return [*super()._excluded_save_params(), "_bc_ref", "_bc_kl_start", "_bc_kl_until"]
 
-    def _set_bc_anchor(self, start: float, until_decisions: int) -> None:
-        """Freeze the current (just behaviour-cloned) policy as π_BC; β falls from `start` to 0 at `until_decisions`."""
-        self._bc_ref = copy.deepcopy(self.policy)
+    def _set_bc_anchor(self, start: float, until_decisions: int, reference=None) -> None:
+        """Freeze the current (just behaviour-cloned) policy as π_BC; β falls from `start` to 0 at `until_decisions`.
+
+        Fine-tune mode (D235): `until_decisions` < 0 keeps β constant at `start`, and `reference` (a policy with the
+        same network) is the anchor instead of the current policy (e.g. a better clone, or the start model)."""
+        self._bc_ref = copy.deepcopy(self.policy if reference is None else reference)
         self._bc_ref.set_training_mode(False)
         for p in self._bc_ref.parameters():
             p.requires_grad_(False)
         self._bc_kl_start, self._bc_kl_until = float(start), int(until_decisions)
 
     def _bc_kl_coef(self) -> float:
-        """β(t), linear from β0 to 0 over the first `until` decisions of the run."""
-        if self._bc_ref is None or self._bc_kl_until <= 0:
+        """β(t), linear from β0 to 0 over the first `until` decisions of the run (constant β0 when `until` < 0)."""
+        if self._bc_ref is None or self._bc_kl_until == 0:
             return 0.0
+        if self._bc_kl_until < 0:  # D235: fine-tune anchor, constant
+            return self._bc_kl_start
         return self._bc_kl_start * max(0.0, 1.0 - self.num_timesteps / self._bc_kl_until)
 
     def _bc_kl(self, distribution, obs, action_masks) -> th.Tensor:
         """Mean over the batch of Σ_dims KL(π_θ ‖ π_BC)."""
         with th.no_grad():
             ref = self._bc_ref.get_distribution(obs, action_masks=action_masks)
-        per_dim = [
-            kl_divergence(p, q) for p, q in zip(distribution.distributions, ref.distributions, strict=True)
-        ]
+        per_dim = [_kl(p, q) for p, q in zip(distribution.distributions, ref.distributions, strict=True)]
         return th.stack(per_dim, dim=1).sum(dim=1).mean()
 
     def train(self) -> None:  # noqa: C901 - sb3-contrib's loop, kept in one piece so it can be compared line by line

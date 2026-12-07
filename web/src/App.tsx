@@ -34,6 +34,7 @@ import { Replay } from "./lib/replay";
 import { resetEpisodeState } from "./lib/episodeReset";
 import ThinkingOrb from "./components/ThinkingOrb";
 import BrainPanel, { BrainEmpty } from "./components/BrainPanel";
+import BrainSwitcher from "./components/BrainSwitcher";
 import { brainBus, listBrains, loadBrain, type BrainIndexEntry, type BrainTrace } from "./lib/brain";
 import { bigViewUrl, openLink } from "./lib/brainLink";
 import { IconBrain, IconWiden } from "./components/icons";
@@ -632,7 +633,7 @@ export default function App() {
               </div>
 
               {brainOn && trace && (
-                <BrainPanel trace={trace} replay={loaded.replay} frame={frame} playhead={playhead} onChange={syncPlayhead} onClose={() => setBrainOn(false)} windowM={loaded.map.size[0] * loaded.map.cell_m} onOpenTab={openBigView} followSlot={linkedSlot} />
+                <BrainPanel trace={trace} replay={loaded.replay} frame={frame} playhead={playhead} onChange={syncPlayhead} onClose={() => setBrainOn(false)} windowM={loaded.map.size[0] * loaded.map.cell_m} onOpenTab={openBigView} followSlot={linkedSlot} switcher={<BrainSwitcher brains={brains} runId={loaded.run.id} onPick={setRunId} compact />} />
               )}
               {brainOn && !trace && (hasBrain ? !brainError ? (
                 <div className="surface absolute right-edge z-20 flex items-center gap-3 rounded-[20px] px-4 py-3 text-body text-muted" style={{ top: "calc(var(--bar-h) + var(--edge))" }} role="status">

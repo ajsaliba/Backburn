@@ -66,3 +66,8 @@ dist/
 # LOOKOUT (fleet-ui/): dependencies and build output
 fleet-ui/node_modules/
 fleet-ui/dist/
+# Delivered training-run outputs (zips, logs); large, never in git (2026-12-05)
+/Training/
+/training/
+# Big per-worker logs of the 72 h runs (~40 MB each); train.jsonl / train.log / eval.jsonl stay in git (2026-12-05)
+experiments/**/logs/worker_*

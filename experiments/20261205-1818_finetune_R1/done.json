@@ -1,0 +1,17 @@
+{
+ "decisions": 261120,
+ "model": "model.zip",
+ "stopped_by": "decisions",
+ "active_h": 4.771,
+ "masked_actions_taken": 0,
+ "actions_checked": 138240,
+ "checkpoints_this_attempt": [
+  "ft_151040.zip",
+  "ft_176640.zip",
+  "ft_197120.zip",
+  "ft_217600.zip",
+  "ft_240640.zip"
+ ],
+ "attempt": 6,
+ "finished_at": "2026-12-06 00:14:30"
+}

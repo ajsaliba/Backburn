@@ -1,0 +1,8 @@
+ABANDONED 2026-12-07 (written 12:15 after reboot)
+
+LA(U1b) on test-v2, second rerun (3 workers), started 11:52:19.
+Reached 35/60 fires (log: experiments/20261207-0930_test2/20261207-0930_test2_testv2_LA_U1b_rerun2.log),
+then the laptop bluescreened at ~12:10: bugcheck 0x4E (PFN_LIST_CORRUPT, memory manager) with
+WHEA PCI Express corrected errors at reboot (same hardware pattern as the GPU BSODs, but this run was CPU only).
+episodes.csv is written only at the end, so no per-fire results were saved. Nothing here is used.
+Third LA(U1b) test-v2 attempt that did not finish (hang 57/60, stopped by hand, this crash).

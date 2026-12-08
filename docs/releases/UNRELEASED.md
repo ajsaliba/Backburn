@@ -11,6 +11,16 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   terms that keep the author's name on every copy and forbid presenting the work as someone else's; README and
   CONTRIBUTING follow. Map data keeps its own licences.
 
+- **README restructured for open source:** `README.md` is now a short landing page with the same sections and
+  layout as the World Monitor README (badges, ways to use it, what it does, support status, quick start, tech stack,
+  programmatic access, results with baselines, data, contributing, licence table, author, contributors, security,
+  star history), linking to this project's own site, viewer, releases and images. The old README's full reference
+  (versions, status, viewer interface, every command and directory) moved unchanged to `REPOSITORY.md`; CONTRIBUTING,
+  USER_GUIDE, `docs/README.md`, CLAUDE.md and `/docs-sync` point there.
+- **Repository and container images public (2026-12-08):** `ghcr.io/ajsaliba/wildfire-{sim,site,viewer}` pull without
+  logging in; `REPOSITORY.md` and `docs/how-containers-work.md` no longer say a login is needed. Outside collaborators
+  removed and interactions (issues, pull requests, comments) limited to collaborators until 2027-06-08.
+
 - **Version history rebuilt and protected (D227):**
   - a new `project-v*` track (16 versions, v0.1.0 … v3.0.1, tagged on their historical commits);
   - the gap versions `python-sim-v2.0.0-alpha.6`–`alpha.8` and `web-viewer-v2.2.0`–`v2.4.0`;

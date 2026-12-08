@@ -21,7 +21,7 @@ Then walk this map: change in → files to check.
 
 | Change in | Check these Markdown files |
 |---|---|
-| any | `README.md` (current version table, status, part table, **repository layout**, commands) · `START_HERE.md` · `docs/README.md` (doc map) |
+| any | `REPOSITORY.md` (current version table, status, part table, **repository layout**, commands) · `README.md` (landing page: support status, quick start, results, only when they change) · `START_HERE.md` · `docs/README.md` (doc map) |
 | `src/fire/` · `configs/fire.yaml` | `docs/how-fire-works.md` · `src/fire/CLAUDE.md` · `docs/knowledge/assumptions.md` · `docs/knowledge/README.md` |
 | `src/units/` · `configs/units.yaml` | `docs/how-units-work.md` · `src/units/CLAUDE.md` · `docs/knowledge/assumptions.md` |
 | `src/env/` · `src/contract.py` · reward | `docs/how-env-works.md` · `src/env/CLAUDE.md` · `PROJECT.md` §5/§10 (contract: `/contract-change`) · `CLAUDE.md` contract block |

@@ -106,7 +106,7 @@ uv run python -m src.eval.run_set --set val                        # baselines o
 ### 5.2 Web viewer
 | Task | Command |
 |---|---|
-| Dev server | `npm --prefix web run dev` → http://localhost:5173 (the interface: [README › The web viewer](../README.md#the-web-viewer), [how-viewer-works › Interface](how-viewer-works.md#interface)) |
+| Dev server | `npm --prefix web run dev` → http://localhost:5173 (the interface: [REPOSITORY › The web viewer](../REPOSITORY.md#the-web-viewer), [how-viewer-works › Interface](how-viewer-works.md#interface)) |
 | Fast production preview | `npm --prefix web run build ; npm --prefix web run preview` → http://localhost:4173 |
 | Typecheck | `npm --prefix web run typecheck` |
 | Browser tests | `cd web ; npx playwright test` (set `PW_CHANNEL=chrome` to use your Chrome) |

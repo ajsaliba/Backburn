@@ -85,7 +85,7 @@ One repository holds two version lines, each with its own tags and notes in [`do
 | `.github/` | workflows, PR template, issue templates, Dependabot, labeler |
 | `.claude/` | Claude Code skills, subagents and hooks used by the team |
 
-Every directory is described in [`README.md` › Repository layout](README.md#repository-layout). Each module has a
+Every directory is described in [`REPOSITORY.md` › Repository layout](REPOSITORY.md#repository-layout). Each module has a
 plain-language guide in `docs/how-<module>-works.md`, indexed in [`docs/knowledge/README.md`](docs/knowledge/README.md).
 
 ## Getting started
@@ -133,7 +133,7 @@ uv run python -m src.eval.run_set --set val --policies do_nothing random nearest
   Check with `uv run python -c "import torch; print(torch.cuda.is_available())"`.
 - **Without Numba:** set `WILDFIRE_NUMBA=0`; results are identical, only slower.
 - **No setup at all:** the container images run the simulator and the site with Docker
-  (see [`README.md` › Run with Docker or Kubernetes](README.md#run-with-docker-or-kubernetes-no-setup)).
+  (see [`REPOSITORY.md` › Run with Docker or Kubernetes](REPOSITORY.md#run-with-docker-or-kubernetes-no-setup)).
 - **Windows:** scripts that use `SubprocVecEnv` need an `if __name__ == "__main__":` guard.
 - **No API keys or `.env`** are needed to run, test or build anything locally. The Cloudflare token for the site deploy
   lives only in the repository's GitHub secrets.
@@ -316,7 +316,7 @@ Tiles are 30 m grids built from public data (the `/map-tiles` skill has the deta
 4. **Never** add a tile to the test split after the test set was frozen, and never train or tune on test tiles.
 
 Data source requirements: freely accessible, with a licence that allows redistribution (as Copernicus DEM, ESA
-WorldCover CC BY 4.0 and OpenStreetMap ODbL do), credited in [`README.md` › License and data](README.md#license-and-data).
+WorldCover CC BY 4.0 and OpenStreetMap ODbL do), credited in [`REPOSITORY.md` › License and data](REPOSITORY.md#license-and-data).
 
 ## Adding a baseline or a policy
 1. Add it next to the existing baselines in `src/baselines/` with the same signature,
@@ -364,6 +364,6 @@ to uphold it. Report unacceptable behaviour privately to the maintainers, as the
 
 ## Licence
 The code is © 2026 Antonios Saliba under the [GNU AGPL-3.0](LICENSE). By contributing you agree that your contribution is
-released under the same licence. Map data keeps its own licence; see [`README.md` › License and data](README.md#license-and-data).
+released under the same licence. Map data keeps its own licence; see [`REPOSITORY.md` › License and data](REPOSITORY.md#license-and-data).
 
 Thank you for helping make the simulator more realistic and the results more trustworthy.

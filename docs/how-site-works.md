@@ -79,6 +79,16 @@ the project only, and a "← Project site" link. The Simulator section opens it,
 `web/public/data/runs/index.json`. Its hashed assets are cached for a year (`/simulator/assets/*`, both servers). The
 episodes are the sample set made by `scripts/make_sample_episode.py` (baselines only); new ones appear on the next build.
 
+## The LOOKOUT demo (`/lookout/`, D253)
+
+`npm run build` then runs `build:lookout`: `npm --prefix ../fleet-ui run build -- --mode demo --outDir
+../site/build/client/lookout`, then `check-viewer.mjs lookout` (same word and external-file rules). So the site also
+needs `fleet-ui/`'s dependencies (`npm ci --prefix ../fleet-ui`; CI and the deploy do it). In `--mode demo` the
+training-fleet console runs a simulated fleet in the browser (`fleet-ui/src/lib/demo.ts`) instead of talking to a
+WATCHTOWER hub, so the public page controls nothing real. **Open Lookout** sits next to every **Launch simulator**
+(`content.project.lookout`; in the header only from 1280 px wide, where the nav has room). Both servers redirect
+`/lookout` to `/lookout/` and cache `/lookout/assets/*` for a year.
+
 ## How a request is answered
 ```
                  ┌─ locally / Node host ───────────────────────────┐   ┌─ Cloudflare (production) ─────────────────────┐
@@ -121,7 +131,7 @@ API: `GET /api/health` → `{ "status": "ok", "updated": "<date>" }` · `GET /ap
   `web/scripts/site-hero-video.mjs`), on screens of 1024 px and up only. `useHeroClip.ts` turns the video's position into the
   simulator clock, stops decoding off screen, has a pause button, and fades to the matching still (`hero-map.jpg`) between runs.
   Entrances: the headline leads the hero (`.enter`); `useReveal.ts` plays each element's entrance once as it scrolls in
-  (`data-reveal`, and `data-reveal-group` for joined cells). The roadmap bar fills up to the current milestone (`data-progress`); the
+  (`data-reveal`, and `data-reveal-group` for joined cells). The roadmap bar fills up to the current milestone, or completely once all are done (`data-progress`); the
   readouts below the hero count up when they come into view. Since D206 a section's statement arrives as one
   choreographed entrance (its code line's rules draw outward, the headline rises out of a mask, the intro follows),
   column rules draw left to right in the columns' wave (`.rule-draw`), pictures settle from a slight zoom

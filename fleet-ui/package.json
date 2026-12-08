@@ -2,7 +2,7 @@
   "name": "wildfire-lookout",
   "private": true,
   "version": "0.1.0",
-  "description": "LOOKOUT (D228): the admin page of FLEETWATCH, served by WATCHTOWER",
+  "description": "LOOKOUT (D228): the admin page of FLEETWATCH, served by WATCHTOWER (a demo build is published with the site, D253)",
   "type": "module",
   "scripts": {
     "dev": "vite",

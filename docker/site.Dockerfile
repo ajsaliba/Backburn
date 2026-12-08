@@ -5,16 +5,18 @@
 #   docker build -f docker/site.Dockerfile -t wildfire-site .
 #   docker run --rm -p 8080:8080 wildfire-site                   # then open http://localhost:8080
 #
-# The build context is the repo root because the site build also builds ../web.
+# The build context is the repo root because the site build also builds ../web and ../fleet-ui (LOOKOUT demo, D253).
 
 FROM node:26-bookworm-slim AS build
 WORKDIR /repo
 # Lock files first for both packages: the `npm ci` layers are reused until they change.
 COPY web/package.json web/package-lock.json web/
+COPY fleet-ui/package.json fleet-ui/package-lock.json fleet-ui/
 COPY site/package.json site/package-lock.json site/
 RUN --mount=type=cache,target=/root/.npm \
-    npm ci --prefix web --no-audit --no-fund && npm ci --prefix site --no-audit --no-fund
+    npm ci --prefix web --no-audit --no-fund && npm ci --prefix fleet-ui --no-audit --no-fund && npm ci --prefix site --no-audit --no-fund
 COPY web/ web/
+COPY fleet-ui/ fleet-ui/
 COPY site/ site/
 RUN npm run build --prefix site
 

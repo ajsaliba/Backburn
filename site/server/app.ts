@@ -7,6 +7,7 @@
  *
  *   /api/*          → handleApi() from shared/api.ts (health, content, JSON 404/405)
  *   /simulator/     → the 3D viewer copy in build/client/simulator (`npm run build:viewer`, D97)
+ *   /lookout/       → the LOOKOUT demo in build/client/lookout (`npm run build:lookout`, D253)
  *   everything else → the built page from build/client (only when it exists, i.e. after `npm run build`)
  */
 import express, { type Express } from "express";
@@ -46,6 +47,8 @@ export function createApp(clientDir: string = defaultClientDir()): Express {
     app.use("/assets", express.static(path.join(clientDir, "assets"), { immutable: true, maxAge: "1y" }));
     // The 3D viewer published with the site (D97, `npm run build:viewer`): its own hashed assets, same rule.
     app.use("/simulator/assets", express.static(path.join(clientDir, "simulator", "assets"), { immutable: true, maxAge: "1y" }));
+    // The LOOKOUT demo (D253, `npm run build:lookout`): same rule for its hashed assets.
+    app.use("/lookout/assets", express.static(path.join(clientDir, "lookout", "assets"), { immutable: true, maxAge: "1y" }));
     app.use(express.static(clientDir));
     // One page: any other path gets index.html, so a shared link like /#evaluation always loads.
     app.use((_req, res) => {

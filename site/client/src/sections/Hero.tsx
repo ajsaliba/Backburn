@@ -82,11 +82,14 @@ export function Hero({ project }: { project: SiteContent["project"] }) {
             <span ref={clip.barRef} className="heat-line absolute inset-x-0 bottom-0 h-0.5 origin-left" aria-hidden="true" />
           </div>
 
-          <div className="lg:w-[23rem]">
+          <div className="lg:w-[25rem]">
             <p className="enter text-lg leading-snug font-medium [--enter-delay:140ms] [--enter-y:12px] sm:text-xl">{project.tagline}</p>
-            <div className="enter mt-6 [--enter-delay:240ms] [--enter-ms:550ms] [--enter-y:8px]">
+            <div className="enter mt-6 flex flex-col gap-3 [--enter-delay:240ms] [--enter-ms:550ms] [--enter-y:8px] sm:flex-row sm:flex-wrap">
               <ButtonLink href="/simulator/" className="w-full sm:w-auto">
                 Launch simulator
+              </ButtonLink>
+              <ButtonLink href={project.lookout} variant="secondary" className="w-full sm:w-auto">
+                Open Lookout
               </ButtonLink>
             </div>
           </div>

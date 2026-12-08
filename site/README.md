@@ -26,9 +26,11 @@ replay viewer (`../web`) at **`/simulator/`**, so visitors can watch recorded ep
   by one as you scroll. **Night by default, day mode from the header button**, shared with the viewer (colour tokens in
   [`client/src/index.css`](client/src/index.css)).
 - **Motion:** on large screens a recorded fire spreads across the hero map with a running clock (pause button); sections
-  arrive once as you scroll; the roadmap bar fills up to the current milestone. Reduced-motion settings get the finished page.
+  arrive once as you scroll; the roadmap bar fills up to the current milestone (all of it once every milestone is done). Reduced-motion settings get the finished page.
 - **Live viewer (`/simulator/`):** the viewer v2 built with `--mode site` (no course name, no external files, a
   "Project site" button back). Links like `/simulator/?run=<id>` open one episode.
+- **LOOKOUT demo (`/lookout/`, D253):** the training-fleet console (`../fleet-ui`) built with `--mode demo`: three
+  simulated training PCs in the browser, no hub. An **Open Lookout** button sits next to every **Launch simulator**.
 - Mobile first (one column at phone width, tables scroll inside their card), skip link, keyboard focus ring, no
   smooth scrolling under `prefers-reduced-motion`, strict Content-Security-Policy (`default-src 'self'`).
 
@@ -41,7 +43,7 @@ replay viewer (`../web`) at **`/simulator/`**, so visitors can watch recorded ep
 npm ci            # install (Node ≥ 22); the build also needs the viewer: npm ci --prefix ../web
 npm run dev       # http://localhost:5174 (API on :3001); /simulator/ only exists in the built site
 npm test          # tests
-npm run build     # production build: page + viewer copy in build/client/simulator + server
+npm run build     # production build: page + viewer copy in build/client/simulator + LOOKOUT demo in build/client/lookout + server
 npm start         # serve the build with Express (PORT, default 3001)
 npm run cf:deploy # deploy to Cloudflare Workers
 ```

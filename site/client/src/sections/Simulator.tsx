@@ -59,7 +59,7 @@ function UnitIcon({ name }: { name: string }) {
 }
 
 /** The simulator published with the site (/simulator/): open it, or jump straight into one recorded episode. */
-function LiveViewer({ live }: { live: SiteContent["simulator"]["live"] }) {
+function LiveViewer({ live, lookout }: { live: SiteContent["simulator"]["live"]; lookout: string }) {
   return (
     <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
       <a href={live.href} className="group block lg:col-span-7" aria-label="Launch simulator">
@@ -73,8 +73,9 @@ function LiveViewer({ live }: { live: SiteContent["simulator"]["live"] }) {
       <div data-reveal className="lg:col-span-5">
         <h3 className="text-[2rem] leading-tight tracking-[-0.03em] sm:text-[2.5rem]">{live.title}</h3>
         <p className="mt-4 text-[17px] leading-relaxed text-muted">{live.body}</p>
-        <div className="mt-6">
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <ButtonLink href={live.href}>Launch simulator</ButtonLink>
+          <ButtonLink href={lookout} variant="secondary">Open Lookout</ButtonLink>
         </div>
 
         <ul className="mt-10 divide-y divide-line-soft border-y border-line-soft">
@@ -97,14 +98,14 @@ function LiveViewer({ live }: { live: SiteContent["simulator"]["live"] }) {
   );
 }
 
-export function Simulator({ simulator }: { simulator: SiteContent["simulator"] }) {
+export function Simulator({ simulator, lookout }: { simulator: SiteContent["simulator"]; lookout: string }) {
   return (
     <Section
       id="simulator"
       title="A fire model you can check line by line"
       intro="The fire spreads on a window of real terrain centred on the ignition. Physics advances every minute; the commander decides every five."
     >
-      <LiveViewer live={simulator.live} />
+      <LiveViewer live={simulator.live} lookout={lookout} />
 
       <div className="mt-24 grid gap-x-16 gap-y-10 md:grid-cols-2 xl:mt-32">
         {simulator.physics.map((p, i) => (

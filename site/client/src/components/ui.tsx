@@ -239,7 +239,7 @@ export function ButtonLink(props: { href: string; children: ReactNode; variant?:
   return (
     <a
       href={props.href}
-      className={`group/button inline-flex h-11 items-center justify-center gap-2.5 px-5 text-[15px] font-medium transition duration-150 active:scale-[0.97] motion-reduce:active:scale-100 ${look} ${props.className ?? ""}`}
+      className={`group/button inline-flex h-11 shrink-0 items-center whitespace-nowrap justify-center gap-2.5 px-5 text-[15px] font-medium transition duration-150 active:scale-[0.97] motion-reduce:active:scale-100 ${look} ${props.className ?? ""}`}
     >
       {props.children}
       <Arrow />

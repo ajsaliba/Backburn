@@ -118,3 +118,8 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
 - **Side Brain and Big view Brain (D243):** the buttons are now **Side Brain** (B) and **Big view Brain** (Shift + B);
   the big view is a dashboard on the project's contour-line background (header, six key-figure cards, timeline, Views
   menu, boxes as plates); the Side Brain has an accent frame and band, and the status cards no longer run under it.
+- **Website roadmap finished** (2026-12-08): all seven milestones (W0–W1 … Demo) are marked done, the roadmap intro
+  is in the past tense and the status date is 2026-12-08; the site test now allows no milestone in progress.
+- **LOOKOUT demo on the website (D253):** the training-fleet console is published at `/lookout/` as an in-browser
+  demo (three simulated PCs, no hub; `fleet-ui/src/lib/demo.ts`, `vite build --mode demo`, site `build:lookout`), with
+  an **Open Lookout** button next to every **Launch simulator**; site CI, the deploy and the site image build it.

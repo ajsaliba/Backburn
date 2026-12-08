@@ -52,6 +52,7 @@ import threading
 import time
 from dataclasses import dataclass, field, replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 import numpy as np
 
@@ -62,6 +63,20 @@ from src.policies import get_policy, policy_names
 
 DEFAULT_SPEED = 2.0  # sim-minutes streamed per real second (a decision every 2.5 s); the viewer can change it
 MAX_SPEED = 60.0
+
+# Trained commanders the live viewer may pick (D245): a fixed name -> model file table on the server, so a request still
+# names a policy and never sends a path. Played through the policy registry's "ppo" loader, loaded once per process.
+# L1 (the final commander) stays replay-only: it plans on copies of the simulator (~2 s per decision, three models).
+_ROOT = Path(__file__).resolve().parents[2]
+_TRAINED = {
+    "U1b": "ppo:" + str(_ROOT / "experiments/20261206-2145_unitnet_U1b_imitation/model.zip"),
+    "lab_ppo": "ppo:" + str(_ROOT / "experiments/20261125-1532_commander/checkpoints/full_3366240_steps.zip"),
+}
+
+
+def _spec(policy: str) -> str:
+    """The registry spec of a live policy name: a trained commander's model, or the rule's own name."""
+    return _TRAINED.get(policy, policy)
 
 
 @dataclass
@@ -90,7 +105,7 @@ class Session:
             # The simulator's own scheduled shift (the same path as a sampled one): next minute, new mean wind.
             env.scenario = replace(env.scenario, wind_shift={"t_min": env.t + 1, **self._pending_wind})
             self._pending_wind = None
-        action = get_policy(self.policy)(self.obs, env.action_masks(), env.fleet, self.rng)
+        action = get_policy(_spec(self.policy))(self.obs, env.action_masks(), env.fleet, self.rng)
         self.obs, _, terminated, truncated, _ = env.step(action)
         return bool(terminated or truncated)
 
@@ -154,8 +169,8 @@ class LiveServer:
         """POST /api/live: a new episode on the asked tile / policy / seed (replaces the current session)."""
         policy = str(body.get("policy") or "nearest")
         # Registered names only: a request must never make the server load a model file from a path it sends.
-        if policy not in policy_names():
-            raise ValueError(f"unknown policy {policy!r}; one of {sorted(policy_names())}")
+        if policy not in policy_names() and policy not in _TRAINED:
+            raise ValueError(f"unknown policy {policy!r}; one of {sorted([*policy_names(), *_TRAINED])}")
         seed = int(body.get("seed") or 0)
         tile = body.get("tile") or None
         split = str(body.get("split") or "train")

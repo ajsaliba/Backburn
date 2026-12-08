@@ -488,7 +488,8 @@ The interface uses the same design as the project website (D144, on the workspac
 
 - **Top bar:** see-through, over the map (its contents take clicks; the map can be dragged between them). The mark and
   wordmark, the episode picker, *Replay* or *Live*, the simulated local time the episode covers (from 1400 px),
-  **View** (quality, relief exaggeration, theme) and Help.
+  **Side Brain** (B) and **Big view Brain** (Shift + B, only on episodes with a brain trace; D243, see Brain mode below),
+  **Display** (quality, relief exaggeration, theme) and Help.
 - **The view** (3D terrain or the 2D map), running to the top of its column: incident card (local time, day/night, time since ignition, fuel moisture,
   wind compass), camera toolbar, legend (folded at first), cursor readout, 3D/2D switch, scale bar, the Following
   chip with Orbit / Chase / Cockpit, the ride-along card and the sensor picture.
@@ -513,15 +514,17 @@ A **scale bar** (bottom right) shows
 the longest round length (5 m … 5 km) that fits in ~110 px at the point the camera looks at. Deep links for demos:
 `?run=<id>&t=<min>&paused=1&view=fire|helibase|reservoir|top&follow=heli_1` (`top` = straight down, north up).
 
-## Screenshots (viewer after V7 "Fireline" / D205, 2026-11-17, RTX 4050 laptop GPU, quality High)
+## Screenshots (viewer on `main` after D243, retaken 2026-12-06, RTX 4050 laptop GPU, quality High)
 Taken with `node scripts/docs-shots.mjs` (the deep links are listed in that script; the FPS overlay is hidden). The
 website's copies in `site/client/public/images/` are taken from the site's `/simulator/` build instead (no course name).
+The top bar shows the **Side Brain** button (D243) on every episode; **Big view Brain** appears only on episodes with a
+brain trace (none of the baseline runs below).
 
 | | |
 |---|---|
 | ![Overview: nearest-flames at Talya, Baalbek (bank_28) at T+2:30](figures/screens/viewer-overview.jpg) | ![Fire close-up: burned ground, smouldering cells around village houses](figures/screens/viewer-fire.jpg) |
 | **Overview** — `bank_28`, nearest-flames, seed 13, T+2:30: burned area, flaming front, engine label, staging area, scale bar, the sidebar's situation and roster | **Fire close-up** (`view=fire`) — burned and smouldering cells ring the houses (finding for B8 in the realism audit) |
-| ![Helibase at T+0:40](figures/screens/viewer-helibase.jpg) | ![Following helicopter 1 back with an empty bucket: its camera picture and unit card](figures/screens/viewer-follow-heli.jpg) |
+| ![Helibase at T+0:40](figures/screens/viewer-helibase.jpg) | ![Following helicopter 1 on a DROP order with an empty bucket: its camera picture and unit card](figures/screens/viewer-follow-heli.jpg) |
 | **Helibase** (`view=helibase`) — pads, hangar and fuel tanks at true size | **Follow** (`follow=heli_1`) — helicopter 1 on a DROP order to sector 35 at T+1:00, bucket empty, with its camera picture (EO / IR), telemetry and activity strip |
 | ![Top-down view of Kfar Nabrakh, Chouf at T+3:20](figures/screens/viewer-top.jpg) | ![Do-nothing baseline at Talya, Baalbek (bank_28) at T+2:50](figures/screens/viewer-do-nothing.jpg) |
 | **Top view** (`view=top`, north up) — Kfar Nabrakh, Chouf, nearest-flames, seed 13, T+3:20: recorded true north (D171); under a west wind (282°) the burn has run east toward the village | **Do-nothing** on the same scenario as the overview, T+2:50, for comparison |
@@ -578,7 +581,7 @@ The map fills the window. Everything else is a flat plate on one of its edges, a
 
 | Place | What |
 |---|---|
-| Top bar | the mark, the episode (or the live run in words), replay / live status, Display (theme, quality, relief), Help |
+| Top bar | the mark, the episode (or the live run in words), replay / live status, Side Brain + Big view Brain (D243), Display (theme, quality, relief), Help |
 | Top left | status strip (time, wind, longest flame, tile) and the map tools |
 | Bottom left | the view bar: 3D / 2D / Truth, the colour layer, the legend on or off |
 | Top right, beside the console | the unit column: the followed unit, its sensor picture, its telemetry |
@@ -603,11 +606,12 @@ min, depending on the span) and shows the visible span at the right. Map files r
 value 15 (was 50); `Vegetation.tsx` accepts both.
 
 ## Brain mode (D241): how the trained commander decides
-Press **B** (or **Brain** in the top bar) on an episode played by the trained commander. A panel opens on the right, the
+Press **B** (or **Side Brain** in the top bar, D243) on an episode played by the trained commander. A panel opens on the right, the
 console folds to its rail and the 3D view moves left so the fire stays in sight. Everything in it comes from the brain
 trace COMMANDER wrote for that episode (`docs/how-training-works.md`, "Looking inside the trained network"); the viewer
 runs no network.
 
+- **Map + version switcher (D246):** under the header chips, a **Map** list (every fire with a brain trace) and one button per RL version, **Original PPO (72 h)** and **Fine-tuned (U1b)**, each with its burned area and return on that fire from the trace's own ending (★ = better return). A pick switches the episode (`setRunId`), and the trace follows; in the big view it reopens the tab on that run. A unit-centric model (`model.kind` "unit") gets its own stage names, a "Holds now" figure instead of the keep bonus, and its own architecture table.
 - **Decision stepper:** the decision in force at the playhead (one every 5 sim-minutes), `<` / `>` to step, "Stop at each
   decision" to pause on every new order. The strip under it has one bar per decision, coloured by the GAE advantage
   (green: better than the critic expected, amber: worse); click one to jump.
@@ -628,7 +632,7 @@ runs no network.
 The header shows whether every traced order matches the episode's decision log. Deep link: `?run=<tile>_ppo_s<seed>&brain=1`.
 Next to the tabs, one line says what the open tab shows.
 
-**Big view (D242).** **Big view** (top bar, the panel's header, or **Shift + B**) opens Brain mode on a whole browser tab
+**Big view Brain (D242, D243).** **Big view Brain** (top bar, the Side Brain's header, or **Shift + B**) opens Brain mode on a whole browser tab
 (`?run=<id>&brain=page`, `components/BrainPage.tsx`): the same panel without the 3D scene, two columns (forward pass and
 orders on the left, the why on the right), pictures sized to the width (up to 420 px), a taller decision strip. It
 loads the same three files as the simulator. The two tabs talk through one `BroadcastChannel` (`lib/brainLink.ts`,
@@ -637,6 +641,15 @@ to the simulator tab"); a step, play / pause or a click on the strip in the big 
 chosen in the big view is the one explained in the simulator's panel and 3D overlay. With no simulator tab the big
 view plays the episode alone (5 sim-minutes per second) and offers **3D simulator** to open one. Keys there: `<` `>`
 or ← →, Space.
+
+**Two names, two looks (D243).** The panel beside the 3D replay is the **Side Brain**: framed in the accent colour
+with a labelled band on top ("Side Brain · explains the replay on the left"), so it is not taken for one of the
+simulator's own panels; while it is open the status cards stop before it and wrap instead of running under it. The
+big view is the **Big view Brain**, laid out as a dashboard on the project's background (char ground, contour lines,
+warm glow, `.brain-dashboard`): a header plate (title, model chips, help), six key-figure cards for the decision on
+screen (decision and time, burned so far, critic V(s), advantage, units agreeing with the rule, the explained unit's
+order), the timeline plate, a **Views** menu on the left (Decision · Network · Critic · Training, each with one line
+on what it shows) and the open view's boxes on the right, each its own plate (`glass`).
 
 **Help for first-time viewers (D242).** Every box and every picture has an **ⓘ**: what it shows, how to read it, why it
 matters. **Explain all** opens every explanation at once (remembered in this browser), **Glossary** lists 32 terms
@@ -650,12 +663,12 @@ local smoke-test model; `web/scripts/brain-shots.mjs`):
 | | |
 |---|---|
 | ![Brain mode, Decision view](figures/screens/brain-decision.jpg) | ![Why Engine 1 got its order](figures/screens/brain-why.jpg) |
-| Decision view beside the 3D replay: forward pass, every unit's order, confidence and the rule's order | Why Engine 1 got its order: what it sees, where it looked, how likely each sector is, what it leaned on |
+| Side Brain beside the 3D replay (D243: accent frame and band; the status cards stop before it): forward pass, every unit's order, confidence and the rule's order | Why Engine 1 got its order: what it sees, where it looked, how likely each sector is, what it leaned on |
 | ![Network view](figures/screens/brain-network.jpg) | ![Critic view](figures/screens/brain-critic.jpg) |
 | Network view: the 14 input channels and the strongest 3×3 filters | Critic view: V(s), reward, TD error, advantage, return, and what PPO does with them |
 | ![Training view](figures/screens/brain-training.jpg) | |
 | Training view: teacher → behaviour cloning → PPO curriculum → validation next to the baselines; the smoke-test warning | |
-| ![Big view](figures/screens/brain-bigview.jpg) | ![One box explained](figures/screens/brain-explain.jpg) |
-| Big view on its own tab (1920 × 1080, D242): forward pass and orders on the left, why Engine 1 got its order on the right | The ⓘ of "Where it looked" open: what it shows, how to read it, why it matters |
+| ![Big view Brain](figures/screens/brain-bigview.jpg) | ![One box explained](figures/screens/brain-explain.jpg) |
+| Big view Brain, the dashboard on its own tab (1920 × 1080, D243): header, key figures, timeline, Views menu, then forward pass and orders beside why Engine 1 got its order | The ⓘ of "Where it looked" open: what it shows, how to read it, why it matters |
 | ![Guide](figures/screens/brain-guide.jpg) | |
 | The guide on its "why" step: the box is outlined, the card sits on the other side | |

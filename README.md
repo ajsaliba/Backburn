@@ -85,19 +85,20 @@ bar, with square corners and thin lines, dark by default with a day mode in View
 
 | Where | What you see |
 |---|---|
-| **Top bar** | flame mark + "Wildfire RL", the **episode picker** (grouped by terrain and map, policies named in words), *Replay* / *Live* and the time span, **View** (theme, quality Auto/Low/Medium/High, relief exaggeration) and **Help** (H); see-through, over the map |
+| **Top bar** | flame mark + "Wildfire RL", the **episode picker** (grouped by terrain and map, policies named in words), *Replay* / *Live* and the time span, **Side Brain** (B) and **Big view Brain** (Shift + B, episodes with a brain trace; D243), **Display** (theme, quality Auto/Low/Medium/High, relief exaggeration) and **Help** (H); see-through, over the map |
 | **Over the 3D view** | incident card (local time, day/night, time since ignition, fuel moisture, wind dial), camera toolbar (overview · fire · helibase · reservoir · north up · help), collapsible legend, cursor readout, "Following …" chip, scale bar, ending banner |
 | **Sidebar** | three expanding headings. **Layers**: 3D / 2D and the switches (trees & houses, labels, fire history, peaks, wind, 8 × 8 sector grid, glow). **Incident**: overview, weather and fire behaviour. **Command** (open at first): **Situation** (burned ha, value lost, water used, flight time, each with its last-10-minutes trend, active/out status), the **ending** card (fire out · escaped · time limit), **Resources** (status in words, order, tank, fuel; click to follow), the **decision log** (every unit's order at the latest decision, NEW when it changed, ETA and reason in format v2) and the episode's identity (tile, window, config hash, simulator version) |
 | **Dock** | restart · back/forward one minute · play, a scrubbable timeline (night shaded, water drops and crews caught as ticks), speed 1× to 40× sim-minutes per second; foldable columns: damage over time, rate of spread, elevation profile, key events / water log |
-| **Brain mode** (B, D241) | on an episode played by the trained commander: a panel that explains every decision (forward pass, each unit's order and confidence, what the network saw, where it looked, sector and mode probabilities, the critic's value and advantage, the training story next to the baselines) and, in 3D, the selected unit's sector probabilities draped on the terrain with an order arc per unit; recorded by `train_commander.py --explain`, so the browser still computes nothing; **Big view** (Shift + B, D242) opens it on its own browser tab, in step with the replay, and every box has an ⓘ explanation, a glossary and a guided tour for first-time viewers |
+| **Brain mode** (B, D241): **Side Brain** + **Big view Brain** buttons (D243) | on an episode played by the trained commander: a panel that explains every decision (forward pass, each unit's order and confidence, what the network saw, where it looked, sector and mode probabilities, the critic's value and advantage, the training story next to the baselines) and, in 3D, the selected unit's sector probabilities draped on the terrain with an order arc per unit; recorded by `train_commander.py --explain`, so the browser still computes nothing; **Big view Brain** (Shift + B, D242, a dashboard since D243) opens it on its own browser tab, in step with the replay, and every box has an ⓘ explanation, a glossary and a guided tour for first-time viewers |
 
 Mouse: left-drag pans, right-drag rotates/tilts, the wheel zooms to the cursor, double-click flies there, clicking a unit
-follows it (Esc releases). Keys: Space play/pause · B Brain mode · `<` `>` one decision · Shift + B its big view in a new tab · `,` `.` one minute · W A S D / Q E / R F move, turn, zoom · H help.
+follows it (Esc releases). Keys: Space play/pause · B Side Brain · `<` `>` one decision · Shift + B Big view Brain (a new tab) · `,` `.` one minute · W A S D / Q E / R F move, turn, zoom · H help.
 Deep links for demos: `?run=<id>&t=<min>&paused=1&view=overview|fire|helibase|reservoir|top&follow=heli_1&quality=high` (add `&brain=1` to open Brain mode).
 Full description: [how-viewer-works](docs/how-viewer-works.md#interface).
 
 ## Screenshots
-Viewer after the visual phase V1–V6b (branch `feat/viewer-v1-v6b`, 2026-11-17, RTX 4050 laptop GPU, quality High):
+Viewer on `main` after Side Brain + Big view Brain (D243), retaken 2026-12-06 (RTX 4050 laptop GPU, quality High). The top bar
+shows **Side Brain** on every episode and **Big view Brain** on episodes with a brain trace:
 
 | | |
 |---|---|
@@ -105,8 +106,10 @@ Viewer after the visual phase V1–V6b (branch `feat/viewer-v1-v6b`, 2026-11-17,
 | Fire close-up, Talya (Baalbek) at T+2:30: burned ground and smouldering cells around village houses | Top view (true north, D171), Kfar Nabrakh (Chouf) at T+3:20: under a west wind the burn has run east toward the village |
 | ![Helibase](docs/figures/screens/viewer-helibase.jpg) | ![Following a helicopter](docs/figures/screens/viewer-follow-heli.jpg) |
 | Helibase: pads, hangar and fuel tanks at true size | Following helicopter 1 on a DROP order, bucket empty: its camera picture, telemetry and activity strip |
-| ![Brain mode](docs/figures/screens/brain-decision.jpg) | ![Brain mode, why one unit got its order](docs/figures/screens/brain-why.jpg) |
-| Brain mode (D241, 2026-12-06; big view and help: [how-viewer-works](docs/how-viewer-works.md), D242), Kfar Nabrakh (Chouf) at 10:00, decision 13 of 72: the forward pass, every unit's order and confidence; in 3D the selected unit's sector probabilities and the order arcs. Demo model = a smoke-test model, labelled as such | Why Engine 1 got its order: what the network sees, where it looked (saliency, log scale), how likely each sector is, what the order leaned on, the mode probabilities |
+| ![Side Brain](docs/figures/screens/brain-decision.jpg) | ![Side Brain, why one unit got its order](docs/figures/screens/brain-why.jpg) |
+| **Side Brain** (B; D241, D243: framed panel with its own band beside the replay), Kfar Nabrakh (Chouf) at 10:00, decision 13 of 72: the forward pass, every unit's order and confidence; in 3D the selected unit's sector probabilities and the order arcs. Demo model = a smoke-test model, labelled as such | Why Engine 1 got its order: what the network sees, where it looked (saliency, log scale), how likely each sector is, what the order leaned on, the mode probabilities |
+| ![Big view Brain](docs/figures/screens/brain-bigview.jpg) | ![Big view Brain, guided tour](docs/figures/screens/brain-guide.jpg) |
+| **Big view Brain** (Shift + B; D242, D243): the Brain mode dashboard on its own tab, in step with the replay: header, six key-figure cards, timeline, Views menu, then the forward pass and orders beside why Engine 1 got its order | The guided tour that opens on the first visit, here on the timeline; every box also has an ⓘ explanation and there is a glossary ([how-viewer-works](docs/how-viewer-works.md#brain-mode-d241-how-the-trained-commander-decides)) |
 
 The project website ([`site/`](site/README.md)), day mode (first section) and night mode (first screen):
 

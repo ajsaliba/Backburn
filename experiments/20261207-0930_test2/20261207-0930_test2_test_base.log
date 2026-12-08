@@ -1,0 +1,18 @@
+code: G:\LAU\7th semester\Reinforcement learning\Porject\Codebase @ 94fbea1d (src from G:\LAU\7th semester\Reinforcement learning\Porject\Codebase\src)
+  5/60 scenarios, 45 s
+  10/60 scenarios, 53 s
+  15/60 scenarios, 94 s
+  20/60 scenarios, 123 s
+  25/60 scenarios, 140 s
+  30/60 scenarios, 158 s
+  35/60 scenarios, 175 s
+  40/60 scenarios, 198 s
+  45/60 scenarios, 206 s
+  50/60 scenarios, 230 s
+  55/60 scenarios, 262 s
+  60/60 scenarios, 276 s
+              do_nothing: -53.984 (n 60)
+                 nearest: -53.171 (n 60)
+              line_ahead: -53.948 (n 60)
+                   mdp_q: -53.000 (n 60)
+                  mdp_vi: -55.444 (n 60)

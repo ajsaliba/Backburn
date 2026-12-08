@@ -13,7 +13,13 @@
 > The task is **initial attack**: keep a new fire inside its first few kilometres; a fire that reaches the edge of the
 > simulated window has **escaped** and the episode ends with a penalty.
 > The fire model is Rothermel's surface-fire equations on a 30 m grid, validated against published spread rates. The agent is compared
-> with rule-based dispatch baselines on held-out regions of Lebanon. *(Results sentence: to write after training.)*
+> with rule-based dispatch baselines on held-out regions of Lebanon. *(Results, 2026-12-05, one seed:)* after 72 h of
+> training (behaviour cloning of the nearest-flames rule, then PPO over a wind curriculum), the commander clearly beats
+> doing nothing, random dispatch and an abstract-MDP planner, but stays below the nearest-flames rule it was cloned
+> from (test-v2, 60 unseen fires: −3.91 vs −3.59, paired −0.32 [−0.79, −0.04]). We report this as found and analyse why.
+> *(Second test use, 2026-12-07, after fine-tuning, chosen on val:)* the final commander L1 (critic-guided lookahead over
+> a fine-tuned policy) **ties** nearest-flames on test-v2 (−3.70 vs −3.59, paired −0.11 [−0.48, +0.26]) and **beats** the
+> 72 h PPO (+0.21 [+0.10, +0.32]). RL plus planning reached the rule's level, not above it.
 
 ---
 
@@ -103,7 +109,21 @@ Numba for the fire front + truck route (identical results, D86) → 1 env 41.0�
 | Numba = NumPy (D86) | 5 long val fires (6 h, 1,800 physics minutes, 360 decisions, 341 truck routes): identical after every minute (fire arrays, unit attributes, actions, rewards, observations); tie rule changed 0 of 341 routes | `experiments/20261024-1944_check_accel_W192` |
 | Threat map 30 m vs 60 m (D88) | mean |Δ| 0.09 (median per-fire p95 0.31); same escape verdict on 60/60 val fires; value lost 2,105 → 2,029, return −5.54 → −5.30 (nearest-flames); 5.7 → 2.9 ms per call | `experiments/20261024-2053_compare_threat_W192` |
 | RL vs baselines | ⬜ (100k smoke run = do-nothing, as expected) | |
-- Figures to make: ⬜ learning curves · ⬜ bar chart with CIs per method · ⬜ per-region results · ⬜ example replay frames (viewer screenshots) · ⬜ VI vs Q-learning convergence.
+| **RL vs baselines, 72 h run, seed 1 (2026-12-05)** | test-v2 (60 fires, run once): PPO −3.909 · nearest −3.587 · line_ahead −3.573 · MDP Q −4.006 · MDP VI −4.166 · do-nothing −4.409 · random −4.491. Paired PPO − nearest −0.32 [−0.79, −0.04] (13/42 fires); PPO − do-nothing +0.50 [+0.30, +0.76]. Val-v2: −1.276 vs nearest −1.085 (−0.19 [−0.47, +0.05]). Hard test: escape decides the mean; < 6 m/s fires PPO − nearest −0.66 ✔ | `docs/audit/TRAINING_VALIDATION_2026-12-05.md` §3, §5; tables in `docs/audit/training_validation_2026-12-05/` |
+| **Second test use, after fine-tuning, chosen on val (2026-12-07)** | test-v2: L1 −3.697 · LA(U1b) −3.616 · U1b −3.437 · B best −3.644 · R1 −3.759 · nearest −3.587. L1 − nearest −0.110 [−0.477, +0.256] tie (30/16 fires; +0.070 [+0.007, +0.133] without one windy fire); L1 − lab PPO +0.212 [+0.100, +0.324] beats; R1 − nearest −0.173 loses. Hard test: all tie nearest. Paired t-intervals (Dec 5 used bootstrap). LA(U1b) not run on the hard test (team) | `docs/audit/fine_tuning/TEST2_2026-12-07.md`, `docs/report/RL_EXPERIMENTS_2026.md` §5.3 |
+| Training curves (72 h) | explained variance 0.83 → 0.97; approx KL ≪ 0.15 (0.0035 at the end); BC-KL β 0 at 1.24 M; val-v2 over checkpoints −1.45 (0.5 M) → −1.28 (2.4–3.4 M) → −1.33 (6.2 M): learned in ~2 M decisions, flat after | same §2, `20261125-1532_commander_curves.png`, `val_v2_checkpoints.png` |
+- **Paper framing (2026-12-05):** the result is a *negative-but-informative* one, and the paper says so in the abstract.
+  (1) The simulator and the evaluation protocol are the main contribution (validated Rothermel, real terrain and
+  logistics, frozen held-out sets, paired CIs). (2) PPO learns a useful commander (beats do-nothing, random, MDP) but
+  does not reach the hand-designed rule it was cloned from within 72 h of one laptop-class PC. (3) The analysis says
+  why: drift once the BC anchor ended, updates frozen by the decaying schedules, checkpoint choice on too few fires
+  (`docs/audit/PLAN_FINETUNE_2026-12-05.md` §1), and behaviour a firefighter would spot (far drops, missed easy
+  engine kills, few head-side orders in strong wind; validation report §4). (4) Any fine-tune result is a *second*
+  test use and is printed next to the first (D232).
+- **Framing after the second test use (2026-12-07):** "fine-tuning and a critic-guided lookahead lifted the commander from
+  below the rule (first test) to level with it (second test); it beats the 72 h PPO on unseen fires but not the rule".
+  Always print both test uses together, the second labelled.
+- Figures to make: 🟡 learning curves (`20261125-1532_commander_curves.png`) · 🟡 bar chart with CIs per method (`*_returns.png`) · ⬜ per-region results · ⬜ example replay frames (viewer screenshots) · ⬜ VI vs Q-learning convergence.
 
 ## 8. Sensitivity & ablations · 🟡
 - Water needed per cell is the most sensitive assumption: at ≈ 3× water (CL 3/4), nearest-flames' benefit halves (−661 vs −1,369). ✅
@@ -128,6 +148,16 @@ Numba for the fire front + truck route (identical results, D86) → 1 env 41.0�
 - Training compute: 73.5 decisions/s on one laptop → 2 M decisions ≈ 7.6 h, so few configurations × seeds fit before
   the deadline (Phase S, 2026-10-22). After the speed step at W 192: ~93 decisions/s → 2 M ≈ 6 h (2026-10-24).
 - The threat map the agent sees is computed at 60 m (D88), so its fine detail is coarser than the 30 m physics.
+- **L-RL1 one seed.** Only seed 1 of the 72 h run exists (seed 0 not delivered); PROJECT.md §7 asks for ≥ 5 seeds for a
+  success claim, so every RL number is one training run (2026-12-05).
+- **L-RL2 checkpoint chosen on val-v2.** `full_3366240` was chosen on the 60 val-v2 fires, so its val-v2 number is
+  slightly optimistic; the test sets and the hard val set are independent of the choice.
+- **L-RL3 run = sim-v3 + a calibrated speed setting** (`decisions_per_s` 24 from its own calibration, not a committed
+  value; `sim-v3.1` never tagged). Two checkpoints (4.37 M, 4.87 M) arrived corrupt and are not in the sweep.
+- **L-RL4 60 fires per set.** Paired CIs are about ±0.25–0.4 on test-v2; differences smaller than that are not claimed.
+- **L-RL5 hard (v1) sets are escape-dominated** (42–45 % escape for every policy): the mean ranks which fires escaped;
+  we report its < 6 m/s split and say so.
+- **L-RL6 compute.** 6.2 M decisions in 69 h on one PC (25 decisions/s); no hyper-parameter search was affordable.
 
 ## 10. Challenges & lessons (the "what went wrong" story the instructor likes) · ✅
 | Problem | How we found it | Fix | Lesson |
@@ -187,6 +217,10 @@ Python is the only simulator (decision 2026-10-18); the web viewer replays Pytho
 | What if RL doesn't beat the rules? | We report it honestly with CIs. Strong rules are a real benchmark (the firebreak literature shows ~1.6 % gains). |
 
 ## Claims we must NOT make
+- (2026-12-05) "RL beats the dispatch rules": it does not (test-v2 PPO − nearest −0.32 [−0.79, −0.04]). Say "beats doing
+  nothing, random and the MDP planner; below nearest-flames". Never quote a fine-tuned test number without the first
+  test result next to it (D232).
+- (2026-12-07) "L1 beats nearest on test": it ties (CI crosses 0). The +0.070 without one fire is a sensitivity check.
 - "Realistic fire behaviour for Lebanon": we have *validated Rothermel*, not *validated against Lebanese fires*.
 - "Generalizes to any terrain": only to unseen *locations in Lebanon*.
 - Any RL number without the baselines and CIs next to it.

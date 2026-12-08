@@ -1,0 +1,52 @@
+{
+ "best_epoch": 9,
+ "held": {
+  "dagger_nearest": {
+   "rows": 2412,
+   "ce": 2.5576,
+   "sector_acc": 0.9252,
+   "move_recall": 0.8211,
+   "teacher_moves": 3331,
+   "whole_action": 0.5605,
+   "mode_acc": 1.0
+  },
+  "lei_lookahead": {
+   "rows": 1704,
+   "ce": 29.9862,
+   "sector_acc": 0.6584,
+   "move_recall": 0.4876,
+   "teacher_moves": 3743,
+   "whole_action": 0.1015,
+   "mode_acc": 0.9862
+  },
+  "ce_all": 13.9129,
+  "move_recall_pooled": 0.6446
+ },
+ "class_counts": {
+  "stays": 577557,
+  "moves": 175676,
+  "w_stay": 0.6521,
+  "w_move": 2.1438
+ },
+ "dagger_check": {
+  "rows": 46755,
+  "episode_check": [
+   {
+    "stage": "calm",
+    "episodes_logged": 500,
+    "episodes_found": 488,
+    "held_episodes": 50,
+    "held_rows": 1311
+   },
+   {
+    "stage": "windy",
+    "episodes_logged": 500,
+    "episodes_found": 465,
+    "held_episodes": 50,
+    "held_rows": 1101
+   }
+  ]
+ },
+ "train_rows": 57941,
+ "device": "cuda"
+}

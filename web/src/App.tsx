@@ -5,7 +5,7 @@
 // fixed places: top bar · status strip and map tools (left) · view bar (bottom left) · unit column (top right) ·
 // console rail + panel (right) · charts drawer and transport bar (bottom). Panels open over the map: the 3D canvas
 // is never resized by the HUD.
-// Keyboard: Space play/pause · , / . step one minute · B Brain mode (< / > one decision; Shift+B its big view in a new tab) · H help · (camera keys: see CameraRig.tsx).
+// Keyboard: Space play/pause · , / . step one minute · B Side Brain (< / > one decision; Shift+B Big view Brain in a new tab) · H help · (camera keys: see CameraRig.tsx).
 
 import { DEBUG_TOOLS } from "./lib/debug";
 import { SUN_OVERRIDE } from "./components/Environment";
@@ -34,6 +34,7 @@ import { Replay } from "./lib/replay";
 import { resetEpisodeState } from "./lib/episodeReset";
 import ThinkingOrb from "./components/ThinkingOrb";
 import BrainPanel, { BrainEmpty } from "./components/BrainPanel";
+import BrainSwitcher from "./components/BrainSwitcher";
 import { brainBus, listBrains, loadBrain, type BrainIndexEntry, type BrainTrace } from "./lib/brain";
 import { bigViewUrl, openLink } from "./lib/brainLink";
 import { IconBrain, IconWiden } from "./components/icons";
@@ -506,7 +507,7 @@ export default function App() {
           {loaded && (
             <>
               {/* Top left, one row: the status strip, then the map tools. Under it, at the end, how the episode ended. */}
-              <div className={`hud-clear-left pointer-events-none absolute left-edge ${below} z-10 flex max-w-[calc(100%-var(--console-w)-2*var(--edge)-var(--pip-w,0px))] flex-wrap items-start gap-2 *:pointer-events-auto`}>
+              <div className={`hud-clear-left pointer-events-none absolute left-edge ${below} z-10 flex max-w-[calc(100%-var(--console-w)-2*var(--edge)-var(--pip-w,0px))] flex-wrap items-start gap-2 *:pointer-events-auto`} style={brainOn && trace ? { maxWidth: "calc(100% - var(--console-w) - var(--brain-w) - 4 * var(--edge))" } : undefined}>
                 <IncidentCard replay={loaded.replay} frame={frame} bus={bus} tile={mapTitle(loaded.map)} playhead={playhead} />
                 {!options.truth && (
                   <div className="card flex h-[72px] flex-col justify-center px-2" data-static data-hud role="group" aria-label="Map tools"><div className="flex items-center">
@@ -632,7 +633,7 @@ export default function App() {
               </div>
 
               {brainOn && trace && (
-                <BrainPanel trace={trace} replay={loaded.replay} frame={frame} playhead={playhead} onChange={syncPlayhead} onClose={() => setBrainOn(false)} windowM={loaded.map.size[0] * loaded.map.cell_m} onOpenTab={openBigView} followSlot={linkedSlot} />
+                <BrainPanel trace={trace} replay={loaded.replay} frame={frame} playhead={playhead} onChange={syncPlayhead} onClose={() => setBrainOn(false)} windowM={loaded.map.size[0] * loaded.map.cell_m} onOpenTab={openBigView} followSlot={linkedSlot} switcher={<BrainSwitcher brains={brains} runId={loaded.run.id} onPick={setRunId} compact />} />
               )}
               {brainOn && !trace && (hasBrain ? !brainError ? (
                 <div className="surface absolute right-edge z-20 flex items-center gap-3 rounded-[20px] px-4 py-3 text-body text-muted" style={{ top: "calc(var(--bar-h) + var(--edge))" }} role="status">
@@ -744,18 +745,19 @@ function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName, s
             style={brain.on ? { background: "var(--tint-active)", borderColor: "var(--accent)" } : undefined}
             aria-pressed={brain.on}
             onClick={brain.toggle}
-            data-tip={brain.available ? "Brain mode: see how the trained network decides each order (B)" : "Brain mode (B): this episode has no brain trace; open to see which do"}
+            aria-label="Side Brain (B)"
+            data-tip={brain.available ? "Side Brain: a panel beside the replay that shows how the trained network decides each order (B)" : "Side Brain (B): this episode has no brain trace; open to see which do"}
             data-tip-pos="bottom"
           >
             <IconBrain size={15} />
-            <span className="hidden sm:inline">Brain</span>
+            <span className="hidden sm:inline">Side Brain</span>
             {brain.available && !brain.on && <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" aria-hidden />}
           </button>
         )}
         {brain?.available && (
-          <button className="btn h-8 px-2.5" onClick={brain.openTab} aria-label="Brain mode big view, in a new tab (Shift + B)" data-tip="Brain mode big, in a new browser tab (Shift + B): it follows this replay" data-tip-pos="bottom">
+          <button className="btn h-8 px-2.5" onClick={brain.openTab} aria-label="Big view Brain, in a new tab (Shift + B)" data-tip="Big view Brain: the Brain mode dashboard on a whole browser tab, in step with this replay (Shift + B)" data-tip-pos="bottom">
             <IconWiden size={15} />
-            <span className="hidden xl:inline">Big view</span>
+            <span className="hidden lg:inline">Big view Brain</span>
           </button>
         )}
         <DisplayMenu options={options} setOptions={setOptions} level={level} />
@@ -882,9 +884,9 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
     ["Play / pause", ["Space"]],
     ["Step one sim-minute", [",", "."]],
     ["Console narrower / wider (rail · panel · large)", ["[", "]"]],
-    ["Brain mode: how the trained commander decides (its episodes)", ["B"]],
+    ["Side Brain: how the trained commander decides, beside the replay (its episodes)", ["B"]],
     ["Brain mode: previous / next decision", ["<", ">"]],
-    ["Brain mode big view, in a new tab (follows this replay)", ["Shift", "B"]],
+    ["Big view Brain: the dashboard in a new tab (follows this replay)", ["Shift", "B"]],
     ["This help", ["H"]],
   ];
   return (

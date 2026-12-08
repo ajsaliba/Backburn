@@ -1,0 +1,11 @@
+policy,scenario,t_min,unit,reason_before,wind_mps
+U1b,test_damour_test_08,315,handcrew_1,retreat,13.8
+U1b,test_damour_test_09,301,engine_1,retreat,2.5
+U1b,test_damour_test_14,336,engine_4,retreat,3.8
+U1b,test_damour_test_17,353,handcrew_3,retreat,7.67
+U1b,test_damour_test_17,357,engine_3,retreat,7.67
+U1b,test_damour_test_17,357,engine_4,retreat,7.67
+U1b,test_damour_test_21,117,engine_4,retreat,8.73
+U1b,test_damour_test_20,58,engine_4,retreat,2.63
+U1b,test_damour_test_27,40,handcrew_2,retreat,6.86
+U1b,test_horsh_ehden_test_05,285,handcrew_2,retreat,10.07

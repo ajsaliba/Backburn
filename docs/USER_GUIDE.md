@@ -130,8 +130,18 @@ Open the viewer, pick the "PPO commander" episode and press **B**. Step with `<`
 decision" to explain one order at a time, click a unit to see why it got its order. Needs the `rl` extra (PyTorch); the
 CPU build is enough.
 
-**Big view and help (D242).** **Big view** (top bar or the panel, or **Shift + B**) opens Brain mode on a whole browser
-tab, for a projector or a second screen. While the simulator tab plays the same episode, the big view follows it and
+**Two RL versions, any of the demo fires (D246).** The Brain panel's header has a **Map** list and two version buttons, **Original PPO (72 h)** and **Fine-tuned (U1b)**. Each button shows that version's burned area and return on this fire (★ = the better return). Picking one switches the episode in the simulator, and the brain follows. The models and the 4 fires come from Charbel's final package (`docs/FINAL_MODELS.md` §5 says where each file goes). A new pair for a validation fire:
+```powershell
+uv run python scripts/record_validation_replays.py --set val_v2 --hour 9 --scenarios val_chouf_01_09_v2 --web web `
+  --policies "lab_ppo=ppo:experiments/20261125-1532_commander/checkpoints/full_3366240_steps.zip" `
+  "U1b=ppo:experiments/20261206-2145_unitnet_U1b_imitation/model.zip"
+uv run python scripts/train_commander.py --explain experiments/20261125-1532_commander/checkpoints/full_3366240_steps.zip --spec val_chouf_01_09_v2 --hour 9 --label lab_ppo
+uv run python scripts/train_commander.py --explain experiments/20261206-2145_unitnet_U1b_imitation/model.zip --spec val_chouf_01_09_v2 --hour 9 --label U1b
+```
+
+**Big view Brain and help (D242, D243). Two buttons in the top bar: **Side Brain** (or **B**) opens the panel beside
+the replay; **Big view Brain** (or **Shift + B**, also in the Side Brain's header) opens Brain mode as a dashboard on a
+whole browser tab, for a projector or a second screen. While the simulator tab plays the same episode, the big view follows it and
 its buttons move the simulator too (same browser, nothing leaves it); alone, it plays the episode by itself. For a
 first-time viewer: a short **Guide** opens by itself on the first visit (reopen it with **Guide**), every box has an
 **ⓘ** with what it shows, how to read it and why it matters, **Explain all** opens them all, and **Glossary** explains

@@ -62,6 +62,7 @@ def record(
     split: str,
     fleet: str | None = None,
     start_hour: float | None = None,
+    label: str | None = None,
 ) -> dict:
     if tile:
         split = tile_split(TileMap.load(MAPS_DIR / tile), load_config())
@@ -72,7 +73,8 @@ def record(
     env = WildfireEnv(record=True, policy_name=policy, split=split, fleet=fleet)
     # The live server's reset options (tile, hour, true north: D171), so live = replay (tests/test_live.py)
     info, total = play(env, policy, seed, demo_options(tile, start_hour))
-    name = policy.partition(":")[0]  # "ppo:experiments/<run>/model" → "ppo": a file-safe run id (D241)
+    # "ppo:experiments/<run>/model" → "ppo": a file-safe run id (D241); --label names the model instead (e.g. U1b)
+    name = label or policy.partition(":")[0]
     run_id = f"{env.window.tile_id}_{name}_s{seed}"
     save_recording(env, OUT, run_id)  # the map file carries the simulator's own road lines (D123)
     entry = {
@@ -142,6 +144,7 @@ def main() -> None:
     parser.add_argument("--split", default="train", help="only used without --tile")
     add_fleet_argument(parser)
     parser.add_argument("--start-hour", type=float, help="local start hour, e.g. 10 (default: sampled)")
+    parser.add_argument("--label", help="the policy's name in the run id (default: the loader, e.g. ppo); e.g. U1b")
     args = parser.parse_args()
     jobs = [(args.policy, args.seed, args.tile, args.start_hour)] if args.policy else DEMO_SET
     index_path = OUT / "runs" / "index.json"
@@ -149,7 +152,7 @@ def main() -> None:
     keep = args.policy and index_path.exists()
     index = json.loads(index_path.read_text(encoding="utf-8")) if keep else []
     for policy, seed, tile, hour in jobs:
-        entry = record(policy, seed, tile, args.split, args.fleet, hour)
+        entry = record(policy, seed, tile, args.split, args.fleet, hour, args.label if args.policy else None)
         index = [e for e in index if e["id"] != entry["id"]] + [entry]
     index_path.parent.mkdir(parents=True, exist_ok=True)
     index_path.write_text(json.dumps(index, indent=1), encoding="utf-8", newline="\n")

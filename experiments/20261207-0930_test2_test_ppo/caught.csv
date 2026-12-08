@@ -1,0 +1,5 @@
+policy,scenario,t_min,unit,reason_before,wind_mps
+ppo_full_3366240,test_damour_test_13,355,engine_2,retreat,3.38
+ppo_full_3366240,test_damour_test_17,339,engine_2,retreat,5.85
+ppo_full_3366240,test_damour_test_20,54,handcrew_3,retreat,2.63
+ppo_full_3366240,test_damour_test_29,129,engine_4,waiting,1.65

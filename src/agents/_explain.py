@@ -99,24 +99,34 @@ def _r(x: float, nd: int = 4) -> float:
 class _Brain:
     """A loaded MaskablePPO commander with every layer reachable (the same modules `src.agents.network` builds).
 
-    `forward` repeats, step by step, what `_KeepOrderPolicy` does in `get_distribution` and `predict`, keeping each
-    intermediate result. `_check` proves on every decision that the arg-max of these logits is the model's own
-    `predict` (so the trace explains the order that was actually given, not a look-alike)."""
+    Two kinds of actor are opened up (the critic is the same SectorCNN critic in both):
+      "sector"  SectorCNN + dense layers + keep bonus (`_KeepOrderPolicy`: the 72 h lab PPO, R1, R2).
+                `forward` repeats, step by step, what it does in `get_distribution` and `predict`.
+      "unit"    the unit-centric head (`src/agents/_unitnet.py` `_UnitPolicy`: U1b, long run B). `_forward_unit` runs
+                the head's OWN forward pass and catches its layers with forward hooks, so nothing is re-implemented.
+    `check` proves on every decision that the arg-max of these logits is the model's own `predict` (so the trace
+    explains the order that was actually given, not a look-alike)."""
 
     def __init__(self, model_path: Path):
         import torch
         from sb3_contrib import MaskablePPO
 
         self.torch = torch
-        self.model = MaskablePPO.load(str(model_path), device="cpu")
+        from src.agents.loader import _LIGHT  # same component: the inference-only load (no 1.3 GB buffer)
+
+        self.model = MaskablePPO.load(str(model_path), device="cpu", custom_objects=_LIGHT)
         self.pol = self.model.policy.eval()
         self.nvec = [int(n) for n in self.pol.action_space.nvec]
         self.starts = np.cumsum([0, *self.nvec])  # first logit of each action dim
         shared = self.pol.share_features_extractor
         self.actor_cnn = self.pol.features_extractor if shared else self.pol.pi_features_extractor
         self.critic_cnn = self.pol.features_extractor if shared else self.pol.vf_features_extractor
+        # A unit-centric policy keeps R1's actor parts in the file but never uses them (its logits come from the head).
+        self.unit_head = getattr(self.pol, "_unit_head", None)
+        self.kind = "unit" if self.unit_head is not None else "sector"
         keep = getattr(self.pol, "_keep_weight", None)
-        self.keep_weight = keep.detach().numpy().astype(float) if keep is not None else np.zeros(N_SLOTS)
+        used = keep is not None and self.kind == "sector"  # the unit head adds no keep bonus
+        self.keep_weight = keep.detach().numpy().astype(float) if used else np.zeros(N_SLOTS)
 
     def _tensors(self, obs: dict):
         t = self.torch
@@ -126,6 +136,8 @@ class _Brain:
 
     def forward(self, grid, vec, mask):
         """Actor pass with intermediates. grid [B,14,N,N], vec [B,V], mask [875] bool → dict of tensors."""
+        if self.kind == "unit":
+            return self._forward_unit(grid, vec, mask)
         t, cnn = self.torch, self.actor_cnn
         conv1 = cnn.grid_net[1](cnn.grid_net[0](grid))  # 3×3 conv + ReLU: local fire-front shape  [B,32,N,N]
         sector = cnn.grid_net[3](cnn.grid_net[2](conv1))  # kernel = stride = one sector + ReLU     [B,64,8,8]
@@ -149,6 +161,53 @@ class _Brain:
         )
         return {"conv1": conv1, "sector": sector, "grid_feat": grid_feat, "vec_feat": vec_feat,
                 "latent": latent, "raw": raw, "bonus": bonus, "logp": logp}  # fmt: skip
+
+    def _log_softmax_dims(self, logits):
+        """log π per action dim (26 categoricals) from the 875 masked logits."""
+        t = self.torch
+        pairs = zip(self.starts[:-1], self.starts[1:], strict=True)
+        return t.cat([t.log_softmax(logits[:, a:b], dim=1) for a, b in pairs], dim=1)
+
+    def _forward_unit(self, grid, vec, mask):
+        """Unit-centric actor with intermediates: the head's own forward, its layers caught by forward hooks.
+
+        The per-unit layers (crop features, unit vector, scorer hidden layer) are [B, 13, F]; the viewer's dense panels
+        show one vector, so they are averaged over the PRESENT units (absent slots are zeros and would dilute it). The
+        scorer's hidden layer is taken at each unit's chosen sector (the one its order points at)."""
+        from src.agents.network import _current_orders  # same component (COMMANDER)
+
+        t, head = self.torch, self.unit_head
+        caught: dict = {}
+        layers = {"conv1": head.trunk[1], "sector": head.sector_net, "crop": head.crop_fc, "unit": head.unit_net,
+                  "score": head.score_out[2]}  # fmt: skip
+        hooks = [m.register_forward_hook(lambda _m, _i, out, k=k: caught.__setitem__(k, out)) for k, m in layers.items()]
+        try:
+            raw = head({"grid": grid, "vec": vec})  # exactly what _UnitPolicy._distribution uses
+        finally:
+            for h in hooks:
+                h.remove()
+        logp = self._log_softmax_dims(raw.masked_fill(~t.as_tensor(mask, dtype=t.bool), -1e8))
+        b = grid.shape[0]
+        _, present = _current_orders(vec)  # [B,13] 0/1
+        weight = (present / present.sum(dim=1, keepdim=True).clamp(min=1.0)).unsqueeze(-1)
+
+        def over_units(x):  # [B,13,F] → [B,F], mean over present units
+            return (x * weight).sum(dim=1)
+
+        chosen = t.stack([logp[:, a:b_].argmax(dim=1) for a, b_ in zip(self.starts[0:-1:2], self.starts[1::2], strict=True)], 1)
+        score = caught["score"]  # [B,13,64,hidden]
+        at_chosen = score.gather(2, chosen[:, :, None, None].expand(-1, -1, 1, score.shape[-1])).squeeze(2)
+        return {"conv1": caught["conv1"], "sector": caught["sector"],
+                "grid_feat": over_units(caught["crop"].view(b, N_SLOTS, -1)), "vec_feat": over_units(caught["unit"]),
+                "latent": over_units(at_chosen), "raw": raw, "bonus": t.zeros_like(raw), "logp": logp}  # fmt: skip
+
+    def held_sectors(self, vec) -> list[int | None]:
+        """The sector each slot holds now, decoded from `vec` (None for an absent slot); the unit head's input
+        "is this my current sector" points there."""
+        from src.agents.network import _current_orders
+
+        sector, present = _current_orders(vec)
+        return [int(s) if p > 0 else None for s, p in zip(sector[0].tolist(), present[0].tolist(), strict=True)]
 
     def value(self, grid, vec):
         """Critic pass: (latent [B,256], V(s) [B]) in the learner's (scaled) reward units."""
@@ -226,6 +285,7 @@ def _decision(brain: _Brain, env: WildfireEnv, obs: dict, teacher, rng, static: 
     where, by_channel, by_field = brain.saliency(obs, mask, action, present)
     rule = np.asarray(teacher(obs, mask, env.fleet, rng), dtype=np.int64)
 
+    held_now = brain.held_sectors(vec)
     conv1 = out["conv1"][0].numpy()
     strongest = np.argsort(-conv1.mean(axis=(1, 2)))[:_CONV1_KEEP]
     units = []
@@ -235,7 +295,10 @@ def _decision(brain: _Brain, env: WildfireEnv, obs: dict, teacher, rng, static: 
         p_sector = np.exp(logp[a:b])
         p_mode = np.exp(logp[b : brain.starts[2 * slot + 2]])
         sec, mode = int(action[2 * slot]), int(action[2 * slot + 1])
-        held = int(np.argmax(out["bonus"][0, a:b].numpy())) if out["bonus"][0, a:b].abs().sum() > 0 else None
+        if brain.kind == "unit":
+            held = held_now[slot]
+        else:
+            held = int(np.argmax(out["bonus"][0, a:b].numpy())) if out["bonus"][0, a:b].abs().sum() > 0 else None
         top = np.argsort(-p_sector)[:5]
         sal = _pool2(where[i])
         units.append({
@@ -335,8 +398,33 @@ def _training_story(run_dir: Path) -> dict:
     }  # fmt: skip
 
 
+def _reward_scale(run_dir: Path, story: dict, hops: int = 3) -> float:
+    """The factor the critic's V(s) is scaled by (V / scale = env reward units).
+
+    A PPO run writes reward_scale.json; a fine-tune records it in finetune.json; a model derived from another one
+    (U1b: config.yaml `start_model` = R1, whose critic it kept exactly) uses its start model's scale. 1.0 if none."""
+    import yaml
+
+    found = (story.get("reward_scale") or {}).get("reward_scale")
+    if found is None and (run_dir / "finetune.json").exists():
+        found = json.loads((run_dir / "finetune.json").read_text(encoding="utf-8")).get("reward_scale")
+    if found is not None:
+        return float(found)
+    cfg_path = run_dir / "config.yaml"
+    if hops > 0 and cfg_path.exists():
+        cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
+        starts = [v.get("start_model") for v in cfg.values() if isinstance(v, dict) and v.get("start_model")]
+        if starts:
+            start_dir = (_ROOT / str(starts[0]).replace("\\", "/")).parent
+            if start_dir.exists() and start_dir != run_dir:
+                return _reward_scale(start_dir, {"reward_scale": _read_json(start_dir / "reward_scale.json")}, hops - 1)
+    return 1.0
+
+
 def _architecture(brain: _Brain, grid_shape: tuple, vec_size: int) -> list[dict]:
     """The layers in order with their output shape and number of weights (the viewer draws this as the network)."""
+    if brain.kind == "unit":
+        return _architecture_unit(brain, grid_shape, vec_size)
     cnn, pol = brain.actor_cnn, brain.pol
     count = lambda m: int(sum(p.numel() for p in m.parameters()))  # noqa: E731
     c, n, _ = grid_shape
@@ -372,6 +460,47 @@ def _architecture(brain: _Brain, grid_shape: tuple, vec_size: int) -> list[dict]
     ]  # fmt: skip
 
 
+def _architecture_unit(brain: _Brain, grid_shape: tuple, vec_size: int) -> list[dict]:
+    """The unit-centric actor's layers (same ids as `_architecture`, so the viewer draws them in the same places)."""
+    head, pol = brain.unit_head, brain.pol
+    count = lambda *ms: int(sum(p.numel() for m in ms for p in m.parameters()))  # noqa: E731
+    c, n, _ = grid_shape
+    critic_layers = [m for m in pol.mlp_extractor.value_net if hasattr(m, "out_features")]
+    hidden = head.score_out[1].out_features
+    return [
+        {"id": "grid", "name": "Map input", "shape": [c, n, n], "params": 0,
+         "what": "14 channels the simulator gives: fire, water, lines, terrain, value, threat, units, what the drones saw"},
+        {"id": "vec", "name": "Status input", "shape": [vec_size], "params": 0,
+         "what": "time, wind now and forecast, fuel moisture, and every unit's position, status, water, fuel and order"},
+        {"id": "conv1", "name": "Conv 3×3 (× 2, with x / y)", "shape": [head.trunk[0].out_channels, n, n],
+         "params": count(head.trunk), "what": "two 3×3 convolutions over the 14 channels plus 2 coordinate channels "
+         "(x, y), so every cell also knows where it is: fire edges, wet cells, slopes next to fire (shown: the first)"},
+        {"id": "sector", "name": "Sector conv", "shape": [head.sector_net[0].out_channels, SECTORS_PER_SIDE, SECTORS_PER_SIDE],
+         "params": count(head.sector_net), "what": "kernel = stride = one sector: cell i describes exactly the sector i "
+         "an order points at"},
+        {"id": "grid_feat", "name": "Around each unit", "shape": [head.crop_fc[0].out_features],
+         "params": count(head.crop_net, head.crop_fc), "what": f"a square of {head.crop_span:g} × the window side cut "
+         f"out around EACH unit ({head.crop_cells} × {head.crop_cells} samples), 2 strided convs + a dense layer: what "
+         "is near this unit (shown: the mean over the units on the map)"},
+        {"id": "vec_feat", "name": "Unit vector", "shape": [head.unit_net[2].out_features], "params": count(head.unit_net),
+         "what": "one vector per unit: what is around it + its own status + which slot it is + time, wind and a "
+         "summary of all sectors (shown: the mean over the units on the map)"},
+        {"id": "actor", "name": "Sector scorer", "shape": [hidden],
+         "params": count(head.score_s, head.score_u, head.score_r, head.score_out),
+         "what": "scores every (unit, sector) pair from the sector's features, the unit vector and where the sector is "
+         "from the unit (dx, dy, distance, is it my current sector); the same weights for every unit and sector "
+         "(shown: its hidden layer at each unit's chosen sector, mean over units)"},
+        {"id": "logits", "name": "Actor head", "shape": [int(sum(brain.nvec))], "params": count(head.mode_net),
+         "what": f"{len(brain.nvec)} choices = (sector of 64, mode) for each of the {N_SLOTS} unit slots: the 64 sector "
+         "scores + the mode scores (a small MLP on the unit vector), then the env's mask; no keep bonus"},
+        {"id": "critic", "name": "Critic MLP", "shape": [critic_layers[-1].out_features],
+         "params": count(pol.mlp_extractor.value_net) + (0 if pol.share_features_extractor else count(brain.critic_cnn)),
+         "what": "R1's critic, unchanged: its own SectorCNN + hidden layer; judges the situation, not the order"},
+        {"id": "value", "name": "V(s)", "shape": [1], "params": count(pol.value_net),
+         "what": "expected discounted reward from here (how bad the rest of the fire will be)"},
+    ]  # fmt: skip
+
+
 # ---------------------------------------------------------------- the whole episode
 
 
@@ -402,8 +531,22 @@ def _gae(rewards: np.ndarray, values: np.ndarray, last_value: float, terminated:
     return delta, adv, ret
 
 
-def _explain(model: str, tile: str, seed: int, hour: float | None, out_dir: Path | None = None) -> Path:
-    """Play one episode with the model, write the brain trace, return its path. See the module docstring."""
+def _explain(
+    model: str,
+    tile: str | None,
+    seed: int,
+    hour: float | None,
+    out_dir: Path | None = None,
+    label: str = "ppo",
+    spec: dict | None = None,
+    run_id: str | None = None,
+) -> Path:
+    """Play one episode with the model, write the brain trace, return its path. See the module docstring.
+
+    `label` names the model in the run id, so traces of two models on the same fire do not overwrite each other.
+    `spec` (a frozen validation scenario, loaded by the caller) replays that exact fire the way
+    `scripts/record_validation_replays.py` records it, and the run id is then `<spec id>_<label>` like its episode.
+    `run_id` names the trace after an existing episode instead (e.g. the demo replays `<fire>_<label>_demo1207`)."""
     started = time.perf_counter()
     model_path = Path(model)
     zip_path = model_path if model_path.suffix == ".zip" else model_path.with_suffix(".zip")
@@ -413,19 +556,24 @@ def _explain(model: str, tile: str, seed: int, hour: float | None, out_dir: Path
     )  # the loader's contract check (D223) refuses old models
     brain = _Brain(zip_path)
     story = _training_story(run_dir)
-    scale = float((story.get("reward_scale") or {}).get("reward_scale") or 1.0)
+    scale = _reward_scale(run_dir, story)
     lam = float(((story.get("settings") or {}).get("ppo") or {}).get("gae_lambda") or 0.95)
     teacher_name = str(((story.get("settings") or {}).get("bc") or {}).get("teacher") or "nearest")
     teacher = get_policy(teacher_name)
 
-    env = _make_env(tile)
-    options: dict = {
-        "true_north": True,
-        "tile_id": tile,
-    }  # make_sample_episode.demo_options: live = replay = trace
-    if hour is not None:
-        options["start_hour"] = float(hour)
-    obs, _ = env.reset(seed=seed, options=options)
+    if spec is not None:  # record_validation_replays.record: the spec's own seed, start hour set by the caller
+        tile, seed = spec["tile"], int(spec["sim_seed"])
+        env = _make_env(tile)
+        obs, _ = env.reset(seed=seed, options={"spec": {**spec, **({"start_hour": hour} if hour is not None else {})}})
+    else:
+        env = _make_env(tile)
+        options: dict = {
+            "true_north": True,
+            "tile_id": tile,
+        }  # make_sample_episode.demo_options: live = replay = trace
+        if hour is not None:
+            options["start_hour"] = float(hour)
+        obs, _ = env.reset(seed=seed, options=options)
     rng = np.random.default_rng(seed)
     first = obs["grid"]
     # Channels that never change in this episode are written once (terrain, value, non-fuel): checked at the end.
@@ -458,7 +606,9 @@ def _explain(model: str, tile: str, seed: int, hour: float | None, out_dir: Path
     for d, v, td, a, g in zip(decisions, values, delta, adv, ret, strict=True):
         d.update(value=_r(v, 5), td=_r(td, 5), advantage=_r(a, 5), ret=_r(g, 5))
 
-    run_id = f"{env.window.tile_id}_ppo_s{seed}"
+    # The id of the same scenario's episode: make_sample_episode.py (tile + seed) or record_validation_replays.py (spec)
+    if run_id is None:
+        run_id = f"{spec['id']}_{label}" if spec is not None else f"{env.window.tile_id}_{label}_s{seed}"
     names = [c.name.lower() for c in Channel]
     trace = {
         "format": "brain-trace",
@@ -466,11 +616,14 @@ def _explain(model: str, tile: str, seed: int, hour: float | None, out_dir: Path
         "contract_version": CONTRACT_VERSION,
         "run_id": run_id,
         "created": time.strftime("%Y-%m-%dT%H:%M:%S"),
-        "scenario": {"tile": tile, "seed": seed, "start_hour": float(env.scenario.start_hour)},
+        "scenario": {"tile": tile, "seed": seed, "start_hour": float(env.scenario.start_hour),
+                     **({"spec": spec["id"]} if spec is not None else {})},
         "model": {
             "path": zip_path.relative_to(_ROOT).as_posix()
             if zip_path.is_relative_to(_ROOT)
             else zip_path.name,
+            "label": label,
+            "kind": brain.kind,  # "sector" (SectorCNN actor) or "unit" (unit-centric actor)
             "teacher": teacher_name,
             "reward_scale": scale,
             "gamma": GAMMA,
@@ -501,8 +654,11 @@ def _explain(model: str, tile: str, seed: int, hour: float | None, out_dir: Path
     path.write_bytes(gzip.compress(json.dumps(trace, separators=(",", ":")).encode("utf-8"), compresslevel=9))
     index_path = out / "index.json"
     index = [e for e in (_read_json(index_path) or []) if e.get("run_id") != run_id]
-    index.append({"run_id": run_id, "model": trace["model"]["path"], "training_run": story["run"],
-                  "smoke": story["smoke"], "decisions": len(decisions), "created": trace["created"]})  # fmt: skip
+    # scenario: the fire, shared by every model's trace of it (the viewer's map picker); ending: how this model did
+    scenario = spec["id"] if spec is not None else f"{env.window.tile_id}_s{seed}"
+    index.append({"run_id": run_id, "model": trace["model"]["path"], "label": label, "scenario": scenario,
+                  "map": env.window.tile_id, "training_run": story["run"], "smoke": story["smoke"],
+                  "decisions": len(decisions), "created": trace["created"], "ending": trace["ending"]})  # fmt: skip
     index_path.write_text(json.dumps(index, indent=1), encoding="utf-8", newline="\n")
     size = path.stat().st_size / 1e6
     print(

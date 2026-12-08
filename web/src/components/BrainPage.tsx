@@ -4,7 +4,7 @@
 // page's buttons then move the simulator too. With no simulator tab, this page plays the episode by itself.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { loadBrain, type BrainTrace } from "../lib/brain";
+import { listBrains, loadBrain, type BrainIndexEntry, type BrainTrace } from "../lib/brain";
 import { openLink, simulatorUrl, type LinkMessage } from "../lib/brainLink";
 import {
   listRuns,
@@ -16,6 +16,7 @@ import {
 import { mapTitle, registerTiles } from "../lib/labels";
 import { Replay } from "../lib/replay";
 import BrainPanel from "./BrainPanel";
+import BrainSwitcher from "./BrainSwitcher";
 import type { Playhead } from "./Director";
 import ThinkingOrb from "./ThinkingOrb";
 
@@ -33,6 +34,10 @@ interface Loaded {
 export default function BrainPage() {
   const runId = new URLSearchParams(window.location.search).get("run") ?? "";
   const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [brains, setBrains] = useState<BrainIndexEntry[]>([]); // the map + version picker's choices
+  useEffect(() => {
+    listBrains().then(setBrains);
+  }, []);
   const [error, setError] = useState("");
   const [frame, setFrame] = useState(0);
   const [, redraw] = useState(0);
@@ -96,7 +101,7 @@ export default function BrainPage() {
   }, [runId]);
 
   useEffect(() => {
-    document.title = loaded ? `Brain mode · ${loaded.title}` : "Brain mode";
+    document.title = loaded ? `Big view Brain · ${loaded.title}` : "Big view Brain";
   }, [loaded]);
 
   // The link to a simulator tab: follow its playhead while it sends; check every 500 ms whether it is still there.
@@ -169,10 +174,10 @@ export default function BrainPage() {
 
   if (error)
     return (
-      <div className="grid h-full place-items-center p-6">
+      <div className="brain-dashboard grid h-full place-items-center p-6">
         <div className="surface max-w-[560px] rounded-2xl p-5">
           <h1 className="text-head font-semibold text-fg">
-            Brain mode: could not open the big view
+            Big view Brain: could not open it
           </h1>
           <p className="mt-2 text-body text-muted">{error}</p>
           <a className="btn mt-4" href={window.location.pathname}>
@@ -183,7 +188,7 @@ export default function BrainPage() {
     );
   if (!loaded)
     return (
-      <div className="grid h-full place-items-center">
+      <div className="brain-dashboard grid h-full place-items-center">
         <div className="flex items-center gap-3 text-body text-muted">
           <ThinkingOrb state="working" size={20} /> Opening the network's brain
           trace…
@@ -191,7 +196,7 @@ export default function BrainPage() {
       </div>
     );
   return (
-    <div className="h-full">
+    <div className="brain-dashboard h-full">
       <BrainPanel
         trace={loaded.trace}
         replay={loaded.replay}
@@ -203,6 +208,14 @@ export default function BrainPage() {
         variant="page"
         onSlot={onSlot}
         link={{ linked, openSimulator }}
+        switcher={
+          <BrainSwitcher
+            brains={brains}
+            runId={loaded.runId}
+            // another fire or version = another episode: reopen this tab on it (the simulator tab links by run id)
+            onPick={(id) => window.location.assign(`${window.location.pathname}?run=${encodeURIComponent(id)}&brain=page`)}
+          />
+        }
       />
     </div>
   );

@@ -1,0 +1,5 @@
+2026-12-07 09:33 crashed before any fire was written: numpy ArrayMemoryError. Each of 8 workers loaded four PPO models
+(ppo_full_3366240, R1, U1b, B best); every saved model.zip / checkpoint carries its rollout buffer (1.23 GiB per loaded
+copy). A crash, not a result (TEST2_RULES_2026-12-07.md §4). Rerun with one PPO model per folder, as on Dec 5 and on
+val: experiments/20261207-0930_test2_testv2_{base,ppo,R1,U1b,Bbest} (base 8 workers, PPO 6, B best 3).
+Log: experiments/20261207-0930_test2/20261207-0930_test2_testv2_policies.log

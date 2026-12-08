@@ -78,7 +78,9 @@ export interface BrainTrace {
   run_id: string;
   created: string;
   scenario: { tile: string; seed: number; start_hour: number };
-  model: { path: string; teacher: string; reward_scale: number; gamma: number; gae_lambda: number; keep_weight: number[]; layers: LayerInfo[] };
+  // label: the model's name ("ppo", "U1b" ...); kind: "sector" = SectorCNN actor + keep bonus, "unit" = unit-centric
+  // actor without a keep bonus (src/agents/_unitnet.py). Both are absent in traces written before 2026-12-07 (= ppo, sector).
+  model: { path: string; label?: string; kind?: "sector" | "unit"; teacher: string; reward_scale: number; gamma: number; gae_lambda: number; keep_weight: number[]; layers: LayerInfo[] };
   grid_side: number;
   sectors_per_side: number;
   channels: string[];
@@ -91,10 +93,44 @@ export interface BrainTrace {
 export interface BrainIndexEntry {
   run_id: string;
   model: string;
+  label?: string; // the model's name: "lab_ppo" (original 72 h PPO), "U1b" (fine-tuned) ...
+  scenario?: string; // the fire: every model's trace of the same fire shares it (the map picker)
+  map?: string; // the tile window id (tile + window), for the map's name
+  ending?: BrainTrace["ending"]; // how this model did on this fire (the version picker shows it)
   training_run: string;
   smoke: boolean;
   decisions: number;
   created: string;
+}
+
+/** The model's display name: its label (U1b ...), or "PPO" for the original commander and older traces. */
+export const modelName = (trace: BrainTrace) => versionName(trace.model.label);
+/** True for the unit-centric actor (no keep bonus; "is this my current sector" is one of its inputs). */
+export const isUnitNet = (trace: BrainTrace) => trace.model.kind === "unit";
+
+// ---------------------------------------------------------------- versions and maps (the switcher)
+
+/** The RL versions the viewer explains, in picker order (labels written by `train_commander.py --explain --label`). */
+export const VERSIONS: { label: string; name: string; short: string; what: string }[] = [
+  { label: "lab_ppo", name: "Original PPO (72 h)", short: "Original", what: "behaviour cloning from nearest, then 72 hours of PPO on the lab PCs (checkpoint full_3366240, chosen on validation)" },
+  { label: "U1b", name: "Fine-tuned (U1b)", short: "Fine-tuned", what: "Charbel's fine-tuning: R1's critic with a new unit-centric actor, trained on nearest's and the lookahead's orders with moves weighted up (2026-12-06)" },
+];
+export const versionOf = (label: string | undefined) => VERSIONS.find((v) => v.label === label);
+export const versionName = (label: string | undefined) => versionOf(label)?.name ?? (label && label !== "ppo" ? label : "PPO");
+
+/** The fire an entry explains: its `scenario`, or (older traces) the run id without the model label. */
+export const scenarioOf = (e: BrainIndexEntry) => e.scenario ?? e.run_id.replace(new RegExp(`_${e.label ?? "ppo"}(_s\\d+)?$`), "$1");
+
+/** Index entries grouped by fire, in index order: [{ scenario, map, byLabel }]. */
+export function brainScenarios(brains: BrainIndexEntry[]): { scenario: string; map: string; byLabel: Record<string, BrainIndexEntry> }[] {
+  const groups = new Map<string, { scenario: string; map: string; byLabel: Record<string, BrainIndexEntry> }>();
+  for (const e of brains) {
+    const key = scenarioOf(e);
+    const g = groups.get(key) ?? { scenario: key, map: e.map ?? key, byLabel: {} };
+    g.byLabel[e.label ?? "ppo"] = e;
+    groups.set(key, g);
+  }
+  return [...groups.values()];
 }
 
 /** The runs that have a brain trace (empty when there is none: Brain mode then says how to make one). */

@@ -1,0 +1,10 @@
+ABANDONED 2026-12-07 10:43 — not a result (TEST2_RULES: a crash is not a result).
+
+lookahead(U1b) on test-v2 (4 workers) hung at 57/60 fires: last progress line 10:29:54, then every process stayed at
+0 % CPU (checked 10:42, twice 20 s apart). Most likely a worker process died and the pool waited for it forever.
+Stopped by hand; no summary.json, no episodes.csv were written.
+
+Team decision 2026-12-07 (to shorten the run, made before any hard-test result existed): LA(U1b) is dropped from the
+hard test. On test-v2 it is rerun after the hard test, in the NEW folder 20261207-0930_test2_testv2_LA_U1b_rerun1
+(team 2026-12-07, ~25 min). It is not the final commander (val-v2 -0.951 vs L1 -0.929). The final commander L1 and every
+other planned policy are still tested on both sets.

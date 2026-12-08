@@ -14,6 +14,12 @@ line_ahead:
   keep_min: 15                  # 🔴 keep cutting an assigned line while the fire is at least this far from it
   heli_on_head: 2               # 🔴 helicopters on the head; the others on the hot spot nearest the line
 
+doctrine:
+  # D233 (fine-tune Phase 3): nearest flames + an engine on every new fire + an engine and a helicopter on the side of a
+  # village the fire reaches soon (src/baselines/_doctrine.py). Set 2026-12-05 before any run of the policy.
+  village_value_min: 0.75       # 🔴 VALUE channel above this = a village block (same cut as training.yaml mdp.village_value_min)
+  village_reach_min: 30         # 🔴 the fire's 30-min reach (threat map arrival); Charbel's rule, Phase 3 brief
+
 evaluation:
   # When a fire counts as CONTAINED (src/eval/run_set.py `run_one`, D146): it did not escape and in the last hour of
   # the episode the burned area grew by at most this much (a fire that went out counts as contained).

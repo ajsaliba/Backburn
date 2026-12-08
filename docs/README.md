@@ -10,6 +10,7 @@
 | Install, run, record, evaluate, view | [`USER_GUIDE.md`](USER_GUIDE.md) Part B ✅ commands |
 | Follow the project story (what / when / who / why / how) | [`JOURNAL.md`](JOURNAL.md) |
 | Prepare the final report and the defence | [`REPORT_NOTES.md`](REPORT_NOTES.md) |
+| The final models: what each is, results with baselines, files, how to use them (D246) | [`FINAL_MODELS.md`](FINAL_MODELS.md) |
 
 ## Technical (how it is built)
 | I want to… | Read |

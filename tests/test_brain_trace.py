@@ -3,7 +3,8 @@
 The network-dependent part checks itself while it runs: every traced order must equal the model's own
 `predict(deterministic=True)` (`_Brain.check`), and the viewer checks every traced order against the episode's recorded
 decision log (`traceMatches` in web/src/components/BrainPanel.tsx). An end-to-end run needs a trained model: set
-WILDFIRE_BRAIN_MODEL=experiments/<run>/model to run `test_explain_end_to_end`.
+WILDFIRE_BRAIN_MODEL=experiments/<run>/model (and WILDFIRE_BRAIN_LABEL=U1b for the unit-centric model) to run
+`test_explain_end_to_end`.
 """
 
 from __future__ import annotations
@@ -97,9 +98,11 @@ def test_explain_end_to_end(tmp_path):
     pytest.importorskip("sb3_contrib")
     from src.agents._explain import _explain
 
-    path = _explain(os.environ["WILDFIRE_BRAIN_MODEL"], "chouf_01", 13, 9.0, out_dir=tmp_path)
+    label = os.environ.get("WILDFIRE_BRAIN_LABEL", "ppo")  # e.g. U1b for the unit-centric model
+    path = _explain(os.environ["WILDFIRE_BRAIN_MODEL"], "chouf_01", 13, 9.0, out_dir=tmp_path, label=label)
     trace = json.loads(gzip.decompress(path.read_bytes()))
     assert trace["format"] == "brain-trace" and trace["decisions"]
+    assert trace["run_id"].endswith(f"_{label}_s13") and trace["model"]["label"] == label
     for k, d in enumerate(trace["decisions"]):
         assert d["t"] == 5 * k
         for u in d["units"]:
@@ -107,3 +110,61 @@ def test_explain_end_to_end(tmp_path):
             assert u["sector_probs"][u["sector"]] == max(u["sector_probs"])  # the order is the arg-max
             assert u["sector_probs"][u["sector"]] > 0  # never a masked sector
     assert json.loads((tmp_path / "index.json").read_text())[0]["run_id"] == trace["run_id"]
+
+
+def test_unit_head_trace_returns_the_heads_own_logits_and_removes_its_hooks():
+    """The unit-centric actor (U1b, src/agents/_unitnet.py) is traced through its own forward pass with hooks.
+
+    An untrained head (random weights, no model file) is enough: the traced logits must be the head's own output (so
+    the trace explains the real orders), no hook may stay behind, and the per-unit layers are averaged over the
+    PRESENT units only (absent slots are all zeros in `vec` and must not dilute the picture)."""
+    torch = pytest.importorskip("torch")
+    import gymnasium as gym
+
+    from src.agents._explain import _Brain
+    from src.agents._unitnet import _UnitHead
+    from src.agents.network import _slot_field_indices
+    from src.contract import ACTION_NVEC, N_CHANNELS
+
+    side = 96
+    vec_size = len(VEC_GLOBAL_FIELDS) + N_SLOTS * len(VEC_UNIT_FIELDS)
+    space = gym.spaces.Dict({
+        "grid": gym.spaces.Box(0.0, 1.0, (N_CHANNELS, side, side), np.float32),
+        "vec": gym.spaces.Box(-1.0, 1.0, (vec_size,), np.float32),
+    })  # fmt: skip
+    torch.manual_seed(0)
+    head = _UnitHead(space, list(ACTION_NVEC)).eval()
+    brain = _Brain.__new__(_Brain)  # no model file: only what _forward_unit reads
+    brain.torch, brain.unit_head, brain.kind = torch, head, "unit"
+    brain.nvec = [int(n) for n in ACTION_NVEC]
+    brain.starts = np.cumsum([0, *brain.nvec])
+
+    rng = np.random.default_rng(1)
+    grid = torch.as_tensor(rng.random((1, N_CHANNELS, side, side), dtype=np.float32))
+    vec = np.zeros((1, vec_size), np.float32)
+    present = [0, 4]  # two units on the map, the other 11 slots absent
+    status = [f for f in VEC_UNIT_FIELDS if f.startswith("status_")][0]
+    for slot in present:
+        vec[0, _slot_field_indices(status)[slot]] = 1.0
+        vec[0, _slot_field_indices("x")[slot]] = rng.random()
+        vec[0, _slot_field_indices("y")[slot]] = rng.random()
+    vec = torch.as_tensor(vec)
+    mask = np.ones(int(sum(brain.nvec)), dtype=bool)
+
+    with torch.no_grad():
+        out = brain.forward(grid, vec, mask)
+        own = head({"grid": grid, "vec": vec})
+    torch.testing.assert_close(out["raw"], own)  # the very logits the policy plays
+    assert all(not m._forward_hooks for m in head.modules())  # hooks removed
+    assert out["sector"].shape == (1, 64, 8, 8) and out["conv1"].shape[-1] == side
+    assert float(out["bonus"].abs().sum()) == 0.0  # no keep bonus in this network
+    caught = {}
+    hook = head.unit_net.register_forward_hook(lambda _m, _i, o: caught.__setitem__("u", o))
+    with torch.no_grad():  # the per-slot unit vectors, to check the mean is over the two present slots only
+        head({"grid": grid, "vec": vec})
+    hook.remove()
+    torch.testing.assert_close(out["vec_feat"], caught["u"][:, present].mean(dim=1))
+    probs = out["logp"].exp()
+    for a, b in zip(brain.starts[:-1], brain.starts[1:], strict=True):
+        assert float(probs[0, a:b].sum()) == pytest.approx(1.0, abs=1e-5)  # 26 proper distributions
+    assert brain.held_sectors(vec)[:5] == [0, None, None, None, 0]  # present slots hold sector 0 (A1), absent None

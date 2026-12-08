@@ -70,6 +70,7 @@ def fake_trainer(experiments: Path, speed: float, head_h: float) -> None:
           message=f"budget {BUDGET_H:.0f} h x 75 decisions/s = {total:,} decisions")  # fmt: skip
     done_total = int(head_h * 3600 * speed)  # decisions already learned in the head start
     rollout = int(done_total / 3072)
+    finished = 0  # decisions of the finished stages: like COMMANDER, a rollout logs the RUN-WIDE counter
     for stage, planned in STAGES.items():
         if done_total >= planned:  # finished during the head start
             write(
@@ -80,6 +81,7 @@ def fake_trainer(experiments: Path, speed: float, head_h: float) -> None:
                 message=f"stage {stage} done",
             )
             done_total -= planned
+            finished += planned
             continue
         done, done_total = done_total, 0
         while done < planned:
@@ -96,16 +98,17 @@ def fake_trainer(experiments: Path, speed: float, head_h: float) -> None:
                 )
                 write(component="LOGBOOK", event="model_saved", message="model saved")
                 return
-            write(component="COMMANDER", event="rollout", stage=stage, decisions=done, planned=planned,
-                  decisions_per_s=speed, elapsed_h=round(h, 3), eta_h=round((planned - done) / speed / 3600, 3),
+            run_done = finished + done  # COMMANDER logs model.num_timesteps (never reset between stages) ...
+            write(component="COMMANDER", event="rollout", stage=stage, decisions=run_done, planned=total,
+                  decisions_per_s=speed, elapsed_h=round(h, 3), eta_h=round((total - run_done) / speed / 3600, 3),
                   deadline_h=round(BUDGET_H - h, 2), paused_h=round(paused_s() * TIMELAPSE / 3600, 3),
-                  message=f"rollout {rollout} of stage {stage}: {done:,} / {planned:,} decisions, "
+                  message=f"rollout {rollout} of stage {stage}: {run_done:,} / {total:,} decisions, "
                           f"{speed:.0f} decisions/s, elapsed {h:.2f} h, deadline in {BUDGET_H - h:.1f} h")  # fmt: skip
             if rollout % 15 == 0:
                 model = -0.62 + min(h, 72) / 300
-                write(component="VERDICT", event="eval", decisions=done, return_mean=round(model, 3),
+                write(component="VERDICT", event="eval", decisions=run_done, return_mean=round(model, 3),
                       baselines={"nearest": -0.451, "do_nothing": -1.631}, burned_ha_mean=21.6, escape_rate=0.0,
-                      message=f"val eval at {done:,} decisions: model {model:.3f}, nearest -0.451")  # fmt: skip
+                      message=f"val eval at {run_done:,} decisions: model {model:.3f}, nearest -0.451")  # fmt: skip
             if rollout % 600 == 0 and speed < 60:
                 write(level="WARNING", component="COMMANDER", event="health",
                       message="explained variance below 0.2 for 5 updates")  # fmt: skip
@@ -113,9 +116,10 @@ def fake_trainer(experiments: Path, speed: float, head_h: float) -> None:
             component="COMMANDER",
             event="stage_end",
             name=stage,
-            decisions=done,
+            decisions=done,  # ... and stage_end the decisions IN the stage
             message=f"stage {stage} done",
         )
+        finished += done
     write(component="LOGBOOK", event="model_saved", message="model saved")
 
 

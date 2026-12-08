@@ -39,3 +39,23 @@ export const TowerIcon = (p: P) => (
 export const CopyIcon = (p: P) => (
   <Icon {...p}><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></Icon>
 );
+export const HelpIcon = (p: P) => (
+  <Icon {...p}><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.5" /></Icon>
+);
+export const CloseIcon = (p: P) => <Icon {...p}><path d="M6 6l12 12M18 6 6 18" /></Icon>;
+export const PcIcon = (p: P) => (
+  <Icon {...p}><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M7 20h10M9 16l-.5 4M15 16l.5 4M7 8h4" /></Icon>
+);
+/** The project's mark (the viewer's top-left flame), filled: ember → Nomex, the heat line's colours. */
+export const FlameMark = (p: P) => (
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden {...p}>
+    <defs>
+      <linearGradient id="lookout-flame" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0" stopColor="#ff5f1f" />
+        <stop offset="1" stopColor="#f5c400" />
+      </linearGradient>
+    </defs>
+    <path fill="url(#lookout-flame)" d="M12 2c.6 3.2-1.6 4.8-3 6.6C7.4 10.6 6 12.4 6 15a6 6 0 0 0 12 0c0-2.6-1.3-4.4-2.4-5.9-.3 1.4-1 2.4-2.1 2.9.4-3.6-.6-7.3-1.5-10z" />
+    <path fill="#17120a" opacity=".35" d="M12 21a3 3 0 0 1-3-3c0-1.7 1.4-2.7 2.2-4 .5 1.1 1.2 1.7 2 2 .1-.6.1-1.2 0-1.8 1 .9 1.8 2.2 1.8 3.8a3 3 0 0 1-3 3z" />
+  </svg>
+);

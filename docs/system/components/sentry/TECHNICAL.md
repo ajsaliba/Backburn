@@ -22,8 +22,17 @@ heartbeats and events; execute `COMMANDS` it is allowed to.
 CLI: `python -m src.fleet.sentry --hub IP[:port] [--hub ...] [--name N] [--token T] (--watch | -- <command>)`.
 Status dict (one heartbeat): `name host os protocol state pid exit_code command started_at uptime_s paused_s run
 machine allowed hubs events time`; `state` ∈ `watching not_started running paused stopping stopped exited`.
-`run`: `dir stage stage_decisions stage_planned decisions planned percent decisions_per_s elapsed_h eta_h deadline_h
-eval message finished crashed`. Reply: `{ok, message, data}`.
+`run`: `dir budget_h stages stage stage_decisions stage_planned stage_eta_h decisions planned percent decisions_per_s
+elapsed_h eta_h deadline_h paused_h eval message finished crashed`. Reply: `{ok, message, data}`.
+
+Meaning of the run numbers (D252). COMMANDER's `rollout` record carries **run-wide** numbers: `decisions` is
+`model.num_timesteps`, which keeps counting across curriculum stages (`reset_num_timesteps=False`), `planned` is the
+whole plan and `eta_h` the time the rest of the plan needs; `stage_end.decisions` counts the decisions **in** that stage.
+`_RunWatcher` therefore reports `decisions` / `planned` / `percent` for the run and derives the current stage's share:
+`stage_decisions = rollout.decisions − Σ finished stages`, `stage_planned` from the plan, `stage_eta_h = (stage_planned −
+stage_decisions) / decisions_per_s`. Every non-finite number in a record (`deadline_h = inf` when `budget.stop_at_hours`
+is off, `eta_h = inf` at zero speed) becomes `null` (`_finite`): Python's json would write `Infinity`, which a browser
+cannot parse, and the hub forwards SENTRY's status unchanged.
 
 ## Diagrams
 ```mermaid

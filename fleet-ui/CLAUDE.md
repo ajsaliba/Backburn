@@ -1,4 +1,4 @@
-# fleet-ui/ — LOOKOUT (FLEETWATCH, D228)
+# fleet-ui/ — LOOKOUT (FLEETWATCH, D228, D252)
 
 The admin console of FLEETWATCH: the fleet (left), the selected PC with its 72-hour budget strip, commands and tabs
 (right), the fleet's events. Served by
@@ -14,5 +14,9 @@ training PC directly: everything goes through the hub's API (`src/lib/api.ts`).
 - Every POST carries `X-Fleet-UI: 1` (the hub's CSRF guard). Stop always goes through `StopDialog` (type the name).
 - Derived numbers (budget, plan fit, sparklines) are pure functions in `src/lib/budget.ts` / `history.ts`, tested.
 - Screens and their meaning: `docs/FLEETWATCH_GUIDE.md`; refresh its screenshots after a visible change.
-- Look: the viewer's "Fireline" tokens on a small scale (`src/index.css`): ember colour only for things that need an
-  admin.
+- Look (D252): the viewer's V7 "Fireline" look. `src/index.css` COPIES the token values of `web/src/tokens.css` (a
+  separate package cannot import it): change the palette in `web/` first, then here. Use the utilities (`surface`,
+  `card`, `telemetry`, `heat-fill`, `hazard`, `chip`, `btn`, `pill-tab`), never raw hex. Yellow = interface, green =
+  training, amber = paused, red = needs an admin, blue = machine load; ember only inside the heat line (ember = fire).
+- `busy` is per PC; a command's answer is a toast with `replyTone` (ok / pending / bad). Help opens once on the first
+  visit and on `?` (`HelpDialog.tsx`). Architecture and every file: `docs/system/components/lookout/TECHNICAL.md`.

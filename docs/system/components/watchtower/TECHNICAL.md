@@ -25,6 +25,11 @@ address, connected, connected_at, last_seen, connection, status, events, replies
 disconnected`; replies carry no `data` (log lines go only to the requester). `send_command(pc, cmd, args, by, wait_s=5)`
 → `{ok, id, message, data?, pending?}`.
 
+Quiet commands (`_QUIET` = `log`, `status`, D252): read-only requests LOOKOUT sends by itself (the log tab asks for `log`
+every heartbeat). Their reply still goes to the waiting request, but the hub does not print them, does not keep them in
+the PC's `replies` history (50 entries, which they would otherwise fill within ~4 minutes, pushing out the admin's
+pause / resume / stop answers) and does not bump the version (no snapshot push to every page).
+
 ## Diagrams
 ```mermaid
 sequenceDiagram
@@ -57,6 +62,7 @@ Every change bumps one version number; the streams wait on it instead of polling
 ## Data and state
 `_pcs` (name → status, events deque, replies deque, address, timestamps), `_links` (name → live `Link`), `_waiting`
 (command id → event + reply slot), `_version`. A PC that connects again under the same name replaces its old link.
+`replies` holds only the admin's commands (`ping pause resume stop`), never the quiet reads.
 
 ## Performance
 Measured 2026-11-25 on the i5-13420H laptop: snapshot of 3 PCs 6.0 KB; ping through the HTTP API median 1.6 ms (p95

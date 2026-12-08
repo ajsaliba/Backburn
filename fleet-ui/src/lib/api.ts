@@ -15,7 +15,13 @@ export function useFleet(): { snap: Snapshot | null; stream: StreamState; histor
   useEffect(() => {
     const source = new EventSource("/api/events");
     source.addEventListener("state", (e) => {
-      const next = JSON.parse((e as MessageEvent<string>).data) as Snapshot;
+      let next: Snapshot;
+      try {
+        next = JSON.parse((e as MessageEvent<string>).data) as Snapshot;
+      } catch {
+        setStream("lost"); // a snapshot the page cannot read: say so instead of freezing silently
+        return;
+      }
       setSnap(next);
       setHistory((h) => addSnapshot(h, next));
       setStream("live");
@@ -62,18 +68,42 @@ function readTheme(): Theme {
   }
 }
 
-/** The colour theme: the OS's, or the one chosen in the top bar (remembered in this browser only). */
+/** The colour theme: the OS's, or the one chosen in the top bar (remembered in this browser only). Always resolved to
+ * <html data-theme="dark|light">, so the stylesheet needs one block per theme; "system" follows OS changes live. */
 export function useTheme(): [Theme, (t: Theme) => void] {
   const [theme, setTheme] = useState<Theme>(readTheme);
   useEffect(() => {
-    const root = document.documentElement;
-    if (theme === "system") root.removeAttribute("data-theme");
-    else root.setAttribute("data-theme", theme);
+    const media = window.matchMedia("(prefers-color-scheme: light)");
+    const apply = () => {
+      const resolved = theme === "system" ? (media.matches ? "light" : "dark") : theme;
+      document.documentElement.setAttribute("data-theme", resolved);
+    };
+    apply();
     try {
       window.localStorage.setItem("lookout-theme", theme);
     } catch {
       /* not remembered: fine */
     }
+    if (theme !== "system") return;
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
   }, [theme]);
   return [theme, setTheme];
+}
+
+/** Whether the first-time help has been shown in this browser (like the viewer's Brain mode help, D242). */
+export function helpSeen(): boolean {
+  try {
+    return window.localStorage.getItem("lookout-help-seen") === "1";
+  } catch {
+    return true; // storage blocked: do not open it on every visit
+  }
+}
+
+export function markHelpSeen(): void {
+  try {
+    window.localStorage.setItem("lookout-help-seen", "1");
+  } catch {
+    /* fine */
+  }
 }

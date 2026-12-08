@@ -47,15 +47,16 @@ export interface RunSummary {
   budget_h?: number; // the run's budget (configs/training.yaml budget.hours), from the plan record
   stages?: StageProgress[];
   stage?: string;
-  stage_decisions?: number;
+  stage_decisions?: number; // done IN the current stage (SENTRY derives it from the run-wide counter, D252)
   stage_planned?: number;
-  decisions?: number;
-  planned?: number;
+  stage_eta_h?: number | null; // time the rest of the current stage needs at the current speed (D252)
+  decisions?: number; // done in the whole run
+  planned?: number; // the whole plan
   percent?: number | null;
   decisions_per_s?: number;
   elapsed_h?: number; // ACTIVE hours: COMMANDER leaves paused time out (D229)
-  eta_h?: number; // time left in the current stage
-  deadline_h?: number; // budget left
+  eta_h?: number | null; // time the rest of the PLAN needs (COMMANDER's own estimate); null = unknown
+  deadline_h?: number | null; // budget left; null when the run has no stop at the budget
   paused_h?: number;
   last_time?: string;
   message?: string;

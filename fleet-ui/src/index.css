@@ -1,179 +1,331 @@
-/* LOOKOUT (D228): an incident-command console in the viewer's "Fireline" palette (web/src/index.css, D205).
+/* LOOKOUT (D228, look D252): the admin console in the project's V7 "Fireline" look, the look of the viewer and the
+ * site (web/src/tokens.css + web/src/index.css, D205, D206). The token VALUES below are copied from web/src/tokens.css
+ * (fleet-ui is its own package, so it cannot import that file); change them there first, then here.
+ *
  * Colour carries meaning, never decoration:
- *   Nomex yellow = progress and the interface's focus · sage = running · water blue = machine load
- *   ember = needs an admin (crash, silent PC, Stop) · ash = text · char = surfaces
- * Dark by default; light follows the OS, or the viewer's choice in the top bar ([data-theme] on <html>). */
+ *   Nomex yellow = the interface (selection, the main action) · heat line (ember → yellow) = progress
+ *   green = training · amber = paused, a limit near · red = needs an admin (crash, silent PC, Stop) · blue = machine load
+ *   ember orange is FIRE in the rest of the project, so LOOKOUT never uses it alone (only inside the heat line).
+ * Dark by default (a night ops room); light = the parchment of a printed incident map. The theme is resolved in
+ * src/lib/api.ts (`useTheme`): <html data-theme="dark|light"> is always set, so CSS needs one block per theme. */
 @import "tailwindcss";
 
 :root {
-  --bg: #14120f;
-  --panel: #1b1915;
-  --raised: #24211c;
-  --sunken: #100e0c;
-  --line: #36312a;
-  --line-soft: #2a2620;
-  --text: #ebe5da;
-  --muted: #a1988a;
-  --faint: #6f675c;
-  --accent: #e8b923;
-  --accent-ink: #1a1405;
-  --ok: #7fb38a;
-  --warn: #e8b923;
-  --bad: #ef5a2f;
-  --water: #5aa9e6;
-  --hatch: rgba(232, 185, 35, 0.22);
   color-scheme: dark;
+  --nomex: #f5c400;
+  --ember: #ff5f1f;
+  --bg: #0e0c0b; /* char */
+  --surface: #171411;
+  --panel: #231f1b; /* smoke */
+  --panel-strong: #2f2924;
+  --fg: #efe9df; /* ash */
+  --muted: #bcb1a2; /* 9:1 on --bg */
+  --faint: #8a8073;
+  --line: rgb(239 233 223 / 0.15);
+  --line-soft: rgb(239 233 223 / 0.08);
+  --accent: #f5c400; /* the main action: a Nomex yellow button */
+  --accent-ink: #ffd23f; /* selected text, the selection bar */
+  --on-accent: #17120a;
+  --success: #7cc47f;
+  --danger: #ff4d4d;
+  --warning: #f59f24;
+  --info: #6fb7ff;
+  --shadow: 0 12px 32px -14px rgb(0 0 0 / 0.7), 0 2px 6px -2px rgb(0 0 0 / 0.4);
+  --surf-top: #211d19;
+  --surf-bot: #110f0d;
+  --surf-glint: rgb(255 140 50 / 0.06); /* a faint fire-lit glow from the top-left */
+  --surf-hl: rgb(255 236 210 / 0.08);
+  --card-top: rgb(37 32 28 / 0.74);
+  --card-bot: rgb(15 13 11 / 0.84);
+  --sheen: rgb(255 220 170 / 0.05);
+  --tint-hover: rgb(245 196 0 / 0.06);
+  --tint-active: rgb(245 196 0 / 0.12);
+  --heat: linear-gradient(90deg, var(--ember), var(--nomex)); /* the heat line: progress */
+  --hatch: rgb(245 159 36 / 0.32); /* the budget strip's paused part: amber */
+  --topo: url("./assets/topo-night.svg"); /* contour lines behind surfaces (decorative, not real terrain) */
+  --hazard-ink: #17120a;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    --bg: #eef0ee;
-    --panel: #f9faf9;
-    --raised: #ffffff;
-    --sunken: #e3e6e3;
-    --line: #cfd4cf;
-    --line-soft: #dde1dd;
-    --text: #1b1f1c;
-    --muted: #59615b;
-    --faint: #8a918b;
-    --accent: #a77a00;
-    --accent-ink: #ffffff;
-    --ok: #2e7d45;
-    --warn: #9a6f00;
-    --bad: #c63d16;
-    --water: #1f6fae;
-    --hatch: rgba(167, 122, 0, 0.18);
-    color-scheme: light;
-  }
-}
 :root[data-theme="light"] {
-  --bg: #eef0ee;
-  --panel: #f9faf9;
-  --raised: #ffffff;
-  --sunken: #e3e6e3;
-  --line: #cfd4cf;
-  --line-soft: #dde1dd;
-  --text: #1b1f1c;
-  --muted: #59615b;
-  --faint: #8a918b;
-  --accent: #a77a00;
-  --accent-ink: #ffffff;
-  --ok: #2e7d45;
-  --warn: #9a6f00;
-  --bad: #c63d16;
-  --water: #1f6fae;
-  --hatch: rgba(167, 122, 0, 0.18);
   color-scheme: light;
+  --bg: #f2efe8; /* parchment */
+  --surface: #fbfaf6;
+  --panel: #e7e2d7;
+  --panel-strong: #dad3c4;
+  --fg: #1b1714; /* char */
+  --muted: #564d43;
+  --faint: #857b6e;
+  --line: rgb(27 23 20 / 0.17);
+  --line-soft: rgb(27 23 20 / 0.09);
+  --accent: #1b1714; /* the main action: a char button with yellow text (yellow on parchment is unreadable) */
+  --accent-ink: #8a5d00; /* Nomex darkened to 5.6:1 on parchment */
+  --on-accent: #f5c400;
+  --success: #2f7a4a;
+  --danger: #c62f2f;
+  --warning: #a35f00;
+  --info: #1f6fb8;
+  --shadow: 0 12px 30px -14px rgb(27 23 20 / 0.32), 0 2px 6px -2px rgb(27 23 20 / 0.12);
+  --surf-top: #fdfcf9;
+  --surf-bot: #ebe6dc;
+  --surf-glint: rgb(255 190 80 / 0.12);
+  --surf-hl: rgb(255 255 255 / 0.85);
+  --card-top: rgb(253 252 249 / 0.8);
+  --card-bot: rgb(235 230 220 / 0.82);
+  --sheen: rgb(255 255 255 / 0.55);
+  --tint-hover: rgb(138 93 0 / 0.07);
+  --tint-active: rgb(138 93 0 / 0.13);
+  --heat: linear-gradient(90deg, #d4500f, #e0a800);
+  --hatch: rgb(163 95 0 / 0.28);
+  --topo: url("./assets/topo-day.svg");
 }
 
-@theme {
+@theme inline {
   --color-bg: var(--bg);
+  --color-surface: var(--surface);
   --color-panel: var(--panel);
-  --color-raised: var(--raised);
-  --color-sunken: var(--sunken);
-  --color-line: var(--line);
-  --color-line-soft: var(--line-soft);
-  --color-text: var(--text);
+  --color-panel-strong: var(--panel-strong);
+  --color-fg: var(--fg);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
-  --color-ok: var(--ok);
-  --color-warn: var(--warn);
-  --color-bad: var(--bad);
-  --color-water: var(--water);
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --color-on-accent: var(--on-accent);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-nomex: var(--nomex);
+  /* One font family everywhere (D206): mono maps to Inter too; tabular figures keep the digit columns. */
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  /* The viewer's type scale (web/src/tokens.css). */
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1.45;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.45;
+  --text-body: 0.8125rem;
+  --text-body--line-height: 1.5;
+  --text-title: 0.9375rem;
+  --text-title--line-height: 1.35;
+  --text-head: 1.125rem;
+  --text-head--line-height: 1.25;
+  --text-figure: 1.375rem;
+  --text-figure--line-height: 1.1;
+  --text-kpi: 1.625rem;
+  --text-kpi--line-height: 1;
+  --radius-card: 20px;
 }
 
 @layer base {
   *,
+  ::after,
   ::before,
-  ::after {
+  ::backdrop {
     border-color: var(--line-soft);
   }
-  html {
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--font-sans);
-    font-size: 15px;
-    font-feature-settings: "tnum" 1, "cv11" 1; /* numbers line up while they change */
-    -webkit-font-smoothing: antialiased;
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    margin: 0;
   }
   body {
     background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-feature-settings: "tnum" 1, "cv11" 1; /* numbers keep their columns while they change */
+    -webkit-font-smoothing: antialiased;
   }
-  button:not(:disabled) {
+  h1,
+  h2,
+  h3 {
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled),
+  [role="option"] {
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-ink);
     outline-offset: 2px;
   }
 }
 
-@layer components {
-  /* A data label: small, sentence case, quiet. */
-  .term {
-    font-size: 0.75rem;
-    line-height: 1rem;
-    color: var(--muted);
-  }
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    height: 2rem;
-    padding: 0 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.375rem;
-    background: var(--raised);
-    font-size: 0.85rem;
-    font-weight: 500;
-    transition: border-color 120ms, background-color 120ms, opacity 120ms;
-  }
-  .btn:hover:not(:disabled) {
-    border-color: var(--muted);
-  }
-  .btn:disabled {
-    opacity: 0.4;
-  }
-  .btn-primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-ink);
-  }
-  .btn-primary:hover:not(:disabled) {
-    border-color: var(--text);
-  }
-  .btn-danger {
-    color: var(--bad);
-  }
-  .btn-danger:hover:not(:disabled) {
-    border-color: var(--bad);
-  }
-  /* The budget strip's paused part: diagonal hatching = time that is not counted. */
-  .hatch {
-    background-image: repeating-linear-gradient(135deg, var(--hatch) 0 4px, transparent 4px 8px);
-  }
+/* "glass-lite" surface (viewer V6b/V7): smoke → char, a 1 px top highlight, faint contour lines, a warm glow from the
+   top-left and a soft shadow. Every panel of LOOKOUT is one. */
+@utility surface {
+  background-color: var(--surf-bot);
+  background-image: var(--topo), radial-gradient(120% 50% at 0% 0%, var(--surf-glint), transparent 70%),
+    linear-gradient(180deg, var(--surf-top), var(--surf-bot));
+  background-size: 480px 480px, auto, auto;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 1px 0 var(--surf-hl), var(--shadow);
 }
 
-@keyframes beat {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.35;
-  }
+/* A status card (viewer V6): a sheen from the top-left, 20 px corners. Static: LOOKOUT's cards are read, not clicked. */
+@utility card {
+  background-image: linear-gradient(135deg, var(--sheen) 0%, transparent 42%), linear-gradient(180deg, var(--card-top), var(--card-bot));
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 1px 0 var(--surf-hl), var(--shadow);
 }
-/* The only motion that runs by itself: the dot of a PC whose clock is stopped (paused) breathes slowly. */
+
+/* A data label as incident tools set it (D205): small capitals, a little tracking. */
+@utility telemetry {
+  font-size: 10.5px;
+  line-height: 1.25;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+@utility section-title {
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+
+/* The heat line (D205): ember → Nomex, for progress (the viewer's played timeline). */
+@utility heat-fill {
+  background-image: var(--heat);
+}
+
+/* The hazard band (D205): yellow and char stripes, the same in both themes. Only for a state that must be seen at a
+   glance: a crashed or silent training PC. */
+@utility hazard {
+  background-image: repeating-linear-gradient(-45deg, var(--nomex) 0 7px, var(--hazard-ink) 7px 14px);
+}
+
+/* The budget strip's paused part: amber diagonal hatching = time that is not counted. */
+@utility hatch {
+  background-image: repeating-linear-gradient(135deg, var(--hatch) 0 4px, transparent 4px 8px);
+}
+
+@utility chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 9999px;
+  padding: 0.0625rem 0.5rem;
+  font-size: var(--text-micro);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  background: var(--line-soft);
+  color: var(--muted);
+  &[data-tone="ok"] { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
+  &[data-tone="warn"] { background: color-mix(in srgb, var(--warning) 18%, transparent); color: var(--warning); }
+  &[data-tone="bad"] { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--danger); }
+  &[data-tone="accent"] { background: var(--tint-active); color: var(--accent-ink); }
+}
+
+/* Buttons (viewer): outlined secondary, solid main action, 10 px corners, a small press. */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.25rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--fg);
+  transition: border-color 150ms, background-color 150ms, opacity 150ms, transform 120ms var(--ease-out);
+  &:hover:not(:disabled) { border-color: var(--fg); }
+  &:active:not(:disabled) { transform: scale(0.97); }
+  &:disabled { opacity: 0.4; }
+}
+
+@utility btn-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  &:hover:not(:disabled) { border-color: var(--accent); filter: brightness(1.1); }
+}
+
+@utility btn-danger {
+  color: var(--danger);
+  &:hover:not(:disabled) { border-color: var(--danger); }
+}
+
+@utility icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 10px;
+  color: var(--muted);
+  transition: background-color 150ms, color 150ms;
+  &:hover { background: var(--tint-hover); color: var(--fg); }
+  &[aria-pressed="true"],
+  &[aria-checked="true"] { background: var(--tint-active); color: var(--accent-ink); }
+}
+
+/* Pill tabs (the viewer's view bar: "3D · 2D · Truth"): the chosen one gets the yellow tint. */
+@utility pill-tab {
+  height: 2rem;
+  padding: 0 0.875rem;
+  border-radius: 10px;
+  font-size: var(--text-body);
+  font-weight: 500;
+  color: var(--muted);
+  transition: background-color 150ms, color 150ms;
+  &:hover { color: var(--fg); background: var(--tint-hover); }
+  &[aria-selected="true"] { color: var(--accent-ink); background: var(--tint-active); }
+}
+
+@utility kbd {
+  display: inline-flex;
+  min-width: 1.5rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.0625rem 0.375rem;
+  font-size: 11px;
+  color: var(--fg);
+}
+
+/* Motion: only on a state change, plus the two signals that must catch the eye by themselves. */
+@keyframes live-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 6px transparent; }
+}
+/* The live dot (viewer D205): pulses while the hub's stream is live. */
+.live-dot {
+  animation: live-pulse 2s ease-out infinite;
+}
+@keyframes beat {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+/* The dot of a PC whose clock is stopped (paused) breathes slowly. */
 .beat {
   animation: beat 2.4s ease-in-out infinite;
 }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+/* A toast or a dialog enters once (220 ms, the viewer's --t-in). */
+.rise {
+  animation: rise 220ms var(--ease-out) both;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  ::before,
+  ::after {
     transition: none !important;
     animation: none !important;
   }

@@ -45,7 +45,9 @@ hold no matter who pushes.
   repository; a SHA cannot. Dependabot updates both the SHA and the comment.
 - **Least privilege:** `permissions: contents: read` (or `{}`) at the top, more only on the job that needs it.
 - **Concurrency on every workflow:** a new push to a PR cancels that PR's older run; runs on `main`, scheduled scans
-  and deploys are never cancelled midway.
+  and deploys are never cancelled midway. A workflow whose jobs have their own `concurrency:` (`deploy-site.yml`) has
+  no workflow-level group: a workflow group with the same name as a job group deadlocks and fails the job before it
+  starts ([`docs/solutions/ci-cd/concurrency-group-deadlock.md`](solutions/ci-cd/concurrency-group-deadlock.md)).
 - **Scheduled jobs run only in this repository** (`if: github.event_name != 'schedule' || github.repository ==
   'ajsaliba/Wildfire-Multi-Agent'`), so a fork's copy of a cron never spends its owner's minutes.
 - **Every job has `timeout-minutes`**, so a hung step cannot hold a runner for GitHub's 6-hour default.

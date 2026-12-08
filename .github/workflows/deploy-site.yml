@@ -36,10 +36,11 @@ on:
 permissions:
   contents: read
 
-# One run per PR (a new push replaces its preview run); production runs queue and are never cancelled midway.
-concurrency:
-  group: deploy-site-${{ github.event.pull_request.number || 'production' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+# No workflow-level `concurrency:` here, on purpose: each job has its own group (a newer PR push cancels the older
+# preview; production deploys queue and are never cancelled midway). A workflow group with the same name as a job's
+# group deadlocks: on 2026-12-08 the workflow group `deploy-site-production` made the production job wait for its own
+# run, GitHub failed it before it started and the `production` deployment stayed "queued"
+# (docs/solutions/ci-cd/concurrency-group-deadlock.md).
 
 env:
   CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

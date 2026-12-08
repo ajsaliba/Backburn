@@ -32,6 +32,9 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   repositories; it now uses `pull_request`), Contributor trust runs in two safe stages, the live server accepts only
   plain ids of existing tiles, and GitHub-side protections are on (Dependabot security updates, private vulnerability
   reporting, `Unicode safety` required on `main`, a working no-force-push / no-delete ruleset on `main`).
+- **Site deploy unblocked:** the workflow-level concurrency group D250 added to `deploy-site.yml` had the same name as
+  the production job's own group on pushes to `main`, so the job deadlocked, failed before starting and left the
+  `production` deployment "queued". The workflow-level group is removed; each job keeps its own.
 - **README star history fixed:** the chart comes from `api.star-history.com` (the `star-history.dera.page` mirror has
   no data for this repository and returned "Repo not included in the dataset yet").
 

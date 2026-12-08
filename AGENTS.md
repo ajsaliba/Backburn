@@ -46,7 +46,7 @@ disagree, `CLAUDE.md` wins; tell the humans so this file gets fixed.
 | Environment, scenarios, reward | `src/env/`, `configs/scenario.yaml`, `configs/reward.yaml`; `/env-dev` | `uv run pytest`, `/sanity-check` (PROJECT.md §15) |
 | Contract (obs, action, reward terms, episode format) | `src/contract.py`, `web/src/contract.ts`; `/contract-change` | `uv run python scripts/check_contract_sync.py`, the `contract-guardian` agent; humans log it in §16 |
 | Training, baselines, evaluation | `src/agents/`, `src/baselines/`, `src/eval/`; `/experiment-run` | `uv run pytest`; every run saves config + seed + commit in `experiments/<run_id>/` |
-| Viewer | `web/`; `web/CLAUDE.md`, `/viewer-dev` | `npm --prefix web run build`; UI evidence in the PR (below) |
+| Viewer | `web/`; `web/CLAUDE.md`, `/viewer-dev` | `npm --prefix web run build`; UI evidence in the PR (below); add the PR label `truth-check` (~1 h CI truth check) |
 | Project site | `site/`; `site/CLAUDE.md`, `/site-dev` | `npm --prefix site run typecheck && npm --prefix site test` |
 | CI workflows | `.github/workflows/`; `docs/how-ci-works.md` | add or update the workflow's row in `docs/how-ci-works.md`; `actionlint` (Workflow lint) |
 | Any code | the owning component in `docs/system/components.yaml`; `/architecture-guard` | `uv run python scripts/check_architecture.py --component <id>` |

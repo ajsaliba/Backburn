@@ -217,6 +217,7 @@ All of these are in [`.github/workflows/`](.github/workflows/) and explained in
 | Containers | PRs and pushes | builds the three images, runs them in a kind cluster, publishes on `main` |
 | Security audit | dependency file changes | `uv.lock` and npm lockfile audits |
 | Workflow lint | workflow file changes | checks the workflow files |
+| Viewer truth check | PRs with the label `truth-check` (~1 h); pushes to `main` | the viewer draws three committed episodes exactly as recorded (add the label for `web/`, recorder or episode-format changes) |
 | Lint | every PR and push to `main` | unicode safety on every tracked file; on PRs, no new Markdown blank-line violations (D250) |
 | CodeQL | daily, by hand | static security analysis of Python, TypeScript and the workflows; results under Security → Code scanning |
 | CI health | Mondays | one rolling issue per failing-main, flaky or slowed-down workflow (label `ci-health`) |

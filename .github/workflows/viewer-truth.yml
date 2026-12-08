@@ -1,0 +1,107 @@
+# Viewer truth check (VIEWER_PLAN V1, D193, D203; own workflow since D250). The simulator replays a committed episode
+# in memory (scripts/viewer_truth_reference.py) and the built viewer, in headless Chromium with software WebGL, must
+# draw 100 % of cells as recorded and every unit within one cell (web/scripts/truth-check.mjs, TRUTH_CI=1: decorative
+# layers off; they never touch the cells or units it reads). CI sample: 3 episodes x 5 frames, one parallel job per
+# episode. The full check (every episode, 20 frames) runs on a GPU, see web/CLAUDE.md "Truth first".
+#
+# One episode takes ~52 min under software WebGL (3 views x 5 frames; measured 2026-12-07 on a runner), so this is
+# OPTIONAL on pull requests: it runs only when the PR carries the label `truth-check` (adding the label starts it;
+# while the label stays, every new push re-runs it). Use it for changes to web/, the recorder or the episode format.
+# It always runs on pushes to main touching those paths, and by hand (Actions → Viewer truth check → Run workflow).
+name: Viewer truth check
+
+on:
+  pull_request:
+    branches: [main]
+    types: [labeled, synchronize, reopened]
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "configs/**"
+      - "data/maps/**"
+      - "web/**"
+      - "scripts/viewer_truth_reference.py"
+      - "uv.lock"
+      - ".github/workflows/viewer-truth.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: viewer-truth-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  viewer-truth:
+    name: "Viewer truth check: ${{ matrix.run }}"
+    # On a PR: only with the label, and on a `labeled` event only when THIS label was added (not any other label).
+    if: >-
+      github.event_name != 'pull_request' ||
+      (contains(github.event.pull_request.labels.*.name, 'truth-check') &&
+       (github.event.action != 'labeled' || github.event.label.name == 'truth-check'))
+    runs-on: ubuntu-latest
+    # ~52 min measured for one episode (chouf_01, 2026-12-07); 120 leaves more than 2x margin and stays bounded.
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false # one episode's failure must not cancel the other two
+      matrix:
+        run: [chouf_01_r167c152k0_nearest_s13, bentael_01_r116c159k0_nearest_s7, synthetic_wind_from_w_do_nothing_s0]
+    env:
+      PYTHONUTF8: "1"
+      MPLBACKEND: Agg
+      RUN_ID: ${{ matrix.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - run: uv sync --locked
+
+      - name: Replay this job's episode in the simulator (reference)
+        # CI sample (D203): software WebGL is too slow for every episode x 20 frames (~880 seeks). Three episodes that
+        # cover a real fire with every unit type, a second real tile and a synthetic direction check, 5 frames each,
+        # one per matrix job (D250). The full check (every episode, 20 frames) runs on a GPU: web/CLAUDE.md "Truth first".
+        run: uv run python scripts/viewer_truth_reference.py truth-ref.json --frames 5 --runs "$RUN_ID"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build the viewer
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install Chromium for Playwright
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+
+      - name: Truth check (headless, software WebGL)
+        working-directory: web
+        env:
+          TRUTH_CI: "1"
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          for _ in $(seq 60); do curl -sf http://localhost:4173/ >/dev/null && break; sleep 1; done
+          node scripts/truth-check.mjs truth-out ../truth-ref.json | tee truth.log
+          { echo "## Truth check: $RUN_ID (5 frames)"; echo '```'; tail -n 30 truth.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the truth report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: truth-check-${{ matrix.run }}
+          path: web/truth-out
+          retention-days: 14

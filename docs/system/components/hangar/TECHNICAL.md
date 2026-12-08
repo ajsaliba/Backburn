@@ -20,6 +20,7 @@ release notes.
 | `architecture.yml` (`scripts/check_architecture.py`, `scripts/check_component_docs.py`) | matrix of `Architecture / <component>` jobs from `components.yaml` + `Architecture / whole system`: dependency rule, the lock `docs/system/architecture.lock.json` (interfaces, communication, registry, private imports), component docs |
 | `pr-format.yml` (`scripts/ci_pr_format.py`) | title `type(scope): summary` ≤ 72; What / Why / How tested |
 | `weekly.yml` · `security.yml` · `workflow-lint.yml` · `label.yml` | health benchmark + baselines on val · pip-audit / npm audit · actionlint · area labels |
+| `lint.yml` · `codeql.yml` · `ci-health.yml` · `contributor-trust.yml` · `claude-review.yml` (D250, `.github/scripts/`) | unicode safety + Markdown ratchet · CodeQL daily · weekly rolling `ci-health` issues · `trust:*` label on outside PRs · opt-in AI review (label `claude-review`); conventions: SHA-pinned actions, least privilege, concurrency, fork guards (`docs/how-ci-works.md`, `docs/how-tooling-works.md`) |
 | `site.yml` · `deploy-site.yml` | SHOWCASE CI · Cloudflare preview / production |
 | `containers.yml` + `docker/*.Dockerfile` + `deploy/k8s/` + `compose.yaml` | `wildfire-sim` / `wildfire-viewer` / `wildfire-site` images, kind test, GHCR |
 | `release-notes.yml` + `docs/releases/` | GitHub Releases per tag notes file, three live tracks (`project-v*`, `python-sim-v*`, `web-viewer-v*`), `UNRELEASED.md` (skipped), `retired/` (not published); append-only history (D227, `/release-notes`, `/project-history`) |

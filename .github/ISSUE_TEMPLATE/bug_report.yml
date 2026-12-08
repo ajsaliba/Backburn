@@ -1,0 +1,60 @@
+name: Bug report
+description: Something in the simulator, the viewer, the site or the tooling does not work as described.
+title: "fix: <short summary>"
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. **Security vulnerability?** Do not file it here: use the private advisory form
+        linked on the previous page (SECURITY.md).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Fire physics (src/fire)
+        - Units (helicopters, engines, crews, drones)
+        - Environment / scenarios / reward
+        - Maps and tiles
+        - Baselines / evaluation
+        - Training (COMMANDER)
+        - Viewer (web/)
+        - Project site (site/)
+        - Containers / CI / tooling
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: ran
+    attributes:
+      label: What you ran
+      description: The command, config overrides (section.key=value), seed, tile, and the commit (`git rev-parse --short HEAD`).
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Numbers where you have them (burned ha, decisions/s, ...). Full traceback or browser console output.
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Required for the viewer or the site. Drag the image into this box (a link or a description is not enough).
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, CPU/GPU, Python and Node versions, Numba on or off (WILDFIRE_NUMBA=0).
+    validations:
+      required: true

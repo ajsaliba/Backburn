@@ -89,9 +89,9 @@ jobs:
       SEED: ${{ inputs.seed || '3' }}
       POLICY: ${{ inputs.policy || 'nearest' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
           enable-cache: true
           cache-dependency-glob: uv.lock
@@ -110,7 +110,7 @@ jobs:
         run: uv run python scripts/check_episode.py --true-north | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the episode and its map
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: episode-current-sim
           path: |
@@ -127,9 +127,9 @@ jobs:
       # A committed demo episode on a training tile (web/public/data/runs/index.json, scripts/make_sample_episode.py).
       RUN_ID: chouf_01_r167c152k0_nearest_s13
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -151,7 +151,7 @@ jobs:
 
       - name: Upload the built viewer
         if: success()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: viewer-build
           path: web/dist
@@ -159,7 +159,7 @@ jobs:
 
       - name: Upload the browser trace
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-trace
           path: web/test-results
@@ -173,9 +173,9 @@ jobs:
       PYTHONUTF8: "1"
       MPLBACKEND: Agg
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
           enable-cache: true
           cache-dependency-glob: uv.lock
@@ -190,7 +190,7 @@ jobs:
           uv run python scripts/viewer_truth_reference.py truth-ref.json --frames 5
           --runs chouf_01_r167c152k0_nearest_s13 bentael_01_r116c159k0_nearest_s7 synthetic_wind_from_w_do_nothing_s0
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -218,7 +218,7 @@ jobs:
 
       - name: Upload the truth report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: truth-check
           path: web/truth-out

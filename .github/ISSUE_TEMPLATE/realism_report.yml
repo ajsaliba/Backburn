@@ -1,0 +1,41 @@
+# Project-specific form, the counterpart of World Monitor's "new data source" form: the simulator's value rests on
+# physically plausible fire and unit behaviour, so a realism doubt gets its own structured report.
+name: Realism report
+description: The fire or a unit behaves in a way real fire behaviour or real firefighting would not.
+title: "realism: <short summary>"
+labels: [realism]
+body:
+  - type: dropdown
+    id: what
+    attributes:
+      label: What looks wrong
+      options:
+        - Fire spread rate or direction (wind, slope, fuel)
+        - Spotting / crown fire
+        - Moisture / day-night cycle
+        - Helicopter (speed, bucket, refill, flight time)
+        - Engine or hand crew (line building, travel, safety)
+        - Drone (scan, battery)
+        - Map (terrain, fuel, villages, roads, water)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: What the simulator does
+      description: Tile, seed, wind, the sim-time it happens, numbers (m/min, ha, minutes). An episode file or screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: What should happen, and the source
+      description: A published value (Rothermel 1972, Anderson 1982, an agency manual, ...) with page or table if possible.
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: The number involved, if you know it
+      description: Most assumed numbers live in configs/*.yaml with a 🔴/🟡 flag; docs/knowledge/assumptions.md lists them.

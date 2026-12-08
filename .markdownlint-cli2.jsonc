@@ -1,0 +1,10 @@
+{
+  // Same three rules World Monitor enforces (blank-line hygiene); everything else is off.
+  "config": {
+    "default": false,
+    "MD012": true,
+    "MD022": true,
+    "MD032": true
+  },
+  "ignores": ["**/node_modules/**", "**/dist/**", "data/**", "experiments/**", ".claude/skills/**", ".venv/**"]
+}

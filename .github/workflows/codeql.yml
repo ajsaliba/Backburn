@@ -1,0 +1,62 @@
+# CodeQL static analysis (D250, ported from World Monitor's codeql.yml). Finds security bugs in our own code:
+# command or path injection in the scripts and the FastAPI server, unsafe deserialisation (torch/pickle model
+# loading), XSS in the viewer and the site, and insecure patterns in the workflow files themselves (`actions`).
+# Findings appear under Security → Code scanning, not as a red PR check.
+#
+# Free since the repository became public (2026-12-08); before that it needed GitHub Advanced Security, which is why
+# security.yml only ran pip-audit and npm audit. Like World Monitor it runs on a schedule, not on every push: a full
+# scan costs runner minutes and does not gate merges. Run it by hand before a release (Actions → CodeQL → Run).
+name: CodeQL
+
+on:
+  schedule:
+    - cron: "23 3 * * *" # daily 03:23 UTC (06:23 Beirut)
+  workflow_dispatch:
+
+concurrency:
+  group: codeql-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    # Scheduled runs only in the home repository: a fork's copy of the cron would spend its owner's minutes.
+    if: github.event_name != 'schedule' || github.repository == 'ajsaliba/Wildfire-Multi-Agent'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write # upload the results to code scanning
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, python, javascript-typescript]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # No build needed for any of the three languages. Tests and third-party copies never ship, so they are not
+      # scanned (they raise false positives: fetch stubs, assertion regexes, vendored skill scripts).
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          config: |
+            paths-ignore:
+              - tests
+              - web/tests
+              - site/**/*.test.*
+              - .claude/skills
+              - data
+              - experiments
+              - "**/node_modules"
+              - "**/dist"
+
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}

@@ -26,6 +26,8 @@
 | How a module works inside | `how-fire-works.md` · `how-units-work.md` · `how-env-works.md` · `how-maps-work.md` · `how-eval-works.md` · `how-viewer-works.md` · `how-site-works.md` · `how-ci-works.md` · `how-training-works.md` · `how-containers-work.md` · `how-fleet-works.md` (+ the illustrated `FLEETWATCH_GUIDE.md`) |
 | Show how the trained commander decides, decision by decision (Brain mode, D241) | [`USER_GUIDE.md`](USER_GUIDE.md) §6.1a · [`how-viewer-works.md`](how-viewer-works.md) "Brain mode" · [`how-training-works.md`](how-training-works.md) "Looking inside the trained network" |
 | The rules for Claude Code | [`../CLAUDE.md`](../CLAUDE.md) ✅ AI rules |
+| The rules for any AI agent, the git hooks, `make`, CodeQL, CI health, AI review (everything adopted from World Monitor, D250) | [`../AGENTS.md`](../AGENTS.md) · [`how-tooling-works.md`](how-tooling-works.md) |
+| A problem that was already solved once · where untrusted input enters | [`solutions/`](solutions/README.md) · [`security/threat-model.md`](security/threat-model.md) |
 | Where the last session stopped | [`log/STATUS.md`](log/STATUS.md) |
 | Commit-level history | [`log/WORKLOG.md`](log/WORKLOG.md) · [`log/RELEASE-sim-v1.md`](log/RELEASE-sim-v1.md) |
 | Which version is current, what each version changed, how to tag one | [`releases/README.md`](releases/README.md) ✅ versions (every track, rules) · [`../CHANGELOG.md`](../CHANGELOG.md) (project versions) · [`releases/UNRELEASED.md`](releases/UNRELEASED.md) (not released yet) · skill `/release-notes` |

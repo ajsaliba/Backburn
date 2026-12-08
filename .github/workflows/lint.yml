@@ -1,0 +1,68 @@
+# Text hygiene on every PR and push to main (D250, ported from World Monitor's Lint Code + pre-commit checks):
+#
+#   unicode   scripts/check_unicode_safety.py: no bidirectional-control or zero-width characters in any tracked
+#             text file (the "Trojan Source" attack makes code display differently from how it runs).
+#   markdown  .github/scripts/markdown_ratchet.py (PRs only): markdownlint's three blank-line rules (MD012, MD022,
+#             MD032, `.markdownlint-cli2.jsonc`) as a ratchet — a PR may not ADD violations to a Markdown file it
+#             changes. Old violations are left alone (many sit in append-only history files, rule 11).
+#
+# Both run locally too: `make lint` (or the commands in each step). The git hooks in .githooks/ run the unicode
+# check before every commit.
+name: Lint
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  unicode:
+    name: Unicode safety
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+
+      # Standard library only: no install step.
+      - name: No invisible or direction-changing characters
+        run: python scripts/check_unicode_safety.py
+
+  markdown:
+    name: Markdown (no new violations)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Full history: the script reads each changed file as it is on the PR's base commit.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Changed Markdown gains no blank-line violations
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python .github/scripts/markdown_ratchet.py --base "$BASE_SHA"

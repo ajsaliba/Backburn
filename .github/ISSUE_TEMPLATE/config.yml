@@ -1,0 +1,10 @@
+# Issue forms only (D250, World Monitor's setup): a blank issue is not offered, so every report carries the facts
+# needed to reproduce it. Security vulnerabilities go to the private advisory form, never to a public issue.
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/ajsaliba/Wildfire-Multi-Agent/security/advisories/new
+    about: Private report to the maintainer (see SECURITY.md). Do not open a public issue for it.
+  - name: Documentation
+    url: https://github.com/ajsaliba/Wildfire-Multi-Agent/blob/main/REPOSITORY.md
+    about: Every command, directory and version is described here. Please read it before opening an issue.

@@ -18,6 +18,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: workflow-lint-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   actionlint:
     runs-on: ubuntu-latest
@@ -25,7 +29,7 @@ jobs:
     env:
       ACTIONLINT_VERSION: "1.7.12"
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The release archive is checked against the checksum file published with it before it runs.
       - name: Install actionlint

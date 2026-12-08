@@ -162,6 +162,8 @@ fire's path, 2 × value lost, 3 × burn-on value before 6 h, D225)); v2's terms 
   **`/project-history`** (before touching tags, `main`, notes or logs: append-only, D227) `/release-notes` (cut a
   version on any track, notes + tag + tables) `/docs-audit` (whole-repo documentation check, before a release or weekly)
   `/fleet-ops` (watch / pause / stop the training PCs from an admin PC, D228) `/fleet-dev` (change FLEETWATCH)
+  **`/review-wildfire-change`** (review lenses, self-review before a PR; also used by `claude-review.yml`)
+  **`/verify-wildfire`** (prove a change in the running sim/viewer/site, PR screenshots) (D250)
   · vendored (D134, `.claude/skills/VENDORED.md`): viewer UI/motion `/impeccable` `/emil-design-eng` `/review-animations`
   `/animation-performance` `/improve-animations` `/choreograph` `/break-ui` `/pick-ui-library` `/animation-vocabulary`
   `/find-animation-opportunities` `/frontend-design`, viewer checks `/webapp-testing`, website only `/taste-skill`
@@ -173,6 +175,11 @@ fire's path, 2 × value lost, 3 × burn-on value before 6 h, D225)); v2's terms 
   contract-sync + architecture check of the edited file's component after edits (silent when clean) · Stop/SubagentStop
   gate `architecture_gate.py`: Claude cannot end a turn while the working tree breaks the architecture
 - Nested `CLAUDE.md` files in `src/fire/`, `src/units/`, `src/env/`, `web/`, `site/` load only when you work there.
+- **Tool-neutral layer (D250, World Monitor's setup, `docs/how-tooling-works.md`):** `AGENTS.md` (rules for any agent,
+  points here) · git hooks `.githooks/` (`make hooks`: unicode + ruff + merged-PR guard on commit; base guard +
+  contract + architecture on push) · `make verify` · `docs/solutions/` (grep prior fixes first; add one when a fix was
+  non-obvious) · `docs/security/threat-model.md` · workflows `lint.yml` `codeql.yml` `ci-health.yml`
+  `contributor-trust.yml` `claude-review.yml` · actions pinned to commit SHAs (keep it so in new workflows)
 
 ## Code conventions
 - Python 3.11 (`uv`) · NumPy first (Numba only if a benchmark proves it's needed) · type hints ·

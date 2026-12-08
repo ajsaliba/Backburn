@@ -1,6 +1,9 @@
 # Keeps the versions of the GitHub Actions in .github/workflows up to date (one grouped PR per month).
-# Python (uv.lock) and npm (web/package-lock.json) are deliberately NOT auto-updated: versions are pinned
-# on purpose (CUDA torch, exact viewer deps) and a surprise upgrade before the deadline costs more than it gives.
+# Python (uv.lock) and npm (web, site, fleet-ui) get NO routine version bumps: versions are pinned on purpose (CUDA
+# torch, exact viewer deps). Since D250 (repository public, World Monitor's setup) they do get Dependabot SECURITY
+# updates: `open-pull-requests-limit: 0` turns version-update PRs off, while security-update PRs for a known advisory
+# still open (they ignore that limit). Without these entries Dependabot can raise an alert but never propose the fix.
+# Security updates also need "Dependabot security updates" switched on under Settings → Code security.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -24,3 +27,20 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: chore(docker)
+
+  # Security fixes only (see the header): one PR per advisory, never a routine bump.
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: chore(deps)
+
+  - package-ecosystem: npm
+    directories: [/web, /site, /fleet-ui]
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: chore(deps)

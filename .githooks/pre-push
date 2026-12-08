@@ -1,0 +1,29 @@
+#!/usr/bin/env sh
+# Git pre-push hook (D250, the essentials of World Monitor's .husky/pre-push). Install once: `make hooks`.
+# A green hook proves only these local checks; the PR's required CI checks still decide.
+set -e
+. "$(dirname "$0")/_python.sh"
+
+git fetch --quiet origin main 2>/dev/null || true
+branch=$(git branch --show-current)
+
+if [ -n "$branch" ] && [ "$branch" != "main" ] && git rev-parse --verify --quiet origin/main >/dev/null; then
+  # 1. A branch that shares no history with main (an orphan or image-only branch) is refused.
+  if ! git merge-base origin/main HEAD >/dev/null 2>&1; then
+    echo "ERROR: '$branch' shares no history with origin/main. Branch from main instead."
+    exit 1
+  fi
+  # 2. Base guard: more than 20 commits past main usually means the branch was cut from a stale or dirty local
+  #    main that carried other people's unmerged work. Override: WILDFIRE_ALLOW_LONG_BRANCH=1 git push ...
+  ahead=$(git rev-list --count origin/main..HEAD)
+  if [ "$ahead" -gt 20 ] && [ "${WILDFIRE_ALLOW_LONG_BRANCH:-0}" != "1" ]; then
+    echo "ERROR: '$branch' is $ahead commits ahead of origin/main (limit 20)."
+    echo "Check 'git log --oneline origin/main..HEAD'. If every commit is yours: WILDFIRE_ALLOW_LONG_BRANCH=1 git push"
+    exit 1
+  fi
+fi
+
+# 3. Fast project checks (seconds): Python/TypeScript contract in sync, and the locked architecture.
+"$PY" scripts/check_contract_sync.py
+"$PY" scripts/check_architecture.py
+echo "pre-push: contract sync and architecture OK."

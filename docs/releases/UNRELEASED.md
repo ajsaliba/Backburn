@@ -20,6 +20,13 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
 - **Repository and container images public (2026-12-08):** `ghcr.io/ajsaliba/wildfire-{sim,site,viewer}` pull without
   logging in; `REPOSITORY.md` and `docs/how-containers-work.md` no longer say a login is needed. Outside collaborators
   removed and interactions (issues, pull requests, comments) limited to collaborators until 2027-06-08.
+- **Open-source engineering tooling, modelled on World Monitor (D250):** `AGENTS.md` for any AI coding agent;
+  skills `review-wildfire-change` and `verify-wildfire`; `docs/solutions/` (problems solved once), a threat model
+  (`docs/security/threat-model.md`), `CODEOWNERS`, issue forms (bug, feature, realism report); git hooks
+  (`make hooks`) and a `Makefile` (`make verify`); new workflows Lint (unicode safety + no new Markdown blank-line
+  violations), CodeQL (daily), CI health (weekly rolling issues), Contributor trust and an opt-in Claude review (label
+  `claude-review`); every GitHub Action pinned to a commit SHA, concurrency and fork guards on all workflows;
+  Dependabot security updates for Python and npm. Overview: `docs/how-tooling-works.md`.
 - **README star history fixed:** the chart comes from `api.star-history.com` (the `star-history.dera.page` mirror has
   no data for this repository and returned "Repo not included in the dataset yet").
 

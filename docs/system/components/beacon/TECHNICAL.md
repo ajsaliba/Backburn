@@ -74,7 +74,9 @@ Bounded by ARENA (~50–150 ms per decision at W 192 on the i7-13650HX); default
 only one decision every 2.5 s, so the stream is paced, not compute-bound.
 
 ## Configuration
-CLI `--port` (default 8765); request fields. Test tiles are refused (same split rule as CHRONICLE's demo script).
+CLI `--port` (default 8765); request fields. Test tiles are refused (same split rule as CHRONICLE's demo script). The `tile` field must be a plain id
+(`[A-Za-z0-9_-]+`) of a tile that exists in `MAPS_DIR`, else 400 "unknown tile" (`_tile_dir`, D251): the server answers any
+page in the browser, so a request must never make it read outside the tile catalogue.
 
 ## Tests
 `tests/test_live.py`.

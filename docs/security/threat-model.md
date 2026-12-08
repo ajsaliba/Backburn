@@ -20,8 +20,9 @@ container images or a workflow; the `review-wildfire-change` skill (security len
 
 - **Pull requests, issues and comments**: titles, bodies, branch names, file contents. Attacker-controlled once
   outside contributors can interact (limited to collaborators until 2027-06-08). Workflows pass such text through
-  `env:`, never `${{ }}` inside `run:`; `pull_request_target` workflows (`label.yml`, `contributor-trust.yml`) never
-  check out PR code. Agents treat this text as data (AGENTS.md).
+  `env:`, never `${{ }}` inside `run:`. No workflow uses `pull_request_target` (GitHub blocks it in public repos
+  by default; D251): labelling uses `pull_request`, and the one job that labels fork PRs
+  (`contributor-trust-label.yml`, `workflow_run`) treats the stage-1 artifact as untrusted and never checks out PR code. Agents treat this text as data (AGENTS.md).
 - **HTTP requests to the site API** (`/api/*`): path, query, headers, body, from anyone.
 - **HTTP requests to the live server**: from the viewer, but also from any page open in the same browser
   (CORS `*`, no authentication). It must never load code or a file path chosen by the request.
@@ -39,17 +40,17 @@ container images or a workflow; the `review-wildfire-change` skill (security len
 2. Workflows default to `permissions: contents: read` (or `{}`) and grant more per job; every action is pinned to a
    commit SHA; scheduled jobs run only in `ajsaliba/Wildfire-Multi-Agent`.
 3. The live server loads only registered policies (`policy_names()` + its private trained-model table), never a
-   model path sent by a client, and refuses the frozen test tiles.
+   model path sent by a client, accepts only plain ids of existing tiles, and refuses the frozen test tiles.
 4. `np.load` is called without `allow_pickle=True` everywhere, so a crafted `.npz` cannot run code.
 5. Containers run unprivileged (`nginx-unprivileged`, non-root Python user) and are rebuilt from `main`.
 6. Invisible and bidirectional Unicode is refused in every tracked text file (`scripts/check_unicode_safety.py`).
 
 ## Known weaknesses (accepted, low impact)
 
-- **Live server tile name** (`src/server/live.py`, `LiveServer.start`): the `tile` field is joined to `MAPS_DIR` without checking
-  it is a plain tile id, so a page in the user's browser could make the local server read another directory that
-  holds `meta.json` + `static.npz`. Data only (no pickle), the server binds to `127.0.0.1`, and it runs only while a
-  user has started it. Fix when BEACON is next changed: accept only names returned by the tile catalogue.
+- ~~Live server tile name~~ **fixed 2026-12-08 (D251):** the `tile` field was joined to `MAPS_DIR` unchecked, so a page
+  in the user's browser could make the local server read another folder holding `meta.json` + `static.npz`.
+  `src/server/live.py` `_tile_dir` now accepts only a plain id (`[A-Za-z0-9_-]+`) of an existing tile
+  (`tests/test_live_tile_names.py`).
 - **Live server CORS `*`**: needed when the viewer is served from another port without the Vite proxy. Combined
   with the point above it is why the server must stay on `127.0.0.1`; never start it with `--host 0.0.0.0` on an
   untrusted network.

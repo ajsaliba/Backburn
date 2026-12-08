@@ -62,7 +62,7 @@ World Monitor's `.agents/skills/`.
 | `lint.yml` | Unicode safety + Markdown ratchet on PRs | `lint-code.yml` (`docs-lint` job) |
 | `codeql.yml` | Daily CodeQL on Python, TypeScript and workflows | `codeql.yml` |
 | `ci-health.yml` | Weekly rolling issues for failing main, flaky runs, slowdowns | `ci-health-scan.yml` |
-| `contributor-trust.yml` | `trust:<verdict>` label on outside contributors' PRs | `contributor-trust.yml` |
+| `contributor-trust.yml` + `contributor-trust-label.yml` | `trust:<verdict>` label on outside contributors' PRs (two stages: `pull_request_target` is blocked in public repos) | `contributor-trust.yml` |
 | `claude-review.yml` | AI PR review | see Agent systems |
 | `dependabot.yml` | + security-only updates for `uv` and `npm` | `dependabot.yml` (all ecosystems) |
 | All workflows | Actions pinned to commit SHAs, least-privilege permissions, concurrency groups, fork guards on crons, timeouts | the conventions every World Monitor workflow follows |
@@ -88,13 +88,15 @@ rules (`pr-format.yml`, `pr-checks.yml`), release notes, site deploy.
 | Bot-PR deploy gate, review-token expiry check | No bot PRs or deploy tokens of that kind |
 | Translated READMEs, Mintlify docs site | One audience (English); docs are plain Markdown |
 
-## Settings only the owner can switch on
+## GitHub settings (not in files)
 
-These live in GitHub's settings, not in files:
-
-1. **Secret `ANTHROPIC_API_KEY`** (Settings → Secrets and variables → Actions): enables `claude-review.yml`.
-2. **Dependabot security updates** (Settings → Code security): lets Dependabot open the security PRs configured above.
-3. **Private vulnerability reporting** (Settings → Code security): the "Report a vulnerability" form SECURITY.md
-   prefers.
-4. **Branch protection on `main`**: optionally require `Unicode safety` and "Require review from Code Owners".
-5. **GitHub Actions billing**: Actions refused jobs on 2026-11-25 ([`docs/solutions/ci-cd/actions-refused-billing.md`](solutions/ci-cd/actions-refused-billing.md)).
+| Setting | State (2026-12-08, D251) |
+|---|---|
+| Secret `ANTHROPIC_API_KEY` (Settings → Secrets and variables → Actions) | enables `claude-review.yml`; set by the owner |
+| Dependabot alerts + security updates (Settings → Code security) | **on** |
+| Private vulnerability reporting (Settings → Code security) | **on** (SECURITY.md's preferred channel) |
+| `Unicode safety` required on `main` | **on** |
+| Ruleset "Protect Main Branch" (no deletion, no force push, binds admins) | **on**, now targets the default branch |
+| "Require review from Code Owners" | off on purpose: one collaborator, who owns every listed file |
+| `pull_request_target` | not used: GitHub blocks it in public repositories by default ([`docs/solutions/ci-cd/pull-request-target-blocked.md`](solutions/ci-cd/pull-request-target-blocked.md)) |
+| GitHub Actions billing | working again; it refused jobs on 2026-11-25 ([`docs/solutions/ci-cd/actions-refused-billing.md`](solutions/ci-cd/actions-refused-billing.md)) |

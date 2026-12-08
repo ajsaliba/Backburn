@@ -124,7 +124,8 @@ gh pr view <number> --json headRefOid,statusCheckRollup   # the head SHA and eac
 - Compare `headRefOid` with the commit you pushed before trusting a result: a newer push makes older results stale.
 - `--watch` exiting 0 does not prove success (it can list skipped jobs after a failure). Read `statusCheckRollup`,
   open the first failing job's log, fix the cause on the same branch, and verify the new head.
-- Required on `main` (branch protection): `Team rules`, `Title + description` and every `Architecture / *` check.
+- Required on `main` (branch protection): `Team rules`, `Title + description`, `Unicode safety` and every
+  `Architecture / *` check.
   The others (CI's lint + tests, Integration, Lint, Site, …) are not required because of their path filters, but a
   red one still means "do not merge" (`docs/how-ci-works.md`, Branch protection).
 - GitHub Actions has refused jobs for billing reasons before (2026-11-25, `docs/solutions/`); report that as a

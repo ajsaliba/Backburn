@@ -6,7 +6,8 @@
 ## Non-technical (what and how to use)
 | I want to… | Read |
 |---|---|
-| Understand the project in 5 minutes | [`USER_GUIDE.md`](USER_GUIDE.md) Part A |
+| Understand the project in 5 minutes | [`../README.md`](../README.md) (landing page) · [`USER_GUIDE.md`](USER_GUIDE.md) Part A |
+| Every version, command and directory in one file | [`../REPOSITORY.md`](../REPOSITORY.md) |
 | Install, run, record, evaluate, view | [`USER_GUIDE.md`](USER_GUIDE.md) Part B ✅ commands |
 | Follow the project story (what / when / who / why / how) | [`JOURNAL.md`](JOURNAL.md) |
 | Prepare the final report and the defence | [`REPORT_NOTES.md`](REPORT_NOTES.md) |

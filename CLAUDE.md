@@ -26,7 +26,8 @@ Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
   - **web viewer** `web-viewer-v*`.
 
   Unreal is retired (`docs/releases/retired/`). Changes not released yet go in `docs/releases/UNRELEASED.md`.
-  `README.md` describes the current version and every directory.
+  `README.md` is the short open-source landing page (laid out like the World Monitor README); `REPOSITORY.md` describes
+  the current version, every command and every directory.
 - Shared tracker (tasks + work log): https://claude.ai/artifact/AdnwnqpiFXV5EaT57Heu6G
 
 ## Roles

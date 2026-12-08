@@ -82,6 +82,14 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   whole-console pictures (`viewer-live.jpg`, `viewer-follow-heli.jpg`) and `site-simulator.jpg` retaken on `main`
   (they now show the **Side Brain** button); README gains the Big view Brain and guided-tour pictures; key lists and
   top-bar descriptions in README, `START_HERE.md`, `docs/how-viewer-works.md` and `site/README.md` use the new names.
+- **LOOKOUT in the project's look, FLEETWATCH logic fixes (D252):** the training-fleet console now looks like the
+  viewer and site (Fireline surfaces, telemetry labels, heat line, hazard band, status cards, Help on the first visit and
+  `?`, three-way command toasts). Fixes: training progress no longer counts finished curriculum stages twice from the
+  second stage on, and "Stage ends in" is the current stage's time (SENTRY now reads COMMANDER's run-wide counter
+  correctly); an infinite `deadline_h` can no longer freeze the page; the log tab's polling no longer floods the hub's
+  window and the PC's command history; the busy state is per PC; the pause timer ignores clock differences between PCs.
+  Guide screenshots retaken (`docs/FLEETWATCH_GUIDE.md`, 10 screens); LOOKOUT's architecture documented in
+  `docs/system/components/lookout/TECHNICAL.md`.
 
 ## Python simulator
 - **Brain trace (D241):** `train_commander.py --explain MODEL --tile T --seed S --hour H` writes what the trained

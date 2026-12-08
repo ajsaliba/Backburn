@@ -33,6 +33,11 @@ from src.config import ROOT, read_config_file
 from src.fleet.signal import COMMANDS, HandshakeError, Link, read_token, server_handshake
 from src.fleet.watchtower._http import _serve_ui
 
+# Read-only commands LOOKOUT sends by itself (the log tab asks for `log` every heartbeat): their replies go back to the
+# page that asked, but are not echoed in the hub's terminal, not kept in the PC's reply history (they would push the
+# admin's real pause / resume / stop replies out of it within minutes) and do not wake the event streams.
+_QUIET = ("log", "status")
+
 
 class Watchtower:
     """The hub. `start()` opens both doors in background threads; `close()` shuts them."""
@@ -148,7 +153,8 @@ class Watchtower:
             with self._lock:
                 self._waiting.pop(cid, None)
             return {"ok": False, "id": cid, "message": f"sending to {pc} failed: {err}"}
-        self._say(f"→ {pc}: {cmd}")
+        if cmd not in _QUIET:
+            self._say(f"→ {pc}: {cmd}")
         if not done.wait(wait_s):
             with self._lock:
                 self._waiting.pop(cid, None)
@@ -245,15 +251,17 @@ class Watchtower:
                     pc, str(body.get("level", "INFO")), str(body.get("message", "")), body.get("time")
                 )
             elif kind == "reply":
-                reply = {k: body.get(k) for k in ("id", "cmd", "ok", "message")}
-                reply["time"] = time.time()
-                pc["replies"].append(reply)  # without `data` (log lines): the snapshot stays small
                 waiter = self._waiting.pop(str(body.get("id")), None)
                 if waiter is not None:
                     waiter[1].update(
                         ok=bool(body.get("ok")), message=body.get("message"), data=body.get("data") or {}
                     )
                     waiter[0].set()
+                if body.get("cmd") in _QUIET:
+                    return  # answered; nothing on the page changes (see _QUIET)
+                reply = {k: body.get(k) for k in ("id", "cmd", "ok", "message")}
+                reply["time"] = time.time()
+                pc["replies"].append(reply)  # without `data` (log lines): the snapshot stays small
             self._bump()
 
     def _add_event(self, pc: dict, level: str, message: str, when: float | None = None) -> None:

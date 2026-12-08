@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { budgetView } from "./budget.ts";
-import { ago, available, count, duration, evalVsNearest, feed, hours, label, pct, summary, tone } from "./fleet.ts";
+import { ago, available, count, duration, evalVsNearest, feed, fleetProgress, hours, label, pausedFor, pct, replyTone, summary, tone } from "./fleet.ts";
 import { addSnapshot, sparkPoints } from "./history.ts";
 import type { Pc, PcStatus, Snapshot } from "./types.ts";
 
@@ -126,4 +126,27 @@ test("an evaluation is always shown next to the nearest rule", () => {
   assert.deepEqual(evalVsNearest({ return_mean: -0.5, baselines: { nearest: -0.45 } })?.delta?.toFixed(2), "-0.05");
   assert.equal(evalVsNearest({ return_mean: -0.5 })?.nearest, null);
   assert.equal(evalVsNearest(undefined), null);
+});
+
+test("the pause timer runs on the training PC's clock, not the admin's (D252)", () => {
+  // The training PC's clock is 10 minutes behind the admin PC: paused_since and time are both in ITS clock.
+  const p = pc({ last_seen: 2000 }, { state: "paused", paused_since: 1000 - 600, time: 1300 - 600 });
+  assert.equal(pausedFor(p, 2004), 300 + 4, "300 s on the PC + 4 s since its report reached the hub");
+  assert.equal(pausedFor(pc(), 2000), null, "not paused: no timer");
+});
+
+test("a command that was sent but not answered yet is not shown as a failure", () => {
+  assert.equal(replyTone({ ok: true, id: "a", message: "pong" }), "ok");
+  assert.equal(replyTone({ ok: false, id: "a", pending: true, message: "sent; pc-a has not answered yet" }), "pending");
+  assert.equal(replyTone({ ok: false, id: null, message: "pc-a is not connected" }), "bad");
+});
+
+test("the heat line under the top bar is the fleet's mean progress", () => {
+  const snap = (percents: (number | undefined)[]): Snapshot => ({
+    version: 1, time: 0, pcs: percents.map((v, i) => pc({ name: `p${i}` }, { run: { percent: v } })),
+    hub: { name: "h", link_port: 8790, addresses: [], started_at: 0, commands: [], offline_after_s: 20 },
+  });
+  assert.equal(fleetProgress(snap([20, 40, undefined])), 30, "PCs without a plan are left out");
+  assert.equal(fleetProgress(snap([undefined])), null);
+  assert.equal(fleetProgress(null), null);
 });

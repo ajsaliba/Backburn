@@ -2,9 +2,12 @@
 
 COMMANDER already writes one JSON record per line for every event of a run (D213, src/agents/_runlog.py), so SENTRY
 only READS that file; it imports nothing from COMMANDER (the locked architecture, D169). Records used:
-    plan        {stages: {name: decisions}}               → the run's total planned decisions
-    rollout     {stage, decisions, planned, decisions_per_s, elapsed_h, eta_h, deadline_h}   (per curriculum stage)
-    stage_end   {name, decisions}                         → decisions done in finished stages
+    plan        {stages: {name: decisions}, hours}         → the run's planned decisions per stage, its budget
+    rollout     {stage, decisions, planned, decisions_per_s, elapsed_h, eta_h, deadline_h, paused_h}
+                RUN-WIDE numbers: `decisions` is the model's step counter, which keeps counting across stages
+                (reset_num_timesteps=False), `planned` the whole plan, `eta_h` the time the rest of the PLAN needs.
+                The current stage's share is derived here: decisions − the decisions of the finished stages.
+    stage_end   {name, decisions}                         → decisions done IN that stage
     eval        {decisions, return_mean, baselines, burned_ha_mean, escape_rate}
     deadline / model_saved / crash, and any WARNING+ line → events for the admins
 
@@ -15,6 +18,7 @@ Efficient: the file is read incrementally from the last byte offset, so each hea
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 _LOG = Path("logs") / "train.jsonl"
@@ -28,6 +32,7 @@ class _RunWatcher:
         self._offset = 0
         self._partial = b""
         self._done_stages: dict[str, int] = {}
+        self._run_done: int | None = None  # the last rollout's run-wide decision count
         self.summary: dict = {}
 
     def _find_run(self) -> Path | None:
@@ -46,7 +51,7 @@ class _RunWatcher:
         newest = self._find_run()
         if newest is not None and newest != self.run_dir:  # first run seen, or a new run started: start over
             self.run_dir, self._offset, self._partial = newest, 0, b""
-            self._done_stages, self.summary = {}, {"dir": newest.name}
+            self._done_stages, self._run_done, self.summary = {}, None, {"dir": newest.name}
         if self.run_dir is None:
             return []
         try:
@@ -65,7 +70,7 @@ class _RunWatcher:
             except (json.JSONDecodeError, UnicodeDecodeError):
                 continue
             if isinstance(rec, dict):
-                event = self._apply(rec)
+                event = self._apply(_finite(rec))
                 if event:
                     events.append(event)
         self._update_totals()
@@ -80,10 +85,10 @@ class _RunWatcher:
             if rec.get("hours") is not None:
                 s["budget_h"] = float(rec["hours"])
         elif kind == "rollout":
+            if rec.get("decisions") is not None:
+                self._run_done = int(rec["decisions"])
             s.update(
                 stage=rec.get("stage"),
-                stage_decisions=rec.get("decisions"),
-                stage_planned=rec.get("planned"),
                 decisions_per_s=rec.get("decisions_per_s"),
                 elapsed_h=rec.get("elapsed_h"),
                 eta_h=rec.get("eta_h"),
@@ -113,28 +118,43 @@ class _RunWatcher:
         return None
 
     def _update_totals(self) -> None:
-        """Overall progress: finished stages + the current stage's decisions, over the whole plan."""
+        """Overall and per-stage progress from the finished stages and the last run-wide decision count."""
         s = self.summary
         planned = s.get("stages_planned")
         if not planned:
             return
         total = sum(planned.values())
         current = s.get("stage")
-        done = sum(v for k, v in self._done_stages.items() if k != current)
-        if current and current not in self._done_stages:
-            done += int(s.get("stage_decisions") or 0)
-        elif current in self._done_stages:
-            done += self._done_stages[current]
+        finished = sum(v for k, v in self._done_stages.items() if k != current)
+        if current in self._done_stages:  # its stage_end came after its last rollout
+            stage_done = self._done_stages[current]
+        elif self._run_done is not None:
+            stage_done = max(self._run_done - finished, 0)
+        else:
+            stage_done = 0
+        done = finished + stage_done
         s["decisions"], s["planned"] = done, total
         s["percent"] = round(100.0 * done / total, 2) if total else None
+        if current in planned:
+            s["stage_decisions"], s["stage_planned"] = stage_done, planned[current]
+            speed = s.get("decisions_per_s") or 0
+            left = max(planned[current] - stage_done, 0)
+            s["stage_eta_h"] = round(left / speed / 3600, 3) if speed > 0 else None
         s["stages"] = [  # each curriculum stage with what is done of it (LOOKOUT's segmented bar)
             {
                 "name": name,
                 "planned": n,
-                "done": self._done_stages.get(
-                    name, int(s.get("stage_decisions") or 0) if name == current else 0
-                ),
+                "done": self._done_stages.get(name, stage_done if name == current else 0),
                 "finished": name in self._done_stages,
             }
             for name, n in planned.items()
         ]
+
+
+def _finite(rec: dict) -> dict:
+    """The record with every non-finite number (inf, nan) replaced by None.
+
+    Why: COMMANDER logs `deadline_h = inf` when budget.stop_at_hours is off and `eta_h = inf` at zero speed, and Python's
+    json writes them as `Infinity`/`NaN`. Passed on, the hub's snapshot would carry them too, and a browser's JSON.parse
+    refuses the WHOLE snapshot: LOOKOUT would freeze on its last picture. Unknown = None, which LOOKOUT shows as "—"."""
+    return {k: (None if isinstance(v, float) and not math.isfinite(v) else v) for k, v in rec.items()}

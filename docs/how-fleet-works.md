@@ -108,18 +108,26 @@ clock 1.3–2.2 s behind the wall clock.
 SENTRY imports nothing from COMMANDER (the locked architecture, D169). It reads the file COMMANDER already writes for
 people, `experiments/<run>/logs/train.jsonl` (D213), and only reads the bytes added since the last heartbeat:
 - `plan` gives the stages and their sizes, so the total of the whole run;
-- `rollout` gives the current stage, decisions, speed, time left in the stage and to the deadline;
-- `stage_end` gives the finished stages; overall progress = finished stages + current stage, over the total;
+- `rollout` gives the current stage, the run-wide decision count (COMMANDER's step counter keeps counting across
+  stages), the speed, the time the rest of the plan needs and the time to the deadline;
+- `stage_end` gives the decisions done in each finished stage; so the current stage's share = run-wide count − the
+  finished stages, and its time left = what is left of it / the speed (D252; before, the run-wide count was added to
+  the finished stages, counting them twice from the second stage on);
+- a number COMMANDER logs as infinite (`deadline_h` with no stop at the budget) is sent as unknown (`null`): the browser
+  could not read `Infinity`;
 - `eval` gives the last validation return, next to the `nearest` baseline (hard rule 2: never a result alone);
 - `crash`, `model_saved` and any WARNING line become events in LOOKOUT.
 
 ## 8. LOOKOUT and its safety checks
-LOOKOUT is a master-detail console: the fleet on the left (one row per PC, keyboard navigable, fleet events under
-it), the selected PC on the right (Pause / Resume, Stop, Ping; tabs Overview, Training log, Events). Its centre is the
-**72-hour budget strip**: used time, paused time hatched as not counted, what is left, and a warning when the budget
-will end before the plan. The page keeps the last 10 minutes of each PC's numbers for sparklines (in the browser
-only), refreshes the log every 5 s while it is open, and asks for the PC's name before a stop. Screens:
-[FLEETWATCH guide](FLEETWATCH_GUIDE.md).
+LOOKOUT is a master-detail console in the project's "Fireline" look (the viewer's surfaces, labels, heat line and
+hazard band, D252): the fleet on the left (four counters, one row per PC, keyboard navigable, fleet events under it),
+the selected PC on the right (Pause / Resume, Stop, Ping; tabs Overview, Training log, Events; five status cards).
+Its centre is the **72-hour budget strip**: used time as the heat line, paused time in amber hatching as not counted,
+what is left, and a warning when the budget will end before the plan. The page keeps the last 10 minutes of each PC's
+numbers for sparklines (in the browser only), refreshes the log every 5 s while it is open (a **quiet** command for the
+hub: not echoed, not stored, no push), shows every command's answer as a toast (done, waiting, not done), and asks for
+the PC's name before a stop. Screens: [FLEETWATCH guide](FLEETWATCH_GUIDE.md); its architecture:
+[LOOKOUT technical reference](system/components/lookout/TECHNICAL.md).
 
 WATCHTOWER serves LOOKOUT on 127.0.0.1 only: anyone who can open the page can stop a run, so other PCs on the LAN
 cannot reach it. Even on the admin PC, a web page from another site open in the same browser could try to send a

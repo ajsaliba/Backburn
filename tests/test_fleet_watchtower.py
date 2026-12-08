@@ -128,7 +128,8 @@ def test_admin_pauses_resumes_and_stops_a_training_pc(make_hub, make_sentry):
     assert _command(hub, "stop")[1]["ok"]
     assert _wait_for(lambda: _state(hub) == "stopped", timeout=15)
     replies = [r["cmd"] for r in _pc(hub)["replies"]]
-    assert replies == ["ping", "pause", "pause", "resume", "log", "stop"]
+    # `log` is a quiet read (LOOKOUT polls it every heartbeat): answered, but not kept in the history
+    assert replies == ["ping", "pause", "pause", "resume", "stop"]
     assert all("data" not in r for r in _pc(hub)["replies"])  # log lines are not kept in the snapshot
 
 

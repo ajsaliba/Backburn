@@ -1,5 +1,5 @@
 // Pure helpers of LOOKOUT (no browser, no React): tested by `npm test` (fleet.test.ts).
-import type { Command, FleetEvent, Pc, Snapshot } from "./types";
+import type { Command, CommandResult, FleetEvent, Pc, Snapshot } from "./types";
 
 /** 3725 → "1 h 02 min"; 42 → "42 s"; null → "—". */
 export function duration(seconds: number | null | undefined): string {
@@ -109,4 +109,27 @@ export function evalVsNearest(e: { return_mean?: number; baselines?: Record<stri
   if (!e || e.return_mean == null) return null;
   const nearest = e.baselines?.nearest ?? null;
   return { model: e.return_mean, nearest, delta: nearest == null ? null : e.return_mean - nearest };
+}
+
+/** How long the PC has been paused, in seconds, measured on the TRAINING PC's clock (its status time minus the time
+ * the pause began) plus the time since that report reached the hub. Why not `Date.now() - paused_since`: the admin PC
+ * and the training PC clocks can differ by minutes, and the difference would show up as pause time. */
+export function pausedFor(pc: Pc, now: number): number | null {
+  const st = pc.status;
+  if (!st || st.state !== "paused" || st.paused_since == null) return null;
+  return Math.max(0, st.time - st.paused_since) + Math.max(0, now - pc.last_seen);
+}
+
+export type ReplyTone = "ok" | "pending" | "bad";
+
+/** How a command's answer is shown: done, sent but not answered yet (the PC may still act), or refused / failed. */
+export function replyTone(r: CommandResult): ReplyTone {
+  if (r.ok) return "ok";
+  return r.pending ? "pending" : "bad";
+}
+
+/** The fleet's mean progress over the PCs that have a plan (0–100), or null: the heat line under the top bar. */
+export function fleetProgress(snap: Snapshot | null): number | null {
+  const known = (snap?.pcs ?? []).map((p) => p.status?.run.percent).filter((v): v is number => v != null);
+  return known.length ? pct(known.reduce((a, b) => a + b, 0) / known.length) : null;
 }

@@ -1,14 +1,15 @@
 // The selected training PC: who it is, the commands, and three tabs (overview, training log, events).
+// Overview = status cards (the viewer's KPI row), then the budget, the curriculum and the machine.
 import { useState } from "react";
 import { budgetView } from "../lib/budget";
-import { ago, available, count, duration, evalVsNearest, hours, label, tone } from "../lib/fleet";
+import { ago, available, count, duration, evalVsNearest, hours, label, pausedFor, tone } from "../lib/fleet";
 import type { Sample } from "../lib/history";
 import type { Command, Pc } from "../lib/types";
 import { BudgetStrip } from "./BudgetStrip";
 import { EventList } from "./EventList";
-import { DOT, TEXT } from "./FleetList";
+import { DOT } from "./FleetList";
 import { LogView } from "./LogView";
-import { Meter, Metric, StageBar } from "./Metrics";
+import { Meter, Panel, StageBar, Stat } from "./Metrics";
 import { AlertIcon, PauseIcon, PingIcon, PlayIcon, StopIcon } from "./icons";
 
 type Tab = "overview" | "log" | "events";
@@ -17,7 +18,7 @@ interface Props {
   pc: Pc;
   now: number;
   history: Sample[];
-  busy: Command | null;
+  busy: Command | null; // the command in flight for THIS PC
   onCommand: (cmd: Command) => void;
 }
 
@@ -27,159 +28,169 @@ export function PcDetail({ pc, now, history, busy, onCommand }: Props) {
   const can = available(pc);
   const t = tone(pc);
   const paused = st?.state === "paused";
+  const tabs = [["overview", "Overview"], ["log", "Training log"], ["events", `Events · ${pc.events.length}`]] as const;
 
   return (
-    <article aria-labelledby="pc-title" className="flex min-h-0 flex-col lg:h-full">
-      <header className="border-b border-line px-4 pt-4 lg:px-6">
+    <article aria-labelledby="pc-title" className="flex min-h-0 flex-col gap-2 lg:h-full">
+      <header className="surface px-5 pt-4 pb-3">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <div className="flex items-center gap-2.5">
+            <p className="telemetry">Training PC</p>
+            <div className="mt-1 flex items-center gap-2.5">
               <span className={`size-2.5 rounded-full ${DOT[t]} ${paused ? "beat" : ""}`} aria-hidden />
-              <h2 id="pc-title" className="truncate text-xl font-semibold tracking-tight">{pc.name}</h2>
-              <span className={`text-sm ${TEXT[t]}`}>{label(pc)}</span>
+              <h2 id="pc-title" className="truncate text-figure font-semibold">{pc.name}</h2>
+              <span className="chip" data-tone={t === "idle" ? undefined : t}>{label(pc)}</span>
             </div>
-            <p className="mt-1 text-sm text-muted">
-              {pc.address}
-              <span className="text-faint"> on </span>
-              {st?.os ?? "an unknown system"}
-              <span className="text-faint">, last heard {ago(pc.last_seen, now)}</span>
+            <p className="mt-1.5 text-body text-muted">
+              <span className="text-fg">{pc.address}</span> · {st?.os ?? "unknown system"} · last heard {ago(pc.last_seen, now)}
+              {st?.run.dir && <> · run <span className="text-fg">{st.run.dir}</span></>}
             </p>
           </div>
           <div className="flex flex-wrap gap-2" role="toolbar" aria-label={`Commands for ${pc.name}`}>
             {paused ? (
-              <button type="button" className="btn btn-primary" disabled={!can.resume || busy === "resume"} onClick={() => onCommand("resume")}>
+              <button type="button" className="btn btn-primary" disabled={!can.resume || busy !== null} onClick={() => onCommand("resume")}>
                 <PlayIcon /> {busy === "resume" ? "Resuming…" : "Resume training"}
               </button>
             ) : (
-              <button type="button" className="btn btn-primary" disabled={!can.pause || busy === "pause"} onClick={() => onCommand("pause")}>
+              <button type="button" className="btn btn-primary" disabled={!can.pause || busy !== null} onClick={() => onCommand("pause")}>
                 <PauseIcon /> {busy === "pause" ? "Pausing…" : "Pause training"}
               </button>
             )}
-            <button type="button" className="btn btn-danger" disabled={!can.stop || busy === "stop"} onClick={() => onCommand("stop")}>
-              <StopIcon /> Stop
+            <button type="button" className="btn btn-danger" disabled={!can.stop || busy !== null} onClick={() => onCommand("stop")}>
+              <StopIcon /> {busy === "stop" ? "Stopping…" : "Stop"}
             </button>
-            <button type="button" className="btn" disabled={!can.ping || busy === "ping"} onClick={() => onCommand("ping")}>
+            <button type="button" className="btn" disabled={!can.ping || busy !== null} onClick={() => onCommand("ping")}>
               <PingIcon /> Ping
             </button>
           </div>
         </div>
 
         <nav className="mt-4 flex gap-1" role="tablist" aria-label="Views">
-          {([["overview", "Overview"], ["log", "Training log"], ["events", `Events (${pc.events.length})`]] as const).map(([id, text]) => (
-            <button key={id} type="button" role="tab" aria-selected={tab === id} aria-controls={`panel-${id}`}
-              onClick={() => setTab(id)}
-              className={`-mb-px border-b-2 px-3 pb-2.5 text-sm ${tab === id ? "border-accent font-medium text-text" : "border-transparent text-muted hover:text-text"}`}>
+          {tabs.map(([id, text]) => (
+            <button key={id} type="button" role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`panel-${id}`}
+              onClick={() => setTab(id)} className="pill-tab">
               {text}
             </button>
           ))}
         </nav>
       </header>
 
-      <div id={`panel-${tab}`} role="tabpanel" className="min-h-0 flex-1 px-4 py-5 lg:overflow-y-auto lg:px-6">
-        {tab === "overview" && <Overview pc={pc} history={history} />}
+      <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="min-h-0 flex-1 lg:overflow-y-auto">
+        {tab === "overview" && <Overview pc={pc} now={now} history={history} />}
         {tab === "log" && <LogView pc={pc.name} enabled={can.log} />}
-        {tab === "events" && <EventList events={[...pc.events].reverse()} empty="Nothing has happened on this PC yet." />}
+        {tab === "events" && (
+          <div className="surface p-5">
+            <EventList events={[...pc.events].reverse()} empty="Nothing has happened on this PC yet." />
+          </div>
+        )}
       </div>
     </article>
   );
 }
 
-function Overview({ pc, history }: { pc: Pc; history: Sample[] }) {
+function Overview({ pc, now, history }: { pc: Pc; now: number; history: Sample[] }) {
   const st = pc.status;
-  if (!st) return <p className="text-muted">Waiting for this PC's first report.</p>;
+  if (!st) return <div className="surface p-5 text-muted">Waiting for this PC's first report.</div>;
   const run = st.run;
   const budget = budgetView(st);
   const ev = evalVsNearest(run.eval);
   const gpu = st.machine.gpus[0];
   const ram = st.machine.ram_total_gb ? (100 * (st.machine.ram_used_gb ?? 0)) / st.machine.ram_total_gb : null;
+  const gpuName = (g: { name: string }) => g.name.replace("NVIDIA GeForce ", "");
 
   return (
-    <div className="mx-auto grid max-w-[90rem] grid-cols-1 gap-5">
+    <div className="grid grid-cols-1 gap-2 pb-2">
       {pc.connection !== "online" && (
-        <Notice tone="bad">
+        <Notice tone="bad" title={pc.connection === "offline" ? "No heartbeat" : "Disconnected"}>
           {pc.connection === "offline"
             ? "This PC has not reported for a while. The numbers below are its last report; it reconnects by itself when the network is back."
-            : "This PC is disconnected: SENTRY was closed, the PC restarted, or the hub restarted. It reconnects within 30 seconds if SENTRY is still running."}
+            : "SENTRY was closed, the PC restarted, or the hub restarted. It reconnects within 30 seconds if SENTRY is still running."}
         </Notice>
       )}
-      {run.crashed && <Notice tone="bad">The training stopped with an error. Open the training log to see the traceback.</Notice>}
+      {run.crashed && <Notice tone="bad" title="Training crashed">The training stopped with an error. Open the training log to see the traceback.</Notice>}
       {st.state === "paused" && (
-        <Notice tone="warn">
-          Paused for {duration(st.paused_since ? Date.now() / 1000 - st.paused_since : null)}. Every training process is
-          suspended (no CPU or GPU time; GPU memory stays allocated).{" "}
+        <Notice tone="warn" title={`Paused for ${duration(pausedFor(pc, now))}`}>
+          Every training process is suspended (no CPU or GPU time; GPU memory stays allocated).{" "}
           {st.budget_paused
             ? "The training budget is paused too, so this pause costs no training time."
             : "The budget clock will be told as soon as the run folder exists."}
         </Notice>
       )}
 
-      {budget ? <BudgetStrip view={budget} /> : (
-        <p className="rounded-lg border border-dashed border-line p-4 text-sm text-muted">
-          {st.state === "watching" ? "Watching only: no run found yet in experiments/." : "The run's plan appears after its first progress report."}
-        </p>
-      )}
-
-      {run.stages && run.stages.length > 0 && (
-        <section aria-labelledby="stages-title" className="rounded-lg border border-line bg-panel p-4">
-          <div className="mb-3 flex items-baseline justify-between gap-2">
-            <h3 id="stages-title" className="text-sm font-semibold">Curriculum</h3>
-            <p className="text-sm text-muted">{count(run.decisions)} of {count(run.planned)} decisions ({run.percent?.toFixed(1) ?? "—"}%)</p>
-          </div>
-          <StageBar stages={run.stages} current={run.stage} />
-        </section>
-      )}
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Metric term="Speed" value={run.decisions_per_s != null ? `${count(run.decisions_per_s)} /s` : "—"}
-          note="decisions per second, last 10 min" series={history.map((h) => h.speed)} />
-        <Metric term="Current stage ends in" value={hours(run.eta_h)} note={run.stage ? `stage ${run.stage}` : undefined} />
-        <Metric term="Last validation return" value={ev ? ev.model.toFixed(2) : "—"}
-          note={ev?.nearest != null ? `nearest rule ${ev.nearest.toFixed(2)} (${(ev.delta ?? 0) >= 0 ? "+" : ""}${(ev.delta ?? 0).toFixed(2)})` : "no evaluation yet"}
-          noteTone={ev?.delta == null ? undefined : ev.delta >= 0 ? "text-ok" : "text-warn"} />
-        <Metric term="GPU load" value={gpu?.util_pct != null ? `${gpu.util_pct.toFixed(0)}%` : "—"}
-          note={gpu ? gpu.name.replace("NVIDIA GeForce ", "") : "no NVIDIA GPU found"} series={history.map((h) => h.gpu)} max={100} />
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
+        <Stat term="Progress" value={run.percent != null ? run.percent.toFixed(1) : "—"} unit={run.percent != null ? "%" : undefined}
+          note={run.planned ? `${count(run.decisions)} of ${count(run.planned)} decisions` : "no plan yet"} />
+        <Stat term="Speed" value={run.decisions_per_s != null ? count(run.decisions_per_s) : "—"} unit="decisions/s"
+          note="last 10 minutes" series={history.map((h) => h.speed)} />
+        <Stat term="Stage ends in" value={hours(run.stage_eta_h)}
+          chip={run.stage ? <span className="chip" data-tone="accent">{run.stage}</span> : undefined}
+          note={run.stage_planned ? `${count(run.stage_decisions)} of ${count(run.stage_planned)} in this stage` : undefined} />
+        <Stat term="Validation" value={ev ? ev.model.toFixed(2) : "—"}
+          chip={ev?.delta != null ? <span className="chip" data-tone={ev.delta >= 0 ? "ok" : "warn"}>{ev.delta >= 0 ? "+" : ""}{ev.delta.toFixed(2)}</span> : undefined}
+          note={ev?.nearest != null ? `return · nearest rule ${ev.nearest.toFixed(2)}` : "no evaluation yet"} />
+        <Stat term="GPU load" value={gpu?.util_pct != null ? gpu.util_pct.toFixed(0) : "—"} unit={gpu?.util_pct != null ? "%" : undefined}
+          note={gpu ? gpuName(gpu) : "no NVIDIA GPU found"} series={history.map((h) => h.gpu)} max={100} stroke="text-info" />
       </div>
 
-      <section aria-labelledby="machine-title" className="rounded-lg border border-line bg-panel p-4">
-        <h3 id="machine-title" className="mb-3 text-sm font-semibold">Machine</h3>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Meter term="Processor" value={st.machine.cpu_pct} text={st.machine.cpu_pct != null ? `${st.machine.cpu_pct.toFixed(0)}%` : "—"} />
-          <Meter term="Memory" value={ram} text={st.machine.ram_total_gb ? `${st.machine.ram_used_gb} of ${st.machine.ram_total_gb} GB` : "—"} />
-          {st.machine.gpus.map((g, i) => (
-            <Meter key={i} term={`GPU memory, ${g.name.replace("NVIDIA GeForce ", "")}`}
-              value={g.mem_total_mb ? (100 * (g.mem_used_mb ?? 0)) / g.mem_total_mb : null}
-              text={`${g.mem_used_mb != null ? (g.mem_used_mb / 1024).toFixed(1) : "—"} of ${g.mem_total_mb != null ? (g.mem_total_mb / 1024).toFixed(1) : "—"} GB, ${g.temp_c ?? "—"} °C`}
-              hot={(g.temp_c ?? 0) >= 85} />
-          ))}
+      {budget ? <BudgetStrip view={budget} /> : (
+        <div className="surface border-dashed p-5 text-body text-muted">
+          {st.state === "watching" ? "Watching only: no run found yet in experiments/." : "The run's plan appears after its first progress report."}
         </div>
-        <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 border-t border-line-soft pt-3 text-sm sm:grid-cols-4">
-          <Field term="SENTRY running for" value={duration(st.uptime_s)} />
-          <Field term="Paused in total" value={duration(st.paused_s)} />
-          <Field term="Process" value={st.pid != null ? `PID ${st.pid}` : "—"} />
-          <Field term="Reports to" value={`${st.hubs} hub${st.hubs === 1 ? "" : "s"}`} />
-        </dl>
-        {run.message && <p className="mt-3 truncate font-mono text-xs text-faint" title={run.message}>{run.message}</p>}
-        {!st.allowed.includes("stop") && <p className="mt-2 text-xs text-muted">This PC does not accept a remote stop (configs/fleet.yaml).</p>}
-      </section>
+      )}
+
+      <div className="grid grid-cols-1 gap-2 xl:grid-cols-2">
+        {run.stages && run.stages.length > 0 && (
+          <Panel id="stages-title" title="Curriculum" aside={`${run.percent?.toFixed(1) ?? "—"} % of the plan`}>
+            <StageBar stages={run.stages} current={run.stage} />
+            {run.message && <p className="mt-4 truncate text-label text-faint" title={run.message}>{run.message}</p>}
+          </Panel>
+        )}
+
+        <Panel id="machine-title" title="Machine">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Meter term="Processor" value={st.machine.cpu_pct} text={st.machine.cpu_pct != null ? `${st.machine.cpu_pct.toFixed(0)} %` : "—"} />
+            <Meter term="Memory" value={ram} text={st.machine.ram_total_gb ? `${st.machine.ram_used_gb} of ${st.machine.ram_total_gb} GB` : "—"} />
+            {st.machine.gpus.map((g, i) => (
+              <Meter key={i} term={st.machine.gpus.length > 1 ? `GPU ${i + 1} memory` : "GPU memory"}
+                value={g.mem_total_mb ? (100 * (g.mem_used_mb ?? 0)) / g.mem_total_mb : null}
+                text={`${g.mem_used_mb != null ? (g.mem_used_mb / 1024).toFixed(1) : "—"} of ${g.mem_total_mb != null ? (g.mem_total_mb / 1024).toFixed(1) : "—"} GB · ${g.temp_c ?? "—"} °C`}
+                hot={(g.temp_c ?? 0) >= 85} />
+            ))}
+          </div>
+          <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line-soft pt-4 sm:grid-cols-4">
+            <Field term="SENTRY up" value={duration(st.uptime_s)} />
+            <Field term="Paused in total" value={duration(st.paused_s)} />
+            <Field term="Process" value={st.pid != null ? `PID ${st.pid}` : "—"} />
+            <Field term="Reports to" value={`${st.hubs} hub${st.hubs === 1 ? "" : "s"}`} />
+          </dl>
+          {!st.allowed.includes("stop") && <p className="mt-3 text-label text-muted">This PC does not accept a remote stop (configs/fleet.yaml).</p>}
+        </Panel>
+      </div>
     </div>
   );
 }
 
-function Notice({ tone, children }: { tone: "warn" | "bad"; children: React.ReactNode }) {
-  const cls = tone === "bad" ? "border-bad/50 bg-bad/10" : "border-warn/50 bg-warn/10";
+/** A notice card. "bad" carries the hazard band (D205): a state an admin must see at a glance. */
+function Notice({ tone, title, children }: { tone: "warn" | "bad"; title: string; children: React.ReactNode }) {
+  const bad = tone === "bad";
   return (
-    <p className={`flex gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm ${cls}`}>
-      <AlertIcon className={`mt-0.5 shrink-0 ${tone === "bad" ? "text-bad" : "text-warn"}`} />
-      <span>{children}</span>
-    </p>
+    <div role={bad ? "alert" : "status"} className={`surface overflow-hidden ${bad ? "border-danger/50" : "border-warning/50"}`}>
+      {bad && <div className="hazard h-1.5" aria-hidden />}
+      <div className="flex gap-3 px-5 py-3.5">
+        <AlertIcon className={`mt-0.5 shrink-0 ${bad ? "text-danger" : "text-warning"}`} />
+        <p className="text-body">
+          <strong className={`font-medium ${bad ? "text-danger" : "text-warning"}`}>{title}.</strong> {children}
+        </p>
+      </div>
+    </div>
   );
 }
 
 function Field({ term, value }: { term: string; value: string }) {
   return (
     <div className="min-w-0">
-      <dt className="term">{term}</dt>
-      <dd className="truncate">{value}</dd>
+      <dt className="telemetry">{term}</dt>
+      <dd className="mt-1 truncate text-body font-medium">{value}</dd>
     </div>
   );
 }

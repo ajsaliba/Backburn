@@ -115,33 +115,59 @@ def _record(fh, **rec):
 
 
 def test_run_watcher_follows_train_jsonl(tmp_path):
+    # Records as COMMANDER writes them (src/agents/_runlog.py): a rollout's `decisions` is the model's step counter,
+    # which keeps counting across stages, and `planned` is the whole plan; stage_end counts the decisions IN the stage.
     run = tmp_path / "20261125-1000_commander"
     (run / "logs").mkdir(parents=True)
     log = run / "logs" / "train.jsonl"
     with open(log, "w", encoding="utf-8") as fh:
-        _record(fh, component="ALMANAC", event="plan", stages={"calm": 1000, "windy": 3000})
-        _record(fh, component="COMMANDER", event="rollout", stage="calm", decisions=500, planned=1000,
+        _record(fh, component="ALMANAC", event="plan", stages={"calm": 1000, "windy": 3000}, hours=72)
+        _record(fh, component="COMMANDER", event="rollout", stage="calm", decisions=500, planned=4000,
                 decisions_per_s=80.0, elapsed_h=0.1, eta_h=0.2, deadline_h=71.9, message="rollout 1")  # fmt: skip
     watcher = _RunWatcher(tmp_path, since=0.0)
     assert watcher.poll() == []
     s = watcher.summary
     assert s["dir"] == run.name and s["stage"] == "calm" and s["decisions"] == 500 and s["planned"] == 4000
+    assert s["budget_h"] == 72 and s["stage_decisions"] == 500 and s["stage_planned"] == 1000
+    assert abs(s["stage_eta_h"] - 500 / 80 / 3600) < 1e-3  # this stage's time left, not the whole plan's
     with open(log, "a", encoding="utf-8") as fh:
         _record(fh, component="COMMANDER", event="stage_end", name="calm", decisions=1000)
-        _record(fh, component="COMMANDER", event="rollout", stage="windy", decisions=600, planned=3000)
+        _record(fh, component="COMMANDER", event="rollout", stage="windy", decisions=1600, planned=4000)
         _record(fh, level="WARNING", component="COMMANDER", event="health", message="entropy collapsed")
         fh.write('{"time": "2026-11-25T10:05:00", "event": "rol')  # a line the trainer is still writing
     events = watcher.poll()
+    # 1000 (calm, finished) + 600 (windy) = 1600, NOT 1000 + 1600: the run-wide counter is not added twice
     assert s["decisions"] == 1600 and s["percent"] == 40.0 and s["stage"] == "windy"
+    assert s["stage_decisions"] == 600 and s["stage_planned"] == 3000
+    assert [(x["name"], x["done"], x["finished"]) for x in s["stages"]] == [
+        ("calm", 1000, True),
+        ("windy", 600, False),
+    ]
     assert events == [{"level": "WARNING", "message": "COMMANDER: entropy collapsed"}]
     with open(log, "a", encoding="utf-8") as fh:
-        fh.write('lout", "component": "COMMANDER", "stage": "windy", "decisions": 900, "planned": 3000}\n')
+        fh.write('lout", "component": "COMMANDER", "stage": "windy", "decisions": 1900, "planned": 4000}\n')
         _record(
             fh, level="CRITICAL", component="COMMANDER", event="crash", message="training stopped by an error"
         )
     events = watcher.poll()
     assert s["decisions"] == 1900 and s["crashed"] is True
     assert events == [{"level": "CRITICAL", "message": "training stopped by an error"}]
+
+
+def test_run_watcher_drops_infinite_numbers(tmp_path):
+    # budget.stop_at_hours off → COMMANDER logs deadline_h = inf, written by json as Infinity. A browser cannot parse
+    # that, so SENTRY must never pass it on: unknown numbers become None.
+    run = tmp_path / "20261125-1000_commander"
+    (run / "logs").mkdir(parents=True)
+    with open(run / "logs" / "train.jsonl", "w", encoding="utf-8") as fh:
+        _record(fh, component="ALMANAC", event="plan", stages={"calm": 1000}, hours=72)
+        _record(fh, component="COMMANDER", event="rollout", stage="calm", decisions=10, planned=1000,
+                decisions_per_s=0.0, elapsed_h=0.1, eta_h=float("inf"), deadline_h=float("inf"))  # fmt: skip
+    watcher = _RunWatcher(tmp_path, since=0.0)
+    watcher.poll()
+    s = watcher.summary
+    assert s["deadline_h"] is None and s["eta_h"] is None and s["stage_eta_h"] is None
+    json.dumps(s, allow_nan=False)  # what the hub sends to the browser: strict JSON
 
 
 def test_run_watcher_ignores_runs_older_than_the_start(tmp_path):

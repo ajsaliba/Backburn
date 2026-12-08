@@ -209,7 +209,7 @@ Every tracked directory, top to bottom.
 | `CLAUDE.md` | rules and code map for Claude Code sessions (loaded automatically) |
 | `README.md` | this file |
 | `CHANGELOG.md` | every project version, newest first, linking to its notes (D227) |
-| `LICENSE` | MIT (code only; map data keeps its own licence, below) |
+| `LICENSE` | GNU AGPL-3.0, © 2026 Antonios Saliba (code only; map data keeps its own licence, below) |
 | `CODE_OF_CONDUCT.md` | Code of Conduct (Contributor Covenant 2.1, adapted): expected behaviour, how to report a problem privately, enforcement steps |
 | `CONTRIBUTING.md` | how to contribute: architecture overview, setup, one change from start to PR, which checks per change, CI workflows, PR rules, AI-assisted development, coding standards, contract, generated files, adding tiles or baselines, bug reports |
 | `SECURITY.md` | security policy: supported versions, how to report a vulnerability privately, response times, how each part is protected, scope |
@@ -338,7 +338,9 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 | `.claude/hooks/` · `settings.json` | session context, guard (frozen sets, rasters, contract), ruff + contract check after edits |
 
 ## License and data
-The code is released under the [MIT License](LICENSE). The map data comes from third parties and keeps its own
+The code is © 2026 Antonios Saliba and released under the [GNU Affero General Public License v3](LICENSE)
+(AGPL-3.0): copies and derived works must keep the author's name, stay under the same licence with their source
+code, and must not be presented as anyone else's work. The map data comes from third parties and keeps its own
 licence:
 Copernicus DEM GLO-30 (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS
 by the European Union and ESA) · ESA WorldCover 2021 v200 (© ESA WorldCover project, CC BY 4.0) · OpenStreetMap roads,

@@ -7,6 +7,10 @@ again. Not a release: the publish workflow skips this file.
 Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` · newest at the bottom.
 
 ## Project
+- **Licence changed to GNU AGPL-3.0 (D249):** `LICENSE` names Antonios Saliba as sole copyright holder, with AGPL §7
+  terms that keep the author's name on every copy and forbid presenting the work as someone else's; README and
+  CONTRIBUTING follow. Map data keeps its own licences.
+
 - **Version history rebuilt and protected (D227):**
   - a new `project-v*` track (16 versions, v0.1.0 … v3.0.1, tagged on their historical commits);
   - the gap versions `python-sim-v2.0.0-alpha.6`–`alpha.8` and `web-viewer-v2.2.0`–`v2.4.0`;

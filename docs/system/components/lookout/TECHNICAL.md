@@ -9,6 +9,7 @@ How to read the screens: [FLEETWATCH guide](../../../FLEETWATCH_GUIDE.md). How t
 together: [how-fleet-works.md](../../../how-fleet-works.md).
 
 ## Responsibilities
+
 **Does:** render WATCHTOWER's snapshot as a master-detail console; decide which commands are available; send commands
 with the `X-Fleet-UI` header and show each answer as a toast (done / waiting / not done); confirm Stop by the PC's
 name; fetch and refresh the training log; keep a 10-minute sparkline history per PC in the browser; first-time Help;
@@ -19,6 +20,7 @@ server; compute anything COMMANDER or SENTRY already reports (it only derives di
 ## Architecture
 
 ### Where LOOKOUT sits
+
 ```mermaid
 flowchart LR
   subgraph TPC["each training PC"]
@@ -39,6 +41,7 @@ LOOKOUT is a static single-page app. WATCHTOWER serves its built files and its A
 proxies `/api` to a hub on the same PC.
 
 ### Layers inside the page
+
 The page has three layers, and data only flows one way through them: snapshot in at the top, commands out at the
 bottom.
 
@@ -49,6 +52,7 @@ bottom.
 | **View** (React components) | `fleet-ui/src/App.tsx`, `fleet-ui/src/components/*` | Render only. A component may hold UI state (open tab, filter text) but never computes a number that matters; that goes in `lib/` with a test. |
 
 ### Component tree
+
 ```mermaid
 flowchart TB
   APP["App\nselection · toasts · busy per PC · Stop / Help dialogs · ? key"]
@@ -73,6 +77,7 @@ flowchart TB
 ```
 
 ### What happens when the admin presses Pause
+
 ```mermaid
 sequenceDiagram
   participant A as Admin
@@ -95,6 +100,7 @@ The button's label and the toast come from the HTTP answer; everything else on t
 notice, the strip) comes from the next snapshot. The page never changes a PC's state on its own guess.
 
 ### The live stream
+
 ```mermaid
 stateDiagram-v2
   [*] --> connecting
@@ -109,6 +115,7 @@ indicator to "lost" instead of freezing the page silently (D252). WATCHTOWER coa
 second (`ui.push_min_interval_s`) and sends a keepalive comment every 15 s.
 
 ### Design system (D252)
+
 LOOKOUT uses the viewer's V7 "Fireline" tokens (`web/src/tokens.css`, D205/D206). `fleet-ui` is a separate npm
 package, so `fleet-ui/src/index.css` **copies** the token values (marked as such) instead of importing the file; the two
 contour-line images are copied from `web/src/assets/`. A change to the project's palette is made in `web/` first and
@@ -134,6 +141,7 @@ change (toast and dialog rise, 220 ms) plus two signals that run by themselves (
 dot); `prefers-reduced-motion` turns all of it off.
 
 ## Code map
+
 | File | What |
 |---|---|
 | `fleet-ui/src/lib/types.ts` | mirrors `Watchtower.snapshot()` / `Sentry.status()` (optional fields for older SENTRYs); comments say which numbers are run-wide and which per stage |
@@ -157,6 +165,7 @@ dot); `prefers-reduced-motion` turns all of it off.
 | `fleet-ui/src/assets/topo-*.svg` | the viewer's contour lines (decorative, not real terrain) |
 
 ## Interfaces
+
 In: SSE `event: state` with the snapshot JSON (strict JSON: SENTRY replaces non-finite numbers by `null`, D252). Out:
 `POST /api/pcs/<name>/command {cmd, args}` with `Content-Type: application/json` and `X-Fleet-UI: 1` (pause, resume,
 stop, ping; `log` with `{lines: 200}` every 5 s while the log tab is open). The answer is `{ok, id, message, data?,
@@ -169,6 +178,7 @@ run; `stage_*` for the current curriculum stage. Built output `fleet-ui/dist` (r
 WATCHTOWER.
 
 ## Diagrams
+
 The architecture diagrams are above (where LOOKOUT sits, the component tree, the Pause sequence, the stream states).
 How one status number travels from the training to the screen:
 ```mermaid
@@ -182,6 +192,7 @@ flowchart LR
 ```
 
 ## Data and state
+
 React state, all in `App` unless noted: the latest snapshot and the sparkline history (`useFleet`), the stream state,
 the selected PC (mirrored in `location.hash`), toasts, `busy` = the command in flight **per PC** (so selecting another
 PC while a command waits never shows it as busy, and a second command to the same PC cannot be sent before the first
@@ -190,6 +201,7 @@ Help was seen (`lookout-help-seen`); inside `PcDetail` the open tab, inside `Log
 Storage access is wrapped in try/catch (private windows).
 
 ## Logic fixed by D252
+
 | Problem | Effect | Fix |
 |---|---|---|
 | SENTRY read COMMANDER's `rollout.decisions` as the current stage's count, but COMMANDER logs `model.num_timesteps`, which keeps counting across stages (`reset_num_timesteps=False`), and `planned` is the whole plan | From the second stage on, progress counted the finished stages twice (could pass 100 %), the stage bar showed run-wide counts, "Stage ends in" showed the time for the whole plan. The demo wrote per-stage numbers, so it hid the bug | `_progress.py` derives the stage's count (run-wide − finished stages) and `stage_eta_h`; `fleet_demo.py` and the test now write COMMANDER's real format |
@@ -200,16 +212,19 @@ Storage access is wrapped in try/catch (private windows).
 | The pause timer used `Date.now() − paused_since` | A clock difference between the admin PC and the training PC appeared as pause time | `pausedFor` uses the training PC's own times plus the time since its report reached the hub |
 
 ## Performance
+
 Bundle 184 kB JS (58.7 kB gzip) + CSS 29.6 kB (7.4 kB gzip) + two 80 kB contour SVGs (28 kB gzip, cached) + the Inter
 font (built 2026-12-08, Windows 11 laptop). One SSE connection; at most 2 renders per second from the hub's coalescing,
 plus a 1-second clock tick for "last heard"; the log tab adds one small request per 5 s, which no longer wakes the
 streams (quiet command). No per-frame work: the only animations are CSS.
 
 ## Configuration
+
 `vite.config.ts`: dev server 5174 and preview 4174 proxy `/api` to `127.0.0.1:8791`. No runtime settings: every number
 the page shows comes from the hub; the ports and intervals are in `configs/fleet.yaml`.
 
 ## Tests
+
 `npm test` (11 tests: formatting, which commands are enabled, badge priority, the fleet feed, the budget strip and plan
 fit, the sparkline history, the evaluation next to the rule, the pause timer across clocks, the three reply tones, the
 fleet heat line), `npm run typecheck`, `npm run build`; Python side `tests/test_fleet_sentry.py` (run-wide records,
@@ -217,11 +232,13 @@ non-finite numbers) and `tests/test_fleet_watchtower.py` (quiet `log`); CI job "
 (`fleet.yml`); visual check with `scripts/fleet_demo.py` (the 10 screens of the guide, taken 2026-12-08).
 
 ## Change recipe
+
 New status field → `types.ts` (optional) + the card or panel in `PcDetail.tsx`, and SENTRY's `status()` on the other
 side. New command button → `PcDetail.tsx` toolbar + `available()` + a test. New derived number → a pure function in
 `lib/` + a test, never inline in a component. A read-only command LOOKOUT sends by itself → add it to the hub's
 `_QUIET`. A new colour or surface → `web/src/tokens.css` first, then mirror the value in `fleet-ui/src/index.css`.
 
 ## Known limits and next steps
+
 The sparkline history lives in the page (lost on reload); English only; no per-admin accounts (the hub listens on
 127.0.0.1 only); the token values are copied from the viewer, not shared (a shared token package would remove the copy).

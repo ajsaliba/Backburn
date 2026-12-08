@@ -288,9 +288,9 @@ See our [Security Policy](./SECURITY.md) for responsible disclosure guidelines.
 
 ## Star History
 
-<a href="https://star-history.dera.page/#ajsaliba/Wildfire-Multi-Agent&type=Date">
+<a href="https://www.star-history.com/#ajsaliba/Wildfire-Multi-Agent&Date">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://star-history.dera.page/svg?repos=ajsaliba/Wildfire-Multi-Agent&type=Date&theme=dark" />
-   <img alt="Star History Chart" src="https://star-history.dera.page/svg?repos=ajsaliba/Wildfire-Multi-Agent&type=Date" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ajsaliba/wildfire-multi-agent&type=Date&theme=dark" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=ajsaliba/wildfire-multi-agent&type=Date" />
  </picture>
 </a>

@@ -363,7 +363,7 @@ This project follows its [Code of Conduct](CODE_OF_CONDUCT.md) (Contributor Cove
 to uphold it. Report unacceptable behaviour privately to the maintainers, as the Code of Conduct describes.
 
 ## Licence
-The code is under the [MIT License](LICENSE). By contributing you agree that your contribution is released under
-the same licence. Map data keeps its own licence; see [`README.md` › License and data](README.md#license-and-data).
+The code is © 2026 Antonios Saliba under the [GNU AGPL-3.0](LICENSE). By contributing you agree that your contribution is
+released under the same licence. Map data keeps its own licence; see [`README.md` › License and data](README.md#license-and-data).
 
 Thank you for helping make the simulator more realistic and the results more trustworthy.

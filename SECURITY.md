@@ -23,8 +23,9 @@ Report privately to the maintainers instead:
 - **Email:** antonios.saliba1@gmail.com, with `SECURITY` in the subject line.
 - **Directly:** contact either maintainer, Antonios Saliba or Charbel Chaaya.
 
-The repository is public since 2026-12-08. Once the maintainer switches on GitHub's private vulnerability reporting,
-its form ("Report a vulnerability" under the **Security** tab) becomes the preferred channel; until then, use email.
+The repository is public since 2026-12-08, and GitHub's private vulnerability reporting is on: the **preferred
+channel** is the form under the **Security** tab → "Report a vulnerability"
+(<https://github.com/ajsaliba/Wildfire-Multi-Agent/security/advisories/new>). Email works too.
 
 ### What to include
 - A description of the vulnerability and its possible impact

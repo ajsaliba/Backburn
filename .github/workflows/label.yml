@@ -1,14 +1,16 @@
 # Labels each PR by the area it touches (rules in .github/labeler.yml), so the PR list shows at a glance who
 # should review it (role A: fire/units/env/maps, role B: baselines/eval/web).
 #
-# `pull_request_target`, not `pull_request`: on a `pull_request` event from Dependabot the token is read-only, so
-# adding labels failed ("Resource not accessible by integration"). `pull_request_target` runs this file from main
-# with a token that may write labels. That is safe here because the job never checks out or runs the PR's code:
-# the labeler only reads the list of changed file names through the API.
+# `pull_request` (D251). Until 2026-12 this used `pull_request_target`, because a Dependabot `pull_request` run gets a
+# read-only token. Since the repository went public, GitHub blocks `pull_request_target` by default ("GitHub restricts
+# `pull_request_target` on public repositories by default"), and every run ended in "startup_failure". GitHub's advice
+# is to use `pull_request` when no secret is needed, which is the case here. Trade-off: PRs from Dependabot and from
+# forks get a read-only token, so they are skipped (Dependabot labels its own PRs `dependencies`). The labeler only
+# reads the list of changed file names through the API; it never runs the PR's code.
 name: Labeler
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:
@@ -22,6 +24,8 @@ concurrency:
 
 jobs:
   label:
+    # Same-repository PRs only: the others get a read-only token and the labeler would fail.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

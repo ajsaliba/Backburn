@@ -74,6 +74,20 @@ _TRAINED = {
 }
 
 
+_TILE_ID = re.compile(r"[A-Za-z0-9_-]+")
+
+
+def _tile_dir(maps_dir: Path, tile: object) -> Path:
+    """The folder of the tile a request names: only a plain tile id of a tile that exists, nothing else.
+
+    Why: the server answers any page open in the browser (CORS *), so a request must never make it read a folder outside
+    the tile catalogue, e.g. `../../somewhere` (docs/security/threat-model.md, D251).
+    """
+    if not isinstance(tile, str) or not _TILE_ID.fullmatch(tile) or not (maps_dir / tile / "meta.json").is_file():
+        raise ValueError(f"unknown tile {tile!r}")
+    return maps_dir / tile
+
+
 def _spec(policy: str) -> str:
     """The registry spec of a live policy name: a trained commander's model, or the rule's own name."""
     return _TRAINED.get(policy, policy)
@@ -179,7 +193,7 @@ class LiveServer:
             from src.mapprep.catalog import MAPS_DIR, tile_split
             from src.mapprep.tilemap import TileMap
 
-            split = tile_split(TileMap.load(MAPS_DIR / tile), load_config())
+            split = tile_split(TileMap.load(_tile_dir(MAPS_DIR, tile)), load_config())
         if split == "test":
             raise ValueError("the frozen test tiles never appear in the viewer")
         with self.lock:

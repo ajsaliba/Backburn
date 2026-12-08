@@ -18,10 +18,10 @@ name: Site
 on:
   pull_request:
     branches: [main]
-    paths: ["site/**", "web/**", ".github/workflows/site.yml"]
+    paths: ["site/**", "web/**", "fleet-ui/**", ".github/workflows/site.yml"]
   push:
     branches: [main]
-    paths: ["site/**", "web/**", ".github/workflows/site.yml"]
+    paths: ["site/**", "web/**", "fleet-ui/**", ".github/workflows/site.yml"]
   workflow_dispatch:
 
 concurrency:
@@ -49,6 +49,7 @@ jobs:
           cache-dependency-path: |
             site/package-lock.json
             web/package-lock.json
+            fleet-ui/package-lock.json
 
       # `npm ci` installs exactly site/package-lock.json and fails if it disagrees with package.json.
       - name: Install dependencies
@@ -57,6 +58,10 @@ jobs:
       # The site build also builds the 3D viewer from web/ into build/client/simulator (npm run build:viewer, D97).
       - name: Install viewer dependencies
         run: npm ci --no-fund --prefix ../web
+
+      # ...and the LOOKOUT demo from fleet-ui/ into build/client/lookout (npm run build:lookout, D253).
+      - name: Install LOOKOUT dependencies
+        run: npm ci --no-fund --prefix ../fleet-ui
 
       - name: Type check
         run: npm run typecheck

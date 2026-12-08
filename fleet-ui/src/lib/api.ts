@@ -1,10 +1,15 @@
 // LOOKOUT ↔ WATCHTOWER (src/fleet/watchtower/_http.py, D228): one Server-Sent Events stream in, POST commands out.
 // Plus the small browser-only hooks: a ticking clock, the sparkline history, the theme.
 import { useEffect, useState } from "react";
+import { DemoFleet } from "./demo";
 import { addSnapshot, type History } from "./history";
 import type { Command, CommandResult, Snapshot } from "./types";
 
 export type StreamState = "connecting" | "live" | "lost";
+
+/** True in the website build (`vite build --mode demo`, D253): the page runs the demo fleet instead of a hub. */
+export const DEMO = import.meta.env.MODE === "demo";
+const demo = DEMO ? new DemoFleet() : null;
 
 /** The hub's latest snapshot and the sparkline history, kept current by its event stream (EventSource reconnects
  * by itself after a drop). */
@@ -13,6 +18,18 @@ export function useFleet(): { snap: Snapshot | null; stream: StreamState; histor
   const [history, setHistory] = useState<History>({});
   const [stream, setStream] = useState<StreamState>("connecting");
   useEffect(() => {
+    if (demo) {
+      // The demo fleet: one snapshot a second, like a heartbeat; nothing goes over the network.
+      const push = () => {
+        const next = demo.tick();
+        setSnap(next);
+        setHistory((h) => addSnapshot(h, next));
+        setStream("live");
+      };
+      push();
+      const t = window.setInterval(push, 1000);
+      return () => window.clearInterval(t);
+    }
     const source = new EventSource("/api/events");
     source.addEventListener("state", (e) => {
       let next: Snapshot;
@@ -34,6 +51,7 @@ export function useFleet(): { snap: Snapshot | null; stream: StreamState; histor
 
 /** Send one command to a PC; resolves with the PC's reply (or the hub's reason it was not delivered). */
 export async function sendCommand(pc: string, cmd: Command, args: Record<string, unknown> = {}): Promise<CommandResult> {
+  if (demo) return demo.command(pc, cmd);
   try {
     const res = await fetch(`/api/pcs/${encodeURIComponent(pc)}/command`, {
       method: "POST",

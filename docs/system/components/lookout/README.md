@@ -26,6 +26,9 @@ flowchart LR
 ```
 It never talks to a training PC directly: WATCHTOWER, the hub on the same PC, is its only door.
 
+The project website also publishes a **demo** of LOOKOUT at `/lookout/` (D253, "Open Lookout" next to "Launch
+simulator"): three simulated training PCs run in the visitor's browser, and the buttons only change that demo.
+
 ## Why it matters
 Everything SENTRY and WATCHTOWER know becomes readable in one place, in the same look as the project's viewer. The
 budget strip makes the most important fact visible: how much training is left, and that a pause costs none of it.

@@ -84,6 +84,23 @@ test("the viewer copy is served at /simulator/, and /simulator redirects there",
   });
 });
 
+test("the LOOKOUT demo is served at /lookout/, and every Lookout button points there", async () => {
+  // build:lookout puts the fleet console's demo build in build/client/lookout (D253).
+  assert.equal(content.project.lookout, "/lookout/");
+  const dir = mkdtempSync(path.join(tmpdir(), "site-client-"));
+  writeFileSync(path.join(dir, "index.html"), "<!doctype html><title>test page</title>");
+  mkdirSync(path.join(dir, "lookout"));
+  writeFileSync(path.join(dir, "lookout", "index.html"), "<!doctype html><title>lookout page</title>");
+  await withServer(dir, async (base) => {
+    const res = await fetch(`${base}/lookout/`);
+    assert.equal(res.status, 200);
+    assert.match(await res.text(), /lookout page/);
+    const bare = await fetch(`${base}/lookout`, { redirect: "manual" });
+    assert.equal(bare.status, 301);
+    assert.equal(bare.headers.get("location"), "/lookout/");
+  });
+});
+
 test("every live-viewer link opens an episode the viewer has", () => {
   // The site links straight into recorded episodes (D97); a renamed or removed run must fail here, not for visitors.
   const runs = JSON.parse(readFileSync(path.join(siteRoot, "../web/public/data/runs/index.json"), "utf8")) as { id: string }[];
@@ -137,7 +154,8 @@ test("content numbers stay consistent with each other", () => {
   assert.equal(content.evaluation.baselines.length, 6);
   assert.equal(content.pipeline.length, 5);
   assert.deepEqual(content.simulator.units.map((u) => u.name), ["Helicopter", "Engine crew", "Hand crew", "Drone"]);
-  assert.equal(content.roadmap.filter((m) => m.status === "current").length, 1);
+  // At most one milestone is in progress (none once the project is finished).
+  assert.ok(content.roadmap.filter((m) => m.status === "current").length <= 1);
   assert.match(content.updated, /^\d{4}-\d{2}-\d{2}$/);
 });
 

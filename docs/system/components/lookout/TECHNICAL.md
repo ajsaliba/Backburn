@@ -40,6 +40,15 @@ LOOKOUT is a static single-page app. WATCHTOWER serves its built files and its A
 (127.0.0.1:8791), so there is no CORS, no login and no server code in `fleet-ui/`. In development `npm run dev` (5174)
 proxies `/api` to a hub on the same PC.
 
+### The demo build on the website (D253)
+
+`vite build --mode demo` (the site's `npm run build:lookout`, published at `/lookout/`) makes `api.ts` set `DEMO`:
+`useFleet` then ticks `DemoFleet` (`fleet-ui/src/lib/demo.ts`) once a second instead of opening `EventSource`, and `sendCommand`
+asks the demo instead of `fetch`. The demo builds the same `Snapshot` shape as WATCHTOWER for the three PCs of
+`scripts/fleet_demo.py` (1 s = 1 training minute, the real 72-h plan), so every component and pure helper runs
+unchanged; only the I/O layer differs. A banner under the top bar says the PCs are simulated. Nothing in the demo
+build can reach a hub or a training PC. The normal build is unchanged.
+
 ### Layers inside the page
 
 The page has three layers, and data only flows one way through them: snapshot in at the top, commands out at the
@@ -48,7 +57,7 @@ bottom.
 | Layer | Files | Rule |
 |---|---|---|
 | **I/O** (browser + network) | `fleet-ui/src/lib/api.ts` | The only file that touches `EventSource`, `fetch`, `localStorage`, `matchMedia` or timers. Exposes hooks (`useFleet`, `useNow`, `useTheme`) and `sendCommand`. |
-| **Pure logic** (no React, no browser) | `fleet-ui/src/lib/fleet.ts`, `budget.ts`, `history.ts`, `types.ts` | Every decision about what an admin sees: formatting, which button is enabled, colours, the budget arithmetic, the sparkline geometry, how an answer is shown. Unit-tested in `fleet.test.ts` (`npm test`, 11 tests). |
+| **Pure logic** (no React, no browser) | `fleet-ui/src/lib/fleet.ts`, `budget.ts`, `history.ts`, `types.ts` | Every decision about what an admin sees: formatting, which button is enabled, colours, the budget arithmetic, the sparkline geometry, how an answer is shown. Unit-tested in `fleet.test.ts` (`npm test`, 12 tests). |
 | **View** (React components) | `fleet-ui/src/App.tsx`, `fleet-ui/src/components/*` | Render only. A component may hold UI state (open tab, filter text) but never computes a number that matters; that goes in `lib/` with a test. |
 
 ### Component tree
@@ -149,7 +158,8 @@ dot); `prefers-reduced-motion` turns all of it off.
 | `fleet-ui/src/lib/budget.ts` | `budgetView(status)`: used / paused / left / rest of the plan / share of the plan the budget reaches |
 | `fleet-ui/src/lib/history.ts` | `addSnapshot` (one sample per new heartbeat, 120 kept = 10 min), `sparkPoints` |
 | `fleet-ui/src/lib/fleet.test.ts` | unit tests of the pure modules (`npm test`) |
-| `fleet-ui/src/lib/api.ts` | `useFleet()` (EventSource + history + parse guard), `sendCommand()`, `useNow()`, `useTheme()` (resolved theme), `helpSeen()` / `markHelpSeen()` |
+| `fleet-ui/src/lib/api.ts` | `useFleet()` (EventSource + history + parse guard), `sendCommand()`, `useNow()`, `useTheme()` (resolved theme), `helpSeen()` / `markHelpSeen()`, `DEMO` (website build, D253) |
+| `fleet-ui/src/lib/demo.ts` | `DemoFleet`: the website's in-browser stand-in for WATCHTOWER (D253): `tick(now)` → `Snapshot`, `command(pc, cmd)` → `CommandResult` |
 | `fleet-ui/src/App.tsx` | layout, selection (`#pc=` in the address), counters, the command flow with `busy` per PC, toasts, Stop and Help dialogs, the <kbd>?</kbd> key, getting-started screen |
 | `fleet-ui/src/components/TopBar.tsx` | mark, hub pill with the live dot, Help, theme radio group, fleet heat line |
 | `fleet-ui/src/components/FleetList.tsx` | the listbox of PCs (↑ ↓ Home End); `DOT` / `TEXT` colour maps per tone |
@@ -225,9 +235,9 @@ the page shows comes from the hub; the ports and intervals are in `configs/fleet
 
 ## Tests
 
-`npm test` (11 tests: formatting, which commands are enabled, badge priority, the fleet feed, the budget strip and plan
+`npm test` (12 tests: formatting, which commands are enabled, badge priority, the fleet feed, the budget strip and plan
 fit, the sparkline history, the evaluation next to the rule, the pause timer across clocks, the three reply tones, the
-fleet heat line), `npm run typecheck`, `npm run build`; Python side `tests/test_fleet_sentry.py` (run-wide records,
+fleet heat line, the website demo fleet), `npm run typecheck`, `npm run build`; Python side `tests/test_fleet_sentry.py` (run-wide records,
 non-finite numbers) and `tests/test_fleet_watchtower.py` (quiet `log`); CI job "LOOKOUT" and the smoke job
 (`fleet.yml`); visual check with `scripts/fleet_demo.py` (the 10 screens of the guide, taken 2026-12-08).
 

@@ -150,3 +150,33 @@ test("the heat line under the top bar is the fleet's mean progress", () => {
   assert.equal(fleetProgress(snap([undefined])), null);
   assert.equal(fleetProgress(null), null);
 });
+
+// The website's demo fleet (D253): same shapes as the hub, and the budget stops while paused.
+test("demo fleet: three PCs training, a pause stops the budget, stop ends the run", async () => {
+  const { DemoFleet } = await import("./demo");
+  const t0 = Date.now() / 1000; // the demo stamps commands with the real clock, so the test starts there too
+  const fleet = new DemoFleet(t0);
+  const first = fleet.tick(t0);
+  assert.deepEqual(first.pcs.map((p) => p.name), ["chouf", "barouk", "qadisha"]);
+  assert.equal(summary(first).running, 3);
+  const used = (s: typeof first) => s.pcs[0].status!.run.elapsed_h!;
+  const later = fleet.tick(t0 + 60); // 60 s = 60 training minutes
+  assert.ok(Math.abs(used(later) - used(first) - 1) < 1e-9);
+
+  const paused = await fleet.command("chouf", "pause");
+  assert.equal(paused.ok, true);
+  const t = t0 + 61;
+  const a = fleet.tick(t);
+  const b = fleet.tick(t + 60);
+  assert.equal(used(b), used(a)); // paused: the budget does not move
+  assert.equal(available(b.pcs[0]).resume, true);
+  assert.ok(b.pcs[0].status!.run.paused_h! > 0);
+  assert.equal((await fleet.command("chouf", "pause")).ok, false); // already paused
+
+  assert.equal((await fleet.command("barouk", "stop")).ok, true);
+  assert.equal(fleet.tick(t + 61).pcs[1].status!.state, "stopping");
+  const log = await fleet.command("qadisha", "log");
+  assert.ok((log.data?.lines ?? []).length > 0);
+  // qadisha (52 decisions/s) cannot finish the 72-h plan: the warning is in its events.
+  assert.ok(fleet.tick(t + 62).pcs[2].events.some((e) => e.message.includes("budget ends before the plan")));
+});

@@ -110,7 +110,7 @@ function ThemeButton() {
   );
 }
 
-export function Header(props: { repo: string }) {
+export function Header(props: { repo: string; lookout: string }) {
   const active = useActiveSection();
   const indicator = useNavIndicator(active);
   const scrolled = useScrolled();
@@ -144,6 +144,10 @@ export function Header(props: { repo: string }) {
           <div className="ml-3 flex items-center gap-1">
             <ThemeButton />
             <ButtonLink href="/simulator/">Launch simulator</ButtonLink>
+            {/* Only on wide screens: between lg and xl the nav has no room for it (the hero has the same button). */}
+            <span className="hidden xl:contents">
+              <ButtonLink href={props.lookout} variant="secondary">Open Lookout</ButtonLink>
+            </span>
           </div>
         </div>
 
@@ -174,6 +178,7 @@ export function Header(props: { repo: string }) {
             ))}
             <div className="mt-6 grid gap-3">
               <ButtonLink href="/simulator/">Launch simulator</ButtonLink>
+              <ButtonLink href={props.lookout} variant="secondary">Open Lookout</ButtonLink>
               <ButtonLink href={props.repo} variant="secondary">
                 GitHub
               </ButtonLink>

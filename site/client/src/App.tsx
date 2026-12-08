@@ -39,12 +39,12 @@ export default function App() {
       <a href="#problem" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-surface focus:px-4 focus:py-2">
         Skip to content
       </a>
-      <Header repo={c.project.repo} />
+      <Header repo={c.project.repo} lookout={c.project.lookout} />
       <main>
         <Hero project={c.project} />
         <Problem problem={c.problem} summary={c.project.summary} stats={c.project.stats} />
         <Approach content={c} />
-        <Simulator simulator={c.simulator} />
+        <Simulator simulator={c.simulator} lookout={c.project.lookout} />
         <Learning learning={c.learning} />
         <Evaluation evaluation={c.evaluation} />
         <Roadmap roadmap={c.roadmap} limitations={c.limitations} updated={c.updated} />
@@ -58,6 +58,7 @@ export default function App() {
               <h2 className="display mx-auto max-w-4xl text-balance">Replay a fire on real Lebanese terrain</h2>
               <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
                 <ButtonLink href="/simulator/">Launch simulator</ButtonLink>
+                <ButtonLink href={c.project.lookout} variant="secondary">Open Lookout</ButtonLink>
                 <ButtonLink href={c.project.repo} variant="secondary">
                   View the code on GitHub
                 </ButtonLink>
@@ -93,6 +94,11 @@ export default function App() {
               <li>
                 <a href="/simulator/" className="inline-block py-1.5 transition-colors hover:text-accent-ink">
                   Launch simulator
+                </a>
+              </li>
+              <li>
+                <a href={c.project.lookout} className="inline-block py-1.5 transition-colors hover:text-accent-ink">
+                  Open Lookout
                 </a>
               </li>
               <li>

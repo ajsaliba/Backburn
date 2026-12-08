@@ -61,6 +61,8 @@ export interface SiteContent {
     tagline: string;
     summary: string;
     repo: string;
+    /** LOOKOUT, the training-fleet console, published with the site at /lookout/ as a demo (D253). */
+    lookout: string;
     stats: Stat[];
   };
   credits: {
@@ -112,7 +114,7 @@ export interface SiteContent {
 }
 
 export const content: SiteContent = {
-  updated: "2026-12-06",
+  updated: "2026-12-08",
   project: {
     eyebrow: "Reinforcement learning · Wildfire response",
     title: "Wildfire Containment with Reinforcement Learning",
@@ -122,6 +124,7 @@ export const content: SiteContent = {
       "minutes, where to send a small fleet with limited water, fuel and daylight. It is judged against standard " +
       "dispatch rules and an optimization baseline on maps, fires and winds it never trained on.",
     repo: "https://github.com/ajsaliba/Wildfire-Multi-Agent",
+    lookout: "/lookout/",
     stats: [
       { value: "4", label: "unit types under one commander" },
       { value: "30 m", label: "grid cells on real elevation and land cover" },
@@ -378,9 +381,9 @@ export const content: SiteContent = {
     { week: "W2", dates: "Oct 19 – 25", goal: "Rothermel and moisture, unit scripts, env API, frozen test set", status: "done" },
     { week: "Simulator", dates: "to Nov 24", goal: "Simulator v3: real roads, four unit types, water control and crew safety, frozen on Nov 24", status: "done" },
     { week: "Baseline model", dates: "Nov 25 – Dec 5", goal: "First trained commander, evaluated against the dispatch rules and the optimization baseline", status: "done" },
-    { week: "Enhanced model", dates: "Dec 5 – 6", goal: "Tweaks to the commander that target the bottleneck the baseline evaluation found, re-evaluated against the same baselines", status: "current" },
-    { week: "Paper & slides", dates: "Dec 7", goal: "Finalize the paper and the presentation", status: "next" },
-    { week: "Demo", dates: "Dec 8", goal: "Live demo on the web viewer", status: "next" },
+    { week: "Enhanced model", dates: "Dec 5 – 6", goal: "Tweaks to the commander that target the bottleneck the baseline evaluation found, re-evaluated against the same baselines", status: "done" },
+    { week: "Paper & slides", dates: "Dec 7", goal: "Finalize the paper and the presentation", status: "done" },
+    { week: "Demo", dates: "Dec 8", goal: "Live demo on the web viewer", status: "done" },
   ],
   limitations: [
     {

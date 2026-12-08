@@ -1,4 +1,5 @@
-// Checks the viewer copy that `npm run build:viewer` puts in build/client/simulator (D97) against the site's rules:
+// Checks the viewer copy that `npm run build:viewer` puts in build/client/simulator (D97), or with the argument
+// `lookout` the LOOKOUT demo that `npm run build:lookout` puts in build/client/lookout (D253), against the site's rules:
 // - no course, university, semester or instructor words in any file, gzipped episodes included (same words as the
 //   test "the site does not present itself as a university course project" in server/app.test.ts);
 // - its page loads nothing from other sites (the Content-Security-Policy is `default-src 'self'`).
@@ -8,7 +9,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../build/client/simulator");
+const folder = process.argv[2] ?? "simulator"; // simulator | lookout
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../build/client", folder);
 const FORBIDDEN = [/COE\s?550/i, /\bcourse\b/i, /universit/i, /\bLAU\b/, /Fall 2026/i, /instructor/i, /Trad\b/];
 
 function* files(dir) {
@@ -32,7 +34,7 @@ const html = readFileSync(path.join(root, "index.html"), "utf8");
 for (const m of html.matchAll(/(?:src|href)="(https?:\/\/[^"]+)"/g)) problems.push(`index.html loads ${m[1]} (only the site's own files are allowed)`);
 
 if (problems.length) {
-  console.error(`Viewer copy breaks the site rules:\n  ${problems.join("\n  ")}`);
+  console.error(`${folder} copy breaks the site rules:\n  ${problems.join("\n  ")}`);
   process.exit(1);
 }
-console.log(`Viewer copy OK: ${count} files in build/client/simulator, no course words, no external resources.`);
+console.log(`${folder} copy OK: ${count} files in build/client/${folder}, no course words, no external resources.`);

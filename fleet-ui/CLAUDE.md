@@ -18,5 +18,8 @@ training PC directly: everything goes through the hub's API (`src/lib/api.ts`).
   separate package cannot import it): change the palette in `web/` first, then here. Use the utilities (`surface`,
   `card`, `telemetry`, `heat-fill`, `hazard`, `chip`, `btn`, `pill-tab`), never raw hex. Yellow = interface, green =
   training, amber = paused, red = needs an admin, blue = machine load; ember only inside the heat line (ember = fire).
+- Website demo (D253): `vite build --mode demo` (site `npm run build:lookout`, served at `/lookout/`) sets `DEMO` in
+  `src/lib/api.ts`, which then uses `DemoFleet` (`src/lib/demo.ts`, in-browser, no network) instead of the hub. Keep
+  `demo.ts` producing the same `Snapshot` shape when `types.ts` changes.
 - `busy` is per PC; a command's answer is a toast with `replyTone` (ok / pending / bad). Help opens once on the first
   visit and on `?` (`HelpDialog.tsx`). Architecture and every file: `docs/system/components/lookout/TECHNICAL.md`.

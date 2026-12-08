@@ -27,10 +27,10 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened]
-    paths: ["site/**", "web/**", ".github/workflows/deploy-site.yml"]
+    paths: ["site/**", "web/**", "fleet-ui/**", ".github/workflows/deploy-site.yml"]
   push:
     branches: [main]
-    paths: ["site/**", "web/**", ".github/workflows/deploy-site.yml"]
+    paths: ["site/**", "web/**", "fleet-ui/**", ".github/workflows/deploy-site.yml"]
   workflow_dispatch:
 
 permissions:
@@ -89,6 +89,7 @@ jobs:
           cache-dependency-path: |
             site/package-lock.json
             web/package-lock.json
+            fleet-ui/package-lock.json
 
       - name: Install dependencies
         if: steps.secrets.outputs.ready == 'true'
@@ -98,6 +99,11 @@ jobs:
       - name: Install viewer dependencies
         if: steps.secrets.outputs.ready == 'true'
         run: npm ci --no-fund --prefix ../web
+
+      # ...and the LOOKOUT demo from fleet-ui/ into build/client/lookout (npm run build:lookout, D253).
+      - name: Install LOOKOUT dependencies
+        if: steps.secrets.outputs.ready == 'true'
+        run: npm ci --no-fund --prefix ../fleet-ui
 
       - name: Test
         if: steps.secrets.outputs.ready == 'true'
@@ -170,6 +176,7 @@ jobs:
           cache-dependency-path: |
             site/package-lock.json
             web/package-lock.json
+            fleet-ui/package-lock.json
 
       - name: Install dependencies
         if: steps.secrets.outputs.ready == 'true'
@@ -179,6 +186,11 @@ jobs:
       - name: Install viewer dependencies
         if: steps.secrets.outputs.ready == 'true'
         run: npm ci --no-fund --prefix ../web
+
+      # ...and the LOOKOUT demo from fleet-ui/ into build/client/lookout (npm run build:lookout, D253).
+      - name: Install LOOKOUT dependencies
+        if: steps.secrets.outputs.ready == 'true'
+        run: npm ci --no-fund --prefix ../fleet-ui
 
       # Same checks as site.yml, so a broken site is never uploaded even from a manual run.
       - name: Test

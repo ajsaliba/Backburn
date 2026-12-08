@@ -9,7 +9,7 @@ import { CopyIcon, PcIcon } from "./components/icons";
 import { PcDetail } from "./components/PcDetail";
 import { StopDialog } from "./components/StopDialog";
 import { TopBar } from "./components/TopBar";
-import { helpSeen, markHelpSeen, sendCommand, useFleet, useNow, useTheme } from "./lib/api";
+import { DEMO, helpSeen, markHelpSeen, sendCommand, useFleet, useNow, useTheme } from "./lib/api";
 import { feed, replyTone, summary, type ReplyTone } from "./lib/fleet";
 import type { Command } from "./lib/types";
 
@@ -89,6 +89,16 @@ export default function App() {
   return (
     <div className="flex min-h-screen flex-col lg:h-screen">
       <TopBar snap={snap} stream={stream} theme={theme} onTheme={setTheme} onHelp={() => setHelp(true)} />
+      {DEMO && (
+        <div role="note" className="mx-2 mt-2 overflow-hidden rounded-xl border border-accent/50 bg-[var(--tint-active)]">
+          <p className="px-4 py-2 text-body">
+            <strong className="font-medium text-accent-ink">Demo.</strong> These three training PCs are simulated in your
+            browser (one second = one training minute). Pause, Resume, Stop and Log work, but they only change this demo;
+            reload to start over. On a real setup LOOKOUT runs on the admin PC, next to WATCHTOWER.{" "}
+            <a href="../" className="underline underline-offset-2">Back to the project</a>
+          </p>
+        </div>
+      )}
       {stream === "lost" && (
         <div role="alert" className="mx-2 mt-2 overflow-hidden rounded-xl border border-danger/50 bg-danger/10">
           <div className="hazard h-1" aria-hidden />

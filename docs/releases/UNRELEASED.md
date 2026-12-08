@@ -26,7 +26,8 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   (`make hooks`) and a `Makefile` (`make verify`); new workflows Lint (unicode safety + no new Markdown blank-line
   violations), CodeQL (daily), CI health (weekly rolling issues), Contributor trust and an opt-in Claude review (label
   `claude-review`); every GitHub Action pinned to a commit SHA, concurrency and fork guards on all workflows;
-  Dependabot security updates for Python and npm. Overview: `docs/how-tooling-works.md`.
+  Dependabot security updates for Python and npm. The viewer truth check in Integration now runs its three episodes
+  as three parallel jobs (it timed out on every run before). Overview: `docs/how-tooling-works.md`.
 - **README star history fixed:** the chart comes from `api.star-history.com` (the `star-history.dera.page` mirror has
   no data for this repository and returned "Repo not included in the dataset yet").
 

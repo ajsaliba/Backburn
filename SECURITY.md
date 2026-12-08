@@ -23,9 +23,8 @@ Report privately to the maintainers instead:
 - **Email:** antonios.saliba1@gmail.com, with `SECURITY` in the subject line.
 - **Directly:** contact either maintainer, Antonios Saliba or Charbel Chaaya.
 
-The repository is private, and GitHub's private vulnerability reporting is only available for public repositories.
-If the repository becomes public, that form ("Report a vulnerability" under the **Security** tab) becomes the
-preferred channel.
+The repository is public since 2026-12-08. Once the maintainer switches on GitHub's private vulnerability reporting,
+its form ("Report a vulnerability" under the **Security** tab) becomes the preferred channel; until then, use email.
 
 ### What to include
 - A description of the vulnerability and its possible impact
@@ -45,9 +44,15 @@ preferred channel.
 - You are credited in the fix commit, unless you prefer to stay anonymous.
 
 ## Security considerations
+Where untrusted input enters and what the project relies on is written down in
+[`docs/security/threat-model.md`](docs/security/threat-model.md). Automated checks: CodeQL (daily, `codeql.yml`),
+pip-audit + npm audit (`security.yml`), Dependabot security updates, and the unicode safety check (`lint.yml`, the
+pre-commit hook) (D250).
+
 ### Secrets
-- The only secrets are the Cloudflare API token and account id that deploy the website. They live in the
-  repository's GitHub Actions secrets and are used only by `.github/workflows/deploy-site.yml`.
+- The only secrets are the Cloudflare API token and account id that deploy the website (used only by
+  `.github/workflows/deploy-site.yml`) and, optionally, the Anthropic API key of the opt-in AI review
+  (`.github/workflows/claude-review.yml`, D250). They live in the repository's GitHub Actions secrets.
 - Nothing in the repository needs an API key to run, test or build locally.
 - **No secret is ever committed.** Local env files (`.env`, `.env.*`, Cloudflare's `.dev.vars`) are gitignored.
 - If a secret leaks, the maintainer revokes it at the provider first, then removes it from the code. Removing it
@@ -76,7 +81,7 @@ preferred channel.
 - All three images run as a non-root user (the simulator as uid 10001, the site as 1000, the viewer on nginx's
   unprivileged image), and the Kubernetes files set `runAsNonRoot: true`.
 - Images contain only what they need; `.dockerignore` keeps local files, env files and data caches out of the build.
-- The packages on GitHub Packages are private, like the repository.
+- The packages on GitHub Packages are public, like the repository (since 2026-12-08).
 
 ### GitHub Actions
 - Every workflow sets the least `permissions:` it needs (most only `contents: read`).

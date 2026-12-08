@@ -116,10 +116,13 @@ caches come with the repository (D107), so nothing has to be downloaded to run t
 uv sync --extra rl --extra gis --extra speed   # core + PyTorch/SB3/TensorBoard + rasterio + Numba
 npm --prefix web ci                             # viewer
 npm --prefix site ci                            # website (only if you work on site/)
+make hooks                                      # once per clone: git hooks in .githooks/ (= git config core.hooksPath .githooks)
 
-# Checks (CI runs the same ones)
+# Checks (CI runs the same ones); `make verify` runs lint + check + test in one go
 uv run ruff check .
+uv run python scripts/check_unicode_safety.py
 uv run python scripts/check_contract_sync.py
+uv run python scripts/check_architecture.py
 uv run pytest -q
 npm --prefix web run typecheck
 
@@ -140,6 +143,19 @@ uv run python -m src.eval.run_set --set val --policies do_nothing random nearest
 
 Every command, with its options, is in [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) §5. If a setup step fails, see its
 §8 Troubleshooting.
+
+### Git hooks
+
+`make hooks` turns on two git hooks (`.githooks/`, D250, World Monitor's husky hooks for this repo):
+
+- **pre-commit:** refuses a commit onto a branch whose PR is already merged or closed; refuses invisible or
+  direction-changing Unicode in the staged files; runs ruff on the staged Python files.
+- **pre-push:** refuses a branch that shares no history with `main` or is more than 20 commits ahead of it (a sign it
+  was cut from a stale local `main`; override with `WILDFIRE_ALLOW_LONG_BRANCH=1`); runs the contract-sync and
+  architecture checks.
+
+They need Python 3.11+ (`uv sync` first, or set `WILDFIRE_PYTHON`). A green hook proves only these local checks;
+the PR's CI still decides. Without GNU `make` (plain Windows), run `git config core.hooksPath .githooks`.
 
 ### Before you start a change
 Run `git status --short --branch`. Start new work on a fresh branch from the current `main`; continue existing PR
@@ -178,7 +194,8 @@ Run the focused checks first and the heavy ones one after another.
 | `web/` | `npm --prefix web run typecheck` · `npm --prefix web run build` · `cd web && npx playwright test` |
 | `site/` | `npm --prefix site run typecheck` · `npm --prefix site test` · `npm --prefix site run build` |
 | `docker/`, `deploy/`, `compose.yaml` | `docker compose up --build` and open the site and viewer |
-| `.github/workflows/` | the Workflow lint job runs on the PR |
+| `.github/workflows/` | the Workflow lint job runs on the PR; add or update the workflow's row in `docs/how-ci-works.md` |
+| any Markdown file | the Lint workflow's Markdown ratchet: `python .github/scripts/markdown_ratchet.py` (no new MD012/MD022/MD032 blank-line violations in files you touch) |
 
 The speed budgets (`PROJECT.md` §15) are: fire alone ≥ 1,000 physics steps/s; at window 192 the full env ≥ 30
 decisions/s per process and PPO training ≥ 75 decisions/s.
@@ -200,6 +217,12 @@ All of these are in [`.github/workflows/`](.github/workflows/) and explained in
 | Containers | PRs and pushes | builds the three images, runs them in a kind cluster, publishes on `main` |
 | Security audit | dependency file changes | `uv.lock` and npm lockfile audits |
 | Workflow lint | workflow file changes | checks the workflow files |
+| Viewer truth check | PRs with the label `truth-check` (~1 h); pushes to `main` | the viewer draws three committed episodes exactly as recorded (add the label for `web/`, recorder or episode-format changes) |
+| Lint | every PR and push to `main` | unicode safety on every tracked file; on PRs, no new Markdown blank-line violations (D250) |
+| CodeQL | daily, by hand | static security analysis of Python, TypeScript and the workflows; results under Security → Code scanning |
+| CI health | Mondays | one rolling issue per failing-main, flaky or slowed-down workflow (label `ci-health`) |
+| Contributor trust | PRs from outside contributors | an informational `trust:<verdict>` label (api.brin.sh) |
+| Claude review | the label `claude-review` on a PR | an AI review with the repository's review skill (needs the `ANTHROPIC_API_KEY` secret) |
 | Release notes | notes file changes on `main` | publishes `docs/releases/<tag>.md` as a GitHub Release |
 | Weekly health | Mondays 04:00 UTC | baselines on validation scenarios + benchmark on fresh `main` |
 
@@ -229,7 +252,9 @@ Pull requests from forks run without secrets, so the site preview deploy is skip
    and never skip hooks with `--no-verify`. Never push to `main` directly.
 4. **Open the PR into `main`** with `git push -u origin HEAD`, then on github.com or with `gh pr create --base main`.
 5. **CI must be green**, and the yellow warnings should be fixed too.
-6. **Stacked PRs:** a PR may target another open feature branch. Once that parent merges, retarget the child to
+6. **UI changes carry screenshots** of the changed viewer or site in the PR description (desktop, and mobile for the
+   site), uploaded into the description, never pushed to a branch ([`AGENTS.md`](AGENTS.md#include-ui-evidence-in-pull-requests)).
+7. **Stacked PRs:** a PR may target another open feature branch. Once that parent merges, retarget the child to
    `main` before merging it, or its commits never reach `main`.
 
 ### PR title convention
@@ -245,13 +270,19 @@ results(eval): baselines 1-3 on the validation set
 
 ### Review process
 - Every PR is reviewed by the **other teammate**, normally within 24 h, before it is merged.
+- Files whose change is a team decision (contract, architecture lock, frozen sets, the CI gates, licence) have a code
+  owner ([`.github/CODEOWNERS`](.github/CODEOWNERS)) who is asked for a review automatically.
+- An optional AI review: add the label `claude-review` (workflow `claude-review.yml`). It is advice; the checks and a
+  human decide.
 - Asking for changes is normal and collaborative.
 - Tags (`sim-vN`, `test-set-vN`, version tags) are created only through the `/sim-release` skill and the rules in
   [`docs/releases/README.md`](docs/releases/README.md).
 
 ## AI-assisted development
-We use [Claude Code](https://claude.com/claude-code) heavily, and the repository is set up for it:
-[`CLAUDE.md`](CLAUDE.md) holds the rules and the code map, `.claude/skills/` the team workflows (`/feature-branch`,
+We use [Claude Code](https://claude.com/claude-code) heavily, and the repository is set up for any agent:
+[`AGENTS.md`](AGENTS.md) is the tool-neutral entry point (read by Codex, Gemini, Cursor, Copilot, …: how to start
+safely, where each kind of change lives and how it is verified), [`CLAUDE.md`](CLAUDE.md) holds the full rules and the
+code map, [`docs/solutions/`](docs/solutions/) the problems already solved once, `.claude/skills/` the team workflows (`/feature-branch`,
 `/contract-change`, `/docs-sync`, `/physics-acceptance`, ...), `.claude/agents/` the subagents (`test-runner`,
 `physics-reviewer`, `contract-guardian`, `module-explainer`) and `.claude/settings.json` the hooks (they block
 reading large rasters, editing the frozen test set, and they lint after every edit). Commits made with Claude carry a
@@ -341,7 +372,8 @@ Each track has its own tags (`python-sim-vX.Y.Z`, `web-viewer-vX.Y.Z`), each wit
 for example `git checkout python-sim-v1.0.0`. The rules are in [`docs/releases/README.md`](docs/releases/README.md).
 
 ## Reporting bugs
-Open an issue with the **Bug report** template ([new issue](https://github.com/ajsaliba/Wildfire-Multi-Agent/issues/new/choose)) and include:
+Open an issue with the **Bug report** form ([new issue](https://github.com/ajsaliba/Wildfire-Multi-Agent/issues/new/choose)); its
+fields ask for the following. A doubt about physical realism has its own **Realism report** form.
 - **What you ran:** the command, config overrides, seed, tile, and the git commit (`git rev-parse --short HEAD`)
 - **Expected and actual behaviour:** with numbers where you have them (burned ha, decisions/s, ...)
 - **Error output:** the full traceback or the browser console messages
@@ -349,7 +381,7 @@ Open an issue with the **Bug report** template ([new issue](https://github.com/a
 - **Environment:** OS, CPU/GPU, Python and Node versions, and whether Numba was on
 
 ## Feature requests
-Open an issue with the **Feature request** template and describe:
+Open an issue with the **Feature request** form, which asks for:
 - **The problem** it solves
 - **Your proposal**, in as much detail as you can
 - **Alternatives** you considered

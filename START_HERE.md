@@ -99,6 +99,7 @@ uv sync --extra rl --extra gis --extra speed
 uv run pytest -q
 uv run python scripts/acceptance.py      # optional, ~6 min
 npm --prefix web ci && npm --prefix web run build
+make hooks                               # once per clone: git hooks (.githooks/, D250); `make verify` before each push
 ```
 **Or no setup at all (D113):** `docker run --rm ghcr.io/ajsaliba/wildfire-sim:latest`, `docker compose up --build`,
 `kubectl apply -k deploy/k8s/base` (images published by `containers.yml`; guide `docs/how-containers-work.md`).
@@ -108,6 +109,8 @@ Attribution: © OpenStreetMap contributors (ODbL 1.0) · Copernicus DEM GLO-30 (
 EU and ESA) · ESA WorldCover 2021 (CC BY 4.0). Full text: README "License and data".
 
 ## 6. Where to continue
+- **Any AI agent (not only Claude Code):** `AGENTS.md`; the tooling adopted from World Monitor (hooks, CodeQL, CI health,
+  AI review, `docs/solutions/`) is mapped in `docs/how-tooling-works.md` (D250).
 - **Before any code change:** `/architecture-guard` (D169): code fits the locked architecture
   (`docs/system/architecture.lock.json`), never the reverse; `/architecture-change` only by team decision.
 - **Before any structural change:** `docs/system/EXTENDING.md`: one place per kind of change, the dependency rule and the

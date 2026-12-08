@@ -1,0 +1,62 @@
+# Contributor trust (D250, ported unchanged in behaviour from World Monitor's contributor-trust.yml): a PR from
+# someone outside the repository (first-time or occasional contributor) gets an informational label
+# `trust:<verdict>` (safe, caution, suspicious, dangerous) from the public scoring service api.brin.sh, so the
+# maintainer knows how carefully to read it before running any of its code.
+#
+# SECURITY NOTES — read before editing:
+# 1. `pull_request_target` gives write access to label PRs from forks WITHOUT running their code. Never add an
+#    `actions/checkout` of the PR head here: that would run unreviewed fork code with a write token (the
+#    "pwn request" pattern, https://securitylab.github.com/research/github-actions-preventing-pwn-requests/).
+# 2. Workflow-level permissions deny everything; only the job grants `pull-requests: write`. GitHub has no
+#    step-level permissions, so a step needing other rights goes in a NEW job, never by widening this one.
+# 3. External service, no SLA: if the call fails, times out, or returns anything unexpected, the verdict is
+#    `unavailable` and NO label is applied. The label is informational only; nothing gates on it. If a merge or
+#    permission decision is ever wired to a `trust:*` label, revisit docs/security/threat-model.md first.
+# 4. The username goes into the URL through an env var; GitHub logins are [A-Za-z0-9-], so it cannot inject.
+name: Contributor trust
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions: {}
+
+jobs:
+  check:
+    # Members, owners and collaborators are skipped.
+    if: >-
+      github.event.pull_request.author_association == 'FIRST_TIME_CONTRIBUTOR' ||
+      github.event.pull_request.author_association == 'FIRST_TIMER' ||
+      github.event.pull_request.author_association == 'CONTRIBUTOR' ||
+      github.event.pull_request.author_association == 'NONE'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Ask for the contributor's trust verdict
+        id: brin
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          RESPONSE=$(curl -sf --max-time 10 "https://api.brin.sh/contributor/${AUTHOR}" 2>/dev/null || true)
+          if [ -z "$RESPONSE" ]; then
+            echo "verdict=unavailable" >> "$GITHUB_OUTPUT"
+          else
+            VERDICT=$(echo "$RESPONSE" | python3 -c "import sys,json; d=json.load(sys.stdin); v=d.get('verdict',''); print(v if v in ('safe','caution','suspicious','dangerous') else 'unavailable')" 2>/dev/null || echo "unavailable")
+            echo "verdict=$VERDICT" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Apply the trust label
+        if: contains(fromJSON('["safe","caution","suspicious","dangerous"]'), steps.brin.outputs.verdict)
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          VERDICT: ${{ steps.brin.outputs.verdict }}
+        with:
+          script: |
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.pull_request.number,
+              labels: [`trust:${process.env.VERDICT}`],
+            });

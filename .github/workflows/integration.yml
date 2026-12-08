@@ -12,12 +12,8 @@
 #                       loads with no page or console error, then playback advances with the decorative layers off
 #                       (D203: software WebGL draws the full V6 scene at ~0.1–0.2 frames/s). Uploads the built viewer as
 #                       `viewer-build` (unzip, `npx serve .`). The job keeps its historical name ("Frozen v1 viewer").
-#   viewer-truth      : the truth check (VIEWER_PLAN V1) on a CI SAMPLE of the committed episodes (D203: 3 episodes,
-#                       5 frames each): the simulator replays each run in memory (scripts/viewer_truth_reference.py)
-#                       and the built viewer, in headless Chromium, must draw 100 % of cells as recorded and every unit
-#                       within one cell (web/scripts/truth-check.mjs, TRUTH_CI=1: decorative layers off; they never
-#                       touch the cells or units it reads). Added 2026-11-16 (D193); the full check (every episode,
-#                       20 frames) runs on a GPU, see web/CLAUDE.md "Truth first".
+#   (the viewer truth check moved to viewer-truth.yml, D250: it takes ~1 h, so it runs on a PR only with the label
+#    `truth-check`, plus on main and by hand)
 #
 # Run by hand (Actions → Integration → Run workflow) to record another tile / seed / policy.
 name: Integration
@@ -89,9 +85,9 @@ jobs:
       SEED: ${{ inputs.seed || '3' }}
       POLICY: ${{ inputs.policy || 'nearest' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
           enable-cache: true
           cache-dependency-glob: uv.lock
@@ -110,7 +106,7 @@ jobs:
         run: uv run python scripts/check_episode.py --true-north | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the episode and its map
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: episode-current-sim
           path: |
@@ -127,9 +123,9 @@ jobs:
       # A committed demo episode on a training tile (web/public/data/runs/index.json, scripts/make_sample_episode.py).
       RUN_ID: chouf_01_r167c152k0_nearest_s13
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -151,7 +147,7 @@ jobs:
 
       - name: Upload the built viewer
         if: success()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: viewer-build
           path: web/dist
@@ -159,67 +155,8 @@ jobs:
 
       - name: Upload the browser trace
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-trace
           path: web/test-results
           retention-days: 7
-
-  viewer-truth:
-    name: Viewer draws committed episodes as recorded (truth check, CI sample)
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    env:
-      PYTHONUTF8: "1"
-      MPLBACKEND: Agg
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: astral-sh/setup-uv@v7
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-
-      - run: uv sync --locked
-
-      - name: Replay every committed episode in the simulator (reference)
-        # CI sample (D203): software WebGL is too slow for every episode x 20 frames (~880 seeks, > 90 min). Three
-        # episodes that cover a real fire with every unit type, a second real tile and a synthetic direction check,
-        # 5 frames each. The full check (every episode, 20 frames) runs on a GPU: web/CLAUDE.md "Truth first".
-        run: >-
-          uv run python scripts/viewer_truth_reference.py truth-ref.json --frames 5
-          --runs chouf_01_r167c152k0_nearest_s13 bentael_01_r116c159k0_nearest_s7 synthetic_wind_from_w_do_nothing_s0
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-
-      - name: Build the viewer
-        working-directory: web
-        run: |
-          npm ci
-          npm run build
-
-      - name: Install Chromium for Playwright
-        working-directory: web
-        run: npx playwright install --with-deps chromium
-
-      - name: Truth check (headless, software WebGL)
-        working-directory: web
-        env:
-          TRUTH_CI: "1"
-        run: |
-          npx vite preview --port 4173 --strictPort &
-          for _ in $(seq 60); do curl -sf http://localhost:4173/ >/dev/null && break; sleep 1; done
-          node scripts/truth-check.mjs truth-out ../truth-ref.json | tee truth.log
-          { echo "## Truth check (CI sample: 3 episodes x 5 frames)"; echo '```'; tail -n 30 truth.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload the truth report
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: truth-check
-          path: web/truth-out
-          retention-days: 14

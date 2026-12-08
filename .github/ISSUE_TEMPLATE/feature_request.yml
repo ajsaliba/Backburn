@@ -1,0 +1,27 @@
+name: Feature request
+description: An idea for the simulator, the baselines, the evaluation, the viewer or the site.
+title: "feat: <short summary>"
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem it solves
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: As much detail as you can. If it touches the contract (observation, action, reward terms, episode format), say so.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: textarea
+    id: scope
+    attributes:
+      label: Who benefits, and does it fit the scope?
+      description: See PROJECT.md §8 (scope).

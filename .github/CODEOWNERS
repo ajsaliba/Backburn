@@ -1,0 +1,35 @@
+# Code owners (D250, World Monitor's .github/CODEOWNERS pattern): a PR that touches one of these paths asks the
+# owner for a review automatically. GitHub skips the request when the owner opened the PR, so this fires only when
+# someone else changes a file that the CI gates cannot judge on their own. It blocks a merge only if branch
+# protection on `main` has "Require review from Code Owners" switched on.
+#
+# Each entry is a file whose change is a TEAM decision (CLAUDE.md hard rules), not a code detail.
+
+# Contract v3: shapes, channels, modes, reward terms (rule 1, /contract-change).
+/src/contract.py            @ajsaliba
+/web/src/contract.ts        @ajsaliba
+/configs/reward.yaml        @ajsaliba
+
+# Locked architecture (rule 10, D169): the registry and the generated lock change only via /architecture-change.
+/docs/system/components.yaml        @ajsaliba
+/docs/system/architecture.lock.json @ajsaliba
+/scripts/check_architecture.py      @ajsaliba
+
+# Frozen test and validation sets (rule 2): never edited.
+/configs/test_set.yaml      @ajsaliba
+/configs/val_set.yaml       @ajsaliba
+/configs/test_v2_set.yaml   @ajsaliba
+/configs/val_v2_set.yaml    @ajsaliba
+
+# The gates themselves: a change to a check cannot be policed by the check it changes.
+/.github/                   @ajsaliba
+/scripts/ci_pr_checks.py    @ajsaliba
+/scripts/ci_pr_format.py    @ajsaliba
+/.claude/hooks/             @ajsaliba
+/.claude/settings.json      @ajsaliba
+/.githooks/                 @ajsaliba
+
+# Licence and agent instructions.
+/LICENSE                    @ajsaliba
+/AGENTS.md                  @ajsaliba
+/CLAUDE.md                  @ajsaliba

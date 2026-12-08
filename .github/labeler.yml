@@ -28,4 +28,4 @@
       - any-glob-to-any-file: ["docs/**", "**/*.md"]
 "ci/tooling":
   - changed-files:
-      - any-glob-to-any-file: [".github/**", ".claude/**", "pyproject.toml", "uv.lock"]
+      - any-glob-to-any-file: [".github/**", ".claude/**", ".githooks/**", "AGENTS.md", "Makefile", ".markdownlint-cli2.jsonc", "pyproject.toml", "uv.lock"]

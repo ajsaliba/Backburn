@@ -1,0 +1,37 @@
+#!/usr/bin/env sh
+# Git pre-commit hook (D250, World Monitor's .husky/pre-commit for this repo). Install once: `make hooks`
+# (= git config core.hooksPath .githooks). Never skip it with `git commit --no-verify` (CONTRIBUTING.md): fix what it
+# reports. CI runs the same checks and would refuse the PR anyway.
+set -e
+. "$(dirname "$0")/_python.sh"
+
+# 1. Never commit onto a branch whose PR is already merged or closed: the commits would be orphaned.
+branch=$(git branch --show-current)
+if [ -n "$branch" ] && [ "$branch" != "main" ] && command -v gh >/dev/null 2>&1; then
+  state=$(gh pr view "$branch" --json state --jq .state 2>/dev/null || true)
+  if [ "$state" = "MERGED" ] || [ "$state" = "CLOSED" ]; then
+    echo "ERROR: the PR for branch '$branch' is $state. Commits here would be orphaned."
+    echo "Start a new branch from main:  git switch main && git pull && git switch -c fix/<name>"
+    exit 1
+  fi
+fi
+
+# 2. No invisible or direction-changing Unicode in the staged files (Trojan Source).
+"$PY" scripts/check_unicode_safety.py --staged
+
+# 3. Ruff on the staged Python files (the same linter CI runs): the project's ruff, else one on PATH.
+staged_py=$(git diff --cached --name-only --diff-filter=ACMR -- '*.py')
+if [ -n "$staged_py" ]; then
+  if "$PY" -m ruff --version >/dev/null 2>&1; then
+    ruff_cmd="$PY -m ruff"
+  elif command -v ruff >/dev/null 2>&1; then
+    ruff_cmd="ruff"
+  else
+    ruff_cmd=""
+    echo "pre-commit: ruff not installed here (run 'uv sync'); skipped, CI still runs it." >&2
+  fi
+  if [ -n "$ruff_cmd" ]; then
+    # shellcheck disable=SC2086  # word splitting wanted: the command and one argument per file name
+    $ruff_cmd check $staged_py
+  fi
+fi

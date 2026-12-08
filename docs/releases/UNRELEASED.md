@@ -17,6 +17,9 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   star history), linking to this project's own site, viewer, releases and images. The old README's full reference
   (versions, status, viewer interface, every command and directory) moved unchanged to `REPOSITORY.md`; CONTRIBUTING,
   USER_GUIDE, `docs/README.md`, CLAUDE.md and `/docs-sync` point there.
+- **Repository and container images public (2026-12-08):** `ghcr.io/ajsaliba/wildfire-{sim,site,viewer}` pull without
+  logging in; `REPOSITORY.md` and `docs/how-containers-work.md` no longer say a login is needed. Outside collaborators
+  removed and interactions (issues, pull requests, comments) limited to collaborators until 2027-06-08.
 
 - **Version history rebuilt and protected (D227):**
   - a new `project-v*` track (16 versions, v0.1.0 … v3.0.1, tagged on their historical commits);

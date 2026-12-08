@@ -200,7 +200,7 @@ docker run --rm -p 8080:8080 ghcr.io/ajsaliba/wildfire-site:latest    # website 
 docker compose up --build                                             # site :8080 + viewer :8081 from your checkout
 kubectl apply -k deploy/k8s/base                                      # site, viewer and a simulator Job on a cluster
 ```
-The packages are private like the repository: `docker login ghcr.io` with a token that has `read:packages` first.
+The packages are public like the repository (since 2026-12-08): `docker pull` works without logging in.
 
 ## Repository layout
 Every tracked directory, top to bottom.

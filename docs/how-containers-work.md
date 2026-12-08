@@ -52,7 +52,7 @@ exactly the versions we tested.
 From the repository root (Docker Desktop running):
 
 ```sh
-# Use the published packages (needs `docker login ghcr.io` while the packages are private, see below)
+# Use the published packages (public since 2026-12-08: no login needed)
 docker run --rm ghcr.io/ajsaliba/wildfire-sim:latest
 docker run --rm -p 8080:8080 ghcr.io/ajsaliba/wildfire-site:latest      # http://localhost:8080
 docker run --rm -p 8081:8080 ghcr.io/ajsaliba/wildfire-viewer:latest    # http://localhost:8081
@@ -117,10 +117,11 @@ changed after it was created: `kubectl -n wildfire delete job sim` before applyi
   `kind load docker-image --name wildfire wildfire-site:local wildfire-viewer:local wildfire-sim:local`, then the same
   `kubectl apply -k deploy/k8s/overlays/local`.
 
-### Private packages: the pull secret
+### The pull secret (only if the packages are made private again)
 
-The repository is private, so its packages are private too. A cluster (or `docker`) must log in to pull them. Make a
-GitHub **personal access token (classic)** with only `read:packages`, then:
+The repository and its three packages are public since 2026-12-08, so `docker` and a cluster pull them without logging
+in. The steps below are only needed if the packages are ever made private again. Make a GitHub **personal access token
+(classic)** with only `read:packages`, then:
 
 ```sh
 docker login ghcr.io -u <github-user>                      # paste the token as password

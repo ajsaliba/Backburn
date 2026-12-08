@@ -20,6 +20,8 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
 - **Repository and container images public (2026-12-08):** `ghcr.io/ajsaliba/wildfire-{sim,site,viewer}` pull without
   logging in; `REPOSITORY.md` and `docs/how-containers-work.md` no longer say a login is needed. Outside collaborators
   removed and interactions (issues, pull requests, comments) limited to collaborators until 2027-06-08.
+- **README star history fixed:** the chart comes from `api.star-history.com` (the `star-history.dera.page` mirror has
+  no data for this repository and returned "Repo not included in the dataset yet").
 
 - **Version history rebuilt and protected (D227):**
   - a new `project-v*` track (16 versions, v0.1.0 … v3.0.1, tagged on their historical commits);

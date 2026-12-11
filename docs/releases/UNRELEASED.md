@@ -28,6 +28,9 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   `claude-review`); every GitHub Action pinned to a commit SHA, concurrency and fork guards on all workflows;
   Dependabot security updates for Python and npm. The viewer truth check now has its own workflow: three parallel
   jobs (it timed out on every run before), on PRs only when the label `truth-check` is added. Overview: `docs/how-tooling-works.md`.
+- **CodeQL green on a private repository (D254):** the daily scan failed on 2026-12-09/10 because code scanning is off
+  while the repository is private. It now checks the visibility first: private → results kept as a SARIF artifact,
+  public → uploaded to Security → Code scanning as before.
 - **Public-repository fixes (D251):** the PR labeler works again (GitHub blocks `pull_request_target` in public
   repositories; it now uses `pull_request`), Contributor trust runs in two safe stages, the live server accepts only
   plain ids of existing tiles, and GitHub-side protections are on (Dependabot security updates, private vulnerability

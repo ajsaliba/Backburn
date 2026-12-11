@@ -4,7 +4,9 @@
 # Findings appear under Security → Code scanning, not as a red PR check.
 #
 # Free since the repository became public (2026-12-08); before that it needed GitHub Advanced Security, which is why
-# security.yml only ran pip-audit and npm audit. Like World Monitor it runs on a schedule, not on every push: a full
+# security.yml only ran pip-audit and npm audit. While the repository is private (as it was again on 2026-12-09/10,
+# when both scheduled runs failed with "Code scanning is not enabled"), the scan still runs but cannot upload: the
+# results are kept as a SARIF workflow artifact instead, so the run stays green and the findings are not lost (D254). Like World Monitor it runs on a schedule, not on every push: a full
 # scan costs runner minutes and does not gate merges. Run it by hand before a release (Actions → CodeQL → Run).
 name: CodeQL
 
@@ -40,6 +42,18 @@ jobs:
         with:
           persist-credentials: false
 
+      # Code scanning (the upload target) is only free on public repositories. Ask the API at run time: a scheduled
+      # run's event payload does not carry the repository's visibility.
+      - name: Can results be uploaded?
+        id: visibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          private=$(gh api "repos/${GITHUB_REPOSITORY}" --jq .private)
+          if [ "$private" = "true" ]; then upload=never; else upload=always; fi
+          echo "upload=$upload" >> "$GITHUB_OUTPUT"
+          echo "Repository private: $private -> upload: $upload"
+
       # No build needed for any of the three languages. Tests and third-party copies never ship, so they are not
       # scanned (they raise false positives: fetch stubs, assertion regexes, vendored skill scripts).
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
@@ -60,3 +74,14 @@ jobs:
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:${{ matrix.language }}
+          upload: ${{ steps.visibility.outputs.upload }}
+          output: sarif-results
+
+      # Private repository: keep the findings as a downloadable artifact (Actions → run → Artifacts).
+      - name: Keep SARIF results (no code scanning upload)
+        if: steps.visibility.outputs.upload == 'never'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codeql-sarif-${{ matrix.language }}
+          path: sarif-results
+          retention-days: 14

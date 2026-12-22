@@ -1,4 +1,4 @@
-# Wildfire-Multi-Agent: repository reference
+# Backburn: repository reference
 
 The full reference that used to be the README: versions, project status, the viewer's interface, every command and
 every directory. The short landing page is [`README.md`](README.md).

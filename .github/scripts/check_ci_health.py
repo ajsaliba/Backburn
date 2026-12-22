@@ -25,7 +25,7 @@ import subprocess
 import sys
 from datetime import UTC, datetime, timedelta
 
-REPO = os.environ.get("GITHUB_REPOSITORY", "ajsaliba/Wildfire-Multi-Agent")
+REPO = os.environ.get("GITHUB_REPOSITORY", "ajsaliba/Backburn")
 LABEL = "ci-health"
 TITLE_PREFIX = "CI health ("
 # The workflows whose checks gate a merge or protect main (docs/how-ci-works.md). Others are informational.

@@ -26,7 +26,7 @@ jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
     # Scheduled runs only in the home repository: a fork's copy of the cron would spend its owner's minutes.
-    if: github.event_name != 'schedule' || github.repository == 'ajsaliba/Wildfire-Multi-Agent'
+    if: github.event_name != 'schedule' || github.repository == 'ajsaliba/Backburn'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   scan:
-    if: github.event_name != 'schedule' || github.repository == 'ajsaliba/Wildfire-Multi-Agent'
+    if: github.event_name != 'schedule' || github.repository == 'ajsaliba/Backburn'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

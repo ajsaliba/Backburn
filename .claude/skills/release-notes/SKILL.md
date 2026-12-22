@@ -50,7 +50,7 @@ Plain words, short sentences, decision ids in brackets, numbers with their units
 ## Known limits
 - <what is still missing or wrong — honest (hard rule 5)>
 
-**Compare:** [`<prev>...<tag>`](https://github.com/ajsaliba/Wildfire-Multi-Agent/compare/<prev>...<tag>)
+**Compare:** [`<prev>...<tag>`](https://github.com/ajsaliba/Backburn/compare/<prev>...<tag>)
 ```
 
 The first line becomes the GitHub Release title, so keep "current version" and other status words out of it (they go

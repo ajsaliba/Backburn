@@ -25,7 +25,7 @@ Report privately to the maintainers instead:
 
 The repository is public since 2026-12-08, and GitHub's private vulnerability reporting is on: the **preferred
 channel** is the form under the **Security** tab → "Report a vulnerability"
-(<https://github.com/ajsaliba/Wildfire-Multi-Agent/security/advisories/new>). Email works too.
+(<https://github.com/ajsaliba/Backburn/security/advisories/new>). Email works too.
 
 ### What to include
 - A description of the vulnerability and its possible impact

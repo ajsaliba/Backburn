@@ -704,7 +704,7 @@ function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName, s
   return (
     <header id="top-bar" className="console-dark map-top-scrim pointer-events-none absolute inset-x-0 top-0 z-30 flex h-bar items-center gap-3 pr-4 *:pointer-events-auto">
       {IN_SITE ? (
-        <a href="../" aria-label="Wildfire RL, project site">
+        <a href="../" aria-label="Backburn, project site">
           <Logo rail />
         </a>
       ) : (

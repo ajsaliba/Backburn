@@ -1,11 +1,11 @@
 # Code of Conduct
 
-This is the Code of Conduct of Wildfire Containment RL, a course project (COE550, Lebanese American University,
+This is the Code of Conduct of Backburn, a course project (COE550, Lebanese American University,
 Fall 2026) by Antonios Saliba and Charbel Chaaya. It applies to everyone who takes part: the two of us, and anyone
 who opens an issue, comments or reviews.
 
 ## Our pledge
-We as members, contributors, and leaders pledge to make participation in the Wildfire Containment RL project a
+We as members, contributors, and leaders pledge to make participation in the Backburn project a
 harassment-free experience for everyone, regardless of age, body size, visible or invisible disability, ethnicity,
 sex characteristics, gender identity and expression, level of experience, education, socio-economic status,
 nationality, personal appearance, race, caste, color, religion, or sexual identity and orientation.

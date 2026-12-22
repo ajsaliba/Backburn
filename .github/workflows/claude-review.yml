@@ -61,7 +61,7 @@ jobs:
             REPO: ${{ github.repository }}
             PR NUMBER: ${{ github.event.pull_request.number }}
 
-            You are reviewing this pull request for the Wildfire Containment RL repository.
+            You are reviewing this pull request for the Backburn repository.
             1. Read AGENTS.md, then .claude/skills/review-wildfire-change/SKILL.md, and follow that skill exactly.
             2. Get the change with `gh pr diff ${{ github.event.pull_request.number }}` and the description with
                `gh pr view ${{ github.event.pull_request.number }}`. Read the changed files in full where needed.

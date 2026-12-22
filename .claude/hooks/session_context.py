@@ -58,7 +58,7 @@ def main() -> None:
     branch = git("rev-parse", "--abbrev-ref", "HEAD") or "?"
     dirty = [line for line in git("status", "--porcelain").splitlines() if line]
     frozen = (ROOT / "configs" / "test_set.yaml").exists()
-    print("[wildfire-rl session context]")
+    print("[backburn session context]")
     print(f"date {today} · branch {branch} · uncommitted files {len(dirty)}")
     print(f"contract v{contract_version()} (FROZEN; change only via the contract-change skill)")
     print(f"roadmap {roadmap_line(today)}")

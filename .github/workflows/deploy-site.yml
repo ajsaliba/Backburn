@@ -2,10 +2,10 @@
 #
 #   preview    : a pull request into main that touches site/ is opened, updated or reopened
 #                → uploads a PREVIEW version of the Worker (`wrangler versions upload --preview-alias pr-<number>`)
-#                → the PR gets one comment with its own URL: https://pr-<number>-wildfire-rl-site.<subdomain>.workers.dev
+#                → the PR gets one comment with its own URL: https://pr-<number>-backburn-site.<subdomain>.workers.dev
 #                  (updated on every push). Production is not touched.
 #   production : the PR is merged (= a push to main that touches site/), or by hand (Actions → Deploy site → Run workflow)
-#                → `wrangler deploy`: the live site at https://wildfire-rl-site.<subdomain>.workers.dev
+#                → `wrangler deploy`: the live site at https://backburn-site.<subdomain>.workers.dev
 #
 # One-time setup by the repo owner (Settings → Secrets and variables → Actions → New repository secret):
 #   CLOUDFLARE_API_TOKEN  – Cloudflare dashboard → My Profile → API Tokens → Create Token → template
@@ -120,7 +120,7 @@ jobs:
           npm run cf:preview -- "$ALIAS" --message "PR ${ALIAS#pr-} @ ${SHA:0:7}" 2>&1 | tee preview.log
           url=$(grep -oE "https://${ALIAS}-[a-zA-Z0-9.-]+\.workers\.dev" preview.log | head -n 1 || true)
           echo "url=${url}" >> "$GITHUB_OUTPUT"
-          echo "Preview: ${url:-see the Cloudflare dashboard (Workers → wildfire-rl-site → Deployments)}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Preview: ${url:-see the Cloudflare dashboard (Workers → backburn-site → Deployments)}" >> "$GITHUB_STEP_SUMMARY"
 
       # One comment per PR, edited on every push (the bot's last comment), so the thread stays clean.
       - name: Post the preview link on the PR
@@ -203,6 +203,6 @@ jobs:
         if: steps.secrets.outputs.ready == 'true'
         run: |
           npm run cf:deploy 2>&1 | tee deploy.log
-          url=$(grep -oE 'https://wildfire-rl-site\.[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -n 1 || true)
+          url=$(grep -oE 'https://backburn-site\.[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -n 1 || true)
           echo "url=${url}" >> "$GITHUB_OUTPUT"
           echo "Deployed: ${url:-see the Cloudflare dashboard}" >> "$GITHUB_STEP_SUMMARY"

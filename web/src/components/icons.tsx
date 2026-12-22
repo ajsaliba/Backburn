@@ -165,10 +165,15 @@ export const IconNarrow = (p: IconProps) => (
   </Svg>
 );
 
+/** One flame of the project mark (the old single-flame shape); Logo narrows, leans and mirrors it. */
+const FLAME =
+  "M16 4.5C17.6 8.6 22.5 11.4 22.5 16.6a6.5 6.5 0 0 1-13 0c0-2.8 1.3-4.6 2.8-6.1.2 2 1.1 3.2 2.3 3.6-.4-3.4.2-6.4 1.4-9.6z";
+
 /**
- * The project mark, the same as the website's (site/client/src/components/Header.tsx `Logo`, D141): an amber flame with a
- * hollow core (evenodd cuts it out) standing on a containment line. Same shapes as the favicon in index.html and the
- * site's favicon.svg; change all of them together.
+ * The project mark, the same as the website's (site/client/src/components/Header.tsx `Logo`, D141; Backburn mark
+ * D255): two amber flames leaning in until their tips meet (a backburn meeting the main fire), standing on a
+ * containment line. Each flame is the old single-flame shape, narrowed and leaned; the right one is its mirror. Same
+ * shapes as the favicon in index.html and the site's favicon.svg; change all of them together.
  */
 export function Logo({ className = "", rail = false }: { className?: string; rail?: boolean }) {
   // rail (V6b): the mark stands centred over the console rail and the name starts on the panel / status cards' left
@@ -181,14 +186,13 @@ export function Logo({ className = "", rail = false }: { className?: string; rai
         style={rail ? { marginLeft: "calc(var(--edge) + (var(--rail-w) - 1.75rem) / 2)", marginRight: "calc((var(--rail-w) - 1.75rem) / 2 + var(--edge))" } : undefined}
         aria-hidden="true"
       >
-        <path
-          d="M16 4.5C17.6 8.6 22.5 11.4 22.5 16.6a6.5 6.5 0 0 1-13 0c0-2.8 1.3-4.6 2.8-6.1.2 2 1.1 3.2 2.3 3.6-.4-3.4.2-6.4 1.4-9.6zM16 13.2c.8 1.8 2.7 3 2.7 5.1a2.7 2.7 0 0 1-5.4 0c0-1.9 1.6-3.1 2.7-5.1z"
-          fill="var(--fire)"
-          fillRule="evenodd"
-        />
+        <g fill="var(--fire)">
+          <path transform="translate(9.2 23.4) skewX(-22.2) scale(.615 .9) translate(-16 -23.1)" d={FLAME} />
+          <path transform="translate(22.8 23.4) skewX(22.2) scale(-.615 .9) translate(-16 -23.1)" d={FLAME} />
+        </g>
         <path d="M7 26.5h18" stroke="var(--fire)" strokeWidth={1.8} strokeLinecap="round" />
       </svg>
-      <span className="whitespace-nowrap text-[20px] font-medium tracking-[-0.03em]">Wildfire RL</span>
+      <span className="whitespace-nowrap text-[20px] font-medium tracking-[-0.03em]">Backburn</span>
     </span>
   );
 }

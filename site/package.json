@@ -2,7 +2,7 @@
   "name": "wildfire-project-site",
   "private": true,
   "version": "1.0.0",
-  "description": "Descriptive website for the Wildfire Containment RL project (React + Tailwind page, Express server).",
+  "description": "Descriptive website for the Backburn project (React + Tailwind page, Express server).",
   "type": "module",
   "engines": {
     "node": ">=22"

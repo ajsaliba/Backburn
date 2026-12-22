@@ -42,7 +42,7 @@ Changes to the viewer itself: skill `/viewer-dev`.
 ## Deploying (Cloudflare Workers)
 - `npm run cf:check` = dry run (no account); `npm run cf:dev` = real Workers runtime locally on :8787;
   `npm run cf:deploy` = build + deploy (needs `npx wrangler login` or `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`).
-- `npm run cf:preview -- <alias>` = preview version at `https://<alias>-wildfire-rl-site.<subdomain>.workers.dev`.
+- `npm run cf:preview -- <alias>` = preview version at `https://<alias>-backburn-site.<subdomain>.workers.dev`.
 - From GitHub (`.github/workflows/deploy-site.yml`, skips until the secrets exist): every PR into `main` touching `site/`
   gets a preview (`pr-<n>`, link commented on the PR); every merge into `main` deploys production.
 - Never deploy on your own initiative: deploying publishes the site. Ask the human first.

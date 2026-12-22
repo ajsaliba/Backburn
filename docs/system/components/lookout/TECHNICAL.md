@@ -170,7 +170,7 @@ dot); `prefers-reduced-motion` turns all of it off.
 | `fleet-ui/src/components/EventList.tsx` | an event timeline (fleet or one PC) |
 | `fleet-ui/src/components/StopDialog.tsx` | native `<dialog>`: hazard band, type the PC's name |
 | `fleet-ui/src/components/HelpDialog.tsx` | native `<dialog>`: states, budget strip, commands, keys |
-| `fleet-ui/src/components/icons.tsx` | inline stroke icons and the flame mark |
+| `fleet-ui/src/components/icons.tsx` | inline stroke icons and the two-flame project mark (D255) |
 | `fleet-ui/src/index.css` | the copied Fireline tokens and the component utilities (`surface`, `card`, `telemetry`, `heat-fill`, `hazard`, `hatch`, `chip`, `btn`, `pill-tab`, …) |
 | `fleet-ui/src/assets/topo-*.svg` | the viewer's contour lines (decorative, not real terrain) |
 

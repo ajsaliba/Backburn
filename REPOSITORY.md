@@ -88,7 +88,7 @@ bar, with square corners and thin lines, dark by default with a day mode in View
 
 | Where | What you see |
 |---|---|
-| **Top bar** | flame mark + "Wildfire RL", the **episode picker** (grouped by terrain and map, policies named in words), *Replay* / *Live* and the time span, **Side Brain** (B) and **Big view Brain** (Shift + B, episodes with a brain trace; D243), **Display** (theme, quality Auto/Low/Medium/High, relief exaggeration) and **Help** (H); see-through, over the map |
+| **Top bar** | two-flame mark + "Backburn", the **episode picker** (grouped by terrain and map, policies named in words), *Replay* / *Live* and the time span, **Side Brain** (B) and **Big view Brain** (Shift + B, episodes with a brain trace; D243), **Display** (theme, quality Auto/Low/Medium/High, relief exaggeration) and **Help** (H); see-through, over the map |
 | **Over the 3D view** | incident card (local time, day/night, time since ignition, fuel moisture, wind dial), camera toolbar (overview · fire · helibase · reservoir · north up · help), collapsible legend, cursor readout, "Following …" chip, scale bar, ending banner |
 | **Sidebar** | three expanding headings. **Layers**: 3D / 2D and the switches (trees & houses, labels, fire history, peaks, wind, 8 × 8 sector grid, glow). **Incident**: overview, weather and fire behaviour. **Command** (open at first): **Situation** (burned ha, value lost, water used, flight time, each with its last-10-minutes trend, active/out status), the **ending** card (fire out · escaped · time limit), **Resources** (status in words, order, tank, fuel; click to follow), the **decision log** (every unit's order at the latest decision, NEW when it changed, ETA and reason in format v2) and the episode's identity (tile, window, config hash, simulator version) |
 | **Dock** | restart · back/forward one minute · play, a scrubbable timeline (night shaded, water drops and crews caught as ticks), speed 1× to 40× sim-minutes per second; foldable columns: damage over time, rate of spread, elevation profile, key events / water log |
@@ -217,7 +217,7 @@ Every tracked directory, top to bottom.
 | `CODE_OF_CONDUCT.md` | Code of Conduct (Contributor Covenant 2.1, adapted): expected behaviour, how to report a problem privately, enforcement steps |
 | `CONTRIBUTING.md` | how to contribute: architecture overview, setup, one change from start to PR, which checks per change, CI workflows, PR rules, AI-assisted development, coding standards, contract, generated files, adding tiles or baselines, bug reports |
 | `SECURITY.md` | security policy: supported versions, how to report a vulnerability privately, response times, how each part is protected, scope |
-| `pyproject.toml` · `uv.lock` · `.python-version` | Python 3.11 project (`wildfire-rl`), extras `gis` and `rl`, CUDA 13.0 torch index, ruff settings · locked versions |
+| `pyproject.toml` · `uv.lock` · `.python-version` | Python 3.11 project (`backburn`), extras `gis` and `rl`, CUDA 13.0 torch index, ruff settings · locked versions |
 | `.gitattributes` · `.gitignore` | line endings and binary files · ignored env files (D118), raw data, tile bank, checkpoints, `node_modules`, build output |
 | `.mcp.json` | project Playwright MCP server (pinned) for browser checks |
 | `compose.yaml` · `.dockerignore` | run the container images on one machine (`docker compose up`) · what never goes into an image build (D113) |

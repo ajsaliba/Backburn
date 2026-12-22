@@ -46,16 +46,25 @@ export const CloseIcon = (p: P) => <Icon {...p}><path d="M6 6l12 12M18 6 6 18" /
 export const PcIcon = (p: P) => (
   <Icon {...p}><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M7 20h10M9 16l-.5 4M15 16l.5 4M7 8h4" /></Icon>
 );
-/** The project's mark (the viewer's top-left flame), filled: ember → Nomex, the heat line's colours. */
+/** One flame of the project mark; FlameMark narrows, leans and mirrors it. */
+const FLAME =
+  "M16 4.5C17.6 8.6 22.5 11.4 22.5 16.6a6.5 6.5 0 0 1-13 0c0-2.8 1.3-4.6 2.8-6.1.2 2 1.1 3.2 2.3 3.6-.4-3.4.2-6.4 1.4-9.6z";
+/**
+ * The project's mark, the Backburn two flames meeting over a containment line (D255, same shapes as the viewer's and
+ * the website's), filled ember → Nomex, the heat line's colours.
+ */
 export const FlameMark = (p: P) => (
-  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden {...p}>
+  <svg viewBox="4 3.5 24 24" width="22" height="22" aria-hidden {...p}>
     <defs>
       <linearGradient id="lookout-flame" x1="0" y1="1" x2="0" y2="0">
         <stop offset="0" stopColor="#ff5f1f" />
         <stop offset="1" stopColor="#f5c400" />
       </linearGradient>
     </defs>
-    <path fill="url(#lookout-flame)" d="M12 2c.6 3.2-1.6 4.8-3 6.6C7.4 10.6 6 12.4 6 15a6 6 0 0 0 12 0c0-2.6-1.3-4.4-2.4-5.9-.3 1.4-1 2.4-2.1 2.9.4-3.6-.6-7.3-1.5-10z" />
-    <path fill="#17120a" opacity=".35" d="M12 21a3 3 0 0 1-3-3c0-1.7 1.4-2.7 2.2-4 .5 1.1 1.2 1.7 2 2 .1-.6.1-1.2 0-1.8 1 .9 1.8 2.2 1.8 3.8a3 3 0 0 1-3 3z" />
+    <g fill="url(#lookout-flame)">
+      <path transform="translate(9.2 23.4) skewX(-22.2) scale(.615 .9) translate(-16 -23.1)" d={FLAME} />
+      <path transform="translate(22.8 23.4) skewX(22.2) scale(-.615 .9) translate(-16 -23.1)" d={FLAME} />
+    </g>
+    <path d="M7 26.5h18" stroke="#ff5f1f" strokeWidth={1.8} strokeLinecap="round" />
   </svg>
 );

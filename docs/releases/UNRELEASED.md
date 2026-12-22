@@ -93,6 +93,10 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   window and the PC's command history; the busy state is per PC; the pause timer ignores clock differences between PCs.
   Guide screenshots retaken (`docs/FLEETWATCH_GUIDE.md`, 10 screens); LOOKOUT's architecture documented in
   `docs/system/components/lookout/TECHNICAL.md`.
+- **Project renamed Backburn (D255):** every live mention of "Wildfire RL" / "Wildfire Containment RL" /
+  `wildfire-rl` is now Backburn: docs, website, viewer, LOOKOUT, launch scripts, the Python package (`backburn`), the
+  k8s `part-of` label. The site's Worker is now `backburn-site` (`backburn-site.ajsaliba.workers.dev`). New mark: two
+  flames meeting over the containment line, on the site, viewer, LOOKOUT and favicons. History records keep the old name.
 
 ## Python simulator
 - **Brain trace (D241):** `train_commander.py --explain MODEL --tile T --seed S --hour H` writes what the trained

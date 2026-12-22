@@ -128,7 +128,7 @@ RUN_ID=chouf_01_r167c152k0_nearest_s13 PW_CHANNEL=chrome npm --prefix web run te
 uv run python scripts/viewer_truth_reference.py ref.json --frames 5 --runs chouf_01_r167c152k0_nearest_s13 bentael_01_r116c159k0_nearest_s7 synthetic_wind_from_w_do_nothing_s0
 (cd web && TRUTH_CI=1 node scripts/truth-check.mjs truth-out ../ref.json)                 #   the CI truth sample (preview on 4173)
 uv export --locked --no-hashes --no-emit-project --no-dev -o req.txt                    # security audit
-uvx --from pip-audit==2.10.1 pip-audit --strict --disable-pip --no-deps -r req.txt
+uvx --from pip-audit==2.10.1 pip-audit --strict --disable-pip --no-deps -r req.txt --ignore-vuln CVE-2026-137940 --ignore-vuln GHSA-rr9w-vmjp-9cg9  # D256
 npm --prefix web audit --audit-level=high
 ```
 

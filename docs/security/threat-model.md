@@ -59,5 +59,5 @@ container images or a workflow; the `review-wildfire-change` skill (security len
 
 - The fidelity of the fire model and the RL results (a correctness question, not a security one: see SECURITY.md).
 - Denial of service against a server you run yourself on your own machine.
-- Vulnerabilities in third-party packages with no fix available: tracked by `security.yml` (pip-audit, npm audit),
-  CodeQL and Dependabot security updates.
+- Vulnerabilities in third-party packages with no fix available: tracked by `security.yml` (pip-audit, npm audit;
+  each one ignored by its id with the reason written next to it, D256), CodeQL and Dependabot security updates.

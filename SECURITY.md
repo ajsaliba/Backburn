@@ -90,7 +90,9 @@ pre-commit hook) (D250).
 - `label.yml` uses `pull_request_target` to add labels, and therefore never checks out or runs the PR's code.
 - Dependabot opens monthly updates for the actions and the container base images.
 - `security.yml` audits the pinned packages: `pip-audit` on `uv.lock`, and `npm audit --audit-level=high` on the
-  viewer and site lockfiles. It runs on every lockfile change and every Monday. CodeQL and dependency review need
+  viewer and site lockfiles. It runs on every lockfile change and every Monday. An advisory with no fixed release yet
+  is ignored by its id only, with the reason next to it in `security.yml` (D256: pillow CVE-2026-137940, until Pillow
+  ships a fix). CodeQL and dependency review need
   GitHub Advanced Security on a private repository, so they are not used.
 
 ### Data sources

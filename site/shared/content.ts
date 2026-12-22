@@ -114,15 +114,16 @@ export interface SiteContent {
 }
 
 export const content: SiteContent = {
-  updated: "2026-12-08",
+  updated: "2026-12-22",
   project: {
-    eyebrow: "Reinforcement learning · Wildfire response",
+    eyebrow: "Open source · Reinforcement learning · Wildfire response",
     title: "Wildfire Containment with Reinforcement Learning",
     tagline: "An RL commander that dispatches helicopters, ground crews and drones against wildfires on real Lebanese terrain.",
     summary:
       "We simulate a wildfire on real terrain and train one learning commander that decides, every five simulated " +
       "minutes, where to send a small fleet with limited water, fuel and daylight. It is judged against standard " +
-      "dispatch rules and an optimization baseline on maps, fires and winds it never trained on.",
+      "dispatch rules and an optimization baseline on maps, fires and winds it never trained on. Backburn is open " +
+      "source under the GNU AGPL-3.0: the simulator, the training code, the viewer and this website are all on GitHub.",
     repo: "https://github.com/ajsaliba/Backburn",
     lookout: "/lookout/",
     stats: [
@@ -383,7 +384,7 @@ export const content: SiteContent = {
     { week: "Baseline model", dates: "Nov 25 – Dec 5", goal: "First trained commander, evaluated against the dispatch rules and the optimization baseline", status: "done" },
     { week: "Enhanced model", dates: "Dec 5 – 6", goal: "Tweaks to the commander that target the bottleneck the baseline evaluation found, re-evaluated against the same baselines", status: "done" },
     { week: "Paper & slides", dates: "Dec 7", goal: "Finalize the paper and the presentation", status: "done" },
-    { week: "Demo", dates: "Dec 8", goal: "Live demo on the web viewer", status: "done" },
+    { week: "Open source", dates: "Dec 8", goal: "Released on GitHub under the GNU AGPL-3.0, with a live demo on the web viewer", status: "done" },
   ],
   limitations: [
     {

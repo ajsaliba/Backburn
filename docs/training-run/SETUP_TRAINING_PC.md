@@ -1,4 +1,4 @@
-# Setting up a training PC (Wildfire commander)
+# Setting up a training PC (Backburn)
 
 **For:** whoever sets up and looks after one of the two training PCs. **Time:** about 1 hour of setup, then 72 hours
 of training that needs no attention. **Plan for the two PCs:** [TRAINING_RUN_PLAN.md](TRAINING_RUN_PLAN.md).
@@ -13,7 +13,7 @@ of training that needs no attention. **Plan for the two PCs:** [TRAINING_RUN_PLA
 >    the same plan (stages, learning-rate and KL schedules end inside 72 h).
 > 3. Then `train.cmd -Seed 0` (PC 1) and `train.cmd -Seed 1` (PC 2). What to check at 6 h and 12 h: report §3.
 
-The package (`wildfire-training-….zip`) holds everything needed to train the wildfire commander on a PC that has
+The package (`backburn-training-….zip`) holds everything needed to train the wildfire commander on a PC that has
 nothing installed: the simulator, the 65 map tiles, the trainer and the scripts below. One run trains one model for
 **72 hours, day and night**, then packs the results to copy back.
 
@@ -52,12 +52,12 @@ Two PCs, two seeds. The same seed on both PCs would train the same model twice.
 4. Close heavy programs (games, browsers with many tabs): the training uses all CPU threads and most of the RAM.
 
 ### 2. Copy and unpack the package
-1. Copy `wildfire-training-….zip` to the PC (USB stick, shared drive or download).
+1. Copy `backburn-training-….zip` to the PC (USB stick, shared drive or download).
 2. Optional: compare its SHA-256 with the `.zip.sha256` file next to it. In PowerShell, run
-   `Get-FileHash .\wildfire-training-….zip`.
+   `Get-FileHash .\backburn-training-….zip`.
 3. **Right-click the zip → Properties → tick "Unblock" → OK.** If you skip this, Windows marks every file as
    "from the internet".
-4. Extract it to a **short path**, for example `C:\wildfire\`. You then have `C:\wildfire\wildfire-training-…\`
+4. Extract it to a **short path**, for example `C:\wildfire\`. You then have `C:\wildfire\backburn-training-…\`
    containing `install.cmd`, `train.cmd`, `SETUP_TRAINING_PC.md`, `src\`, `configs\`, `data\` and so on.
 
 ### 3. Install (about 45-60 minutes, once)
@@ -131,8 +131,8 @@ Same steps in a terminal. Run the training inside `tmux`, so closing the termina
 
 ```
 sudo apt install -y unzip curl tmux        # if missing
-unzip wildfire-training-….zip -d ~/wildfire
-cd ~/wildfire/wildfire-training-*
+unzip backburn-training-….zip -d ~/wildfire
+cd ~/wildfire/backburn-training-*
 bash install.sh                            # options: --allow-cpu, --skip-calibration
 tmux new -s train
 bash train.sh --seed 0                     # PC 2: --seed 1

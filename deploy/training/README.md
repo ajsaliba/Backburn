@@ -4,7 +4,7 @@ Scripts that turn this repository into one zip a bare PC can install and train f
 
 | File | Where it runs | What |
 |---|---|---|
-| `package.ps1` | main PC | builds `dist/wildfire-training-<release>-<commit>.zip` (+ `.sha256`) |
+| `package.ps1` | main PC | builds `dist/backburn-training-<release>-<commit>.zip` (+ `.sha256`) |
 | `build_docs.py` | main PC | Markdown → PDF of the run documents in `docs/training-run/` |
 | `install.cmd` / `install.ps1` · `install.sh` | training PC | uv, Python 3.11, locked packages, GPU check, tests, smoke run, speed calibration |
 | `train.cmd` / `train.ps1` · `train.sh` | training PC | one 72-hour run (`-Seed N`), keep-awake, log, results zip |

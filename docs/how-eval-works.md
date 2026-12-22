@@ -241,7 +241,7 @@ All numbers with sources and confidence: [`knowledge/assumptions.md`](knowledge/
 | "Decisions matter" classes | saves ≥ 10 % / worse > 5 % value | `realism_audit.py` | 🔴 |
 | Per-tile CIs at n = 10 | percentile bootstrap is too narrow for small n | `summarize()` | 🟡 |
 
-## Questions the instructor may ask
+## Questions a reviewer may ask
 1. *Why paired differences instead of comparing two means?* Both policies play identical scenarios. Scenario
    difficulty varies by orders of magnitude (73 vs 4,498 value lost above), so separate CIs overlap even when
    one policy wins 97 % of scenarios. The per-scenario difference cancels that shared difficulty.

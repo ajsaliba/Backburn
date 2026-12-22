@@ -48,7 +48,7 @@ the results are needed.
 ### On the main PC (once, ~5 minutes)
 1. Optional but best: commit the current work, so the runs record a clean commit hash.
 2. Build the package in a terminal at the repository root (command below). It writes
-   `dist\wildfire-training-<release>-<commit>.zip` (~53 MB) and its `.sha256`.
+   `dist\backburn-training-<release>-<commit>.zip` (~53 MB) and its `.sha256`.
 3. Copy the zip (and the `.sha256`) to both PCs. **Keep a copy of this zip**: it is the exact code of both runs.
 
 ```

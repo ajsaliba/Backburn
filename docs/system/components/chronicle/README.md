@@ -24,7 +24,7 @@ flowchart LR
 ```
 
 ## Why it matters
-"Show, don't tell": the instructor can watch exactly what the commander decided and what each crew did, minute by
+"Show, don't tell": anyone can watch exactly what the commander decided and what each crew did, minute by
 minute. And because the viewer only draws what CHRONICLE wrote, what you see is what the simulator really computed.
 
 ## A day in its life

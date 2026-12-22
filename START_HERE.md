@@ -6,7 +6,7 @@ and where to continue. Keep it short and current: update it at the end of every 
 ## 1. The project in three lines
 An RL **commander** learns to send helicopters, fire trucks (with their crews) and drones against wildfires on real Lebanese
 terrain. Python does all physics, unit behaviour, training and evaluation. The **web viewer** (TypeScript + three.js) only draws
-what Python recorded. COE550, LAU, Dr. Fouad Trad · Charbel Chaaya + Antonios Saliba · build done Nov 22, buffer to Nov 29.
+what Python recorded. Open source (GNU AGPL-3.0) at https://github.com/ajsaliba/Backburn · Antonios Saliba + Charbel Chaaya.
 
 ## 2. Where we are (2026-12-07)
 **Versions (D227):** the project is at [`project-v3.0.1`](docs/releases/project-v3.0.1.md). Every version since v0.1.0 is in [`CHANGELOG.md`](CHANGELOG.md), and per track in [`docs/releases/`](docs/releases/README.md). New changes go in `docs/releases/UNRELEASED.md`, versions are cut with `/release-notes`, and history is append-only (`/project-history`).
@@ -101,7 +101,7 @@ uv run python scripts/acceptance.py      # optional, ~6 min
 npm --prefix web ci && npm --prefix web run build
 make hooks                               # once per clone: git hooks (.githooks/, D250); `make verify` before each push
 ```
-**Or no setup at all (D113):** `docker run --rm ghcr.io/ajsaliba/wildfire-sim:latest`, `docker compose up --build`,
+**Or no setup at all (D113):** `docker run --rm ghcr.io/ajsaliba/backburn-sim:latest`, `docker compose up --build`,
 `kubectl apply -k deploy/k8s/base` (images published by `containers.yml`; guide `docs/how-containers-work.md`).
 **Data comes with the repo, just `git pull`** (D107): all 65 tiles in `data/maps/<tile>/` (`meta.json` + `static.npz`) and
 their OpenStreetMap road caches in `data/roads/<tile>.json.gz`, 53 MB in total. Nothing to download to run the simulator.

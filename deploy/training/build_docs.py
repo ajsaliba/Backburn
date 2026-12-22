@@ -87,7 +87,7 @@ def _html(md_text: str, title: str, source: str) -> str:
     return (
         f'<!doctype html><html><head><meta charset="utf-8"><title>{title}</title><style>{_CSS}</style></head>'
         f'<body>{body}<div class="footer">Source: {source} (Markdown in the repository). '
-        f"Wildfire commander, COE550 LAU.</div></body></html>"
+        f"Backburn, open source (GNU AGPL-3.0).</div></body></html>"
     )
 
 

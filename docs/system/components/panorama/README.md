@@ -37,11 +37,11 @@ flowchart LR
 ```
 
 ## Why it matters
-Numbers in a table do not convince a jury; seeing a crew walk back to its truck as the front approaches does. And
+Numbers in a table do not convince a visitor; seeing a crew walk back to its truck as the front approaches does. And
 because PANORAMA only draws what the simulator recorded, the pictures are evidence, not decoration.
 
 ## A day in its life
-The instructor opens the demo link, picks "Chouf, nearest-flames", and watches the fire run uphill. They click a
+A visitor opens the demo link, picks "Chouf, nearest-flames", and watches the fire run uphill. They click a
 helicopter to follow it: it flies to the lake, fills, comes back, and the drop darkens a patch of forest. The timeline
 shows the burned area flattening once the line is closed.
 

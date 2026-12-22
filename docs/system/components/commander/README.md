@@ -35,7 +35,7 @@ flowchart LR
 ```
 
 ## Why it matters
-This is the question of the course project: can a learned commander beat sensible hand-written dispatch rules? The
+This is the question the whole project asks: can a learned commander beat sensible hand-written dispatch rules? The
 answer will be reported honestly, even if it is "not yet".
 
 ## A day in its life

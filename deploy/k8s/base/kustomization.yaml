@@ -1,15 +1,15 @@
 # Kubernetes deployment of the project (D113). Render with `kubectl kustomize deploy/k8s/base`, apply with
 # `kubectl apply -k deploy/k8s/base`. Guide: docs/how-containers-work.md.
 #
-#   site    Deployment + Service : the project website + viewer at /simulator/ (ghcr.io/ajsaliba/wildfire-site)
-#   viewer  Deployment + Service : the standalone web viewer               (ghcr.io/ajsaliba/wildfire-viewer)
-#   sim     Job                  : the Python simulator records + checks one episode (ghcr.io/ajsaliba/wildfire-sim)
+#   site    Deployment + Service : the project website + viewer at /simulator/ (ghcr.io/ajsaliba/backburn-site)
+#   viewer  Deployment + Service : the standalone web viewer               (ghcr.io/ajsaliba/backburn-viewer)
+#   sim     Job                  : the Python simulator records + checks one episode (ghcr.io/ajsaliba/backburn-sim)
 #
 # The images are the packages published by .github/workflows/containers.yml. `latest` = the last build of main;
 # pin a version or a commit by changing newTag below (e.g. "2.0.0-alpha.4" or "sha-1a2b3c4").
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: wildfire
+namespace: backburn
 labels:
   - pairs:
       app.kubernetes.io/part-of: backburn
@@ -19,12 +19,12 @@ resources:
   - viewer.yaml
   - sim-job.yaml
 images:
-  - name: wildfire-site
-    newName: ghcr.io/ajsaliba/wildfire-site
+  - name: backburn-site
+    newName: ghcr.io/ajsaliba/backburn-site
     newTag: latest
-  - name: wildfire-viewer
-    newName: ghcr.io/ajsaliba/wildfire-viewer
+  - name: backburn-viewer
+    newName: ghcr.io/ajsaliba/backburn-viewer
     newTag: latest
-  - name: wildfire-sim
-    newName: ghcr.io/ajsaliba/wildfire-sim
+  - name: backburn-sim
+    newName: ghcr.io/ajsaliba/backburn-sim
     newTag: latest

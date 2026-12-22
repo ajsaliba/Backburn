@@ -18,14 +18,15 @@ Containers do **not** change any result: the images run the same code, configs a
 
 | Image (GitHub Package) | Dockerfile | What runs inside | Size (local build) |
 |---|---|---|---|
-| `ghcr.io/ajsaliba/wildfire-sim` | `docker/sim.Dockerfile` | the Python simulator: `src/`, `configs/`, the 65 tiles + road caches (`data/`), `scripts/`; core packages + Numba (`--extra speed`). Default command: record one episode on `chouf_01` (nearest-flames, seed 3) and check it with `scripts/check_episode.py` | see `docker image ls` |
-| `ghcr.io/ajsaliba/wildfire-viewer` | `docker/viewer.Dockerfile` | the web viewer's production build (`web/`, with the recorded demo episodes) served by nginx on port 8080 | |
-| `ghcr.io/ajsaliba/wildfire-site` | `docker/site.Dockerfile` | the project website's Express server (`site/`) on port 8080, with the viewer at `/simulator/` (D97) | |
+| `ghcr.io/ajsaliba/backburn-sim` | `docker/sim.Dockerfile` | the Python simulator: `src/`, `configs/`, the 65 tiles + road caches (`data/`), `scripts/`; core packages + Numba (`--extra speed`). Default command: record one episode on `chouf_01` (nearest-flames, seed 3) and check it with `scripts/check_episode.py` | see `docker image ls` |
+| `ghcr.io/ajsaliba/backburn-viewer` | `docker/viewer.Dockerfile` | the web viewer's production build (`web/`, with the recorded demo episodes) served by nginx on port 8080 | |
+| `ghcr.io/ajsaliba/backburn-site` | `docker/site.Dockerfile` | the project website's Express server (`site/`) on port 8080, with the viewer at `/simulator/` (D97) | |
 
 Why three and not one: they are three different programs with different runtimes (Python, nginx, Node) and different
 lives (the simulator is a **batch job** that ends; the viewer and site are **services** that keep answering). The viewer
-and the site match our release tracks (`docs/releases/`): `python-sim-v*` → `wildfire-sim`, `web-viewer-v*` →
-`wildfire-viewer` and `wildfire-site` (the site ships that viewer).
+and the site match our release tracks (`docs/releases/`): `python-sim-v*` → `backburn-sim`, `web-viewer-v*` →
+`backburn-viewer` and `backburn-site` (the site ships that viewer). Until 2026-12-22 the same images were published
+as `ghcr.io/ajsaliba/wildfire-{sim,viewer,site}` (D258); those keep their old versions but get no new ones.
 
 **Not in the images:** PyTorch and the training stack (`--extra rl`: a multi-GB CUDA download, and training runs on our
 laptops' GPUs), rasterio (`--extra gis`, only for rebuilding tiles), the tests, the docs.
@@ -53,16 +54,16 @@ From the repository root (Docker Desktop running):
 
 ```sh
 # Use the published packages (public since 2026-12-08: no login needed)
-docker run --rm ghcr.io/ajsaliba/wildfire-sim:latest
-docker run --rm -p 8080:8080 ghcr.io/ajsaliba/wildfire-site:latest      # http://localhost:8080
-docker run --rm -p 8081:8080 ghcr.io/ajsaliba/wildfire-viewer:latest    # http://localhost:8081
+docker run --rm ghcr.io/ajsaliba/backburn-sim:latest
+docker run --rm -p 8080:8080 ghcr.io/ajsaliba/backburn-site:latest      # http://localhost:8080
+docker run --rm -p 8081:8080 ghcr.io/ajsaliba/backburn-viewer:latest    # http://localhost:8081
 
 # Or build from your checkout
-docker build -f docker/sim.Dockerfile -t wildfire-sim:local .
+docker build -f docker/sim.Dockerfile -t backburn-sim:local .
 
 # Any other simulator script: put the command after the image name
-docker run --rm ghcr.io/ajsaliba/wildfire-sim:latest python scripts/benchmark.py --workers 2 --scenarios 4
-docker run --rm -e WILDFIRE_NUMBA=0 ghcr.io/ajsaliba/wildfire-sim:latest   # NumPy path (identical results)
+docker run --rm ghcr.io/ajsaliba/backburn-sim:latest python scripts/benchmark.py --workers 2 --scenarios 4
+docker run --rm -e WILDFIRE_NUMBA=0 ghcr.io/ajsaliba/backburn-sim:latest   # NumPy path (identical results)
 ```
 
 **Docker Compose** (`compose.yaml`) starts site + viewer together, and the simulator on request:
@@ -79,7 +80,7 @@ Kubernetes runs containers on a cluster of machines and keeps them in the state 
 
 | Object | File | Why |
 |---|---|---|
-| **Namespace** `wildfire` | `base/namespace.yaml` | our own space in the cluster. Label `pod-security…: restricted`: the cluster **refuses** any of our pods that runs as root, keeps Linux capabilities or can gain privileges |
+| **Namespace** `backburn` | `base/namespace.yaml` | our own space in the cluster. Label `pod-security…: restricted`: the cluster **refuses** any of our pods that runs as root, keeps Linux capabilities or can gain privileges |
 | **Deployment** `site` (2 replicas) | `base/site.yaml` | keeps 2 copies of the website running; replaces a crashed one; a new version is rolled out one pod at a time, so the site never goes down |
 | **Deployment** `viewer` (1 replica) | `base/viewer.yaml` | same for the viewer |
 | **Service** `site`, `viewer` | same files | one fixed name and port (80) in front of the pods, whichever pods are alive |
@@ -95,26 +96,26 @@ its episode, so its file system stays writable.
 
 **Kustomize** (built into `kubectl`) puts the files together. `base/kustomization.yaml` lists them and says which image
 version to use (`images: … newTag: latest`); `overlays/local/` reuses the whole base and only swaps the images for the
-ones you built yourself (`wildfire-*:local`).
+ones you built yourself (`backburn-*:local`).
 
 ```sh
 kubectl kustomize deploy/k8s/base              # print what would be applied (no cluster needed)
 kubectl apply -k deploy/k8s/base               # deploy the published packages
-kubectl -n wildfire get pods                   # site ×2, viewer ×1 Running; sim-… Completed
-kubectl -n wildfire logs job/sim               # the simulator's output
-kubectl -n wildfire port-forward service/site 8080:80     # then http://localhost:8080
+kubectl -n backburn get pods                   # site ×2, viewer ×1 Running; sim-… Completed
+kubectl -n backburn logs job/sim               # the simulator's output
+kubectl -n backburn port-forward service/site 8080:80     # then http://localhost:8080
 kubectl delete -k deploy/k8s/base              # remove everything
 ```
 
 To pin a version instead of `latest`, change `newTag` in `base/kustomization.yaml` (e.g. `sha-1a2b3c4`). A Job can't be
-changed after it was created: `kubectl -n wildfire delete job sim` before applying a new simulator version.
+changed after it was created: `kubectl -n backburn delete job sim` before applying a new simulator version.
 
 ### A cluster on your laptop
 
 - **Docker Desktop:** Settings → Kubernetes → Enable. It shares Docker's images, so after building the three
-  `wildfire-*:local` images: `kubectl apply -k deploy/k8s/overlays/local`.
-- **kind** (Kubernetes in Docker, what CI uses): `kind create cluster --name wildfire`, then
-  `kind load docker-image --name wildfire wildfire-site:local wildfire-viewer:local wildfire-sim:local`, then the same
+  `backburn-*:local` images: `kubectl apply -k deploy/k8s/overlays/local`.
+- **kind** (Kubernetes in Docker, what CI uses): `kind create cluster --name backburn`, then
+  `kind load docker-image --name backburn backburn-site:local backburn-viewer:local backburn-sim:local`, then the same
   `kubectl apply -k deploy/k8s/overlays/local`.
 
 ### The pull secret (only if the packages are made private again)
@@ -125,8 +126,8 @@ in. The steps below are only needed if the packages are ever made private again.
 
 ```sh
 docker login ghcr.io -u <github-user>                      # paste the token as password
-kubectl create namespace wildfire
-kubectl -n wildfire create secret docker-registry ghcr-pull \
+kubectl create namespace backburn
+kubectl -n backburn create secret docker-registry ghcr-pull \
   --docker-server=ghcr.io --docker-username=<github-user> --docker-password=<token>
 ```
 
@@ -153,8 +154,8 @@ build (sim, viewer, site in parallel)  →  kubernetes (kind cluster)  →  publ
 |---|---|
 | push to `main` | `latest`, `main`, `sha-<7 chars>` |
 | push to a `chore/containers*` branch | the branch name (`chore-containers`), `sha-…` |
-| tag `python-sim-v2.0.0` | `2.0.0` on `wildfire-sim` (+ `sha-…` on all three) |
-| tag `web-viewer-v1.2.0` | `1.2.0` on `wildfire-viewer` and `wildfire-site` (+ `sha-…` on all three) |
+| tag `python-sim-v2.0.0` | `2.0.0` on `backburn-sim` (+ `sha-…` on all three) |
+| tag `web-viewer-v1.2.0` | `1.2.0` on `backburn-viewer` and `backburn-site` (+ `sha-…` on all three) |
 | pull request | nothing is published (build + kubernetes only) |
 
 Where to see them: the repository page → **Packages** (right column), or `github.com/ajsaliba?tab=packages`.
@@ -176,5 +177,5 @@ Dependabot (`.github/dependabot.yml`) opens one PR a month that bumps the base i
   `kubectl cp wildfire/<pod>:/app/web/public/data/runs ./runs` before the Job is cleaned up if you need it.
 - **No Ingress / public URL:** the cluster files stop at Services (`port-forward` to reach them). The public website
   stays on Cloudflare Workers (`deploy-site.yml`, D84); this image is the same site for any Docker/Kubernetes host.
-- **The simulator image is big** (the tile bank, Numba/LLVM, SciPy, matplotlib). Fine for a course project; a slimmer
+- **The simulator image is big** (the tile bank, Numba/LLVM, SciPy, matplotlib). Fine for this project; a slimmer
   image would drop matplotlib or Numba.

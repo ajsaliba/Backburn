@@ -1,9 +1,9 @@
 # Container images (D113): builds the three Docker images, runs them in a throwaway Kubernetes cluster (kind), and
 # only then publishes them as GitHub Packages (ghcr.io, linked to this repository). Guide: docs/how-containers-work.md.
 #
-#   ghcr.io/ajsaliba/wildfire-sim     docker/sim.Dockerfile     Python simulator (no PyTorch)
-#   ghcr.io/ajsaliba/wildfire-viewer  docker/viewer.Dockerfile  web viewer, static files on nginx
-#   ghcr.io/ajsaliba/wildfire-site    docker/site.Dockerfile    project website + viewer at /simulator/
+#   ghcr.io/ajsaliba/backburn-sim     docker/sim.Dockerfile     Python simulator (no PyTorch)
+#   ghcr.io/ajsaliba/backburn-viewer  docker/viewer.Dockerfile  web viewer, static files on nginx
+#   ghcr.io/ajsaliba/backburn-site    docker/site.Dockerfile    project website + viewer at /simulator/
 #
 # Jobs: build (one per image, saved as an artifact) → kubernetes (kind cluster, deploy/k8s/overlays/local: site and
 # viewer must become ready and answer, the simulator Job must record a valid episode) → publish (the SAME image
@@ -13,8 +13,8 @@
 #   latest, main            every push to main
 #   sha-<7 chars>           every published build (pin this for a fixed version)
 #   chore-containers…       a push to a chore/containers* branch (publishes before the merge, like release-notes.yml)
-#   2.0.0-alpha.4 …         a version tag: python-sim-vX.Y.Z → wildfire-sim; web-viewer-vX.Y.Z → wildfire-viewer and
-#                           wildfire-site (the site ships that viewer). The other images of that run get sha-… only.
+#   2.0.0-alpha.4 …         a version tag: python-sim-vX.Y.Z → backburn-sim; web-viewer-vX.Y.Z → backburn-viewer and
+#                           backburn-site (the site ships that viewer). The other images of that run get sha-… only.
 #
 # What a red check means:
 #   "Build <image>"       the Dockerfile fails; `docker build -f docker/<image>.Dockerfile .` fails locally too
@@ -89,16 +89,16 @@ jobs:
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ghcr.io/${{ github.repository_owner }}/wildfire-${{ matrix.image }}
+          images: ghcr.io/${{ github.repository_owner }}/backburn-${{ matrix.image }}
 
-      # Loaded into the runner's Docker as wildfire-<image>:local (the name deploy/k8s/overlays/local expects).
+      # Loaded into the runner's Docker as backburn-<image>:local (the name deploy/k8s/overlays/local expects).
       # Layers are cached between runs in the GitHub Actions cache, one scope per image.
       - name: Build ${{ matrix.image }}
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: docker/${{ matrix.image }}.Dockerfile
-          tags: wildfire-${{ matrix.image }}:local
+          tags: backburn-${{ matrix.image }}:local
           labels: ${{ steps.meta.outputs.labels }}
           load: true
           cache-from: type=gha,scope=${{ matrix.image }}
@@ -106,8 +106,8 @@ jobs:
 
       - name: Save the image to a file
         run: |
-          docker image ls "wildfire-${{ matrix.image }}:local"
-          docker save "wildfire-${{ matrix.image }}:local" | gzip -1 > "image-${{ matrix.image }}.tar.gz"
+          docker image ls "backburn-${{ matrix.image }}:local"
+          docker save "backburn-${{ matrix.image }}:local" | gzip -1 > "image-${{ matrix.image }}.tar.gz"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -132,28 +132,28 @@ jobs:
       - name: Create a kind cluster
         uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
         with:
-          cluster_name: wildfire
+          cluster_name: backburn
 
       - name: Load the images into the cluster
         run: |
           for image in sim viewer site; do
             docker load < "image-$image.tar.gz"
-            kind load docker-image --name wildfire "wildfire-$image:local"
+            kind load docker-image --name backburn "backburn-$image:local"
           done
 
       - name: Deploy (deploy/k8s/overlays/local)
         run: |
           kubectl apply -k deploy/k8s/overlays/local
-          kubectl -n wildfire rollout status deployment/site --timeout=180s
-          kubectl -n wildfire rollout status deployment/viewer --timeout=180s
+          kubectl -n backburn rollout status deployment/site --timeout=180s
+          kubectl -n backburn rollout status deployment/viewer --timeout=180s
 
       # Through the Services, the way a user of the cluster reaches them. `port-forward` needs a moment to start, so
       # each URL is retried for up to 30 s. The page is saved first and searched second: piping curl into
       # `grep -q` can fail under pipefail when grep stops reading before curl has written everything.
       - name: Site and viewer answer
         run: |
-          kubectl -n wildfire port-forward service/site 8080:80 &
-          kubectl -n wildfire port-forward service/viewer 8081:80 &
+          kubectl -n backburn port-forward service/site 8080:80 &
+          kubectl -n backburn port-forward service/viewer 8081:80 &
           expect() { # $1 = URL, $2 = text the answer must contain
             for _ in $(seq 30); do
               if curl -fsS -o page.txt "$1"; then
@@ -177,34 +177,34 @@ jobs:
         run: |
           state=""
           for i in $(seq 180); do
-            state="$(kubectl -n wildfire get job sim -o jsonpath='{.status.conditions[?(@.status=="True")].type}')"
+            state="$(kubectl -n backburn get job sim -o jsonpath='{.status.conditions[?(@.status=="True")].type}')"
             case "$state" in
               *Complete*) break ;;
               *Failed*) break ;;
             esac
-            unschedulable="$(kubectl -n wildfire get pods -l app.kubernetes.io/name=sim \
+            unschedulable="$(kubectl -n backburn get pods -l app.kubernetes.io/name=sim \
               -o jsonpath='{.items[*].status.conditions[?(@.reason=="Unschedulable")].message}')"
             if [ -n "$unschedulable" ] && [ "$i" -ge 6 ]; then # 30 s grace: the scheduler may retry once
               echo "::error::simulator pod cannot be scheduled: $unschedulable"
               exit 1
             fi
             if [ $((i % 12)) -eq 0 ]; then
-              echo "$((i / 12)) min: $(kubectl -n wildfire get pods -l app.kubernetes.io/name=sim --no-headers)"
+              echo "$((i / 12)) min: $(kubectl -n backburn get pods -l app.kubernetes.io/name=sim --no-headers)"
             fi
             sleep 5
           done
-          kubectl -n wildfire logs job/sim | tail -n 5
+          kubectl -n backburn logs job/sim | tail -n 5
           echo "job state: ${state:-still running after 15 min}"
           [[ "$state" == *Complete* ]]
 
       - name: Show the cluster state
         if: failure()
         run: |
-          kubectl -n wildfire get all
-          kubectl -n wildfire describe pods
-          for pod in $(kubectl -n wildfire get pods -o name); do
+          kubectl -n backburn get all
+          kubectl -n backburn describe pods
+          for pod in $(kubectl -n backburn get pods -o name); do
             echo "== $pod"
-            kubectl -n wildfire logs "$pod" --tail=50
+            kubectl -n backburn logs "$pod" --tail=50
           done
 
   publish:
@@ -235,7 +235,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ghcr.io/${{ github.repository_owner }}/wildfire-${{ matrix.image }}
+          images: ghcr.io/${{ github.repository_owner }}/backburn-${{ matrix.image }}
           flavor: latest=false
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
@@ -252,7 +252,7 @@ jobs:
       # The tested image file, not a rebuild: what is published is exactly what passed the Kubernetes test.
       - name: Publish ${{ matrix.image }}
         env:
-          LOCAL: wildfire-${{ matrix.image }}:local
+          LOCAL: backburn-${{ matrix.image }}:local
           TAGS: ${{ steps.meta.outputs.tags }}
         run: |
           docker load < "image-${{ matrix.image }}.tar.gz"

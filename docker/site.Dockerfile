@@ -2,8 +2,8 @@
 # at /simulator/ (D97). Same build as `npm run build` in site/ (typecheck, vite build, viewer build + word check,
 # server compile); the Cloudflare Worker deployment (deploy-site.yml) is unchanged and independent of this image.
 #
-#   docker build -f docker/site.Dockerfile -t wildfire-site .
-#   docker run --rm -p 8080:8080 wildfire-site                   # then open http://localhost:8080
+#   docker build -f docker/site.Dockerfile -t backburn-site .
+#   docker run --rm -p 8080:8080 backburn-site                   # then open http://localhost:8080
 #
 # The build context is the repo root because the site build also builds ../web and ../fleet-ui (LOOKOUT demo, D253).
 

@@ -1,7 +1,7 @@
 # Build the training package (D211): one zip with everything a training PC needs, nothing else.
 #
 #   powershell -ExecutionPolicy Bypass -File deploy\training\package.ps1
-#   -> dist\wildfire-training-<sim version>-<commit>[-dirty].zip
+#   -> dist\backburn-training-<sim version>-<commit>[-dirty].zip
 #
 # What goes in (from git's file list, so ignored files such as experiments/**/checkpoints never do):
 #   the simulator and the trainer (src/, scripts/, configs/), the maps (data/maps, data/roads, data/geo),
@@ -48,7 +48,7 @@ $commit = (git rev-parse HEAD).Trim()
 $dirty = [bool](git status --porcelain -- $include)
 $sim = (Get-Content "docs/releases/LATEST" -ErrorAction SilentlyContinue | Select-Object -First 1)
 if (-not $sim) { $sim = "python-sim" }
-$name = "wildfire-training-$sim-$($commit.Substring(0, 8))" + $(if ($dirty) { "-dirty" } else { "" })
+$name = "backburn-training-$sim-$($commit.Substring(0, 8))" + $(if ($dirty) { "-dirty" } else { "" })
 
 $dist = Join-Path $Root "dist"
 $stage = Join-Path $dist $name

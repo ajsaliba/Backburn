@@ -20,7 +20,7 @@ GitHub check per component and one for the whole system, and Claude's hooks run 
 before Claude may end a turn. The lock changes only on purpose (§7). None of them holds a list of
 files: a new module is checked the moment it exists, through the folder its component owns.
 
-These are standard ideas, applied in the smallest form that fits a course project:
+These are standard ideas, applied in the smallest form that fits a small open-source project:
 
 - **Dependency rule / layers.** Code depends in one direction only, from the outside (scripts, training, evaluation,
   server) towards the inside (environment → units → fire → contract). This is the layers contract of
@@ -172,7 +172,7 @@ code read (`scenario.tiles_split`), a never-called recorder helper, and the seco
 
 | Candidate | Why not now |
 |---|---|
-| Rename the package `src` → `wildfire` | touches every import, the three Dockerfiles, CI and all docs for no behaviour gain, one week before the freeze |
+| Rename the package `src` → `backburn` | touches every import, the three Dockerfiles, CI and all docs for no behaviour gain |
 | Split `engine.py` (1,300 lines) | it is the unit doctrine under active review (Batch 1 gate); a split now would collide with that work |
 | Move `THREAT_HORIZON_MIN` into the contract | it is how the threat channel is decoded, so it belongs to PACT, but that is a contract change (`/contract-change`, team) |
 | Position channel per unit type (`POS_CHANNEL` in `observation.py`) | a table keyed by type, not a branch; an unknown type fails loudly with a `KeyError` |

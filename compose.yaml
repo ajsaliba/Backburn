@@ -6,24 +6,24 @@
 #
 # Episodes the simulator writes go to the named volume "episodes" (not into your checkout).
 # Without --build, Compose uses the published packages from ghcr.io instead of building.
-name: wildfire
+name: backburn
 
 services:
   site:
-    image: ghcr.io/ajsaliba/wildfire-site:latest
+    image: ghcr.io/ajsaliba/backburn-site:latest
     build: { context: ., dockerfile: docker/site.Dockerfile }
     ports: ["8080:8080"]
     read_only: true
 
   viewer:
-    image: ghcr.io/ajsaliba/wildfire-viewer:latest
+    image: ghcr.io/ajsaliba/backburn-viewer:latest
     build: { context: ., dockerfile: docker/viewer.Dockerfile }
     ports: ["8081:8080"]
     read_only: true
     tmpfs: [/tmp]
 
   sim:
-    image: ghcr.io/ajsaliba/wildfire-sim:latest
+    image: ghcr.io/ajsaliba/backburn-sim:latest
     build: { context: ., dockerfile: docker/sim.Dockerfile }
     profiles: [sim] # not started by `docker compose up`; run it with `docker compose run`
     volumes:

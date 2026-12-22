@@ -6,7 +6,7 @@
 
 Why an abstract MDP: the real state (a 96 × 96 × 14 grid + 208 numbers) is far too large for a table, so the state is
 reduced to a few BANDS read from the observation, and the action to a choice of WHICH RULE SCRIPT gives the next
-decision's orders. Then the classic tabular methods of the course apply exactly:
+decision's orders. Then the classic tabular RL methods apply exactly:
 
   state  s = (fire size band, wind band, fire→village distance band, free units band, time band)   5·3·3·3·3 = 405
   action a = one of `mdp.strategies` (registered rule policies, e.g. nearest, line_ahead, nearest_air ...)

@@ -26,7 +26,7 @@ flowchart LR
 ```
 
 ## Why it matters
-The instructor will ask "where does this 700 litres come from?". With ALMANAC the answer is always in one file, with
+A reviewer will ask "where does this 700 litres come from?". With ALMANAC the answer is always in one file, with
 a source and a confidence flag. And because results carry the settings' fingerprint, nobody can accidentally compare a
 run on old physics with a run on new physics.
 

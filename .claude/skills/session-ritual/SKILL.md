@@ -6,7 +6,7 @@ description: Start-of-session and end-of-session ritual for the Backburn project
 # Session ritual (start + close)
 
 ## Start (keep it cheap)
-1. The SessionStart hook already printed the branch, contract version and roadmap week. Read `docs/log/STATUS.md` first,
+1. The SessionStart hook already printed the branch, contract version and frozen sets. Read `docs/log/STATUS.md` first,
    then only the brief named there (e.g. `docs/audit/SIMV2_BRIEF.md`) and the `PROJECT.md` section you'll touch.
 2. Ask which tracker tasks the human is on (if `ArtifactData` is available, read collection `tasks` of
    https://claude.ai/artifact/AdnwnqpiFXV5EaT57Heu6G for the current week).
@@ -22,7 +22,7 @@ description: Start-of-session and end-of-session ritual for the Backburn project
    - contract → `/contract-change`.
 
 ## During
-- Small steps; explain *why* (both students must defend every line).
+- Small steps; explain *why* (every line must be explainable).
 - Tests through the `test-runner` subagent. New number → config YAML + `docs/knowledge/assumptions.md` row.
 
 ## Close (do all of it, even if the session was short)

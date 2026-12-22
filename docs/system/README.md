@@ -1,6 +1,6 @@
 # The system in plain words
 
-> For anyone: the instructor, a jury, a new teammate, family. Engineers: [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md).
+> For anyone: a visitor, a reviewer, a new contributor, family. Engineers: [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md).
 > The whole process from start to finish, stage by stage: [END_TO_END.md](END_TO_END.md).
 
 ## What we built

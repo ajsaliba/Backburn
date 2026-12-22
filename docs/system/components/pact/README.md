@@ -28,7 +28,7 @@ flowchart TB
 Nobody "calls" PACT: everyone reads it, like a dictionary.
 
 ## Why it matters
-Two students work in parallel: one on the simulator, one on the baselines and the viewer. Without a written agreement,
+Two maintainers work in parallel: one on the simulator, one on the baselines and the viewer. Without a written agreement,
 one change on one side would silently break the other. With PACT, a change is a team decision, logged and versioned.
 
 ## A day in its life

@@ -1,14 +1,14 @@
 # Contributing to Backburn
 
-Thank you for your interest in this project. Backburn is a course project (COE550, Lebanese American
-University, Fall 2026) by **Antonios Saliba** and **Charbel Chaaya**. An RL **commander** learns to send helicopters,
+Thank you for your interest in this project. Backburn is an open-source project (GNU AGPL-3.0) by
+**Antonios Saliba** and **Charbel Chaaya**. An RL **commander** learns to send helicopters,
 engine crews, hand crews and drones to contain a simulated wildfire on real Lebanese terrain, and is tested against
 dispatch rules and an optimization baseline on maps, fires and winds it never trained on.
 
-The project is graded, and the two of us must be able to explain every line in front of the instructor. So:
+Every line has to stay explainable, so changes are small, readable and reviewed. How to take part:
 - **Everyone** is welcome to open issues: bugs, questions, realism problems in the physics or the data, ideas.
-- **Code changes** come from the two team members. A pull request from outside the team may be declined, or
-  rewritten by us with credit. Open an issue first and we will say whether a PR makes sense.
+- **Code changes** are welcome as pull requests. Open an issue first so we can agree on the approach; a PR that
+  does not fit the architecture or the rules below may be declined, or reworked by the maintainers with credit.
 
 ## Table of contents
 - [Architecture overview](#architecture-overview)
@@ -289,7 +289,7 @@ reading large rasters, editing the frozen test set, and they lint after every ed
 `Co-Authored-By` trailer. You may use any AI tool.
 
 The bar is the same however the code was written. **You are responsible for understanding, and being able to
-explain, every line you submit**: this is a graded course project and we defend it in front of the instructor.
+explain, every line you submit**: reviewers will ask why a line is there, and the answer must not be "the tool wrote it".
 Review AI output before committing it; treat the tool as a collaborator, not a replacement for your judgement.
 
 ## Coding standards

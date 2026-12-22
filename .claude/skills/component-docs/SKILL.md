@@ -11,7 +11,7 @@ TECHNICAL.md §Responsibilities must say what it does NOT do and which component
 
 | File | Reader | Goal |
 |---|---|---|
-| `docs/system/components/<id>/README.md` | the instructor, a jury, a new teammate, a family member | understand what it is and why it exists, with no code |
+| `docs/system/components/<id>/README.md` | a visitor, a reviewer, a new contributor, a family member | understand what it is and why it exists, with no code |
 | `docs/system/components/<id>/TECHNICAL.md` | an engineer changing the code | change it safely: interfaces, data, numbers, tests, recipes |
 
 The system-wide view lives in `docs/system/SYSTEM_DESIGN.md` (skill `/system-design`). The deep "how the maths works"

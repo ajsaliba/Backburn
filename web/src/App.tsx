@@ -1,4 +1,4 @@
-// Wildfire Commander replay viewer (PROJECT.md §9). Loads the run list, then the chosen episode
+// Backburn replay viewer (PROJECT.md §9). Loads the run list, then the chosen episode
 // and its map, and plays it in 2.5D. Works from static files only — no backend needed for the demo.
 //
 // Layout (V1.5, D179; the picture is in components/Shell.tsx): the map fills the window; the HUD sits on its edges in
@@ -710,7 +710,6 @@ function TopBar({ runs, runId, setRunId, options, setOptions, onHelp, mapName, s
       ) : (
         <Logo rail />
       )}
-      {!IN_SITE && <span className="hidden whitespace-nowrap text-[13px] text-muted min-[1500px]:inline">COE550</span>}
       <div className="min-w-0">
         {LIVE ? <span className="block truncate text-body text-fg">{liveRun ?? "Starting the live run…"}</span> : <EpisodePicker runs={runs} value={runId} onChange={setRunId} />}
       </div>

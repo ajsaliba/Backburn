@@ -64,8 +64,8 @@ that was later than the commit.
    entries out of `UNRELEASED.md`.
 5. The workflow publishes the Release when the notes reach `main` (or a `chore/release*` branch).
 - **Container images follow the component tags (D113):**
-  - pushing `python-sim-vX.Y.Z` publishes `ghcr.io/ajsaliba/wildfire-sim:X.Y.Z`;
-  - pushing `web-viewer-vX.Y.Z` publishes `wildfire-viewer:X.Y.Z` and `wildfire-site:X.Y.Z`;
+  - pushing `python-sim-vX.Y.Z` publishes `ghcr.io/ajsaliba/backburn-sim:X.Y.Z`;
+  - pushing `web-viewer-vX.Y.Z` publishes `backburn-viewer:X.Y.Z` and `backburn-site:X.Y.Z`;
   - `project-v*` tags publish no image.
 
   See `docs/how-containers-work.md`.

@@ -103,6 +103,11 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
 - **Repository renamed `ajsaliba/Backburn` (D257):** links, badges, clone commands and titles use
   https://github.com/ajsaliba/Backburn; the scheduled workflows' repository guards follow, so the weekly, security,
   CodeQL and CI-health schedules keep running. History records keep the old URL (GitHub redirects it).
+- **Packages named Backburn, open-source framing (D258):** container images are now `ghcr.io/ajsaliba/backburn-{sim,viewer,site}`
+  (the `wildfire-*` images get no new versions), npm packages `backburn-viewer` / `backburn-project-site` /
+  `backburn-lookout`, training bundle `backburn-training-…zip`, Kubernetes namespace `backburn`. Every live document and
+  policy now presents Backburn as an open-source project under the GNU AGPL-3.0, with no course, semester or deadline;
+  CONTRIBUTING accepts outside pull requests after an issue, and the website says open source.
 
 ## Python simulator
 - **Brain trace (D241):** `train_commander.py --explain MODEL --tile T --seed S --hour H` writes what the trained

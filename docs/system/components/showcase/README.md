@@ -21,7 +21,7 @@ flowchart LR
 ```
 
 ## Why it matters
-It is the project's public face for the instructor, classmates and future employers, and it never runs the simulator,
+It is the project's public face for visitors, contributors and future employers, and it never runs the simulator,
 so it is cheap, fast and safe to host.
 
 ## A day in its life

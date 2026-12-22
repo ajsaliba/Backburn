@@ -276,7 +276,7 @@ every N decisions (each unit's sector, mode and status). TensorBoard also gets `
 Charbel's fine-tuning (Dec 5–7) produced R1 (PPO fine-tune), U1b (a **unit-centric actor** on R1's critic), B best (PPO on U1b) and the final commander L1 (a lookahead around R1). What each one is, the networks, the results with the baselines, the files and how to use them: [`FINAL_MODELS.md`](FINAL_MODELS.md). The viewer shows two of them as the two RL versions: **Original PPO (72 h)** (`full_3366240`) and **Fine-tuned (U1b)** (D246).
 
 ## Looking inside the trained network: the brain trace (D241)
-The instructor (and the report) should be able to see *why* the commander sends a helicopter to sector D4, not only
+A reader (and the report) should be able to see *why* the commander sends a helicopter to sector D4, not only
 that it does. `scripts/train_commander.py --explain experiments/<run>/model --tile chouf_01 --seed 13 --hour 9` plays
 one fire with the model (`src/agents/_explain.py`) and writes `web/public/data/brain/<tile window>_<label>_s13.json.gz` (label `ppo` by default; the demo traces are e.g. `web/public/data/brain/val_chouf_01_09_v2_U1b_demo1207.json.gz`), which
 the viewer's **Brain mode** plays in step with the episode of the same fire (recorded first with

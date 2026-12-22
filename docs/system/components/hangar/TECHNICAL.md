@@ -22,12 +22,12 @@ release notes.
 | `weekly.yml` · `security.yml` · `workflow-lint.yml` · `label.yml` | health benchmark + baselines on val · pip-audit / npm audit · actionlint · area labels |
 | `lint.yml` · `viewer-truth.yml` · `codeql.yml` · `ci-health.yml` · `contributor-trust.yml` · `claude-review.yml` (D250, `.github/scripts/`) | unicode safety + Markdown ratchet · viewer truth check (PRs: label `truth-check`) · CodeQL daily · weekly rolling `ci-health` issues · `trust:*` label on outside PRs · opt-in AI review (label `claude-review`); conventions: SHA-pinned actions, least privilege, concurrency, fork guards (`docs/how-ci-works.md`, `docs/how-tooling-works.md`) |
 | `site.yml` · `deploy-site.yml` | SHOWCASE CI · Cloudflare preview / production |
-| `containers.yml` + `docker/*.Dockerfile` + `deploy/k8s/` + `compose.yaml` | `wildfire-sim` / `wildfire-viewer` / `wildfire-site` images, kind test, GHCR |
+| `containers.yml` + `docker/*.Dockerfile` + `deploy/k8s/` + `compose.yaml` | `backburn-sim` / `backburn-viewer` / `backburn-site` images, kind test, GHCR |
 | `release-notes.yml` + `docs/releases/` | GitHub Releases per tag notes file, three live tracks (`project-v*`, `python-sim-v*`, `web-viewer-v*`), `UNRELEASED.md` (skipped), `retired/` (not published); append-only history (D227, `/release-notes`, `/project-history`) |
 | `deploy/training/` (D211) | training package: `package.ps1` → `dist/*.zip` (git file list ∩ training paths, `BUILD_INFO.json` commit + dirty + manifest SHA-256, forward-slash zip entries); `install` / `train` / `collect` (`.ps1` + `.cmd` launchers, `.sh` for Linux), `tensorboard.cmd`, `build_docs.py` (the guides in `docs/training-run/` → PDF via headless Edge/Chrome), `README.md`. Not in `components.yaml` paths yet (registry change = team decision); non-Python, so no check depends on it |
 
 ## Interfaces
-GitHub events (PR, push, tag, schedule, manual); images `ghcr.io/ajsaliba/wildfire-{sim,viewer,site}`; release tags
+GitHub events (PR, push, tag, schedule, manual); images `ghcr.io/ajsaliba/backburn-{sim,viewer,site}`; release tags
 `python-sim-v*`, `web-viewer-v*`.
 
 ## Diagrams
@@ -54,11 +54,11 @@ What a pull request goes through (path filters decide which workflows run).
 ```mermaid
 flowchart TB
   subgraph K8S["Kubernetes (deploy/k8s base + overlays/local)"]
-    JOB["Job: wildfire-sim<br/>(records an episode, ends)"]
-    V["Deployment: wildfire-viewer<br/>nginx :8080"]
-    S["Deployment: wildfire-site<br/>Express :8080 (+ /simulator/)"]
+    JOB["Job: backburn-sim<br/>(records an episode, ends)"]
+    V["Deployment: backburn-viewer<br/>nginx :8080"]
+    S["Deployment: backburn-site<br/>Express :8080 (+ /simulator/)"]
   end
-  GHCR["ghcr.io/ajsaliba/wildfire-*"] --> JOB
+  GHCR["ghcr.io/ajsaliba/backburn-*"] --> JOB
   GHCR --> V
   GHCR --> S
 ```

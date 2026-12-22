@@ -8,10 +8,10 @@ import { defineConfig, type Plugin } from "vite";
  */
 function sitePage(): Plugin {
   return {
-    name: "wildfire-site-page",
+    name: "backburn-site-page",
     transformIndexHtml(html) {
       return html
-        .replace(/<meta name="description" content="[^"]*"/, '<meta name="description" content="Interactive 3D replay of the Wildfire Commander simulator: a fire on real Lebanese terrain, helicopters and engine crews."')
+        .replace(/<meta name="description" content="[^"]*"/, '<meta name="description" content="Interactive 3D replay of the Backburn simulator: a fire on real Lebanese terrain, helicopters and engine crews."')
         .replace(/<title>[^<]*<\/title>/, "<title>Backburn · Live viewer</title>");
     },
   };

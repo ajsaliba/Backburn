@@ -1,6 +1,6 @@
-# 🔥 Wildfire Commander: User Guide
+# 🔥 Backburn: User Guide
 
-> **COE550 Reinforcement Learning · LAU · Fall 2026** · Charbel Chaaya & Antonios Saliba
+> **Open source (GNU AGPL-3.0)** · [github.com/ajsaliba/Backburn](https://github.com/ajsaliba/Backburn) · Antonios Saliba & Charbel Chaaya
 > **Part A** (§1–2) explains the project in plain words. **Part B** (§3–9) is the hands-on guide: install, commands, workflows.
 > For how the code is built inside, see [`ARCHITECTURE.md`](ARCHITECTURE.md). Checked against `main` @ `806e4b3` on 2026-10-17.
 
@@ -149,7 +149,7 @@ every term. The words live in `web/src/lib/brainHelp.ts`.
 
 ### 6.1b Train on other PCs (D211)
 1. On your PC: commit, then `powershell -ExecutionPolicy Bypass -File deploy\training\package.ps1` →
-   `dist\wildfire-training-<release>-<commit>.zip` (~53 MB, with a `.sha256`).
+   `dist\backburn-training-<release>-<commit>.zip` (~53 MB, with a `.sha256`).
 2. Copy the zip to each training PC (Windows 10/11 or Linux, NVIDIA driver ≥ 580, 16 GB+ RAM, 25 GB free, internet
    during the install only). Follow `docs/training-run/SETUP_TRAINING_PC.md` (also PDF, and inside the zip): unblock + unzip to `C:\wildfire`,
    `install.cmd` (~45–60 min incl. a 30-min speed calibration), `train.cmd -Seed 0` on PC 1 and `-Seed 1` on PC 2

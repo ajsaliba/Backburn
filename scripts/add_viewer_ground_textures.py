@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "web" / "public" / "textures" / "ground"
 CACHE = ROOT / "data" / "raw" / "polyhaven"
 URL = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/{id}/{id}_{kind}_1k.jpg"
-USER_AGENT = "wildfire-viewer-textures/1.0 (course project, ten files once)"
+USER_AGENT = "backburn-viewer-textures/1.0 (open-source project, https://github.com/ajsaliba/Backburn; ten files once)"
 SIZE_PX = 512
 # layer name in the viewer -> Poly Haven asset id (the order is the layer order in groundMaterial.ts)
 LAYERS = {

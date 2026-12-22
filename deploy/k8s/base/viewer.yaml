@@ -22,7 +22,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: viewer
-          image: wildfire-viewer # replaced by kustomization.yaml `images`
+          image: backburn-viewer # replaced by kustomization.yaml `images`
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

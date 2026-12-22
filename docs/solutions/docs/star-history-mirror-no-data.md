@@ -16,5 +16,5 @@ The image came from the `star-history.dera.page` mirror, which has no data for t
 
 ## Fix
 
-Use `https://api.star-history.com/svg?repos=ajsaliba/wildfire-multi-agent&type=Date` (repository name in lower case),
+Use `https://api.star-history.com/svg?repos=ajsaliba/backburn&type=Date` (repository name in lower case),
 PR #74.

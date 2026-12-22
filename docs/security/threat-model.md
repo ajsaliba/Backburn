@@ -38,7 +38,7 @@ container images or a workflow; the `review-wildfire-change` skill (security len
 
 1. No secret in the repository. Cloudflare and Anthropic keys live in GitHub Actions secrets; the site needs none.
 2. Workflows default to `permissions: contents: read` (or `{}`) and grant more per job; every action is pinned to a
-   commit SHA; scheduled jobs run only in `ajsaliba/Wildfire-Multi-Agent`.
+   commit SHA; scheduled jobs run only in `ajsaliba/Backburn`.
 3. The live server loads only registered policies (`policy_names()` + its private trained-model table), never a
    model path sent by a client, accepts only plain ids of existing tiles, and refuses the frozen test tiles.
 4. `np.load` is called without `allow_pickle=True` everywhere, so a crafted `.npz` cannot run code.

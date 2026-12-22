@@ -49,7 +49,7 @@ hold no matter who pushes.
   no workflow-level group: a workflow group with the same name as a job group deadlocks and fails the job before it
   starts ([`docs/solutions/ci-cd/concurrency-group-deadlock.md`](solutions/ci-cd/concurrency-group-deadlock.md)).
 - **Scheduled jobs run only in this repository** (`if: github.event_name != 'schedule' || github.repository ==
-  'ajsaliba/Wildfire-Multi-Agent'`), so a fork's copy of a cron never spends its owner's minutes.
+  'ajsaliba/Backburn'`), so a fork's copy of a cron never spends its owner's minutes.
 - **Every job has `timeout-minutes`**, so a hung step cannot hold a runner for GitHub's 6-hour default.
 - **User text never goes into a `run:` script through `${{ }}`**: branch names, titles and labels arrive as `env:`.
 - **A new or changed workflow gets its row in the table above** in the same PR.
@@ -178,7 +178,7 @@ The project history is append-only (`/project-history`, `CLAUDE.md` hard rule 11
 **Not yet applied (repo owner's call): a tag ruleset.** It stops anyone deleting or moving a tag, even outside Claude
 and outside PRs:
 ```sh
-gh api -X POST repos/ajsaliba/Wildfire-Multi-Agent/rulesets --input - <<'JSON'
+gh api -X POST repos/ajsaliba/Backburn/rulesets --input - <<'JSON'
 {"name": "Protect tags", "target": "tag", "enforcement": "active",
  "conditions": {"ref_name": {"include": ["~ALL"], "exclude": []}},
  "rules": [{"type": "deletion"}, {"type": "update"}, {"type": "non_fast_forward"}]}
@@ -206,7 +206,7 @@ run and show red on every PR they apply to: do not merge a red PR. To make them 
 job that always reports (for example, run on every PR and skip the steps when no relevant file changed).
 
 A new component's `Architecture / <id>` check is not required until it is added here:
-`gh api -X POST repos/ajsaliba/Wildfire-Multi-Agent/branches/main/protection/required_status_checks/contexts -f "contexts[]=Architecture / <id>"`.
+`gh api -X POST repos/ajsaliba/Backburn/branches/main/protection/required_status_checks/contexts -f "contexts[]=Architecture / <id>"`.
 Optionally add `docs/system/components.yaml` and `docs/system/architecture.lock.json` to a `CODEOWNERS` file so both
 teammates must review an architecture change.
 This matters: the Tailwind 4 break (D80) reached `main` through a merged Dependabot PR.

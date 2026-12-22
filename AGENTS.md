@@ -119,7 +119,7 @@ gh pr checks <number> --watch            # blocks until every check finishes
 gh pr view <number> --json headRefOid,statusCheckRollup   # the head SHA and each check's result
 ```
 
-- With GitHub CLI 2.105+, `gh event listen --resource https://github.com/ajsaliba/Wildfire-Multi-Agent/pull/<n>`
+- With GitHub CLI 2.105+, `gh event listen --resource https://github.com/ajsaliba/Backburn/pull/<n>`
   blocks until the next PR event (check suite finished, review submitted, head changed); run it in the background.
 - Compare `headRefOid` with the commit you pushed before trusting a result: a newer push makes older results stale.
 - `--watch` exiting 0 does not prove success (it can list skipped jobs after a failure). Read `statusCheckRollup`,

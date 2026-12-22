@@ -100,6 +100,9 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
 - **Dependency vulnerabilities resolved (D256):** vite 8.4.4 in the viewer, site and LOOKOUT (#82, critical dev-server
   RCE fixed in 8.3.7), semver 7.8.6 in the site; pillow's CVE-2026-137940 has no fixed release yet, so `security.yml`
   ignores that one advisory id (reason in the workflow) until Pillow ships a fix.
+- **Repository renamed `ajsaliba/Backburn` (D257):** links, badges, clone commands and titles use
+  https://github.com/ajsaliba/Backburn; the scheduled workflows' repository guards follow, so the weekly, security,
+  CodeQL and CI-health schedules keep running. History records keep the old URL (GitHub redirects it).
 
 ## Python simulator
 - **Brain trace (D241):** `train_commander.py --explain MODEL --tile T --seed S --hour H` writes what the trained

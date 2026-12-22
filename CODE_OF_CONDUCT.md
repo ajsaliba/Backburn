@@ -41,7 +41,7 @@ Antonios Saliba and Charbel Chaaya:
 - **Reports involving a maintainer:** contact the other maintainer, or the course instructor at the Lebanese
   American University.
 - **Non-sensitive concerns** (for example tone in a review thread) may be raised in a
-  [GitHub issue](https://github.com/ajsaliba/Wildfire-Multi-Agent/issues).
+  [GitHub issue](https://github.com/ajsaliba/Backburn/issues).
 
 All complaints will be reviewed and investigated promptly and fairly. The maintainers are obligated to respect the
 privacy and security of the reporter of any incident.

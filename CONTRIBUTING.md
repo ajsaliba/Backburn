@@ -91,14 +91,14 @@ plain-language guide in `docs/how-<module>-works.md`, indexed in [`docs/knowledg
 ## Getting started
 **Team members** clone the repository directly:
 ```sh
-git clone https://github.com/ajsaliba/Wildfire-Multi-Agent.git
-cd Wildfire-Multi-Agent
+git clone https://github.com/ajsaliba/Backburn.git
+cd Backburn
 ```
 **Others** fork it on GitHub, clone the fork, and add this repository as `upstream` to stay current:
 ```sh
-git clone https://github.com/<your-username>/Wildfire-Multi-Agent.git
-cd Wildfire-Multi-Agent
-git remote add upstream https://github.com/ajsaliba/Wildfire-Multi-Agent.git
+git clone https://github.com/<your-username>/Backburn.git
+cd Backburn
+git remote add upstream https://github.com/ajsaliba/Backburn.git
 ```
 Then create a branch from the current `main` (`origin/main` for the team, `upstream/main` for a fork):
 ```sh
@@ -372,7 +372,7 @@ Each track has its own tags (`python-sim-vX.Y.Z`, `web-viewer-vX.Y.Z`), each wit
 for example `git checkout python-sim-v1.0.0`. The rules are in [`docs/releases/README.md`](docs/releases/README.md).
 
 ## Reporting bugs
-Open an issue with the **Bug report** form ([new issue](https://github.com/ajsaliba/Wildfire-Multi-Agent/issues/new/choose)); its
+Open an issue with the **Bug report** form ([new issue](https://github.com/ajsaliba/Backburn/issues/new/choose)); its
 fields ask for the following. A doubt about physical realism has its own **Realism report** form.
 - **What you ran:** the command, config overrides, seed, tile, and the git commit (`git rev-parse --short HEAD`)
 - **Expected and actual behaviour:** with numbers where you have them (burned ha, decisions/s, ...)

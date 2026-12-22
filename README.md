@@ -1,19 +1,19 @@
-# Wildfire-Multi-Agent
+# Backburn
 
 **Reinforcement-learning wildfire commander.** An RL commander learns to send helicopters, engine crews, hand crews and
 drones to contain a simulated wildfire on real Lebanese terrain. It is tested against dispatch rules on maps, fires and
 winds it never trained on.
 
-The Wildfire-Multi-Agent name identifies the official project at
+The Backburn name identifies the official project at
 [backburn-site.ajsaliba.workers.dev](https://backburn-site.ajsaliba.workers.dev/) and this repository, so please
 don't present a fork as the official project.
 
-[![GitHub stars](https://img.shields.io/github/stars/ajsaliba/Wildfire-Multi-Agent?style=social)](https://github.com/ajsaliba/Wildfire-Multi-Agent/stargazers)
+[![GitHub stars](https://img.shields.io/github/stars/ajsaliba/Backburn?style=social)](https://github.com/ajsaliba/Backburn/stargazers)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 [![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?style=flat&logo=python&logoColor=white)](https://www.python.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Last commit](https://img.shields.io/github/last-commit/ajsaliba/Wildfire-Multi-Agent)](https://github.com/ajsaliba/Wildfire-Multi-Agent/commits/main)
-[![Latest release](https://img.shields.io/github/v/release/ajsaliba/Wildfire-Multi-Agent?style=flat)](https://github.com/ajsaliba/Wildfire-Multi-Agent/releases/latest)
+[![Last commit](https://img.shields.io/github/last-commit/ajsaliba/Backburn)](https://github.com/ajsaliba/Backburn/commits/main)
+[![Latest release](https://img.shields.io/github/v/release/ajsaliba/Backburn?style=flat)](https://github.com/ajsaliba/Backburn/releases/latest)
 
 <p align="center">
   <a href="https://backburn-site.ajsaliba.workers.dev/"><img src="https://img.shields.io/badge/Website-backburn--site-blue?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Website"></a>&nbsp;
@@ -30,7 +30,7 @@ don't present a fork as the official project.
 </p>
 
 <p align="center">
-  <a href="https://github.com/ajsaliba/Wildfire-Multi-Agent/archive/refs/heads/main.zip"><img src="https://img.shields.io/badge/Download-Source_(.zip)-24292F?style=for-the-badge&logo=github&logoColor=white" alt="Download source"></a>&nbsp;
+  <a href="https://github.com/ajsaliba/Backburn/archive/refs/heads/main.zip"><img src="https://img.shields.io/badge/Download-Source_(.zip)-24292F?style=for-the-badge&logo=github&logoColor=white" alt="Download source"></a>&nbsp;
   <a href="Replay.bat"><img src="https://img.shields.io/badge/Windows-Replay.bat_%C2%B7_Live.bat-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows one-click launchers"></a>&nbsp;
   <a href="compose.yaml"><img src="https://img.shields.io/badge/Docker_Compose-compose.yaml-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker Compose"></a>&nbsp;
   <a href="deploy/k8s/base"><img src="https://img.shields.io/badge/Kubernetes-deploy%2Fk8s-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white" alt="Kubernetes"></a>
@@ -38,11 +38,11 @@ don't present a fork as the official project.
 
 <p align="center">
   <a href="docs/README.md"><strong>Documentation</strong></a> &nbsp;·&nbsp;
-  <a href="https://github.com/ajsaliba/Wildfire-Multi-Agent/releases/latest"><strong>Releases</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/ajsaliba/Backburn/releases/latest"><strong>Releases</strong></a> &nbsp;·&nbsp;
   <a href="CONTRIBUTING.md"><strong>Contributing</strong></a>
 </p>
 
-![Wildfire-Multi-Agent viewer: the nearest-flames rule at Talya, Baalbek, T+2:30](docs/figures/screens/viewer-overview.jpg)
+![Backburn viewer: the nearest-flames rule at Talya, Baalbek, T+2:30](docs/figures/screens/viewer-overview.jpg)
 
 ## Ways to Use It
 
@@ -103,7 +103,7 @@ to depend on.
 | FLEETWATCH (training-PC monitor) | Experimental | [FLEETWATCH guide](docs/FLEETWATCH_GUIDE.md) |
 
 Issues filed against any of the above go to the same backlog: see the
-[issues board](https://github.com/ajsaliba/Wildfire-Multi-Agent/issues).
+[issues board](https://github.com/ajsaliba/Backburn/issues).
 
 ---
 
@@ -121,8 +121,8 @@ Then open [localhost:8080](http://localhost:8080). `docker compose up --build` r
 **Local development** (Python 3.11 via [uv](https://docs.astral.sh/uv/), Node.js for the viewer):
 
 ```bash
-git clone https://github.com/ajsaliba/Wildfire-Multi-Agent.git
-cd Wildfire-Multi-Agent
+git clone https://github.com/ajsaliba/Backburn.git
+cd Backburn
 uv sync --extra gis --extra rl --extra speed   # core + map building + CUDA PyTorch/SB3 + Numba
 npm --prefix web ci
 npm --prefix web run dev
@@ -161,7 +161,7 @@ Full details in the **[architecture docs](docs/ARCHITECTURE.md)** and the **[sys
 
 ## Programmatic Access
 
-Wildfire-Multi-Agent is built for scripts and agents as well as browsers:
+Backburn is built for scripts and agents as well as browsers:
 
 - **Gymnasium environment**: the standard `reset` / `step` API, with action masks for MaskablePPO.
 
@@ -215,7 +215,7 @@ ESA), land cover from [ESA WorldCover 2021](https://esa-worldcover.org/) (CC BY 
 ## Supported By
 
 The website and the live viewer run on [Cloudflare Workers](https://workers.cloudflare.com/); the container images,
-releases and CI run on [GitHub](https://github.com/ajsaliba/Wildfire-Multi-Agent).
+releases and CI run on [GitHub](https://github.com/ajsaliba/Backburn).
 
 ---
 
@@ -267,8 +267,8 @@ Built as a course project for COE550 Reinforcement Learning at the Lebanese Amer
 
 ## Contributors
 
-<a href="https://github.com/ajsaliba/Wildfire-Multi-Agent/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=ajsaliba/Wildfire-Multi-Agent" alt="Contributors" />
+<a href="https://github.com/ajsaliba/Backburn/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=ajsaliba/Backburn" alt="Contributors" />
 </a>
 
 ## Security Acknowledgments
@@ -283,14 +283,14 @@ See our [Security Policy](./SECURITY.md) for responsible disclosure guidelines.
   <a href="https://backburn-site.ajsaliba.workers.dev/">backburn-site.ajsaliba.workers.dev</a> &nbsp;·&nbsp;
   <a href="https://backburn-site.ajsaliba.workers.dev/simulator/">Live simulator</a> &nbsp;·&nbsp;
   <a href="docs/README.md">Documentation</a> &nbsp;·&nbsp;
-  <a href="https://github.com/ajsaliba/Wildfire-Multi-Agent/releases">Releases</a>
+  <a href="https://github.com/ajsaliba/Backburn/releases">Releases</a>
 </p>
 
 ## Star History
 
-<a href="https://www.star-history.com/#ajsaliba/Wildfire-Multi-Agent&Date">
+<a href="https://www.star-history.com/#ajsaliba/Backburn&Date">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ajsaliba/wildfire-multi-agent&type=Date&theme=dark" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=ajsaliba/wildfire-multi-agent&type=Date" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ajsaliba/backburn&type=Date&theme=dark" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=ajsaliba/backburn&type=Date" />
  </picture>
 </a>

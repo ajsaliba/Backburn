@@ -123,7 +123,7 @@ export const content: SiteContent = {
       "We simulate a wildfire on real terrain and train one learning commander that decides, every five simulated " +
       "minutes, where to send a small fleet with limited water, fuel and daylight. It is judged against standard " +
       "dispatch rules and an optimization baseline on maps, fires and winds it never trained on.",
-    repo: "https://github.com/ajsaliba/Wildfire-Multi-Agent",
+    repo: "https://github.com/ajsaliba/Backburn",
     lookout: "/lookout/",
     stats: [
       { value: "4", label: "unit types under one commander" },

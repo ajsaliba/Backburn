@@ -25,8 +25,8 @@ don't present a fork as the official project.
 <p align="center">
   <a href="#quick-start"><img src="https://img.shields.io/badge/uv%20sync-Python%203.11-3775A9?style=for-the-badge&logo=python&logoColor=white" alt="uv sync"></a>&nbsp;
   <a href="#programmatic-access"><img src="https://img.shields.io/badge/Gymnasium-WildfireEnv-0081A5?style=for-the-badge&logo=openaigym&logoColor=white" alt="Gymnasium WildfireEnv"></a>&nbsp;
-  <a href="docs/how-containers-work.md"><img src="https://img.shields.io/badge/docker%20run-ghcr.io%2Fajsaliba%2Fwildfire--sim-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="docker run ghcr.io/ajsaliba/wildfire-sim"></a>&nbsp;
-  <a href="docs/how-containers-work.md"><img src="https://img.shields.io/badge/docker%20run-ghcr.io%2Fajsaliba%2Fwildfire--site-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="docker run ghcr.io/ajsaliba/wildfire-site"></a>
+  <a href="docs/how-containers-work.md"><img src="https://img.shields.io/badge/docker%20run-ghcr.io%2Fajsaliba%2Fbackburn--sim-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="docker run ghcr.io/ajsaliba/backburn-sim"></a>&nbsp;
+  <a href="docs/how-containers-work.md"><img src="https://img.shields.io/badge/docker%20run-ghcr.io%2Fajsaliba%2Fbackburn--site-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="docker run ghcr.io/ajsaliba/backburn-site"></a>
 </p>
 
 <p align="center">
@@ -53,7 +53,7 @@ don't present a fork as the official project.
 | **One-click launchers** (Windows) | `Replay.bat` · `Live.bat` · `Dev.bat` in the repo root | [User guide](docs/USER_GUIDE.md) |
 | **Python environment** | `uv sync`, then `from src.env.wildfire_env import WildfireEnv` | [How the env works](docs/how-env-works.md) |
 | **Training and evaluation** | `scripts/train_commander.py` · `python -m src.eval.run_set` | [How training works](docs/how-training-works.md) · [How evaluation works](docs/how-eval-works.md) |
-| **Containers** | `ghcr.io/ajsaliba/wildfire-sim` · `wildfire-viewer` · `wildfire-site`, `docker compose up`, `kubectl apply -k deploy/k8s/base` | [How the containers work](docs/how-containers-work.md) |
+| **Containers** | `ghcr.io/ajsaliba/backburn-sim` · `backburn-viewer` · `backburn-site`, `docker compose up`, `kubectl apply -k deploy/k8s/base` | [How the containers work](docs/how-containers-work.md) |
 
 Brain mode shows how the trained commander decides, decision by decision: what the network sees, where it looked, the
 probability of every sector and mode, and the critic's value. It is recorded with the episode, so the browser computes
@@ -98,7 +98,7 @@ to depend on.
 | Python simulator (`src/`, `configs/`) | Stable (frozen) | [`python-sim-v3.0.0`](docs/releases/python-sim-v3.0.0.md) = tag `sim-v3`, contract v3. The only simulator used for training, testing and evaluation |
 | Web viewer (`web/`) | Stable | [`web-viewer-v2.4.0`](docs/releases/web-viewer-v2.4.0.md); Brain mode is merged and listed in [`UNRELEASED.md`](docs/releases/UNRELEASED.md) |
 | Website (`site/`) | Stable | Deployed to Cloudflare Workers from `main` |
-| Container images (`ghcr.io/ajsaliba/wildfire-*`) | Stable | Published from `main` by `containers.yml` |
+| Container images (`ghcr.io/ajsaliba/backburn-*`) | Stable | Published from `main` by `containers.yml` |
 | Trained models | Research | Two versions in the viewer (Original PPO 72 h, Fine-tuned U1b); see [Final models](docs/FINAL_MODELS.md) |
 | FLEETWATCH (training-PC monitor) | Experimental | [FLEETWATCH guide](docs/FLEETWATCH_GUIDE.md) |
 
@@ -112,7 +112,7 @@ Issues filed against any of the above go to the same backlog: see the
 **One line with Docker** (no setup; the website with the live viewer):
 
 ```bash
-docker run --rm -p 8080:8080 ghcr.io/ajsaliba/wildfire-site:latest
+docker run --rm -p 8080:8080 ghcr.io/ajsaliba/backburn-site:latest
 ```
 
 Then open [localhost:8080](http://localhost:8080). `docker compose up --build` runs the site (:8080) and the viewer
@@ -263,7 +263,7 @@ Copyright (C) 2026 Antonios Saliba.
 
 **Antonios Saliba**: [GitHub](https://github.com/ajsaliba)
 
-Built as a course project for COE550 Reinforcement Learning at the Lebanese American University (Fall 2026).
+Backburn is open source under the GNU AGPL-3.0: use it, study it, and share your improvements under the same licence.
 
 ## Contributors
 

@@ -170,7 +170,7 @@ and slope factors predict (`tests/test_realism.py`, `web/tests/direction.spec.ts
 ## Assumptions
 All numbers with sources/confidence: [`knowledge/assumptions.md`](knowledge/assumptions.md).
 
-## Questions the instructor may ask
+## Questions a reviewer may ask
 1. *Why not a deterministic front-tracking model?* The spec asks for a stochastic CA; randomness gives the
    commander uncertainty to plan under, and every operational CA (Cell2Fire, Alexandridis) does this.
 2. *Is ROS correct?* Within 8 % of Anderson 1982 for all used models (table above, automated test).

@@ -516,7 +516,7 @@ the longest round length (5 m … 5 km) that fits in ~110 px at the point the ca
 
 ## Screenshots (viewer on `main` after D243, retaken 2026-12-06, RTX 4050 laptop GPU, quality High)
 Taken with `node scripts/docs-shots.mjs` (the deep links are listed in that script; the FPS overlay is hidden). The
-website's copies in `site/client/public/images/` are taken from the site's `/simulator/` build instead (no course name).
+website's copies in `site/client/public/images/` are taken from the site's `/simulator/` build instead (the site's look).
 The top bar shows the **Side Brain** button (D243) on every episode; **Big view Brain** appears only on episodes with a
 brain trace (none of the baseline runs below).
 

@@ -140,10 +140,10 @@ API: `GET /api/health` → `{ "status": "ok", "updated": "<date>" }` · `GET /ap
   animation, hidden where the browser lacks it). Rules: one entrance per
   container; only `opacity` and `transform`; under `prefers-reduced-motion` the finished page, no video, no count-up; hidden
   states exist only under `html.motion`, set by the script, so content can never stay hidden if it fails.
-- **No course framing** (team request 2026-10-22). The site never mentions the course code, university, semester or
-  instructor (a test in `server/app.test.ts` checks the content). Images must not show it either: the viewer
-  screenshots are taken from the site's own `/simulator/` copy (built with `--mode site`, no course name), never from
-  `npm --prefix web run dev/preview`, whose header says "Live viewer · COE550". Refreshed 2026-10-31 with viewer v2.
+- **Open-source framing only** (team request 2026-10-22; the project is open source since 2026-12-08). The site never
+  mentions a course code, university, semester or instructor (a test in `server/app.test.ts` checks the content).
+  Images must not show it either: the viewer screenshots are taken from the site's own `/simulator/` copy (built with
+  `--mode site`). Refreshed 2026-10-31 with viewer v2.
 - **Credits.** The Team section (round profile pictures + names) and the footer credit **Antonios Saliba and Charbel Chaaya**
   (`content.credits`; tests check both names and that each photo file exists).
 - **Straight to the point.** One page, nine sections, short sentences. Every number is copied from `PROJECT.md` or

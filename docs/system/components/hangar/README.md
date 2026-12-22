@@ -28,7 +28,7 @@ flowchart LR
 ```
 
 ## Why it matters
-Two students, one deadline: automation catches mistakes neither of them would see, at 3 a.m. too, and makes sure
+Two maintainers, many moving parts: automation catches mistakes neither of them would see, at 3 a.m. too, and makes sure
 `main` always works.
 
 ## A day in its life

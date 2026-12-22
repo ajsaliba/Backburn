@@ -1,7 +1,6 @@
 # Security Policy
 
-Backburn is a course project (COE550, Lebanese American University, Fall 2026) by Antonios Saliba
-and Charbel Chaaya. Most of it runs on your own machine (the simulator, training, the viewer). The parts that face
+Backburn is an open-source project (GNU AGPL-3.0) by Antonios Saliba and Charbel Chaaya. Most of it runs on your own machine (the simulator, training, the viewer). The parts that face
 the internet are the project website on Cloudflare Workers, the GitHub Actions workflows and the container images
 published to GitHub Packages.
 
@@ -10,11 +9,11 @@ published to GitHub Packages.
 |---|---|
 | `main` | ✅ |
 | version tags (`python-sim-v*`, `web-viewer-v*`), `sim-v1` | ❌ frozen snapshots, not patched |
-| container images `ghcr.io/ajsaliba/wildfire-*:latest` / `:main` | ✅ rebuilt from `main` on every push |
+| container images `ghcr.io/ajsaliba/backburn-*:latest` / `:main` | ✅ rebuilt from `main` on every push |
 
 Only the latest `main` is maintained and receives security fixes. A fix is never back-ported to an older tag: the
-tags are frozen on purpose, so that results stay reproducible. The project is actively maintained until the end of
-the Fall 2026 semester; after that, fixes are best effort.
+tags are frozen on purpose, so that results stay reproducible. Backburn is maintained as an open-source project by
+its maintainers: security fixes land on `main` as soon as they can, on a best-effort basis (no paid support).
 
 ## Reporting a vulnerability
 **Please do NOT report security vulnerabilities through public GitHub issues, pull requests or discussions.**

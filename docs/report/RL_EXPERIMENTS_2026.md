@@ -1,7 +1,7 @@
 # RL experiments 2026: the master document for the report and the slides
 
-**For:** Charbel and Antonios (writing the report and the slides), and anyone who must defend a number in front of
-Dr. Trad. **Scope:** everything the commander's learning went through, from the baselines to the final test of
+**For:** the maintainers (writing the report and the slides), and anyone who must defend a number in front of a
+reviewer. **Scope:** everything the commander's learning went through, from the baselines to the final test of
 2026-12-07, in plain language. Every number has a source file; every RL number has the baselines next to it (rule 2);
 every difference is a paired 95 % t-interval over the same fires.
 **Date:** 2026-12-07. **Machine** for everything after 2026-12-05: Charbel's laptop (i7-13650HX, 16 GB, RTX 4050).
@@ -118,7 +118,7 @@ is better; paired 95 % CI) · what it changed. Nearest scores −1.085 and do-no
 day/dusk/night); the 5 actions are rule *strategies* (nearest, line_ahead, nearest_air, nearest_ground, do_nothing)
 for the next 5 minutes. Transitions and rewards counted from 480 random-strategy episodes → **value iteration** (exact
 optimum of the abstract model); **tabular Q-learning** (ε-greedy 1.0 → 0.05, α 0.1, 10 rounds × 48 episodes) on the
-real simulator. **Why:** the course's tabular methods, and a check of how far a tiny model can go. **Expected:** close
+real simulator. **Why:** the classic tabular methods, and a check of how far a tiny model can go. **Expected:** close
 to the best rule. **Result:** Q-learning −1.549, value iteration −1.906 (test-v2 Dec 5: −4.006, −4.166): better than
 do-nothing, below nearest. **Changed:** showed that a 405-state abstraction loses the information that matters (where
 exactly the head runs), which is why a network on the full map is needed.

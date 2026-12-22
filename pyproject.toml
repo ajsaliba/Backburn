@@ -1,7 +1,7 @@
 [project]
 name = "backburn"
 version = "0.1.0"
-description = "RL commander for wildfire containment on real Lebanese terrain (COE550, LAU, Fall 2026)"
+description = "Backburn: open-source RL commander for wildfire containment on real Lebanese terrain"
 readme = "README.md"
 requires-python = ">=3.11,<3.13"
 dependencies = [

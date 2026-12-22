@@ -296,7 +296,7 @@ uv run python scripts/tile_profiles.py [--refresh]            # tile names + pro
 uv run --no-sync python scripts/inspect_artifact.py data/maps/chouf_01/static.npz
 ```
 
-## Questions the instructor may ask
+## Questions a reviewer may ask
 1. *Why WorldCover and not a fuel map?* No Lebanese fire-behaviour fuel map is public (limitation §8.1). WorldCover
    is global, 10 m, and its classes map to standard Anderson fuel models.
 2. *How do you know the agent isn't memorising the training map?* Three layers: 60 bank tiles across Lebanon;

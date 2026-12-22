@@ -109,7 +109,7 @@ sequenceDiagram
   Dev->>VE: make_scenario_set.py --set val / test
   VE->>Git: val_set.yaml, test_set.yaml (frozen, tag test-set-v1)
 ```
-After this, anyone can `git pull` and run everything offline. PACT (the contract) was agreed by both students on
+After this, anyone can `git pull` and run everything offline. PACT (the contract) was agreed by both maintainers on
 2026-10-13 (v1) and 2026-10-22 (v2).
 
 ### Stage 1 · Change and check (every pull request)
@@ -230,15 +230,14 @@ gantt
   section Build and check
   Simulator, units, viewer, CI          :done, s1, 2026-10-10, 2026-11-15
   section Train
-  PPO training (after the sim freeze)   :s3, 2026-11-15, 2026-11-22
+  PPO training (after the sim freeze)   :done, s3, 2026-11-15, 2026-12-06
   section Judge
-  Validation, then test set once        :s4, 2026-11-20, 2026-11-26
-  section Show and report
-  Demo, report, rehearsal               :s5, 2026-11-23, 2026-11-29
+  Validation, then test set once        :done, s4, 2026-11-20, 2026-12-07
+  section Show and share
+  Demo and open-source release          :done, s5, 2026-11-23, 2026-12-08
 ```
-Bar start dates of the finished stages are approximate. Fixed dates: contract v1 2026-10-13, v2 2026-10-22, sim freeze
-moved to ~Nov 14–15 (`START_HERE.md`), build done Sun 2026-11-22, then 23–29 November for debug, verify, report and
-rehearse (`CLAUDE.md`).
+Bar dates are approximate. Fixed dates: contract v1 2026-10-13, v2 2026-10-22, v3 2026-11-24, final test 2026-12-07,
+open-source release 2026-12-08 (D249, D250).
 
 ## 6. Keeping this page true
 When a stage gains or loses a component, or a hand-off product changes (new file, new format, new process), update this

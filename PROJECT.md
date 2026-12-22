@@ -1,4 +1,4 @@
-# 🔥 Wildfire Containment with RL — Project Hub (v2)
+# 🔥 Backburn — Project Hub (v2)
 
 > **What this file is:** our shared source of truth. Everything we know, decided, need, and must do lives here.
 > Both of us edit it. Each of our Claude sessions reads it first (see §17).
@@ -6,11 +6,9 @@
 
 | | |
 |---|---|
-| **Course** | COE550 Reinforcement Learning, LAU (Byblos), Fall 2026 · Dr. Fouad Trad |
+| **Licence** | Open source, GNU AGPL-3.0 (public since 2026-12-08, D249) |
 | **Team** | Charbel Chaaya · _teammate name_ |
-| **Instructor approval** | ✅ Direction accepted. Deliverable dates + module 3 exam date: expected next week |
 | **Tracker** | [Backburn Command Board](https://claude.ai/artifact/AdnwnqpiFXV5EaT57Heu6G): overview · plan + checklist · work log (shared, live) |
-| **Hard deadline** | Build done **Sun Nov 22** · Nov 23–29 = debug, verify, optimize, rehearse |
 | **Spec status** | 🟢 **contract v2** (2026-10-22: window W from config, obs W/2 pooled 2 × 2, sectors W/8, escape term; v1 frozen 2026-10-13). Changes go through §16. Reward numbers decided and crown-fire proxy accepted on 2026-10-14 (§5.6, §5.3). sim-v2 freeze **Oct 31 – Nov 1** (team 2026-10-24; was Oct 29) · window **192** (team 2026-10-24) |
 | **Last updated** | 2026-10-24 by Charbel (speed step: window 192, optional Numba, threat map on the pooled grid, §15 budget at 192, freeze Oct 31 – Nov 1) |
 | **Repo** | https://github.com/ajsaliba/Backburn |
@@ -279,14 +277,14 @@ Why: with the first draft (`V_norm` undefined, then set to 10 in code), a do-not
 
 ---
 
-## 8. Scope under the deadline (MoSCoW)
+## 8. Scope (MoSCoW)
 
 | | Items |
 |---|---|
 | 🟢 **Must** | Real terrain tiles · fire engine (Rothermel table, moisture, wind) · helicopters + crews (scripts) · **crew water + refill trips** · **helicopter fuel + night grounding** (both in the v1 contract) · **value-weighted priorities (value + threat maps)** · **map variation** · **2 simultaneous fires (W4)** · baselines 1–5 · abstract MDP DP + Q-learning · PPO commander · held-out evaluation · **2.5D replay viewer** |
 | 🟡 **Should** | Spotting · wind forecast + shift · crown-fire proxy (W3) · drones (POMDP) · baseline 6 (optimization) · live mode with click-to-ignite · behavior-cloning warm start · **variable fleet + unit-unavailable events** · **3 simultaneous fires** |
 | 🔵 **Could** | Heavy-sim validation (ForeFire/ELMFIRE) · wind particles · satellite texture · RL helicopter pilot · more tiles · crew fatigue · reinforcements |
-| ⚪ **Won't (this semester)** | Unity · decentralized multi-agent · full 3D fire · launching training from the UI · crew truck fuel · shift changes |
+| ⚪ **Won't (for now)** | Unity · decentralized multi-agent · full 3D fire · launching training from the UI · crew truck fuel · shift changes |
 
 ### 8.1 Limitations & main risks
 
@@ -300,7 +298,7 @@ Why: with the first draft (`V_norm` undefined, then set to 10 in code), a do-not
 | **L3: very elongated fires too narrow** | Wind-driven fires with an Anderson (1983) L/B above ~4 come out too narrow: their widest point is less than 26.6° off the head, the smallest angle the 16-direction grid can spread at. Measured (`scripts/diag_fire_direction.py`): L/B within ±25 % up to ≈ 3; FM1 at 10 m/s 1.71×, FM4 at 5 m/s 1.28×, FM4 at 10 m/s 2.63× too elongated (was 3× too narrow with 8 neighbours). **Accepted as a stated limitation** (team 2026-10-21, D68): more directions or a lattice correction would cost 1–2 days and slow the simulator, before a deadline that needs training time. 3 strict-xfail tests keep it visible |
 | **L5: slow fronts abandoned (smoulder rule)** | A burning cell keeps spreading at most its flaming time + 120 min (D67). Fronts slower than that are dropped: backing fire in dry timber against ≥ 2 m/s wind and calm village-to-village creep stop, where real fires can creep on for hours. Accepted by the team 2026-10-22: these fronts move a few metres per hour, so the loss in burned area is small (validation burned ha −4 % for all changes of D67), and the rule removes the 6-hour "flame rings" around villages. Measured and tested; stated in the report |
 | **L6: initial attack only; fires escape the window** | The window is 3.84 km (W 128) or 5.76 km (W 192). Wind-driven runners (7–12 m/s, dry) leave any window ≤ 7.7 km within 6 h: edge reach 53 / 40 / 35 % of validation do-nothing fires at W 128 / 192 / 256 (Phase 2). We frame the task as initial attack: reaching the border = **escaped** (episode ends, C_escape). What an escaped fire burns afterwards is represented only by C_escape (placeholder, Phase 5); results are reported as escape rate + value lost inside the window |
-| **Compute** | Assume **no LAU GPU**: CPU (14 cores) + RTX 4050 laptops, Colab backup. Code runs on any CUDA GPU if LAU grants access |
+| **Compute** | Assume **no shared GPU cluster**: CPU (14 cores) + RTX 4050 laptops, Colab backup. Code runs on any CUDA GPU |
 | **Risk: schedule** | 6 build weeks. Week-4 checkpoint cuts Should items if PPO isn't beating baselines |
 | **Risk: RL vs rules** | RL may beat strong rules by only a little (firebreak paper: ~1.6%). Report honestly |
 | **Risk: reward hacking** | Watch replays every week in the viewer |
@@ -423,7 +421,7 @@ This is how multi-person full-stack teams avoid mismatches:
 
 ---
 
-## 13. 📅 Roadmap (6 build weeks + 1 buffer)
+## 13. 📅 Build history (the original 6-week plan, done)
 
 | Week | Dates | Person A | Person B | ✅ Done when… |
 |---|---|---|---|---|
@@ -434,10 +432,9 @@ This is how multi-person full-stack teams avoid mismatches:
 | **4** | Nov 2 – 8 | PPO with crews · **2 simultaneous fires** (priority conflicts) · behavior-cloning warm start · spotting + wind shift | Live mode (click to ignite) · side-by-side view · baseline 6 (optimization) | Commander with heli + crews beats baselines 4–5 |
 | **5** | Nov 9 – 15 | Drones + POMDP · Phase 2: variable fleet, unit-unavailable events, up to 3 fires · more tiles | Ablations runner · fleet picker in the viewer · P2 visuals if time | Drones work; agent handles different fleets; ablation results |
 | **6** | Nov 16 – 22 | Final training runs · (Could: ForeFire validation) | Final eval tables + plots · demo build (static deploy) | **All results + demo done** |
-| **7** | Nov 23 – 29 | Debug · verify · optimize · report · rehearse | same | Ready to present |
+| **7** | Nov 23 – Dec 8 | Debug · verify · optimize · open-source release (D249, D250) | same | Public on GitHub |
 
 ⛳ **Checkpoint end of W4:** if PPO isn't beating baselines 4–5, freeze features and spend W5–6 on reward/training fixes. Drones become Could.
-⚠️ **Exams:** module 3 exam overlaps W1–W2. Plan lighter days around it.
 🔁 **Revised plan (team 2026-10-21; freeze moved 2026-10-22 and 2026-10-24):** the SIM-V2 brief (`docs/audit/SIMV2_BRIEF.md`)
 comes first — Phase 2 ✅ → Numba + window pick ✅ (192, 2026-10-24) → 4 → 5 → (3, 4b only if time) → 6 **sim-v2 freeze
 Oct 31 – Nov 1** (every row of `docs/audit/simv2/ACCEPTANCE.md` PASS or an accepted exception) → training (learning brief).
@@ -507,6 +504,7 @@ Backburn/          ← GitHub repo
 | 2026-12-22 | **Project renamed Backburn, with a two-flame mark (D255), Antonios + Claude.** Every live name of the project ("Wildfire RL", "Wildfire Containment RL", `wildfire-rl`) becomes **Backburn** / `backburn`: README, REPOSITORY, CLAUDE/AGENTS, LICENSE header, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, docs, skills, the website, the viewer, LOOKOUT, launch scripts, the Python package name (`pyproject.toml`, `uv.lock`), the k8s `part-of` label and the HTTP User-Agent of the OSM / tile-name requests. The Cloudflare Worker `wildfire-rl-site` becomes `backburn-site`, so the site moves to `backburn-site.ajsaliba.workers.dev` on the next production deploy (the old Worker keeps its last version until deleted in the dashboard). New mark on the site, viewer, LOOKOUT and both favicons: two flames leaning in until their tips meet over the containment line. Unchanged on purpose: the repository name, the `wildfire` k8s namespace and `ghcr.io/ajsaliba/wildfire-*` image names (identifiers, not the project name), and append-only history (JOURNAL, WORK LOG, `docs/audit/`, `experiments/`, released notes, earlier §16 rows, rule 11). | A short, ownable name: a backburn is the firefighter's tactic of lighting a fire on purpose to meet the main fire and starve it, which is what the commander learns to plan; the mark draws exactly that | proposed |
 | 2026-12-22 | **Dependency vulnerabilities resolved; unfixable advisories ignored by id only (D256), Antonios + Claude.** (1) vite 8.3.4 → 8.4.4 in `web`, `site` and `fleet-ui` (Dependabot #82: CVE-2026-140097, critical, dev server remote code execution, fixed in 8.3.7). (2) `site/package-lock.json`: semver 7.8.5 → 7.8.6 (`npm audit fix`; GHSA-rfgr-cjwv-66j6, moderate ReDoS). (3) pillow 13.0.0 (via matplotlib) has CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9 (medium: ImageMath divide/modulo of INT32_MIN by −1 crashes) and **no fixed release** (13.0.0 is the newest, 2026-12-22): `security.yml` passes `--ignore-vuln` for those two ids only, with the reason in a comment, and the Dependabot alert is dismissed as tolerable risk. Our code never calls ImageMath. | Keeps the audit red only for things we can act on, without hiding the package: any other pillow advisory still fails. Remove the ignore when Pillow ships a fix (`uv lock --upgrade-package pillow`) | proposed |
 | 2026-12-22 | **GitHub repository renamed `ajsaliba/Backburn` (D257), Antonios + Claude.** The repository moved from `ajsaliba/Wildfire-Multi-Agent` to https://github.com/ajsaliba/Backburn. Every live link, badge, clone command and title follows (README, REPOSITORY, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, AGENTS, issue-template links, the release-notes skill, CI docs, threat model, the website's repo link), and the scheduled-job guards `github.repository == 'ajsaliba/Backburn'` in `ci-health.yml`, `codeql.yml`, `security.yml`, `weekly.yml` and `check_ci_health.py`'s default, without which the scheduled runs would be skipped. Released notes, the journal, the work log, `docs/audit/` and `experiments/` keep the old URL (rule 11); GitHub redirects it. | The repository name now matches the project name (D255) | proposed |
+| 2026-12-22 | **Packages named Backburn; open-source framing replaces the course framing (D258), Antonios + Claude.** (1) Packages: container images `ghcr.io/ajsaliba/wildfire-{sim,viewer,site}` → `backburn-{sim,viewer,site}` (local tags `backburn-*:local`), npm packages `wildfire-viewer` / `wildfire-project-site` / `wildfire-lookout` → `backburn-viewer` / `backburn-project-site` / `backburn-lookout`, training bundle `wildfire-training-…zip` → `backburn-training-…zip`, Compose project, Kubernetes namespace and kind cluster `wildfire` → `backburn`. Kept: the `WILDFIRE_*` environment variables (set on the training PCs), the image's `wildfire` user (uid 10001) and the Windows firewall rule names (renaming would orphan the rules on PCs already set up). The old GHCR packages keep their versions and get no new ones. (2) Course framing removed from every live document and policy (CLAUDE, AGENTS, README, REPOSITORY, START_HERE, USER_GUIDE, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, PROJECT header/§8/§13/§18, docs/system, how-*-works, skills, agents, User-Agents, PDFs): no course code, university, semester, instructor or deadline; the project is described as open source under the GNU AGPL-3.0. CONTRIBUTING now accepts outside pull requests after an issue; SECURITY drops the end-of-semester support limit (best effort, on `main`). The session hook no longer prints the semester roadmap week. The website says open source (eyebrow, summary, GitHub links, last milestone). History (§16 rows, implementation-decisions rows, JOURNAL, WORK LOG, `docs/audit/`, `experiments/`, released notes) keeps the original wording (rule 11). | The course is over and the repository is public: the packages carry the product name, and readers see an open-source project, not a class assignment | proposed |
 | 2026-12-08 | **Open-source engineering tooling from World Monitor (D250), Antonios + Claude.** Every World Monitor (github.com/koala73/worldmonitor) tool and agentic system that applies here is adopted: `AGENTS.md` (tool-neutral agent rules) · skills `review-wildfire-change`, `verify-wildfire` · `docs/solutions/` · `docs/security/threat-model.md` · `.github/CODEOWNERS` · YAML issue forms (+ Realism report), blank issues off · git hooks `.githooks/` (`make hooks`) · `Makefile` · `scripts/check_unicode_safety.py` · workflows `lint.yml` (unicode + Markdown ratchet MD012/MD022/MD032: no NEW violations, old ~1,860 kept because many are in append-only files), `codeql.yml` (daily), `ci-health.yml` (weekly rolling issues), `contributor-trust.yml` (api.brin.sh label, informational), `claude-review.yml` (opt-in label, needs `ANTHROPIC_API_KEY`) · every action pinned to a commit SHA, concurrency + fork guards on all workflows · the viewer truth check moves from integration.yml to its own `viewer-truth.yml`: one parallel job per episode with a 120-min limit (one episode takes ~52 min under software WebGL; the 3-in-one job hit its 90-min limit on every run since 2026-12-06), and on PRs it runs only with the label `truth-check` (still on main and by hand) · Dependabot security-only updates for uv + npm (supersedes the "no Python/npm Dependabot" part of the D81 setup; routine bumps stay off). Not adopted (no such service/product): Sentry autofix, dogfood agent, Railway/Convex/Vercel/Tauri/SDK workflows, uphill, stacked-merge guard. Full map: `docs/how-tooling-works.md` | User request 2026-12-08: professional, maintainable open-source setup modelled on World Monitor; CodeQL became free when the repo went public | 🟡 proposed |
 | 2026-12-08 | **Code licence: GNU AGPL-3.0, © 2026 Antonios Saliba (D249), Antonios + Claude. Supersedes the 2026-10-16 MIT row.** `LICENSE` = a notice naming Antonios Saliba as sole author and copyright holder + the official AGPL-3.0 text (gnu.org, unchanged); additional terms under AGPL §7(b)/(c): derived works keep the author's name and must not misrepresent the origin of the work. README, CONTRIBUTING updated. Map data keeps its own licences. Copies already obtained under MIT stay MIT | User request 2026-12-08: open source, but nobody may take the work as their own; AGPL keeps copyleft and attribution | 🟡 proposed |
 | 2026-12-06 | **ws override in the site (D230), Antonios + Claude.** `site/package.json` `"overrides": {"ws": "8.23.1"}`: wrangler 4.152.0 → miniflare pins ws 8.21.0. Detail: `docs/knowledge/implementation-decisions.md` | Security audit (site job) failed on every PR: ws ≤ 8.22.2 has a high advisory (GHSA-37g9-w4hg-h9qr); the only automatic fix moves wrangler off its exact pin. ws is a dev-only dependency (local `wrangler dev`), not in the deployed Worker. Same pattern as D92 | proposed |
@@ -792,11 +790,8 @@ Backburn/          ← GitHub repo
 
 ## 18. ❓ Open questions
 
-- [x] Dr's approval: direction accepted
-- [ ] Official deliverables + dates: expected next week
-- [ ] Module 3 exam date: expected next week
 - [ ] Tiles: confirm with NASA FIRMS history in W1. Candidates: **Chouf** incl. the **Shouf Biosphere Reserve cedars** · **Damour / Mechref** (Oct 2019, held out for testing) · **Akkar** (Qobayat, Qammouaa, Mechmech) · **Bentael** (Byblos) · cedar reserves **Tannourine, Horsh Ehden, Bsharri (Cedars of God)**. Note: high-altitude cedar stands burn less often than coastal pine, so they serve best as a high-value asset next to fire-prone pine/oak slopes
-- [x] LAU GPU: assume none
+- [x] Shared GPU cluster: assume none
 - [x] FireLab / CNRS-L: not contacted → public data only (limitation)
 - [x] UI framework: React + TypeScript + Tailwind + React Three Fiber
 - [x] **Reward numbers** (§5.6): decided 2026-10-14
@@ -808,7 +803,7 @@ Backburn/          ← GitHub repo
 
 ## 19. 📚 Learning & roadblock log
 
-> What we learned, what broke, how we fixed it. Becomes the "challenges" section of the report.
+> What we learned, what broke, how we fixed it.
 
 | Date | Who | What happened / what we learned |
 |---|---|---|

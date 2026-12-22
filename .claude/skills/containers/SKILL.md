@@ -1,6 +1,6 @@
 ---
 name: containers
-description: Work on the container images and their deployment — docker/*.Dockerfile (sim, viewer, site), .dockerignore, compose.yaml, the Kubernetes files in deploy/k8s (kustomize base + local overlay), and .github/workflows/containers.yml that builds the images, tests them in a kind cluster and publishes them to GitHub Packages (ghcr.io/ajsaliba/wildfire-*). Use when an image fails to build, a new dependency/file/script must reach an image, a Kubernetes object or probe changes, packages must be published or pinned, or someone asks how to run the project with Docker or Kubernetes.
+description: Work on the container images and their deployment — docker/*.Dockerfile (sim, viewer, site), .dockerignore, compose.yaml, the Kubernetes files in deploy/k8s (kustomize base + local overlay), and .github/workflows/containers.yml that builds the images, tests them in a kind cluster and publishes them to GitHub Packages (ghcr.io/ajsaliba/backburn-*). Use when an image fails to build, a new dependency/file/script must reach an image, a Kubernetes object or probe changes, packages must be published or pinned, or someone asks how to run the project with Docker or Kubernetes.
 ---
 
 # Containers (D113)
@@ -33,9 +33,9 @@ Read `docs/how-containers-work.md` first (what each image holds, why, how publis
 
 ## Check locally (Docker Desktop running; the network here can be very slow, run builds in the background)
 ```sh
-docker build -f docker/sim.Dockerfile -t wildfire-sim:local .        # same for viewer, site
-docker run --rm wildfire-sim:local                                   # records + checks chouf_01 nearest s3
-docker run --rm -p 8080:8080 wildfire-site:local                     # curl localhost:8080/api/health
+docker build -f docker/sim.Dockerfile -t backburn-sim:local .        # same for viewer, site
+docker run --rm backburn-sim:local                                   # records + checks chouf_01 nearest s3
+docker run --rm -p 8080:8080 backburn-site:local                     # curl localhost:8080/api/health
 docker compose up --build
 kubectl kustomize deploy/k8s/overlays/local                          # render only, no cluster needed
 kubectl apply -k deploy/k8s/overlays/local                           # Docker Desktop Kubernetes or kind

@@ -159,7 +159,7 @@ Numba for the fire front + truck route (identical results, D86) → 1 env 41.0�
   we report its < 6 m/s split and say so.
 - **L-RL6 compute.** 6.2 M decisions in 69 h on one PC (25 decisions/s); no hyper-parameter search was affordable.
 
-## 10. Challenges & lessons (the "what went wrong" story the instructor likes) · ✅
+## 10. Challenges & lessons (the "what went wrong" story) · ✅
 | Problem | How we found it | Fix | Lesson |
 |---|---|---|---|
 | Fire 4× too fast | planar-front measurement in the audit | arrival-time accumulator | test the *emergent* speed, not only the equations |

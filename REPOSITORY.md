@@ -3,7 +3,7 @@
 The full reference that used to be the README: versions, project status, the viewer's interface, every command and
 every directory. The short landing page is [`README.md`](README.md).
 
-COE550 Reinforcement Learning, LAU (Fall 2026). An RL **commander** learns to send helicopters, engine crews and drones
+Backburn is open source (GNU AGPL-3.0). An RL **commander** learns to send helicopters, engine crews and drones
 to contain a simulated wildfire on **real Lebanese terrain** (Copernicus DEM + ESA WorldCover). It is evaluated against
 dispatch rules and an optimization baseline on maps, fires and winds it never trained on.
 
@@ -192,11 +192,11 @@ env.action_masks()                       # for sb3-contrib MaskablePPO
 
 ## Run with Docker or Kubernetes (no setup)
 Every push to `main` publishes three container images as GitHub Packages of this repository (D113, guide
-[`docs/how-containers-work.md`](docs/how-containers-work.md)): `ghcr.io/ajsaliba/wildfire-sim` (Python simulator, no
-PyTorch), `wildfire-viewer` (web viewer on nginx) and `wildfire-site` (project website + viewer at `/simulator/`).
+[`docs/how-containers-work.md`](docs/how-containers-work.md)): `ghcr.io/ajsaliba/backburn-sim` (Python simulator, no
+PyTorch), `backburn-viewer` (web viewer on nginx) and `backburn-site` (project website + viewer at `/simulator/`).
 ```
-docker run --rm ghcr.io/ajsaliba/wildfire-sim:latest                  # record + check one episode
-docker run --rm -p 8080:8080 ghcr.io/ajsaliba/wildfire-site:latest    # website on http://localhost:8080
+docker run --rm ghcr.io/ajsaliba/backburn-sim:latest                  # record + check one episode
+docker run --rm -p 8080:8080 ghcr.io/ajsaliba/backburn-site:latest    # website on http://localhost:8080
 docker compose up --build                                             # site :8080 + viewer :8081 from your checkout
 kubectl apply -k deploy/k8s/base                                      # site, viewer and a simulator Job on a cluster
 ```
@@ -311,11 +311,11 @@ maps, units and routing (`test_maps.py`, `test_units.py`, `test_pathing.py`), en
 ### `docker/` and `deploy/k8s/`: containers (D113)
 | Path | What |
 |---|---|
-| `docker/sim.Dockerfile` · `viewer.Dockerfile` · `site.Dockerfile` | the three images (two-stage builds, non-root users), published as `ghcr.io/ajsaliba/wildfire-{sim,viewer,site}` |
+| `docker/sim.Dockerfile` · `viewer.Dockerfile` · `site.Dockerfile` | the three images (two-stage builds, non-root users), published as `ghcr.io/ajsaliba/backburn-{sim,viewer,site}` |
 | `docker/viewer-nginx.conf` | nginx for the viewer image: static files, the site's security headers, `/healthz` |
-| `deploy/k8s/base/` | kustomize: namespace `wildfire` (Pod Security `restricted`), Deployments + Services `site` and `viewer`, Job `sim`; images from GHCR |
-| `deploy/k8s/overlays/local/` | the same with self-built `wildfire-*:local` images (kind, Docker Desktop, CI) |
-| `deploy/training/` | **training package for other PCs** (D211): `package.ps1` builds `dist/wildfire-training-<release>-<commit>.zip` (code, 65 tiles, `uv.lock`, scripts); on the training PC `install.cmd` (uv + Python 3.11 + locked packages, GPU check, tests, smoke run, speed calibration), `train.cmd -Seed N` (72 h, keeps the PC awake, log), `collect.cmd` (results zip), `tensorboard.cmd`; Linux `install.sh` / `train.sh` / `collect.sh`; `build_docs.py` (Markdown → PDF); guides in `docs/training-run/` |
+| `deploy/k8s/base/` | kustomize: namespace `backburn` (Pod Security `restricted`), Deployments + Services `site` and `viewer`, Job `sim`; images from GHCR |
+| `deploy/k8s/overlays/local/` | the same with self-built `backburn-*:local` images (kind, Docker Desktop, CI) |
+| `deploy/training/` | **training package for other PCs** (D211): `package.ps1` builds `dist/backburn-training-<release>-<commit>.zip` (code, 65 tiles, `uv.lock`, scripts); on the training PC `install.cmd` (uv + Python 3.11 + locked packages, GPU check, tests, smoke run, speed calibration), `train.cmd -Seed N` (72 h, keeps the PC awake, log), `collect.cmd` (results zip), `tensorboard.cmd`; Linux `install.sh` / `train.sh` / `collect.sh`; `build_docs.py` (Markdown → PDF); guides in `docs/training-run/` |
 | `docs/training-run/` | **how to run the training** (D212), Markdown + PDF: `SETUP_TRAINING_PC.md` (install and run one PC) · `TRAINING_RUN_PLAN.md` (two PCs, seeds 0 and 1, timeline, checks, what to do if a run stops) |
 | `deploy/training/sentry.{cmd,ps1,sh}` · `deploy/fleet/` | **FLEETWATCH launchers** (D228): on a training PC `sentry.cmd -Hub <admin IP> -Seed N` trains under SENTRY; on an admin PC `deploy/fleet/watchtower.cmd` runs the hub (`--new-token` once) and LOOKOUT at http://127.0.0.1:8791 |
 

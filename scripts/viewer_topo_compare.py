@@ -30,7 +30,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / "data" / "raw" / "topo_tiles"
 TILE_URL = "https://tile.opentopomap.org/{z}/{x}/{y}.png"
-USER_AGENT = "wildfire-viewer-topo-check/1.0 (course project, a few tiles once)"
+USER_AGENT = "backburn-viewer-topo-check/1.0 (open-source project, https://github.com/ajsaliba/Backburn; a few tiles once)"
 SIDE_PX = 720  # each picture of the pair is this many pixels square
 ZONE_LON0 = 33.0  # UTM zone 36N central meridian (EPSG:32636)
 

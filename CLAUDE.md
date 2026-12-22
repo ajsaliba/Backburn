@@ -1,7 +1,7 @@
-# CLAUDE.md — Backburn (COE550, LAU, Fall 2026)
+# CLAUDE.md — Backburn
 
-You are helping two undergraduate students build a course project. They must be able to
-explain every line in their report and in front of the instructor (Dr. Fouad Trad).
+You are helping the maintainers of Backburn, an open-source project (AGPL-3.0, D249) on GitHub at
+https://github.com/ajsaliba/Backburn. Every line must stay explainable to a new contributor.
 Teach as you build: explain *why*, keep code simple and readable, no clever tricks.
 
 ## The project in one line
@@ -9,8 +9,9 @@ An RL **commander** learns to send helicopters, engine crews and drones to conta
 wildfire on real Lebanese terrain, and is tested against dispatch rules and an optimization
 baseline on maps, fires and winds it never trained on.
 
-## Deadline
-Build done **Sun 2026-11-22**. Nov 23–29 = debug, verify, report, rehearse.
+## Open source
+Public since 2026-12-08 under the GNU AGPL-3.0 (`LICENSE`). Contributions follow `CONTRIBUTING.md`, conduct
+`CODE_OF_CONDUCT.md`, vulnerability reports `SECURITY.md`. Write every text for an outside reader: no private context.
 
 ## Source of truth
 - **Read `START_HERE.md` (repo root) first:** where the project stands, what to read, where to continue.
@@ -145,7 +146,7 @@ fire's path, 2 × value lost, 3 × burn-on value before 6 h, D225)); v2's terms 
 | `docs/system/` | **named components** (D160): `components.yaml` registry (ATLAS … HANGAR → code paths), `END_TO_END.md` (all components from start to finish, six stages), `SYSTEM_DESIGN.md` (communication map, measured costs), `components/<id>/README.md` (plain) + `TECHNICAL.md` (engineers); checked by `scripts/check_component_docs.py` |
 | `configs/` | `fire.yaml` `units.yaml` `scenario.yaml` `reward.yaml` `tiles.yaml` |
 | `.github/` | GitHub Actions: CI, simulator↔viewer integration (`web/tests/ci/`), PR team rules (`scripts/ci_pr_checks.py`) + PR format (`scripts/ci_pr_format.py`, `pull_request_template.md`), weekly health, release notes (`docs/how-ci-works.md`) |
-| `docker/` · `deploy/k8s/` · `compose.yaml` | **container images** (D113): `sim` / `viewer` / `site` Dockerfiles, kustomize base (GHCR images) + `overlays/local`; built, tested in kind and published to `ghcr.io/ajsaliba/wildfire-*` by `containers.yml` (see `docs/how-containers-work.md`, skill `/containers`) |
+| `docker/` · `deploy/k8s/` · `compose.yaml` | **container images** (D113): `sim` / `viewer` / `site` Dockerfiles, kustomize base (GHCR images) + `overlays/local`; built, tested in kind and published to `ghcr.io/ajsaliba/backburn-*` by `containers.yml` (see `docs/how-containers-work.md`, skill `/containers`) |
 | `docs/releases/` | one notes file per version tag (`python-sim-v*`, `web-viewer-v*`), `LATEST`, version rules; published as GitHub Releases by `release-notes.yml` |
 | `scripts/` | benchmark, **acceptance table** (`acceptance.py`), unit audit (`audit_units.py`: off-road, stacking, speed caps, interception), sample episode + format check (`check_episode.py`), contract sync check, artifact inspector, realism audit |
 | `web/` | Vite + React + TS + Tailwind + R3F viewer (see `web/CLAUDE.md`) |

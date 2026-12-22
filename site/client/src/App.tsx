@@ -60,7 +60,7 @@ export default function App() {
                 <ButtonLink href="/simulator/">Launch simulator</ButtonLink>
                 <ButtonLink href={c.project.lookout} variant="secondary">Open Lookout</ButtonLink>
                 <ButtonLink href={c.project.repo} variant="secondary">
-                  View the code on GitHub
+                  Open source on GitHub
                 </ButtonLink>
               </div>
             </div>
@@ -103,7 +103,7 @@ export default function App() {
               </li>
               <li>
                 <a href={c.project.repo} className="inline-block py-1.5 transition-colors hover:text-accent-ink">
-                  Source on GitHub
+                  Open source on GitHub (AGPL-3.0)
                 </a>
               </li>
               <li>

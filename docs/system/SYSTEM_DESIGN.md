@@ -100,8 +100,8 @@ Each arrow on the right is now a call into the one component that owns the job.
 
 ```mermaid
 flowchart LR
-  STU["Students (A: engine & brain, B: baselines, eval & app)"] --> SYS
-  INS["Instructor / jury"] -->|"watches demos, reads report"| SYS
+  STU["Maintainers (A: engine & brain, B: baselines, eval & app)"] --> SYS
+  INS["Users / contributors"] -->|"watch demos, read docs, open issues"| SYS
   subgraph SYS["Backburn"]
     direction TB
     CORE["simulate"] --- LEARN["learn & evaluate"] --- SHOW["show"]

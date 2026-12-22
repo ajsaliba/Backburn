@@ -2,9 +2,9 @@
 # Core dependencies + the optional Numba speed-up (--extra speed); NO PyTorch (the rl extra is a multi-GB CUDA
 # download, training runs on the laptops) and NO rasterio (gis extra, only needed to rebuild tiles).
 #
-#   docker build -f docker/sim.Dockerfile -t wildfire-sim .
-#   docker run --rm wildfire-sim                                   # record + check one demo episode
-#   docker run --rm wildfire-sim python scripts/benchmark.py --workers 2 --scenarios 4
+#   docker build -f docker/sim.Dockerfile -t backburn-sim .
+#   docker run --rm backburn-sim                                   # record + check one demo episode
+#   docker run --rm backburn-sim python scripts/benchmark.py --workers 2 --scenarios 4
 #
 # Two stages: "build" has uv and installs the locked packages into /opt/venv; "runtime" only gets that folder,
 # so the final image carries no package manager and no download cache.

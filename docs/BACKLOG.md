@@ -75,7 +75,7 @@ Plan: `docs/audit/viewer/VIEWER_PLAN_2026-11-14.md` (V1–V5, replaces `BATCH2_V
 - [ ] Abstract MDP: value iteration + tabular Q-learning
 - [ ] Baselines 1–5 (6 = rolling optimisation, if time)
 - [ ] Curriculum: small/early fires first, then medium
-- [ ] BC warm start from line_ahead (discuss with Dr. Fouad first)
+- [ ] BC warm start from line_ahead (discuss in an issue first)
 - [ ] Plan B: if PPO doesn't learn after 1–2 days, tune 🔴 values one at a time (flame bands, safety factor, hose reach,
       wet time, fleet), with a log row for each
 - [ ] Held-out evaluation: Damour, Horsh Ehden (frozen test set); final tables + plots; report; rehearse the demo (Dec 3)

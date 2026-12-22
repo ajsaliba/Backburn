@@ -1,5 +1,5 @@
 {
-  "name": "wildfire-project-site",
+  "name": "backburn-project-site",
   "private": true,
   "version": "1.0.0",
   "description": "Descriptive website for the Backburn project (React + Tailwind page, Express server).",

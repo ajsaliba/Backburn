@@ -1,8 +1,7 @@
 # Code of Conduct
 
-This is the Code of Conduct of Backburn, a course project (COE550, Lebanese American University,
-Fall 2026) by Antonios Saliba and Charbel Chaaya. It applies to everyone who takes part: the two of us, and anyone
-who opens an issue, comments or reviews.
+This is the Code of Conduct of Backburn, an open-source project (GNU AGPL-3.0) by Antonios Saliba and Charbel
+Chaaya. It applies to everyone who takes part: the maintainers, and anyone who opens an issue, comments or reviews.
 
 ## Our pledge
 We as members, contributors, and leaders pledge to make participation in the Backburn project a
@@ -38,8 +37,7 @@ Instances of abusive, harassing, or otherwise unacceptable behavior may be repor
 Antonios Saliba and Charbel Chaaya:
 - **Private reports:** email antonios.saliba1@gmail.com, or contact either maintainer directly. Do not use a public
   issue for a report about a person.
-- **Reports involving a maintainer:** contact the other maintainer, or the course instructor at the Lebanese
-  American University.
+- **Reports involving a maintainer:** contact the other maintainer directly.
 - **Non-sensitive concerns** (for example tone in a review thread) may be raised in a
   [GitHub issue](https://github.com/ajsaliba/Backburn/issues).
 

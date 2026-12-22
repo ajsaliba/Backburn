@@ -321,7 +321,7 @@ acceptance run 59.9. PPO training: 74.6 → 75.7 with Numba (within noise) → 9
 All flagged numbers, sources and confidence: [`knowledge/assumptions.md`](knowledge/assumptions.md)
 (section "Scenario and reward"). In this module: every row marked 🔴 above, plus night 18:00–06:00 🟡.
 
-## Questions the instructor may ask
+## Questions a reviewer may ask
 1. *Is it an MDP?* v1 observes the full fire state, unit states, weather and time of day; the hidden remainder
    (RNG state, sub-cell positions, the true future wind) makes it near-Markov. `scenario.obs_mode: drone` (D170;
    fire known only under drones and within 3 cells of crews) is explicitly a POMDP.

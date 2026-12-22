@@ -135,7 +135,7 @@ contract's types and modes and the scripts disagree.
 ## Masks (in the env)
 Helicopters at night → only HOLD. Caught crews → only RETREAT. Disabled drones → only RETURN.
 
-## Questions the instructor may ask
+## Questions a reviewer may ask
 1. *Why scripts and not learning per unit?* Hierarchical control: the commander learns allocation; scripts make
    each order debuggable and keep the action space at 64 × modes per unit.
 2. *Where does refill timing enter the decision?* The status vector shows water/fuel fractions and statuses, so

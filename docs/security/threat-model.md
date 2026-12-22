@@ -10,8 +10,8 @@ container images or a workflow; the `review-wildfire-change` skill (security len
 |---|---|---|---|
 | Simulator, training, evaluation | `src/`, `scripts/` | your machine, training PCs | no |
 | Live simulator server (BEACON) | `src/server/live.py` (`127.0.0.1:8765` by default) | your machine | no, but any web page in your browser can reach localhost |
-| 3D viewer (static build) | `web/` | browser; `ghcr.io/ajsaliba/wildfire-viewer` (nginx) | when deployed |
-| Project site + API | `site/` (Express `site/server/`, Cloudflare Worker `site/worker/`, rules `site/shared/api.ts`) | Cloudflare Workers, `ghcr.io/ajsaliba/wildfire-site` | yes |
+| 3D viewer (static build) | `web/` | browser; `ghcr.io/ajsaliba/backburn-viewer` (nginx) | when deployed |
+| Project site + API | `site/` (Express `site/server/`, Cloudflare Worker `site/worker/`, rules `site/shared/api.ts`) | Cloudflare Workers, `ghcr.io/ajsaliba/backburn-site` | yes |
 | FLEETWATCH (training-PC monitor) | `src/fleet/`, `fleet-ui/` | the team's LAN | LAN only |
 | CI/CD | `.github/workflows/` | GitHub Actions | yes (PRs, issues) |
 | Container images | `docker/`, `deploy/k8s/` | anyone who pulls them | yes |

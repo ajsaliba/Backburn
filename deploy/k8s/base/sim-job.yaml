@@ -1,7 +1,7 @@
 # The Python simulator as a batch Job: one run of the image's default command (record one episode on chouf_01 with
 # the nearest-flames baseline, then check it against the episode format). Change `args` to run another script,
 # e.g. ["python", "scripts/benchmark.py", "--workers", "2", "--scenarios", "4"].
-# A Job's pod template can't be changed after creation: delete the Job (`kubectl -n wildfire delete job sim`)
+# A Job's pod template can't be changed after creation: delete the Job (`kubectl -n backburn delete job sim`)
 # before applying a new version.
 apiVersion: batch/v1
 kind: Job
@@ -25,7 +25,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: sim
-          image: wildfire-sim # replaced by kustomization.yaml `images`
+          image: backburn-sim # replaced by kustomization.yaml `images`
           imagePullPolicy: IfNotPresent
           # 🟡 one episode uses ~1 CPU and < 1 GB (the 384² tile + the 192² window); a benchmark with workers needs more.
           # The request is only what the scheduler reserves (there is no CPU limit, so the pod still uses every free

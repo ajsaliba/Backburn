@@ -17,7 +17,7 @@ disagree, `CLAUDE.md` wins; tell the humans so this file gets fixed.
   it, and deliver a PR. A request for diagnosis only, a code review, or an explanation stays read-only.
 - "Implement", "fix" or "ship" means the scoped change is done, verified and in a PR. Opening the PR is not the end:
   watch its checks (see [Wait for PR events](#wait-for-pr-events-instead-of-polling)) and repair what fails.
-- **Teach as you build.** Two students must explain every line to their instructor: simple readable code, the *why*
+- **Teach as you build.** Every line must be explainable to a new contributor: simple readable code, the *why*
   in docstrings and PR text, no clever tricks.
 - **Be honest.** Report failures with their output. Never report an RL result without baselines next to it, and say
   so when RL does not beat the rules (hard rules 2 and 5).

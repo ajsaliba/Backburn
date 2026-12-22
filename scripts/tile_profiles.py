@@ -41,7 +41,7 @@ OUT_ALL = MAPS_DIR / "tile_profiles.json"
 OUT_VIEWER = ROOT / "web" / "public" / "data" / "tiles.json"
 LEBANON_BBOX = (33.0, 35.05, 34.72, 36.65)  # south, west, north, east
 SERVERS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
-USER_AGENT = "COE550-Backburn/1.0 (LAU course project; tile names for a fire viewer)"
+USER_AGENT = "Backburn/1.0 (open-source project, https://github.com/ajsaliba/Backburn; tile names for a fire viewer)"
 TYPE_RULES = {
     "forest_pct": 50.0,
     "forest_built_max_pct": 5.0,

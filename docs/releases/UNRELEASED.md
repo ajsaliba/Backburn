@@ -97,6 +97,9 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   `wildfire-rl` is now Backburn: docs, website, viewer, LOOKOUT, launch scripts, the Python package (`backburn`), the
   k8s `part-of` label. The site's Worker is now `backburn-site` (`backburn-site.ajsaliba.workers.dev`). New mark: two
   flames meeting over the containment line, on the site, viewer, LOOKOUT and favicons. History records keep the old name.
+- **Dependency vulnerabilities resolved (D256):** vite 8.4.4 in the viewer, site and LOOKOUT (#82, critical dev-server
+  RCE fixed in 8.3.7), semver 7.8.6 in the site; pillow's CVE-2026-137940 has no fixed release yet, so `security.yml`
+  ignores that one advisory id (reason in the workflow) until Pillow ships a fix.
 
 ## Python simulator
 - **Brain trace (D241):** `train_commander.py --explain MODEL --tile T --seed S --hour H` writes what the trained

@@ -1,4 +1,4 @@
-# System design — Wildfire Containment RL
+# System design — Backburn
 
 > **Audience:** engineers (both teammates, every Claude session). Plain-language version: [README.md](README.md).
 > **Scope:** the whole repository on branch `perf/system-design-pass`, 2026-11-11; updated 2026-11-12 for D168 (training
@@ -102,7 +102,7 @@ Each arrow on the right is now a call into the one component that owns the job.
 flowchart LR
   STU["Students (A: engine & brain, B: baselines, eval & app)"] --> SYS
   INS["Instructor / jury"] -->|"watches demos, reads report"| SYS
-  subgraph SYS["Wildfire Containment RL"]
+  subgraph SYS["Backburn"]
     direction TB
     CORE["simulate"] --- LEARN["learn & evaluate"] --- SHOW["show"]
   end

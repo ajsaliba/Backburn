@@ -26,7 +26,7 @@ export function TopBar({ snap, stream, theme, onTheme, onHelp }: Props) {
       <div className="flex min-h-14 flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5 lg:px-5">
         <div className="flex items-center gap-2.5">
           <FlameMark />
-          <h1 className="text-head font-semibold tracking-[-0.02em]">Wildfire RL</h1>
+          <h1 className="text-head font-semibold tracking-[-0.02em]">Backburn</h1>
           <span className="chip" data-tone="accent">Lookout</span>
           <span className="hidden text-label text-muted md:inline">Training fleet</span>
         </div>

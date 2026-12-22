@@ -1,4 +1,4 @@
-# CLAUDE.md — Wildfire Containment RL (COE550, LAU, Fall 2026)
+# CLAUDE.md — Backburn (COE550, LAU, Fall 2026)
 
 You are helping two undergraduate students build a course project. They must be able to
 explain every line in their report and in front of the instructor (Dr. Fouad Trad).

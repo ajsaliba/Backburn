@@ -1,6 +1,6 @@
-# Wildfire RL: project website
+# Backburn: project website
 
-A one-page website that describes the Wildfire Containment RL project: the problem, the approach, the simulator, the
+A one-page website that describes the Backburn project: the problem, the approach, the simulator, the
 learning setup, the evaluation, the roadmap, the code and the team. It is not a simulator itself, but it ships the 3D
 replay viewer (`../web`) at **`/simulator/`**, so visitors can watch recorded episodes in the browser.
 
@@ -14,7 +14,7 @@ replay viewer (`../web`) at **`/simulator/`**, so visitors can watch recorded ep
 | ![The website in day mode: the key numbers and the first statement](../docs/figures/screens/site-hero-light.jpg) | ![The website in night mode: a recorded fire on the simulator's map](../docs/figures/screens/site-hero-dark.jpg) |
 
 ## The page
-- **Header:** flame mark + "Wildfire RL", links to the sections (the current one is highlighted while you scroll),
+- **Header:** two-flame mark (D255) + "Backburn", links to the sections (the current one is highlighted while you scroll),
   **Live viewer** and **View on GitHub** buttons. Below 1024 px the links fold into a menu button.
 - **Sections, top to bottom:** Hero (title, tagline, *Open the live viewer* · *See how it works* · *Evaluation and
   results*, a viewer screenshot) · Problem · Approach · **Simulator** (the "Watch the simulator in your browser" panel

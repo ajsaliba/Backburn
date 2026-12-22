@@ -1,6 +1,6 @@
 # Security Policy
 
-Wildfire Containment RL is a course project (COE550, Lebanese American University, Fall 2026) by Antonios Saliba
+Backburn is a course project (COE550, Lebanese American University, Fall 2026) by Antonios Saliba
 and Charbel Chaaya. Most of it runs on your own machine (the simulator, training, the viewer). The parts that face
 the internet are the project website on Cloudflare Workers, the GitHub Actions workflows and the container images
 published to GitHub Packages.

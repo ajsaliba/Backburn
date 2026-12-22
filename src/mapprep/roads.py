@@ -39,7 +39,7 @@ OVERPASS_SERVERS = [
     "https://overpass.private.coffee/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
 ]
-USER_AGENT = "COE550-Wildfire-RL/1.0 (LAU course project; road layer for a fire viewer)"
+USER_AGENT = "COE550-Backburn/1.0 (LAU course project; road layer for a fire viewer)"
 
 # Road classes, as the viewer draws them. OSM `highway` values not listed (construction, proposed,
 # platform, ...) are dropped.

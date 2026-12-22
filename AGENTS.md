@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Instructions for any AI coding agent working in this repository (Claude Code, Codex, Gemini, Cursor, Copilot, …),
-laid out like World Monitor's `AGENTS.md` (D250). Wildfire Containment RL trains a reinforcement-learning
+laid out like World Monitor's `AGENTS.md` (D250). Backburn trains a reinforcement-learning
 **commander** that dispatches helicopters, engine crews, hand crews and drones against a simulated wildfire on real
 Lebanese terrain, and tests it against dispatch rules and an optimisation baseline on maps, fires and winds it never
 trained on. Python simulator (`src/`), React/R3F viewer (`web/`), project site (`site/`), training-PC monitor

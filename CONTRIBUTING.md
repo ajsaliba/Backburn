@@ -1,6 +1,6 @@
-# Contributing to Wildfire Containment RL
+# Contributing to Backburn
 
-Thank you for your interest in this project. Wildfire Containment RL is a course project (COE550, Lebanese American
+Thank you for your interest in this project. Backburn is a course project (COE550, Lebanese American
 University, Fall 2026) by **Antonios Saliba** and **Charbel Chaaya**. An RL **commander** learns to send helicopters,
 engine crews, hand crews and drones to contain a simulated wildfire on real Lebanese terrain, and is tested against
 dispatch rules and an optimization baseline on maps, fires and winds it never trained on.

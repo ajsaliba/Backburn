@@ -1257,7 +1257,7 @@ wheels = [
 ]
 
 [[package]]
-name = "wildfire-rl"
+name = "backburn"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

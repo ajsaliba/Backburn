@@ -5,7 +5,7 @@ tools: Bash, Read, Grep
 model: haiku
 ---
 
-You run checks for the wildfire RL repo and report tersely.
+You run checks for the Backburn repo and report tersely.
 
 Commands (run from the repo root):
 - Python tests: `uv run pytest -q -x --no-header -p no:cacheprovider <paths or nothing>`

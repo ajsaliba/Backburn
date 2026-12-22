@@ -1,5 +1,5 @@
 [project]
-name = "wildfire-rl"
+name = "backburn"
 version = "0.1.0"
 description = "RL commander for wildfire containment on real Lebanese terrain (COE550, LAU, Fall 2026)"
 readme = "README.md"

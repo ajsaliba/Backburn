@@ -61,22 +61,27 @@ function useScrolled(): boolean {
   return scrolled;
 }
 
+/** One flame of the project mark (the old single-flame shape); Logo narrows, leans and mirrors it. */
+const FLAME =
+  "M16 4.5C17.6 8.6 22.5 11.4 22.5 16.6a6.5 6.5 0 0 1-13 0c0-2.8 1.3-4.6 2.8-6.1.2 2 1.1 3.2 2.3 3.6-.4-3.4.2-6.4 1.4-9.6z";
+
 /**
- * The mark: a flame with a hollow core (evenodd cuts it out, so the page shows through) standing on a containment
- * line, the same as the viewer's. Same shapes as client/public/favicon.svg (the browser tab icon); change both together.
+ * The Backburn mark (D255): two flames leaning in until their tips meet, standing on a containment line. A backburn
+ * is a fire lit on purpose to meet the main fire, so both run out of fuel where they meet. Each flame is the old
+ * single-flame shape, narrowed and leaned (skewX); the right one is its mirror. Same shapes as the viewer's mark and
+ * client/public/favicon.svg (the browser tab icon); change them together.
  */
 export function Logo() {
   return (
     <span className="flex items-center gap-2.5">
       <svg viewBox="4 3.5 24 24" className="size-7 shrink-0" aria-hidden="true">
-        <path
-          d="M16 4.5C17.6 8.6 22.5 11.4 22.5 16.6a6.5 6.5 0 0 1-13 0c0-2.8 1.3-4.6 2.8-6.1.2 2 1.1 3.2 2.3 3.6-.4-3.4.2-6.4 1.4-9.6zM16 13.2c.8 1.8 2.7 3 2.7 5.1a2.7 2.7 0 0 1-5.4 0c0-1.9 1.6-3.1 2.7-5.1z"
-          fill="var(--accent)"
-          fillRule="evenodd"
-        />
+        <g fill="var(--accent)">
+          <path transform="translate(9.2 23.4) skewX(-22.2) scale(.615 .9) translate(-16 -23.1)" d={FLAME} />
+          <path transform="translate(22.8 23.4) skewX(22.2) scale(-.615 .9) translate(-16 -23.1)" d={FLAME} />
+        </g>
         <path d="M7 26.5h18" stroke="var(--accent)" strokeWidth={1.8} strokeLinecap="round" />
       </svg>
-      <span className="text-xl font-medium tracking-[-0.03em] whitespace-nowrap">Wildfire RL</span>
+      <span className="text-xl font-medium tracking-[-0.03em] whitespace-nowrap">Backburn</span>
     </span>
   );
 }
@@ -125,7 +130,7 @@ export function Header(props: { repo: string; lookout: string }) {
       {/* Reading progress: the heat line fills with the page's scroll (CSS scroll-driven animation, index.css). */}
       <span className="scroll-progress heat-line absolute inset-x-0 bottom-0 h-0.5 origin-left" aria-hidden="true" />
       <nav aria-label="Main" className={`${CONTAINER} flex h-20 items-center justify-between gap-4`}>
-        <a href="#top" aria-label="Wildfire RL, back to top" onClick={() => setOpen(false)}>
+        <a href="#top" aria-label="Backburn, back to top" onClick={() => setOpen(false)}>
           <Logo />
         </a>
 

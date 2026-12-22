@@ -5,7 +5,7 @@ drones to contain a simulated wildfire on real Lebanese terrain. It is tested ag
 winds it never trained on.
 
 The Wildfire-Multi-Agent name identifies the official project at
-[wildfire-rl-site.ajsaliba.workers.dev](https://wildfire-rl-site.ajsaliba.workers.dev/) and this repository, so please
+[backburn-site.ajsaliba.workers.dev](https://backburn-site.ajsaliba.workers.dev/) and this repository, so please
 don't present a fork as the official project.
 
 [![GitHub stars](https://img.shields.io/github/stars/ajsaliba/Wildfire-Multi-Agent?style=social)](https://github.com/ajsaliba/Wildfire-Multi-Agent/stargazers)
@@ -16,8 +16,8 @@ don't present a fork as the official project.
 [![Latest release](https://img.shields.io/github/v/release/ajsaliba/Wildfire-Multi-Agent?style=flat)](https://github.com/ajsaliba/Wildfire-Multi-Agent/releases/latest)
 
 <p align="center">
-  <a href="https://wildfire-rl-site.ajsaliba.workers.dev/"><img src="https://img.shields.io/badge/Website-wildfire--rl--site-blue?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Website"></a>&nbsp;
-  <a href="https://wildfire-rl-site.ajsaliba.workers.dev/simulator/"><img src="https://img.shields.io/badge/Live_Simulator-%2Fsimulator%2F-dc2626?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Live Simulator"></a>&nbsp;
+  <a href="https://backburn-site.ajsaliba.workers.dev/"><img src="https://img.shields.io/badge/Website-backburn--site-blue?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Website"></a>&nbsp;
+  <a href="https://backburn-site.ajsaliba.workers.dev/simulator/"><img src="https://img.shields.io/badge/Live_Simulator-%2Fsimulator%2F-dc2626?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Live Simulator"></a>&nbsp;
   <a href="docs/FINAL_MODELS.md"><img src="https://img.shields.io/badge/Final_Models-results_%2B_baselines-059669?style=for-the-badge&logo=pytorch&logoColor=white" alt="Final Models"></a>&nbsp;
   <a href="docs/system/README.md"><img src="https://img.shields.io/badge/System_Design-21_components-b45309?style=for-the-badge&logo=diagramsdotnet&logoColor=white" alt="System Design"></a>
 </p>
@@ -48,8 +48,8 @@ don't present a fork as the official project.
 
 | Surface | Get it | Docs |
 |---------|--------|------|
-| **Website** | [wildfire-rl-site.ajsaliba.workers.dev](https://wildfire-rl-site.ajsaliba.workers.dev/) | [How the site works](docs/how-site-works.md) |
-| **Web viewer** (2.5D replay + Brain mode) | [`/simulator/`](https://wildfire-rl-site.ajsaliba.workers.dev/simulator/) on the website, or `npm --prefix web run dev` | [How the viewer works](docs/how-viewer-works.md) |
+| **Website** | [backburn-site.ajsaliba.workers.dev](https://backburn-site.ajsaliba.workers.dev/) | [How the site works](docs/how-site-works.md) |
+| **Web viewer** (2.5D replay + Brain mode) | [`/simulator/`](https://backburn-site.ajsaliba.workers.dev/simulator/) on the website, or `npm --prefix web run dev` | [How the viewer works](docs/how-viewer-works.md) |
 | **One-click launchers** (Windows) | `Replay.bat` · `Live.bat` · `Dev.bat` in the repo root | [User guide](docs/USER_GUIDE.md) |
 | **Python environment** | `uv sync`, then `from src.env.wildfire_env import WildfireEnv` | [How the env works](docs/how-env-works.md) |
 | **Training and evaluation** | `scripts/train_commander.py` · `python -m src.eval.run_set` | [How training works](docs/how-training-works.md) · [How evaluation works](docs/how-eval-works.md) |
@@ -280,8 +280,8 @@ See our [Security Policy](./SECURITY.md) for responsible disclosure guidelines.
 ---
 
 <p align="center">
-  <a href="https://wildfire-rl-site.ajsaliba.workers.dev/">wildfire-rl-site.ajsaliba.workers.dev</a> &nbsp;·&nbsp;
-  <a href="https://wildfire-rl-site.ajsaliba.workers.dev/simulator/">Live simulator</a> &nbsp;·&nbsp;
+  <a href="https://backburn-site.ajsaliba.workers.dev/">backburn-site.ajsaliba.workers.dev</a> &nbsp;·&nbsp;
+  <a href="https://backburn-site.ajsaliba.workers.dev/simulator/">Live simulator</a> &nbsp;·&nbsp;
   <a href="docs/README.md">Documentation</a> &nbsp;·&nbsp;
   <a href="https://github.com/ajsaliba/Wildfire-Multi-Agent/releases">Releases</a>
 </p>

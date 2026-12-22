@@ -12,7 +12,7 @@ kind: Kustomization
 namespace: wildfire
 labels:
   - pairs:
-      app.kubernetes.io/part-of: wildfire-rl
+      app.kubernetes.io/part-of: backburn
 resources:
   - namespace.yaml
   - site.yaml

@@ -23,7 +23,7 @@ npm start              # production on Node: one process serves the API and the 
 npm run cf:dev         # build, then run the Cloudflare Worker locally (real Workers runtime) at http://localhost:8787
 npm run cf:check       # bundle the Worker without deploying (what CI runs; no Cloudflare account needed)
 npm run cf:deploy      # build and deploy to Cloudflare production (see "Deploying to Cloudflare")
-npm run cf:preview -- my-test   # build and upload a preview version at https://my-test-wildfire-rl-site.<subdomain>.workers.dev
+npm run cf:preview -- my-test   # build and upload a preview version at https://my-test-backburn-site.<subdomain>.workers.dev
 ```
 
 ## The pieces and why each exists
@@ -191,7 +191,7 @@ same thing a Pages site with Functions would give, in one config file.
    ```
    cd site
    npx wrangler login        # opens the browser once, stores a token for wrangler
-   npm run cf:deploy         # builds, then uploads; prints https://wildfire-rl-site.<subdomain>.workers.dev
+   npm run cf:deploy         # builds, then uploads; prints https://backburn-site.<subdomain>.workers.dev
    ```
 3. **Automatic deploys from GitHub**: Cloudflare dashboard → My Profile → API Tokens → Create Token → template
    **"Edit Cloudflare Workers"** → limit it to your account → leave **Client IP Address Filtering** empty (GitHub's
@@ -199,15 +199,15 @@ same thing a Pages site with Functions would give, in one config file.
    variables → Actions → add `CLOUDFLARE_API_TOKEN` (the token) and `CLOUDFLARE_ACCOUNT_ID`. From then on
    (`deploy-site.yml`):
    - every **PR into `main`** that touches `site/` gets its own **preview** at
-     `https://pr-<number>-wildfire-rl-site.<subdomain>.workers.dev`, linked in a PR comment and refreshed on every push;
+     `https://pr-<number>-backburn-site.<subdomain>.workers.dev`, linked in a PR comment and refreshed on every push;
      the live site does not change;
-   - every **merge into `main`** deploys to **production** (`https://wildfire-rl-site.<subdomain>.workers.dev`);
+   - every **merge into `main`** deploys to **production** (`https://backburn-site.<subdomain>.workers.dev`);
    - Actions → Deploy site → Run workflow deploys production by hand.
    A refused upload turns the "Deploy" / "Upload preview" step red (the workflow runs bash with pipefail); the
    Cloudflare error is at the end of that step's log.
    The first upload must be a production deploy (step 2 or a manual run): previews can only be added to a Worker that
    exists.
-4. **Own domain** (optional): Cloudflare dashboard → Workers & Pages → `wildfire-rl-site` → Settings → Domains &
+4. **Own domain** (optional): Cloudflare dashboard → Workers & Pages → `backburn-site` → Settings → Domains &
    Routes → Add → Custom domain (the domain must be on the same Cloudflare account).
 
 ### What gets uploaded
@@ -219,17 +219,17 @@ including `_headers`. Only changed files are uploaded. `build/server` (Express) 
 ### Settings in `wrangler.jsonc`
 | Key | Value | Why |
 |---|---|---|
-| `name` | `wildfire-rl-site` | the Worker's name and the first part of its `workers.dev` URL |
+| `name` | `backburn-site` | the Worker's name and the first part of its `workers.dev` URL |
 | `main` | `worker/index.ts` | the Worker code (the API) |
 | `compatibility_date` | `2026-10-01` | pins the Workers runtime behaviour; move forward on purpose and re-test |
 | `assets.directory` | `./build/client` | what `vite build` produced |
 | `assets.not_found_handling` | `single-page-application` | unknown paths get `index.html` |
 | `assets.run_worker_first` | `["/api/*"]` | only API calls run the Worker; every other request is a static file |
-| `workers_dev` · `preview_urls` | `true` · `true` | the `workers.dev` address, and one URL per preview version (`<alias>-wildfire-rl-site…`) |
-| `observability.enabled` | `true` | request logs in the dashboard (Workers → `wildfire-rl-site` → Logs) |
+| `workers_dev` · `preview_urls` | `true` · `true` | the `workers.dev` address, and one URL per preview version (`<alias>-backburn-site…`) |
+| `observability.enabled` | `true` | request logs in the dashboard (Workers → `backburn-site` → Logs) |
 
 ### Roll back
-Cloudflare dashboard → Workers & Pages → `wildfire-rl-site` → Deployments → pick an earlier version → Rollback. Or
+Cloudflare dashboard → Workers & Pages → `backburn-site` → Deployments → pick an earlier version → Rollback. Or
 revert the commit on `main`; the deploy workflow then publishes the reverted site.
 
 ### Other hosts
@@ -255,6 +255,6 @@ Any Node ≥ 22 host also works without Cloudflare: `npm ci && npm run build && 
 | `wrangler deploy` says "not authenticated" | run `npx wrangler login`, or set `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` |
 | Deploy workflow green but nothing deployed | the secrets are missing (or the PR comes from a fork); the run shows a notice saying so |
 | Preview job fails on the first PR | the Worker does not exist yet: deploy production once (merge, manual run or `npm run cf:deploy`) |
-| No preview link on the PR | the upload worked but no URL was printed: check that preview URLs are on (Workers → `wildfire-rl-site` → Settings → Domains & Routes); the run summary still names the version |
+| No preview link on the PR | the upload worked but no URL was printed: check that preview URLs are on (Workers → `backburn-site` → Settings → Domains & Routes); the run summary still names the version |
 | Fonts or images blocked in the browser console | something loads from another origin; the CSP allows only this site's own files |
 | `npm ci` warns about esbuild / workerd install scripts | npm's `allow-scripts` notice; the binaries still come from their platform packages, the build works |

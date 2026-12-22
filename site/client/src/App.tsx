@@ -71,7 +71,7 @@ export default function App() {
       <footer className="console-dark bg-bg">
         <div className={`${CONTAINER} grid gap-12 pt-20 pb-24 md:grid-cols-[2fr_1fr_1fr]`}>
           <div>
-            <a href="#top" aria-label="Wildfire RL, back to top" className="inline-block">
+            <a href="#top" aria-label="Backburn, back to top" className="inline-block">
               <Logo />
             </a>
             <p className="mt-5 max-w-md text-lg leading-snug">{c.project.tagline}</p>

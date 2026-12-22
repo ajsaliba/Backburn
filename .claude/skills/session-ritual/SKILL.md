@@ -1,6 +1,6 @@
 ---
 name: session-ritual
-description: Start-of-session and end-of-session ritual for the wildfire RL project — find the current brief and tasks, pick the right skill, and before stopping update STATUS, the work log, the journal and report notes and print a tracker log entry. Use at the start of any work session, when the user says "let's start", "what's next", "wrap up", "end session", "before compaction", or asks for a log entry.
+description: Start-of-session and end-of-session ritual for the Backburn project — find the current brief and tasks, pick the right skill, and before stopping update STATUS, the work log, the journal and report notes and print a tracker log entry. Use at the start of any work session, when the user says "let's start", "what's next", "wrap up", "end session", "before compaction", or asks for a log entry.
 ---
 
 # Session ritual (start + close)

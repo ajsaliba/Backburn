@@ -32,7 +32,8 @@ site/
   shared/content.ts      ← ALL the text and numbers, typed (SiteContent), incl. the credits and photo paths.
                            The one file to edit when the project changes.
   shared/api.ts          ← the API rules (handleApi) + SECURITY_HEADERS, used by BOTH servers below
-  server/app.ts          ← Express (Node): headers, /api/* via handleApi, then the built page (local + `npm start`)
+  server/app.ts          ← Express (Node): headers, rate limit (600/min per address, D263), /api/* via handleApi, then
+                           the built page (local + `npm start`)
   server/index.ts        ← listen on $PORT (kept apart so tests can start the app on a random port)
   server/app.test.ts     ← tests: endpoints, 404/405, page fallback, Worker = Express, _headers in sync, content rules
   worker/index.ts        ← Cloudflare Worker (production): /api/* via handleApi; everything else = static files

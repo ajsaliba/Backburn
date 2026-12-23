@@ -9,6 +9,7 @@
 
 import { chromium } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
 
 const label = process.argv[2] ?? "now";
 const BASE = "http://localhost:4173/";
@@ -55,7 +56,8 @@ for (const [name, q] of Object.entries(VIEWS)) {
   await settle(name.includes("follow") ? 8000 : 12000);
   const file = `${OUT}/${label}-${name}.jpg`; // JPEG keeps the repo small (PNG was ~3 MB each)
   await page.screenshot({ path: file, type: "jpeg", quality: 82 });
-  report.screens[name] = { file: file.replace("../", ""), ...(await measure()) };
+  // The path as seen from the repository root (OUT starts with "../" because the script runs in web/), D263.
+  report.screens[name] = { file: path.posix.relative("..", file), ...(await measure()) };
   console.log(name, JSON.stringify(report.screens[name]));
 }
 for (const quality of ["high", "medium", "low"]) {

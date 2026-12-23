@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { createApp } from "./app.js";
+import { createApp, RATE_LIMIT_PER_MINUTE } from "./app.js";
 import { SECURITY_HEADERS } from "../shared/api.js";
 import { content } from "../shared/content.js";
 import worker from "../worker/index.js";
@@ -110,6 +110,17 @@ test("the ARD manifest in /.well-known is served, not replaced by the page (D261
     const res = await fetch(`${base}/.well-known/ard.json`);
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), { entries: [] });
+  });
+});
+
+test("one address is rate-limited after RATE_LIMIT_PER_MINUTE requests (D263)", async () => {
+  await withServer(noClient, async (base) => {
+    for (let i = 0; i < RATE_LIMIT_PER_MINUTE; i++) {
+      const res = await fetch(`${base}/api/health`);
+      assert.equal(res.status, 200, `request ${i + 1}`);
+    }
+    const over = await fetch(`${base}/api/health`);
+    assert.equal(over.status, 429);
   });
 });
 

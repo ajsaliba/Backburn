@@ -658,7 +658,8 @@ it opens by itself the first time Brain mode is opened in a browser. On decision
 mode is. All the words are in `web/src/lib/brainHelp.ts` (`HELP`, `GLOSSARY`, `TOUR`), apart from the drawing code.
 
 Screens (2026-12-06, RTX 3050 laptop, quality High, `chouf_01_r167c152k0_ppo_s13` at 10:00, decision 13 of 72, the
-local smoke-test model; `web/scripts/brain-shots.mjs`):
+local smoke-test model; `web/scripts/brain-shots.mjs`; the Decision view retaken 2026-12-23 on
+`val_chouf_01_09_v2_lab_ppo_demo1207`, Original PPO (72 h), decision 13, D259):
 
 | | |
 |---|---|

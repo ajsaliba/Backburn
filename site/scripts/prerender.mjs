@@ -56,6 +56,8 @@ const head = [
   `<meta name="description" content="${attr(seo.description)}" />`,
   `<link rel="canonical" href="${page}" />`,
   `<meta name="robots" content="index, follow, max-image-preview:large" />`,
+  // Proves to Google Search Console that this site is ours (D264).
+  `<meta name="google-site-verification" content="${attr(seo.googleSiteVerification)}" />`,
   `<meta name="author" content="${attr(authors.map((a) => a.name).join(", "))}" />`,
   `<meta property="og:type" content="website" />`,
   `<meta property="og:site_name" content="Backburn" />`,

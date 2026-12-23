@@ -110,6 +110,8 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   CONTRIBUTING accepts outside pull requests after an issue, and the website says open source.
 - **Screenshots show Backburn (D259):** every documentation, website and LOOKOUT picture that showed the old
   Wildfire RL top bar was retaken with the Backburn name and logo (viewer, Side Brain, website, LOOKOUT).
+- **Flaky SENTRY budget-clock test fixed:** `test_pause_also_pauses_the_training_budget_clock` keeps the clock
+  reading its wait accepted instead of reading the file again, which could catch it half-written (failed once on `main`).
 
 ## Python simulator
 - **Brain trace (D241):** `train_commander.py --explain MODEL --tile T --seed S --hour H` writes what the trained

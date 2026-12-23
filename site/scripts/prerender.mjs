@@ -4,9 +4,12 @@
 //      the browser can attach to that HTML instead of fetching /api/content;
 //   2. its <head> gets the search and sharing tags from content.seo: title, description, canonical address,
 //      Open Graph + Twitter card, and structured data (JSON-LD) describing the project;
-//   3. build/client/robots.txt and build/client/sitemap.xml are written (the site, /simulator/ and /lookout/).
+//   3. build/client/robots.txt and build/client/sitemap.xml are written (the site, /simulator/ and /lookout/);
+//   4. the stylesheet is inlined and the Latin Inter font preloaded, so the first paint waits for no other file (D261);
+//   5. an Agentic Resource Discovery manifest (ARD, agenticresourcediscovery.org) lists an agent skill (SKILL.md) for
+//      AI agents, at /.well-known/ard.json and /.well-known/ai-catalog.json (D261).
 // The compiled server entry (build/ssr) is deleted afterwards: it is only needed here, never served.
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -60,8 +63,8 @@ const head = [
   `<meta property="og:description" content="${attr(seo.description)}" />`,
   `<meta property="og:url" content="${page}" />`,
   `<meta property="og:image" content="${image}" />`,
-  `<meta property="og:image:width" content="1600" />`,
-  `<meta property="og:image:height" content="900" />`,
+  `<meta property="og:image:width" content="2000" />`,
+  `<meta property="og:image:height" content="1099" />`,
   `<meta property="og:image:alt" content="${attr(seo.imageAlt)}" />`,
   `<meta name="twitter:card" content="summary_large_image" />`,
   `<meta name="twitter:title" content="${attr(seo.title)}" />`,
@@ -70,6 +73,8 @@ const head = [
   // The hero picture is the largest thing on the first screen: ask for it first.
   `<link rel="preload" as="image" type="image/avif" imagesrcset="${HERO_IMAGE.avifSrcSet}" imagesizes="${HERO_IMAGE.sizes}" fetchpriority="high" />`,
   `<script type="application/ld+json">${json(structured)}</script>`,
+  // The ARD manifest (written below), for AI agents and registries.
+  `<link rel="ard" href="/.well-known/ard.json" type="application/ai-catalog+json" />`,
 ].join("\n    ");
 
 const indexFile = path.join(clientDir, "index.html");
@@ -84,6 +89,19 @@ replaced(/<\/head>/, `  ${head}\n  </head>`);
 replaced(
   /<div id="root"><\/div>/,
   `<div id="root">${render()}</div>\n    <script id="site-content" type="application/json">${json(content)}</script>`,
+);
+// The stylesheet blocked the first paint (an extra round trip before anything shows; PageSpeed Insights "render-blocking
+// requests"). It is ~9 kB compressed, so it goes into the page itself. Its url(...) paths are absolute (/assets/...),
+// so they still work from inside the page. The Latin Inter font is then preloaded, so it is not found only after the CSS.
+const cssLink = html.match(/<link rel="stylesheet"[^>]*href="(\/assets\/[^"]+\.css)"[^>]*>/);
+if (!cssLink) throw new Error("prerender: index.html has no stylesheet link");
+const css = readFileSync(path.join(clientDir, cssLink[1]), "utf8");
+if (/<\/style/i.test(css)) throw new Error("prerender: the stylesheet contains </style>, it cannot be inlined");
+const font = readdirSync(path.join(clientDir, "assets")).find((f) => /^inter-latin-wght-normal-[\w-]+\.woff2$/.test(f));
+if (!font) throw new Error("prerender: no inter-latin-wght-normal-*.woff2 in build/client/assets");
+html = html.replace(
+  cssLink[0],
+  () => `<link rel="preload" href="/assets/${font}" as="font" type="font/woff2" crossorigin />\n    <style>${css}</style>`,
 );
 writeFileSync(indexFile, html.replace(/\n\s*\n/g, "\n"));
 
@@ -111,5 +129,68 @@ writeFileSync(
     `- [Source code](${content.project.repo}): GNU AGPL-3.0\n`,
 );
 
+// Agentic Resource Discovery (ARD v1.0, agenticresourcediscovery.org): ARD lists resources made FOR agents (agent cards,
+// MCP servers, agent skills), not web pages. Backburn's one such resource is an agent skill: a SKILL.md that tells an AI
+// agent what the project is and how to open and read the simulator's recorded episodes. `host` is an object with a
+// displayName (the schema's HostInfo); entries need identifier + type + url. Served at both well-known paths.
+const host = new URL(seo.url).host;
+const skillPath = "/agent-skills/backburn/SKILL.md";
+const ard = {
+  specVersion: "1.0",
+  host: { displayName: "Backburn", identifier: seo.url, documentationUrl: content.project.repo },
+  entries: [
+    {
+      identifier: `urn:air:${host}:skill/backburn`,
+      displayName: "backburn",
+      type: "application/agent-skills+md",
+      url: `${seo.url}${skillPath}`,
+      description:
+        "Explore Backburn, an open-source reinforcement learning wildfire commander: find its pages and code, list the " +
+        "recorded episodes and open any of them in the 3D simulator at a chosen minute.",
+      tags: seo.keywords,
+      updatedAt: content.updated,
+      representativeQueries: [
+        "show me a reinforcement learning agent fighting a wildfire",
+        "open a wildfire simulation replay on real Lebanese terrain",
+        "compare a wildfire dispatch rule against a do-nothing baseline",
+      ],
+    },
+  ],
+};
+// The skill itself (Agent Skills format: YAML front matter with name + description, then instructions).
+const skill = `---
+name: backburn
+description: Explore Backburn, an open-source reinforcement learning wildfire commander. Use to find its pages and code, list the recorded wildfire episodes with their results, and open one in the 3D simulator at a chosen minute.
+---
+
+# Backburn
+
+${content.project.summary}
+
+## Pages
+
+- Project site: ${page} (problem, approach, simulator, learning setup, results with baselines, team)
+- Simulator: ${seo.url}/simulator/ (3D replays in the browser)
+- Lookout demo: ${seo.url}/lookout/ (training dashboard with a pretend fleet)
+- Source code: ${content.project.repo} (GNU AGPL-3.0)
+- Short summary: ${seo.url}/llms.txt
+
+## Recorded episodes
+
+1. Fetch ${seo.url}/simulator/data/runs/index.json: a JSON list of episodes. Each has \`id\`, \`map\` (terrain tile),
+   \`policy\` (who commanded: \`do_nothing\`, the \`nearest\` flames rule, or a trained RL model such as \`ppo\`; names ending
+   in \`_demo1207\` are demo runs), \`seed\` and
+   \`metrics\` (\`burned_ha\`, \`value_lost\`, \`water_used_L\`, \`flight_min\`, \`crews_caught\`, \`fire_out\`, \`minutes\`).
+2. Open one: ${seo.url}/simulator/?run=<id>&t=<minute> (t = simulated minute, 0 to 360). Add \`&paused=1\` to start paused.
+3. Compare policies on the same \`map\` and \`seed\`: lower \`burned_ha\` and \`value_lost\` are better. Report results only
+   next to the baselines (do-nothing, nearest flames) on the same map and seed.
+`;
+mkdirSync(path.join(clientDir, ".well-known"), { recursive: true });
+mkdirSync(path.join(clientDir, path.dirname(skillPath)), { recursive: true });
+writeFileSync(path.join(clientDir, skillPath), skill);
+for (const name of ["ard.json", "ai-catalog.json"]) {
+  writeFileSync(path.join(clientDir, ".well-known", name), `${JSON.stringify(ard, null, 2)}\n`);
+}
+
 rmSync(ssrDir, { recursive: true, force: true });
-console.log(`prerender OK: index.html ${Math.round(html.length / 1024)} kB with the page as HTML, robots.txt, sitemap.xml (${pages.length} pages), llms.txt`);
+console.log(`prerender OK: index.html ${Math.round(html.length / 1024)} kB with the page as HTML, robots.txt, sitemap.xml (${pages.length} pages), llms.txt, ARD manifest, CSS inlined (${Math.round(css.length / 1024)} kB)`);

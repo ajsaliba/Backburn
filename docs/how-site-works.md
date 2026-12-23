@@ -124,7 +124,12 @@ Search engines and link previews read the HTML before any script runs, so the bu
   `fleet-ui/vite.config.ts`): title, description, canonical, Open Graph, a short intro inside `#root` that React replaces,
   and a preload of the Latin Inter font (it caused a layout shift).
 - The hero picture is AVIF at 800, 1400 and 2000 px (`hero-map-*.avif`) with `hero-map.jpg` as the fallback. Remake
-  them from a new `hero-map.jpg` with Pillow (quality 60) when the picture changes.
+  them from a new `hero-map.jpg` with Pillow (quality 30) when the picture changes.
+- The stylesheet is inlined into `index.html` and the Latin Inter font preloaded (D261): the first paint needs no other
+  file. An ARD manifest (Agentic Resource Discovery, for AI agents) is written to `/.well-known/ard.json` and
+  `/.well-known/ai-catalog.json`. It lists one agent skill, `/agent-skills/backburn/SKILL.md` (how an agent finds the
+  pages and opens recorded episodes); both are written by `site/scripts/prerender.mjs`, so update the skill text there
+  when the simulator's links or the runs index change.
 - After a deploy: check each page on https://pagespeed.web.dev/, and submit `sitemap.xml` in Google Search Console.
 
 ## Design rules

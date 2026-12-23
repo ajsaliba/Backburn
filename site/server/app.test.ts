@@ -101,6 +101,18 @@ test("the LOOKOUT demo is served at /lookout/, and every Lookout button points t
   });
 });
 
+test("the ARD manifest in /.well-known is served, not replaced by the page (D261)", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "site-client-"));
+  writeFileSync(path.join(dir, "index.html"), "<!doctype html><title>test page</title>");
+  mkdirSync(path.join(dir, ".well-known"));
+  writeFileSync(path.join(dir, ".well-known", "ard.json"), '{"entries":[]}');
+  await withServer(dir, async (base) => {
+    const res = await fetch(`${base}/.well-known/ard.json`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { entries: [] });
+  });
+});
+
 test("every live-viewer link opens an episode the viewer has", () => {
   // The site links straight into recorded episodes (D97); a renamed or removed run must fail here, not for visitors.
   const runs = JSON.parse(readFileSync(path.join(siteRoot, "../web/public/data/runs/index.json"), "utf8")) as { id: string }[];

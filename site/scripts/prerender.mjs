@@ -6,8 +6,8 @@
 //      Open Graph + Twitter card, and structured data (JSON-LD) describing the project;
 //   3. build/client/robots.txt and build/client/sitemap.xml are written (the site, /simulator/ and /lookout/);
 //   4. the stylesheet is inlined and the Latin Inter font preloaded, so the first paint waits for no other file (D261);
-//   5. an Agentic Resource Discovery manifest (ARD, agenticresourcediscovery.org) lists the pages for AI agents, at
-//      /.well-known/ard.json and /.well-known/ai-catalog.json (D261).
+//   5. an Agentic Resource Discovery manifest (ARD, agenticresourcediscovery.org) lists an agent skill (SKILL.md) for
+//      AI agents, at /.well-known/ard.json and /.well-known/ai-catalog.json (D261).
 // The compiled server entry (build/ssr) is deleted afterwards: it is only needed here, never served.
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -129,59 +129,65 @@ writeFileSync(
     `- [Source code](${content.project.repo}): GNU AGPL-3.0\n`,
 );
 
-// Agentic Resource Discovery (ARD v1.0) manifest: one entry per page, each with its address, media type and a few
-// questions it answers. Served at both well-known paths, which ARD consumers read independently.
+// Agentic Resource Discovery (ARD v1.0, agenticresourcediscovery.org): ARD lists resources made FOR agents (agent cards,
+// MCP servers, agent skills), not web pages. Backburn's one such resource is an agent skill: a SKILL.md that tells an AI
+// agent what the project is and how to open and read the simulator's recorded episodes. `host` is an object with a
+// displayName (the schema's HostInfo); entries need identifier + type + url. Served at both well-known paths.
 const host = new URL(seo.url).host;
+const skillPath = "/agent-skills/backburn/SKILL.md";
 const ard = {
   specVersion: "1.0",
-  host,
+  host: { displayName: "Backburn", identifier: seo.url, documentationUrl: content.project.repo },
   entries: [
     {
-      identifier: `urn:air:${host}:page/home`,
-      displayName: "Backburn project site",
-      type: "text/html",
-      url: page,
-      description: content.project.summary,
+      identifier: `urn:air:${host}:skill/backburn`,
+      displayName: "backburn",
+      type: "application/agent-skills+md",
+      url: `${seo.url}${skillPath}`,
+      description:
+        "Explore Backburn, an open-source reinforcement learning wildfire commander: find its pages and code, list the " +
+        "recorded episodes and open any of them in the 3D simulator at a chosen minute.",
       tags: seo.keywords,
       updatedAt: content.updated,
       representativeQueries: [
-        "reinforcement learning for wildfire containment",
-        "how can an AI commander dispatch firefighting helicopters and crews",
-        "open-source wildfire simulator on real Lebanese terrain",
+        "show me a reinforcement learning agent fighting a wildfire",
+        "open a wildfire simulation replay on real Lebanese terrain",
+        "compare a wildfire dispatch rule against a do-nothing baseline",
       ],
-    },
-    {
-      identifier: `urn:air:${host}:page/simulator`,
-      displayName: "Backburn simulator",
-      type: "text/html",
-      url: `${seo.url}/simulator/`,
-      description: "3D replays of simulated wildfires on real Lebanese terrain, with helicopters, engine crews and drones, in the browser.",
-      tags: ["wildfire simulator", "3D", "replay"],
-      updatedAt: content.updated,
-      representativeQueries: ["3D wildfire simulation in the browser", "replay a wildfire on real terrain"],
-    },
-    {
-      identifier: `urn:air:${host}:page/lookout`,
-      displayName: "Backburn Lookout demo",
-      type: "text/html",
-      url: `${seo.url}/lookout/`,
-      description: "Dashboard for watching reinforcement learning training runs on several PCs, shown with a pretend fleet.",
-      tags: ["training dashboard", "reinforcement learning"],
-      updatedAt: content.updated,
-      representativeQueries: ["dashboard to monitor reinforcement learning training on several PCs", "watch RL training progress remotely"],
-    },
-    {
-      identifier: `urn:air:${host}:doc/llms`,
-      displayName: "Backburn summary for language models",
-      type: "text/markdown",
-      url: `${seo.url}/llms.txt`,
-      description: "A short plain summary of the project with its main links.",
-      updatedAt: content.updated,
-      representativeQueries: ["what is Backburn", "summary of the Backburn wildfire RL project"],
     },
   ],
 };
+// The skill itself (Agent Skills format: YAML front matter with name + description, then instructions).
+const skill = `---
+name: backburn
+description: Explore Backburn, an open-source reinforcement learning wildfire commander. Use to find its pages and code, list the recorded wildfire episodes with their results, and open one in the 3D simulator at a chosen minute.
+---
+
+# Backburn
+
+${content.project.summary}
+
+## Pages
+
+- Project site: ${page} (problem, approach, simulator, learning setup, results with baselines, team)
+- Simulator: ${seo.url}/simulator/ (3D replays in the browser)
+- Lookout demo: ${seo.url}/lookout/ (training dashboard with a pretend fleet)
+- Source code: ${content.project.repo} (GNU AGPL-3.0)
+- Short summary: ${seo.url}/llms.txt
+
+## Recorded episodes
+
+1. Fetch ${seo.url}/simulator/data/runs/index.json: a JSON list of episodes. Each has \`id\`, \`map\` (terrain tile),
+   \`policy\` (who commanded: \`do_nothing\`, the \`nearest\` flames rule, or a trained RL model such as \`ppo\`; names ending
+   in \`_demo1207\` are demo runs), \`seed\` and
+   \`metrics\` (\`burned_ha\`, \`value_lost\`, \`water_used_L\`, \`flight_min\`, \`crews_caught\`, \`fire_out\`, \`minutes\`).
+2. Open one: ${seo.url}/simulator/?run=<id>&t=<minute> (t = simulated minute, 0 to 360). Add \`&paused=1\` to start paused.
+3. Compare policies on the same \`map\` and \`seed\`: lower \`burned_ha\` and \`value_lost\` are better. Report results only
+   next to the baselines (do-nothing, nearest flames) on the same map and seed.
+`;
 mkdirSync(path.join(clientDir, ".well-known"), { recursive: true });
+mkdirSync(path.join(clientDir, path.dirname(skillPath)), { recursive: true });
+writeFileSync(path.join(clientDir, skillPath), skill);
 for (const name of ["ard.json", "ai-catalog.json"]) {
   writeFileSync(path.join(clientDir, ".well-known", name), `${JSON.stringify(ard, null, 2)}\n`);
 }

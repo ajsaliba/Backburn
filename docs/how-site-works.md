@@ -127,7 +127,9 @@ Search engines and link previews read the HTML before any script runs, so the bu
   them from a new `hero-map.jpg` with Pillow (quality 30) when the picture changes.
 - The stylesheet is inlined into `index.html` and the Latin Inter font preloaded (D261): the first paint needs no other
   file. An ARD manifest (Agentic Resource Discovery, for AI agents) is written to `/.well-known/ard.json` and
-  `/.well-known/ai-catalog.json`; edit its entries in `site/scripts/prerender.mjs` when a page is added.
+  `/.well-known/ai-catalog.json`. It lists one agent skill, `/agent-skills/backburn/SKILL.md` (how an agent finds the
+  pages and opens recorded episodes); both are written by `site/scripts/prerender.mjs`, so update the skill text there
+  when the simulator's links or the runs index change.
 - After a deploy: check each page on https://pagespeed.web.dev/, and submit `sitemap.xml` in Google Search Console.
 
 ## Design rules

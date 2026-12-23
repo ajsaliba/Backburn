@@ -1,17 +1,19 @@
 // LOOKOUT (D228, look D252): master-detail console in the viewer's layout (floating surfaces 8 px apart). Left: the
 // fleet in numbers, one row per training PC, and the fleet's events. Right: the selected PC with its commands and tabs.
 // All data comes from WATCHTOWER's event stream; commands answer in a toast.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { EventList } from "./components/EventList";
 import { FleetList } from "./components/FleetList";
 import { HelpDialog } from "./components/HelpDialog";
 import { CopyIcon, PcIcon } from "./components/icons";
 import { PcDetail } from "./components/PcDetail";
-import { StopDialog } from "./components/StopDialog";
 import { TopBar } from "./components/TopBar";
 import { DEMO, helpSeen, markHelpSeen, sendCommand, useFleet, useNow, useTheme } from "./lib/api";
 import { feed, replyTone, summary, type ReplyTone } from "./lib/fleet";
 import type { Command } from "./lib/types";
+
+// Loaded only when someone presses Stop: keeps it out of the first download (PageSpeed Insights "unused JavaScript", D262).
+const StopDialog = lazy(() => import("./components/StopDialog").then((m) => ({ default: m.StopDialog })));
 
 interface Toast {
   id: number;
@@ -158,8 +160,10 @@ export default function App() {
       </div>
 
       {stopping && (
-        <StopDialog pc={stopping} onCancel={() => setStopping(null)}
-          onConfirm={() => { const name = stopping; setStopping(null); void run(name, "stop"); }} />
+        <Suspense fallback={null}>
+          <StopDialog pc={stopping} onCancel={() => setStopping(null)}
+            onConfirm={() => { const name = stopping; setStopping(null); void run(name, "stop"); }} />
+        </Suspense>
       )}
       {help && <HelpDialog onClose={closeHelp} />}
     </div>

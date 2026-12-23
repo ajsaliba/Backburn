@@ -39,7 +39,22 @@ function demoPage(): Plugin {
         // Preload the Latin Inter font: without it the text first shows in a fallback font and the layout jumps when
         // Inter arrives (PageSpeed Insights: layout shift from a web font, D260).
         const font = Object.keys(ctx.bundle ?? {}).find((f) => /inter-latin-wght-normal-[\w-]+\.woff2$/.test(f));
-        const preload = font ? `\n    <link rel="preload" href="./${font}" as="font" type="font/woff2" crossorigin />` : "";
+        let preload = font ? `\n    <link rel="preload" href="./${font}" as="font" type="font/woff2" crossorigin />` : "";
+        // The help dialog opens on the first visit and is the largest thing on screen; its contour-line background
+        // (topo-night / topo-day, by colour scheme) is only found once the CSS is read. Ask for the one the visitor's
+        // colour scheme shows, first (PageSpeed Insights "LCP request discovery", D262).
+        for (const [name, scheme] of [["topo-night", "dark"], ["topo-day", "light"]]) {
+          const file = Object.keys(ctx.bundle ?? {}).find((f) => new RegExp(`${name}-[\\w-]+\\.svg$`).test(f));
+          if (file) preload += `\n    <link rel="preload" href="./${file}" as="image" type="image/svg+xml" media="(prefers-color-scheme: ${scheme})" fetchpriority="high" />`;
+        }
+        // Inline the stylesheet (~8 kB compressed) so the first paint waits for no other file ("render-blocking
+        // requests"). Its url(./x) paths are relative to assets/, so they are rewritten to ./assets/x for the page.
+        const cssName = Object.keys(ctx.bundle ?? {}).find((f) => /^assets\/index-[\w-]+\.css$/.test(f));
+        const cssAsset = cssName ? ctx.bundle?.[cssName] : undefined;
+        if (cssAsset && cssAsset.type === "asset" && typeof cssAsset.source === "string" && !/<\/style/i.test(cssAsset.source)) {
+          const css = cssAsset.source.replace(/url\((["']?)\.\//g, "url($1./assets/");
+          html = html.replace(new RegExp(`<link rel="stylesheet"[^>]*href="\\./${cssName}"[^>]*>`), () => `<style>${css}</style>`);
+        }
         return html
           .replace(/<meta name="description" content="[^"]*"/, `<meta name="description" content="${description}"`)
           .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>\n    ${head}${preload}`)

@@ -79,6 +79,9 @@ export interface SiteContent {
     /** The picture shown when the link is shared (a path on the site, 1200 px wide or more). */
     image: string;
     imageAlt: string;
+    /** Google Search Console ownership code (the `content` of its `google-site-verification` meta tag, D264). Public by
+     * design: it only proves who owns the site. Keep it, or Search Console loses the site. */
+    googleSiteVerification: string;
     /** Search terms, also used as the keywords of the structured data (JSON-LD). */
     keywords: string[];
   };
@@ -158,6 +161,7 @@ export const content: SiteContent = {
       "to contain simulated wildfires on real Lebanese terrain.",
     image: "/images/hero-map.jpg",
     imageAlt: "The Backburn simulator's 3D map of the Chouf terrain with a burned perimeter, engine crews and helicopters",
+    googleSiteVerification: "2W13JVStpqnSL2rq3ho3mg5cbk2TxkUfJeRmXLZRnms",
     keywords: [
       "wildfire",
       "reinforcement learning",

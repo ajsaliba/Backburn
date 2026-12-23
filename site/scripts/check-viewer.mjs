@@ -31,7 +31,12 @@ for (const file of files(root)) {
   for (const word of FORBIDDEN) if (word.test(text)) problems.push(`${path.relative(root, file)}: matches ${word}`);
 }
 const html = readFileSync(path.join(root, "index.html"), "utf8");
-for (const m of html.matchAll(/(?:src|href)="(https?:\/\/[^"]+)"/g)) problems.push(`index.html loads ${m[1]} (only the site's own files are allowed)`);
+// Tags that make the browser download something. A canonical link and a plain <a> link name an address without
+// loading it (D260), so they may point at the site's full URL.
+for (const tag of html.matchAll(/<(?:script|link|img|iframe|source|video|audio|embed|object)\b[^>]*>/g)) {
+  if (/\brel="(?:canonical|alternate)"/.test(tag[0])) continue;
+  for (const m of tag[0].matchAll(/(?:src|href)="(https?:\/\/[^"]+)"/g)) problems.push(`index.html loads ${m[1]} (only the site's own files are allowed)`);
+}
 
 if (problems.length) {
   console.error(`${folder} copy breaks the site rules:\n  ${problems.join("\n  ")}`);

@@ -84,20 +84,28 @@ function Section({ code, title, children }: { code: string; title: string; child
   );
 }
 
+// A <dl> group may hold only <dt> and <dd> (screen readers read it as term + meaning), so the dot or icon sits inside
+// the <dt>, placed in the group's left padding (8 px dot or 16 px icon + the 10 px gap).
 function State({ dot, term, children }: { dot: string; term: string; children: ReactNode }) {
   return (
-    <div className="flex gap-2.5 text-body">
-      <span className={`mt-1.5 size-2 shrink-0 rounded-full ${dot}`} aria-hidden />
-      <div><dt className="inline font-medium">{term}: </dt><dd className="inline text-muted">{children}</dd></div>
+    <div className="relative pl-[18px] text-body">
+      <dt className="inline font-medium">
+        <span className={`absolute top-1.5 left-0 size-2 rounded-full ${dot}`} aria-hidden />
+        {term}:{" "}
+      </dt>
+      <dd className="inline text-muted">{children}</dd>
     </div>
   );
 }
 
 function Cmd({ icon, term, children }: { icon: ReactNode; term: string; children: ReactNode }) {
   return (
-    <div className="flex gap-2.5">
-      <span className="mt-0.5 shrink-0 text-muted">{icon}</span>
-      <div><dt className="inline font-medium">{term}: </dt><dd className="inline text-muted">{children}</dd></div>
+    <div className="relative pl-[26px]">
+      <dt className="inline font-medium">
+        <span className="absolute top-0.5 left-0 text-muted" aria-hidden>{icon}</span>
+        {term}:{" "}
+      </dt>
+      <dd className="inline text-muted">{children}</dd>
     </div>
   );
 }

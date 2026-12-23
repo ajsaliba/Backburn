@@ -4,6 +4,9 @@ Descriptive one-page site about the project (`docs/how-site-works.md`, decision 
 published at `/simulator/` (D97: `npm run build:viewer`, built with `--mode site`, checked by `scripts/check-viewer.mjs`).
 The Python simulator never runs here: the viewer replays recorded episodes. Use `/site-dev`.
 
+- **The page is prerendered at build time (D260)** for search engines: components read `window`, `localStorage` or
+  `matchMedia` only inside effects, and use `useBrowserLayoutEffect`, never `useLayoutEffect`. Search title, description
+  and social card are `content.seo`; `scripts/prerender.mjs` writes them with robots.txt, sitemap.xml and llms.txt.
 - **Text and numbers live only in `shared/content.ts`.** Copy them from `PROJECT.md` / `README.md`, never invent or
   round differently. Bump `content.updated` when you change them.
 - Never show an RL result without its baselines next to it, and keep the "Where RL stands" note true (CLAUDE.md rules 2, 5).

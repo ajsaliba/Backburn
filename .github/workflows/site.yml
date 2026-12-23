@@ -6,7 +6,8 @@
 #   "API tests"    → `npm test` fails: an endpoint answers differently, or shared/content.ts lost consistency
 #                    (e.g. a results row with a missing cell)
 #   "Build"        → `npm run build` fails: Vite could not bundle the page, or tsc could not compile the server
-#   "Smoke test"   → the BUILT server (`npm start`) did not answer /api/health, /api/content, / or the 3D viewer at
+#   "Smoke test"   → the BUILT server (`npm start`) did not answer /api/health, /api/content, / (prerendered, with
+#                    robots.txt and sitemap.xml, D260) or the 3D viewer at
 #                    /simulator/ (built from web/ by `npm run build:viewer`, D97) within 30 s
 #   "Cloudflare bundle" → `npm run cf:check` fails: wrangler.jsonc is invalid or the Worker (worker/index.ts) does not
 #                    bundle. A dry run: no Cloudflare account or secret needed, nothing is deployed
@@ -83,7 +84,11 @@ jobs:
           curl -fsS http://localhost:4310/api/health | grep -q '"status":"ok"'
           curl -fsS http://localhost:4310/api/content | grep -q '"title"'
           curl -fsS http://localhost:4310/ | grep -q '<div id="root">'
-          curl -fsS http://localhost:4310/simulator/ | grep -q 'Live viewer'
+          # The page is prerendered (D260): its headline is in the HTML, and robots.txt / sitemap.xml exist.
+          curl -fsS http://localhost:4310/ | grep -q 'Wildfire Containment with Reinforcement Learning'
+          curl -fsS http://localhost:4310/robots.txt | grep -q 'Sitemap:'
+          curl -fsS http://localhost:4310/sitemap.xml | grep -q '/simulator/'
+          curl -fsS http://localhost:4310/simulator/ | grep -q 'Backburn simulator'
           curl -fsS http://localhost:4310/simulator/data/runs/index.json | grep -q '"id"'
           echo "Site server answers on /api/health, /api/content, / and the viewer at /simulator/"
 

@@ -113,6 +113,8 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
 - **Flaky SENTRY budget-clock test fixed:** `test_pause_also_pauses_the_training_budget_clock` keeps the clock
   reading its wait accepted instead of reading the file again, which could catch it half-written (failed once on `main`).
 
+- **Search engine optimisation of the site, simulator and Lookout (D260):** the site page is prerendered at build time (full text in the HTML, content embedded, hydrated in the browser); title, description, canonical, Open Graph/Twitter and schema.org data from `content.seo`; new `robots.txt`, `sitemap.xml` and `llms.txt`; the simulator and Lookout demo get their own search tags, a crawlable intro and a font preload; hero picture as AVIF (51-334 kB instead of 494 kB); Lookout help lists are valid `<dl>` markup.
+
 ## Python simulator
 - **Brain trace (D241):** `train_commander.py --explain MODEL --tile T --seed S --hour H` writes what the trained
   network saw, computed and chose at every decision (activations, probabilities after the mask, saliency, evidence,
@@ -120,6 +122,9 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   (`src/agents/_explain.py`, `tests/test_brain_trace.py`); `make_sample_episode.py --policy` takes `ppo:<path>`.
 
 ## Web viewer
+- **Search tags and two ARIA fixes in the site copy (D260):** `/simulator/` gets its own title, description, canonical,
+  Open Graph, a crawlable intro and an Inter font preload (`sitePage`); the north arrow has `role="img"` and the Legend
+  button names the legend only while it is shown (Lighthouse accessibility 85 → 96).
 - **Trained commanders in live mode (D245):** the Live panel offers U1b and the lab PPO next to the rules (server-side
   name → model table in `src/server/live.py`); L1 stays replay-only. 20 demo replays added (4 val fires × do-nothing,
   nearest, lab PPO, U1b, L1; ids `<fire>_<policy>_demo1207`, appended to `runs/index.json`).

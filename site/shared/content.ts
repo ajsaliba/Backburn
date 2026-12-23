@@ -65,6 +65,23 @@ export interface SiteContent {
     lookout: string;
     stats: Stat[];
   };
+  /**
+   * What search engines and link previews show (D260): the page's <title>, meta description, canonical address and
+   * social card. Written into build/client/index.html by scripts/prerender.mjs, with robots.txt and sitemap.xml.
+   */
+  seo: {
+    /** The public address of the site, no trailing slash; canonical links and the sitemap are built from it. */
+    url: string;
+    /** The <title>: the project name, then the words people search for. Keep it under ~60 characters. */
+    title: string;
+    /** The meta description: shown under the link in search results. Keep it under ~160 characters. */
+    description: string;
+    /** The picture shown when the link is shared (a path on the site, 1200 px wide or more). */
+    image: string;
+    imageAlt: string;
+    /** Search terms, also used as the keywords of the structured data (JSON-LD). */
+    keywords: string[];
+  };
   credits: {
     title: string;
     body: string;
@@ -131,6 +148,26 @@ export const content: SiteContent = {
       { value: "30 m", label: "grid cells on real elevation and land cover" },
       { value: "60", label: "Lebanese terrain tiles in the training bank" },
       { value: "6 h", label: "per episode, one decision every 5 min" },
+    ],
+  },
+  seo: {
+    url: "https://backburn-site.ajsaliba.workers.dev",
+    title: "Backburn · Wildfire containment with reinforcement learning",
+    description:
+      "An open-source reinforcement learning commander that sends helicopters, ground crews and drones " +
+      "to contain simulated wildfires on real Lebanese terrain.",
+    image: "/images/hero-map.jpg",
+    imageAlt: "The Backburn simulator's 3D map of the Chouf terrain with a burned perimeter, engine crews and helicopters",
+    keywords: [
+      "wildfire",
+      "reinforcement learning",
+      "wildfire simulator",
+      "wildfire containment",
+      "firefighting resource allocation",
+      "Rothermel fire spread",
+      "Lebanon",
+      "PPO",
+      "open source",
     ],
   },
   credits: {

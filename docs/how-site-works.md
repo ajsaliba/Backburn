@@ -37,7 +37,9 @@ site/
   server/app.test.ts     ← tests: endpoints, 404/405, page fallback, Worker = Express, _headers in sync, content rules
   worker/index.ts        ← Cloudflare Worker (production): /api/* via handleApi; everything else = static files
   wrangler.jsonc         ← Cloudflare config: Worker name, entry file, static-assets folder, SPA mode, run_worker_first
-  client/index.html      ← the HTML shell Vite fills in
+  client/index.html      ← the HTML shell Vite fills in (scripts/prerender.mjs then adds the page and the search tags)
+  client/src/entry-server.tsx ← the page rendered to HTML at build time (D260); scripts/prerender.mjs writes it,
+                           robots.txt, sitemap.xml and llms.txt into build/client
   client/src/App.tsx     ← loads the content (useContent.ts) and renders the sections top to bottom, then the footer
   client/src/sections/   ← one file per section: Hero, Problem, Approach, Simulator, Learning, Evaluation, Roadmap,
                            Project, Team
@@ -99,11 +101,31 @@ browser ──GET──► │ Express (server/app.ts)                         �
                  └─────────────────────────────────────────────────┘   │ headers from client/public/_headers           │
                                                                        └───────────────────────────────────────────────┘
 ```
-Then in the browser: `useContent()` fetches `/api/content` → `App` passes each part to its section component. While
-loading the page shows "Loading…"; if the API fails it says so and suggests starting the server.
+The built `index.html` already holds the whole page as HTML and the content as JSON (`npm run build:prerender`, D260,
+see "Search engines" below), so in the browser `main.tsx` hydrates it and nothing is fetched. In development (`npm run
+dev`, no prerender) `useContent()` fetches `/api/content` → `App` passes each part to its section component; while
+loading the page shows "Loading…", and if the API fails it says so and suggests starting the server.
 
 API: `GET /api/health` → `{ "status": "ok", "updated": "<date>" }` · `GET /api/content` → the `SiteContent` object
 (cached 5 min) · any other `/api` path → 404 `{ "error": "Not found" }` · a method other than GET/HEAD → 405.
+
+## Search engines (D260)
+
+Search engines and link previews read the HTML before any script runs, so the build writes everything they need into it:
+
+- `client/src/entry-server.tsx` renders `App` to HTML; `site/scripts/prerender.mjs` puts that HTML in `build/client/index.html`
+  with the content as JSON (`<script id="site-content" type="application/json">`), and the head tags from `content.seo`:
+  title, description, canonical address, Open Graph + Twitter card, preload of the hero picture, schema.org JSON-LD
+  (`WebSite` + `SoftwareSourceCode`). It also writes `robots.txt`, `sitemap.xml` (`/`, `/simulator/`, `/lookout/`) and
+  `llms.txt`. A test keeps the title ≤ 60 and the description 70-160 characters (what Google shows).
+- Components must render the same on the server as in the browser: read `window`, `localStorage` or `matchMedia` only
+  in effects, and use `useBrowserLayoutEffect` instead of `useLayoutEffect`.
+- The simulator and Lookout set their own tags in their site builds (`sitePage` in `web/vite.config.ts`, `demoPage` in
+  `fleet-ui/vite.config.ts`): title, description, canonical, Open Graph, a short intro inside `#root` that React replaces,
+  and a preload of the Latin Inter font (it caused a layout shift).
+- The hero picture is AVIF at 800, 1400 and 2000 px (`hero-map-*.avif`) with `hero-map.jpg` as the fallback. Remake
+  them from a new `hero-map.jpg` with Pillow (quality 60) when the picture changes.
+- After a deploy: check each page on https://pagespeed.web.dev/, and submit `sitemap.xml` in Google Search Console.
 
 ## Design rules
 - **Look: the simulator's colours in a large, spacious product layout** (team request 2026-11-08, D141 + D143; replaces the
@@ -237,6 +259,8 @@ Any Node ≥ 22 host also works without Cloudflare: `npm ci && npm run build && 
 
 ## Common tasks
 - **Change a number or sentence:** edit `shared/content.ts`, bump `updated`, `npm test`. (Skill `/site-dev`.)
+- **Change what search results show:** `content.seo` in `shared/content.ts` (site), `sitePage` / `demoPage` in the
+  viewer's and Lookout's `vite.config.ts`; then `npm run build` and look at `build/client/index.html`.
 - **Add a result:** only next to its baselines, same set and seeds; rewrite `evaluation.honesty` (rules 2 and 5).
 - **Add a section:** a file in `client/src/sections/`, render it in `App.tsx`, add its `id` to `NAV` in `Header.tsx`.
 - **Add an API route:** a branch in `handleApi()` (`shared/api.ts`) + a test; both Express and the Worker get it.

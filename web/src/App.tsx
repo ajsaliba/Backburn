@@ -598,7 +598,7 @@ export default function App() {
                     ))}
                   </div>
                   <span className="mx-1 h-4 w-px bg-line" aria-hidden />
-                  <button className="seg" aria-pressed={showLegend} aria-controls="legend" onClick={() => setLegend(!showLegend)}>
+                  <button className="seg" aria-pressed={showLegend} aria-controls={showLegend && !options.truth ? "legend" : undefined} onClick={() => setLegend(!showLegend)}>
                     Legend
                   </button>
                 </div>
@@ -606,7 +606,7 @@ export default function App() {
 
               {/* Bottom right, beside the console: north arrow (turns with the camera; in the truth view north is up) and scale bar. */}
               <div className={`hud-clear-both pointer-events-none absolute bottom-edge ${nearConsole} z-10 flex items-end gap-2`}>
-                <div className="glass flex h-[38px] w-[38px] items-center justify-center" aria-label="North arrow">
+                <div className="glass flex h-[38px] w-[38px] items-center justify-center" role="img" aria-label="North arrow">
                   <svg ref={(el) => (bus.north = options.truth ? null : (el as unknown as HTMLElement | null))} width="28" height="28" viewBox="-15 -15 30 30" style={options.truth ? { transform: "none" } : undefined}>
                     <polygon points="0,-13 5,3 0,0 -5,3" fill="var(--accent)" />
                     <text y="12.5" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--fg)">N</text>

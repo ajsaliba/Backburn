@@ -275,9 +275,11 @@ def test_pause_also_pauses_the_training_budget_clock(tmp_path):
         time.sleep(1.5)
         resumed = sentry.handle("resume")
         assert resumed["ok"] and "left out of the 72-h budget" in resumed["message"], resumed
-        assert _wait_for(lambda: (c := clock()) and c["wall"] > 3.0, timeout=15)
-        c = clock()
-        lost = c["wall"] - c["active"]
+        # Keep the reading the wait accepted: the child rewrites clock.json every 20 ms, so a second read can catch
+        # the file half-written and get None.
+        final = {}
+        assert _wait_for(lambda: (c := clock()) and c["wall"] > 3.0 and not final.update(c), timeout=15)
+        lost = final["wall"] - final["active"]
         assert 1.3 <= lost <= 2.2, f"budget clock lost {lost:.2f} s for a 1.5 s pause"
         record = json.loads(ledger.read_text())
         assert record["paused"] is False and record["paused_s"] >= 1.5

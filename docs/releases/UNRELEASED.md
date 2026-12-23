@@ -114,6 +114,9 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   reading its wait accepted instead of reading the file again, which could catch it half-written (failed once on `main`).
 
 - **Search engine optimisation of the site, simulator and Lookout (D260):** the site page is prerendered at build time (full text in the HTML, content embedded, hydrated in the browser); title, description, canonical, Open Graph/Twitter and schema.org data from `content.seo`; new `robots.txt`, `sitemap.xml` and `llms.txt`; the simulator and Lookout demo get their own search tags, a crawlable intro and a font preload; hero picture as AVIF (51-334 kB instead of 494 kB); Lookout help lists are valid `<dl>` markup.
+- **SEO follow-up (D261):** ARD manifest for AI agents at `/.well-known/ard.json` + `ai-catalog.json`; hero AVIFs
+  re-encoded smaller (12.7–73 kB); the stylesheet is inlined and the Inter font preloaded, so the first paint waits for no
+  other file.
 
 ## Python simulator
 - **Brain trace (D241):** `train_commander.py --explain MODEL --tile T --seed S --hour H` writes what the trained

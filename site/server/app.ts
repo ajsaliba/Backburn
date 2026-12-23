@@ -49,6 +49,9 @@ export function createApp(clientDir: string = defaultClientDir()): Express {
     app.use("/simulator/assets", express.static(path.join(clientDir, "simulator", "assets"), { immutable: true, maxAge: "1y" }));
     // The LOOKOUT demo (D253, `npm run build:lookout`): same rule for its hashed assets.
     app.use("/lookout/assets", express.static(path.join(clientDir, "lookout", "assets"), { immutable: true, maxAge: "1y" }));
+    // The ARD manifest for AI agents (D261, written by scripts/prerender.mjs). express.static skips folders whose name
+    // starts with a dot, so this one is served on its own.
+    app.use("/.well-known", express.static(path.join(clientDir, ".well-known"), { dotfiles: "allow" }));
     app.use(express.static(clientDir));
     // One page: any other path gets index.html, so a shared link like /#evaluation always loads.
     app.use((_req, res) => {

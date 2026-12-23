@@ -4,9 +4,12 @@
 //      the browser can attach to that HTML instead of fetching /api/content;
 //   2. its <head> gets the search and sharing tags from content.seo: title, description, canonical address,
 //      Open Graph + Twitter card, and structured data (JSON-LD) describing the project;
-//   3. build/client/robots.txt and build/client/sitemap.xml are written (the site, /simulator/ and /lookout/).
+//   3. build/client/robots.txt and build/client/sitemap.xml are written (the site, /simulator/ and /lookout/);
+//   4. the stylesheet is inlined and the Latin Inter font preloaded, so the first paint waits for no other file (D261);
+//   5. an Agentic Resource Discovery manifest (ARD, agenticresourcediscovery.org) lists the pages for AI agents, at
+//      /.well-known/ard.json and /.well-known/ai-catalog.json (D261).
 // The compiled server entry (build/ssr) is deleted afterwards: it is only needed here, never served.
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -60,8 +63,8 @@ const head = [
   `<meta property="og:description" content="${attr(seo.description)}" />`,
   `<meta property="og:url" content="${page}" />`,
   `<meta property="og:image" content="${image}" />`,
-  `<meta property="og:image:width" content="1600" />`,
-  `<meta property="og:image:height" content="900" />`,
+  `<meta property="og:image:width" content="2000" />`,
+  `<meta property="og:image:height" content="1099" />`,
   `<meta property="og:image:alt" content="${attr(seo.imageAlt)}" />`,
   `<meta name="twitter:card" content="summary_large_image" />`,
   `<meta name="twitter:title" content="${attr(seo.title)}" />`,
@@ -70,6 +73,8 @@ const head = [
   // The hero picture is the largest thing on the first screen: ask for it first.
   `<link rel="preload" as="image" type="image/avif" imagesrcset="${HERO_IMAGE.avifSrcSet}" imagesizes="${HERO_IMAGE.sizes}" fetchpriority="high" />`,
   `<script type="application/ld+json">${json(structured)}</script>`,
+  // The ARD manifest (written below), for AI agents and registries.
+  `<link rel="ard" href="/.well-known/ard.json" type="application/ai-catalog+json" />`,
 ].join("\n    ");
 
 const indexFile = path.join(clientDir, "index.html");
@@ -84,6 +89,19 @@ replaced(/<\/head>/, `  ${head}\n  </head>`);
 replaced(
   /<div id="root"><\/div>/,
   `<div id="root">${render()}</div>\n    <script id="site-content" type="application/json">${json(content)}</script>`,
+);
+// The stylesheet blocked the first paint (an extra round trip before anything shows; PageSpeed Insights "render-blocking
+// requests"). It is ~9 kB compressed, so it goes into the page itself. Its url(...) paths are absolute (/assets/...),
+// so they still work from inside the page. The Latin Inter font is then preloaded, so it is not found only after the CSS.
+const cssLink = html.match(/<link rel="stylesheet"[^>]*href="(\/assets\/[^"]+\.css)"[^>]*>/);
+if (!cssLink) throw new Error("prerender: index.html has no stylesheet link");
+const css = readFileSync(path.join(clientDir, cssLink[1]), "utf8");
+if (/<\/style/i.test(css)) throw new Error("prerender: the stylesheet contains </style>, it cannot be inlined");
+const font = readdirSync(path.join(clientDir, "assets")).find((f) => /^inter-latin-wght-normal-[\w-]+\.woff2$/.test(f));
+if (!font) throw new Error("prerender: no inter-latin-wght-normal-*.woff2 in build/client/assets");
+html = html.replace(
+  cssLink[0],
+  () => `<link rel="preload" href="/assets/${font}" as="font" type="font/woff2" crossorigin />\n    <style>${css}</style>`,
 );
 writeFileSync(indexFile, html.replace(/\n\s*\n/g, "\n"));
 
@@ -111,5 +129,62 @@ writeFileSync(
     `- [Source code](${content.project.repo}): GNU AGPL-3.0\n`,
 );
 
+// Agentic Resource Discovery (ARD v1.0) manifest: one entry per page, each with its address, media type and a few
+// questions it answers. Served at both well-known paths, which ARD consumers read independently.
+const host = new URL(seo.url).host;
+const ard = {
+  specVersion: "1.0",
+  host,
+  entries: [
+    {
+      identifier: `urn:air:${host}:page/home`,
+      displayName: "Backburn project site",
+      type: "text/html",
+      url: page,
+      description: content.project.summary,
+      tags: seo.keywords,
+      updatedAt: content.updated,
+      representativeQueries: [
+        "reinforcement learning for wildfire containment",
+        "how can an AI commander dispatch firefighting helicopters and crews",
+        "open-source wildfire simulator on real Lebanese terrain",
+      ],
+    },
+    {
+      identifier: `urn:air:${host}:page/simulator`,
+      displayName: "Backburn simulator",
+      type: "text/html",
+      url: `${seo.url}/simulator/`,
+      description: "3D replays of simulated wildfires on real Lebanese terrain, with helicopters, engine crews and drones, in the browser.",
+      tags: ["wildfire simulator", "3D", "replay"],
+      updatedAt: content.updated,
+      representativeQueries: ["3D wildfire simulation in the browser", "replay a wildfire on real terrain"],
+    },
+    {
+      identifier: `urn:air:${host}:page/lookout`,
+      displayName: "Backburn Lookout demo",
+      type: "text/html",
+      url: `${seo.url}/lookout/`,
+      description: "Dashboard for watching reinforcement learning training runs on several PCs, shown with a pretend fleet.",
+      tags: ["training dashboard", "reinforcement learning"],
+      updatedAt: content.updated,
+      representativeQueries: ["dashboard to monitor reinforcement learning training on several PCs", "watch RL training progress remotely"],
+    },
+    {
+      identifier: `urn:air:${host}:doc/llms`,
+      displayName: "Backburn summary for language models",
+      type: "text/markdown",
+      url: `${seo.url}/llms.txt`,
+      description: "A short plain summary of the project with its main links.",
+      updatedAt: content.updated,
+      representativeQueries: ["what is Backburn", "summary of the Backburn wildfire RL project"],
+    },
+  ],
+};
+mkdirSync(path.join(clientDir, ".well-known"), { recursive: true });
+for (const name of ["ard.json", "ai-catalog.json"]) {
+  writeFileSync(path.join(clientDir, ".well-known", name), `${JSON.stringify(ard, null, 2)}\n`);
+}
+
 rmSync(ssrDir, { recursive: true, force: true });
-console.log(`prerender OK: index.html ${Math.round(html.length / 1024)} kB with the page as HTML, robots.txt, sitemap.xml (${pages.length} pages), llms.txt`);
+console.log(`prerender OK: index.html ${Math.round(html.length / 1024)} kB with the page as HTML, robots.txt, sitemap.xml (${pages.length} pages), llms.txt, ARD manifest, CSS inlined (${Math.round(css.length / 1024)} kB)`);

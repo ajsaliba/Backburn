@@ -5,6 +5,17 @@ import { useHeroClip } from "../useHeroClip";
 /** The recorded episode the hero picture and clip come from; the link opens the simulator on the clip's last moment. */
 const HERO_EPISODE = "/simulator/?run=chouf_01_r167c152k0_nearest_s13&t=345";
 
+/**
+ * The hero picture as AVIF at three widths (a third of the JPEG's size or less, D260); browsers without AVIF get the
+ * JPEG. `sizes` follows MAP_FRAME: the full screen width, 145 % of it from 1024 px. scripts/prerender.mjs preloads the
+ * same set, so it is exported.
+ */
+export const HERO_IMAGE = {
+  jpeg: "/images/hero-map.jpg",
+  avifSrcSet: "/images/hero-map-800.avif 800w, /images/hero-map-1400.avif 1400w, /images/hero-map-2000.avif 2000w",
+  sizes: "(min-width: 1024px) 145vw, 100vw",
+};
+
 /** From 1024 px the picture is wider than the screen and starts at the left edge: that moves the fire out from under the headline. */
 const MAP_FRAME = "absolute inset-y-0 left-0 -z-20 h-full w-full max-w-none object-cover lg:w-[145%]";
 
@@ -17,13 +28,16 @@ export function Hero({ project }: { project: SiteContent["project"] }) {
 
   return (
     <section id="top" className="console-dark relative isolate flex min-h-svh flex-col overflow-hidden bg-bg">
-      <img
-        src="/images/hero-map.jpg"
-        alt="The simulator's 3D map of the Chouf terrain: a burned perimeter on a forested ridge, engine crews at the fire, helicopters at their base and the commander's sector grid laid over the ground"
-        width={1600}
-        height={900}
-        className={MAP_FRAME}
-      />
+      <picture>
+        <source type="image/avif" srcSet={HERO_IMAGE.avifSrcSet} sizes={HERO_IMAGE.sizes} />
+        <img
+          src={HERO_IMAGE.jpeg}
+          alt="The simulator's 3D map of the Chouf terrain: a burned perimeter on a forested ridge, engine crews at the fire, helicopters at their base and the commander's sector grid laid over the ground"
+          width={1600}
+          height={900}
+          className={MAP_FRAME}
+        />
+      </picture>
       {clip.enabled && (
         <video
           ref={clip.videoRef}

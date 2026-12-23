@@ -11,10 +11,14 @@ import { Simulator } from "./sections/Simulator";
 import { Team } from "./sections/Team";
 import { useContent } from "./useContent";
 import { useReveal } from "./useReveal";
+import type { SiteContent } from "../../shared/content";
 
-/** The whole page: load the content from the API, then render the sections top to bottom (A to Z). */
-export default function App() {
-  const state = useContent();
+/**
+ * The whole page: take the content (embedded in the built page, or loaded from the API in development), then render
+ * the sections top to bottom (A to Z).
+ */
+export default function App({ initial }: { initial?: SiteContent }) {
+  const state = useContent(initial);
   useReveal(state.status === "ready");
 
   if (state.status !== "ready") {

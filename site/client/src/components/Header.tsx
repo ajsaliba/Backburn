@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useBrowserLayoutEffect } from "../useBrowserLayoutEffect";
 import { currentTheme, switchTheme, type Theme } from "../theme";
 import { ButtonLink, CONTAINER, NAV } from "./ui";
 
@@ -31,7 +32,7 @@ function useActiveSection(): string {
 function useNavIndicator(active: string): { navRef: RefObject<HTMLDivElement>; style: CSSProperties } {
   const navRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<{ x: number; w: number } | null>(null);
-  useLayoutEffect(() => {
+  useBrowserLayoutEffect(() => {
     const measure = () => {
       const link = navRef.current?.querySelector<HTMLElement>(`a[href="#${active}"]`);
       if (!link) return setBox(null);
@@ -88,7 +89,9 @@ export function Logo() {
 
 /** Night / day button. The choice is shared with the viewer at /simulator/. */
 function ThemeButton() {
-  const [theme, setTheme] = useState<Theme>(currentTheme);
+  // Starts as the prerendered HTML has it (dark, D260), then reads the saved choice, so hydration matches the HTML.
+  const [theme, setTheme] = useState<Theme>("dark");
+  useEffect(() => setTheme(currentTheme()), []);
   const next: Theme = theme === "dark" ? "light" : "dark";
   return (
     <button

@@ -6,11 +6,16 @@ export type ContentState =
   | { status: "error"; message: string }
   | { status: "ready"; content: SiteContent };
 
-/** Loads the site text from the Express API once. The type comes from the same file the server sends. */
-export function useContent(): ContentState {
-  const [state, setState] = useState<ContentState>({ status: "loading" });
+/**
+ * The site text. The built page already carries it (scripts/prerender.mjs embeds it next to the prerendered HTML,
+ * D260), so `initial` is set and nothing is fetched. Without it (`npm run dev`), it loads once from the Express API.
+ * The type comes from the same file the server sends.
+ */
+export function useContent(initial?: SiteContent): ContentState {
+  const [state, setState] = useState<ContentState>(initial ? { status: "ready", content: initial } : { status: "loading" });
 
   useEffect(() => {
+    if (initial) return;
     const controller = new AbortController(); // StrictMode mounts twice in development: cancel the first request
     fetch("/api/content", { signal: controller.signal })
       .then((res) => {
@@ -22,7 +27,7 @@ export function useContent(): ContentState {
         if (err.name !== "AbortError") setState({ status: "error", message: err.message });
       });
     return () => controller.abort();
-  }, []);
+  }, [initial]);
 
   return state;
 }

@@ -113,6 +113,8 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
 - **Flaky SENTRY budget-clock test fixed:** `test_pause_also_pauses_the_training_budget_clock` keeps the clock
   reading its wait accepted instead of reading the file again, which could catch it half-written (failed once on `main`).
 
+- **Search engine optimisation of the site, simulator and Lookout (D260):** the site page is prerendered at build time (full text in the HTML, content embedded, hydrated in the browser); title, description, canonical, Open Graph/Twitter and schema.org data from `content.seo`; new `robots.txt`, `sitemap.xml` and `llms.txt`; the simulator and Lookout demo get their own search tags, a crawlable intro and a font preload; hero picture as AVIF (51-334 kB instead of 494 kB); Lookout help lists are valid `<dl>` markup.
+
 ## Python simulator
 - **Brain trace (D241):** `train_commander.py --explain MODEL --tile T --seed S --hour H` writes what the trained
   network saw, computed and chose at every decision (activations, probabilities after the mask, saliency, evidence,

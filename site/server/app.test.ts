@@ -159,6 +159,17 @@ test("content numbers stay consistent with each other", () => {
   assert.match(content.updated, /^\d{4}-\d{2}-\d{2}$/);
 });
 
+test("the search and sharing tags fit what search engines show (D260)", () => {
+  const seo = content.seo;
+  // Google cuts titles at about 60 characters and descriptions at about 160 in its results.
+  assert.ok(seo.title.length <= 60, `title is ${seo.title.length} characters`);
+  assert.ok(seo.description.length >= 70 && seo.description.length <= 160, `description is ${seo.description.length} characters`);
+  assert.ok(seo.title.startsWith("Backburn"), "the title starts with the project name");
+  // The canonical address and sitemap are built as `${url}/...`: https, no trailing slash.
+  assert.match(seo.url, /^https:\/\/[^/]+$/);
+  assert.ok(existsSync(path.join(siteRoot, "client/public", seo.image)), seo.image);
+});
+
 test("both authors are credited", () => {
   const names = content.credits.people.map((p) => p.name);
   assert.deepEqual(names, ["Antonios Saliba", "Charbel Chaaya"]);

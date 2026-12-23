@@ -32,10 +32,10 @@ for (const file of files(root)) {
 }
 const html = readFileSync(path.join(root, "index.html"), "utf8");
 // Tags that make the browser download something. A canonical link and a plain <a> link name an address without
-// loading it (D260), so they may point at the site's full URL.
-for (const tag of html.matchAll(/<(?:script|link|img|iframe|source|video|audio|embed|object)\b[^>]*>/g)) {
-  if (/\brel="(?:canonical|alternate)"/.test(tag[0])) continue;
-  for (const m of tag[0].matchAll(/(?:src|href)="(https?:\/\/[^"]+)"/g)) problems.push(`index.html loads ${m[1]} (only the site's own files are allowed)`);
+// loading it (D260), so they may point at the site's full URL. Matched in any case (<SCRIPT> too, D263).
+for (const tag of html.matchAll(/<(?:script|link|img|iframe|source|video|audio|embed|object)\b[^>]*>/gi)) {
+  if (/\brel="(?:canonical|alternate)"/i.test(tag[0])) continue;
+  for (const m of tag[0].matchAll(/(?:src|href)="(https?:\/\/[^"]+)"/gi)) problems.push(`index.html loads ${m[1]} (only the site's own files are allowed)`);
 }
 
 if (problems.length) {

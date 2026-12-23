@@ -3,6 +3,7 @@
 //   npm run build && npm run preview -- --port 4173        (in another terminal)
 //   node scripts/brain-shots.mjs <out-dir> <run id> [minute] [unit]
 //   e.g. node scripts/brain-shots.mjs ../shots chouf_01_r167c152k0_ppo_s13 60 "Heli 1"
+// [unit] is plain text matched inside the unit button's name (any case), never a regular expression (D263).
 //
 // Writes brain-decision.jpg (whole window), brain-why.jpg, brain-network.jpg, brain-critic.jpg, brain-training.jpg
 // (the panel only, scrolled). SHOT_SIZE=1600x900 (default), SHOT_THEME=light for the light theme.
@@ -26,7 +27,7 @@ await page.goto(`${process.env.BASE_URL ?? "http://localhost:4173"}/?run=${run}&
 const panel = page.locator('aside[aria-label^="Side Brain"]');
 await panel.waitFor({ timeout: 90_000 });
 await page.waitForTimeout(6000); // terrain and trees stream in
-if (unit) await panel.getByRole("button", { name: new RegExp(unit) }).first().click();
+if (unit) await panel.getByRole("button", { name: unit }).first().click();
 await page.waitForTimeout(500);
 await page.screenshot({ path: `${outDir}/brain-decision.jpg`, quality: 85 });
 const scroller = panel.locator(".overflow-y-auto");
@@ -49,7 +50,7 @@ await page.goto(`${process.env.BASE_URL ?? "http://localhost:4173"}/?run=${run}&
 const big = page.locator('aside[aria-label^="Big view Brain"]');
 await big.getByRole("heading", { name: /^Why / }).waitFor({ timeout: 90_000 });
 for (let i = 0; i < Math.round(Number(minute) / 5); i++) await page.keyboard.press(">");
-if (unit) await big.getByRole("button", { name: new RegExp(unit) }).first().click();
+if (unit) await big.getByRole("button", { name: unit }).first().click();
 await page.waitForTimeout(800);
 await page.screenshot({ path: `${outDir}/brain-bigview.jpg`, quality: 85 });
 await big.getByRole("button", { name: /^What is Where it looked/ }).click();

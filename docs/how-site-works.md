@@ -32,7 +32,8 @@ site/
   shared/content.ts      ← ALL the text and numbers, typed (SiteContent), incl. the credits and photo paths.
                            The one file to edit when the project changes.
   shared/api.ts          ← the API rules (handleApi) + SECURITY_HEADERS, used by BOTH servers below
-  server/app.ts          ← Express (Node): headers, /api/* via handleApi, then the built page (local + `npm start`)
+  server/app.ts          ← Express (Node): headers, rate limit (600/min per address, D263), /api/* via handleApi, then
+                           the built page (local + `npm start`)
   server/index.ts        ← listen on $PORT (kept apart so tests can start the app on a random port)
   server/app.test.ts     ← tests: endpoints, 404/405, page fallback, Worker = Express, _headers in sync, content rules
   worker/index.ts        ← Cloudflare Worker (production): /api/* via handleApi; everything else = static files
@@ -114,7 +115,8 @@ API: `GET /api/health` → `{ "status": "ok", "updated": "<date>" }` · `GET /ap
 Search engines and link previews read the HTML before any script runs, so the build writes everything they need into it:
 
 - `client/src/entry-server.tsx` renders `App` to HTML; `site/scripts/prerender.mjs` puts that HTML in `build/client/index.html`
-  with the content as JSON (`<script id="site-content" type="application/json">`), and the head tags from `content.seo`:
+  and the head tags from `content.seo` (`main.tsx` hydrates it with `content` from its own bundle, never read back from
+  the page, D263):
   title, description, canonical address, Open Graph + Twitter card, preload of the hero picture, schema.org JSON-LD
   (`WebSite` + `SoftwareSourceCode`). It also writes `robots.txt`, `sitemap.xml` (`/`, `/simulator/`, `/lookout/`) and
   `llms.txt`. A test keeps the title ≤ 60 and the description 70-160 characters (what Google shows).

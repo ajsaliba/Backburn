@@ -88,7 +88,7 @@ replaced(/<meta\s+name="description"\s+content="[^"]*"\s*\/>/, "");
 replaced(/<\/head>/, `  ${head}\n  </head>`);
 replaced(
   /<div id="root"><\/div>/,
-  `<div id="root">${render()}</div>\n    <script id="site-content" type="application/json">${json(content)}</script>`,
+  `<div id="root">${render()}</div>`,
 );
 // The stylesheet blocked the first paint (an extra round trip before anything shows; PageSpeed Insights "render-blocking
 // requests"). It is ~9 kB compressed, so it goes into the page itself. Its url(...) paths are absolute (/assets/...),

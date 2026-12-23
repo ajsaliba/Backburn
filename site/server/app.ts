@@ -11,12 +11,21 @@
  *   everything else → the built page from build/client (only when it exists, i.e. after `npm run build`)
  */
 import express, { type Express } from "express";
+import { rateLimit } from "express-rate-limit";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { handleApi, SECURITY_HEADERS } from "../shared/api.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+
+/**
+ * Requests one address may make per minute (D263). Every response reads the disk (the page, the viewer's files), so a
+ * client looping on the server could keep it busy (CodeQL js/missing-rate-limiting). One visit to the 3D viewer loads
+ * ~100 files (textures, models, episodes), so the cap sits well above a real visitor. Production on Cloudflare has its
+ * own protection; this covers `npm start` and any Node host.
+ */
+export const RATE_LIMIT_PER_MINUTE = 600;
 
 /**
  * Where `vite build` writes the page: site/build/client. The server runs either compiled from site/build/server
@@ -35,6 +44,8 @@ export function createApp(clientDir: string = defaultClientDir()): Express {
     res.set(SECURITY_HEADERS);
     next();
   });
+  // Before every route: over the cap an address gets 429 Too Many Requests until its minute is over.
+  app.use(rateLimit({ windowMs: 60_000, limit: RATE_LIMIT_PER_MINUTE, standardHeaders: "draft-8", legacyHeaders: false }));
 
   app.use("/api", (req, res) => {
     const result = handleApi(req.method, req.baseUrl + req.path);

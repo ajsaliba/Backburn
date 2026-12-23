@@ -23,9 +23,10 @@ function demoPage(): Plugin {
     `<meta property="og:image" content="${image}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
   ].join("\n    ");
+  // Padding, not margin: a top margin would collapse into <body> and move it when React replaces this (layout shift).
   // Shown until the script starts (React then replaces it), and read by search engines that don't run scripts.
   const intro =
-    `<main style="max-width:40rem;margin:20vh auto 0;padding:0 16px;line-height:1.5">` +
+    `<main style="max-width:40rem;margin:0 auto;padding:20vh 16px 0;line-height:1.5">` +
     `<h1>Backburn Lookout: training fleet dashboard</h1>` +
     `<p>${description}</p>` +
     `<p>Loading the demo… <a href="/">About the Backburn project</a></p></main>`;

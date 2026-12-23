@@ -122,6 +122,9 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   (`src/agents/_explain.py`, `tests/test_brain_trace.py`); `make_sample_episode.py --policy` takes `ppo:<path>`.
 
 ## Web viewer
+- **Search tags and two ARIA fixes in the site copy (D260):** `/simulator/` gets its own title, description, canonical,
+  Open Graph, a crawlable intro and an Inter font preload (`sitePage`); the north arrow has `role="img"` and the Legend
+  button names the legend only while it is shown (Lighthouse accessibility 85 → 96).
 - **Trained commanders in live mode (D245):** the Live panel offers U1b and the lab PPO next to the rules (server-side
   name → model table in `src/server/live.py`); L1 stays replay-only. 20 demo replays added (4 val fires × do-nothing,
   nearest, lab PPO, U1b, L1; ids `<fire>_<policy>_demo1207`, appended to `runs/index.json`).

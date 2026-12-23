@@ -122,7 +122,8 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   scheme, Stop dialog, Log tab and getting-started guide loaded on demand (less JavaScript up front).
 - **Code scanning (D263):** the 4 open CodeQL alerts fixed: the Express site server is rate-limited
   (`express-rate-limit` 8.7.5, 600 requests/min per address); two screenshot scripts no longer build a regular
-  expression from a command-line argument or strip `../` with a one-off replace.
+  expression from a command-line argument or strip `../` with a one-off replace. The page hydrates from the content in
+  its own bundle instead of reading it back out of the page, and the viewer copy check matches tags in any case.
 
 ## Python simulator
 - **Brain trace (D241):** `train_commander.py --explain MODEL --tile T --seed S --hour H` writes what the trained

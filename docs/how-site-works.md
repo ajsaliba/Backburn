@@ -115,7 +115,8 @@ API: `GET /api/health` → `{ "status": "ok", "updated": "<date>" }` · `GET /ap
 Search engines and link previews read the HTML before any script runs, so the build writes everything they need into it:
 
 - `client/src/entry-server.tsx` renders `App` to HTML; `site/scripts/prerender.mjs` puts that HTML in `build/client/index.html`
-  with the content as JSON (`<script id="site-content" type="application/json">`), and the head tags from `content.seo`:
+  and the head tags from `content.seo` (`main.tsx` hydrates it with `content` from its own bundle, never read back from
+  the page, D263):
   title, description, canonical address, Open Graph + Twitter card, preload of the hero picture, schema.org JSON-LD
   (`WebSite` + `SoftwareSourceCode`). It also writes `robots.txt`, `sitemap.xml` (`/`, `/simulator/`, `/lookout/`) and
   `llms.txt`. A test keeps the title ≤ 60 and the description 70-160 characters (what Google shows).

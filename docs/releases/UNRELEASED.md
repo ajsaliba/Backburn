@@ -118,6 +118,8 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   skill (`/agent-skills/backburn/SKILL.md`: how to open recorded episodes); hero AVIFs
   re-encoded smaller (12.7–73 kB); the stylesheet is inlined and the Inter font preloaded, so the first paint waits for no
   other file.
+- **Lookout demo, PageSpeed follow-up (D262):** stylesheet inlined, the help dialog's background preloaded per colour
+  scheme, Stop dialog, Log tab and getting-started guide loaded on demand (less JavaScript up front).
 
 ## Python simulator
 - **Brain trace (D241):** `train_commander.py --explain MODEL --tile T --seed S --hour H` writes what the trained

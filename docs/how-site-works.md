@@ -122,7 +122,8 @@ Search engines and link previews read the HTML before any script runs, so the bu
   in effects, and use `useBrowserLayoutEffect` instead of `useLayoutEffect`.
 - The simulator and Lookout set their own tags in their site builds (`sitePage` in `web/vite.config.ts`, `demoPage` in
   `fleet-ui/vite.config.ts`): title, description, canonical, Open Graph, a short intro inside `#root` that React replaces,
-  and a preload of the Latin Inter font (it caused a layout shift).
+  and a preload of the Latin Inter font (it caused a layout shift). Lookout's demo build also inlines its stylesheet and
+  preloads the help dialog's contour background for each colour scheme (D262).
 - The hero picture is AVIF at 800, 1400 and 2000 px (`hero-map-*.avif`) with `hero-map.jpg` as the fallback. Remake
   them from a new `hero-map.jpg` with Pillow (quality 30) when the picture changes.
 - The stylesheet is inlined into `index.html` and the Latin Inter font preloaded (D261): the first paint needs no other

@@ -1,6 +1,6 @@
 // The selected training PC: who it is, the commands, and three tabs (overview, training log, events).
 // Overview = status cards (the viewer's KPI row), then the budget, the curriculum and the machine.
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { budgetView } from "../lib/budget";
 import { ago, available, count, duration, evalVsNearest, hours, label, pausedFor, tone } from "../lib/fleet";
 import type { Sample } from "../lib/history";
@@ -8,9 +8,11 @@ import type { Command, Pc } from "../lib/types";
 import { BudgetStrip } from "./BudgetStrip";
 import { EventList } from "./EventList";
 import { DOT } from "./FleetList";
-import { LogView } from "./LogView";
 import { Meter, Panel, StageBar, Stat } from "./Metrics";
 import { AlertIcon, PauseIcon, PingIcon, PlayIcon, StopIcon } from "./icons";
+
+// Loaded only when the Log tab is opened: keeps it out of the first download (PageSpeed Insights "unused JavaScript", D262).
+const LogView = lazy(() => import("./LogView").then((m) => ({ default: m.LogView })));
 
 type Tab = "overview" | "log" | "events";
 
@@ -77,7 +79,7 @@ export function PcDetail({ pc, now, history, busy, onCommand }: Props) {
 
       <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="min-h-0 flex-1 lg:overflow-y-auto">
         {tab === "overview" && <Overview pc={pc} now={now} history={history} />}
-        {tab === "log" && <LogView pc={pc.name} enabled={can.log} />}
+        {tab === "log" && <Suspense fallback={null}><LogView pc={pc.name} enabled={can.log} /></Suspense>}
         {tab === "events" && (
           <div className="surface p-5">
             <EventList events={[...pc.events].reverse()} empty="Nothing has happened on this PC yet." />

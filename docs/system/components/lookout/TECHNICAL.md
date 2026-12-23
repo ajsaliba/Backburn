@@ -49,7 +49,7 @@ asks the demo instead of `fetch`. The demo builds the same `Snapshot` shape as W
 unchanged; only the I/O layer differs. A banner under the top bar says the PCs are simulated. Nothing in the demo
 build can reach a hub or a training PC. The normal build is unchanged.
 
-The demo build's page (`demoPage` in `fleet-ui/vite.config.ts`) also carries the search tags, a crawlable intro and the Inter font preload (D260), the inlined stylesheet and a per-colour-scheme preload of the dialog's contour background (D262). In both builds the Stop dialog and the Log tab are separate chunks loaded on first use (D262).
+The demo build's page (`demoPage` in `fleet-ui/vite.config.ts`) also carries the search tags, a crawlable intro and the Inter font preload (D260), the inlined stylesheet and a per-colour-scheme preload of the dialog's contour background (D262). In both builds the Stop dialog, the Log tab and the getting-started guide (`components/GettingStarted.tsx`) are separate chunks loaded on first use (D262).
 
 ### Layers inside the page
 

@@ -106,8 +106,13 @@ see "Search engines" below), so in the browser `main.tsx` hydrates it and nothin
 dev`, no prerender) `useContent()` fetches `/api/content` → `App` passes each part to its section component; while
 loading the page shows "Loading…", and if the API fails it says so and suggests starting the server.
 
+API: `GET /api/health` → `{ "status": "ok", "updated": "<date>" }` · `GET /api/content` → the `SiteContent` object
+(cached 5 min) · any other `/api` path → 404 `{ "error": "Not found" }` · a method other than GET/HEAD → 405.
+
 ## Search engines (D260)
+
 Search engines and link previews read the HTML before any script runs, so the build writes everything they need into it:
+
 - `client/src/entry-server.tsx` renders `App` to HTML; `site/scripts/prerender.mjs` puts that HTML in `build/client/index.html`
   with the content as JSON (`<script id="site-content" type="application/json">`), and the head tags from `content.seo`:
   title, description, canonical address, Open Graph + Twitter card, preload of the hero picture, schema.org JSON-LD
@@ -121,9 +126,6 @@ Search engines and link previews read the HTML before any script runs, so the bu
 - The hero picture is AVIF at 800, 1400 and 2000 px (`hero-map-*.avif`) with `hero-map.jpg` as the fallback. Remake
   them from a new `hero-map.jpg` with Pillow (quality 60) when the picture changes.
 - After a deploy: check each page on https://pagespeed.web.dev/, and submit `sitemap.xml` in Google Search Console.
-
-API: `GET /api/health` → `{ "status": "ok", "updated": "<date>" }` · `GET /api/content` → the `SiteContent` object
-(cached 5 min) · any other `/api` path → 404 `{ "error": "Not found" }` · a method other than GET/HEAD → 405.
 
 ## Design rules
 - **Look: the simulator's colours in a large, spacious product layout** (team request 2026-11-08, D141 + D143; replaces the

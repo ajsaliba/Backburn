@@ -108,6 +108,8 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   `backburn-lookout`, training bundle `backburn-training-…zip`, Kubernetes namespace `backburn`. Every live document and
   policy now presents Backburn as an open-source project under the GNU AGPL-3.0, with no course, semester or deadline;
   CONTRIBUTING accepts outside pull requests after an issue, and the website says open source.
+- **Screenshots show Backburn (D259):** every documentation, website and LOOKOUT picture that showed the old
+  Wildfire RL top bar was retaken with the Backburn name and logo (viewer, Side Brain, website, LOOKOUT).
 
 ## Python simulator
 - **Brain trace (D241):** `train_commander.py --explain MODEL --tile T --seed S --hour H` writes what the trained

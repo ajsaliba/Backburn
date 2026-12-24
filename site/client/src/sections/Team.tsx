@@ -4,7 +4,7 @@ import { Panels, Section } from "../components/ui";
 /** Credits: the two people who designed and built the project, each with a square profile picture. */
 export function Team({ credits }: { credits: SiteContent["credits"] }) {
   return (
-    <Section id="team" title={credits.title} intro={credits.body} band>
+    <Section id="team" title={credits.title} intro={credits.body}>
       <Panels className="mx-auto max-w-4xl sm:grid-cols-2">
         {credits.people.map((p) => (
           <div key={p.name} className="rule-draw flex items-center gap-5 border-t border-line pt-6">

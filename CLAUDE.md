@@ -165,6 +165,7 @@ fire's path, 2 × value lost, 3 × burn-on value before 6 h, D225)); v2's terms 
   `/fleet-ops` (watch / pause / stop the training PCs from an admin PC, D228) `/fleet-dev` (change FLEETWATCH)
   **`/review-wildfire-change`** (review lenses, self-review before a PR; also used by `claude-review.yml`)
   **`/verify-wildfire`** (prove a change in the running sim/viewer/site, PR screenshots) (D250)
+  **`/deliver-pr`** (always, once a change is implemented and tested: commit, push, PR, wait for the checks, fix, notify; D266)
   · vendored (D134, `.claude/skills/VENDORED.md`): viewer UI/motion `/impeccable` `/emil-design-eng` `/review-animations`
   `/animation-performance` `/improve-animations` `/choreograph` `/break-ui` `/pick-ui-library` `/animation-vocabulary`
   `/find-animation-opportunities` `/frontend-design`, viewer checks `/webapp-testing`, website only `/taste-skill`
@@ -204,6 +205,8 @@ fire's path, 2 × value lost, 3 × burn-on value before 6 h, D225)); v2's terms 
    have artifact tools).
 3. Before writing code, load `/architecture-guard` and name the component that owns the change. Work in small steps
    on a feature branch; explain each step; run the tests (via `test-runner`).
-4. Before ending, write a short **log entry** for the human to paste into the tracker
+4. When the change is implemented and tested, load `/deliver-pr` without being asked: commit, push, open the PR, wait for
+   the GitHub Actions checks, fix failures, then tell the PR's author it is ready for review. Merge only when asked.
+5. Before ending, write a short **log entry** for the human to paste into the tracker
    (template in `/session-ritual`): date · role (A/B) · type · what · why/result · **tracker task ids done**
    (e.g. `w2-01`). Also list any `proposed` decisions you added to §16.

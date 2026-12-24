@@ -1,7 +1,7 @@
 # Backburn: project website
 
 A one-page website that describes the Backburn project: the problem, the approach, the simulator, the
-learning setup, the evaluation, the roadmap, the code and the team. It is not a simulator itself, but it ships the 3D
+learning setup, the evaluation, the roadmap and the team. It is not a simulator itself, but it ships the 3D
 replay viewer (`../web`) at **`/simulator/`**, so visitors can watch recorded episodes in the browser.
 
 - **Stack:** React 18 + TypeScript + Tailwind CSS 4 (built by Vite) · Node.js + Express 5 API · Cloudflare Workers
@@ -18,8 +18,8 @@ replay viewer (`../web`) at **`/simulator/`**, so visitors can watch recorded ep
   **Live viewer** and **View on GitHub** buttons. Below 1024 px the links fold into a menu button.
 - **Sections, top to bottom:** Hero (title, tagline, *Open the live viewer* · *See how it works* · *Evaluation and
   results*, a viewer screenshot) · Problem · Approach · **Simulator** (the "Watch the simulator in your browser" panel
-  with deep links into four recorded episodes, plus screenshots) · Learning · Evaluation (baselines only, with 95 %
-  CIs) · Roadmap · Project (versions, stack, references) · Team (photos and names). Footer: section links, project
+  with deep links into four recorded episodes, plus screenshots) · Learning · Evaluation (learned commanders next to
+  the rules, with 95 % CIs) · Roadmap · Team (photos and names). Footer: section links, project
   links, credits and the last-updated date.
 - **Look:** the simulator's colours in a large, spacious product layout (D141, D143): see-through header over an edge-to-edge
   map, big centred statements, thin lines, ticked lists, square buttons, and a pinned section where the five layers open one

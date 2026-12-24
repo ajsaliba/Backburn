@@ -14,7 +14,7 @@ description: Git and GitHub workflow for the team — one short-lived branch per
    - `uv run python scripts/check_contract_sync.py`
    - `uv run pytest -q`
    - if `web/` changed: `npm --prefix web run typecheck`
-5. **Push + PR:** ask the human first. Then `git push -u origin HEAD` and open the PR into `main`, either on github.com (the `gh` CLI
+5. **Push + PR:** no need to ask first (D266): follow `/deliver-pr` to the end. `git push -u origin HEAD` and open the PR into `main`, either on github.com (the `gh` CLI
    is not installed on Charbel's laptop) or with `gh pr create --fill --base main` where it exists.
    Put "Closes #<issue>" if there is one, plus the test numbers.
 6. **CI must be green** (`ci.yml`, `integration.yml`, `pr-checks.yml`, `pr-format.yml`). PR title `type(scope): summary`

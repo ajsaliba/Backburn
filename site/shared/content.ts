@@ -28,23 +28,11 @@ export interface Row {
   cells: string[];
 }
 
-export interface Track {
-  name: string;
-  version: string;
-  path: string;
-  body: string;
-}
-
 export interface Milestone {
   week: string;
   dates: string;
   goal: string;
   status: "done" | "current" | "next";
-}
-
-export interface Reference {
-  label: string;
-  href?: string;
 }
 
 export interface Person {
@@ -126,24 +114,21 @@ export interface SiteContent {
     results: Row[];
     honesty: string;
   };
-  tracks: Track[];
-  stack: { area: string; items: string[] }[];
   roadmap: Milestone[];
   limitations: Step[];
-  references: Reference[];
 }
 
 export const content: SiteContent = {
-  updated: "2026-12-22",
+  updated: "2026-12-24",
   project: {
     eyebrow: "Open source · Reinforcement learning · Wildfire response",
-    title: "Wildfire Containment with Reinforcement Learning",
+    title: "Backburn: wildfire containment with reinforcement learning",
     tagline: "An RL commander that dispatches helicopters, ground crews and drones against wildfires on real Lebanese terrain.",
     summary:
       "We simulate a wildfire on real terrain and train one learning commander that decides, every five simulated " +
       "minutes, where to send a small fleet with limited water, fuel and daylight. It is judged against standard " +
-      "dispatch rules and an optimization baseline on maps, fires and winds it never trained on. Backburn is open " +
-      "source under the GNU AGPL-3.0: the simulator, the training code, the viewer and this website are all on GitHub.",
+      "dispatch rules on maps, fires and winds it never trained on. Backburn is open source under the GNU AGPL-3.0: " +
+      "the simulator, the training code, the viewer and this website are all on GitHub.",
     repo: "https://github.com/ajsaliba/Backburn",
     lookout: "/lookout/",
     stats: [
@@ -157,15 +142,17 @@ export const content: SiteContent = {
     url: "https://backburn-site.ajsaliba.workers.dev",
     title: "Backburn · Wildfire containment with reinforcement learning",
     description:
-      "An open-source reinforcement learning commander that sends helicopters, ground crews and drones " +
+      "Backburn is an open-source reinforcement learning commander that sends helicopters, crews and drones " +
       "to contain simulated wildfires on real Lebanese terrain.",
     image: "/images/hero-map.jpg",
     imageAlt: "The Backburn simulator's 3D map of the Chouf terrain with a burned perimeter, engine crews and helicopters",
     googleSiteVerification: "2W13JVStpqnSL2rq3ho3mg5cbk2TxkUfJeRmXLZRnms",
     keywords: [
+      "Backburn",
       "wildfire",
       "reinforcement learning",
       "wildfire simulator",
+      "wildfire simulation",
       "wildfire containment",
       "firefighting resource allocation",
       "Rothermel fire spread",
@@ -214,7 +201,7 @@ export const content: SiteContent = {
     gap: [
       "Four unit types under one commander (published work covers helicopters or drones alone).",
       "Real refill trips, fuel limits and night grounding.",
-      "A strong optimization baseline, not only simple rules.",
+      "Six baselines, from doing nothing to an exactly solved decision model.",
       "Testing on real terrain the agent never saw.",
     ],
   },
@@ -237,7 +224,7 @@ export const content: SiteContent = {
     },
     {
       title: "Evaluation",
-      body: "Frozen held-out tiles and seeds, six baselines, mean and 95 % confidence intervals over several seeds.",
+      body: "60 frozen fires on held-out terrain, played by every policy, with baselines and 95 % confidence intervals.",
     },
   ],
   simulator: {
@@ -249,8 +236,8 @@ export const content: SiteContent = {
         "helicopters dropping water and the engine crews on the roads, minute by minute. A raw truth view shows " +
         "every cell exactly as the simulator recorded it, and an automatic check compares the two.",
       note:
-        "These are recorded episodes of the Python simulator with the dispatch baselines, replayed in your browser. " +
-        "Nothing is computed on a server, and no learned policy is shown yet.",
+        "The four links replay the same fire under four commanders. On this fire the nearest-flames rule is the first to " +
+        "put it out. These are recorded episodes of the Python simulator; nothing is computed on a server.",
       controls: [
         "Space plays and pauses; comma and period step one minute; the timeline jumps to any minute",
         "Drag to pan, right-drag to orbit, scroll to zoom",
@@ -258,10 +245,10 @@ export const content: SiteContent = {
         "H shows every control and shortcut",
       ],
       episodes: [
-        { label: "Chouf · nearest flames", href: "/simulator/?run=chouf_01_r167c152k0_nearest_s13" },
-        { label: "Chouf · do nothing", href: "/simulator/?run=chouf_01_r167c152k0_do_nothing_s13" },
-        { label: "Akkar · nearest flames", href: "/simulator/?run=akkar_01_r65c67k0_nearest_s8" },
-        { label: "Bentael · nearest flames", href: "/simulator/?run=bentael_01_r116c159k0_nearest_s7" },
+        { label: "Bentael · do nothing", href: "/simulator/?run=val_bentael_01_28_v2_do_nothing_demo1207" },
+        { label: "Bentael · nearest flames", href: "/simulator/?run=val_bentael_01_28_v2_nearest_demo1207" },
+        { label: "Bentael · original PPO", href: "/simulator/?run=val_bentael_01_28_v2_lab_ppo_demo1207" },
+        { label: "Bentael · fine-tuned commander", href: "/simulator/?run=val_bentael_01_28_v2_U1b_demo1207" },
       ],
     },
     facts: [
@@ -328,8 +315,8 @@ export const content: SiteContent = {
         count: "× 3",
         modes: ["SCAN", "HOLD", "RETURN"],
         body:
-          "Scans a sector to reveal where the fire really is. For now the drones are idle scouts and the commander " +
-          "sees the full map; following the fire front is planned for a later phase.",
+          "Scans a sector to reveal where the fire really is. In this version the commander " +
+          "already sees the full map, so drones act as scouts only.",
       },
     ],
   },
@@ -341,91 +328,77 @@ export const content: SiteContent = {
         "status, water, fuel or battery, sector and mode.",
     ],
     action: "For each unit, one of 64 sectors plus one mode. Impossible orders, such as DROP at night, are masked.",
-    reward: "r = −(value burned + C_crew · crews caught + c_fly · flight minutes − B_out · fire out + C_escape · escaped) / V_norm",
+    reward: "r = −(value lost + village exposure + burning time + flight time + crews caught + escape − fire-out bonus) / V_norm",
     rewardNotes: [
-      "Value weights: village 100, cedar reserve 50, farm 20, forest 1, shrub 0.5, grass 0.3.",
-      "A crew caught by fire costs 5,000, so people always come first.",
-      "Only outcomes are rewarded, never activity: no points for drops made or lines cut.",
+      "Value weights per cell: village 45, cedar reserve 15, farm 10, forest 8, shrub 2, grass 1.",
+      "A crew caught by fire costs as much as a village cell, the highest land value on the map.",
+      "Only outcomes count, never activity: no points for drops made or lines cut, and flight time has a small cost.",
       "The 6 h limit truncates the episode, so the agent still feels the losses a running fire will cause.",
     ],
     stages: [
       {
         title: "Abstract sector MDP",
         body:
-          "About 2,500 states with transitions estimated by simulation, solved exactly by value iteration and then " +
-          "learned by tabular Q-learning, so we can compare the two.",
+          "405 states with transitions estimated by simulation, solved exactly by value iteration and then learned by " +
+          "tabular Q-learning, so the two can be compared.",
       },
       {
         title: "Full grid with PPO",
         body:
-          "MaskablePPO with a CNN on the full map, with a warm start from the best baseline and a curriculum from " +
-          "easy to hard fires.",
+          "MaskablePPO with a CNN on the full map: a warm start that imitates the nearest-flames rule, then 72 hours of " +
+          "training from easy to hard fires. Later versions add an actor that scores sectors for each unit, trained by " +
+          "imitation, and a 10-minute lookahead.",
       },
     ],
   },
   evaluation: {
     baselines: [
       "Do nothing",
-      "Random",
-      "Nearest flames",
-      "Head-fire first",
-      "Protect assets first",
-      "Rolling optimization (assignment re-solved every decision)",
+      "Random orders",
+      "Nearest flames: every unit goes to the closest burning sector",
+      "Line ahead: cut line in front of the fire's head, hold its flanks",
+      "Doctrine: nearest flames, plus a guard for threatened villages",
+      "Abstract decision model, solved by value iteration and Q-learning",
     ],
-    metrics: ["Value lost", "Hectares burned", "Escape rate", "Time to fire out", "Water used and flight minutes", "Crew safety"],
+    metrics: [
+      "Value lost",
+      "Hectares burned",
+      "Escape rate",
+      "Mean return per fire",
+      "Time to fire out",
+      "Water used and flight minutes",
+      "Crew safety",
+    ],
     protocol: [
-      "Test and validation tiles are held out geographically (Damour–Mechref and Horsh Ehden for test, Bentael for validation).",
-      "The test set is frozen in a committed file and tagged; nothing trains or tunes on it.",
-      "Every run saves its config, seed and git commit.",
-      "Results are reported as the mean with a 95 % bootstrap confidence interval.",
+      "The test tiles, Damour–Mechref and Horsh Ehden, are held out geographically: no training run opens them.",
+      "The test set is frozen in a committed file and tagged. Models were chosen on a separate validation set.",
+      "Every policy plays the same 60 fires, so differences are measured fire by fire.",
+      "Every run saves its configuration, seed and git commit, and results carry 95 % confidence intervals.",
     ],
-    resultsCaption: "Baselines 1–3 on the frozen validation set (simulator v1, 60 scenarios). Brackets: 95 % CI.",
-    resultsHeader: ["Policy", "Value lost (pts)", "Burned (ha)", "Fires put out"],
+    resultsCaption:
+      "Mean return per fire on the frozen test set: 60 fires, simulator v3. Higher (closer to zero) is better. Brackets: 95 % CI.",
+    resultsHeader: ["Policy", "Mean return", "Difference vs nearest flames"],
     results: [
-      { cells: ["Do nothing", "7,124 [3,884, 10,739]", "177 [122, 236]", "0 %"] },
-      { cells: ["Random", "7,028 [3,844, 10,533]", "177 [122, 235]", "0 %"] },
-      { cells: ["Nearest flames", "5,755 [2,819, 9,137]", "146 [92, 206]", "42 % [30, 55]"] },
+      { cells: ["Fine-tuned commander (learned)", "−3.44 [−5.03, −1.84]", "+0.15 [−0.12, +0.42]"] },
+      { cells: ["Line ahead (rule)", "−3.57 [−5.27, −1.88]", "+0.01 [−0.19, +0.21]"] },
+      { cells: ["Nearest flames (rule)", "−3.59 [−5.41, −1.76]", "Reference"] },
+      { cells: ["Lookahead commander (learned + planning)", "−3.70 [−5.84, −1.56]", "−0.11 [−0.48, +0.26]"] },
+      { cells: ["Original PPO, 72 h (learned)", "−3.91 [−6.12, −1.70]", "−0.32 [−0.75, +0.11]"] },
+      { cells: ["Do nothing", "−4.41 [−6.59, −2.22]", "−0.82 [−1.30, −0.34]"] },
     ],
     honesty:
-      "PPO training has not started yet, so there is no RL result to show. When there is one, it will appear next " +
-      "to these baselines, including if it does not beat them. These baselines come from simulator v1 and will be " +
-      "run again when simulator v2 is frozen.",
+      "No learned commander beats the nearest-flames rule on unseen fires. The learned commanders in this table tie it: " +
+      "every interval against it includes zero. The refinement did pay off within the learned models: the lookahead " +
+      "commander, chosen on validation as the final one, beats the original 72-hour PPO by 0.21 [0.10, 0.32]. This is the " +
+      "second use of the test set, with the rules written down before any test fire was played.",
   },
-  tracks: [
-    {
-      name: "Project",
-      version: "project-v3.0.1",
-      path: "the whole repository",
-      body: "Every version since the first plan on 2026-10-13 is in CHANGELOG.md. The major version follows the contract.",
-    },
-    {
-      name: "Python simulator",
-      version: "python-sim-v3.0.0",
-      path: "src/ · configs/",
-      body: "sim-v3, frozen 2026-11-24. The only simulator used for training, testing and evaluation. A Gymnasium environment.",
-    },
-    {
-      name: "Web viewer",
-      version: "web-viewer-v2.4.0",
-      path: "web/",
-      body: "A 2.5D React Three Fiber replay that draws exactly what the simulator recorded, with a live mode.",
-    },
-  ],
-  stack: [
-    { area: "Simulation", items: ["Python 3.11", "NumPy", "Gymnasium", "Copernicus DEM", "ESA WorldCover"] },
-    { area: "Learning", items: ["PyTorch (CUDA)", "Stable-Baselines3", "sb3-contrib MaskablePPO", "TensorBoard"] },
-    { area: "Visualization", items: ["React", "TypeScript", "Tailwind CSS", "React Three Fiber"] },
-    { area: "This site", items: ["React", "TypeScript", "Tailwind CSS", "Node.js", "Express"] },
-    { area: "Quality", items: ["pytest", "GitHub Actions", "Playwright", "ruff", "pip-audit"] },
-  ],
   roadmap: [
-    { week: "W0–W1", dates: "Oct 12 – 18", goal: "Contract frozen, map pipeline, first fire on real terrain, viewer", status: "done" },
-    { week: "W2", dates: "Oct 19 – 25", goal: "Rothermel and moisture, unit scripts, env API, frozen test set", status: "done" },
+    { week: "Foundations", dates: "Oct 12 – 18", goal: "Interfaces fixed, map pipeline, first fire on real terrain, first viewer", status: "done" },
+    { week: "Physics", dates: "Oct 19 – 25", goal: "Rothermel spread and moisture, unit scripts, training environment, frozen test set", status: "done" },
     { week: "Simulator", dates: "to Nov 24", goal: "Simulator v3: real roads, four unit types, water control and crew safety, frozen on Nov 24", status: "done" },
-    { week: "Baseline model", dates: "Nov 25 – Dec 5", goal: "First trained commander, evaluated against the dispatch rules and the optimization baseline", status: "done" },
-    { week: "Enhanced model", dates: "Dec 5 – 6", goal: "Tweaks to the commander that target the bottleneck the baseline evaluation found, re-evaluated against the same baselines", status: "done" },
-    { week: "Paper & slides", dates: "Dec 7", goal: "Finalize the paper and the presentation", status: "done" },
-    { week: "Open source", dates: "Dec 8", goal: "Released on GitHub under the GNU AGPL-3.0, with a live demo on the web viewer", status: "done" },
+    { week: "First model", dates: "Nov 25 – Dec 5", goal: "First trained commander, evaluated against the dispatch rules", status: "done" },
+    { week: "Refinement", dates: "Dec 5 – 7", goal: "Fine-tuned and lookahead commanders that target the first model's weak points, tested on the same unseen fires", status: "done" },
+    { week: "Open source", dates: "Dec 8", goal: "Released on GitHub under the GNU AGPL-3.0, with a live demo in the browser", status: "done" },
   ],
   limitations: [
     {
@@ -450,14 +423,9 @@ export const content: SiteContent = {
       title: "Simulation only",
       body: "This is a decision-support study, not an operational tool and not fire prediction.",
     },
-  ],
-  references: [
-    { label: "Rothermel (1972), A Mathematical Model for Predicting Fire Spread in Wildland Fuels, USDA INT-115" },
-    { label: "Anderson (1982), Aids to Determining Fuel Models for Estimating Fire Behavior, USDA INT-122" },
-    { label: "Rothermel (1991), Predicting Behavior and Size of Crown Fires, USDA INT-438" },
-    { label: "Mathur et al. (2026), RL for Helitack Suppression", href: "https://arxiv.org/abs/2601.14238" },
-    { label: "Murray et al. (2025), Deep RL for Optimal Firebreak Placement", href: "https://arxiv.org/abs/2404.08523" },
-    { label: "Donovan & Rideout (2003), Integer Programming for Wildfire Containment, Forest Science" },
-    { label: "Stable-Baselines3", href: "https://stable-baselines3.readthedocs.io" },
+    {
+      title: "One training run",
+      body: "The 72-hour training used one random seed, so the variation between training runs is not measured.",
+    },
   ],
 };

@@ -5,7 +5,7 @@ export function Learning({ learning }: { learning: SiteContent["learning"] }) {
   return (
     <Section
       id="learning"
-      title="What the commander sees, does and is paid for"
+      title="What the commander sees, does and is rewarded for"
       intro="One learner, the commander, so this is single-agent RL with temporally extended actions. Units turn each order into minutes of work."
       band
     >

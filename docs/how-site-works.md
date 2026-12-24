@@ -1,7 +1,7 @@
 # How the project site works (`site/`)
 
 The project site is a **descriptive** website: one page that explains the project from start to finish, covering the
-problem, the approach, the simulator, the learning setup, the evaluation, the roadmap, the code and the team. Next to
+problem, the approach, the simulator, the learning setup, the evaluation, the roadmap and the team. Next to
 the page it publishes the project's **3D viewer at `/simulator/`** (D97): visitors click "Open the live viewer" and
 replay recorded episodes in their browser. The simulator itself (Python) does not run there; the viewer plays the
 episode files in `web/public/data/`. It runs locally on Node.js + Express and is deployed on **Cloudflare Workers**.
@@ -43,7 +43,7 @@ site/
                            robots.txt, sitemap.xml and llms.txt into build/client
   client/src/App.tsx     ← loads the content (useContent.ts) and renders the sections top to bottom, then the footer
   client/src/sections/   ← one file per section: Hero, Problem, Approach, Simulator, Learning, Evaluation, Roadmap,
-                           Project, Team
+                           Team
   client/src/components/ ← Header (sticky nav, mobile menu, active section, Logo) and ui.tsx (Section, Statement, Panels, Cell, Checks, Pill,
                            StatGrid, Point, Figure, ButtonLink, aligned = subgrid row alignment); theme.ts is night/day
   client/src/useReveal.ts, useHeroClip.ts, useStickySteps.ts ← scroll entrances; the hero clip and its clock; the pinned section
@@ -80,7 +80,8 @@ follow this site's rules: no font CDN (CSP `default-src 'self'`; since D112 the 
 the project only, and a "← Project site" link. The Simulator section opens it, or deep-links into one recorded episode
 (`content.simulator.live.episodes`, `/simulator/?run=<id>`); a test checks every linked run exists in
 `web/public/data/runs/index.json`. Its hashed assets are cached for a year (`/simulator/assets/*`, both servers). The
-episodes are the sample set made by `scripts/make_sample_episode.py` (baselines only); new ones appear on the next build.
+episodes are the sample set made by `scripts/make_sample_episode.py` (baselines) plus the 2026-12-07 demo fires, which
+add the learned commanders; new ones appear on the next build.
 
 ## The LOOKOUT demo (`/lookout/`, D253)
 
@@ -89,7 +90,7 @@ episodes are the sample set made by `scripts/make_sample_episode.py` (baselines 
 needs `fleet-ui/`'s dependencies (`npm ci --prefix ../fleet-ui`; CI and the deploy do it). In `--mode demo` the
 training-fleet console runs a simulated fleet in the browser (`fleet-ui/src/lib/demo.ts`) instead of talking to a
 WATCHTOWER hub, so the public page controls nothing real. **Open Lookout** sits next to every **Launch simulator**
-(`content.project.lookout`; in the header only from 1280 px wide, where the nav has room). Both servers redirect
+(`content.project.lookout`; in the header only from 1400 px wide, where the nav has room). Both servers redirect
 `/lookout` to `/lookout/` and cache `/lookout/assets/*` for a year.
 
 ## How a request is answered
@@ -177,10 +178,11 @@ Search engines and link previews read the HTML before any script runs, so the bu
   `--mode site`). Refreshed 2026-10-31 with viewer v2.
 - **Credits.** The Team section (round profile pictures + names) and the footer credit **Antonios Saliba and Charbel Chaaya**
   (`content.credits`; tests check both names and that each photo file exists).
-- **Straight to the point.** One page, nine sections, short sentences. Every number is copied from `PROJECT.md` or
+- **Straight to the point.** One page, eight sections, short sentences. Every number is copied from `PROJECT.md` or
   `README.md`; nothing is invented. When the project changes, update `shared/content.ts` (and `updated`) in the same PR.
-- **Honest results** (CLAUDE.md rule 5). The results table shows only baselines; the "Where RL stands" note says PPO
-  has not trained yet. An RL number may be added only next to its baselines (rule 2).
+- **Honest results** (CLAUDE.md rule 5). The results table shows the learned commanders next to the rules on test-v2
+  (from `docs/FINAL_MODELS.md`), and the "What the results show" note says that none beats nearest flames. An RL number
+  appears only next to its baselines (rule 2).
 - **Aligned rows.** Cards and points that sit side by side share row tracks through CSS subgrid (`<Card rows={n}>`, `<Point rows>`, `aligned(n)` in `components/ui.tsx`): in one row every title, tag line and body starts at the same height even when a title wraps. Any new grid of cards uses it; the direct children of the card are the rows. Measured 2026-10-22: 0.0 px misalignment in all 9 card rows at 1280 px.
 - **Tokens, not raw colours.** Use `bg-surface`, `bg-panel`, `text-muted`, `border-line`, `text-accent-ink`,
   `bg-inverse`, … from `index.css`; they switch with the system's light/dark setting. No hex values in components.
@@ -196,7 +198,7 @@ Search engines and link previews read the HTML before any script runs, so the bu
 ## Team photos
 `client/public/images/team/antonios-saliba.jpg` and `charbel-chaaya.jpg`: 480 × 480 px squares, JPEG quality 84,
 centred on the face with the head about 47 % of the height and its top at about 12 %, so both look the same size in
-their square frame (80 px). Photos supplied by the team on 2026-10-22. To replace
+their square frame (80 px). Photos supplied by the team on 2026-10-22 (Antonios' replaced 2026-12-24). To replace
 one: crop the new photo to a square with the same head size and position, resize to 480 × 480, save it under the same
 name (or change `photo` in `content.credits`), and run `npm test` (it checks the file exists).
 

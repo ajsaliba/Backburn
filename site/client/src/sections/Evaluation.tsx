@@ -17,11 +17,11 @@ export function Evaluation({ evaluation }: { evaluation: SiteContent["evaluation
     <Section
       id="evaluation"
       title="Judged on fires it has never seen"
-      intro="The learned commander has to beat strong dispatch rules on held-out terrain, ignitions and winds, over several seeds."
+      intro="Every commander, learned or rule-based, plays the same fires on terrain, ignitions and winds that training never touched."
     >
       <Panels className="md:grid-cols-3">
         <Cell rows={2}>
-          <CardTitle>Six baselines, weakest to strongest</CardTitle>
+          <CardTitle>Six baselines</CardTitle>
           <ol className="mt-4 space-y-2.5 text-[17px] text-muted">
             {evaluation.baselines.map((b, i) => (
               <li key={b} className="flex gap-3">
@@ -53,13 +53,13 @@ export function Evaluation({ evaluation }: { evaluation: SiteContent["evaluation
         {/* The visible title sits outside the scrolling area so it never gets cut off on a phone;
             the <caption> repeats it for screen readers. */}
         <div className="text-center" aria-hidden="true">
-          <p className="text-[2rem] leading-tight font-medium tracking-[-0.03em] sm:text-[2.5rem]">Current results</p>
+          <p className="text-[2rem] leading-tight font-medium tracking-[-0.03em] sm:text-[2.5rem]">Results</p>
           <p className="mt-3 text-[17px] text-muted">{evaluation.resultsCaption}</p>
         </div>
         {/* tabIndex: keyboard users can focus this area and scroll it sideways on a narrow screen. */}
-        <div className="mt-10 overflow-x-auto" tabIndex={0} role="region" aria-label="Current results table">
+        <div className="mt-10 overflow-x-auto" tabIndex={0} role="region" aria-label="Results table">
           <table className="w-full min-w-[42rem] text-left">
-            <caption className="sr-only">Current results. {evaluation.resultsCaption}</caption>
+            <caption className="sr-only">Results. {evaluation.resultsCaption}</caption>
             <thead>
               <tr className="border-b border-line">
                 {evaluation.resultsHeader.map((h) => (
@@ -90,10 +90,10 @@ export function Evaluation({ evaluation }: { evaluation: SiteContent["evaluation
         </div>
       </div>
 
-      <div data-reveal className="mt-10 bg-warning/10 p-6 sm:p-8">
-        <p className="flex items-center gap-2.5 text-[15px] font-medium text-warning">
-          <span className="size-2 rounded-full bg-warning" aria-hidden="true" />
-          Where RL stands
+      <div data-reveal className="mt-10 bg-panel p-6 sm:p-8">
+        <p className="flex items-center gap-2.5 text-[15px] font-medium text-accent-ink">
+          <span className="size-2 rounded-full bg-accent" aria-hidden="true" />
+          What the results show
         </p>
         <p className="mt-2 max-w-3xl text-lg leading-relaxed text-fg">{evaluation.honesty}</p>
       </div>

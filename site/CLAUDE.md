@@ -9,7 +9,7 @@ The Python simulator never runs here: the viewer replays recorded episodes. Use 
   and social card are `content.seo`; `scripts/prerender.mjs` writes them with robots.txt, sitemap.xml and llms.txt.
 - **Text and numbers live only in `shared/content.ts`.** Copy them from `PROJECT.md` / `README.md`, never invent or
   round differently. Bump `content.updated` when you change them.
-- Never show an RL result without its baselines next to it, and keep the "Where RL stands" note true (CLAUDE.md rules 2, 5).
+- Never show an RL result without its baselines next to it, and keep the "What the results show" note true (CLAUDE.md rules 2, 5).
 - Look: the simulator's colours (V7 "Fireline", D205: char, ash, Nomex yellow for the action, ember only for fire) in a large,
   spacious layout with square corners, thin lines, centred statements with a code line (D143), bands over faint
   contour lines (`.topo`); details in `docs/how-site-works.md`.

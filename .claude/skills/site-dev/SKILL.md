@@ -19,7 +19,7 @@ Changes to the viewer itself: skill `/viewer-dev`.
 2. Edit only `site/shared/content.ts`; copy wording and numbers exactly (same CIs, same rounding). Bump `updated`.
 3. Results: add an RL row only with its baselines in the same table, same set, same seeds (CLAUDE.md rule 2), and
    rewrite `evaluation.honesty` to say what the numbers show, also when RL does not win (rule 5).
-4. Roadmap: exactly one milestone has `status: "current"` (a test checks it).
+4. Roadmap: at most one milestone has `status: "current"` (a test checks it).
 5. `npm test && npm run build`.
 
 ## Changing the layout or style

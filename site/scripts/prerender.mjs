@@ -28,11 +28,11 @@ const attr = (text) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").repla
 const json = (value) => JSON.stringify(value).replace(/</g, "\\u003c");
 
 // Structured data (schema.org): lets search engines show the project as software with authors, licence and code.
-const authors = content.credits.people.map((p) => ({ "@type": "Person", name: p.name }));
+const authors = content.credits.people.map((p) => ({ "@type": "Person", name: p.name, image: `${seo.url}${p.photo}` }));
 const structured = {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "WebSite", "@id": `${page}#website`, url: page, name: "Backburn", description: seo.description, inLanguage: "en" },
+    { "@type": "WebSite", "@id": `${page}#website`, url: page, name: "Backburn", alternateName: ["Backburn wildfire simulator", "Backburn RL"], description: seo.description, inLanguage: "en" },
     {
       "@type": "SoftwareSourceCode",
       "@id": `${page}#software`,

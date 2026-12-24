@@ -126,6 +126,12 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   its own bundle instead of reading it back out of the page, and the viewer copy check matches tags in any case.
 - **Google Search Console (D264):** the site's page carries the Search Console verification tag, so Google can
   confirm ownership and accept the sitemap.
+- **Website content (D265):** the "Code, versions and stack" section is gone; the evaluation shows the learned
+  commanders next to the rules on test-v2 and says none beats nearest flames; reward, baselines, abstract model and
+  milestones match the project; the episode links compare four commanders on one fire; new portrait of Antonios;
+  "Backburn" in the headline and search description.
+- **Skill `/deliver-pr` (D266):** Claude commits, pushes, opens the PR, waits for the checks, fixes failures and notifies
+  the PR's author after every finished change; merging still needs an explicit request.
 
 ## Python simulator
 - **Brain trace (D241):** `train_commander.py --explain MODEL --tile T --seed S --hour H` writes what the trained

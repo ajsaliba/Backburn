@@ -144,7 +144,7 @@ export function Header(props: { repo: string; lookout: string }) {
               key={n.id}
               href={`#${n.id}`}
               aria-current={active === n.id ? "true" : undefined}
-              className={`px-3.5 py-2 text-[15px] font-medium transition-colors xl:px-[18px] ${active === n.id ? "text-accent-ink" : "text-fg hover:text-accent-ink"}`}
+              className={`px-2 py-2 text-[15px] font-medium transition-colors xl:px-[18px] ${active === n.id ? "text-accent-ink" : "text-fg hover:text-accent-ink"}`}
             >
               {n.label}
             </a>
@@ -153,7 +153,7 @@ export function Header(props: { repo: string; lookout: string }) {
             <ThemeButton />
             <ButtonLink href="/simulator/">Launch simulator</ButtonLink>
             {/* Only on wide screens: between lg and xl the nav has no room for it (the hero has the same button). */}
-            <span className="hidden xl:contents">
+            <span className="hidden min-[1400px]:contents">
               <ButtonLink href={props.lookout} variant="secondary">Open Lookout</ButtonLink>
             </span>
           </div>

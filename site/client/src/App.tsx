@@ -5,7 +5,6 @@ import { Evaluation } from "./sections/Evaluation";
 import { Hero } from "./sections/Hero";
 import { Learning } from "./sections/Learning";
 import { Problem } from "./sections/Problem";
-import { Project } from "./sections/Project";
 import { Roadmap } from "./sections/Roadmap";
 import { Simulator } from "./sections/Simulator";
 import { Team } from "./sections/Team";
@@ -52,7 +51,6 @@ export default function App({ initial }: { initial?: SiteContent }) {
         <Learning learning={c.learning} />
         <Evaluation evaluation={c.evaluation} />
         <Roadmap roadmap={c.roadmap} limitations={c.limitations} updated={c.updated} />
-        <Project content={c} />
         <Team credits={c.credits} />
 
         {/* The closing band: one sentence, one action. */}
@@ -112,12 +110,7 @@ export default function App({ initial }: { initial?: SiteContent }) {
               </li>
               <li>
                 <a href="#evaluation" className="inline-block py-1.5 transition-colors hover:text-accent-ink">
-                  Current results
-                </a>
-              </li>
-              <li>
-                <a href="#project" className="inline-block py-1.5 transition-colors hover:text-accent-ink">
-                  Versions and stack
+                  Results
                 </a>
               </li>
             </ul>

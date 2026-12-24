@@ -42,8 +42,19 @@ export interface Question {
   link?: { label: string; href: string };
 }
 
+export type SocialName = "Instagram" | "LinkedIn" | "GitHub" | "X" | "TikTok";
+
+/** One of Backburn's own profiles, in the footer. */
+export interface Social {
+  name: SocialName;
+  /** The full address of the profile. null = not created yet: the button stays hidden until the address is filled in. */
+  href: string | null;
+}
+
 export interface Person {
   name: string;
+  /** Their LinkedIn profile, shown under the name. */
+  linkedin: string;
   /** Profile picture under client/public: 480 × 480 px square JPEG centred on the face (shown in a square frame). */
   photo: string;
 }
@@ -56,6 +67,7 @@ export interface SiteContent {
     repo: string;
     /** LOOKOUT, the training-fleet console, published with the site at /lookout/ as a demo (D253). */
     lookout: string;
+    social: Social[];
   };
   /**
    * What search engines and link previews show (D260): the page's <title>, meta description, canonical address and
@@ -127,6 +139,13 @@ export const content: SiteContent = {
       "crews and drones are sent to meet it.",
     repo: "https://github.com/ajsaliba/Backburn",
     lookout: "/lookout/",
+    social: [
+      { name: "Instagram", href: null },
+      { name: "LinkedIn", href: null },
+      { name: "GitHub", href: "https://github.com/ajsaliba/Backburn" },
+      { name: "X", href: null },
+      { name: "TikTok", href: null },
+    ],
   },
   seo: {
     url: "https://backburn-site.ajsaliba.workers.dev",
@@ -156,8 +175,16 @@ export const content: SiteContent = {
       "The simulator, the learning setup, the baselines, the evaluation, the viewers and this site were designed " +
       "and built by Antonios Saliba and Charbel Chaaya.",
     people: [
-      { name: "Antonios Saliba", photo: "/images/team/antonios-saliba.jpg" },
-      { name: "Charbel Chaaya", photo: "/images/team/charbel-chaaya.jpg" },
+      {
+        name: "Antonios Saliba",
+        linkedin: "https://www.linkedin.com/in/antonios-saliba-070a19299/",
+        photo: "/images/team/antonios-saliba.jpg",
+      },
+      {
+        name: "Charbel Chaaya",
+        linkedin: "https://www.linkedin.com/in/charbel-chaaya-51738b325/",
+        photo: "/images/team/charbel-chaaya.jpg",
+      },
     ],
   },
   problem: {

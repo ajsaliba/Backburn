@@ -188,7 +188,7 @@ export function Photo(props: { avif?: string; src?: string; alt: string; width: 
 /** The arrow on every button; it moves a little when the button is hovered. */
 function Arrow() {
   return (
-    <svg viewBox="0 0 24 24" className="size-4 transition-transform duration-200 group-hover/button:translate-x-1 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className="press-arrow size-4 transition-transform duration-200 group-hover/button:translate-x-1 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M5 12h14M13 6l6 6-6 6" />
     </svg>
   );
@@ -203,7 +203,7 @@ export function ButtonLink(props: { href: string; children: ReactNode; variant?:
   return (
     <a
       href={props.href}
-      className={`group/button inline-flex h-11 shrink-0 items-center whitespace-nowrap justify-center gap-2.5 px-5 text-[15px] font-medium transition duration-150 active:scale-[0.97] motion-reduce:active:scale-100 ${look} ${props.className ?? ""}`}
+      className={`press group/button inline-flex h-11 shrink-0 items-center whitespace-nowrap justify-center gap-2.5 px-5 text-[15px] font-medium transition duration-150 ${look} ${props.className ?? ""}`}
     >
       {props.children}
       <Arrow />

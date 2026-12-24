@@ -1,6 +1,7 @@
 import { Header, Logo, NAV } from "./components/Header";
 import { ButtonLink, CONTAINER } from "./components/ui";
 import { Approach } from "./sections/Approach";
+import { SocialLink } from "./components/SocialLink";
 import { Compare } from "./sections/Compare";
 import { Hero } from "./sections/Hero";
 import { Lookout } from "./sections/Lookout";
@@ -10,6 +11,7 @@ import { Simulator } from "./sections/Simulator";
 import { Team } from "./sections/Team";
 import { useContent } from "./useContent";
 import { useReveal } from "./useReveal";
+import { usePress } from "./usePress";
 import type { SiteContent } from "../../shared/content";
 
 /**
@@ -19,6 +21,7 @@ import type { SiteContent } from "../../shared/content";
 export default function App({ initial }: { initial?: SiteContent }) {
   const state = useContent(initial);
   useReveal(state.status === "ready");
+  usePress();
 
   if (state.status !== "ready") {
     return (
@@ -76,7 +79,14 @@ export default function App({ initial }: { initial?: SiteContent }) {
             <a href="#top" aria-label="Backburn, back to top" className="inline-block">
               <Logo />
             </a>
-            <p className="mt-5 max-w-md text-lg leading-snug">{c.project.tagline}</p>
+            <p className="mt-5 max-w-md text-lg leading-snug text-pretty">{c.project.tagline}</p>
+            <ul className="mt-7 flex flex-wrap gap-2.5">
+              {c.project.social.map((s) => s.href && (
+                <li key={s.name}>
+                  <SocialLink name={s.name} href={s.href} of="Backburn" />
+                </li>
+              ))}
+            </ul>
           </div>
           <nav aria-label="Footer">
             <p className="text-sm font-medium text-muted">On this page</p>

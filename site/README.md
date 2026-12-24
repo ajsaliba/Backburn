@@ -19,7 +19,7 @@ replay viewer (`../web`) at **`/simulator/`**, so visitors can watch recorded ep
 - **Sections, top to bottom:** Hero (what Backburn is, *Launch simulator* · *Open Lookout*) · Problem · Approach ·
   **Simulator** (the console, three things to do in it, the fleet) · **Compare** (one recorded fire under four responses:
   pick one, see where the fire ended, open that replay) · **Lookout** · **Questions** · Team (photos and names). Footer:
-  section links, product links, credits and the last-updated date.
+  section links, product links, social links (hidden until their address is filled in), credits and the last-updated date.
 - **Look:** the simulator's colours in a large, spacious product layout (D141, D143): see-through header over an edge-to-edge
   map, big centred statements, thin lines, ticked lists, square buttons, and a pinned section where the five layers open one
   by one as you scroll. **Night by default, day mode from the header button**, shared with the viewer (colour tokens in

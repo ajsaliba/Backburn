@@ -20,6 +20,8 @@ The Python simulator never runs here: the viewer replays recorded episodes. Use 
 - One font family: Inter everywhere, `font-mono` included (D206). Never add a second family.
 - Motion (D142, D206): CSS and small hooks, no animation library. Reuse `.statement`, `.rule-draw`. One entrance per container, only `opacity`/`transform`, nothing
   hidden outside `html.motion`, reduced motion gets the finished page, anything that keeps moving has a pause button.
+- Every new button or link that looks like one gets the class `press` (click animation, D268).
+- Social links only in `content.ts`, never a guessed address: `href: null` hides the button (D268).
 - Never mention the course, university, semester or instructor, in text or in images. Credit Antonios Saliba and
   Charbel Chaaya (Team section + footer). Tests check both.
 - Colours via the tokens in `client/src/index.css` (`bg-surface`, `text-muted`, `border-line`, `text-accent`…), never

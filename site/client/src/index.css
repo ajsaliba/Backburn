@@ -188,6 +188,34 @@ body {
   text-transform: uppercase;
 }
 
+/*
+ * Every button (class `press`): it gives a little while held, and usePress.ts plays the flash (::before) on click. Under
+ * reduced motion it does neither.
+ */
+.press {
+  position: relative;
+  overflow: hidden;
+}
+.press::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The header's menu icon: each line turns about its own middle. */
+.menu-line {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* The plus of a question turns into a cross while its answer is open; it turns back at once when the answer starts closing. */
+.faq[open]:not([data-closing]) .faq-icon {
+  transform: rotate(45deg);
+}
+
 /* A link inside running text. */
 .text-link {
   text-decoration: underline;
@@ -279,6 +307,19 @@ body {
   }
   .live-dot.is-live {
     animation: live-ping 2s var(--ease-settle) infinite;
+  }
+
+  /* Pressing. A wide row (a question, a response) must not shrink: its text would visibly jump. */
+  .press:not(summary, label):active {
+    scale: 0.96;
+  }
+  .menu-line {
+    transition:
+      translate 220ms var(--ease-settle),
+      rotate 220ms var(--ease-settle);
+  }
+  .faq-icon {
+    transition: transform 320ms var(--ease-settle);
   }
 
   /* The mobile menu drops in as one piece: it is opened often, so its rows don't stagger. */

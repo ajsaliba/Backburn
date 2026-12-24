@@ -28,7 +28,7 @@ const attr = (text) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").repla
 const json = (value) => JSON.stringify(value).replace(/</g, "\\u003c");
 
 // Structured data (schema.org): lets search engines show the product, what it costs, its authors, licence and code.
-const authors = content.credits.people.map((p) => ({ "@type": "Person", name: p.name, image: `${seo.url}${p.photo}` }));
+const authors = content.credits.people.map((p) => ({ "@type": "Person", name: p.name, image: `${seo.url}${p.photo}`, sameAs: [p.linkedin] }));
 const structured = {
   "@context": "https://schema.org",
   "@graph": [

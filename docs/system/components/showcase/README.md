@@ -3,8 +3,8 @@
 > The shop window: one page that explains the whole project to anyone, with the 3D viewer one click away.
 
 ## In one sentence
-SHOWCASE is the public website of the project: it explains the problem, the approach, the simulator, the learning,
-the evaluation, the roadmap and the team, and hosts the 3D viewer at `/simulator/`.
+SHOWCASE is the public website of the project: it presents the problem, the approach, the simulator, one fire under four
+responses, Lookout, common questions and the team, and hosts the 3D viewer at `/simulator/`.
 
 ## What it does
 - Presents the project in plain language, section by section, with figures and a short clip of a recorded fire.

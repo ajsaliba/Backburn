@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { createApp, RATE_LIMIT_PER_MINUTE } from "./app.js";
 import { SECURITY_HEADERS } from "../shared/api.js";
 import { content } from "../shared/content.js";
+import { seoProblems } from "../scripts/seo.js";
 import worker from "../worker/index.js";
 
 /** Start the app, run `fn` against its base URL, always close the server. */
@@ -124,18 +125,27 @@ test("one address is rate-limited after RATE_LIMIT_PER_MINUTE requests (D263)", 
   });
 });
 
-test("every live-viewer link opens an episode the viewer has", () => {
-  // The site links straight into recorded episodes (D97); a renamed or removed run must fail here, not for visitors.
-  const runs = JSON.parse(readFileSync(path.join(siteRoot, "../web/public/data/runs/index.json"), "utf8")) as { id: string }[];
-  const ids = new Set(runs.map((r) => r.id));
-  const live = content.simulator.live;
-  assert.equal(live.href, "/simulator/");
-  assert.ok(live.episodes.length > 0);
-  for (const e of live.episodes) {
-    const url = new URL(e.href, "http://site");
-    assert.equal(url.pathname, "/simulator/", e.href);
-    assert.ok(ids.has(url.searchParams.get("run") ?? ""), `${e.label}: run ${url.searchParams.get("run")} not in web/public/data/runs/index.json`);
+test("the comparison matches the recorded episodes it links to", () => {
+  // The site links straight into recorded episodes (D97) and quotes their figures: a renamed run or a wrong number must
+  // fail here, not in front of visitors.
+  const runs = JSON.parse(readFileSync(path.join(siteRoot, "../web/public/data/runs/index.json"), "utf8")) as {
+    id: string;
+    metrics: { burned_ha: number; fire_out: boolean; minutes: number };
+  }[];
+  const { responses } = content.compare;
+  assert.equal(responses.length, 4);
+  for (const r of responses) {
+    const run = runs.find((x) => x.id === r.run);
+    assert.ok(run, `${r.name}: run ${r.run} not in web/public/data/runs/index.json`);
+    assert.equal(r.burnedHa, Number(run.metrics.burned_ha.toFixed(1)), `${r.name}: burned area`);
+    assert.equal(r.outAfterMin, run.metrics.fire_out ? run.metrics.minutes : null, `${r.name}: time to fire out`);
+    for (const width of [800, 1600]) {
+      const file = `${r.image}-${width}.avif`;
+      assert.ok(existsSync(path.join(siteRoot, "client/public", file)), file);
+    }
   }
+  // Results never stand without baselines (hard rule 2): the no-response run and a dispatch rule are in the comparison.
+  assert.ok(responses.some((r) => r.run.includes("_do_nothing_")) && responses.some((r) => r.run.includes("_nearest_")));
 });
 
 test("only GET and HEAD are allowed on the API", async () => {
@@ -168,29 +178,15 @@ test("client/public/_headers repeats every security header for Cloudflare's stat
   }
 });
 
-test("content numbers stay consistent with each other", () => {
-  // The results table must have one cell per header column.
-  for (const row of content.evaluation.results) {
-    assert.equal(row.cells.length, content.evaluation.resultsHeader.length, row.cells[0]);
-  }
-  // Six baselines in PROJECT.md §7, five pipeline steps, the four unit types of the contract.
-  assert.equal(content.evaluation.baselines.length, 6);
-  assert.equal(content.pipeline.length, 5);
-  assert.deepEqual(content.simulator.units.map((u) => u.name), ["Helicopter", "Engine crew", "Hand crew", "Drone"]);
-  // At most one milestone is in progress (none once the project is finished).
-  assert.ok(content.roadmap.filter((m) => m.status === "current").length <= 1);
+test("the fixed sections keep their shape", () => {
+  assert.deepEqual(content.approach.map((l) => l.title), ["Terrain", "Fire", "Units", "Commander", "Evaluation"]);
   assert.match(content.updated, /^\d{4}-\d{2}-\d{2}$/);
 });
 
-test("the search and sharing tags fit what search engines show (D260)", () => {
-  const seo = content.seo;
-  // Google cuts titles at about 60 characters and descriptions at about 160 in its results.
-  assert.ok(seo.title.length <= 60, `title is ${seo.title.length} characters`);
-  assert.ok(seo.description.length >= 70 && seo.description.length <= 160, `description is ${seo.description.length} characters`);
-  assert.ok(seo.title.startsWith("Backburn"), "the title starts with the project name");
-  // The canonical address and sitemap are built as `${url}/...`: https, no trailing slash.
-  assert.match(seo.url, /^https:\/\/[^/]+$/);
-  assert.ok(existsSync(path.join(siteRoot, "client/public", seo.image)), seo.image);
+test("the search tags fit the page and were reviewed after its last change (D260, D267)", () => {
+  // The rules and the review live in scripts/seo.ts (skill /site-seo). To fix: `npm run seo:check`, update content.seo if
+  // the page now says something else, then `npm run seo:accept`.
+  assert.deepEqual(seoProblems(), []);
 });
 
 test("both authors are credited", () => {

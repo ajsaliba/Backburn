@@ -88,9 +88,9 @@ export function Hero({ project }: { project: SiteContent["project"] }) {
               <span className="flex items-center gap-2 text-[13px] font-medium">
                 <span className={`live-dot size-1.5 rounded-full bg-fire ${clip.enabled && !clip.paused ? "is-live" : ""}`} aria-hidden="true" />
                 <span className="kicker text-[11px] text-accent-ink">Replay</span>
-                Recorded episode · <span ref={clip.clockRef} className="font-mono">{clip.finalClock}</span>
+                Recorded fire · <span ref={clip.clockRef} className="font-mono">{clip.finalClock}</span>
               </span>
-              <span className="block text-[13px] text-muted">Chouf · nearest flames · 8 × 8 sectors</span>
+              <span className="block text-[13px] text-muted">Chouf, Lebanon</span>
             </a>
             <span className="absolute inset-x-0 bottom-0 h-px bg-line" aria-hidden="true" />
             <span ref={clip.barRef} className="heat-line absolute inset-x-0 bottom-0 h-0.5 origin-left" aria-hidden="true" />

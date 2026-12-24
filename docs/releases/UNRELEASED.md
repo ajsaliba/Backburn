@@ -132,6 +132,10 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   "Backburn" in the headline and search description.
 - **Skill `/deliver-pr` (D266):** Claude commits, pushes, opens the PR, waits for the checks, fixes failures and notifies
   the PR's author after every finished change; merging still needs an explicit request.
+- **Product website (D267):** the page presents Backburn in plain words. New sections Compare (one recorded fire, four
+  responses, pick one and open its replay), Lookout and Questions replace Learning, Evaluation and Roadmap; Problem,
+  Approach and Team keep their text. New skill `/site-seo`, `npm run seo:check` / `seo:accept` and the Stop hook
+  `seo_gate.py` make sure the search tags are reviewed after every text change.
 
 ## Python simulator
 - **Brain trace (D241):** `train_commander.py --explain MODEL --tile T --seed S --hour H` writes what the trained

@@ -1,11 +1,12 @@
 ---
 name: site-dev
-description: Work on the descriptive project website in site/ — React + TypeScript + Tailwind page (Vite) served by a Node.js + Express server with a small JSON API (/api/health, /api/content), deployed on Cloudflare Workers (wrangler.jsonc, worker/, deploy-site.yml). Use when updating what the site says about the project (new results, status, roadmap, versions, team), changing its layout or style, its server or Worker, tests, the site workflows, or deploying it.
+description: Work on the product website in site/ — React + TypeScript + Tailwind page (Vite) served by a Node.js + Express server with a small JSON API (/api/health, /api/content), deployed on Cloudflare Workers (wrangler.jsonc, worker/, deploy-site.yml). Use when updating what the site says (product text, comparison, questions, team), changing its layout or style, its server or Worker, tests, the site workflows, or deploying it.
 ---
 
 # Project site development
 
-Read `site/CLAUDE.md` (rules) and `docs/how-site-works.md` (structure) first. The site **describes** the project and
+Read `site/CLAUDE.md` (rules) and `docs/how-site-works.md` (structure) first. The site presents Backburn as a **product** in
+plain words (D267; technical detail stays in the repository, Problem / Approach / Team text changes only when asked) and
 publishes the 3D viewer from `web/` at `/simulator/` (D97, `npm run build:viewer`); it never runs the Python simulator.
 Changes to the viewer itself: skill `/viewer-dev`.
 
@@ -16,19 +17,20 @@ Changes to the viewer itself: skill `/viewer-dev`.
 ## Updating the content (the most common task)
 1. Find the fact in its source of truth: `PROJECT.md` (spec, roadmap §13, decisions §16), `README.md` (current
    versions, baseline table), `docs/releases/LATEST`.
-2. Edit only `site/shared/content.ts`; copy wording and numbers exactly (same CIs, same rounding). Bump `updated`.
-3. Results: add an RL row only with its baselines in the same table, same set, same seeds (CLAUDE.md rule 2), and
-   rewrite `evaluation.honesty` to say what the numbers show, also when RL does not win (rule 5).
-4. Roadmap: at most one milestone has `status: "current"` (a test checks it).
+2. Edit only `site/shared/content.ts`; copy wording and numbers exactly (same CIs, same rounding). Bump `updated`. Plain words, no em dashes.
+3. Results: an AI commander appears only next to the baselines on the same fire (CLAUDE.md rule 2), and `compare.finding`
+   says what the full test showed, also when the AI does not win (rule 5).
+4. Load `/site-seo`: review the search tags against the new text, `npm run seo:accept`.
 5. `npm test && npm run build`.
 
 ## Changing the layout or style
 - The look is the simulator's colours in a large, spacious layout (D132, D143; tokens in `client/src/index.css`, rules in
-  `docs/how-site-works.md`). Square corners, centred `Statement`s, `Panels` + `Cell` columns, `Checks` lists.
+  `docs/how-site-works.md`). Square corners, centred `Statement`s, `SplitHeading` + `Photo` in the product sections, `Panels` + `Cell`
+  columns. No small label above a headline.
 - No course, university, semester or instructor anywhere (text or images); keep the credits to Antonios Saliba and
   Charbel Chaaya. `npm test` checks both.
 - One section = one file in `client/src/sections/`; shared pieces in `components/ui.tsx`. Add a nav entry in
-  `components/Header.tsx` (`NAV`) when a section gets an `id` people should jump to.
+  `components/ui.tsx` (`NAV`) when a section gets an `id` people should jump to.
 - Motion: new elements get `data-reveal` (or sit in `Panels`), never a second entrance inside one that already has it; rules
   in `docs/how-site-works.md`. The hero clip comes from `node scripts/site-hero-video.mjs <out-dir>` in `web/`.
 - Colours only through the tokens in `client/src/index.css`; night and day mode must both stay readable.

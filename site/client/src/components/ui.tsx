@@ -2,32 +2,16 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import type { Stat } from "../../../shared/content";
 
-/** The page's sections in order: the header's links, the footer's list and the sections' code lines ("01 / Problem"). */
+/** The page's sections in order: the header's links and the footer's list. */
 export const NAV = [
   { id: "problem", label: "Problem" },
   { id: "approach", label: "Approach" },
   { id: "simulator", label: "Simulator" },
-  { id: "learning", label: "Learning" },
-  { id: "evaluation", label: "Evaluation" },
-  { id: "roadmap", label: "Roadmap" },
+  { id: "compare", label: "Compare" },
+  { id: "lookout", label: "Lookout" },
+  { id: "questions", label: "Questions" },
   { id: "team", label: "Team" },
 ];
-
-/**
- * The code line above a section's headline (V7, D205): its number and name in mono capitals after a short yellow
- * mark, the way incident tools label a panel. Sections outside the nav (the project facts) get none.
- */
-function Kicker({ id }: { id: string }) {
-  const i = NAV.findIndex((n) => n.id === id);
-  if (i < 0) return null;
-  return (
-    <p className="kicker mb-6 flex items-center justify-center gap-3 text-accent-ink" aria-hidden="true">
-      <span className="kicker-rule h-px w-8 origin-right bg-accent" />
-      {String(i + 1).padStart(2, "0")} / {NAV[i].label}
-      <span className="kicker-rule h-px w-8 origin-left bg-accent" />
-    </p>
-  );
-}
 
 /** Page width and side gutters, used by every section, the header and the footer. */
 export const CONTAINER = "mx-auto w-full max-w-[1680px] px-5 sm:px-8 xl:px-[72px]";
@@ -35,10 +19,8 @@ export const CONTAINER = "mx-auto w-full max-w-[1680px] px-5 sm:px-8 xl:px-[72px
 /** The large centred headline that opens a section: one idea, with a lot of room around it. */
 export function Statement(props: { id: string; title: string; intro?: string }) {
   return (
-    // One entrance (index.css, `.statement`): the code line's rules draw outward, the headline rises out of a mask, then
-    // the intro fades in.
+    // One entrance (index.css, `.statement`): the headline rises out of a mask, then the intro fades in.
     <div data-reveal className="statement mx-auto max-w-5xl text-center [--reveal-y:18px]">
-      <Kicker id={props.id} />
       <div className="statement-mask">
         <h2 id={`${props.id}-title`} className="display text-balance">
           {props.title}
@@ -110,11 +92,6 @@ export function Checks(props: { items: string[] }) {
   );
 }
 
-/** A mode, a library, a short code: small mono text in a tight box. */
-export function Pill(props: { children: ReactNode }) {
-  return <span className="inline-flex items-center border border-line px-1.5 py-0.5 font-mono text-[11.5px] text-fg">{props.children}</span>;
-}
-
 /**
  * A value that counts up from zero when `count` is set and it first comes into view, like an instrument settling on its
  * reading. The text only ever ends on the content's own string; values that aren't "number + unit" and reduced motion
@@ -172,52 +149,39 @@ export function StatGrid(props: { stats: Stat[]; columns?: string; count?: boole
   );
 }
 
-/** A title + sentence, optionally numbered; used for physics, stages and limitations. */
-export function Point(props: { index?: number; title: string; body: string; rows?: boolean }) {
-  if (props.rows) {
-    // Aligned variant (no index): title and body sit on shared rows, so bodies start level across the grid row.
-    return (
-      <div className={`rule-draw border-t border-line pt-5 ${aligned(2)}`}>
-        <h3 className="text-xl leading-snug">{props.title}</h3>
-        <p className="mt-2 leading-relaxed text-muted">{props.body}</p>
-      </div>
-    );
-  }
+/** A product section's opening: the headline on the left, the explanation (and buttons) on the right. */
+export function SplitHeading(props: { id: string; title: string; intro: string; children?: ReactNode }) {
   return (
-    <div className="rule-draw flex gap-5 border-t border-line pt-5">
-      {props.index !== undefined && (
-        <span className="w-7 shrink-0 pt-1.5 font-mono text-[13px] leading-none font-semibold text-accent-ink" aria-hidden="true">
-          {String(props.index).padStart(2, "0")}
-        </span>
-      )}
-      <div>
-        <h3 className="text-xl leading-snug">{props.title}</h3>
-        <p className="mt-2 leading-relaxed text-muted">{props.body}</p>
+    <div data-reveal className="grid gap-x-10 gap-y-6 lg:grid-cols-12 lg:items-end xl:gap-x-16">
+      <h2 id={`${props.id}-title`} className="display text-balance lg:col-span-7">
+        {props.title}
+      </h2>
+      <div className="lg:col-span-5">
+        <p className="text-lg leading-relaxed text-muted sm:text-xl">{props.intro}</p>
+        {props.children && <div className="mt-6 flex flex-col gap-3 sm:flex-row">{props.children}</div>}
       </div>
     </div>
   );
 }
 
-/** A screenshot with its caption underneath. */
-export function Figure(props: { src: string; alt: string; caption: string; eager?: boolean }) {
+/**
+ * A product picture. `avif` is a path without its ending, saved at 800 and 1600 px wide (`<avif>-800.avif`); `src` is a
+ * single file. Inside a link (a `group` parent) the picture zooms slightly in its frame on hover.
+ */
+export function Photo(props: { avif?: string; src?: string; alt: string; width: number; height: number; sizes?: string; className?: string }) {
   return (
-    <figure data-reveal>
-      {/* overflow-hidden: when the figure is a link (a `group` parent), the picture zooms slightly inside its frame. */}
-      <div className="overflow-hidden">
-        {/* The picture settles from a slight zoom as it scrolls in (index.css, `.figure-settle`); the hover zoom is on the img. */}
-        <div className="figure-settle">
-        <img
-          src={props.src}
-          alt={props.alt}
-          loading={props.eager ? "eager" : "lazy"}
-          width={1600}
-          height={1000}
-          className="aspect-[16/10] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02] motion-reduce:transition-none"
-        />
-        </div>
-      </div>
-      <figcaption className="mt-3 text-sm leading-relaxed text-muted">{props.caption}</figcaption>
-    </figure>
+    <div className={`overflow-hidden border border-line-soft ${props.className ?? ""}`}>
+      <img
+        src={props.src ?? `${props.avif}-1600.avif`}
+        srcSet={props.avif && `${props.avif}-800.avif 800w, ${props.avif}-1600.avif 1600w`}
+        sizes={props.sizes}
+        alt={props.alt}
+        loading="lazy"
+        width={props.width}
+        height={props.height}
+        className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02] motion-reduce:transition-none"
+      />
+    </div>
   );
 }
 

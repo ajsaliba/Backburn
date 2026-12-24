@@ -1,7 +1,7 @@
 # Backburn: project website
 
-A one-page website that describes the Backburn project: the problem, the approach, the simulator, the
-learning setup, the evaluation, the roadmap and the team. It is not a simulator itself, but it ships the 3D
+The product page of Backburn, in plain words: the problem, the approach, the simulator, one fire under four
+responses, Lookout, common questions and the team. Technical detail stays in this repository. It is not a simulator itself, but it ships the 3D
 replay viewer (`../web`) at **`/simulator/`**, so visitors can watch recorded episodes in the browser.
 
 - **Stack:** React 18 + TypeScript + Tailwind CSS 4 (built by Vite) · Node.js + Express 5 API · Cloudflare Workers
@@ -15,18 +15,17 @@ replay viewer (`../web`) at **`/simulator/`**, so visitors can watch recorded ep
 
 ## The page
 - **Header:** two-flame mark (D255) + "Backburn", links to the sections (the current one is highlighted while you scroll),
-  **Live viewer** and **View on GitHub** buttons. Below 1024 px the links fold into a menu button.
-- **Sections, top to bottom:** Hero (title, tagline, *Open the live viewer* · *See how it works* · *Evaluation and
-  results*, a viewer screenshot) · Problem · Approach · **Simulator** (the "Watch the simulator in your browser" panel
-  with deep links into four recorded episodes, plus screenshots) · Learning · Evaluation (learned commanders next to
-  the rules, with 95 % CIs) · Roadmap · Team (photos and names). Footer: section links, project
-  links, credits and the last-updated date.
+  **Launch simulator** and (from 1400 px) **Open Lookout** buttons. Below 1024 px the links fold into a menu button.
+- **Sections, top to bottom:** Hero (what Backburn is, *Launch simulator* · *Open Lookout*) · Problem · Approach ·
+  **Simulator** (the console, three things to do in it, the fleet) · **Compare** (one recorded fire under four responses:
+  pick one, see where the fire ended, open that replay) · **Lookout** · **Questions** · Team (photos and names). Footer:
+  section links, product links, credits and the last-updated date.
 - **Look:** the simulator's colours in a large, spacious product layout (D141, D143): see-through header over an edge-to-edge
   map, big centred statements, thin lines, ticked lists, square buttons, and a pinned section where the five layers open one
   by one as you scroll. **Night by default, day mode from the header button**, shared with the viewer (colour tokens in
   [`client/src/index.css`](client/src/index.css)).
 - **Motion:** on large screens a recorded fire spreads across the hero map with a running clock (pause button); sections
-  arrive once as you scroll; the roadmap bar fills up to the current milestone (all of it once every milestone is done). Reduced-motion settings get the finished page.
+  arrive once as you scroll. Reduced-motion settings get the finished page.
 - **Live viewer (`/simulator/`):** the viewer v2 built with `--mode site` (no course name, no external files, a
   "Project site" button back). Links like `/simulator/?run=<id>` open one episode.
 - **LOOKOUT demo (`/lookout/`, D253):** the training-fleet console (`../fleet-ui`) built with `--mode demo`: three
@@ -34,15 +33,16 @@ replay viewer (`../web`) at **`/simulator/`**, so visitors can watch recorded ep
 - Mobile first (one column at phone width, tables scroll inside their card), skip link, keyboard focus ring, no
   smooth scrolling under `prefers-reduced-motion`, strict Content-Security-Policy (`default-src 'self'`).
 
-| Simulator section (retaken 2026-12-06: the console picture shows the Side Brain button, D243) | Phone (375 px) |
+| Simulator section (2026-12-24, D267) | Phone (375 px) |
 |---|---|
-| ![The Simulator section with the live viewer links](../docs/figures/screens/site-simulator.jpg) | ![The website on a phone](../docs/figures/screens/site-phone.jpg) |
+| ![The Simulator section: headline, buttons and the console](../docs/figures/screens/site-simulator.jpg) | ![The website on a phone](../docs/figures/screens/site-phone.jpg) |
 
 ## Run it
 ```
 npm ci            # install (Node ≥ 22); the build also needs the viewer: npm ci --prefix ../web
 npm run dev       # http://localhost:5174 (API on :3001); /simulator/ only exists in the built site
 npm test          # tests
+npm run seo:check # do the search tags still match the page? (after a review: npm run seo:accept)
 npm run build     # production build: page + viewer copy in build/client/simulator + LOOKOUT demo in build/client/lookout + server
 npm start         # serve the build with Express (PORT, default 3001)
 npm run cf:deploy # deploy to Cloudflare Workers

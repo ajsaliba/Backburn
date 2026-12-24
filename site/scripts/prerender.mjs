@@ -27,18 +27,32 @@ const attr = (text) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").repla
 /** JSON placed inside a <script> block: "<" escaped so the text can never close the block early. */
 const json = (value) => JSON.stringify(value).replace(/</g, "\\u003c");
 
-// Structured data (schema.org): lets search engines show the project as software with authors, licence and code.
+// Structured data (schema.org): lets search engines show the product, what it costs, its authors, licence and code.
 const authors = content.credits.people.map((p) => ({ "@type": "Person", name: p.name, image: `${seo.url}${p.photo}` }));
 const structured = {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "WebSite", "@id": `${page}#website`, url: page, name: "Backburn", alternateName: ["Backburn wildfire simulator", "Backburn RL"], description: seo.description, inLanguage: "en" },
+    { "@type": "WebSite", "@id": `${page}#website`, url: page, name: "Backburn", alternateName: ["Backburn wildfire simulator"], description: seo.description, inLanguage: "en" },
+    {
+      "@type": "WebApplication",
+      "@id": `${page}#app`,
+      name: "Backburn",
+      description: seo.description,
+      url: `${seo.url}/simulator/`,
+      image,
+      applicationCategory: "EducationalApplication",
+      operatingSystem: "Any",
+      browserRequirements: "Requires JavaScript and WebGL",
+      isAccessibleForFree: true,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      author: authors,
+    },
     {
       "@type": "SoftwareSourceCode",
       "@id": `${page}#software`,
       name: "Backburn",
       headline: content.project.title,
-      description: content.project.summary,
+      description: seo.description,
       url: page,
       image,
       codeRepository: content.project.repo,
@@ -123,9 +137,9 @@ writeFileSync(
 // llms.txt (llmstxt.org): a short plain summary with the main links, for AI assistants and search tools that read it.
 writeFileSync(
   path.join(clientDir, "llms.txt"),
-  `# Backburn\n\n> ${seo.description}\n\n${content.project.summary}\n\n` +
+  `# Backburn\n\n> ${seo.description}\n\n${content.project.tagline}\n\n` +
     `## Pages\n\n` +
-    `- [Project site](${seo.url}/): the problem, the approach, the simulator, the learning setup, the results and the team\n` +
+    `- [Project site](${seo.url}/): the problem, the approach, the simulator, one fire under four responses, Lookout, common questions and the team\n` +
     `- [Simulator](${seo.url}/simulator/): 3D replays of recorded episodes on real terrain, in the browser\n` +
     `- [Lookout demo](${seo.url}/lookout/): the dashboard that watches training runs on several PCs, with a pretend fleet\n` +
     `- [Source code](${content.project.repo}): GNU AGPL-3.0\n`,
@@ -167,11 +181,11 @@ description: Explore Backburn, an open-source reinforcement learning wildfire co
 
 # Backburn
 
-${content.project.summary}
+${content.problem.intro}
 
 ## Pages
 
-- Project site: ${page} (problem, approach, simulator, learning setup, results with baselines, team)
+- Project site: ${page} (problem, approach, simulator, comparison of four responses, questions, team)
 - Simulator: ${seo.url}/simulator/ (3D replays in the browser)
 - Lookout demo: ${seo.url}/lookout/ (training dashboard with a pretend fleet)
 - Source code: ${content.project.repo} (GNU AGPL-3.0)

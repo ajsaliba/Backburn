@@ -101,6 +101,7 @@ Skills live in `.claude/skills/<name>/SKILL.md`; any agent can read them as plai
 
 - Before any code change: `architecture-guard`. Before any commit or PR: `docs-sync`.
 - Every change that is implemented and tested: `deliver-pr` (commit, push, PR, green checks, notify; merge only when asked).
+- Any change to the website's text: `site-seo` (review the search tags, then `npm run seo:accept` in `site/`).
 - A code review, or a self-review before opening a PR: `review-wildfire-change` (read-only unless asked to fix).
 - Proving a change works in the running simulator, viewer or site: `verify-wildfire`.
 - Fire engine: `fire-physics`, `physics-acceptance`, `realism-audit`. Env: `env-dev`, `sanity-check`. Maps: `map-tiles`.

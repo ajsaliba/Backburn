@@ -1,7 +1,7 @@
 import { useBrowserLayoutEffect } from "./useBrowserLayoutEffect";
 
 /** Everything that plays its entrance when it scrolls into view (the styles are in index.css). */
-const TARGETS = "[data-reveal], [data-reveal-group] > *, [data-chain], [data-progress]";
+const TARGETS = "[data-reveal], [data-reveal-group] > *";
 
 /**
  * Marks elements `.is-in` the first time they come into view, once the content has arrived.

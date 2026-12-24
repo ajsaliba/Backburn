@@ -1,11 +1,11 @@
 import { Header, Logo, NAV } from "./components/Header";
 import { ButtonLink, CONTAINER } from "./components/ui";
 import { Approach } from "./sections/Approach";
-import { Evaluation } from "./sections/Evaluation";
+import { Compare } from "./sections/Compare";
 import { Hero } from "./sections/Hero";
-import { Learning } from "./sections/Learning";
+import { Lookout } from "./sections/Lookout";
 import { Problem } from "./sections/Problem";
-import { Roadmap } from "./sections/Roadmap";
+import { Questions } from "./sections/Questions";
 import { Simulator } from "./sections/Simulator";
 import { Team } from "./sections/Team";
 import { useContent } from "./useContent";
@@ -45,24 +45,24 @@ export default function App({ initial }: { initial?: SiteContent }) {
       <Header repo={c.project.repo} lookout={c.project.lookout} />
       <main>
         <Hero project={c.project} />
-        <Problem problem={c.problem} summary={c.project.summary} stats={c.project.stats} />
-        <Approach content={c} />
+        <Problem problem={c.problem} />
+        <Approach approach={c.approach} />
         <Simulator simulator={c.simulator} lookout={c.project.lookout} />
-        <Learning learning={c.learning} />
-        <Evaluation evaluation={c.evaluation} />
-        <Roadmap roadmap={c.roadmap} limitations={c.limitations} updated={c.updated} />
+        <Compare compare={c.compare} />
+        <Lookout lookout={c.lookout} href={c.project.lookout} />
+        <Questions questions={c.questions} />
         <Team credits={c.credits} />
 
         {/* The closing band: one sentence, one action. */}
         <section className="topo bg-panel">
           <div className={`${CONTAINER} py-24 text-center sm:py-32`}>
             <div data-reveal>
-              <h2 className="display mx-auto max-w-4xl text-balance">Replay a fire on real Lebanese terrain</h2>
+              <h2 className="display mx-auto max-w-4xl text-balance">{c.closing}</h2>
               <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
                 <ButtonLink href="/simulator/">Launch simulator</ButtonLink>
                 <ButtonLink href={c.project.lookout} variant="secondary">Open Lookout</ButtonLink>
                 <ButtonLink href={c.project.repo} variant="secondary">
-                  Open source on GitHub
+                  View on GitHub
                 </ButtonLink>
               </div>
             </div>
@@ -79,7 +79,7 @@ export default function App({ initial }: { initial?: SiteContent }) {
             <p className="mt-5 max-w-md text-lg leading-snug">{c.project.tagline}</p>
           </div>
           <nav aria-label="Footer">
-            <p className="text-sm font-medium text-muted uppercase">On this page</p>
+            <p className="text-sm font-medium text-muted">On this page</p>
             <ul className="mt-4">
               {NAV.map((n) => (
                 <li key={n.id}>
@@ -91,7 +91,7 @@ export default function App({ initial }: { initial?: SiteContent }) {
             </ul>
           </nav>
           <div>
-            <p className="text-sm font-medium text-muted uppercase">Project</p>
+            <p className="text-sm font-medium text-muted">Product</p>
             <ul className="mt-4">
               <li>
                 <a href="/simulator/" className="inline-block py-1.5 transition-colors hover:text-accent-ink">
@@ -105,12 +105,12 @@ export default function App({ initial }: { initial?: SiteContent }) {
               </li>
               <li>
                 <a href={c.project.repo} className="inline-block py-1.5 transition-colors hover:text-accent-ink">
-                  Open source on GitHub (AGPL-3.0)
+                  Source code on GitHub
                 </a>
               </li>
               <li>
-                <a href="#evaluation" className="inline-block py-1.5 transition-colors hover:text-accent-ink">
-                  Results
+                <a href={c.compare.more.href} className="inline-block py-1.5 transition-colors hover:text-accent-ink">
+                  Full results
                 </a>
               </li>
             </ul>

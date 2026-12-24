@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import type { SiteContent } from "../../../shared/content";
-import { ButtonLink, Cell, Figure, Panels, Pill, PlayIcon, Point, Section } from "../components/ui";
+import type { SiteContent, Step } from "../../../shared/content";
+import { ButtonLink, CONTAINER, Photo, SplitHeading } from "../components/ui";
 
 /** Unit symbols, drawn and coloured like the viewer's roster (web/src/components/icons.tsx). */
 const UNIT_ICON: Record<string, { color: string; shape: ReactNode }> = {
-  Helicopter: {
+  Helicopters: {
     color: "text-warning",
     shape: (
       <>
@@ -14,7 +14,7 @@ const UNIT_ICON: Record<string, { color: string; shape: ReactNode }> = {
       </>
     ),
   },
-  "Engine crew": {
+  "Engine crews": {
     color: "text-danger",
     shape: (
       <>
@@ -24,7 +24,7 @@ const UNIT_ICON: Record<string, { color: string; shape: ReactNode }> = {
       </>
     ),
   },
-  "Hand crew": {
+  "Hand crews": {
     color: "text-accent-ink",
     shape: (
       <>
@@ -34,7 +34,7 @@ const UNIT_ICON: Record<string, { color: string; shape: ReactNode }> = {
       </>
     ),
   },
-  Drone: {
+  Drones: {
     color: "text-info",
     shape: (
       <>
@@ -58,97 +58,87 @@ function UnitIcon({ name }: { name: string }) {
   );
 }
 
-/** The simulator published with the site (/simulator/): open it, or jump straight into one recorded episode. */
-function LiveViewer({ live, lookout }: { live: SiteContent["simulator"]["live"]; lookout: string }) {
+function FeatureText({ feature }: { feature: Step }) {
   return (
-    <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
-      <a href={live.href} className="group block lg:col-span-7" aria-label="Launch simulator">
-        <Figure
-          src="/images/viewer-live.jpg"
-          alt="The simulator console: a fire on a forested Lebanese ridge in the 3D map, with the situation readouts, the unit roster, the timeline and the charts around it"
-          caption="The console as it opens in your browser: timeline, wind, burned area and every unit."
-        />
-      </a>
-
-      <div data-reveal className="lg:col-span-5">
-        <h3 className="text-[2rem] leading-tight tracking-[-0.03em] sm:text-[2.5rem]">{live.title}</h3>
-        <p className="mt-4 text-[17px] leading-relaxed text-muted">{live.body}</p>
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <ButtonLink href={live.href}>Launch simulator</ButtonLink>
-          <ButtonLink href={lookout} variant="secondary">Open Lookout</ButtonLink>
-        </div>
-
-        <ul className="mt-10 divide-y divide-line-soft border-y border-line-soft">
-          {live.episodes.map((e) => {
-            const [tile, policy] = e.label.split(" · ");
-            return (
-              <li key={e.href}>
-                <a href={e.href} className="group flex min-h-13 items-center gap-3.5 py-2 transition-colors hover:text-accent-ink">
-                  <PlayIcon className="size-3 shrink-0 text-accent-ink transition-transform duration-200 group-hover:translate-x-0.5" />
-                  <span className="text-[17px] font-medium">{tile}</span>
-                  <span className="ml-auto text-muted">{policy}</span>
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-        <p className="mt-5 text-sm leading-relaxed text-muted">{live.note}</p>
-      </div>
+    <div className="max-w-xl">
+      <h3 className="text-2xl leading-tight sm:text-[2rem] sm:tracking-[-0.03em]">{feature.title}</h3>
+      <p className="mt-3 text-[17px] leading-relaxed text-muted">{feature.body}</p>
     </div>
   );
 }
 
+/** The simulator as a visitor meets it: the console, three things to do with it, and the fleet it commands. */
 export function Simulator({ simulator, lookout }: { simulator: SiteContent["simulator"]; lookout: string }) {
+  const [fire, crew, why] = simulator.features;
   return (
-    <Section
-      id="simulator"
-      title="A fire model you can check line by line"
-      intro="The fire spreads on a window of real terrain centred on the ignition. Physics advances every minute; the commander decides every five."
-    >
-      <LiveViewer live={simulator.live} lookout={lookout} />
+    <section id="simulator" aria-labelledby="simulator-title">
+      <div className={`${CONTAINER} py-24 sm:py-32 xl:py-40`}>
+        <SplitHeading id="simulator" title={simulator.title} intro={simulator.intro}>
+          <ButtonLink href="/simulator/">Launch simulator</ButtonLink>
+          <ButtonLink href={lookout} variant="secondary">Open Lookout</ButtonLink>
+        </SplitHeading>
 
-      <div className="mt-24 grid gap-x-16 gap-y-10 md:grid-cols-2 xl:mt-32">
-        {simulator.physics.map((p, i) => (
-          <div data-reveal key={p.title}>
-            <Point index={i + 1} title={p.title} body={p.body} />
+        <a href="/simulator/" aria-label="Launch simulator" className="group mt-14 block xl:mt-20">
+          <Photo
+            avif="/images/simulator-console"
+            alt="The simulator during a fire in Chouf: the 3D map with crews around the fire, the clock, wind and burned area above it, and the list of units on the left"
+            width={1600}
+            height={1000}
+            sizes="(min-width: 1680px) 1536px, 100vw"
+          />
+        </a>
+
+        <div className="mt-20 grid gap-x-10 gap-y-16 lg:grid-cols-12 xl:mt-28 xl:gap-x-16">
+          <div data-reveal className="lg:col-span-6">
+            <Photo
+              src="/images/viewer-fire.jpg"
+              alt="Close view of a fire burning through scrub and trees on a hillside in Bentael"
+              width={1720}
+              height={1041}
+              className="aspect-[16/10]"
+            />
+            <div className="mt-6"><FeatureText feature={fire} /></div>
           </div>
-        ))}
-      </div>
-
-      <div className="mt-24 xl:mt-32">
-        <div data-reveal className="mx-auto max-w-3xl text-center">
-          <h3 className="text-[2rem] leading-tight tracking-[-0.03em] sm:text-[2.5rem]">The units are scripts, not learners</h3>
-          <p className="mt-4 text-lg leading-relaxed text-muted">
-            The commander gives each unit a sector and a mode. The unit's script does the rest: route, timing, water, fuel and safety.
-          </p>
+          <div data-reveal className="[--reveal-delay:80ms] lg:col-span-6">
+            <Photo
+              src="/images/viewer-follow-heli.jpg"
+              alt="The simulator following a helicopter on its way to the fire"
+              width={1600}
+              height={1000}
+              className="aspect-[16/10]"
+            />
+            <div className="mt-6"><FeatureText feature={crew} /></div>
+          </div>
+          <div data-reveal className="grid items-center gap-x-10 gap-y-6 lg:col-span-12 lg:grid-cols-12 xl:gap-x-16">
+            <div className="lg:col-span-5"><FeatureText feature={why} /></div>
+            <Photo
+              avif="/images/simulator-brain"
+              alt="Brain mode beside the map: a list of every unit with its order and the commander's confidence in it"
+              width={2400}
+              height={1350}
+              sizes="(min-width: 1024px) 58vw, 100vw"
+              className="order-first lg:order-none lg:col-span-7"
+            />
+          </div>
         </div>
-        <Panels className="mt-14 md:grid-cols-2 xl:grid-cols-4">
-          {simulator.units.map((u) => (
-            <Cell key={u.name} rows={3}>
-              <div className="flex items-center gap-3">
-                <UnitIcon name={u.name} />
-                <h4 className="text-2xl">{u.name}</h4>
-                <span className="ml-auto font-mono text-sm text-muted">{u.count}</span>
-              </div>
-              <div className="mt-5 flex flex-wrap gap-1.5">
-                {u.modes.map((m) => (
-                  <Pill key={m}>{m}</Pill>
-                ))}
-              </div>
-              <p className="mt-4 text-[17px] leading-relaxed text-muted">{u.body}</p>
-            </Cell>
-          ))}
-        </Panels>
-      </div>
 
-      <div data-reveal className="mx-auto mt-14 max-w-3xl border-t border-line-soft pt-6">
-        <p className="mb-2 text-sm font-medium text-muted">Viewer controls</p>
-        <ul className="grid gap-x-10 gap-y-1.5 text-[15px] leading-relaxed text-muted sm:grid-cols-2">
-          {simulator.live.controls.map((c) => (
-            <li key={c}>{c}</li>
-          ))}
-        </ul>
+        <div className="mt-24 grid gap-x-10 gap-y-8 lg:grid-cols-12 xl:mt-32 xl:gap-x-16">
+          <h3 data-reveal className="text-[2rem] leading-tight tracking-[-0.03em] sm:text-[2.5rem] lg:col-span-4">{simulator.fleetTitle}</h3>
+          <ul data-reveal className="divide-y divide-line-soft border-y border-line-soft lg:col-span-8">
+            {simulator.fleet.map((u) => (
+              <li key={u.name} className="grid grid-cols-[2rem_1fr_auto] items-center gap-x-5 gap-y-1.5 py-5 sm:grid-cols-[2rem_11rem_1fr_auto]">
+                <UnitIcon name={u.name} />
+                <h4 className="text-xl">{u.name}</h4>
+                <p className="col-span-2 col-start-2 row-start-2 text-[17px] leading-relaxed text-muted sm:col-span-1 sm:col-start-3 sm:row-start-1">{u.body}</p>
+                <span className="text-xl font-medium sm:col-start-4">
+                  <span className="sr-only">Units: </span>
+                  {u.count}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
-    </Section>
+    </section>
   );
 }

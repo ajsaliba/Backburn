@@ -85,7 +85,7 @@ jobs:
           curl -fsS http://localhost:4310/api/content | grep -q '"title"'
           curl -fsS http://localhost:4310/ | grep -q '<div id="root">'
           # The page is prerendered (D260): its headline is in the HTML, and robots.txt / sitemap.xml exist.
-          curl -fsS http://localhost:4310/ | grep -q 'Wildfire Containment with Reinforcement Learning'
+          curl -fsS http://localhost:4310/ | grep -q 'Backburn: wildfire containment with reinforcement learning'
           curl -fsS http://localhost:4310/robots.txt | grep -q 'Sitemap:'
           curl -fsS http://localhost:4310/sitemap.xml | grep -q '/simulator/'
           curl -fsS http://localhost:4310/simulator/ | grep -q 'Backburn simulator'

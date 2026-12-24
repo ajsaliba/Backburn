@@ -1,53 +1,43 @@
 import type { CSSProperties } from "react";
-import type { SiteContent } from "../../../shared/content";
+import type { Layer, SiteContent } from "../../../shared/content";
 import { Checks, CONTAINER, Statement } from "../components/ui";
 import { useStickySteps } from "../useStickySteps";
 
-interface Layer {
-  title: string;
-  body: string;
-  rows: string[];
+interface PicturedLayer extends Layer {
   image: string;
   alt: string;
   caption: string;
 }
 
 /** The five layers, each with the picture and the facts that belong to it. Every string comes from the content file. */
-function layers(c: SiteContent): Layer[] {
-  const [terrain, fire, units, commander, evaluation] = c.pipeline;
-  const fact = (s: { value: string; label: string }) => `${s.value} ${s.label}`;
+function layers([terrain, fire, units, commander, evaluation]: SiteContent["approach"]): PicturedLayer[] {
   return [
     {
       ...terrain,
-      rows: c.simulator.facts.slice(0, 3).map(fact),
       image: "/images/viewer-terrain.jpg",
       alt: "Top-down view of the Chouf terrain tile before the fire: forest, grass, roads and villages",
       caption: "Chouf before ignition, north up.",
     },
     {
       ...fire,
-      rows: c.simulator.physics.map((p) => p.title),
       image: "/images/viewer-fire.jpg",
       alt: "Close-up of a young fire front at the edge of a forest, with a column of smoke rising from it",
       caption: "Fire close-up on Bentael at T+0:42.",
     },
     {
       ...units,
-      rows: c.simulator.units.map((u) => `${u.name} ${u.count}`),
       image: "/images/viewer-follow-heli.jpg",
       alt: "The simulator console following a helicopter on a drop order over the fire",
       caption: "Following helicopter 1 on a DROP order, drawn at true size.",
     },
     {
       ...commander,
-      rows: c.simulator.facts.slice(3).map(fact),
       image: "/images/hero-map.jpg",
       alt: "The commander's 8 × 8 sector grid laid over the Chouf terrain, with the burned perimeter in the middle",
       caption: "The commander's 8 × 8 sectors over Chouf at T+5:45.",
     },
     {
       ...evaluation,
-      rows: c.evaluation.metrics.slice(0, 3),
       image: "/images/viewer-do-nothing.jpg",
       alt: "Top-down view of Chouf at the end of the do-nothing baseline: the fire burns with no response",
       caption: "The do-nothing baseline on Chouf at T+5:45.",
@@ -59,8 +49,8 @@ function layers(c: SiteContent): Layer[] {
  * The pipeline as a pinned section (from 1024 px): the picture and the list stay on screen while the page scrolls, and
  * each layer opens in turn. On a phone it is a plain sequence of picture, title and text.
  */
-export function Approach({ content }: { content: SiteContent }) {
-  const steps = layers(content);
+export function Approach({ approach }: { approach: SiteContent["approach"] }) {
+  const steps = layers(approach);
   const { sectionRef, active, goTo } = useStickySteps(steps.length);
 
   return (

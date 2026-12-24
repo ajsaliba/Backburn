@@ -65,13 +65,11 @@ def test_architecture_commands(command, expected):
     assert decision("Bash", {"command": command}) == expected
 
 
-def _gate():
-    """The Stop hook as a module (it lives outside the packages)."""
+def _gate(name: str = "architecture_gate"):
+    """A Stop hook as a module (it lives outside the packages)."""
     import importlib.util
 
-    spec = importlib.util.spec_from_file_location(
-        "architecture_gate", ROOT / ".claude/hooks/architecture_gate.py"
-    )
+    spec = importlib.util.spec_from_file_location(name, ROOT / f".claude/hooks/{name}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -89,9 +87,18 @@ def test_stop_is_blocked_once_while_the_architecture_is_broken():
     assert not gate.relevant(["web/src/App.tsx", "docs/how-env-works.md"])
 
 
-def test_stop_hook_lets_a_second_stop_through():
+def test_stop_is_blocked_once_while_the_search_tags_are_unreviewed():
+    gate = _gate("seo_gate")
+    blocked = gate.verdict("SEO: the page text changed", already_blocked=False)
+    assert blocked["decision"] == "block" and "/site-seo" in blocked["reason"]
+    assert gate.verdict("SEO: the page text changed", already_blocked=True) is None
+    assert gate.verdict(None, already_blocked=False) is None
+
+
+@pytest.mark.parametrize("hook", ["architecture_gate", "seo_gate"])
+def test_stop_hook_lets_a_second_stop_through(hook):
     out = subprocess.run(
-        [sys.executable, str(ROOT / ".claude/hooks/architecture_gate.py")],
+        [sys.executable, str(ROOT / f".claude/hooks/{hook}.py")],
         input=json.dumps({"stop_hook_active": True}), capture_output=True, text=True, timeout=30,
     )  # fmt: skip
     assert out.returncode == 0 and out.stdout.strip() == ""

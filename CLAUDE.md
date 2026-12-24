@@ -166,6 +166,7 @@ fire's path, 2 × value lost, 3 × burn-on value before 6 h, D225)); v2's terms 
   **`/review-wildfire-change`** (review lenses, self-review before a PR; also used by `claude-review.yml`)
   **`/verify-wildfire`** (prove a change in the running sim/viewer/site, PR screenshots) (D250)
   **`/deliver-pr`** (always, once a change is implemented and tested: commit, push, PR, wait for the checks, fix, notify; D266)
+  **`/site-seo`** (after any change to the website's text: review the search tags, `npm run seo:accept`; D267)
   · vendored (D134, `.claude/skills/VENDORED.md`): viewer UI/motion `/impeccable` `/emil-design-eng` `/review-animations`
   `/animation-performance` `/improve-animations` `/choreograph` `/break-ui` `/pick-ui-library` `/animation-vocabulary`
   `/find-animation-opportunities` `/frontend-design`, viewer checks `/webapp-testing`, website only `/taste-skill`
@@ -175,7 +176,8 @@ fire's path, 2 × value lost, 3 × burn-on value before 6 h, D225)); v2's terms 
   episodes/node_modules (use `scripts/inspect_artifact.py`), blocks test-set edits, asks before contract
   edits and before any architecture change (registry, lock, `--write-lock`, the `architecture-change` label) · ruff +
   contract-sync + architecture check of the edited file's component after edits (silent when clean) · Stop/SubagentStop
-  gate `architecture_gate.py`: Claude cannot end a turn while the working tree breaks the architecture
+  gate `architecture_gate.py`: Claude cannot end a turn while the working tree breaks the architecture; `seo_gate.py`: nor while the website's text
+  changed without a review of its search tags (D267)
 - Nested `CLAUDE.md` files in `src/fire/`, `src/units/`, `src/env/`, `web/`, `site/` load only when you work there.
 - **Tool-neutral layer (D250, World Monitor's setup, `docs/how-tooling-works.md`):** `AGENTS.md` (rules for any agent,
   points here) · git hooks `.githooks/` (`make hooks`: unicode + ruff + merged-PR guard on commit; base guard +

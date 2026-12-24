@@ -1,20 +1,24 @@
 # site/: the project website (React + Tailwind page, Express server)
 
-Descriptive one-page site about the project (`docs/how-site-works.md`, decision D83), plus the 3D viewer from `web/`
+One-page product site (`docs/how-site-works.md`, decisions D83, D267), plus the 3D viewer from `web/`
 published at `/simulator/` (D97: `npm run build:viewer`, built with `--mode site`, checked by `scripts/check-viewer.mjs`).
 The Python simulator never runs here: the viewer replays recorded episodes. Use `/site-dev`.
 
 - **The page is prerendered at build time (D260)** for search engines: components read `window`, `localStorage` or
   `matchMedia` only inside effects, and use `useBrowserLayoutEffect`, never `useLayoutEffect`. Search title, description
   and social card are `content.seo`; `scripts/prerender.mjs` writes them with robots.txt, sitemap.xml and llms.txt.
+- **Plain product words (D267).** Technical detail stays in the repository. The Problem, Approach and Team texts are fixed by
+  the team: change them only when asked.
+- **After any text change load `/site-seo`**: review `content.seo`, then `npm run seo:accept`. `npm test` and the Stop hook
+  `seo_gate.py` fail until then.
 - **Text and numbers live only in `shared/content.ts`.** Copy them from `PROJECT.md` / `README.md`, never invent or
   round differently. Bump `content.updated` when you change them.
-- Never show an RL result without its baselines next to it, and keep the "What the results show" note true (CLAUDE.md rules 2, 5).
+- Never show an RL result without its baselines next to it, and keep `compare.finding` true (CLAUDE.md rules 2, 5).
 - Look: the simulator's colours (V7 "Fireline", D205: char, ash, Nomex yellow for the action, ember only for fire) in a large,
-  spacious layout with square corners, thin lines, centred statements with a code line (D143), bands over faint
+  spacious layout with square corners, thin lines, centred statements (D143) or `SplitHeading`, no small label above a headline, bands over faint
   contour lines (`.topo`); details in `docs/how-site-works.md`.
 - One font family: Inter everywhere, `font-mono` included (D206). Never add a second family.
-- Motion (D142, D206): CSS and small hooks, no animation library. Reuse `.statement`, `.rule-draw`, `.figure-settle`. One entrance per container, only `opacity`/`transform`, nothing
+- Motion (D142, D206): CSS and small hooks, no animation library. Reuse `.statement`, `.rule-draw`. One entrance per container, only `opacity`/`transform`, nothing
   hidden outside `html.motion`, reduced motion gets the finished page, anything that keeps moving has a pause button.
 - Never mention the course, university, semester or instructor, in text or in images. Credit Antonios Saliba and
   Charbel Chaaya (Team section + footer). Tests check both.
@@ -29,5 +33,5 @@ The Python simulator never runs here: the viewer replays recorded episodes. Use 
 - Production is Cloudflare Workers (`wrangler.jsonc`, `deploy-site.yml`). Don't deploy without the humans asking.
 - The viewer copy obeys the site rules too (no course words, no external resources): change its site look in
   `web/vite.config.ts` (`sitePage`) and `IN_SITE` in `web/src/App.tsx`, never by editing `build/`. The build needs
-  `web/`'s dependencies (`npm ci --prefix ../web`). Episode links (`content.simulator.live.episodes`) must be real runs.
+  `web/`'s dependencies (`npm ci --prefix ../web`). Episode links (`content.compare.responses`) must be real runs with their real figures.
 - Checks: `npm run typecheck`, `npm test`, `npm run build`, `npm run cf:check` (CI: `.github/workflows/site.yml`).

@@ -1,10 +1,11 @@
 /**
- * Everything the project site says, in one typed object.
+ * Everything the product site says, in one typed object.
  *
  * Why one file: the Express server serves it at GET /api/content and the React page renders it, so the text lives in
- * exactly one place. Every number here is copied from PROJECT.md / README.md; when those change, change this file in
- * the same PR (site skill, `/site-dev`). Nothing here is computed: it describes the project. The one interactive part is
- * the 3D viewer published next to the page at /simulator/ (`simulator.live`, D97), which replays recorded episodes.
+ * exactly one place. The site presents the PRODUCT in plain words; technical detail (methods, numbers, versions) lives in
+ * the GitHub repository (D267). The `problem`, `approach` and `credits` texts are fixed by the team: change them only
+ * when asked. The replays' figures in `compare` are checked against the recorded episodes by server/app.test.ts.
+ * After any change here run `npm run seo:check` (skill /site-seo).
  */
 
 export interface Stat {
@@ -17,22 +18,28 @@ export interface Step {
   body: string;
 }
 
-export interface Unit {
+/** One layer of the approach: a title, a sentence and the facts ticked under it. */
+export interface Layer extends Step {
+  rows: string[];
+}
+
+/** One response to the same recorded fire, in the comparison. */
+export interface FireResponse {
+  /** The recorded episode in web/public/data/runs/index.json; its burned area and minutes are checked by a test. */
+  run: string;
   name: string;
-  count: string;
-  modes: string[];
   body: string;
+  burnedHa: number;
+  /** Minutes until the fire was out; null = still burning when the six-hour replay ends. */
+  outAfterMin: number | null;
+  /** Picture of the end state: `<image>-800.avif` and `<image>-1600.avif` under client/public. */
+  image: string;
 }
 
-export interface Row {
-  cells: string[];
-}
-
-export interface Milestone {
-  week: string;
-  dates: string;
-  goal: string;
-  status: "done" | "current" | "next";
+export interface Question {
+  question: string;
+  answer: string;
+  link?: { label: string; href: string };
 }
 
 export interface Person {
@@ -44,14 +51,11 @@ export interface Person {
 export interface SiteContent {
   updated: string;
   project: {
-    eyebrow: string;
     title: string;
     tagline: string;
-    summary: string;
     repo: string;
     /** LOOKOUT, the training-fleet console, published with the site at /lookout/ as a demo (D253). */
     lookout: string;
-    stats: Stat[];
   };
   /**
    * What search engines and link previews show (D260): the page's <title>, meta description, canonical address and
@@ -60,10 +64,12 @@ export interface SiteContent {
   seo: {
     /** The public address of the site, no trailing slash; canonical links and the sitemap are built from it. */
     url: string;
-    /** The <title>: the project name, then the words people search for. Keep it under ~60 characters. */
+    /** The <title>: the product name, then the words people search for. At most 60 characters. */
     title: string;
-    /** The meta description: shown under the link in search results. Keep it under ~160 characters. */
+    /** The meta description: shown under the link in search results. 70 to 160 characters. */
     description: string;
+    /** What the product is, in the words people search for: must appear in the title, the description and the headline. */
+    phrase: string;
     /** The picture shown when the link is shared (a path on the site, 1200 px wide or more). */
     image: string;
     imageAlt: string;
@@ -79,85 +85,68 @@ export interface SiteContent {
     people: Person[];
   };
   problem: {
+    intro: string;
+    stats: Stat[];
     context: Step[];
     whyRl: string[];
     gap: string[];
   };
-  pipeline: Step[];
+  approach: Layer[];
   simulator: {
-    facts: Stat[];
-    physics: Step[];
-    units: Unit[];
-    /** The 3D viewer published with the site at /simulator/ (D97): recorded episodes, replayed in the browser. */
-    live: {
-      href: string;
-      title: string;
-      body: string;
-      note: string;
-      controls: string[];
-      episodes: { label: string; href: string }[];
-    };
+    title: string;
+    intro: string;
+    features: Step[];
+    fleetTitle: string;
+    fleet: { name: string; count: string; body: string }[];
   };
-  learning: {
-    observation: string[];
-    action: string;
-    reward: string;
-    rewardNotes: string[];
-    stages: Step[];
+  compare: {
+    title: string;
+    intro: string;
+    responses: FireResponse[];
+    finding: string;
+    more: { label: string; href: string };
   };
-  evaluation: {
-    baselines: string[];
-    metrics: string[];
-    protocol: string[];
-    resultsCaption: string;
-    resultsHeader: string[];
-    results: Row[];
-    honesty: string;
+  lookout: {
+    title: string;
+    intro: string;
+    points: string[];
   };
-  roadmap: Milestone[];
-  limitations: Step[];
+  questions: {
+    title: string;
+    items: Question[];
+  };
+  closing: string;
 }
 
 export const content: SiteContent = {
   updated: "2026-12-24",
   project: {
-    eyebrow: "Open source · Reinforcement learning · Wildfire response",
-    title: "Backburn: wildfire containment with reinforcement learning",
-    tagline: "An RL commander that dispatches helicopters, ground crews and drones against wildfires on real Lebanese terrain.",
-    summary:
-      "We simulate a wildfire on real terrain and train one learning commander that decides, every five simulated " +
-      "minutes, where to send a small fleet with limited water, fuel and daylight. It is judged against standard " +
-      "dispatch rules on maps, fires and winds it never trained on. Backburn is open source under the GNU AGPL-3.0: " +
-      "the simulator, the training code, the viewer and this website are all on GitHub.",
+    title: "The wildfire response simulator built on real terrain",
+    tagline:
+      "Backburn shows how a fire moves across the hills of Lebanon, and what changes when helicopters, engines, ground " +
+      "crews and drones are sent to meet it.",
     repo: "https://github.com/ajsaliba/Backburn",
     lookout: "/lookout/",
-    stats: [
-      { value: "4", label: "unit types under one commander" },
-      { value: "30 m", label: "grid cells on real elevation and land cover" },
-      { value: "60", label: "Lebanese terrain tiles in the training bank" },
-      { value: "6 h", label: "per episode, one decision every 5 min" },
-    ],
   },
   seo: {
     url: "https://backburn-site.ajsaliba.workers.dev",
-    title: "Backburn · Wildfire containment with reinforcement learning",
+    title: "Backburn: wildfire response simulator on real terrain",
     description:
-      "Backburn is an open-source reinforcement learning commander that sends helicopters, crews and drones " +
-      "to contain simulated wildfires on real Lebanese terrain.",
+      "Backburn is a free wildfire response simulator. Replay fires in 3D on real Lebanese terrain and compare how " +
+      "each response changes the outcome.",
+    phrase: "wildfire response simulator",
     image: "/images/hero-map.jpg",
     imageAlt: "The Backburn simulator's 3D map of the Chouf terrain with a burned perimeter, engine crews and helicopters",
     googleSiteVerification: "2W13JVStpqnSL2rq3ho3mg5cbk2TxkUfJeRmXLZRnms",
     keywords: [
       "Backburn",
-      "wildfire",
-      "reinforcement learning",
+      "wildfire response simulator",
       "wildfire simulator",
       "wildfire simulation",
       "wildfire containment",
-      "firefighting resource allocation",
-      "Rothermel fire spread",
-      "Lebanon",
-      "PPO",
+      "firefighting simulation",
+      "Lebanon wildfires",
+      "reinforcement learning",
       "open source",
     ],
   },
@@ -172,6 +161,17 @@ export const content: SiteContent = {
     ],
   },
   problem: {
+    intro:
+      "We simulate a wildfire on real terrain and train one learning commander that decides, every five simulated " +
+      "minutes, where to send a small fleet with limited water, fuel and daylight. It is judged against standard " +
+      "dispatch rules on maps, fires and winds it never trained on. Backburn is open source under the GNU AGPL-3.0: " +
+      "the simulator, the training code, the viewer and this website are all on GitHub.",
+    stats: [
+      { value: "4", label: "unit types under one commander" },
+      { value: "30 m", label: "grid cells on real elevation and land cover" },
+      { value: "60", label: "Lebanese terrain tiles in the training bank" },
+      { value: "6 h", label: "per episode, one decision every 5 min" },
+    ],
     context: [
       {
         title: "October 2019",
@@ -205,227 +205,157 @@ export const content: SiteContent = {
       "Testing on real terrain the agent never saw.",
     ],
   },
-  pipeline: [
+  approach: [
     {
       title: "Terrain",
       body: "Copernicus DEM elevation and ESA WorldCover land cover become 30 m tiles with fuel, value and water points.",
+      rows: ["30 m cell size", "192 cells per side of the window around the fire", "8 × 8 command sectors"],
     },
     {
       title: "Fire",
       body: "An in-house Rothermel (1972) spread model with moisture, wind, slope, spotting and a crown-fire proxy.",
+      rows: ["Rothermel rate of spread", "16 spread directions", "Moisture, wind and spotting", "Crown-fire proxy"],
     },
     {
       title: "Units",
       body: "Helicopters, engines, hand crews and drones are scripts: given a sector and a mode, they fly, drive, drop, cut and refill.",
+      rows: ["Helicopter × 3", "Engine crew × 4", "Hand crew × 3", "Drone × 3"],
     },
     {
       title: "Commander",
       body: "The only learner. Every 5 minutes it reads a map of the fire and gives each unit a sector and a mode.",
+      rows: ["1 min physics step", "5 min decision step", "≤ 72 decisions per episode"],
     },
     {
       title: "Evaluation",
       body: "60 frozen fires on held-out terrain, played by every policy, with baselines and 95 % confidence intervals.",
+      rows: ["Value lost", "Hectares burned", "Escape rate"],
     },
   ],
   simulator: {
-    live: {
-      href: "/simulator/",
-      title: "Watch the simulator in your browser",
-      body:
-        "Open the 3D viewer and replay a recorded episode on real Lebanese terrain: the fire front, the smoke, the " +
-        "helicopters dropping water and the engine crews on the roads, minute by minute. A raw truth view shows " +
-        "every cell exactly as the simulator recorded it, and an automatic check compares the two.",
-      note:
-        "The four links replay the same fire under four commanders. On this fire the nearest-flames rule is the first to " +
-        "put it out. These are recorded episodes of the Python simulator; nothing is computed on a server.",
-      controls: [
-        "Space plays and pauses; comma and period step one minute; the timeline jumps to any minute",
-        "Drag to pan, right-drag to orbit, scroll to zoom",
-        "Click a unit to follow it; [ and ] change the size of the side console",
-        "H shows every control and shortcut",
-      ],
-      episodes: [
-        { label: "Bentael · do nothing", href: "/simulator/?run=val_bentael_01_28_v2_do_nothing_demo1207" },
-        { label: "Bentael · nearest flames", href: "/simulator/?run=val_bentael_01_28_v2_nearest_demo1207" },
-        { label: "Bentael · original PPO", href: "/simulator/?run=val_bentael_01_28_v2_lab_ppo_demo1207" },
-        { label: "Bentael · fine-tuned commander", href: "/simulator/?run=val_bentael_01_28_v2_U1b_demo1207" },
-      ],
-    },
-    facts: [
-      { value: "30 m", label: "cell size" },
-      { value: "192", label: "cells per side of the window around the fire" },
-      { value: "8 × 8", label: "command sectors" },
-      { value: "1 min", label: "physics step" },
-      { value: "5 min", label: "decision step" },
-      { value: "≤ 72", label: "decisions per episode" },
-    ],
-    physics: [
+    title: "Watch a fire and its response, minute by minute",
+    intro:
+      "Open the simulator in your browser and choose a recorded fire. The hills, roads and villages are real places in " +
+      "Lebanon. Up to six hours of fire play back at the speed you set.",
+    features: [
       {
-        title: "Rothermel rate of spread",
-        body:
-          "Implemented in NumPy and checked against Anderson (1982): within 8 % of the published spread rates, " +
-          "for example fuel model 10 at about 7.9 chains per hour.",
+        title: "Follow the fire",
+        body: "Fly in to the fire line, check the wind behind it and see how much land has burned so far.",
       },
       {
-        title: "16 spread directions",
-        body:
-          "Fronts move by arrival time, so they travel at the Rothermel speed. Every compass direction spreads at " +
-          "0.947 or more of its ideal ellipse rate.",
+        title: "Ride along with a crew",
+        body: "Click any helicopter or crew to follow it. You see its current order, the water it has left and where it is going.",
       },
       {
-        title: "Moisture, wind and spotting",
+        title: "Ask why",
         body:
-          "Three dryness scenarios with a daily cycle, a wandering wind with occasional shifts, and embers that " +
-          "jump 2 to 20 cells under strong wind.",
-      },
-      {
-        title: "Crown-fire proxy",
-        body:
-          "Conifer cells in very dry fuel with 10 m wind of at least 7 m/s spread at 3.34 times the fuel model 10 " +
-          "rate (Rothermel 1991) and throw twice as many embers.",
+          "When the AI commander leads, open Brain mode. It lists every order, how confident the commander was, and what " +
+          "a simple dispatch rule would have done.",
       },
     ],
-    units: [
+    fleetTitle: "The fleet",
+    fleet: [
+      { name: "Helicopters", count: "3", body: "Drop water ahead of the fire and refill at nearby sources. They stay on the ground at night." },
+      { name: "Engine crews", count: "4", body: "Reach the fire by road, spray from the truck, then walk in to cut firebreaks." },
+      { name: "Hand crews", count: "3", body: "Go where trucks cannot and clear a line with hand tools." },
+      { name: "Drones", count: "3", body: "Scout the fire from the air." },
+    ],
+  },
+  compare: {
+    title: "One fire, four responses",
+    intro:
+      "This fire starts in the hills of Bentael. The wind and the terrain are the same every time, and only the " +
+      "decisions change. Pick a response to see where the fire ended up.",
+    responses: [
       {
-        name: "Helicopter",
-        count: "× 3",
-        modes: ["DROP", "REFILL", "HOLD"],
-        body:
-          "Flies to its sector, drops 700 L ahead of the front, refills at a dip site, refuels at base, and is " +
-          "grounded at night.",
+        run: "val_bentael_01_28_v2_do_nothing_demo1207",
+        name: "No response",
+        body: "Nobody is sent. This is what the fire does by itself.",
+        burnedHa: 60.8,
+        outAfterMin: null,
+        image: "/images/compare-none",
       },
       {
-        name: "Engine crew",
-        count: "× 4",
-        modes: ["LINE", "ATTACK", "REFILL", "RETREAT"],
-        body:
-          "The truck drives on roads only and its crew walks out to cut firebreaks. It sprays from a 3,000 L tank with " +
-          "a 120 m hose, attacks directly only while flames are under 2.4 m, and leaves while the road out is open.",
+        run: "val_bentael_01_28_v2_nearest_demo1207",
+        name: "Closest flames first",
+        body: "A simple dispatch rule: every unit goes to the flames nearest to it.",
+        burnedHa: 12.4,
+        outAfterMin: 186,
+        image: "/images/compare-rule",
       },
       {
-        name: "Hand crew",
-        count: "× 3",
-        modes: ["LINE", "RETREAT", "HOLD"],
-        body:
-          "Rides to the fire on the road network, then walks in and cuts firebreaks with hand tools. It carries no " +
-          "water and works directly only on flames under 1.2 m.",
+        run: "val_bentael_01_28_v2_lab_ppo_demo1207",
+        name: "First AI commander",
+        body: "Learned to command by practising in the simulator for 72 hours.",
+        burnedHa: 15.9,
+        outAfterMin: null,
+        image: "/images/compare-ai-first",
       },
       {
-        name: "Drone",
-        count: "× 3",
-        modes: ["SCAN", "HOLD", "RETURN"],
-        body:
-          "Scans a sector to reveal where the fire really is. In this version the commander " +
-          "already sees the full map, so drones act as scouts only.",
+        run: "val_bentael_01_28_v2_U1b_demo1207",
+        name: "Refined AI commander",
+        body: "Built on the first one, and better at telling when a unit should move.",
+        burnedHa: 13.3,
+        outAfterMin: 214,
+        image: "/images/compare-ai-refined",
+      },
+    ],
+    finding:
+      "This is one fire. Over 60 test fires the AI had never seen, the refined commander did about as well as the " +
+      "closest-flames rule. It has not beaten it yet.",
+    more: { label: "Read the full results on GitHub", href: "https://github.com/ajsaliba/Backburn/blob/main/docs/FINAL_MODELS.md" },
+  },
+  lookout: {
+    title: "Lookout keeps watch while the AI trains",
+    intro:
+      "Training a commander takes days, often on several computers. Lookout puts all of them on one screen, so you know " +
+      "how far each has got and which one needs you.",
+    points: [
+      "See progress and time left for every computer",
+      "Get a warning when one falls behind",
+      "Pause, resume or stop training from your own desk",
+    ],
+  },
+  questions: {
+    title: "Questions people ask",
+    items: [
+      {
+        question: "What is Backburn?",
+        answer:
+          "A wildfire response simulator. It recreates a fire on a real piece of Lebanese terrain, sends a small " +
+          "firefighting fleet to it, and records what happens so you can replay it and compare responses.",
+      },
+      {
+        question: "Can it be used on a real fire?",
+        answer:
+          "No. Backburn is made for study, teaching and discussion. It does not forecast real fires and must not be used " +
+          "to direct crews.",
+      },
+      {
+        question: "How close is it to reality?",
+        answer:
+          "The fire follows a published model that fire scientists have used for decades. Some inputs are estimates, " +
+          "such as Lebanon's vegetation types and how fast crews work. Use it to compare responses with each other, and " +
+          "don't read a single replay as a prediction.",
+      },
+      {
+        question: "Where do the maps come from?",
+        answer:
+          "Elevation and land cover come from the public Copernicus and ESA WorldCover satellite datasets. Roads and " +
+          "places come from OpenStreetMap.",
+      },
+      {
+        question: "Do I need to install or pay for anything?",
+        answer:
+          "No. The simulator and the Lookout demo open in your browser. Backburn is open source under the GNU AGPL-3.0, " +
+          "so you can also download it and run your own fires.",
+      },
+      {
+        question: "Where are the technical details?",
+        answer: "In the GitHub repository: how the fire, the units and the AI work, every result, and the code itself.",
+        link: { label: "Open the repository", href: "https://github.com/ajsaliba/Backburn" },
       },
     ],
   },
-  learning: {
-    observation: [
-      "A 14-channel map: burning, burned, wet, firebreak, non-fuel, spread potential, elevation, slope, value, " +
-        "threat, the positions of the helicopters, crews and drones, and the area seen by drones.",
-      "A status vector: time of day, wind and a noisy 1 h forecast, moisture, and for each unit its position, " +
-        "status, water, fuel or battery, sector and mode.",
-    ],
-    action: "For each unit, one of 64 sectors plus one mode. Impossible orders, such as DROP at night, are masked.",
-    reward: "r = −(value lost + village exposure + burning time + flight time + crews caught + escape − fire-out bonus) / V_norm",
-    rewardNotes: [
-      "Value weights per cell: village 45, cedar reserve 15, farm 10, forest 8, shrub 2, grass 1.",
-      "A crew caught by fire costs as much as a village cell, the highest land value on the map.",
-      "Only outcomes count, never activity: no points for drops made or lines cut, and flight time has a small cost.",
-      "The 6 h limit truncates the episode, so the agent still feels the losses a running fire will cause.",
-    ],
-    stages: [
-      {
-        title: "Abstract sector MDP",
-        body:
-          "405 states with transitions estimated by simulation, solved exactly by value iteration and then learned by " +
-          "tabular Q-learning, so the two can be compared.",
-      },
-      {
-        title: "Full grid with PPO",
-        body:
-          "MaskablePPO with a CNN on the full map: a warm start that imitates the nearest-flames rule, then 72 hours of " +
-          "training from easy to hard fires. Later versions add an actor that scores sectors for each unit, trained by " +
-          "imitation, and a 10-minute lookahead.",
-      },
-    ],
-  },
-  evaluation: {
-    baselines: [
-      "Do nothing",
-      "Random orders",
-      "Nearest flames: every unit goes to the closest burning sector",
-      "Line ahead: cut line in front of the fire's head, hold its flanks",
-      "Doctrine: nearest flames, plus a guard for threatened villages",
-      "Abstract decision model, solved by value iteration and Q-learning",
-    ],
-    metrics: [
-      "Value lost",
-      "Hectares burned",
-      "Escape rate",
-      "Mean return per fire",
-      "Time to fire out",
-      "Water used and flight minutes",
-      "Crew safety",
-    ],
-    protocol: [
-      "The test tiles, Damour–Mechref and Horsh Ehden, are held out geographically: no training run opens them.",
-      "The test set is frozen in a committed file and tagged. Models were chosen on a separate validation set.",
-      "Every policy plays the same 60 fires, so differences are measured fire by fire.",
-      "Every run saves its configuration, seed and git commit, and results carry 95 % confidence intervals.",
-    ],
-    resultsCaption:
-      "Mean return per fire on the frozen test set: 60 fires, simulator v3. Higher (closer to zero) is better. Brackets: 95 % CI.",
-    resultsHeader: ["Policy", "Mean return", "Difference vs nearest flames"],
-    results: [
-      { cells: ["Fine-tuned commander (learned)", "−3.44 [−5.03, −1.84]", "+0.15 [−0.12, +0.42]"] },
-      { cells: ["Line ahead (rule)", "−3.57 [−5.27, −1.88]", "+0.01 [−0.19, +0.21]"] },
-      { cells: ["Nearest flames (rule)", "−3.59 [−5.41, −1.76]", "Reference"] },
-      { cells: ["Lookahead commander (learned + planning)", "−3.70 [−5.84, −1.56]", "−0.11 [−0.48, +0.26]"] },
-      { cells: ["Original PPO, 72 h (learned)", "−3.91 [−6.12, −1.70]", "−0.32 [−0.75, +0.11]"] },
-      { cells: ["Do nothing", "−4.41 [−6.59, −2.22]", "−0.82 [−1.30, −0.34]"] },
-    ],
-    honesty:
-      "No learned commander beats the nearest-flames rule on unseen fires. The learned commanders in this table tie it: " +
-      "every interval against it includes zero. The refinement did pay off within the learned models: the lookahead " +
-      "commander, chosen on validation as the final one, beats the original 72-hour PPO by 0.21 [0.10, 0.32]. This is the " +
-      "second use of the test set, with the rules written down before any test fire was played.",
-  },
-  roadmap: [
-    { week: "Foundations", dates: "Oct 12 – 18", goal: "Interfaces fixed, map pipeline, first fire on real terrain, first viewer", status: "done" },
-    { week: "Physics", dates: "Oct 19 – 25", goal: "Rothermel spread and moisture, unit scripts, training environment, frozen test set", status: "done" },
-    { week: "Simulator", dates: "to Nov 24", goal: "Simulator v3: real roads, four unit types, water control and crew safety, frozen on Nov 24", status: "done" },
-    { week: "First model", dates: "Nov 25 – Dec 5", goal: "First trained commander, evaluated against the dispatch rules", status: "done" },
-    { week: "Refinement", dates: "Dec 5 – 7", goal: "Fine-tuned and lookahead commanders that target the first model's weak points, tested on the same unseen fires", status: "done" },
-    { week: "Open source", dates: "Dec 8", goal: "Released on GitHub under the GNU AGPL-3.0, with a live demo in the browser", status: "done" },
-  ],
-  limitations: [
-    {
-      title: "Fuel data",
-      body: "There is no Lebanese fuel map, so public land cover is mapped to standard US fuel models.",
-    },
-    {
-      title: "Assumed numbers",
-      body:
-        "Bucket size, speeds, line rates and wet duration come from news, industry or US tables. Each one is " +
-        "flagged and goes into the sensitivity analysis.",
-    },
-    {
-      title: "Crown fire",
-      body: "Rothermel is a surface-fire model. Crown fire is a simple proxy, not a full crown-fire initiation model.",
-    },
-    {
-      title: "Very elongated fires",
-      body: "Wind-driven fires with a length-to-breadth ratio above about 4 come out too narrow on the 16-direction grid.",
-    },
-    {
-      title: "Simulation only",
-      body: "This is a decision-support study, not an operational tool and not fire prediction.",
-    },
-    {
-      title: "One training run",
-      body: "The 72-hour training used one random seed, so the variation between training runs is not measured.",
-    },
-  ],
+  closing: "Pick a fire and press play",
 };

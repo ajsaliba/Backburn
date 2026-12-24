@@ -1,11 +1,11 @@
 # How the project site works (`site/`)
 
-The project site is a **descriptive** website: one page that explains the project from start to finish, covering the
-problem, the approach, the simulator, the learning setup, the evaluation, the roadmap and the team. Next to
-the page it publishes the project's **3D viewer at `/simulator/`** (D97): visitors click "Open the live viewer" and
-replay recorded episodes in their browser. The simulator itself (Python) does not run there; the viewer plays the
+The project site presents Backburn as a **product** (D267): one page in plain words that shows the problem, the approach,
+the simulator, one fire under four responses, Lookout, common questions and the team. Methods, numbers and versions stay in
+this repository. Next to the page it publishes the project's **3D viewer at `/simulator/`** (D97), where visitors replay
+recorded episodes in their browser. The simulator itself (Python) does not run there; the viewer plays the
 episode files in `web/public/data/`. It runs locally on Node.js + Express and is deployed on **Cloudflare Workers**.
-Decisions: `PROJECT.md` §16 D83 (site), D84 (Cloudflare) and D97 (viewer at /simulator/), all proposed.
+Decisions: `PROJECT.md` §16 D83 (site), D84 (Cloudflare), D97 (viewer at /simulator/) and D267 (product site), all proposed.
 
 Contents: [Run it](#run-it) · [The pieces](#the-pieces-and-why-each-exists) · [How a request is answered](#how-a-request-is-answered) ·
 [Design rules](#design-rules) · [Team photos](#team-photos) · [Checks](#checks-ci) ·
@@ -42,16 +42,17 @@ site/
   client/src/entry-server.tsx ← the page rendered to HTML at build time (D260); scripts/prerender.mjs writes it,
                            robots.txt, sitemap.xml and llms.txt into build/client
   client/src/App.tsx     ← loads the content (useContent.ts) and renders the sections top to bottom, then the footer
-  client/src/sections/   ← one file per section: Hero, Problem, Approach, Simulator, Learning, Evaluation, Roadmap,
-                           Team
-  client/src/components/ ← Header (sticky nav, mobile menu, active section, Logo) and ui.tsx (Section, Statement, Panels, Cell, Checks, Pill,
-                           StatGrid, Point, Figure, ButtonLink, aligned = subgrid row alignment); theme.ts is night/day
+  client/src/sections/   ← one file per section: Hero, Problem, Approach, Simulator, Compare, Lookout,
+                           Questions, Team
+  client/src/components/ ← Header (sticky nav, mobile menu, active section, Logo) and ui.tsx (NAV, Statement, SplitHeading, Photo, Panels, Cell,
+                           Checks, StatGrid, ButtonLink, aligned = subgrid row alignment); theme.ts is night/day
   client/src/useReveal.ts, useHeroClip.ts, useStickySteps.ts ← scroll entrances; the hero clip and its clock; the pinned section
   client/src/index.css   ← Tailwind 4 + the design tokens (night and day colours, font, .label, .console-dark, .map-scrim)
   client/public/video/   ← hero-fire.webm, the hero clip (web/scripts/site-hero-video.mjs)
   client/public/_headers ← security + cache headers for the static files Cloudflare serves
   client/public/images/  ← hero-map.jpg + 3 viewer screenshots + 2 top views, 1600 px wide or less, taken from the built site's /simulator/ copy
-                           (web/scripts/site-shots.mjs; viewer-live.jpg) + team/ portraits (see below)
+                           (web/scripts/site-shots.mjs; viewer-live.jpg) + compare-*, simulator-*, lookout-* AVIFs at 800 and 1600 px + team/ portraits (see below)
+  scripts/seo.ts         ← `npm run seo:check` / `seo:accept`: search tags fit the page and were reviewed (D267)
   scripts/check-viewer.mjs ← after `build:viewer`: the viewer copy has no course words (gzipped episodes included)
                            and loads nothing from other sites; the build fails otherwise
   build/client/simulator/ ← (built) the 3D viewer from web/, `vite build --mode site` (see "The live viewer" below)
@@ -77,9 +78,9 @@ field is a compile error on both sides, the same idea as `src/contract.py` ↔ `
 (`npm ci --prefix ../web`; CI does it). The viewer is built with `base: "./"`, so its scripts and data load relative
 to `/simulator/` (both servers redirect `/simulator` to `/simulator/`). `--mode site` (in `web/vite.config.ts`) makes it
 follow this site's rules: no font CDN (CSP `default-src 'self'`; since D112 the viewer self-hosts the site's fonts from npm, in both modes), page text that names
-the project only, and a "← Project site" link. The Simulator section opens it, or deep-links into one recorded episode
-(`content.simulator.live.episodes`, `/simulator/?run=<id>`); a test checks every linked run exists in
-`web/public/data/runs/index.json`. Its hashed assets are cached for a year (`/simulator/assets/*`, both servers). The
+the project only, and a "← Project site" link. The Simulator section opens it; the Compare section deep-links into the chosen
+episode (`content.compare.responses`, `/simulator/?run=<id>`); a test checks that every linked run exists in
+`web/public/data/runs/index.json` with the burned area and time the page shows. Its hashed assets are cached for a year (`/simulator/assets/*`, both servers). The
 episodes are the sample set made by `scripts/make_sample_episode.py` (baselines) plus the 2026-12-07 demo fires, which
 add the learned commanders; new ones appear on the next build.
 
@@ -120,8 +121,14 @@ Search engines and link previews read the HTML before any script runs, so the bu
   the page, D263):
   title, description, canonical address, Google Search Console verification (D264), Open Graph + Twitter card,
   preload of the hero picture, schema.org JSON-LD
-  (`WebSite` + `SoftwareSourceCode`). It also writes `robots.txt`, `sitemap.xml` (`/`, `/simulator/`, `/lookout/`) and
-  `llms.txt`. A test keeps the title ≤ 60 and the description 70-160 characters (what Google shows).
+  (`WebSite` + `WebApplication` + `SoftwareSourceCode`). It also writes `robots.txt`, `sitemap.xml` (`/`, `/simulator/`, `/lookout/`) and
+  `llms.txt`.
+- **The tags follow the text (D267, skill `/site-seo`).** `site/scripts/seo.ts` checks the title (≤ 60 characters), the
+  description (70-160) and that the search phrase `seo.phrase` is in the title, the description and the headline. It also
+  keeps a hash of all page text in `shared/seo-review.json`: after any text change the check fails until someone has looked
+  at the tags and run `npm run seo:accept`. `npm test` runs it (so CI does too), and Claude's Stop hook
+  `.claude/hooks/seo_gate.py` runs it before Claude finishes. The check knows that the text changed, not whether the new tags
+  are good: that part is the review.
 - Components must render the same on the server as in the browser: read `window`, `localStorage` or `matchMedia` only
   in effects, and use `useBrowserLayoutEffect` instead of `useLayoutEffect`.
 - The simulator and Lookout set their own tags in their site builds (`sitePage` in `web/vite.config.ts`, `demoPage` in
@@ -141,13 +148,13 @@ Search engines and link previews read the HTML before any script runs, so the bu
 - **Look: the simulator's colours in a large, spacious product layout** (team request 2026-11-08, D141 + D143; replaces the
   earlier look of D83). Colours since V7 "Fireline" (D205), the same as the viewer's: char surfaces `#12100E`, ash text,
   **Nomex yellow `#F5C400`** for the main action and selection (a wildland firefighter's shirt), an ember red-orange for fire,
-  blue for water, green and amber for status; day mode is parchment `#F2EFE8`. Wildfire-tool details: each section opens
-  with a code line in small capitals ("01 / Problem", `Kicker` in `ui.tsx`, numbered from `NAV`); the bands lie on faint topographic
+  blue for water, green and amber for status; day mode is parchment `#F2EFE8`. Wildfire-tool details (the numbered "01 / Problem" labels
+  above the headlines were removed in D267): the bands lie on faint topographic
   contour lines (`.topo`, decorative); a heat line (ember → yellow) under the solid header and as the hero's progress bar;
   the hero's readout is a REPLAY feed line whose dot pulses only while the clip plays (its pause button stops it). The structure follows the UX of idealworks.com (patterns
   only, none of its code, text, images or colours): a see-through fixed header over an edge-to-edge hero, the headline in
   the middle and the tagline + one action at the bottom right; large centred statements (`Statement`, `.display`) with a lot
-  of space; columns opened by a thin line (`Panels` + `Cell`); ticked lists (`Checks`); square buttons with an arrow; a closing
+  of space in Problem, Approach and Team, and headline left + text right (`SplitHeading`) in the product sections; columns opened by a thin line (`Panels` + `Cell`); ticked lists (`Checks`); square buttons with an arrow; a closing
   band and a dark footer. **One font family on the whole site and the viewer (D206): Inter**, self-hosted via
   `@fontsource-variable`, medium weight, tight tracking; `font-mono` maps to Inter too, figures are tabular.
   The **pinned section** (`Approach.tsx`, `useStickySteps.ts`): from 1024 px the picture and the list stay on screen while the
@@ -163,11 +170,10 @@ Search engines and link previews read the HTML before any script runs, so the bu
   `web/scripts/site-hero-video.mjs`), on screens of 1024 px and up only. `useHeroClip.ts` turns the video's position into the
   simulator clock, stops decoding off screen, has a pause button, and fades to the matching still (`hero-map.jpg`) between runs.
   Entrances: the headline leads the hero (`.enter`); `useReveal.ts` plays each element's entrance once as it scrolls in
-  (`data-reveal`, and `data-reveal-group` for joined cells). The roadmap bar fills up to the current milestone, or completely once all are done (`data-progress`); the
+  (`data-reveal`, and `data-reveal-group` for joined cells). The
   readouts below the hero count up when they come into view. Since D206 a section's statement arrives as one
-  choreographed entrance (its code line's rules draw outward, the headline rises out of a mask, the intro follows),
-  column rules draw left to right in the columns' wave (`.rule-draw`), pictures settle from a slight zoom
-  (`.figure-settle`), one yellow underline glides to the section in view (`Header.tsx`, transform only), the yellow
+  choreographed entrance (the headline rises out of a mask, the intro follows),
+  column rules draw left to right in the columns' wave (`.rule-draw`), one yellow underline glides to the section in view (`Header.tsx`, transform only), the yellow
   button gets a light sweep on hover, and a heat line under the header shows reading progress (a CSS scroll-driven
   animation, hidden where the browser lacks it). Rules: one entrance per
   container; only `opacity` and `transform`; under `prefers-reduced-motion` the finished page, no video, no count-up; hidden
@@ -178,10 +184,14 @@ Search engines and link previews read the HTML before any script runs, so the bu
   `--mode site`). Refreshed 2026-10-31 with viewer v2.
 - **Credits.** The Team section (round profile pictures + names) and the footer credit **Antonios Saliba and Charbel Chaaya**
   (`content.credits`; tests check both names and that each photo file exists).
-- **Straight to the point.** One page, eight sections, short sentences. Every number is copied from `PROJECT.md` or
-  `README.md`; nothing is invented. When the project changes, update `shared/content.ts` (and `updated`) in the same PR.
-- **Honest results** (CLAUDE.md rule 5). The results table shows the learned commanders next to the rules on test-v2
-  (from `docs/FINAL_MODELS.md`), and the "What the results show" note says that none beats nearest flames. An RL number
+- **Compare (D267)**, the page's one interactive piece: the fire `val_bentael_01_28_v2` under four responses. The four
+  pictures share one camera, so choosing a response fades only the fire. The choices are native radio buttons (arrow keys and
+  screen readers work without extra code), and "Watch this replay" opens the chosen episode.
+- **Plain words.** One page, short sentences, no technical terms outside Problem, Approach and Team, whose text is fixed by
+  the team. Every number is copied from `PROJECT.md`, `README.md` or a recorded episode; nothing is invented. When the project changes, update `shared/content.ts` (and `updated`) in the same PR.
+- **Honest results** (CLAUDE.md rule 5). The comparison always holds the no-response run and the closest-flames rule beside
+  the AI commanders (a test checks both), and `compare.finding` says that over the 60 test fires the best one only does about
+  as well as that rule (from `docs/FINAL_MODELS.md`). An RL number
   appears only next to its baselines (rule 2).
 - **Aligned rows.** Cards and points that sit side by side share row tracks through CSS subgrid (`<Card rows={n}>`, `<Point rows>`, `aligned(n)` in `components/ui.tsx`): in one row every title, tag line and body starts at the same height even when a title wraps. Any new grid of cards uses it; the direct children of the card are the rows. Measured 2026-10-22: 0.0 px misalignment in all 9 card rows at 1280 px.
 - **Tokens, not raw colours.** Use `bg-surface`, `bg-panel`, `text-muted`, `border-line`, `text-accent-ink`,
@@ -269,16 +279,22 @@ revert the commit on `main`; the deploy workflow then publishes the reverted sit
 Any Node ≥ 22 host also works without Cloudflare: `npm ci && npm run build && npm start`, with `PORT` set by the host.
 
 ## Common tasks
-- **Change a number or sentence:** edit `shared/content.ts`, bump `updated`, `npm test`. (Skill `/site-dev`.)
+- **Change a number or sentence:** edit `shared/content.ts`, bump `updated`, review the search tags (`/site-seo`,
+  `npm run seo:accept`), `npm test`. (Skill `/site-dev`.)
 - **Change what search results show:** `content.seo` in `shared/content.ts` (site), `sitePage` / `demoPage` in the
-  viewer's and Lookout's `vite.config.ts`; then `npm run build` and look at `build/client/index.html`.
-- **Add a result:** only next to its baselines, same set and seeds; rewrite `evaluation.honesty` (rules 2 and 5).
-- **Add a section:** a file in `client/src/sections/`, render it in `App.tsx`, add its `id` to `NAV` in `Header.tsx`.
+  viewer's and Lookout's `vite.config.ts`; then `npm run seo:accept`, `npm run build` and look at
+  `build/client/index.html`. The Site workflow's smoke test looks for the headline: change it there too.
+- **Add a result:** only next to its baselines, same set and seeds; keep `compare.finding` true (rules 2 and 5).
+- **Add a section:** a file in `client/src/sections/`, render it in `App.tsx`, add its `id` to `NAV` in `components/ui.tsx`.
 - **Add an API route:** a branch in `handleApi()` (`shared/api.ts`) + a test; both Express and the Worker get it.
 - **Change a security header:** `SECURITY_HEADERS` in `shared/api.ts` and `client/public/_headers` together.
 - **Refresh the pictures after a viewer change:** `npm run build`, `PORT=3001 npm start`, then in `web/`:
   `node scripts/site-shots.mjs <out-dir>` (copy `hero-map.jpg` + `viewer-*.jpg` to `client/public/images/`, the page shots
   to `docs/figures/screens/`) and `node scripts/site-hero-video.mjs <out-dir>` (`hero-fire.webm` to `client/public/video/`).
+  The comparison pictures come from `/simulator/?quality=high&paused=1&view=top&run=<id>&t=<minute the replay ends>` at
+  1720 × 1240 (device scale 2), everything but the canvas hidden, cut to x 400, y 320, 800 × 500; `simulator-brain` is
+  `docs/figures/screens/brain-decision.jpg`, `simulator-console` is `viewer-live.jpg` and `lookout` is `/lookout/` at
+  1440 × 900 (scale 1.25) cut to its panels. Save each as AVIF at 800 and 1600 px wide (Pillow, quality 48 to 55).
   Both scripts click the viewer's own controls (the console's Layers section, the "Sectors" switch), so a renamed
   control breaks them; fixed for the V6 HUD on 2026-11-17. Last refreshed 2026-11-17 from the V6b viewer.
 

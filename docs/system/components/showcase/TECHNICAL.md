@@ -16,7 +16,7 @@ built page and the viewer build at `/simulator/`; preview deployments per PR.
 | `shared/api.ts` | `handleApi` + `SECURITY_HEADERS`, shared by Express and the Worker |
 | `server/app.ts` · `server/index.ts` | Express app (local + `npm start`) · listener |
 | `worker/index.ts` · `wrangler.jsonc` | Cloudflare Worker (production) · its config |
-| `client/src/App.tsx` · `sections/*` · `components/*` | the page: Hero, Problem, Approach, Simulator, Learning, Evaluation, Roadmap, Project, Team |
+| `client/src/App.tsx` · `sections/*` · `components/*` | the page: Hero, Problem, Approach, Simulator, Compare, Lookout, Questions, Team |
 | `client/public/images/` · `client/public/video/hero-fire.webm` | the viewer pictures and the hero clip, taken from the site's own `/simulator/` build by PANORAMA's `web/scripts/site-shots.mjs` and `site-hero-video.mjs` (refreshed 2026-11-17 from the V6b viewer; demo run ids `…k0…` since the true-north episodes, D171) |
 
 ## Interfaces
@@ -68,7 +68,7 @@ Static + edge; not on the training path.
 `npm test` (API, Worker = Express, headers, content), `npm run typecheck`, `site.yml`, `deploy-site.yml`.
 
 ## Change recipe
-Text or numbers → `shared/content.ts` only; new section → `sections/` + content type; `/site-dev` skill. A viewer
+Text or numbers → `shared/content.ts` only; then review the search tags (`/site-seo`, `site/scripts/seo.ts`); new section → `sections/` + content type; `/site-dev` skill. A viewer
 change that alters its look, its controls or the demo run ids → retake the pictures and the clip (`docs/how-site-works.md`,
 Common tasks) and check every `/simulator/?run=…` link in `content.ts` and `sections/Hero.tsx` against
 `web/public/data/runs/index.json`.

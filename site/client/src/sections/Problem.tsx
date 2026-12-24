@@ -1,15 +1,15 @@
 import type { SiteContent } from "../../../shared/content";
 import { CardTitle, Cell, Checks, CONTAINER, Panels, StatGrid, Statement } from "../components/ui";
 
-export function Problem({ problem, summary, stats }: { problem: SiteContent["problem"]; summary: string; stats: SiteContent["project"]["stats"] }) {
+export function Problem({ problem }: { problem: SiteContent["problem"] }) {
   return (
     <section id="problem" aria-labelledby="problem-title">
       <div className={`${CONTAINER} pt-16 sm:pt-24`}>
-        <StatGrid stats={stats} count />
+        <StatGrid stats={problem.stats} count />
       </div>
 
       <div className={`${CONTAINER} py-24 sm:py-32 xl:py-40`}>
-        <Statement id="problem" title="Wildfire response is a sequence of hard choices" intro={summary} />
+        <Statement id="problem" title="Wildfire response is a sequence of hard choices" intro={problem.intro} />
 
         <div className="mt-16 xl:mt-24">
           <Panels className="md:grid-cols-3">

@@ -137,6 +137,10 @@ Format: one bullet per change, under the track it belongs to · `(#PR, Dnnn)` ·
   Approach and Team keep their text. New skill `/site-seo`, `npm run seo:check` / `seo:accept` and the Stop hook
   `seo_gate.py` make sure the search tags are reviewed after every text change.
 
+- **Website clicks and social links (D268):** buttons answer a click with a flash and a moving arrow, answers in Questions
+  slide open and closed, the menu icon turns into a cross; LinkedIn buttons under the creators' names; Backburn's social
+  links in the footer (only GitHub shows until the other addresses are filled in).
+
 ## Python simulator
 - **Brain trace (D241):** `train_commander.py --explain MODEL --tile T --seed S --hour H` writes what the trained
   network saw, computed and chose at every decision (activations, probabilities after the mask, saliency, evidence,

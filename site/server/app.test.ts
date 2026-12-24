@@ -189,6 +189,13 @@ test("the search tags fit the page and were reviewed after its last change (D260
   assert.deepEqual(seoProblems(), []);
 });
 
+test("every social link is a full address on its own network", () => {
+  const host = { Instagram: "www.instagram.com", LinkedIn: "www.linkedin.com", GitHub: "github.com", X: "x.com", TikTok: "www.tiktok.com" };
+  assert.deepEqual(content.project.social.map((s) => s.name), Object.keys(host));
+  for (const s of content.project.social) if (s.href) assert.equal(new URL(s.href).host, host[s.name], s.name);
+  for (const p of content.credits.people) assert.match(p.linkedin, /^https:\/\/www\.linkedin\.com\/in\/[^/]+\/$/);
+});
+
 test("both authors are credited", () => {
   const names = content.credits.people.map((p) => p.name);
   assert.deepEqual(names, ["Antonios Saliba", "Charbel Chaaya"]);

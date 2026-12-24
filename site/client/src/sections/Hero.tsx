@@ -67,7 +67,7 @@ export function Hero({ project }: { project: SiteContent["project"] }) {
                 type="button"
                 onClick={clip.toggle}
                 aria-label={clip.paused ? "Play the fire animation" : "Pause the fire animation"}
-                className="flex size-9 items-center justify-center border border-line text-fg transition hover:border-fg active:scale-95"
+                className="press flex size-9 items-center justify-center border border-line text-fg transition hover:border-fg"
               >
                 {clip.paused ? (
                   <PlayIcon className="size-3" />

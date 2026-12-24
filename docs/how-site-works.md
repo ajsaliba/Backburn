@@ -46,7 +46,7 @@ site/
                            Questions, Team
   client/src/components/ ← Header (sticky nav, mobile menu, active section, Logo) and ui.tsx (NAV, Statement, SplitHeading, Photo, Panels, Cell,
                            Checks, StatGrid, ButtonLink, aligned = subgrid row alignment); theme.ts is night/day
-  client/src/useReveal.ts, useHeroClip.ts, useStickySteps.ts ← scroll entrances; the hero clip and its clock; the pinned section
+  client/src/useReveal.ts, usePress.ts, useHeroClip.ts, useStickySteps.ts ← scroll entrances; the hero clip and its clock; the pinned section
   client/src/index.css   ← Tailwind 4 + the design tokens (night and day colours, font, .label, .console-dark, .map-scrim)
   client/public/video/   ← hero-fire.webm, the hero clip (web/scripts/site-hero-video.mjs)
   client/public/_headers ← security + cache headers for the static files Cloudflare serves
@@ -178,6 +178,14 @@ Search engines and link previews read the HTML before any script runs, so the bu
   animation, hidden where the browser lacks it). Rules: one entrance per
   container; only `opacity` and `transform`; under `prefers-reduced-motion` the finished page, no video, no count-up; hidden
   states exist only under `html.motion`, set by the script, so content can never stay hidden if it fails.
+- **Clicks (D268).** Every button has the class `press`: it shrinks a little while held, and `usePress.ts` (one listener for
+  the page) plays a flash from the pressed point and sends the arrow out and back. Wide rows (questions, responses) only
+  flash. In Questions an answer slides open and closed (340 / 260 ms) and a click in mid-slide turns it around; it is still a
+  native `<details>`. This is the one place that animates `height`: the rows below have to move with it. Reduced motion:
+  no press effect, answers open at once.
+- **Social links (D268).** Backburn's profiles are `content.project.social` (footer: Instagram, LinkedIn, GitHub, X, TikTok); an
+  entry with `href: null` stays hidden until its address is known, so the page never links to a stranger's account. Each
+  person's `linkedin` shows under their name. The marks are Simple Icons (CC0) in `components/SocialLink.tsx`.
 - **Open-source framing only** (team request 2026-10-22; the project is open source since 2026-12-08). The site never
   mentions a course code, university, semester or instructor (a test in `server/app.test.ts` checks the content).
   Images must not show it either: the viewer screenshots are taken from the site's own `/simulator/` copy (built with

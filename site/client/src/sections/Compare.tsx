@@ -57,7 +57,7 @@ export function Compare({ compare }: { compare: SiteContent["compare"] }) {
               const on = i === chosen;
               return (
                 <div key={r.run} className={`flex flex-1 flex-col justify-center border-b border-line-soft transition-colors ${on ? "bg-panel" : "hover:bg-panel/50"}`}>
-                  <label className="block cursor-pointer px-5 pt-5 pb-5 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-(--focus) sm:px-7">
+                  <label className="press block cursor-pointer px-5 pt-5 pb-5 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-(--focus) sm:px-7">
                     <input type="radio" name="response" className="sr-only" checked={on} onChange={() => setChosen(i)} />
                     <span className="flex items-baseline justify-between gap-4">
                       <span className="text-xl font-medium tracking-[-0.02em]">{r.name}</span>

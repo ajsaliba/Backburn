@@ -96,7 +96,7 @@ function ThemeButton() {
   return (
     <button
       type="button"
-      className="flex size-11 items-center justify-center text-fg transition-colors hover:text-accent-ink"
+      className="press flex size-11 items-center justify-center text-fg transition hover:text-accent-ink"
       aria-label={next === "light" ? "Switch to day mode" : "Switch to night mode"}
       title={next === "light" ? "Day mode" : "Night mode"}
       onClick={() => {
@@ -163,14 +163,16 @@ export function Header(props: { repo: string; lookout: string }) {
           <ThemeButton />
           <button
             type="button"
-            className="flex size-11 items-center justify-center text-fg"
+            className="press flex size-11 items-center justify-center text-fg transition"
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => setOpen((o) => !o)}
           >
             <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" aria-hidden="true">
-              {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 8h16M4 16h16" />}
+              {/* The two lines turn into the closing cross and back. */}
+              <path d="M4 8h16" className={`menu-line ${open ? "translate-y-1 rotate-45" : ""}`} />
+              <path d="M4 16h16" className={`menu-line ${open ? "-translate-y-1 -rotate-45" : ""}`} />
             </svg>
           </button>
         </div>
